@@ -4,13 +4,13 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-21
 tags: [language, spec]
 ---
 
 # 10.4 Optionals
 
-**Optionals.** Three operators work without a `match` on a `T?`, any union holding `None`, and act on its other members, the `T`, which allows only what a union does when it is one itself (§4.2). They work alike on `None` itself, whose value is always `none`, and on a type whose `any` member took `None` whole (§4.2), such as `any Sendable`, which is its own `T`:
+**Optionals.** Three operators work without a `match` on a `T?`, any union holding `None`, and act on its other members, the `T`, which allows only what a union does when it is one itself (§4.2). They work alike on `None` itself, whose value is always `none`, and on a type whose `any` member took `None` whole (§4.2), such as `any(Sendable)`, which is its own `T`:
 
 - `a?.b` reads the field `b`, or the element `a?.0` of a tuple, or calls a method as in `a?.m()`, or a field of a function type as in `a?.f(x)` (§6.4), when `a` isn't `none`, and yields `none` otherwise. The result is optional. `a?->b` does the same for a field behind an optional shared struct (§10.2), `f?.(x)` calls the function inside an optional `f`, as in `hooks.onDone?.(event)`, and `xs?.[i]` indexes an optional container, evaluating the arguments or the index only when there is one.
 - `a ?? b` yields the value inside `a`, or `b` when `a` is `none`; `b` is evaluated only then. `b` may have type `T`, and so does the result, or `T?`, giving a `T?`, so `a ?? b ?? c` reads left to right.

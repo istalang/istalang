@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-21
 tags: [language, spec]
 ---
 
@@ -12,7 +12,7 @@ tags: [language, spec]
 
 `type` gives an existing type another name: `type UserId = String`. The alias and the original are the same type and mix freely. Aliases may be generic, as in `type Entries<T> = Array<(String, T)>`. A static function declared on an alias is the aliased type's, so `fn Entries.empty<T>() -> Entries<T>` gives `Array<(String, T)>` an `empty`, and one declared on an alias of `T | None`, such as the prelude's `Optional<T>`, is every optional's: `Optional.default()` and the `json` module's `Optional.fromJson` serve each `T?`. An alias of a shape names it (§5.2), `type Point = { x: Int, y: Int }`, so the alias is only the shape's spelling, shown in messages: it may stand before `{` to build the shape, `Point{x: 1, y: 2}`, and a static function declared on it is the shape's, whichever alias of the shape it is called through; a generic one names a family, `type Pair<A, B> = { first: A, second: B }`, whose static functions are called through it. An alias naming an enum plainly, with no type parameters of its own and no type arguments given, qualifies its variants as the enum does: with `type Hue = Color`, `Hue.Red` is `Color.Red`, in an expression, a literal or a pattern; any other alias would lose what its arguments say. An alias of a struct declaration names it only as a type: its literal names the struct. A *distinct* type with the same contents is a single-field struct instead, such as `struct UserId { value: String }`, which the type checker keeps apart from `String`, and a type with an identity of its own is a shared struct (§5.4).
 
-**Recursive aliases.** An alias may refer to itself, directly or through other aliases, where each reference stands inside a type built from others: a nominal type's argument, a trait's argument in an `any` type (`kids: any Iterable<Tree>`), a field of a shape, a tuple element, or a function type's parameter or result. An alias's argument stands where the alias's body puts its parameter, guarded only where every use of it there is: `Id<A>` for `type Id<T> = T` stands as `A` does, and `OrInt<A>` for `type OrInt<T> = T | Int` as a union's member. A type `match` alias's argument stands as every case's type uses it, or what a case infers from it whole, and must be known first where a case's pattern inspects it, so `type A = Flip<A>` names no type whatever `Flip`'s cases give.
+**Recursive aliases.** An alias may refer to itself, directly or through other aliases, where each reference stands inside a type built from others: a nominal type's argument, a trait's argument in an `any` type (`kids: any(Iterable<Tree>)`), a field of a shape, a tuple element, or a function type's parameter or result. An alias's argument stands where the alias's body puts its parameter, guarded only where every use of it there is: `Id<A>` for `type Id<T> = T` stands as `A` does, and `OrInt<A>` for `type OrInt<T> = T | Int` as a union's member. A type `match` alias's argument stands as every case's type uses it, or what a case infers from it whole, and must be known first where a case's pattern inspects it, so `type A = Flip<A>` names no type whatever `Flip`'s cases give.
 
 ```ista
 type Tree<T> = T | Array<Tree<T>>
@@ -20,7 +20,7 @@ type List = { head: Int, tail: List? }
 type Machine = fn(Int) -> Machine
 ```
 
-- **Guarded.** A reference standing as the whole body, as a member of the body's union, or where what it names must be known first (`A.Data`, `A[K]`, `keyof A`) names no type: `type A = A | Int`, `type A = A?` and `type A = { k: keyof A }` are compile errors at the alias. An alias whose body is a type `match` keeps its own rules (below).
+- **Guarded.** A reference standing as the whole body, as a member of the body's union, or where what it names must be known first (`A.Data`, `A[K]`, `keyof(A)`) names no type: `type A = A | Int`, `type A = A?` and `type A = { k: keyof(A) }` are compile errors at the alias. An alias whose body is a type `match` keeps its own rules (below).
 - **Finite.** Its values are finite as a struct's are (§5.2).
 - **Regular.** Each reference to an alias of its cycle passes the alias's own type parameters, in order: `type W<T> = T | Array<W<Array<T>>>` would need endlessly many types, a compile error at the alias.
 - **Identity is structural** (equi-recursive), as a shape's is (§5.2): a use stands for its body with itself substituted, and two recursive types whose unfoldings are equal are one type, whatever aliases wrote them. `type FormCategory = { name: String, children: Array<FormCategory> }` and `type CrmCategory = { name: String, children: Array<CrmCategory> }` are one type, so a value of either goes where the other is expected, inside containers too; `Int | Array<Tree>` written out is `Tree`. Its members, fields, patterns, conversions and exhaustiveness are its body's. No fold or unfold is ever written: `1` converts into a `Tree<Int>`, and `case Array<Tree<Int>> as xs` selects a member.
@@ -36,7 +36,7 @@ struct Repeat<Row> { row: Row }
 type DataOf<D> = match D:
     case Field<infer T>: T
     case Repeat<infer R>: Array<DataOf<R>>
-    case struct: { [F in keyof D]: DataOf<D[F]> }
+    case struct: { [F in keyof(D)]: DataOf<D[F]> }
 
 type IdOf<T> = match T:
     case struct { id: infer K }: K
