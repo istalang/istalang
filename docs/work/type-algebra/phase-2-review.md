@@ -1,5 +1,5 @@
 ---
-description: review of proposal 21's phase 2 (the algebra), two rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
+description: review of proposal 21's phase 2 (the algebra), three rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,69 @@ tags: [review, proposal-21, type-algebra, phase-2]
 ---
 
 # Phase 2 review
+
+## Round 3 (e1eb1f5d..2a923cc5)
+
+```
+REVIEW: phase 2, QA fixes (27e4febb; QA's tests 54eb081b; a973279c only respells any types)
+VERDICT: approve with debt
+```
+
+QA's three violations are fixed. One fix moves a hole rather than closing it (B141). One puts a
+single caller's shortcut into a root helper (Q92). Neither affects a verdict while nothing builds
+a meet outside the algebra, but both must close before 3b or 6 do.
+
+| QA violation | Status |
+| --- | --- |
+| 1. A meet folds as either side's guarantee | **Fixed for the four folds QA tested:** sendability takes the least level either side gives, disposability either side's, finiteness either side's, and the JSON form the side that has one. `foldedPart` is gone. **But** `heldPartsOf`'s meet entry became `holdsNone`, so every other walker reader sees a meet as holding nothing. See debt 1. |
+| 2. Equivalent members keep the first written | **Fixed.** `withoutWithin` keeps, of two equivalent members, the first by `byKey`, so a union or meet has one key in either order. QA's "one key" law covers it. |
+| 3. The 2ⁿ boolean case never returns | **Fixed.** `productSplit` skips a negative that misses the product at some item, which is exact for covariant items and prunes the split. The combinators stop at `budgetAnswer`. The second fix is in the wrong layer. See debt 2. |
+
+### QUALITY — filed as debt
+
+1. **A meet holds nothing for the property walker (Contain complexity; Normalize at
+   construction).**
+   - The entry: `held.ts`' meet entry is `holdsNone`. Its comment, "a meet's folds ask each of
+     its parts whole", holds for the four folds that got their own meet case. It doesn't hold
+     for the other readers of `heldPartsOf`, `heldType` and `heldTypes`.
+   - Data kinds: probed on this head, with `extern live struct Session` and
+     `fn f<T>(t: T, s: Session)`, `valueKindsOf(Session & T)` is `[]` while
+     `valueKindsOf(Session)` is `["live"]`. `composedKindsOf` reads `writtenPartsOf`, which is
+     `heldPartsOf` for a meet, and `mayOwnKind` is nominal-only. So unmarked code may hold a live
+     value through a meet.
+   - Must-use: `heldType(type, isFuture | isResult | isDisposable)` sees no
+     `Future<Int>` inside `T & Future<Int>`.
+   - Why it is debt, not a quick fix: every may-hold reader needs a meet's parts, as a union's,
+     but sendability needs the walk to stop at the meet, because it takes the stronger guarantee.
+     That is phase 5's "one walker, four folds" with per-fold meets.
+   - Filed as **B141**, owned by phase 5 and to close before 3b or 6 makes meets reach checking.
+     The tech-lead should add "a meet's data kinds are its parts'" (`Session & T` is live) to
+     phase 5's acceptance criteria.
+   - Round 2's `foldedPart` was also wrong here: it gave the folded part's *parts*, not the part.
+2. **The root combinators stop at the budget (Stable dependencies; Local reasoning).**
+   - The change: `everyAnswer` and `someAnswer` (`type/answers.ts`, imported across the checker)
+     return as soon as an item answers `budgetAnswer`.
+   - The banner's reason: every part asked after would answer `budget` too. That is true inside
+     one `EmptinessQuestion`, whose reads share one `#left`. It is false where the helpers
+     combine separate questions, each with its own budget: `equivalent`'s two `isBelow`s,
+     `traitsImply` over `relatedAt`, and `#anysEmpty` over the seam.
+   - The result: the Kleene operators stop being order-independent. `everyAnswer([budget, no])`
+     is `budget`, while `everyAnswer([no, budget])` is `no`, so `equivalent(a, b)` can differ
+     from `equivalent(b, a)` once one direction runs out.
+   - Fix: keep the shared combinators Kleene, and stop inside the question (`#clauseEmpty`,
+     `productSplit`) once `#left` is spent.
+   - Filed as **Q92**. It is cheap enough to do in this phase, before 4a builds every relation on
+     these helpers.
+
+### Nits
+
+- `algebra/index.ts:58`: `unionOf`'s doc still says "an equivalent one into the first written".
+  Since QA fix 2 it is the first by `byKey`, as `inclusion.ts`' banner says.
+- `types/type/folded-part.test.ts` is named for the module this round deleted. It sits in
+  `type/` but tests `traits/` folds (`isSendable`, `isDisposable`). Rename and move it beside the
+  folds (B.6). It also covers neither data kinds nor must-use, which is why debt 1 got through.
+- The tracker's next-id counter was stale: Q90 and Q91 had been filed without bumping it. This
+  round's item took the next free id, Q92, and the counter now reads Q93 and B142.
 
 ## Round 2 (19e7c250..2db1fec2)
 
