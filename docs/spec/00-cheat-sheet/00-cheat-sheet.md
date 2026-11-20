@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-21
 tags: [language, spec]
 ---
 
@@ -40,6 +40,7 @@ const api = Service:               # an indented value: a Service, laid out as i
 
 Int  Float  Bool  String  Unit  Never  None  (A, B)
 A | B    "draft" | "sent"    T?                                # a union, literal types, T | None
+A & B    Int - 0    any(X & Y)    keyof(S)                     # a meet, a difference, any, keys
 Array<T>  Map<K, V>  Range  Future<T, K>  Slot<T>  Shared<T>  WeakRef<T>  Instance<T>
 fn(A) -> R    live async fn(A) -> R    sendable fn(A) -> R    { sku: String, qty: Int }    # anonymous struct type
 ```
@@ -55,8 +56,8 @@ struct Pair<A, B>:
 struct Req { id: Int, value: String }
 struct Retry { times: Int = 3, backoff = times * 2 }   # defaults, each seeing the fields before it
 struct Field<T> { value: T?, type Data = T }            # associated type: Field<Int>.Data is Int
-type Data<S is struct> = { [F in keyof S]: S[F]? }       # mapped struct type, a field per key
-type Keys = keyof Req                                    # "id" | "value"; Req["id"] is Int; r[k] reads one
+type Data<S is struct> = { [F in keyof(S)]: S[F]? }       # mapped struct type, a field per key
+type Keys = keyof(Req)                                    # "id" | "value"; Req["id"] is Int; r[k] reads one
 type DataOf<D> = match D:                                # type match: its first case matching D
     case Field<infer T>: T
     case _: D
@@ -99,7 +100,7 @@ trait Addable<T = Self>:
 fn sum<T is Addable & Monoid>(xs: Array<T>) -> T: ...
 fn label<S in Status>(s: S) -> String: ...            # S stands for one member of Status
 fn title<S is struct { title: String, [_] is Stringable }>(s: S): ...  # struct constraint
-fn notifyAll(notifiers: Array<any Notifier>): ...     # values of any type meeting the trait
+fn notifyAll(notifiers: Array<any(Notifier)>): ...     # values of any type meeting the trait
 ```
 
 **Control flow and patterns**
@@ -119,7 +120,7 @@ for field, node in ...form: ...                   # a field loop: once per field
 const small = [for x in xs if x < 20: x * 2]      # array comprehension
 const names = [for field, _ in ...form: field]    # one element per field
 struct{for field, node in ...s: [field]: f(node)} # struct comprehension: a field per field
-struct{for K in keyof S: [K]: S[K].make()}        # over a type's keys: K is each key, a type and its value
+struct{for K in keyof(S): [K]: S[K].make()}        # over a type's keys: K is each key, a type and its value
 
 match decision:
     case Approved(by): ...                        # a call pattern: fields as a call gives them

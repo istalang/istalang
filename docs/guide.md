@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-15
+last_updated: 2026-11-21
 tags: [language, guide]
 ---
 
@@ -94,7 +94,7 @@ const a, b = (1, "x")          # destructuring
 | `(A, B)`, `{ a: Int, b: String }` | tuples (`t.0`, `t.1`) and anonymous struct types (structural shapes) |
 | `Array<T>`, `Map<K, V>`, `Range` | value collections, copied like structs |
 | `fn(A) -> R`, `live fn(A) -> R`, `ista async fn(A) -> R`, `sendable fn(A) -> R` | function types, all `Fn<Args, Result, Kind, Send>`; plain `fn(A) -> R` converts to `ista async fn(A) -> R`, unmarked to `live`/`ista`, and `sendable` to plain |
-| `any Trait`, `any A & B` | existential trait object (`Array<any View<Sc>>`, `(any Showable)?`) |
+| `any(Trait)`, `any(A & B)` | existential trait object (`Array<any(View<Sc>)>`, `any(Showable)?`) |
 | `Future<T, K>` `Slot<T>` `Inbox<T>` `Shared<T>` `WeakRef<T>` `Instance<T>` | **handles**: copying copies the handle, and `==` compares identity |
 
 - **Literals:** `"a"` `'a'` `` `x=${x}` `` `42` `1_000` `0x1F` `0b1010` `3.14` `true` `none` `500ms` `30s` `15m` `2h` `5d` `[1, 2]` `["k": 1]` `[:]` `[...xs, 3]` `(1, "x")` `(x,)` `0..10` `0..=10` `0..10 by 2`.
@@ -191,17 +191,17 @@ fn sum<T is Monoid>(xs: Array<T>) -> T:
     total
 ```
 
-- **Traits & `any Trait`.** Traits constrain type parameters (`T is Sendable & Comparable`), and `any Trait` types heterogeneous values (`Array<any View<Sc>>`, `(any Showable)?`) when the trait is object-safe (every required function takes `Self` first, uses `Self` nowhere else, and is not static). Conformance is structural like Go and TypeScript (**never** Rust's `impl Trait for Type:`): declare top-level functions beside the type or the trait.
+- **Traits & `any(Trait)`.** Traits constrain type parameters (`T is Sendable & Comparable`), and `any(Trait)` types heterogeneous values (`Array<any(View<Sc>)>`, `any(Showable)?`) when the trait is object-safe (every required function takes `Self` first, uses `Self` nowhere else, and is not static). Conformance is structural like Go and TypeScript (**never** Rust's `impl Trait for Type:`): declare top-level functions beside the type or the trait.
 - **Operators are functions.** `a + b` calls `add`, `<`/`>`/`<=`/`>=` call `compare`, `x[k]` calls `index`, `x[k] = v` calls `setIndex`, `for x in c` calls `iterate`, `x in c` calls `includes`, and `T(x)` calls `T.from`. `==` and `!=` are built in (structural on values, identity on handles) and cannot be overloaded.
-- **Keyed members.** An `index` whose key is a member parameter of String literals (`K in keyof S`) serves member syntax: `x.k`, where `x`'s type has no member `k`, is `x["k"]`, each key read with its own type (`scope.company.size`). Read only; a name served by both a member and the index is an error.
-- **Packs & member parameters.** `<...A>` is a tuple pack (`fn(...args: A) -> R`); `<K in U>` stands for a single member of union `U` per instantiation (`struct Entry<S is struct, K in keyof S>`). When every member of `U` is a literal type, `K` is also a value: `fn describe<S in Status>() -> String: S`.
+- **Keyed members.** An `index` whose key is a member parameter of String literals (`K in keyof(S)`) serves member syntax: `x.k`, where `x`'s type has no member `k`, is `x["k"]`, each key read with its own type (`scope.company.size`). Read only; a name served by both a member and the index is an error.
+- **Packs & member parameters.** `<...A>` is a tuple pack (`fn(...args: A) -> R`); `<K in U>` stands for a single member of union `U` per instantiation (`struct Entry<S is struct, K in keyof(S)>`). When every member of `U` is a literal type, `K` is also a value: `fn describe<S in Status>() -> String: S`.
 
 **Computed types and field loops (§5.2, §8.1, §4.6, §11.2):**
 - **Associated types:** `type Data = T` inside a `struct` or `enum`, required in a trait with `type Data`, read as `N.Data`.
 - **Struct constraints:** `S is struct { title: String, [_] is FormNode }` (met by nominal `struct`s and anonymous shapes, not `shared` or `extern` structs).
-- **Mapped struct types:** `{ [F in keyof S]: S[F].Data }` (a structural shape with one field per key of `S`; named fields alongside `[F in …]` override/skip those keys).
-- **Field loops & comprehensions:** `for f, node in ...s:` (or `...*s` on a shared struct) checks and runs once per field in name order; `[for f, v in ...s: …]` builds an array; `struct{id, for f, v in ...s: [f]: g(v)}` builds a struct field by field. Over a type with no value, `for K in keyof S:`: `K` is each key, a type and its value, and `S[K].make()` calls the field type's static function, so `struct{for K in keyof S: [K]: S[K].make()}` builds an `S` from its type alone.
-- **`keyof S`, `s[k]`, and `type match`:** `keyof S` is the union of `S`'s field names as string literal types; `S[K]` is the field type (or union of field types), and `s[k]` reads/writes it. `type Out<D> = match D:` computes a type by pattern matching, its cases one per line below it (`case Field<infer T>: T`, then `case _: D`).
+- **Mapped struct types:** `{ [F in keyof(S)]: S[F].Data }` (a structural shape with one field per key of `S`; named fields alongside `[F in …]` override/skip those keys).
+- **Field loops & comprehensions:** `for f, node in ...s:` (or `...*s` on a shared struct) checks and runs once per field in name order; `[for f, v in ...s: …]` builds an array; `struct{id, for f, v in ...s: [f]: g(v)}` builds a struct field by field. Over a type with no value, `for K in keyof(S):`: `K` is each key, a type and its value, and `S[K].make()` calls the field type's static function, so `struct{for K in keyof(S): [K]: S[K].make()}` builds an `S` from its type alone.
+- **`keyof(S)`, `s[k]`, and `type match`:** `keyof(S)` is the union of `S`'s field names as string literal types; `S[K]` is the field type (or union of field types), and `s[k]` reads/writes it. `type Out<D> = match D:` computes a type by pattern matching, its cases one per line below it (`case Field<infer T>: T`, then `case _: D`).
 
 ```ista
 trait FormNode:
@@ -216,7 +216,7 @@ fn check<T>(self: Field<T>, data: T) -> Bool: true
 
 struct Group<S is struct { [_] is FormNode }>:
     fields: S
-    type Data = { [F in keyof S]: S[F].Data }
+    type Data = { [F in keyof(S)]: S[F].Data }
 
 fn check<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Bool:
     for field, node in ...self.fields:
@@ -366,8 +366,8 @@ Only `*.test.ista` files may import `'testing'` (`Suite`, `Test`, `test`, `group
 - **Unions are never inferred.** `if c: 1 else: "a"` or `if c: none else: "err"` is a compile error unless the expected type (`Int | String`, `String?`) is known from a type annotation or return type.
 - **Generic variants as call arguments:** In `min(Prop.Fixed(1))` where `Prop<Sc, T>.Fixed` does not mention `Sc`, qualified `Prop.Fixed(1)` is checked before `min` is chosen and fails with `Can't infer 'Sc'`. Write the bare variant `min(Fixed(1))` (which defers to the parameter's expected type) or give explicit type arguments `Prop.Fixed<Sc, Int>(1)`.
 - **Lambdas passed to generic functions:** A lambda with an untyped parameter `fn(sc): …` needs the call's parameter type to already know `Sc`. When `Sc` only comes from the enclosing return context, annotate the lambda parameter (`fn(sc: OrderScope): …`).
-- **Indexing `s[k]` with a union key in generic code:** For `k: keyof C`, `self.cases[k]` has the union of field types, which has no associated types (`Self.Data`). Use `for k, g in ...self.cases:` or `struct{for k, g in ...self.cases: [k]: …}` so each pass checks `g` at its own key `k`.
-- **Recursive types:** An alias may refer to itself only inside a type built from others: a nominal type's argument (an alias's only where its body guards its parameter), a shape's field, a tuple element, a function's parameter or result (`type Tree<T> = T | Array<Tree<T>>`, `type List = { head: Int, tail: List? }`). As the whole body or a member of its union it is an error (`type A = A | Int`), and each self-reference passes the alias's own parameters in order. An associated type refers to itself only through a `type match` (`type Data = match S: case _: { [F in keyof S]: S[F].Data }`).
+- **Indexing `s[k]` with a union key in generic code:** For `k: keyof(C)`, `self.cases[k]` has the union of field types, which has no associated types (`Self.Data`). Use `for k, g in ...self.cases:` or `struct{for k, g in ...self.cases: [k]: …}` so each pass checks `g` at its own key `k`.
+- **Recursive types:** An alias may refer to itself only inside a type built from others: a nominal type's argument (an alias's only where its body guards its parameter), a shape's field, a tuple element, a function's parameter or result (`type Tree<T> = T | Array<Tree<T>>`, `type List = { head: Int, tail: List? }`). As the whole body or a member of its union it is an error (`type A = A | Int`), and each self-reference passes the alias's own parameters in order. An associated type refers to itself only through a `type match` (`type Data = match S: case _: { [F in keyof(S)]: S[F].Data }`).
 - **Recursive conformance:** A recursive struct meets a struct constraint when its fields do, assuming it meets it while they are checked, and a recursive union likewise through its members; so `CategoryModel` with `children: List<Group<CategoryModel>>` meets `struct { [_] is FormNode }`. A cycle through traits alone is still bounded, not assumed.
 - **Coherence:** A type meets a trait only through functions declared in the trait's module or the type's own module (never a third module, and only by the outer type, not its type arguments).
 

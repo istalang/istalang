@@ -4,13 +4,13 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-21
 tags: [language, spec]
 ---
 
 # 4.1 Built-in types and conversions
 
-Every expression has a static type; a value whose type is known only when the program runs has a trait's, `any T` (§8.3). There are no implicit conversions, with six exceptions: a value is converted into an `any` type wherever one is expected (§8.3), a nominal struct's value is converted into its equal shape wherever that shape is expected (§5.2), a function fits where one of its parameters giving a future of its result is expected (§6.4), a one-element tuple and its element each fit where the other is expected (§4.5), a value of a literal type, or of a union of literals, fits where their base type is expected, and a value is converted into a union wherever one is expected (§4.3, §4.2). Operators convert nothing: mixed operand types work through overloads, `"Total: " + count` among them (§10.2).
+Every expression has a static type; a value whose type is known only when the program runs has a trait's, `any(T)` (§8.3). There are no implicit conversions, with six exceptions: a value is converted into an `any` type wherever one is expected (§8.3), a nominal struct's value is converted into its equal shape wherever that shape is expected (§5.2), a function fits where one of its parameters giving a future of its result is expected (§6.4), a one-element tuple and its element each fit where the other is expected (§4.5), a value of a literal type, or of a union of literals, fits where their base type is expected, and a value is converted into a union wherever one is expected (§4.3, §4.2). Operators convert nothing: mixed operand types work through overloads, `"Total: " + count` among them (§10.2).
 
 | Type | Meaning |
 | --- | --- |
@@ -35,6 +35,6 @@ Every expression has a static type; a value whose type is known only when the pr
 | Enum types | Declared with `enum` (§5.3): exactly one of several variants. `Result<T>` is one (§12). |
 | Function types | `Fn<Args, Result, Kind, Send>`, written as its sugar: `fn(A, B) -> R`, `live fn(A) -> R`, `sendable fn(A) -> R`, `inert fn(A) -> R`, `ista async fn(A) -> R` (§6.4). |
 | Tuple types | `(A, B)`: a fixed number of values, by position (§4.5). |
-| `any` types | `any T`, `any A & B`: a value of any type conforming to the traits (§8.3). |
+| `any` types | `any(T)`, `any(A & B)`: a value of any type conforming to the traits (§8.3). |
 
 Every type name is PascalCase; the primitives are language built-ins, declared in no module and always sendable. The other built-in types are ordinary declarations in the prelude and standard library (§19.1).

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-21
 tags: [language, spec]
 ---
 
@@ -33,7 +33,7 @@ struct Field<T>:
 struct Cell<T> { value: T, type Data = Array<T> }
 ```
 
-- **Declared** as `type Name = Type` in the body. `Name` is PascalCase, takes no type parameters and, in an enum, differs from every variant's name. `Type` may use the declaration's type parameters and its other associated types by bare name, or be a type `match` (§4.6), and the fields may name it bare. It can't refer to itself, unless its body is a type `match` (§4.6), not even through an instantiation, as `type Data = { [F in keyof S]: S[F].Data }` would for an `S` holding the type again: each associated type on that cycle names no type, a compile error where an instantiation reaching it is written, a written type's arguments or those a call or literal infers. A top-level alias may (§4.6).
+- **Declared** as `type Name = Type` in the body. `Name` is PascalCase, takes no type parameters and, in an enum, differs from every variant's name. `Type` may use the declaration's type parameters and its other associated types by bare name, or be a type `match` (§4.6), and the fields may name it bare. It can't refer to itself, unless its body is a type `match` (§4.6), not even through an instantiation, as `type Data = { [F in keyof(S)]: S[F].Data }` would for an `S` holding the type again: each associated type on that cycle names no type, a compile error where an instantiation reaching it is written, a written type's arguments or those a call or literal infers. A top-level alias may (§4.6).
 - **Read** as `Type.Name` in any type position, an alias for what it names: `Field<String>.Data` is `String`. On a type parameter whose trait requires it, `T.Data` is opaque (§8.1): it meets the trait's bound and is equal only to itself. A static function on it is called through it: `R.Data.default()`.
 - **Only the type's own declaration** declares one, a shared struct's and an extern struct's too, the latter in a body holding only associated types (§17.2): an anonymous struct type, a union and an `any` type have none. A trait requires one with `type Name`, met by the type's own (§8.2).
 
@@ -61,20 +61,20 @@ A `struct{…}` literal takes its type from context: the expected type where the
 
 **Nominal to shape.** A value of a struct declaration fits where a shape is expected when its fields, with its type arguments substituted, are that shape, and none of its fields is annotated (§5.5): `struct Pixel { y: Int, x: Int }` fits `{ x: Int, y: Int }`, and the conversion copies the value as the shape. It applies as the conversion into a union does (§4.2): once, and inside another type as its variance allows (§8.1), so an `Array<Pixel>` is an `Array<{ x: Int, y: Int }>`, and a struct whose field is a nominal struct fits a shape whose field is that struct's shape. A shape never fits a struct declaration; a literal builds one.
 
-**Mapped struct types.** `{ [F in keyof S]: T }` is an anonymous struct type with a field of type `T` for each String literal of the union after `in` that no named entry in its braces names: `{ [K in "retries" | "region"]: Int }` is `{ region: Int, retries: Int }`, and `{ id: String, [F in keyof S]: S[F].Data }` takes `id` from its named entry. One mapped entry at most; each key must be a valid field name. `F` is a type, PascalCase: inside `T` it is that field's name as a literal type, and in `[F in keyof S]`, `S[F]` is that field's type. `S` is a struct type or a type parameter with a struct constraint (§8.1); any other type is a compile error. The mapped fields are visited in name order, as every struct's are, and take no defaults or annotations from `S`. A mapped struct type is a shape, the same type as any anonymous struct type with its fields, built by any struct literal that expects it. `T` is checked once per field of a struct type; for a constrained `S`, once per named entry of its constraint and once for its other fields, where `S[F]` meets the `[_]` entry's constraint, so a field the constraint names is named in the braces, which skips it, or `T` must fit it.
+**Mapped struct types.** `{ [F in keyof(S)]: T }` is an anonymous struct type with a field of type `T` for each String literal of the union after `in` that no named entry in its braces names: `{ [K in "retries" | "region"]: Int }` is `{ region: Int, retries: Int }`, and `{ id: String, [F in keyof(S)]: S[F].Data }` takes `id` from its named entry. One mapped entry at most; each key must be a valid field name. `F` is a type, PascalCase: inside `T` it is that field's name as a literal type, and in `[F in keyof(S)]`, `S[F]` is that field's type. `S` is a struct type or a type parameter with a struct constraint (§8.1); any other type is a compile error. The mapped fields are visited in name order, as every struct's are, and take no defaults or annotations from `S`. A mapped struct type is a shape, the same type as any anonymous struct type with its fields, built by any struct literal that expects it. `T` is checked once per field of a struct type; for a constrained `S`, once per named entry of its constraint and once for its other fields, where `S[F]` meets the `[_]` entry's constraint, so a field the constraint names is named in the braces, which skips it, or `T` must fit it.
 
-**Key types.** `keyof S` is the union of `S`'s field names as String literal types: `keyof Req` is `"id" | "value"`, and `keyof {}` is `Never`. Over a type parameter with a struct constraint it is opaque, holding the literals of the fields the constraint names. `S[K]` is the type of the field the key `K` names, and, for a union of keys, the union of their types: `Req[keyof Req]` is `Int | String`. For a key standing for one of several fields not known yet, a member type parameter `K in keyof S`, `S[K]` is that one field's type, opaque, unless the constraint gives every field `K` may name the same exact type: under `S is struct { a: Int, [_]: Int }` it is `Int`. `.Name`, `[K]` and `?` bind tightest, then `keyof`, then `|`, so `keyof S[K]` is `keyof (S[K])`. A key is a value like any String literal: compared, matched by literal patterns, passed where a `String` is expected, sent. `s[k]` reads the field `k` names (§10.2). `keyof` also heads a loop over a type's keys, `for K in keyof S` (§11.2). A struct with a member type parameter pairs a key with its field's type, and a mapped type indexed by its own keys gives the union of one such entry per key:
+**Key types.** `keyof(S)` is the union of `S`'s field names as String literal types: `keyof(Req)` is `"id" | "value"`, and `keyof({})` is `Never`. Over a type parameter with a struct constraint it is opaque, holding the literals of the fields the constraint names. `S[K]` is the type of the field the key `K` names, and, for a union of keys, the union of their types: `Req[keyof(Req)]` is `Int | String`. For a key standing for one of several fields not known yet, a member type parameter `K in keyof(S)`, `S[K]` is that one field's type, opaque, unless the constraint gives every field `K` may name the same exact type: under `S is struct { a: Int, [_]: Int }` it is `Int`. `keyof` takes exactly one type, written call-like, `keyof(S)`, the canonical form, which `keyof((A, B))` gives a tuple type to. The bare `keyof S` is accepted too, as TypeScript writes it, binding tighter than every type operator and looser than `.Name`, `[K]` and `?` (§4.2), so `keyof S[K]` is `keyof(S[K])` and `keyof S | T` is `keyof(S) | T`; `ista fmt` rewrites it call-like. A key is a value like any String literal: compared, matched by literal patterns, passed where a `String` is expected, sent. `s[k]` reads the field `k` names (§10.2). `keyof` also heads a loop over a type's keys, `for K in keyof(S)` (§11.2). A struct with a member type parameter pairs a key with its field's type, and a mapped type indexed by its own keys gives the union of one such entry per key:
 
 ```ista
 struct Settings { retries: Int, region: String }
-struct Entry<S is struct, K in keyof S> { key: K, value: S[K] }
-type AnyEntry<S is struct> = { [K in keyof S]: Entry<S, K> }[keyof S]
+struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }
+type AnyEntry<S is struct> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]
 # AnyEntry<Settings> is Entry<Settings, "retries"> | Entry<Settings, "region">
 
 trait Applies<S>:
     fn apply(self: Self, target: &S)
 
-fn apply<S is struct, K in keyof S>(self: Entry<S, K>, target: &S):
+fn apply<S is struct, K in keyof(S)>(self: Entry<S, K>, target: &S):
     target[self.key] = self.value           # one key per instantiation
 
 fn moved() -> Settings:
