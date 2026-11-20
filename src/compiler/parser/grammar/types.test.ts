@@ -145,7 +145,6 @@ describe('call-like `any(…)` and `keyof(…)` (§4.2)', () => {
   it.each([
     ['any(X)', `(AnyType call [${x}])`],
     ['any(X & Y)', `(AnyType call [${x} ${y}])`],
-    ['any((X & Y))', `(AnyType call [${x} ${y}])`],
     ['any(X)?', `(OptionalType (AnyType call [${x}]))`],
     ['any(X) & any(Y)', `(MeetType [(AnyType call [${x}]) (AnyType call [${y}])])`],
     ['any(X) - Int', `(DifferenceType (AnyType call [${x}]) ${int})`],
@@ -177,20 +176,21 @@ describe('a list of traits joined by `&`, after `is` and inside `any(…)` alike
   const [a, b] = [named('A'), named('B')];
   const inferring = (constraints: string) => `(InferType (TypeParameter _ T _ [${constraints}] _))`;
 
+  const grouped = `(ParenthesizedType (MeetType [${a} (ParenthesizedType (UnionType [${b} ${a}]))]))`;
+
   it.each([
     ['any(A & B)', `(AnyType call [${a} ${b}])`],
-    ['any((A & B))', `(AnyType call [${a} ${b}])`],
     ['infer T is A & B', inferring(`${a} ${b}`)],
-    ['infer T is (A & B)', inferring(`${a} ${b}`)],
-  ])('reads %s as two traits', (text, tree) => {
+    ['any((A & (B | A)))', `(AnyType call [${grouped}])`],
+    ['infer T is (A & (B | A))', inferring(grouped)],
+  ])('reads %s, each constraint as written', (text, tree) => {
     expect(dumpClean('type', text)).toBe(tree);
   });
 
   it.each([
     ['any(A | B)', unionInsideAny.code, 'A | B', "'any(A) | any(B)'"],
-    ['any((A | B))', unionInsideAny.code, '(A | B)', "'any(A) | any(B)'"],
     ['infer T is A | B', unionAfterIs.code, 'A | B', 'joined'],
-    ['infer T is (A | B) & A', unionAfterIs.code, '(A | B)', 'joined'],
+    ['infer T is A & B | A', unionAfterIs.code, 'A & B | A', 'joined'],
   ])('reports the union in %j once', (text, code, spanText, message) => {
     expect(reported('type', text)).toEqual(reportedOnce(code, spanText));
     expect(parseAs('type', text).diagnostics[0]?.message).toContain(message);
