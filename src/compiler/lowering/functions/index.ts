@@ -28,7 +28,6 @@ import type { CodeFunction } from '../../../definition/tables/functions.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { type Persistence, wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../checker/check.ts';
 import type { CheckedBody } from '../../checker/surface/checked-body.ts';
 import type { ResolvedCall } from '../../checker/surface/resolved-call.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
@@ -49,6 +48,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, closeCallWithin } from '../calls/closed-calls.ts';
 import { awaitFuture } from '../calls/waits.ts';
 import type { FunctionContext, Lowering } from '../context.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import { VariableRegisters } from '../flow/variables.ts';
 import { writeFlow } from '../flow/writer.ts';
 import { emitConstant } from '../tables/constants.ts';
@@ -137,7 +137,7 @@ interface EntryState extends Lowering {
 }
 
 class FunctionLowering implements EntryContext {
-  readonly checker: Checker;
+  readonly checker: LoweringChecker;
   readonly tables: DefinitionTables;
   readonly module: ModuleId;
   readonly frame: Frame;
@@ -278,7 +278,7 @@ class FunctionLowering implements EntryContext {
     const value = this.code.allocate(this.tables.types.reference(this.frame.result));
     const made = this.code.newLabel();
     this.code.contextConstant(value, name, made, span);
-    const flow = this.body.flowOf(declaration.initializer, this.checker);
+    const flow = this.body.flowOf(declaration.initializer, this.tables.flowChecker);
     const end = { kind: 'contextConstant', into: value, name, span } as const;
     writeFlow(this, flow, { parameters: [], end });
     this.code.place(made);
@@ -297,8 +297,8 @@ class FunctionLowering implements EntryContext {
   #write(root: Block | Lambda | FunctionDeclaration, parameters: readonly Register[]): void {
     const flow =
       root.kind === 'Block'
-        ? this.body.flowOf(root, this.checker)
-        : this.body.nestedFlowOf(root, this.checker);
+        ? this.body.flowOf(root, this.tables.flowChecker)
+        : this.body.nestedFlowOf(root, this.tables.flowChecker);
     writeFlow(this, flow, { parameters, end: { kind: 'return' } });
   }
 

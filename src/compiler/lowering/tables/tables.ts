@@ -24,6 +24,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Checker } from '../../checker/check.ts';
 import { functionPlace } from '../../checker/surface/checked-annotation.ts';
+import type { FlowChecker } from '../../checker/surface/checked-body.ts';
 import { passesAll } from '../../checker/surface/resolved-call.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import { type ModuleId, programModule } from '../../program/program.ts';
@@ -31,6 +32,7 @@ import type { ContextConstantDeclaration } from '../../syntax/declarations/index
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
+import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
 import { annotationValues } from './constants.ts';
 import {
@@ -63,6 +65,13 @@ export type EntryHeader = Pick<FunctionDefinition, 'name' | 'module' | 'span' | 
 
 export class DefinitionTables {
   readonly #checker: Checker;
+  /** Lowering's one reader of declared types, over the whole checker (../declared-types.ts). */
+  readonly declared: DeclaredTypes;
+  /**
+   * The whole checker, for the checker's own flow builder alone (`CheckedBody.flowOf`): a body's
+   * flows are generic, and its instantiation makes their types concrete (`Instantiation.flows`).
+   */
+  readonly flowChecker: FlowChecker;
   readonly types: TypeTable;
   readonly #modules: (Definition['modules'][number] & { readonly id: ModuleId })[] = [];
   readonly #moduleIndexes = new Map<ModuleId, number>();
@@ -105,6 +114,8 @@ export class DefinitionTables {
     },
   ) {
     this.#checker = checker;
+    this.declared = declaredTypesOf(checker);
+    this.flowChecker = checker;
     this.rebindable = rebindable;
     this.#identities = identities;
     this.#keys = entryKeysOf(checker);
@@ -116,6 +127,7 @@ export class DefinitionTables {
         callIndex: (call) => this.callIndex(call),
         annotationValues: (annotations) => annotationValues(this, annotations),
         holdsStandIn: (type) => holdsStandIn(checker, type),
+        declared: this.declared,
       },
       { requests, variantsRead: (any, count) => this.#functions.variantsRead(any, count) },
     );
@@ -234,7 +246,7 @@ export class DefinitionTables {
    */
   callIndex(call: ClosedCall): FunctionId {
     if (call.kind === 'function') {
-      return leavesOut(this.#checker, call)
+      return leavesOut(this.declared, call)
         ? this.leavingOutIndex(call.instance)
         : this.index({ kind: 'instance', instance: call.instance });
     }
@@ -306,7 +318,7 @@ export class DefinitionTables {
    * them, then calling it (own-entries.ts).
    */
   leavingOutIndex(instance: FunctionInstance): FunctionId {
-    const native = ownEntryOf(this.#checker, instance).kind === 'native';
+    const native = ownEntryOf({ checker: this.#checker, tables: this }, instance).kind === 'native';
     return this.index({ kind: native ? 'externDefaults' : 'instance', instance });
   }
 

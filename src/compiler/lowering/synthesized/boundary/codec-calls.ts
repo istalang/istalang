@@ -8,18 +8,18 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../../checker/check.ts';
 import type { JsonDirection } from '../../../checker/surface/json-form.ts';
 import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { type ClosedCall, closeCall } from '../../calls/closed-calls.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 
 /**
  * The codec writing or reading `type`, which checking let through, closed `within` the instance
  * calling it when it is generic.
  */
 export function codecCall(
-  checker: Checker,
+  checker: LoweringChecker,
   within: FunctionInstance | undefined,
   type: Type,
   direction: JsonDirection,
@@ -32,7 +32,7 @@ export function codecCall(
 
 /** The codec writing or reading `type` as `codecCall` gives it; undefined when none does. */
 export function foundCodecCall(
-  checker: Checker,
+  checker: LoweringChecker,
   within: FunctionInstance | undefined,
   type: Type,
   direction: JsonDirection,

@@ -15,7 +15,6 @@
 
 import { memo } from '../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../checker/check.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { programModule } from '../../program/program.ts';
 import { declaredFunctionName } from '../../syntax/declarations/field-defaults.ts';
@@ -26,6 +25,7 @@ import type {
 } from '../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import { namesOnlyStd, qualifiedNameOf, tableKey } from './names.ts';
 
 /** A declaration an entry's key names. */
@@ -44,7 +44,7 @@ export interface EntryKeys {
 }
 
 /** The entry keys of `checker`'s program. */
-export function entryKeysOf(checker: Checker): EntryKeys {
+export function entryKeysOf(checker: LoweringChecker): EntryKeys {
   return memo(keysByProgram, checker, () => {
     const declarations = new WeakMap<KeyedDeclaration, string>();
     return {
@@ -59,13 +59,16 @@ export function entryKeysOf(checker: Checker): EntryKeys {
   });
 }
 
-const keysByProgram = new WeakMap<Checker, EntryKeys>();
+const keysByProgram = new WeakMap<LoweringChecker, EntryKeys>();
 
 /**
  * Whether the key `spell` spells with an entry's keys names only the std's declarations and types
  * (`namesOnlyStd`), and nodes only in its modules.
  */
-export function spellsOnlyStd(checker: Checker, spell: (keys: EntryKeys) => string): boolean {
+export function spellsOnlyStd(
+  checker: LoweringChecker,
+  spell: (keys: EntryKeys) => string,
+): boolean {
   const keys = entryKeysOf(checker);
   let onlyStd = true;
   const inStd = (within: KeyedDeclaration) => {
@@ -88,7 +91,7 @@ export function spellsOnlyStd(checker: Checker, spell: (keys: EntryKeys) => stri
   return onlyStd;
 }
 
-function declarationKey(checker: Checker, declaration: KeyedDeclaration): string {
+function declarationKey(checker: LoweringChecker, declaration: KeyedDeclaration): string {
   const name = qualifiedNameOf(checker, declaration);
   if (declaration.kind !== 'FunctionDeclaration') {
     return name;

@@ -22,7 +22,6 @@ import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { isStartable, type StartShape } from '../../../../foundation/language/starts.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../../checker/check.ts';
 import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { isSendableFunction } from '../../../checker/types/type/function-types.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
@@ -39,7 +38,7 @@ import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { Lowering } from '../../context.ts';
-import { concreteParametersOf } from '../../declared-types.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 import { constantValue } from '../../tables/constants.ts';
 import type { StartTarget } from '../../tables/entries.ts';
 import { keyOf } from '../../tables/extern-keys.ts';
@@ -61,52 +60,56 @@ interface Startable {
 }
 
 /** Every function of the program's own modules a host may start, in module and source order. */
-export function startables(checker: Checker): readonly Startable[] {
-  return [...checker.program.modules].flatMap(([, module]) =>
+export function startables(lowering: Lowering): readonly Startable[] {
+  return [...lowering.checker.program.modules].flatMap(([, module]) =>
     module.isStd === true
       ? []
       : module.tree.root.items.flatMap((item) => {
-          const startable = startableOf(checker, item);
+          const startable = startableOf(lowering, item);
           return startable === undefined ? [] : [startable];
         }),
   );
 }
 
 /** `item` as a host would start it; undefined when it isn't startable. */
-export function startableOf(checker: Checker, item: Declaration | Invalid): Startable | undefined {
+export function startableOf(
+  lowering: Lowering,
+  item: Declaration | Invalid,
+): Startable | undefined {
   switch (item.kind) {
     case 'FunctionDeclaration':
-      return functionStartable(checker, item);
+      return functionStartable(lowering, item);
     case 'VariableDeclaration':
-      return lambdaStartable(checker, item);
+      return lambdaStartable(lowering, item);
     default:
       return undefined;
   }
 }
 
 function functionStartable(
-  checker: Checker,
+  { checker, tables }: Lowering,
   declaration: FunctionDeclaration,
 ): Startable | undefined {
+  const { declared } = tables;
   const shape = startShapeOf(declaration);
-  const outcome = checker.bodyOf(declaration)?.result;
-  const parameters = concreteParametersOf(checker, declaration, noSubstitution);
+  const outcome = declared.outcomeOf(declaration);
   return !isStartable(shape) || outcome === undefined
     ? undefined
     : crossing(checker, {
         target: declaration,
-        key: keyOf(checker, declaration, parameters),
-        parameters: parameters.map(({ type }) => type),
+        key: keyOf(checker, declaration, declared.writtenSignatureOf(declaration).parameters),
+        // A start takes no type parameters, so the empty substitution is its one instance's.
+        parameters: declared.parametersOf(declaration, noSubstitution).map(({ type }) => type),
         outcome,
         awaits: awaits(declaration.qualifiers),
       });
 }
 
 function lambdaStartable(
-  checker: Checker,
+  { checker, tables }: Lowering,
   declaration: ConstantDeclaration,
 ): Startable | undefined {
-  const constant = checker.constantOf(declaration);
+  const constant = tables.declared.constantOf(declaration);
   const type = constant?.type;
   if (
     constant?.form?.kind !== 'function' ||
@@ -137,7 +140,7 @@ function lambdaStartable(
 }
 
 /** `startable` when what it takes can be read from JSON and what it gives written. */
-function crossing(checker: Checker, startable: Startable): Startable | undefined {
+function crossing(checker: LoweringChecker, startable: Startable): Startable | undefined {
   const readable = startable.parameters.every(
     (type) => checker.json.codecOf(type, 'read') !== undefined,
   );
@@ -206,7 +209,7 @@ function calledTarget(
       given,
     );
   }
-  const constant = checker.constantOf(target);
+  const constant = tables.declared.constantOf(target);
   if (constant?.form?.kind !== 'function' || constant.type === undefined) {
     return unreachable('A startable constant holds no lambda.');
   }

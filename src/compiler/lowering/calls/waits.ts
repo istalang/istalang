@@ -34,7 +34,6 @@ import { intType, literalType } from '../../checker/types/type/primitives.ts';
 import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
-import { concreteResultOf } from '../declared-types.ts';
 import { rootInstance } from '../tables/instances.ts';
 import { emitCall } from './emit-call.ts';
 
@@ -214,7 +213,7 @@ function callPrelude(context: CodeContext, call: PreludeCall, span: AnchoredSpan
     return unreachable(`The prelude declares no '${call.name}'.`);
   }
   const instance = rootInstance(checker, declaration, call.typeArguments);
-  const result = concreteResultOf(checker, declaration, substitutionOf(instance));
+  const result = tables.declared.resultOf(declaration, substitutionOf(instance));
   return emitCall(
     context,
     {

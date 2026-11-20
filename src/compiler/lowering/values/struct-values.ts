@@ -17,7 +17,6 @@ import type {
 import { unitType } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
-import { concreteFieldsOf, concreteSharedValueOf } from '../declared-types.ts';
 
 /**
  * Builds a value of the struct type `type` from its fields, each taken by its name from `named`:
@@ -30,7 +29,7 @@ export function structValue(
   named: ReadonlyMap<string, Register>,
   span: AnchoredSpan,
 ): Register {
-  const shared = concreteSharedValueOf(context.checker, type);
+  const shared = context.tables.declared.sharedValueOf(type);
   if (shared === undefined) {
     return construct(context, type, named, span);
   }
@@ -49,7 +48,7 @@ export function construct(
 ): Register {
   const { code, tables } = context;
   const dst = code.allocate(tables.types.reference(type));
-  const fields = laidOut(concreteFieldsOf(context.checker, type) ?? [], named).map((field) =>
+  const fields = laidOut(context.tables.declared.fieldsOf(type) ?? [], named).map((field) =>
     code.take(field, span),
   );
   code.emit({ kind: 'struct', span, dst, fields });
@@ -67,9 +66,9 @@ export function rebuiltAs(
   { from, to }: { readonly from: Type; readonly to: StructValueType },
   span: AnchoredSpan,
 ): Register {
-  const fromFields = concreteFieldsOf(context.checker, from) ?? [];
+  const fromFields = context.tables.declared.fieldsOf(from) ?? [];
   const named = new Map(
-    (concreteFieldsOf(context.checker, to) ?? []).map((field) => {
+    (context.tables.declared.fieldsOf(to) ?? []).map((field) => {
       const position = fromFields.findIndex((each) => each.name === field.name);
       const reference = context.tables.types.reference(fromFields[position]?.type ?? field.type);
       return position < 0

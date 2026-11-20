@@ -25,11 +25,9 @@ import type { PrimitiveOp } from '../../../definition/instructions/primitive-ops
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
-import { noSubstitution } from '../../checker/types/parts/substitution.ts';
 import type { NominalType, Type } from '../../checker/types/type/index.ts';
 import { emitCall, emitPrimitive } from '../calls/emit-call.ts';
 import type { Lowering } from '../context.ts';
-import { concreteParametersOf } from '../declared-types.ts';
 import { hostCallOf, writeHostCall } from '../synthesized/boundary/host-externs.ts';
 import { structValue } from '../values/struct-values.ts';
 import { buildConstructed } from '../values/variant-values.ts';
@@ -60,7 +58,7 @@ export function primitiveEntry(
 /** The entry of `instance`, a struct's fields: the struct they make, by their names. */
 export function structEntry(lowering: Lowering, instance: FunctionInstance): CodeFunction {
   const { span } = instance.declaration.name;
-  const fields = concreteParametersOf(lowering.checker, instance.declaration, noSubstitution);
+  const fields = lowering.tables.declared.writtenSignatureOf(instance.declaration).parameters;
   const built = builtLowering(lowering, instance);
   return built.lowerBuilt((context, parameters) => {
     const named = new Map(

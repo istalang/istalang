@@ -302,7 +302,7 @@ function called(writer: FlowWriter, operation: Of<'call'>): void {
   const { span } = site;
   const closed = context.closed(call);
   const native =
-    closed.kind !== 'dispatch' && ownEntryOf(context.checker, closed.instance).kind === 'native';
+    closed.kind !== 'dispatch' && ownEntryOf(context, closed.instance).kind === 'native';
   const passed = passedArguments(writer, given, { site, native });
   // A case hands its resolver to what it waits on, which keeps it if it is to decide the wait.
   const done =

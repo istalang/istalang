@@ -153,7 +153,7 @@ export function caseResolverOf(
  */
 function resolverArguments(writer: FlowWriter, closed: ClosedCall): readonly [Type, Persistence] {
   const { checker } = writer.context;
-  const resolver = calledParameters(checker, closed)[1]?.type;
+  const resolver = calledParameters(writer.context, closed)[1]?.type;
   const waited = resolver === undefined ? undefined : waitCaseOf(checker, resolver);
   if (waited === undefined || waited.mode.kind !== 'literal') {
     return unreachable(`An onAwait takes no resolver at ${closed.kind}.`);

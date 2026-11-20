@@ -22,9 +22,7 @@ import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { hostFutureFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../../checker/check.ts';
 import { type FunctionInstance, substitutionOf } from '../../../checker/surface/witness-closing.ts';
-import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import type { AwaitedType } from '../../../checker/types/type/function-types.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { awaitedOf, futureOf } from '../../../checker/types/type/well-known.ts';
@@ -37,7 +35,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall, emitFunctionCall } from '../../calls/emit-call.ts';
 import { awaitFuture } from '../../calls/waits.ts';
 import type { CodeContext, Lowering } from '../../context.ts';
-import { concreteParametersOf, concreteResultOf } from '../../declared-types.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 import type { HostExternDeclaration } from '../../tables/entries.ts';
 import { declaredTypeOf, keyOf } from '../../tables/extern-keys.ts';
 import { rootInstance } from '../../tables/instances.ts';
@@ -67,12 +65,13 @@ interface HostCall {
 export function hostCallOf(lowering: Lowering, instance: FunctionInstance): HostCall {
   const { checker, tables } = lowering;
   const { declaration } = instance;
+  const written = tables.declared.writtenSignatureOf(declaration);
   return {
     within: instance,
     native: tables.index({ kind: 'hostNative', declaration }),
-    parameters: concreteParametersOf(checker, declaration, noSubstitution).map(({ type }) => type),
-    result: concreteResultOf(checker, declaration, noSubstitution),
-    awaited: awaitedOf(checker, concreteResultOf(checker, declaration, substitutionOf(instance))),
+    parameters: written.parameters.map(({ type }) => type),
+    result: written.result,
+    awaited: awaitedOf(checker, tables.declared.resultOf(declaration, substitutionOf(instance))),
     path: qualifiedNameOf(checker, declaration),
   };
 }
@@ -127,8 +126,7 @@ export function hostNativeEntry(
 ): FunctionDefinition {
   const { checker } = lowering;
   const native = nativeParts(lowering, declaration);
-  const result = concreteResultOf(checker, declaration, noSubstitution);
-  const parameters = concreteParametersOf(checker, declaration, noSubstitution);
+  const { result, parameters } = lowering.tables.declared.writtenSignatureOf(declaration);
   const awaited = awaitedOf(checker, result);
   return {
     ...native.header,
@@ -165,7 +163,7 @@ export function constantNativeEntry(
  * `Json`, what crosses to a host. It is a recursive alias (§4.6), so it is the type its entity
  * names, not a nominal one.
  */
-export function jsonOf(checker: Checker): Type {
+export function jsonOf(checker: LoweringChecker): Type {
   const jsonType = entityType(checker, checker.wellKnownEntity(wellKnown.json));
   if (jsonType === undefined) {
     unreachable('A host extern was lowered in a program without the json module.');

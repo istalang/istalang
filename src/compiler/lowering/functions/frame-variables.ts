@@ -174,7 +174,7 @@ function computeLeftOut(
   } else {
     const defaults = context.inDefaults();
     const end = { kind: 'into', into: owned } as const;
-    writeFlow(defaults, defaults.body.flowOf(defaultValue, defaults.checker), {
+    writeFlow(defaults, defaults.body.flowOf(defaultValue, defaults.tables.flowChecker), {
       parameters: before,
       end,
     });

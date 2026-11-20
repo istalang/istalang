@@ -101,7 +101,7 @@ function stepRead(
   span: AnchoredSpan,
 ): Register {
   const { context } = writer;
-  const { code, tables, checker } = context;
+  const { code, tables } = context;
   const typed = (type: Type) => tables.types.reference(concreteType(context, type));
   if (typeof step === 'number') {
     // A recursive alias's value is read as the tuple it unfolds to (§4.6).
@@ -118,7 +118,7 @@ function stepRead(
       const enumType = laidOutAs(value.type);
       const variant =
         enumType.kind === 'nominal'
-          ? variantNamedIn(checker, enumType, step.variant)?.index
+          ? variantNamedIn(writer.context.tables.declared, enumType, step.variant)?.index
           : undefined;
       return code.variantField(
         value.register,
@@ -220,10 +220,10 @@ export function globalRead(
     const callee = context.tables.index({ kind: 'contextConstant', declaration: owner });
     return emitCall(context, { span, callee, arguments: [] }, result);
   }
-  const { checker } = context;
+  const { checker, tables } = context;
   const form =
     (owner.kind === 'VariableDeclaration'
-      ? checker.constantNamed(checker.moduleOf(owner), entity.name)?.form
+      ? tables.declared.constantNamed(checker.moduleOf(owner), entity.name)?.form
       : undefined) ??
     unreachable(`'${entity.name.text}' has no value; the checker should have said so.`);
   return context.constant(constantValue(context.tables, form), known, span);

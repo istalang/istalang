@@ -20,7 +20,6 @@ import type { FieldMember, Type } from '../../checker/types/type/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
-import { concreteFieldsOf } from '../declared-types.ts';
 import { heldIn } from './members/holdings.ts';
 import { onEachMember } from './members/index.ts';
 
@@ -99,7 +98,7 @@ export function eachKeyedField(
   if (key.type.kind !== 'union') {
     unreachable(`A key of ${key.type.kind} names no field by its value.`);
   }
-  const fields = concreteFieldsOf(context.checker, on) ?? [];
+  const fields = context.tables.declared.fieldsOf(on) ?? [];
   onEachMember(context, { register: key.register, type: key.type }, span, {
     each: (member) => {
       const position = fields.findIndex(

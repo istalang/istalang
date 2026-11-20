@@ -23,10 +23,10 @@ import type { Register } from '../../../../definition/operands.ts';
 import { partConversionFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../../checker/check.ts';
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import {
   type PartPair,
+  type PartRules,
   partPairs,
   resultFitBetween,
 } from '../../../checker/types/fitting/part-pairs.ts';
@@ -44,8 +44,7 @@ import { membersOf } from '../../../checker/types/type/index.ts';
 import { awaitedOf, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
-import type { CodeContext, TypedValue } from '../../context.ts';
-import { concreteFieldsOf, concreteVariantsOf } from '../../declared-types.ts';
+import type { CodeContext, Lowering, TypedValue } from '../../context.ts';
 import { rootInstance } from '../../tables/instances.ts';
 import { eachMember } from '../../values/members/index.ts';
 import { construct, tupleOf } from '../../values/struct-values.ts';
@@ -63,11 +62,25 @@ export interface Rebuilding {
 }
 
 /**
+ * What pairing parts reads (part-pairs.ts): fitting, and the fields and variants of declared types
+ * as lowering reads them, concrete (../../declared-types.ts).
+ */
+export function partRulesOf({ checker, tables }: Lowering): PartRules {
+  return {
+    fitOf: checker.fitOf,
+    wellKnownType: (declaration, typeArguments) =>
+      checker.wellKnownType(declaration, typeArguments),
+    fieldsOf: tables.declared.fieldsOf,
+    variantsOf: tables.declared.variantsOf,
+  };
+}
+
+/**
  * Whether making a value of `from` fit `to` changes how it is laid out, so it must be built again;
  * a pair met again while it is asked holds nothing new.
  */
 export function changesLayout(
-  checker: Pick<Checker, 'fitOf' | 'fieldsOf' | 'variantsOf' | 'wellKnownType'>,
+  rules: PartRules,
   from: Type,
   to: Type,
   relating = new UnfoldingPairs(),
@@ -75,12 +88,12 @@ export function changesLayout(
   if (sameNormalForm(from, to)) {
     return false;
   }
-  const fit = checker.fitOf(from, to) ?? unreachable('A conversion is between types that fit.');
-  return fitChangesLayout(checker, from, fit, relating);
+  const fit = rules.fitOf(from, to) ?? unreachable('A conversion is between types that fit.');
+  return fitChangesLayout(rules, from, fit, relating);
 }
 
 function fitChangesLayout(
-  checker: Pick<Checker, 'fitOf' | 'fieldsOf' | 'variantsOf' | 'wellKnownType'>,
+  rules: PartRules,
   from: Type,
   fit: Fit,
   relating: UnfoldingPairs,
@@ -97,10 +110,10 @@ function fitChangesLayout(
       return membersOf(from).length > 1;
     case 'parts':
       return relating.relate(from, conversion.to, false, (value, place) => {
-        const pairs = pairsOf(checker, value, place);
+        const pairs = pairsOf(rules, value, place);
         return (
           pairs === undefined ||
-          pairs.some(([part, target]) => changesLayout(checker, part, target, relating))
+          pairs.some(([part, target]) => changesLayout(rules, part, target, relating))
         );
       });
     default:
@@ -113,18 +126,14 @@ function fitChangesLayout(
  * where the layout changes whatever its parts do: a union's value goes into another union's
  * variants, a nominal struct's into a shape, a function's result is made a future.
  */
-function pairsOf(
-  checker: Pick<Checker, 'fitOf' | 'fieldsOf' | 'variantsOf' | 'wellKnownType'>,
-  from: Type,
-  to: Type,
-): readonly PartPair[] | undefined {
+function pairsOf(rules: PartRules, from: Type, to: Type): readonly PartPair[] | undefined {
   const rebuiltWhole =
     from.kind === 'union' ||
     (to.kind === 'anonymous' && from.kind !== 'anonymous') ||
     (from.kind === 'function' &&
       to.kind === 'function' &&
-      resultFitBetween(checker, from, to).kind === 'resolved');
-  return rebuiltWhole ? undefined : partPairs(checker, from, to);
+      resultFitBetween(rules, from, to).kind === 'resolved');
+  return rebuiltWhole ? undefined : partPairs(rules, from, to);
 }
 
 /** `value`, of type `value.type`, rebuilt as a value of `to`, its parts converted. */
@@ -191,10 +200,9 @@ function rebuiltStruct(
   to: StructValueType,
   how: Rebuilding,
 ): Register {
-  const { checker } = context;
-  const fields =
-    concreteFieldsOf(checker, type) ?? unreachable('Only a struct converts field by field.');
-  const targets = concreteFieldsOf(checker, to) ?? [];
+  const { declared } = context.tables;
+  const fields = declared.fieldsOf(type) ?? unreachable('Only a struct converts field by field.');
+  const targets = declared.fieldsOf(to) ?? [];
   const named = new Map(
     fields.map((field, index) => {
       const target = targets[index]?.type ?? field.type;
@@ -214,6 +222,7 @@ function rebuiltNominal(
   how: Rebuilding,
 ): Register {
   const { checker } = context;
+  const { declared } = context.tables;
   const items = wellKnownArguments(checker, wellKnown.array, value.type);
   if (items !== undefined) {
     return mappedWith(context, value, { from: items, to }, how);
@@ -222,10 +231,10 @@ function rebuiltNominal(
   if (entries !== undefined) {
     return mappedWith(context, value, { from: entries, to }, how);
   }
-  if (concreteFieldsOf(checker, value.type) !== undefined) {
+  if (declared.fieldsOf(value.type) !== undefined) {
     return rebuiltStruct(context, value, to, how);
   }
-  if (concreteVariantsOf(checker, value.type) !== undefined) {
+  if (declared.variantsOf(value.type) !== undefined) {
     return rebuiltVariant(context, value, to, how);
   }
   // A host's value: its payload's JSON reads alike as a value of the wider type.
@@ -268,7 +277,7 @@ export function convertedFuture(
   how: Rebuilding,
 ): Register {
   const { checker } = context;
-  if (!changesLayout(checker, value, into)) {
+  if (!changesLayout(partRulesOf(context), value, into)) {
     return future;
   }
   const mode = awaitedOf(checker, type)?.mode ?? unreachable('A widened future has a kind.');
@@ -312,10 +321,11 @@ function rebuiltVariant(
   to: NominalType,
   how: Rebuilding,
 ): Register {
-  const { checker, code } = context;
+  const { code } = context;
+  const { declared } = context.tables;
   const { span } = how;
-  const variants = concreteVariantsOf(checker, type) ?? [];
-  const targets = concreteVariantsOf(checker, to) ?? [];
+  const variants = declared.variantsOf(type) ?? [];
+  const targets = declared.variantsOf(to) ?? [];
   const result = code.allocate(context.tables.types.reference(to));
   const labels = variants.map(() => code.newLabel());
   const end = code.newLabel();

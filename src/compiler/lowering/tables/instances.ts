@@ -19,7 +19,6 @@
  *   value is one entry, owned by the constant, which has no type parameters to substitute.
  */
 
-import type { Checker } from '../../checker/check.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import { isMarkParameter, type QualifierLookup } from '../../checker/types/marks/function-kinds.ts';
 import type { FunctionType, Type } from '../../checker/types/type/index.ts';
@@ -31,6 +30,7 @@ import {
 } from '../../syntax/declarations/index.ts';
 import type { FieldLoopHeader, Lambda } from '../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import type { EntryKeys } from './entry-keys.ts';
 import { qualifiedNameOf, tableKey } from './names.ts';
 import { isStandIn } from './stencils.ts';
@@ -102,7 +102,7 @@ export type ConversionEntry =
   | { readonly kind: 'wrapping'; readonly from: FunctionType; readonly to: FunctionType };
 
 /** A conversion's name: both types' table keys. */
-export function conversionName(checker: Checker, entry: ConversionEntry): string {
+export function conversionName(checker: LoweringChecker, entry: ConversionEntry): string {
   return `${tableKey(checker, entry.from)} as ${tableKey(checker, entry.to)}`;
 }
 
@@ -125,13 +125,17 @@ function ownerKey(keys: EntryKeys, owner: BodyOwner): string {
 }
 
 /** A nested function's name: its owner's, then its own name, or where a lambda stands. */
-export function nestedName(checker: Checker, nested: NestedInstance, where: string): string {
+export function nestedName(
+  checker: LoweringChecker,
+  nested: NestedInstance,
+  where: string,
+): string {
   const { node } = nested;
   const own = node.name === undefined ? `lambda@${where}` : node.name.text;
   return `${ownerName(checker, nested.owner)}.${own}`;
 }
 
-function ownerName(checker: Checker, owner: BodyOwner): string {
+function ownerName(checker: LoweringChecker, owner: BodyOwner): string {
   const own =
     owner.kind === 'constant' || owner.kind === 'contextConstant'
       ? qualifiedNameOf(checker, owner.declaration)
@@ -150,7 +154,7 @@ export function instanceKey(keys: EntryKeys, instance: FunctionInstance): string
  * An instance's name in the Definition (definition.md, "Names"): the declaration's, with its type
  * arguments' table keys, a stand-in spelled as the parameter it stands for (stencils.ts).
  */
-export function instanceName(checker: Checker, instance: FunctionInstance): string {
+export function instanceName(checker: LoweringChecker, instance: FunctionInstance): string {
   const { declaration, typeArguments } = instance;
   const parameters = typeParametersOf(declaration.typeParameters);
   const spelled = typeArguments.map((type, position) => {

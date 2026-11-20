@@ -19,12 +19,12 @@ import {
   wellKnown,
 } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../checker/check.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import { nominalsIn } from '../../checker/types/parts/type-parts.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { primitiveType } from '../../checker/types/type/primitives.ts';
 import { typeParametersOf } from '../../syntax/declarations/index.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import type { TypeTable } from './type-table/index.ts';
 
 /** The prelude's stand-in of each representation a primitive isn't. */
@@ -40,12 +40,15 @@ const preludeStandIns = {
  * union's order, a conversion, a codec) must never meet, since parametricity keeps every parameter
  * such a decision reads concrete; one that meets it is drift between the two, which must crash.
  */
-export function holdsStandIn(checker: Pick<Checker, 'wellKnownEntity'>, type: Type): boolean {
+export function holdsStandIn(
+  checker: Pick<LoweringChecker, 'wellKnownEntity'>,
+  type: Type,
+): boolean {
   return nominalsIn(type).some((nominal) => isStandIn(checker, nominal));
 }
 
 /** Whether `type` is a prelude stand-in, which a shared instance's name spells as its parameter. */
-export function isStandIn(checker: Pick<Checker, 'wellKnownEntity'>, type: Type): boolean {
+export function isStandIn(checker: Pick<LoweringChecker, 'wellKnownEntity'>, type: Type): boolean {
   return (
     type.kind === 'nominal' &&
     Object.values(preludeStandIns).some(
@@ -55,10 +58,10 @@ export function isStandIn(checker: Pick<Checker, 'wellKnownEntity'>, type: Type)
 }
 
 export class Stencils {
-  readonly #checker: Checker;
+  readonly #checker: LoweringChecker;
   readonly #types: TypeTable;
 
-  constructor(checker: Checker, types: TypeTable) {
+  constructor(checker: LoweringChecker, types: TypeTable) {
     this.#checker = checker;
     this.#types = types;
   }

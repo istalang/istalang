@@ -13,9 +13,7 @@ import type { FunctionDefinition } from '../../definition/tables/functions.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type FunctionInstance, substitutionOf } from '../checker/surface/witness-closing.ts';
-import { noSubstitution } from '../checker/types/parts/substitution.ts';
 import type { Lowering } from './context.ts';
-import { concreteParametersOf, concreteResultOf } from './declared-types.ts';
 import { writtenBodyOf } from './functions/bodies.ts';
 import {
   constructorEntry,
@@ -57,7 +55,7 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
     identity: (keys, { instance }) => instanceKey(keys, instance),
     body: (keys, { instance }) => keys.declaration(instance.declaration),
     entry: (lowering, { instance }) => {
-      const own = ownEntryOf(lowering.checker, instance);
+      const own = ownEntryOf(lowering, instance);
       return handlerOf(ownEntries, own)(lowering, own, instance);
     },
   },
@@ -138,7 +136,7 @@ export function loweredEntry(lowering: Lowering, entry: LoweredEntry): FunctionD
 /** What a host starts as `target`, which a start entry was made for. */
 function startedBy(lowering: Lowering, target: StartTarget) {
   return (
-    startableOf(lowering.checker, target) ??
+    startableOf(lowering, target) ??
     unreachable('A start entry was made for what no host can start.')
   );
 }
@@ -175,11 +173,11 @@ function nativeEntry(lowering: Lowering, instance: FunctionInstance): FunctionDe
   return {
     kind: 'extern',
     ...tables.entryHeader(instance),
-    key: keyOf(checker, declaration, concreteParametersOf(checker, declaration, noSubstitution)),
+    key: keyOf(checker, declaration, tables.declared.writtenSignatureOf(declaration).parameters),
     constant: false,
-    parameters: concreteParametersOf(checker, declaration, substitution).map((parameter) => ({
+    parameters: tables.declared.parametersOf(declaration, substitution).map((parameter) => ({
       type: parameterTypeOf(tables.types, parameter),
     })),
-    result: tables.types.reference(concreteResultOf(checker, declaration, substitution)),
+    result: tables.types.reference(tables.declared.resultOf(declaration, substitution)),
   };
 }

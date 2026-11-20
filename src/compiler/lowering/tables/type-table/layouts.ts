@@ -25,7 +25,7 @@ import type {
 import type { Value } from '../../../../definition/values/values.ts';
 import { unionLayout } from '../../../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Checker, Disposal } from '../../../checker/check.ts';
+import type { Disposal } from '../../../checker/check.ts';
 import type { CheckedAnnotation } from '../../../checker/surface/checked-annotation.ts';
 import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
 import type {
@@ -38,11 +38,7 @@ import type {
 } from '../../../checker/types/type/index.ts';
 import { hasOneValue } from '../../../checker/types/type/primitives.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
-import {
-  concreteFieldsOf,
-  concreteSharedValueOf,
-  concreteVariantsOf,
-} from '../../declared-types.ts';
+import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
 import { foundCodecCall } from '../../synthesized/boundary/codec-calls.ts';
 import { enumRoles, externRoles, roleOf } from '../entry-roles.ts';
 import { qualifiedNameOf, tableKey } from '../names.ts';
@@ -57,6 +53,8 @@ export interface TypeTableSeams {
   readonly annotationValues: (annotations: readonly CheckedAnnotation[]) => Value[];
   /** Whether a type holds a shared instance's stand-in, which no layout by members may meet. */
   readonly holdsStandIn: (type: Type) => boolean;
+  /** Lowering's one reader of declared types (../../declared-types.ts). */
+  readonly declared: DeclaredTypes;
 }
 
 /** A type with an entry of its own: a declared struct, enum or extern type, a shape or a union. */
@@ -64,7 +62,7 @@ export type EntryType = NominalType | AnonymousStructType | UnionType;
 
 /** What a layout reads: the checker, the seams, and the table it refers to other types through. */
 export interface LayoutContext {
-  readonly checker: Checker;
+  readonly checker: LoweringChecker;
   readonly seams: TypeTableSeams;
   readonly reference: (type: Type) => TypeReference;
   readonly index: (type: EntryType) => TypeId;
@@ -99,7 +97,7 @@ export function layoutOf(context: LayoutContext, type: EntryType): TypeDefinitio
 }
 
 /** What every entry states: whether its values may reach a disposable, and are allocations. */
-export function factsOf(checker: Checker, type: Type): EntryFacts {
+export function factsOf(checker: LoweringChecker, type: Type): EntryFacts {
   return { disposable: checker.reachesDisposable(type), heap: true };
 }
 
@@ -142,7 +140,7 @@ function declaredLayout(
   });
   switch (declaration.kind) {
     case 'SharedStructDeclaration': {
-      const value = concreteSharedValueOf(checker, type);
+      const value = context.seams.declared.sharedValueOf(type);
       const role = roleOf(checker, externRoles, declaration);
       return value === undefined || role !== undefined
         ? extern(role)
@@ -152,7 +150,7 @@ function declaredLayout(
       return {
         kind: 'struct',
         ...head,
-        fields: fieldsOf(context, concreteFieldsOf(checker, type) ?? []),
+        fields: fieldsOf(context, context.seams.declared.fieldsOf(type) ?? []),
       };
     case 'EnumDeclaration':
       return enumLayout(context, type, head, roleOf(checker, enumRoles, declaration));
@@ -174,7 +172,7 @@ function enumLayout(
   head: EntryHead,
   role: EnumRole | undefined,
 ): TypeDefinition {
-  const variants = (concreteVariantsOf(context.checker, type) ?? []).map((variant) => ({
+  const variants = (context.seams.declared.variantsOf(type) ?? []).map((variant) => ({
     name: variant.name,
     fields: fieldsOf(context, variant.fields),
   }));

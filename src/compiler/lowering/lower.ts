@@ -71,13 +71,13 @@ export function lower(
   options: LoweringOptions = {},
 ): Definition {
   const tables = tablesOf(checker, false, options);
-  const started = startableOf(checker, main);
+  const lowering = { checker, tables };
+  const started = startableOf(lowering, main);
   if (started === undefined) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
-  const lowering = { checker, tables };
   const mainKey = listStart(lowering, started);
-  for (const startable of startables(checker)) {
+  for (const startable of startables(lowering)) {
     listStart(lowering, startable);
   }
   const jobServer = lowerReached(checker, tables);

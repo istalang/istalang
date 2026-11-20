@@ -15,7 +15,6 @@ import type { DerivedForm, JsonDirection } from '../../../checker/surface/json-f
 import { type FunctionInstance, substitutionOf } from '../../../checker/surface/witness-closing.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { Lowering } from '../../context.ts';
-import { concreteParametersOf, concreteResultOf } from '../../declared-types.ts';
 import { SynthesizedCode } from '../index.ts';
 import { Decoder } from './decoder.ts';
 import { Encoder } from './encoder.ts';
@@ -47,11 +46,11 @@ export function derivedCodecEntry(lowering: CodecLowering, direction: JsonDirect
   }
   const { declaration } = instance;
   const substitution = substitutionOf(instance);
-  const result = concreteResultOf(checker, declaration, substitution);
+  const result = tables.declared.resultOf(declaration, substitution);
   const code = new SynthesizedCode(lowering, declaration.name.span, {
-    parameters: concreteParametersOf(checker, declaration, substitution).map((parameter) =>
-      tables.types.reference(parameter.type),
-    ),
+    parameters: tables.declared
+      .parametersOf(declaration, substitution)
+      .map((parameter) => tables.types.reference(parameter.type)),
     result: tables.types.reference(result),
     mode: 'simple',
   });

@@ -12,7 +12,7 @@
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker, SignatureParameter } from '../../checker/check.ts';
+import type { SignatureParameter } from '../../checker/check.ts';
 import type { CheckedBody } from '../../checker/surface/checked-body.ts';
 import type {
   Binding,
@@ -30,15 +30,12 @@ import {
   instanceOf,
   substitutionOf,
 } from '../../checker/surface/witness-closing.ts';
-import { noSubstitution, type Substitution } from '../../checker/types/parts/substitution.ts';
+import type { Substitution } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import {
-  concreteParametersOf,
-  concreteResultOf,
-  type DeclarationReader,
-} from '../declared-types.ts';
+import type { Lowering } from '../context.ts';
+import type { DeclaredTypes, LoweringChecker } from '../declared-types.ts';
 import { type BodyOwner, ownerInstance } from '../tables/instances.ts';
 
 /**
@@ -62,8 +59,8 @@ export function closeCallWithin(
  * fewer than the function takes, the rest left to their defaults and an array's rest empty, which
  * its entry computes from nothing passed.
  */
-export function leavesOut(checker: DeclarationReader, call: ClosedFunctionCall): boolean {
-  const parameters = concreteParametersOf(checker, call.instance.declaration, noSubstitution);
+export function leavesOut(declared: DeclaredTypes, call: ClosedFunctionCall): boolean {
+  const { parameters } = declared.writtenSignatureOf(call.instance.declaration);
   return call.binding.some(
     (source, index) =>
       source.kind === 'default' ||
@@ -87,26 +84,23 @@ export type ClosedCall =
  * types they take in its instance.
  */
 export function calledParameters(
-  checker: DeclarationReader & Pick<Checker, 'traitObjects'>,
+  { checker, tables }: Lowering,
   called: ClosedCall,
 ): readonly SignatureParameter[] {
   const declaration =
     called.kind === 'dispatch' ? called.dispatch.required : called.instance.declaration;
-  return concreteParametersOf(checker, declaration, substitutionOfCall(checker, called));
+  return tables.declared.parametersOf(declaration, substitutionOfCall(checker, called));
 }
 
 /** What `call` gives, of the type its function's result is in its instance, or its dispatch. */
-export function resultOfCall(
-  checker: DeclarationReader & Pick<Checker, 'traitObjects'>,
-  call: ClosedCall,
-): Type {
+export function resultOfCall({ checker, tables }: Lowering, call: ClosedCall): Type {
   const declaration = call.kind === 'dispatch' ? call.dispatch.required : call.instance.declaration;
-  return concreteResultOf(checker, declaration, substitutionOfCall(checker, call));
+  return tables.declared.resultOf(declaration, substitutionOfCall(checker, call));
 }
 
 /** How `call`'s function maps its type parameters: its instance's, or its dispatch's. */
 function substitutionOfCall(
-  checker: Pick<Checker, 'traitObjects'>,
+  checker: Pick<LoweringChecker, 'traitObjects'>,
   call: ClosedCall,
 ): Substitution {
   return call.kind === 'function'
@@ -119,7 +113,7 @@ function substitutionOfCall(
  * constraint it is called through gives them, and the function's own as the call does.
  */
 export function dispatchSubstitution(
-  checker: Pick<Checker, 'traitObjects'>,
+  checker: Pick<LoweringChecker, 'traitObjects'>,
   { through, constraint, on, required, typeArguments }: Dispatch,
 ): Substitution {
   return checker.traitObjects.callSubstitution(through, constraint, on, {
