@@ -21,7 +21,9 @@ const instantiations = [neverType, ...types.filter((type) => !mentions(type))];
 /** Whether `type` is one of the universe's types holding a type parameter. */
 function mentions(type: Type): boolean {
   return (
-    ['T', 'U', 'T | Int', '(T, Int)', 'T & Int', 'T - None'].some((name) => named(name) === type) ||
+    ['T', 'U', 'K', 'T | Int', '(T, Int)', 'T & Int', 'T - None'].some(
+      (name) => named(name) === type,
+    ) ||
     (type.kind === 'function' && type.pack !== undefined)
   );
 }

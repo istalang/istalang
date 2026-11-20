@@ -1,9 +1,11 @@
 /**
  * The finite universe the algebra's laws range over (proposal 21 design 11), covering every
  * component of a descriptor: bits, integers and strings finite and cofinite, one-element and
- * longer tuples, a covariant and an invariant nominal type, an enum with an empty variant, an
- * empty struct, an extern type, functions differing in passing, marks, sendability and packs,
- * `any` types with trait sets, type parameters, a recursive type, and meets and differences.
+ * longer tuples, a covariant, a contravariant and an invariant nominal type, a struct beside the
+ * shape it converts into, two spellings of one set no merge joins, an enum with an empty variant,
+ * an empty struct, extern types, functions differing in passing, arity, marks, sendability and
+ * packs, `any` types with trait sets and a trait ordering its instances by variance, type
+ * parameters (a member one among them), a recursive type, and meets and differences.
  */
 
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
@@ -21,7 +23,13 @@ import { differenceOf, meetOf, unionOf } from './index.ts';
 const declarations = `
 struct Box<T> { v: T }
 struct Cell<T> { put: fn(T) -> T }
+struct Sink<T> { put: fn(T) -> Unit }
+struct Pixel { x: Int, y: Int }
+struct IntSource { n: Int }
+fn conv(self: IntSource) -> Int: self.n
 struct Void { never: Never }
+struct Opt<T> { v: T? }
+struct Tag<T> { n: Int }
 enum Res<T, E> { Ok(value: T), Err(error: E) }
 trait Show:
   fn show(self: Self) -> String
@@ -31,6 +39,7 @@ trait Conv<T>:
 type L = None | (Int, L)
 type M = None | (Int?, M)
 fn generic<T, U is Show, ...A>(t: T, u: U, h: fn(Int, ...A) -> Int, k: fn(Int, ...A) -> Int?): ()
+fn member<K in Mark>(k: K): ()
 `;
 
 /** The written types of the universe, each a top-level alias. */
@@ -63,27 +72,46 @@ const spellings = [
   'Box<Int?>',
   'Box<0>',
   'Box<Never>',
+  'Box<(Int, String) | (Int, Bool)>',
+  'Box<(Int, String | Bool)>',
   'Cell<Int>',
   'Cell<Int?>',
+  'Sink<Int>',
+  'Sink<Int?>',
+  'Sink<String>',
+  'Pixel',
+  '{ x: Int, y: Int }',
+  'IntSource',
   'Res<Int, Never>',
   'Res<Int, String>',
   'Res<Never, Never>',
   'Void',
+  'Opt<Never>',
+  'Tag<Never>',
+  'Slot<Never>',
   'Array<Never>',
   'Array<Int>',
+  'Array<Int?>',
+  'Map<String, Never>',
   'fn(Int) -> Int',
+  'fn(Int, Int) -> Int',
   'fn(Int?) -> Int',
   'fn(String) -> Int',
   'fn(&Int) -> Int',
   'fn(Int) -> Int?',
   'fn(Int) -> Never',
   'live fn(Int) -> Int',
+  'ista fn(Int) -> Int',
+  'inert fn(Int) -> Int',
+  'ista fn() -> Int',
+  'ista async fn() -> Int',
   'sendable fn(Int) -> Int',
   'fn(Int | String) -> Int',
   'any(Show)',
   'any(Stringable)',
   'any(Show & Stringable)',
   'any(Conv<Int>)',
+  'any(Conv<Int?>)',
   'any(Conv<String>)',
   'L',
   'M',
@@ -119,6 +147,11 @@ export function universe(): Universe {
       item.kind === 'FunctionDeclaration' && item.name.text === 'generic',
   ) as FunctionDeclaration;
   const [t, u, h, k] = checker.parametersOf(generic).map((parameter) => parameter.type) as Type[];
+  const member = items.find(
+    (item): item is FunctionDeclaration =>
+      item.kind === 'FunctionDeclaration' && item.name.text === 'member',
+  ) as FunctionDeclaration;
+  const [mark] = checker.parametersOf(member).map((parameter) => parameter.type) as Type[];
   const { typeRules: rules } = checker;
   const byName = new Map<string, Type>(
     spellings.map((spelling, index) => [spelling, alias(`U${index}`)]),
@@ -127,6 +160,7 @@ export function universe(): Universe {
   const opened: readonly (readonly [string, Type])[] = [
     ['T', t as Type],
     ['U', u as Type],
+    ['K', mark as Type],
     ['fn(Int, ...A) -> Int', h as Type],
     ['fn(Int, ...A) -> Int?', k as Type],
     ['T | Int', unionOf([t as Type, intType], rules)],
