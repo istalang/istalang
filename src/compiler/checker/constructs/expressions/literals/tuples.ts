@@ -18,16 +18,15 @@ import { stoppedOperation } from '../../../resolution/calls/stopped-operations.t
 import { expectedTuple } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { errorType, unitType } from '../../../types/type/primitives.ts';
+import { errorType, tupleType, unitType } from '../../../types/type/primitives.ts';
 
 export function checkTuple(context: BodyContext, node: Tuple, expected: Type | undefined): Type {
   if (node.elements.length === 0) {
     return unitType;
   }
   const guides = expectedTuple(expected, node.elements.length);
-  return {
-    kind: 'tuple',
-    elements: node.elements.map((element, index) => {
+  return tupleType(
+    node.elements.map((element, index) => {
       const guide = guides?.[index];
       const type = context.part(element, guide);
       // An element open in the constraint scope is fitted where the tuple is, once it settles.
@@ -42,7 +41,7 @@ export function checkTuple(context: BodyContext, node: Tuple, expected: Type | u
       context.fit(type, guide, element);
       return guide;
     }),
-  };
+  );
 }
 
 export function checkTupleElement(context: BodyContext, node: TupleElement): Type {

@@ -22,10 +22,9 @@ import { stops } from '../../../resolution/calls/stopped-operations.ts';
 import { namedFunctions } from '../../../resolution/choosing/named-functions.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
-import { isNominalEntity, membersOf, type Type } from '../../../types/type/index.ts';
+import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType, markType } from '../../../types/type/primitives.ts';
 import { fieldlessStructOf } from '../../../types/written/named-types.ts';
-import { parameterType } from '../../../types/written/resolve-type.ts';
 import { checkFunctionValue, namedFunctionsAccepted } from '../../closures/function-values.ts';
 import {
   checkVariantValue,

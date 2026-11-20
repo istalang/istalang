@@ -23,6 +23,7 @@ import { isStartable, type StartShape } from '../../../../foundation/language/st
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../checker/check.ts';
+import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { isSendableFunction } from '../../../checker/types/type/function-types.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { persistenceOf } from '../../../checker/types/type/mark-orders.ts';
@@ -38,6 +39,7 @@ import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { Lowering } from '../../context.ts';
+import { concreteParametersOf } from '../../declared-types.ts';
 import { constantValue } from '../../tables/constants.ts';
 import type { StartTarget } from '../../tables/entries.ts';
 import { keyOf } from '../../tables/extern-keys.ts';
@@ -88,7 +90,7 @@ function functionStartable(
 ): Startable | undefined {
   const shape = startShapeOf(declaration);
   const outcome = checker.bodyOf(declaration)?.result;
-  const parameters = checker.parametersOf(declaration);
+  const parameters = concreteParametersOf(checker, declaration, noSubstitution);
   return !isStartable(shape) || outcome === undefined
     ? undefined
     : crossing(checker, {

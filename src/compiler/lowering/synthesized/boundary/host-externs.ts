@@ -24,7 +24,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../checker/check.ts';
 import { type FunctionInstance, substitutionOf } from '../../../checker/surface/witness-closing.ts';
-import { substitute } from '../../../checker/types/parts/substitution.ts';
+import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import type { AwaitedType } from '../../../checker/types/type/function-types.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { awaitedOf, futureOf } from '../../../checker/types/type/well-known.ts';
@@ -37,6 +37,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall, emitFunctionCall } from '../../calls/emit-call.ts';
 import { awaitFuture } from '../../calls/waits.ts';
 import type { CodeContext, Lowering } from '../../context.ts';
+import { concreteParametersOf, concreteResultOf } from '../../declared-types.ts';
 import type { HostExternDeclaration } from '../../tables/entries.ts';
 import { declaredTypeOf, keyOf } from '../../tables/extern-keys.ts';
 import { rootInstance } from '../../tables/instances.ts';
@@ -66,13 +67,12 @@ interface HostCall {
 export function hostCallOf(lowering: Lowering, instance: FunctionInstance): HostCall {
   const { checker, tables } = lowering;
   const { declaration } = instance;
-  const result = checker.resultOf(declaration);
   return {
     within: instance,
     native: tables.index({ kind: 'hostNative', declaration }),
-    parameters: checker.parametersOf(declaration).map(({ type }) => type),
-    result,
-    awaited: awaitedOf(checker, substitute(result, substitutionOf(instance), checker.typeRules)),
+    parameters: concreteParametersOf(checker, declaration, noSubstitution).map(({ type }) => type),
+    result: concreteResultOf(checker, declaration, noSubstitution),
+    awaited: awaitedOf(checker, concreteResultOf(checker, declaration, substitutionOf(instance))),
     path: qualifiedNameOf(checker, declaration),
   };
 }
@@ -127,15 +127,16 @@ export function hostNativeEntry(
 ): FunctionDefinition {
   const { checker } = lowering;
   const native = nativeParts(lowering, declaration);
-  const result = checker.resultOf(declaration);
+  const result = concreteResultOf(checker, declaration, noSubstitution);
+  const parameters = concreteParametersOf(checker, declaration, noSubstitution);
   const awaited = awaitedOf(checker, result);
   return {
     ...native.header,
-    key: keyOf(checker, declaration, checker.parametersOf(declaration)),
+    key: keyOf(checker, declaration, parameters),
     host: { declaredType: declaredTypeOf(checker, result) },
     constant: false,
     parameters: [
-      ...native.jsons(checker.parametersOf(declaration).length),
+      ...native.jsons(parameters.length),
       ...(awaited === undefined ? [] : [{ type: native.filling(awaited) }]),
     ],
     result: awaited === undefined ? native.json : { kind: 'primitive', name: 'Unit' },

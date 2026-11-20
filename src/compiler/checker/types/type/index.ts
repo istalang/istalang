@@ -253,6 +253,11 @@ export function keyParameter(declaration: ParameterKey, keys: Type): TypeParamet
   return { kind: 'parameter', declaration, within: keys };
 }
 
+/** The type a type parameter (or a trait's `Self`) stands for inside its declaration. */
+export function parameterType(declaration: ParameterKey): Type {
+  return { kind: 'parameter', declaration };
+}
+
 /**
  * Whether `type`, written after `in`, names among its members one standing for one type already
  * rather than listing members to choose from (§8.1, §8.2): a member parameter, or an associated

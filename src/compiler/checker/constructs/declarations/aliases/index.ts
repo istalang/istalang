@@ -32,9 +32,8 @@ import { TypeMatchExpansion } from '../../../rules/expansion/type-matches.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import { resolveConstraintSet } from '../../../types/traits/struct-constraints.ts';
 import type { MatchType } from '../../../types/type/computed-types.ts';
-import { isNominalEntity, type Type } from '../../../types/type/index.ts';
+import { isNominalEntity, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { parameterType } from '../../../types/written/resolve-type.ts';
 import {
   type CaseForm,
   type CasePatternForm,

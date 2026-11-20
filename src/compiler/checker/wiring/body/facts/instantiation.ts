@@ -37,9 +37,21 @@ import {
   substituteKept,
 } from '../../../types/parts/substitution.ts';
 import { keyName } from '../../../types/traits/struct-keys.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
+import {
+  type ComputedType,
+  type RecursiveType,
+  unfolded,
+} from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/field-order.ts';
-import type { FieldMember, ParameterKey, Type } from '../../../types/type/index.ts';
+import type {
+  AnyType,
+  Constraint,
+  FieldMember,
+  ParameterKey,
+  Type,
+  TypeParameterType,
+  UnionType,
+} from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
 import { isPrimitive, literalType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
@@ -69,27 +81,54 @@ export interface Instantiation {
   readonly flows: (source: FlowSource) => FlowSource;
 }
 
+/** A type substitution keeps the kind of: no parameter, union, recursive or computed type. */
+type KeptType = Exclude<Type, TypeParameterType | UnionType | RecursiveType | ComputedType>;
+
+/**
+ * One instantiation's substitution, the one base every path reads a recorded type through, so what
+ * an instantiation does to a type it does alike wherever the body recorded it; a part of one kind
+ * keeps its kind.
+ */
+interface Substituted {
+  readonly substitution: Substitution;
+  readonly type: (type: Type) => Type;
+  readonly any: (type: AnyType) => AnyType;
+  readonly kept: <Kept extends KeptType>(type: Kept) => Kept;
+  readonly constraint: (constraint: Constraint) => Constraint;
+}
+
+/** What `substitution` makes of a recorded type, built by the program's `rules`. */
+function substitutedBy(substitution: Substitution, rules: TypeRules): Substituted {
+  return {
+    substitution,
+    type: (type) => substitute(type, substitution, rules),
+    any: (type) => substituteAny(type, substitution, rules),
+    kept: (type) => substituteKept(type, substitution, rules),
+    constraint: (constraint) => substituteConstraint(constraint, substitution, rules),
+  };
+}
+
 /** The instantiation `substitution` makes, for reading a body checked once (§8.1). */
 export function instantiationBy(
   substitution: Substitution,
   checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
 ): Instantiation {
-  const rules = checker.typeRules;
+  const substituted = substitutedBy(substitution, checker.typeRules);
   // A body reads one type at many nodes, and lowering reads each node's again and again.
   const concreteTypes = new WeakMap<Type, Type>();
   const concrete = (type: Type) =>
-    memo(concreteTypes, type, () => unfolded(substitute(type, substitution, rules)));
+    memo(concreteTypes, type, () => unfolded(substituted.type(type)));
   return {
     substitution,
     checker,
     concrete,
-    fit: (fit) => substitutedFit(fit, substitution, rules),
+    fit: (fit) => substitutedFit(fit, substituted),
     field: (field) => ({ ...field, type: concrete(field.type) }),
-    fieldRead: (read) => instantiatedRead(checker, read, { concrete, substitution }),
-    target: (binding) => instantiatedTarget(binding, substitution, rules),
-    assigned: (part) => instantiatedPart(part, substitution, rules),
-    function: (checked) => instantiatedFunction(checked, substitution, rules),
-    pattern: (checked) => instantiatedPattern(checked, substitution, rules),
+    fieldRead: (read) => instantiatedRead(checker, read, concrete, substituted),
+    target: (binding) => instantiatedTarget(binding, substituted),
+    assigned: (part) => instantiatedPart(part, substituted),
+    function: (checked) => instantiatedFunction(checked, substituted),
+    pattern: (checked) => instantiatedPattern(checked, substituted),
     iteration: (form) => ({ ...form, item: concrete(form.item) }),
     chain: (link) => ({ base: concrete(link.base), carried: concrete(link.carried) }),
     flows: ({ module, concrete: read, roots }) => ({
@@ -105,7 +144,7 @@ export function instantiationBy(
     }),
     passes: (passes) => {
       const split = passes.flatMap((pass) => {
-        const known = knownFields(pass, substitution, rules);
+        const known = knownFields(pass, substituted);
         return known === undefined
           ? [instantiatedPass(pass, substitution, checker)]
           : known.names.map((name) =>
@@ -130,28 +169,27 @@ function instantiatedPass(
   substitution: Substitution,
   checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
 ): FieldPass {
-  const rules = checker.typeRules;
+  const substituted = substitutedBy(substitution, checker.typeRules);
   return {
     visits,
-    key: substitute(key, substitution, rules),
-    value: substitute(value, substitution, rules),
+    key: substituted.type(key),
+    value: substituted.type(value),
     body: body.instantiated(substitution, checker),
   };
 }
 
 /**
- * The names of the fields the pass of the others ranges over once `substitution` knows them all
+ * The names of the fields the pass of the others ranges over once the substitution knows them all
  * (§11.2), and the key standing for each; undefined for any other pass, or while some are unknown.
  */
 function knownFields(
   { visits, key }: FieldPass,
-  substitution: Substitution,
-  rules: TypeRules,
+  substituted: Substituted,
 ): { readonly names: readonly string[]; readonly key: ParameterKey } | undefined {
   if (visits.kind !== 'others' || key.kind !== 'parameter') {
     return undefined;
   }
-  const ranged = substitute(key, substitution, rules);
+  const ranged = substituted.type(key);
   const members =
     ranged.kind === 'parameter' && ranged.within !== undefined ? membersOf(ranged.within) : [];
   const names = members.flatMap((member) =>
@@ -163,13 +201,9 @@ function knownFields(
 }
 
 /** A part an assignment writes, its path, type and fit substituted. */
-function instantiatedPart(
-  part: AssignedPart,
-  substitution: Substitution,
-  rules: TypeRules,
-): AssignedPart {
-  const path = instantiatedTargetPath(part.path, substitution, rules);
-  const type = substitute(part.type, substitution, rules);
+function instantiatedPart(part: AssignedPart, substituted: Substituted): AssignedPart {
+  const path = instantiatedTargetPath(part.path, substituted);
+  const type = substituted.type(part.type);
   if (part.kind === 'unnamed') {
     return { ...part, path, type };
   }
@@ -178,19 +212,15 @@ function instantiatedPart(
     ...part,
     path,
     type,
-    fit: fit === 'intoKeyedField' ? fit : substitutedFit(fit, substitution, rules),
+    fit: fit === 'intoKeyedField' ? fit : substitutedFit(fit, substituted),
   };
 }
 
 /** A lambda or local function of the body with every type it records substituted. */
-function instantiatedFunction(
-  checked: CheckedFunction,
-  substitution: Substitution,
-  rules: TypeRules,
-): CheckedFunction {
-  const concrete = (type: Type) => substitute(type, substitution, rules);
+function instantiatedFunction(checked: CheckedFunction, substituted: Substituted): CheckedFunction {
+  const concrete = substituted.type;
   return {
-    type: substituteKept(checked.type, substitution, rules),
+    type: substituted.kept(checked.type),
     result: concrete(checked.result),
     parameters: checked.parameters.map((parameter) => ({
       ...parameter,
@@ -201,15 +231,11 @@ function instantiatedFunction(
 }
 
 /** What a target binds, as one instantiation sees it: its type and its path's types substituted. */
-function instantiatedTarget(
-  binding: TargetBinding,
-  substitution: Substitution,
-  rules: TypeRules,
-): TargetBinding {
+function instantiatedTarget(binding: TargetBinding, substituted: Substituted): TargetBinding {
   return {
     ...binding,
-    type: substitute(binding.type, substitution, rules),
-    path: instantiatedTargetPath(binding.path, substitution, rules),
+    type: substituted.type(binding.type),
+    path: instantiatedTargetPath(binding.path, substituted),
   };
 }
 
@@ -219,11 +245,10 @@ function instantiatedTarget(
  */
 function instantiatedTargetPath(
   path: readonly TargetStep[],
-  substitution: Substitution,
-  rules: TypeRules,
+  substituted: Substituted,
 ): readonly TargetStep[] {
   return path.map((step) =>
-    typeof step === 'number' ? step : instantiatedStructStep(step, substitution, rules),
+    typeof step === 'number' ? step : instantiatedStructStep(step, substituted),
   );
 }
 
@@ -236,21 +261,17 @@ function instantiatedTargetPath(
  * union, substituted here, so whoever reads the path sees the collapse, and a name narrowed from
  * it reads the value as it is.
  */
-function instantiatedPattern(
-  checked: CheckedPattern,
-  substitution: Substitution,
-  rules: TypeRules,
-): CheckedPattern {
-  const concrete = (type: Type) => substitute(type, substitution, rules);
+function instantiatedPattern(checked: CheckedPattern, substituted: Substituted): CheckedPattern {
+  const concrete = substituted.type;
   const path = (steps: readonly PartStep[]) =>
-    steps.map((step) => instantiatedStep(step, substitution, rules));
+    steps.map((step) => instantiatedStep(step, substituted));
   const instantiatedTest = (patternTest: PatternTest): PatternTest => {
     switch (patternTest.kind) {
       case 'downcast':
         return {
           ...patternTest,
           path: path(patternTest.path),
-          from: substituteAny(patternTest.from, substitution, rules),
+          from: substituted.any(patternTest.from),
           to: concrete(patternTest.to),
         };
       case 'member':
@@ -264,7 +285,7 @@ function instantiatedPattern(
         return {
           ...patternTest,
           alternatives: patternTest.alternatives.map((each) =>
-            instantiatedPattern(each, substitution, rules),
+            instantiatedPattern(each, substituted),
           ),
         };
       case 'variant':
@@ -295,7 +316,7 @@ function instantiatedPattern(
 }
 
 /** `step` with the type it carries substituted. */
-function instantiatedStep(step: PartStep, substitution: Substitution, rules: TypeRules): PartStep {
+function instantiatedStep(step: PartStep, substituted: Substituted): PartStep {
   if (typeof step === 'number') {
     return step;
   }
@@ -303,16 +324,16 @@ function instantiatedStep(step: PartStep, substitution: Substitution, rules: Typ
     case 'member':
       return {
         kind: 'member',
-        union: unfolded(substitute(step.union, substitution, rules)),
-        member: substitute(step.member, substitution, rules),
+        union: unfolded(substituted.type(step.union)),
+        member: substituted.type(step.member),
       };
     case 'field':
     case 'fieldRest':
-      return instantiatedStructStep(step, substitution, rules);
+      return instantiatedStructStep(step, substituted);
     case 'variantField':
-      return { ...step, type: substitute(step.type, substitution, rules) };
+      return { ...step, type: substituted.type(step.type) };
     case 'downcast':
-      return { ...step, to: substitute(step.to, substitution, rules) };
+      return { ...step, to: substituted.type(step.to) };
     case 'length':
     case 'item':
     case 'rest':
@@ -325,12 +346,8 @@ function instantiatedStep(step: PartStep, substitution: Substitution, rules: Typ
 }
 
 /** A struct step with the types it carries substituted: an instantiation decides what they are. */
-function instantiatedStructStep(
-  step: StructStep,
-  substitution: Substitution,
-  rules: TypeRules,
-): StructStep {
-  const concrete = (type: Type) => substitute(type, substitution, rules);
+function instantiatedStructStep(step: StructStep, substituted: Substituted): StructStep {
+  const concrete = substituted.type;
   return step.kind === 'field'
     ? { ...step, of: concrete(step.of) }
     : { kind: 'fieldRest', from: concrete(step.from), to: concrete(step.to) };
@@ -344,39 +361,30 @@ function instantiatedStructStep(
  * A union collapsing into an `any` type took the value's type whole (§4.2), so the value still goes
  * into it, as lowering derives.
  */
-function substitutedFit(
-  { conversion, into }: Fit,
-  substitution: Substitution,
-  rules: TypeRules,
-): Fit {
-  const substituted = substitutedConversion(conversion, substitution, rules);
+function substitutedFit({ conversion, into }: Fit, substituted: Substituted): Fit {
+  const converted = substitutedConversion(conversion, substituted);
   if (into === undefined) {
-    return { conversion: substituted };
+    return { conversion: converted };
   }
   // A recursive union substituted is its use again (§4.6); the value goes into what it unfolds to.
-  const union = unfolded(substitute(into.union, substitution, rules));
-  const member =
-    into.member === undefined ? undefined : substitute(into.member, substitution, rules);
+  const union = unfolded(substituted.type(into.union));
+  const member = into.member === undefined ? undefined : substituted.type(into.member);
   if (union.kind === 'union' || union.kind === 'any') {
-    return { conversion: substituted, into: { union, member } };
+    return { conversion: converted, into: { union, member } };
   }
-  return { conversion: member === undefined ? { kind: 'base' } : substituted };
+  return { conversion: member === undefined ? { kind: 'base' } : converted };
 }
 
-function substitutedConversion(
-  conversion: Fit['conversion'],
-  substitution: Substitution,
-  rules: TypeRules,
-) {
+function substitutedConversion(conversion: Fit['conversion'], substituted: Substituted) {
   switch (conversion.kind) {
     case 'any':
-      return { kind: 'any', to: substituteAny(conversion.to, substitution, rules) } as const;
+      return { kind: 'any', to: substituted.any(conversion.to) } as const;
     case 'shape':
-      return { kind: 'shape', to: substituteKept(conversion.to, substitution, rules) } as const;
+      return { kind: 'shape', to: substituted.kept(conversion.to) } as const;
     case 'parts':
-      return { kind: 'parts', to: substitute(conversion.to, substitution, rules) } as const;
+      return { kind: 'parts', to: substituted.type(conversion.to) } as const;
     case 'async':
-      return { kind: 'async', to: substituteKept(conversion.to, substitution, rules) } as const;
+      return { kind: 'async', to: substituted.kept(conversion.to) } as const;
     default:
       return conversion;
   }
@@ -389,17 +397,14 @@ function substitutedConversion(
 function instantiatedRead(
   checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
   read: FieldRead,
-  { concrete, substitution }: Pick<Instantiation, 'concrete' | 'substitution'>,
+  concrete: (type: Type) => Type,
+  substituted: Substituted,
 ): FieldRead {
   switch (read.kind) {
     case 'position':
       return { ...read, on: concrete(read.on) };
     case 'required': {
-      const constraint = substituteConstraint(
-        read.required.constraint,
-        substitution,
-        checker.typeRules,
-      );
+      const constraint = substituted.constraint(read.required.constraint);
       return { ...read, on: concrete(read.on), required: { ...read.required, constraint } };
     }
     case 'named':

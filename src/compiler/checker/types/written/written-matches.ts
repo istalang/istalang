@@ -21,7 +21,7 @@ import { matchPlaceOf } from '../../../syntax/types/type-matches.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
-import type { NominalDeclaration, Type } from '../type/index.ts';
+import { type NominalDeclaration, parameterType, type Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { matchUse, structCaseOf } from './type-match.ts';
 import { reportWritten, type Written } from './written.ts';
@@ -110,7 +110,7 @@ export function inCasePattern(written: Written, node: SyntaxNode): boolean {
 /** `infer T` (§4.6): its type variable, in a case's pattern; anywhere else, reported. */
 export function inferWritten(written: Written, node: InferType): Type {
   if (inCasePattern(written, node)) {
-    return { kind: 'parameter', declaration: node.parameter };
+    return parameterType(node.parameter);
   }
   reportWritten(written, checkerDiagnostics.inferOutsideCase(node.span));
   return errorType;

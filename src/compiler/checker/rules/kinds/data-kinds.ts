@@ -66,7 +66,7 @@ import { partsDecidedBy } from '../../types/properties/value-kinds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { mayBeOfKind } from '../../types/traits/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
-import { isNominalEntity, nominalType, type Type } from '../../types/type/index.ts';
+import { isNominalEntity, nominalType, parameterType, type Type } from '../../types/type/index.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
 import { markType } from '../../types/type/primitives.ts';
 import { type Holding, heldKindRefusal } from './signature-kinds.ts';
@@ -206,10 +206,7 @@ export function checkDeclaredKinds(
     return;
   }
   const parameters = typeParametersOf(declaration.typeParameters);
-  const own = nominalType(
-    entity,
-    parameters.map((parameter): Type => ({ kind: 'parameter', declaration: parameter })),
-  );
+  const own = nominalType(entity, parameters.map(parameterType));
   const [, other] = checker.valueKindsOf(own);
   if (other !== undefined) {
     checker.report(module, checkerDiagnostics.holdsBothKinds(declaration.name.span, typeText(own)));

@@ -36,9 +36,8 @@ import { calledVariant } from '../surface/named-variants.ts';
 import type { ResolvedCall } from '../surface/resolved-call.ts';
 import { substitutionFor } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';
-import { membersOf } from '../types/type/index.ts';
+import { membersOf, parameterType } from '../types/type/index.ts';
 import { givenKeysOwner } from '../types/written/key-types.ts';
-import { parameterType } from '../types/written/resolve-type.ts';
 
 /**
  * The field the String literal `literal` of `module` names as a key, or the parameter it names in a

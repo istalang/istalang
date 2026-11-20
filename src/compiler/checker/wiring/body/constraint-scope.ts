@@ -37,6 +37,7 @@ import { computedTypesIn } from '../../types/parts/type-parts.ts';
 import { formDecidedBy, isComputed } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
+import { tupleType } from '../../types/type/primitives.ts';
 
 /** What settling a scope does through the body context. */
 export interface ScopeSettling {
@@ -296,11 +297,8 @@ function waitedOnBy(expectation: Type | undefined): Type | undefined {
 
 /** What a function of `shape` takes: its parameters' types and its pack, as one tuple. */
 function inputsOf(shape: NonNullable<ReturnType<typeof expectedFunction>>): Type {
-  return {
-    kind: 'tuple',
-    elements: [
-      ...shape.parameters.map((parameter) => parameter.type),
-      ...(shape.pack === undefined ? [] : [shape.pack]),
-    ],
-  };
+  return tupleType([
+    ...shape.parameters.map((parameter) => parameter.type),
+    ...(shape.pack === undefined ? [] : [shape.pack]),
+  ]);
 }

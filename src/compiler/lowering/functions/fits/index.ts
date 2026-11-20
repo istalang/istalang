@@ -22,7 +22,7 @@ import { resultFitBetween } from '../../../checker/types/fitting/part-pairs.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { FunctionType, StructValueType, Type } from '../../../checker/types/type/index.ts';
 import { membersOf } from '../../../checker/types/type/index.ts';
-import { baseOf } from '../../../checker/types/type/primitives.ts';
+import { baseOf, tupleType } from '../../../checker/types/type/primitives.ts';
 import { type ModuleId, programModule } from '../../../program/program.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -97,7 +97,7 @@ function convertedValue(
     case 'tupled':
       return {
         register: tupleOf(context, [typed.register], span),
-        type: { kind: 'tuple', elements: [typed.type] },
+        type: tupleType([typed.type]),
       };
     case 'base': {
       return { register: asBase(context, typed, span), type: baseOfAll(typed.type) };

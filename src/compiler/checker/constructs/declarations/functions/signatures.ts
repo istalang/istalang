@@ -42,12 +42,11 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../../types/type/function-types.ts';
-import { nominalType, type Type } from '../../../types/type/index.ts';
+import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement, awaitedOf } from '../../../types/type/well-known.ts';
 import { nominalEntityOf } from '../../../types/written/named-types.ts';
 import { patternTypeOf } from '../../../types/written/pattern-types.ts';
-import { parameterType } from '../../../types/written/resolve-type.ts';
 
 /** Where a function's defaults are checked: one body, seeing each parameter once declared. */
 export interface DefaultValues {

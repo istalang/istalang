@@ -13,8 +13,9 @@ import type { FunctionDefinition } from '../../definition/tables/functions.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type FunctionInstance, substitutionOf } from '../checker/surface/witness-closing.ts';
-import { substitute } from '../checker/types/parts/substitution.ts';
+import { noSubstitution } from '../checker/types/parts/substitution.ts';
 import type { Lowering } from './context.ts';
+import { concreteParametersOf, concreteResultOf } from './declared-types.ts';
 import { writtenBodyOf } from './functions/bodies.ts';
 import {
   constructorEntry,
@@ -170,21 +171,15 @@ function bodyEntry(lowering: Lowering, instance: FunctionInstance): FunctionDefi
 function nativeEntry(lowering: Lowering, instance: FunctionInstance): FunctionDefinition {
   const { checker, tables } = lowering;
   const { declaration } = instance;
-  const parameters = checker.parametersOf(declaration);
   const substitution = substitutionOf(instance);
   return {
     kind: 'extern',
     ...tables.entryHeader(instance),
-    key: keyOf(checker, declaration, parameters),
+    key: keyOf(checker, declaration, concreteParametersOf(checker, declaration, noSubstitution)),
     constant: false,
-    parameters: parameters.map((parameter) => ({
-      type: parameterTypeOf(tables.types, {
-        type: substitute(parameter.type, substitution, checker.typeRules),
-        reference: parameter.reference,
-      }),
+    parameters: concreteParametersOf(checker, declaration, substitution).map((parameter) => ({
+      type: parameterTypeOf(tables.types, parameter),
     })),
-    result: tables.types.reference(
-      substitute(checker.resultOf(declaration), substitution, checker.typeRules),
-    ),
+    result: tables.types.reference(concreteResultOf(checker, declaration, substitution)),
   };
 }

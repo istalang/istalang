@@ -26,19 +26,13 @@ import type { TypeReference } from '../../../definition/tables/types.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
 import type { RestItem } from '../../checker/surface/resolved-call.ts';
-import { substitute } from '../../checker/types/parts/substitution.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { ownEntryOf } from '../tables/own-entries.ts';
 import { buildConstructed } from '../values/variant-values.ts';
-import {
-  type ClosedCall,
-  calledParameters,
-  resultOfCall,
-  substitutionOfCall,
-} from './closed-calls.ts';
+import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
 import { packElements, packElementsOf } from './packs.ts';
 
 /** A call to write: where it is written, what it calls, and its arguments. */
@@ -200,9 +194,8 @@ function restParameters(
   rest: Rest,
   items: readonly RestItem[],
 ): readonly Register[] {
-  const { call, span, declared, passed } = rest;
-  const { checker } = context;
-  const type = substitute(declared.type, substitutionOfCall(checker, call), checker.typeRules);
+  const { span, declared, passed } = rest;
+  const { type } = declared;
   if (declared.rest?.kind !== 'pack') {
     return [collectedArray(context, rest, { items, type })];
   }

@@ -30,8 +30,9 @@ import { closeRecursive } from '../../../types/identity/recursive-types.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { parameterType } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { parameterType, resolveClosing } from '../../../types/written/resolve-type.ts';
+import { resolveClosing } from '../../../types/written/resolve-type.ts';
 import type { AliasRecursions } from './alias-recursion.ts';
 
 export class RecursiveBodies {

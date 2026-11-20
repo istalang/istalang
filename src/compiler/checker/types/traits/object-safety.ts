@@ -21,7 +21,7 @@ import { kindOfFunction } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import type { Constraint, Type } from '../type/index.ts';
-import { parameterType } from '../written/resolve-type.ts';
+import { parameterType } from '../type/index.ts';
 import {
   constraintSubstitution,
   requiredFields,

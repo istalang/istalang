@@ -36,9 +36,9 @@ import { Inference } from '../../../../types/inference/infer.ts';
 import { type Settling, settlesFreely } from '../../../../types/inference/settle.ts';
 import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';
 import type { ParameterKey, Type } from '../../../../types/type/index.ts';
+import { parameterType } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { givenKeysOwner } from '../../../../types/written/key-types.ts';
-import { parameterType } from '../../../../types/written/resolve-type.ts';
 import { constrainArguments } from '../../../../types/written/type-arguments.ts';
 import { type LiteralGiven, sourcesOf } from '../literal-sources.ts';
 import {
