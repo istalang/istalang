@@ -148,15 +148,23 @@ function commaList(
 export function enclosed(
   printer: Printer,
   owner: SyntaxNode,
-  [open, close]: readonly [string, string],
+  brackets: readonly [string, string],
   inner: SyntaxNode,
 ): builders.Doc {
-  return group([
-    open,
-    indent([printer.dangling(owner), softline, printer.print(inner)]),
-    softline,
-    close,
-  ]);
+  return enclosedDoc(printer, owner, brackets, printer.print(inner));
+}
+
+/**
+ * `inner`, printed already, between `open` and `close`, as `enclosed` prints one item: for what
+ * stands inside as several nodes, as `any(A & B)`'s traits do.
+ */
+export function enclosedDoc(
+  printer: Printer,
+  owner: SyntaxNode,
+  [open, close]: readonly [string, string],
+  inner: builders.Doc,
+): builders.Doc {
+  return group([open, indent([printer.dangling(owner), softline, inner]), softline, close]);
 }
 
 /** Fields in braces: `{ a: Int, b: Int }` on one line, else one field per line with no `,`. */
