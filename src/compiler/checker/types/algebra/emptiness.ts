@@ -41,7 +41,7 @@ import type { AlgebraRules, Question } from './algebra-rules.ts';
 import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
 import { baseNameOf, type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
-import { clauseKey, keyOf } from './keys.ts';
+import { clauseKey, keyOf, listed } from './keys.ts';
 
 /** How many clauses and atoms one question may read. */
 const mostRead = 50_000;
@@ -86,7 +86,7 @@ class EmptinessQuestion implements Question {
     this.#assumed.add(key);
     this.#depth += 1;
     try {
-      return this.#decided(pos, neg);
+      return this.#decided(listed(pos), listed(neg));
     } finally {
       this.#assumed.delete(key);
       this.#depth -= 1;

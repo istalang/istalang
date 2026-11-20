@@ -120,7 +120,8 @@ const ownSendabilities: Handlers<CheckerContext, Type, [], Type> = {
   anonymous: alwaysSendable,
   tuple: alwaysSendable,
   union: alwaysSendable,
-  // A value of a meet has both types, so the least level either gives; it holds nothing apart.
+  // A value of a meet has both types, so the least level either gives itself; what it holds,
+  // either side's (properties/held.ts), joins in as every part's does.
   meet: (checker, part) =>
     qualifierMeet(
       sendabilityOrder,

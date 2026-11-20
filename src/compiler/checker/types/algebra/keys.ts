@@ -1,10 +1,17 @@
 /**
- * The keys the algebra knows types and questions by: a type's identity key
- * (../identity/type-keys.ts), which reads no program's rules, and a question's, its positive and
- * negative types' keys as two sets, so a question is one whatever order its types came in; and the
- * order it lists types in.
+ * The keys the algebra knows types and questions by, and the one order it lists types in.
+ *
+ * - A type's identity key (../identity/type-keys.ts) reads no program's rules. A question's key is
+ *   its positive and negative types' keys as two sets, so a question is one whatever order its
+ *   types came in.
+ * - Types list as they read, then by key. A key numbers declarations by when their modules were
+ *   first keyed, which differs between runs, so it orders only types reading alike, and a printed
+ *   meet or `any` type reads the same in every run.
+ * - A question reads its types in that order (`listed`), so one question walks its parts alike,
+ *   and spends its budget alike, however it was asked (Rule 2).
  */
 
+import { memo } from '../../../../foundation/structures/memo.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Type } from '../type/index.ts';
@@ -23,13 +30,29 @@ function sortedKeys(types: readonly Type[]): readonly string[] {
   return [...new Set(types.map(keyOf))].sort(ordinal);
 }
 
-/**
- * Two types in the one order the algebra lists types in: as they read, then by key. A key numbers
- * declarations by when their modules were first keyed, which differs between runs, so it orders only
- * types reading alike, and a printed meet or `any` type reads the same in every run.
- */
+/** Each type's place in the listing order: how it reads, then its key. */
+const listingKeys = new WeakMap<Type, string>();
+
+function listingKeyOf(type: Type): string {
+  return memo(listingKeys, type, () => `${typeText(type)}\u0000${keyOf(type)}`);
+}
+
+/** Two types in the listing order (the banner). */
 export function byKey(first: Type, second: Type): number {
-  return ordinal(typeText(first), typeText(second)) || ordinal(keyOf(first), keyOf(second));
+  return ordinal(listingKeyOf(first), listingKeyOf(second));
+}
+
+/** `types` in the listing order, each type once by key. */
+export function listed(types: readonly Type[]): readonly Type[] {
+  const keys = new Set<string>();
+  return [...types].sort(byKey).filter((type) => {
+    const key = keyOf(type);
+    if (keys.has(key)) {
+      return false;
+    }
+    keys.add(key);
+    return true;
+  });
 }
 
 /** Two strings in UTF-16 code unit order. */
