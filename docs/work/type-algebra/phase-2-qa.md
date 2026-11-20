@@ -157,3 +157,70 @@ full 20 s until the budget is fixed.
   algebra is asked about before phase 7.
 - A computed type's bound beyond `keyof(S)` below `String`: `boundOf` knows no other yet, and the
   universe holds no computed type.
+
+## Round 2
+
+Verified at **d145b853**, cold: the fixes are in 27e4febb, and the budget stop moved inside one
+question in 08d12660; the diff since my verdict is a973279c..d145b853. Tests are on branch
+**`qa/type-algebra-p2-r2`** (5146fef0, one commit on d145b853).
+
+```
+VERDICT: fail
+```
+
+### Round 1's violations: fixed
+
+1. A meet now takes the least sendability of its parts and is disposable where either part is.
+   Both round-1 tests pass.
+2. Of two equivalent types, the first in `byKey` order is kept. The exhaustive "one key whatever
+   the order" law passes.
+3. The four-`Bool` question answers `yes` in 8 ms. From five `Bool`s up to twelve (4,096 members)
+   it answers `budgetAnswer` within 70 ms. The proposal's 25-tuple case is decided (`no`,
+   10 ms).
+
+### New violations
+
+4. **Rule 6 and phases.md's `heldPartsOf` row (a meet folds as its stronger side).** This is a
+   regression from 27e4febb. `heldPartsOf` gives a meet no parts (`holdsNone`), so the walk over
+   what a value holds stops at a meet. Must-use (`rules/disposal/must-use.ts`), lifetimes'
+   `type-reach.ts` and the data kind (`value-kinds.ts`) all read that walk. A value of
+   `T & (Lease, Int)` holds a `Lease`, but the walk finds none, so must-use would let the value be
+   dropped undisposed. At a973279c the meet was walked through `(Lease, Int)`, and the `Lease` was
+   found.
+   - repro: `git checkout qa/type-algebra-p2-r2 && npx vitest run src/compiler/checker/types/traits/meet-guarantees.test.ts -t "either side holds"`
+   - observed: `heldType(meetOf(T, (Lease, Int)), isDisposable)` is `undefined`.
+   - expected: `Lease`, as for `(Lease, Int)`.
+
+5. **Rule 2: the budget is "measured on the size and depth of the types it reads, never on steps
+   taken, so … every checking order gives the same verdict".** The budget counts the reads made
+   during the search. So whichever clause is explored first decides between a verdict and
+   `budgetAnswer`. `areDisjoint(x, y)` and `areDisjoint(y, x)` are one question, with one key in
+   the entries table (the types as a set), yet they answer differently. In a checker, the first
+   order asked fills the table for both, so the verdict depends on which code asks first.
+   - repro: `npx vitest run src/compiler/checker/types/algebra/spec-rules.test.ts -t "one verdict"`
+   - observed: with `x = Int | (Bool, …, Bool)` (six `Bool`s) and
+     `y = ((Bool, …, Bool) - its 64 one-value tuples) | Int`, `areDisjoint(x, y)` is `no` and
+     `areDisjoint(y, x)` is `budgetAnswer`. The same split held at 2a923cc5.
+   - expected: one answer for both orders: `no` for both, or `budgetAnswer` for both.
+   - likely cause: the limit is a count taken along the search. Rule 2 asks for one fixed from the
+     size and depth of the types before the search starts.
+
+### Ambiguity (new)
+
+- **Rule 1: a covariant struct.** The table puts tuples and structs together ("values built from
+  values of its parts"), but it also orders a nominal type's arguments "by variance".
+  `(Bool,)` is below `(true,) | (false,)`. `Box<Bool>`, for `struct Box<T> { v: T }`, is not below
+  `Box<true> | Box<false>`: the algebra treats a nominal value as having one type of its own
+  (design 3.4), and doesn't split it by its parts. Which reading applies to a struct?
+
+### Tests added (`qa/type-algebra-p2-r2`)
+
+- `traits/meet-guarantees.test.ts`: "a meet holds what either side holds" (violation 4).
+- `algebra/spec-rules.test.ts`: Rule 2, "one verdict whatever order the types of one question
+  come in" (violation 5).
+
+Two tests fail now, one per violation.
+
+The full suite at d145b853, with the round-2 branch: 18,321 passed. The 2 tests above fail, and
+so did one slow editor sweep (completion grammar, "at the declared values of the corpus"), which
+passes run alone: a timeout under load, not this phase. Typecheck and Biome are clean.
