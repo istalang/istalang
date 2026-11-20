@@ -1,5 +1,5 @@
 ---
-description: review of proposal 21's phase 2 (the algebra) — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
+description: review of proposal 21's phase 2 (the algebra), two rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,56 @@ tags: [review, proposal-21, type-algebra, phase-2]
 ---
 
 # Phase 2 review
+
+## Round 2 (19e7c250..2db1fec2)
+
+```
+REVIEW: phase 2, re-review
+VERDICT: approve with debt
+```
+
+Every blocker is resolved: three by fixes, and two (4, 5) by the tech-lead's decisions. The
+algebra's law, unit and substitution tests pass on this head (32 tests, run by the reviewer). The
+new debt is one lowering lookup that the `any` decision invalidates, filed as B140.
+
+| Round 1 | Status |
+| --- | --- |
+| 1. Variance in one home | **Resolved.** `form-variance.ts` exports `childVariances` and `sameArity` only. The meet (`metChildren`), inclusion (`meetBelow`) and trait implication (`relatedAt`) pair each form's `typeChildren` with its variances through one dispatcher, `related`. A product split asserts its items are covariant. Nit below. |
+| 2. `traitImplies` puns "not yet" as "no" | **Resolved.** The seam returns `Answer`. `traitsImply` combines with `someAnswer` and `everyAnswer` over `relatedAt`, `#anysEmpty` keeps the "not yet", and `membership` checks the target for variables too. |
+| 3. No integer intervals | **Resolved.** `basic-sets.ts` decides `Int` as sorted, disjoint intervals, with points, rays and the whole line. Complement and intersection check out by hand, including adjacent and unbounded ends. Phase 6's range is one more interval atom. |
+| 4. JSON decoder for a difference | **Re-scoped** to phase 5 by the tech-lead (phases.md, "A difference's decoder"). |
+| 5. A meet of two `any` types of one trait | **Resolved** per the tech-lead's option (a). One `AnyType` holds both instantiations, `anyText` prints it as the meet, and design 2.1 records it. Lowering still finds an `any`'s constraint by trait, filed as **B140**. |
+| 6. Oracle covers basics and pairs only | **Resolved** for a struct (`Box`) and an extern type (`Array`). The algebra reads the program's own checker, and values are typed as their own instances (`Box<1>`). No enum or recursive alias reaches the run time yet: a gap, not a blocker. |
+| 7. `isTestable` in a test kit | **Resolved.** It is in `algebra/index.ts`, `differenceOf` asserts it, and the laws import it. |
+| 8. Bounded interims | **Partly.** docs/reuse marks `join.ts`' `presentPart` as an interim until 4a. plan.md's interims list still names only `unionOf`, and nothing bounds `constructorsOf` beside `exhaustiveness/shapes.ts`' readers. That is the tech-lead's line to add. Not blocking. |
+| Debt B138, B139 | Open in the tracker, as filed. |
+| Correctness 1, `CheckedBody.concrete` unfolding | **Resolved.** It reads `instantiation.declared`, which is `substituted.type`, as lowering's `concreteIn` does. |
+| Correctness 2, determinism | **Resolved.** Design 3.4 states the real order: as types read, then by key, the key being a counter. `anyOf` builds each constraint's sort type once. |
+| Nits | All resolved: the stale reference, the `unfolding` guard (now `unreachable`), the `mapParts` comment, the shared `someAsked`/`everyAsked`. `withoutDifferences` taking the whole seam is now stated in design 3.2. |
+| Architecture doc | **Resolved.** Design 1.3 and 3.2 now name where the queries, `recursiveOf` and `constructorsOf` live, with their real signatures. |
+
+### QUALITY — filed as debt
+
+1. An `any` holding one trait twice reaches a lowering lookup by trait.
+   - The lookup: `synthesized/trait-objects.ts` reads a required field through
+     `on.constraints.findIndex((each) => each.trait === trait)`.
+   - Example: on `any(Conv<Int>) & any(Conv<String>)`, a required field of `Conv<String>` is
+     read with `Conv<Int>`'s witnesses and field types.
+   - Design 2.1 says "lowering lays it out as any `any` type", which holds once the lookup
+     matches the constraint (`sameConstraint`).
+   - `types/traits/any-types.ts`' banner, "none may be named twice", now holds only for a written
+     `any`.
+   - Reachable from 3b. Filed as **B140**.
+
+### Nits
+
+- `childVariances` (`form-variance.ts`) and `typeChildren`'s function entry (`type-children.ts`)
+  list a function's positions in one order in two files, and a mismatch fails silently:
+  `metChildren` defaults a missing variance to `same`, and `meetBelow` skips any child with no
+  variance. One `unreachable` on unequal lengths, or a law over the universe's functions, would
+  make a slot added to one file and not the other fail loudly.
+- `#componentEmpty` (`emptiness.ts`) answers `noAnswer` in its `default`, which no component
+  reaches. It should be `unreachable`, as `productEmpty`'s check is.
 
 ## Round 1 (ca74cbd6..f70527ec)
 
