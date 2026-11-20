@@ -67,42 +67,42 @@ export function typeChildren(type: Type): readonly Type[] {
  * by its constructor (../unions/unions.ts), which normalizes it, not here.
  */
 export function withTypeChildren(type: Type, children: readonly Type[]): Type {
+  const rebuilt = withChildrenAsWritten(type, children);
+  return rebuilt.alias === undefined ? rebuilt : { ...rebuilt, alias: undefined };
+}
+
+/**
+ * `type` with the types it is built from replaced by `children`, in `typeChildren`'s order, still
+ * of its kind and written through the alias it was: the one rebuild of a type from its parts, which
+ * substitution's `mapParts` (../parts/type-parts.ts) and `withTypeChildren` both take. A field's
+ * `declared` type stays as it was declared, before any substitution (index.ts, `FieldMember`).
+ */
+export function withChildrenAsWritten(type: Type, children: readonly Type[]): Type {
   let next = 0;
   const child = (): Type => {
     next += 1;
     return children[next - 1] ?? unreachable('A type was rebuilt from fewer parts.');
   };
-  const rebuilt = handlerOf(partsTaken, type)(child, type);
-  return rebuilt.alias === undefined ? rebuilt : { ...rebuilt, alias: undefined };
+  return handlerOf(partsTaken, type)(child, type);
 }
 
-/**
- * A type of each kind rebuilt by `withTypeChildren`, each part taken from `child` in
- * `typeChildren`'s order.
- */
+/** A type of each kind rebuilt from its parts, each taken from `child` in `typeChildren`'s order. */
 const partsTaken: Handlers<() => Type, Type, [], Type> = {
   anonymous: (child, type) => ({
     ...type,
-    fields: type.fields.map((field) => {
-      const fieldType = child();
-      const { declared } = field;
-      return declared === undefined
-        ? { ...field, type: fieldType }
-        : { ...field, type: fieldType, declared: { ...declared, type: fieldType } };
-    }),
+    fields: type.fields.map((field) => ({ ...field, type: child() })),
   }),
   function: (child, type) => {
     const parameters = type.parameters.map((parameter) => ({ ...parameter, type: child() }));
     const pack = type.pack === undefined ? undefined : child();
-    const result = child();
-    const mark = child();
-    const send = child();
-    return pack === undefined ||
-      pack.kind === 'parameter' ||
-      pack.kind === 'variable' ||
-      pack.kind === 'error'
-      ? functionType({ ...type, parameters, pack, result, mark, send })
-      : unreachable('A function type pack was rebuilt as no pack.');
+    return functionType({
+      ...type,
+      parameters,
+      pack,
+      result: child(),
+      mark: child(),
+      send: child(),
+    });
   },
   any: (child, type) => ({
     ...type,

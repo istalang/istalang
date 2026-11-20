@@ -37,7 +37,7 @@ export function reducedComputed(
 }
 
 /** A mapped struct type's parts, each type it is built from replaced by what `map` gives. */
-export function mappedParts(type: MappedParts, map: (child: Type) => Type): MappedParts {
+function mappedParts(type: MappedParts, map: (child: Type) => Type): MappedParts {
   return {
     origin: type.origin,
     named: type.named.map((field) => ({ ...field, type: map(field.type) })),
