@@ -1,5 +1,5 @@
 # outcome: "eu:5|11:7|42:42"
-# Key types (§15.4): keyof S, S[K], s[k] runtime field access, single-key places (&s[k] and s[k] = v),
+# Key types (§15.4): keyof(S), S[K], s[k] runtime field access, single-key places (&s[k] and s[k] = v),
 # multi-key writes converting into each field's type, compound assignment across uniform keys, and
 # the Entry<S, K> / AnyEntry<S> pattern.
 
@@ -9,12 +9,12 @@ struct Settings { retries: Int, region: String }
 struct Counts { x: Int, y: Int }
 struct Widened { a: Int?, b: Int | String }
 
-struct Entry<S is struct, K in keyof S> { key: K, value: S[K] }
-type AnyEntry<S is struct> = { [K in keyof S]: Entry<S, K> }[keyof S]
+struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }
+type AnyEntry<S is struct> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]
 
 trait Applies<S> { fn apply(self: Self, target: &S) }
 
-fn apply<S is struct, K in keyof S>(self: Entry<S, K>, target: &S):
+fn apply<S is struct, K in keyof(S)>(self: Entry<S, K>, target: &S):
   target[self.key] = self.value
 
 fn addTen(target: &Int): target += 10
@@ -31,12 +31,12 @@ ista async fn _main() -> String:
 
   let counts = Counts{x: 1, y: 2}
   addTen(&counts["x"])
-  const whichCount: keyof Counts = "y"
+  const whichCount: keyof(Counts) = "y"
   counts[whichCount] += 5
 
   let w = Widened{a: none, b: "init"}
-  const k1: keyof Widened = "a"
-  const k2: keyof Widened = "b"
+  const k1: keyof(Widened) = "a"
+  const k2: keyof(Widened) = "b"
   w[k1] = 42
   w[k2] = 42
   const bVal = match w.b:

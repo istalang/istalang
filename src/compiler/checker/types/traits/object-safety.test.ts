@@ -16,7 +16,7 @@ const { notObjectSafe } = checkerDiagnostics;
  * diagnostic's code, and the reason ending its message.
  */
 function unsafety(declaration: string, trait = 'Tested') {
-  const text = `${declaration}\n\nfn taking(x: any ${trait}):\n  ()\n`;
+  const text = `${declaration}\n\nfn taking(x: any(${trait})):\n  ()\n`;
   const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
   return {
     codes: diagnostics.map(({ code }) => code),

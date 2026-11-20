@@ -7,7 +7,7 @@
  * A field whose type is left for the next lines is the indented sugar for an anonymous struct
  * (§5.2): `data:` over indented fields means `data: { … }`, so it becomes a StructType too.
  *
- * An anonymous struct type's entry may map a union's keys to fields, `[F in keyof S]: T` (§5.2),
+ * An anonymous struct type's entry may map a union's keys to fields, `[F in keyof(S)]: T` (§5.2),
  * where `F` is a member type parameter of the union, so it is read as one. How many a type holds
  * is the checker's to judge, as a struct's repeated field names are.
  *

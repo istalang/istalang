@@ -22,10 +22,12 @@ import type { SourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
+import { anyGroupingsIn } from './checker/types/written/any-grouping.ts';
 import { lower, lowerTests, type Suite } from './lowering/lower.ts';
 import { type ModuleId, type Program, programModule } from './program/program.ts';
 import type { FunctionDeclaration } from './syntax/declarations/index.ts';
 import { isMain } from './syntax/declarations/starts.ts';
+import type { AnyGroupings } from './syntax/types/index.ts';
 
 export interface ModuleDiagnostics {
   readonly source: SourceText;
@@ -64,6 +66,14 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
       ].sort(compareDiagnostics),
     };
   });
+}
+
+/**
+ * How each bare `any` of module `id` groups its names, where they resolved (§8.3): what `ista fmt`
+ * and an editor's formatting hand the formatter, which can't ask the checker.
+ */
+export function anyGroupingsOf(program: Program, id: ModuleId): AnyGroupings {
+  return anyGroupingsIn(bindProgram(program), id, programModule(program, id).tree);
 }
 
 /** A program compiled for running, or why it couldn't be. */

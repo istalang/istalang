@@ -19,7 +19,7 @@
  *   that item.
  * Comments and blank lines change nothing: the decision reads the break's two tokens.
  *
- * An optional part after a complete item (`& B` after `any A` or a constraint, a range's end after
+ * An optional part after a complete item (`& B` after `any(A)` or a constraint, a range's end after
  * `a..`, a range pattern's) is the item's continuation too: it is taken only where the break
  * before it separates nothing (`continues`), so a new item on the next line is never read as it.
  *

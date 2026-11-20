@@ -132,7 +132,7 @@ describe('finiteness and regularity rules (§2, §5.2, §8.1)', () => {
   });
 
   it('refuses an alias reached again where it must be known first, guarded or not (5106)', () => {
-    for (const body of ['{ k: keyof A }', '{ v: A["k"] }', '{ d: A.Data }']) {
+    for (const body of ['{ k: keyof(A) }', '{ v: A["k"] }', '{ d: A.Data }']) {
       expect(reported(`type A = ${body}`).codes).toContain(checkerDiagnostics.aliasCycle.code);
     }
   });

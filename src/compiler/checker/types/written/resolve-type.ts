@@ -23,7 +23,7 @@
  *   writing them (declared-fields.ts).
  * - A path past the type it names reaches its associated types, `T.Data`, and so does `.Name` after
  *   type arguments, `Field<Int>.Data` (§5.2); either reduces through `TypeRules`.
- * - A `{…}` type is a shape (§5.2), or a mapped struct type, and `keyof S` and `S[K]` are key
+ * - A `{…}` type is a shape (§5.2), or a mapped struct type, and `keyof(S)` and `S[K]` are key
  *   types (key-types.ts).
  * - A trait names no type of its own; after `any` it names the traits of one (§8.2).
  * - A recursive alias's group closes from its bodies resolved apart (`resolveClosing`): a node
@@ -40,7 +40,9 @@ import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import { parentOf } from '../../../syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import {
+  type DifferenceType,
   type FunctionType as FunctionTypeNode,
+  type MeetType,
   type NamedType,
   type ReferenceType,
   type RestType,
@@ -112,6 +114,8 @@ const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
       resolve(resolution, argument),
     ),
   UnionType: (resolution, node) => unionTypeOf(resolution, node),
+  MeetType: uncheckedOperator,
+  DifferenceType: uncheckedOperator,
   LiteralType: (_resolution, node) => writtenLiteral(node.value) ?? errorType,
   MemberType: (resolution, node) =>
     associatedAt(resolution, resolve(resolution, node.owner), node.name),
@@ -387,6 +391,16 @@ function argumentsOf(
 function unionTypeOf(resolution: Resolution, node: UnionType): Type {
   const members = node.members.map((member) => resolve(resolution, member));
   return unionOf(members, resolution.checker.typeRules);
+}
+
+/**
+ * The error type, reported, for a written meet or difference, which waits for the algebra's
+ * `meetOf` and `differenceOf`; the binder has checked the names it writes.
+ */
+function uncheckedOperator(resolution: Resolution, node: MeetType | DifferenceType): Type {
+  const operator = node.kind === 'MeetType' ? '&' : '-';
+  reportWritten(resolution, checkerDiagnostics.uncheckedTypeOperator(node.span, operator));
+  return errorType;
 }
 
 /** Reports the `Args` the `Fn` written `node` names its `type` by where it is no tuple or pack. */

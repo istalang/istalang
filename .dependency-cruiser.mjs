@@ -211,6 +211,8 @@ const checkerSurface = [
   'types/identity/unfolding-pairs.ts',
   'types/written/named-types.ts',
   'types/written/pattern-types.ts',
+  // How a bare `any` groups its names, which compile hands the formatter.
+  'types/written/any-grouping.ts',
   'types/parts/substitution.ts',
   // The types a type is built from, which lowering's tripwire walks for a shared instance's stand-in.
   'types/parts/type-parts.ts',

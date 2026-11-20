@@ -1,5 +1,5 @@
 # error: 5644 at 25:15
-# error: 5101 at 27:42
+# error: 5101 at 27:43
 # error: 5101 at 28:3
 # error: 5101 at 30:3
 # An `any` type is sendable only when its traits make it so, and has no JSON form (§8.3, §17.4).
@@ -15,16 +15,16 @@ fn name(self: Email) -> String: "email " + self.to
 
 fn name(self: Callback) -> String: "callback"
 
-ista async fn greet(x: any Named): ()
+ista async fn greet(x: any(Named)): ()
 
-ista async fn greetSendable(x: any Named & Sendable): ()
+ista async fn greetSendable(x: any(Named & Sendable)): ()
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  const email: any Named = Email{to: "a"}
+  const email: any(Named) = Email{to: "a"}
   spawn greet(email)
   spawn greetSendable(Email{to: "b"})
-  const callback: any Named & Sendable = Callback{run: fn(): ()}
+  const callback: any(Named & Sendable) = Callback{run: fn(): ()}
   json.encode(email)
-  const sendable: any Named & Sendable = Email{to: "c"}
+  const sendable: any(Named & Sendable) = Email{to: "c"}
   json.encode(sendable)

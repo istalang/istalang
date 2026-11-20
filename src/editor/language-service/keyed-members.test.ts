@@ -17,7 +17,7 @@ const scope = [
   '  size: Int',
   'struct Reads<S is struct>:',
   '  m: S',
-  'fn index<S is struct, K in keyof S>(self: Reads<S>, key: K) -> S[K]:',
+  'fn index<S is struct, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]:',
   '  self.m[key]',
   '',
 ];

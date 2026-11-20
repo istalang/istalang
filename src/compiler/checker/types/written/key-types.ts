@@ -1,5 +1,5 @@
 /**
- * Key types and anonymous struct types as written (§5.2): `keyof S`, `S[K]`, and a `{…}` type, a
+ * Key types and anonymous struct types as written (§5.2): `keyof(S)`, `S[K]`, and a `{…}` type, a
  * mapped one among them. Each builds through the program's rules (../type/type-rules.ts), which
  * reduce it once what it is built from is known, so a written type and a substituted one are one
  * type; here, what only writing it can get wrong is reported.
@@ -30,7 +30,7 @@ import type { TypeRules } from '../type/type-rules.ts';
 import { declaredFields } from './declared-fields.ts';
 import { reportWritten, type Written } from './written.ts';
 
-/** `keyof S` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
+/** `keyof(S)` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
 export function keysWritten(written: Written, node: TypeNode, owner: Type): Type {
   const keys = written.checker.typeRules.keysOf(owner, []);
   if (keys.kind === 'error' && owner.kind !== 'error') {
@@ -146,7 +146,7 @@ function isFieldName(name: string): boolean {
 }
 
 /**
- * The struct `type` is a key of: one whose keys it is, `keyof S` reduced (spelled so) or not yet,
+ * The struct `type` is a key of: one whose keys it is, `keyof(S)` reduced (spelled so) or not yet,
  * or a member parameter within them, its member union read through `rules`; else undefined. A
  * String literal checked as such a type names that struct's field (lookup/key-denotations.ts).
  */
@@ -167,7 +167,7 @@ export function keysOwner(
 /**
  * The struct a value given where `declared` stands is a key of, the instantiation giving
  * `substitution`: a member parameter's union, or the declared type itself, read through it, so a
- * literal given for `K in keyof S` names a field of the struct `S` becomes.
+ * literal given for `K in keyof(S)` names a field of the struct `S` becomes.
  */
 export function givenKeysOwner(
   rules: TypeRules,

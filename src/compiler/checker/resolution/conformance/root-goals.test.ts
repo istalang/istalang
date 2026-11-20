@@ -33,10 +33,10 @@ const shows = [
   'fn show(self: Int) -> String: "i"',
 ];
 
-/** Sites asking whether `Box<given>` meets `Shows`: converting one to `any Shows`, or a call. */
+/** Sites asking whether `Box<given>` meets `Shows`: converting one to `any(Shows)`, or a call. */
 const showsAskers: Record<string, Asker> = {
   'sites ask it': {
-    declared: () => 'fn take(x: any Shows): ()',
+    declared: () => 'fn take(x: any(Shows)): ()',
     site: (index, shown) => `ista fn f${index}(b: Box<${shown}>): take(b)`,
   },
   'calls instantiate a function with it': {
@@ -135,7 +135,7 @@ describe('a revision after an edit changing whether a root goal is met', () => {
       name: 'a trait goal whose witness the edit takes away',
       main: [
         "import Shows from 'lib'",
-        'fn take(x: any Shows): ()',
+        'fn take(x: any(Shows)): ()',
         'fn f(n: Int): take(n)',
         'fn g(n: Int): take(n)',
       ].join('\n'),
@@ -168,9 +168,9 @@ describe('a revision after an edit changing whether a root goal is met', () => {
         traits: [
           "import Ret from 'lib'",
           'trait MyTrait:',
-          '  fn act(self: Self) -> Ret | any MyTrait',
+          '  fn act(self: Self) -> Ret | any(MyTrait)',
           'struct A { x: Int }',
-          'fn act(self: A) -> A | any MyTrait: self',
+          'fn act(self: A) -> A | any(MyTrait): self',
         ].join('\n'),
       },
       reported: 0,

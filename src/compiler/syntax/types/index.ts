@@ -56,10 +56,28 @@ export interface RestType extends NodeOf<'RestType'> {
   readonly type: TypeNode;
 }
 
-/** `any T` or `any A & B`: a value of any type conforming to the traits (§8.2). */
-interface AnyType extends NodeOf<'AnyType'> {
+/**
+ * How a type operator named by a word is written (§8.3, §5.2): call-like, `any(X)`, `keyof(S)`, the
+ * canonical form, or bare, `any X`, `keyof S`, which `ista fmt` rewrites.
+ */
+export type OperatorForm = 'call' | 'bare';
+
+/**
+ * `any(X)`, `any(A & B)`, or bare `any A & B`: a value of any type conforming to the traits (§8.3).
+ * A bare one keeps every `&`-joined name after it, traits or not, since only resolution tells
+ * them apart: the grouping function (checker/types/written/) splits it at the first that isn't a
+ * trait, so `any X & T` means `any(X) & T`, its `?` applying to the whole.
+ */
+export interface AnyType extends NodeOf<'AnyType'> {
+  readonly form: OperatorForm;
   readonly traits: readonly TypeNode[];
 }
+
+/**
+ * How many of each bare `any`'s names the `any` takes, the rest meeting it, where resolution
+ * told: what the checker hands the formatter (compiler/compile).
+ */
+export type AnyGroupings = ReadonlyMap<AnyType, number>;
 
 /**
  * An anonymous struct: `{ sku: String, qty: Int }` or `struct { … }`. One entry may map a union of
@@ -87,9 +105,23 @@ export interface FieldDeclaration extends NodeOf<'FieldDeclaration'>, Annotatabl
   readonly type: TypeNode;
 }
 
-/** `A | B`: a value of one of its members, each as written; `|` binds looser than `?` (§4.2). */
+/** `A | B`: a value of one of its members, each as written; `|` binds loosest (§4.2). */
 export interface UnionType extends NodeOf<'UnionType'> {
   readonly members: readonly TypeNode[];
+}
+
+/** `A & B`: the values of every part, each as written; `&` binds tighter than `|` (§4.2). */
+export interface MeetType extends NodeOf<'MeetType'> {
+  readonly parts: readonly TypeNode[];
+}
+
+/**
+ * `A - P`: the values of `of` that aren't of `minus`; `-` binds tighter than `&` and groups to the
+ * left, so `A - B - C` is `(A - B) - C` (§4.2).
+ */
+export interface DifferenceType extends NodeOf<'DifferenceType'> {
+  readonly of: TypeNode;
+  readonly minus: TypeNode;
 }
 
 /** `"draft"`, `42`, `-1`, `true`: the type whose one value the literal writes (§4.3). */
@@ -112,13 +144,22 @@ export interface IndexedType extends NodeOf<'IndexedType'> {
 }
 
 /**
- * `keyof S` (§5.2): the union of `S`'s field names as String literal types. `keyof` is contextual
- * (§2.2), and binds looser than `[K]`, `.Name` and `?`, tighter than `|`: `keyof S[K]` is
- * `keyof (S[K])`.
+ * `keyof(S)`, or bare `keyof S` (§5.2): the union of `S`'s field names as String literal types.
+ * `keyof` is reserved (§2.2); a bare one binds looser than `[K]`, `.Name` and `?`, tighter than
+ * every type operator: `keyof S[K]` is `keyof(S[K])`.
  */
 interface KeyofType extends NodeOf<'KeyofType'> {
+  readonly form: OperatorForm;
   readonly owner: TypeNode;
 }
+
+/**
+ * The levels type operators bind at, loosest first (§4.2): `|`, `&`, `-`, then the postfix `?`,
+ * `.Name` and `[K]`. A bare `keyof` or `any` binds tighter than all but the postfix ones.
+ */
+export const typeLevels = ['union', 'meet', 'difference', 'postfix'] as const;
+
+export type TypeLevel = (typeof typeLevels)[number];
 
 /** `node` without the parentheses around it, which only group: `(A)` is `A`. */
 export function unparenthesizedType(node: TypeNode): TypeNode {
@@ -135,6 +176,8 @@ export type TypeNode =
   | ReferenceType
   | AnyType
   | UnionType
+  | MeetType
+  | DifferenceType
   | LiteralType
   | MemberType
   | IndexedType
@@ -243,6 +286,8 @@ const writtenTypeKinds = {
   ReferenceType: true,
   AnyType: true,
   UnionType: true,
+  MeetType: true,
+  DifferenceType: true,
   LiteralType: true,
   MemberType: true,
   IndexedType: true,

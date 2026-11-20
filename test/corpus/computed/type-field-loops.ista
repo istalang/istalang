@@ -19,13 +19,13 @@ fn Tag.make(seed: Int) -> Tag: Tag{text: `tag${seed}`}
 struct Group<S is struct { [_] is Node }> { fields: S }
 
 fn Group.make<S is struct { [_] is Node }>(seed: Int) -> Group<S>:
-  Group{fields: struct{for K in keyof S: [K]: S[K].make(seed)}}
+  Group{fields: struct{for K in keyof(S): [K]: S[K].make(seed)}}
 
 fn tagged<S is struct { id: Tag, [_] is Node }>(seed: Int) -> S:
-  struct{for K in keyof S: [K]: S[K].make(seed)}
+  struct{for K in keyof(S): [K]: S[K].make(seed)}
 
 fn names<S is struct { [_] is Node }>() -> String:
-  [for K in keyof S: K].join(",")
+  [for K in keyof(S): K].join(",")
 
 type Status = "active" | "closed"
 

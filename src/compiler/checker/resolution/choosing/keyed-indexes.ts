@@ -1,10 +1,10 @@
 /**
  * Keyed indexes (§10.2): an `index` taking a receiver as `self`, its constraints met, whose key is a
- * member parameter of String literals (`K in keyof S`, `K in "click" | "hover"`). Member syntax
+ * member parameter of String literals (`K in keyof(S)`, `K in "click" | "hover"`). Member syntax
  * reads through one: `x.k`, where `x`'s type has no member `k`, is `x["k"]` (member-meaning.ts).
  *
  * - The keys one takes are its member parameter's union as the receiver gives its type
- *   parameters, so `keyof S` on a `GroupScope<Supplier>` is Supplier's field names. An opaque
+ *   parameters, so `keyof(S)` on a `GroupScope<Supplier>` is Supplier's field names. An opaque
  *   receiver's keys hold the names its constraints give, and others no name serves.
  * - An `index` taking any `String`, as `Map<String, V>`'s does, is none: its key is no member
  *   parameter, so a map's members keep their meaning.

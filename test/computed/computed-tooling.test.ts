@@ -28,7 +28,7 @@ const computedSource = [
   '',
   'type DataOf<D> = match D:',
   '  case Field<infer T is Sendable>: T',
-  '  case struct { title: String, [_] is FormNode }: { [F in keyof D]: DataOf<D[F]> }',
+  '  case struct { title: String, [_] is FormNode }: { [F in keyof(D)]: DataOf<D[F]> }',
   '  case _: Never',
   '',
   'fn copyAll<S is struct { title: String, [_]: Int }>(s: S) -> String:',
@@ -58,7 +58,7 @@ describe('the formatter', () => {
   it('never throws on soup or broken text holding the computed forms', () => {
     const fragments = [
       ...['type', 'Data', '=', 'match', 'case', 'infer', 'keyof', 'struct', '[_]', 'is', 'in'],
-      ...['...', 'for', '[F in keyof S]: S[F].Data', 'const struct{title, ...rest} = form'],
+      ...['...', 'for', '[F in keyof(S)]: S[F].Data', 'const struct{title, ...rest} = form'],
       ...['s[k] = v', '{', '}', '[', ']', ':', ';', '.'],
     ];
     const formatsStably = (text: string) => {
@@ -87,8 +87,8 @@ describe('the language service', () => {
     expect(hover('fn f(x: Field<Int>.Data):', '  const ‸a = x', '  _ = a')).toEqual([
       '(variable) a: Field<Int>.Data = Int',
     ]);
-    expect(hover('fn f(k: keyof Settings):', '  const ‸a = k', '  _ = a')).toEqual([
-      '(variable) a: keyof Settings = "region" | "retries"',
+    expect(hover('fn f(k: keyof(Settings)):', '  const ‸a = k', '  _ = a')).toEqual([
+      '(variable) a: keyof(Settings) = "region" | "retries"',
     ]);
     expect(hover('fn f(d: DataOf<Field<String>>):', '  const ‸a = d', '  _ = a')).toEqual([
       '(variable) a: DataOf<Field<String>> = String',
@@ -102,7 +102,7 @@ describe('the language service', () => {
         '  const struct{id, ...re‸st} = s',
         '  _ = (id, rest)',
       ),
-    ).toEqual(['(variable) rest: { [F in keyof S except "id"]: S[F] }']);
+    ).toEqual(['(variable) rest: { [F in keyof(S) - "id"]: S[F] }']);
   });
 
   it('hovers an opaque type with the bounds it is known by', () => {
@@ -126,7 +126,7 @@ describe('the language service', () => {
         '  for _, ‸v in ...s:',
         '    _ = v',
       ),
-    ).toEqual(['(variable) v: S[keyof S] is Shown']);
+    ).toEqual(['(variable) v: S[keyof(S)] is Shown']);
   });
 
   it('follows `.Data` to its declaration and offers associated types after `Type.`', () => {
@@ -167,7 +167,7 @@ describe('the language service', () => {
       'main:69',
     ]);
     expect(
-      declaredPlacesAt(...settings, 'fn f(x: { [K in keyof Settings]: Array<K‸> }) -> Int: 0'),
+      declaredPlacesAt(...settings, 'fn f(x: { [K in keyof(Settings)]: Array<K‸> }) -> Int: 0'),
     ).toEqual(['main:60']);
   });
 
@@ -211,15 +211,22 @@ describe('the language service', () => {
     ]);
   });
 
-  it('still names things `infer` and `keyof`', () => {
+  it('still names things `infer`, a contextual word', () => {
     expect(
       codesOf(
-        'struct Words { infer: Int, keyof: String }',
-        'fn infer(keyof: Int) -> Int: keyof + 1',
+        'struct Words { infer: Int, word: String }',
+        'fn infer(word: Int) -> Int: word + 1',
         'fn useWords() -> Int:',
-        '  const w = Words{infer: 2, keyof: "k"}',
+        '  const w = Words{infer: 2, word: "k"}',
         '  infer(w.infer)',
       ),
     ).toEqual([]);
   });
+
+  it.each(['fn keyof() -> Int: 1', 'const keyof = 1', 'struct Words { keyof: String }'])(
+    'names nothing `keyof`, a reserved word (§2.2): %s',
+    (text) => {
+      expect(codesOf(text)).toContain(2001);
+    },
+  );
 });

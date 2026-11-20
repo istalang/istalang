@@ -39,7 +39,7 @@ const spellings: readonly Spelling[] = [
   {
     name: 'as keys',
     declarations: ['struct S { a: Int }'],
-    first: 'keyof S',
+    first: 'keyof(S)',
     second: '"a"',
   },
   {
@@ -56,8 +56,8 @@ const spellings: readonly Spelling[] = [
       'trait Q:',
       '  fn q(self: Self) -> Int',
     ],
-    first: 'any P & Q',
-    second: 'any Q & P',
+    first: 'any(P & Q)',
+    second: 'any(Q & P)',
   },
   {
     name: "with a union's members in another order",

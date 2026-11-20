@@ -30,7 +30,7 @@ describe('witnesses checked where they escape', () => {
       'ista fn subject():',
       '  const b = new Box<Node>{lease: new Lease{n: 1}}',
       '  const n = new Node{box: b}',
-      '  const s: any Setter<Node> = b',
+      '  const s: any(Setter<Node>) = b',
       '  s.putIn(n)',
     );
     expect(findingsIn(source)).not.toEqual([]);
@@ -70,7 +70,7 @@ describe('witnesses checked where they escape', () => {
       'ista fn subject():',
       '  const i = new Inner{lease: new Lease{n: 1}}',
       '  const o = new Outer{inner: i}',
-      '  const b: any Bad = o',
+      '  const b: any(Bad) = o',
       '  b.linkOuter(i)',
     );
     expect(findingsIn(source)).not.toEqual([]);
@@ -88,7 +88,7 @@ describe('witnesses checked where they escape', () => {
       '  fn tie(self: Self, other: Node)',
       'fn tie<T>(self: Box<T>, other: Node):',
       '  self.node->next = other',
-      'fn erase<T>(b: Box<T>) -> any Bad:',
+      'fn erase<T>(b: Box<T>) -> any(Bad):',
       '  b',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
@@ -112,7 +112,7 @@ describe('witnesses checked where they escape', () => {
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
       '  const h = Holder{item: n}',
-      '  let b: (any Bad)? = none',
+      '  let b: (any(Bad))? = none',
       '  Holder{item: b} = h',
       '  b?.tie(n)',
     );
@@ -192,7 +192,7 @@ describe('requirement calls whose witnesses only an instantiation names', () => 
   it('finds a generic value put into an any where the call makes it a union', () => {
     const source = program(
       ...bad,
-      'fn erase<T is Bad>(x: T) -> any Bad:',
+      'fn erase<T is Bad>(x: T) -> any(Bad):',
       '  x',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
@@ -268,7 +268,7 @@ describe("a getter meeting a trait's field (§8.2), read where nobody names it",
 
   it.each([
     ['generic code', ['  _ = readStored(p)']],
-    ['an any value', ['  const s: any Stores = p', '  _ = s.stored']],
+    ['an any value', ['  const s: any(Stores) = p', '  _ = s.stored']],
   ])('is found where its value reaches %s', (_title, use) => {
     expect(findingsIn(program(...storing, ...use))).not.toEqual([]);
   });

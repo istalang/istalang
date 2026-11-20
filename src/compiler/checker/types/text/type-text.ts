@@ -83,14 +83,13 @@ function associatedText(of: Type, name: string): string {
 function ownerText(type: Type): string {
   const text = typeText(type);
   const bindsLoosely =
-    type.alias === undefined &&
-    (type.kind === 'union' || type.kind === 'function' || type.kind === 'any');
+    type.alias === undefined && (type.kind === 'union' || type.kind === 'function');
   return bindsLoosely ? `(${text})` : text;
 }
 
 /**
  * `type` as written and, when it was written through an alias, an associated type or a struct's
- * keys, what that names, `keyof Settings = "region" | "retries"`: what a tool shows of a type, so a
+ * keys, what that names, `keyof(Settings) = "region" | "retries"`: what a tool shows of a type, so a
  * spelling never hides what it stands for (§4.6). A spelling naming only itself, an unreduced one,
  * shows once.
  */
@@ -120,7 +119,7 @@ const textsOf: Handlers<undefined, Type, [], string> = {
   },
   parameter: (_, type) => parameterText(type),
   variable: (_, type) => variableText(type),
-  any: (_, type) => `any ${type.constraints.map(constraintText).join(' & ')}`,
+  any: (_, type) => `any(${type.constraints.map(constraintText).join(' & ')})`,
   literal: (_, type) => literalText(type.value),
   union: (_, type) => unionText(type),
   associated: (_, type) => associatedText(type.of, type.name),
@@ -266,17 +265,19 @@ function unionText(type: UnionType): string {
 
 /** A shape as written, its fields in the name order it keeps them in (§5.2). */
 /**
- * The keys of a struct type not known yet that its constraints don't name: `keyof S`, the names
- * also left out following it, as a mapped entry's or a rest's (§5.2).
+ * The keys of a struct type not known yet that its constraints don't name: `keyof(S)`, less the
+ * names also left out, as a mapped entry's or a rest's (§5.2): `keyof(S) - ("a" | "b")`.
  */
 function keysText(of: Type, without: readonly string[]): string {
-  const keys = `keyof ${ownerText(of)}`;
-  return without.length === 0
-    ? keys
-    : `${keys} except ${without.map((name) => JSON.stringify(name)).join(' | ')}`;
+  const keys = `keyof(${typeText(of)})`;
+  const names = without.map((name) => JSON.stringify(name)).join(' | ');
+  if (without.length === 0) {
+    return keys;
+  }
+  return without.length === 1 ? `${keys} - ${names}` : `${keys} - (${names})`;
 }
 
-/** A mapped struct type as written: `{ id: String, [F in keyof S]: S[F]? }` (§5.2). */
+/** A mapped struct type as written: `{ id: String, [F in keyof(S)]: S[F]? }` (§5.2). */
 function mappedText(type: MappedParts): string {
   const named = type.named.map((field) => `${field.name}: ${typeText(field.type)}`);
   const mapped = `[${boundName(type.parameter)} in ${typeText(type.keys)}]: ${typeText(type.value)}`;
@@ -319,7 +320,7 @@ function keyedText(declaration: ParameterKey, within: Type | undefined, identity
     case 'TraitDeclaration':
       return selfType;
     case 'FieldHeader':
-      return within === undefined ? 'keyof …' : typeText(within);
+      return within === undefined ? 'keyof(…)' : typeText(within);
     case 'TypeParameter':
       return `${boundName(declaration)}${primesOf(declaration.name.text, identity)}`;
     default:
@@ -360,7 +361,7 @@ export function spellingText(alias: AliasUse): string {
     case 'associated':
       return associatedText(alias.of, alias.name);
     case 'keys':
-      return `keyof ${ownerText(alias.of)}`;
+      return `keyof(${typeText(alias.of)})`;
     default: {
       const unhandled: never = alias;
       return unhandled;

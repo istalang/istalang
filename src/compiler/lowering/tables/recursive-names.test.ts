@@ -64,7 +64,7 @@ fn first<R is Node>(self: Many<R>) -> String: (self.make)(none)
 struct Group<S is struct { [_] is Node }>:
   fields: S
   type Seen = match S:
-    case _: { [F in keyof S]: S[F].Seen }
+    case _: { [F in keyof(S)]: S[F].Seen }
 struct M:
   name: Field<String>
   children: Many<Group<M>>
@@ -115,7 +115,7 @@ describe('a union holding a recursive type no alias names', () => {
   case Field<infer T>: T?
   case Many<infer R>: Array<DataOf<R>>
   case Group<infer S>: DataOf<S>
-  case struct: { [F in keyof D]: DataOf<D[F]> }`;
+  case struct: { [F in keyof(D)]: DataOf<D[F]> }`;
     fc.assert(
       fc.property(aliasName, (alias) => {
         const declarations = `${seenTree(alias)}\n${dataOf}`;
@@ -168,7 +168,7 @@ struct Wrap<R is Node>:
 struct Group<S is struct { [_] is Node }>:
   fields: S
   type Seen = match S:
-    case _: { [F in keyof S]: S[F].Seen }
+    case _: { [F in keyof(S)]: S[F].Seen }
 struct M:
   a: Wrap<Group<M>>
 struct N:

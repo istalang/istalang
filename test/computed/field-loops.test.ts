@@ -24,7 +24,7 @@ const formDeclarations = [
   '  if self.value == none: ["missing"] else: []',
   'struct Group<S is struct { [_] is FormNode }>:',
   '  fields: S',
-  '  type Data = { [F in keyof S]: S[F].Data }',
+  '  type Data = { [F in keyof(S)]: S[F].Data }',
   'fn validate<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>:',
   '  let errors: Array<String> = []',
   '  for field, node in ...self.fields:',

@@ -10,7 +10,7 @@
  *   subject it was bound in is built from (a tuple subject's element, or the whole subject);
  * - an argument rebuilding what the case's pattern matched (`Node<T>` from `case Node<infer T>`)
  *   is that subject again, so `Data<Node<T>>` is a finite recursion, not a bigger argument;
- * - a part of a parameter (`D[F]`, `D.Data`, `keyof D`) counts as the whole of it.
+ * - a part of a parameter (`D[F]`, `D.Data`, `keyof(D)`) counts as the whole of it.
  * None of these is bigger than what it is taken from; anything built around one is. A case's type
  * resolves with the uses in it left unreduced (types/written/type-match.ts), so the graph is read
  * without reducing anything.

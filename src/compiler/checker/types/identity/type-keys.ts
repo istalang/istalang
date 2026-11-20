@@ -22,7 +22,7 @@
  *   equal unfoldings are one key, so a recursive type, what it unfolds to, and the same structure
  *   written out or through another alias are one type; a recursive type `match` use closes into
  *   such a graph too. A key holding `~` is no other type's.
- * - A type computed from types not known yet (`T.Data`, `S["meta"]`, `keyof S`) is its parts' keys:
+ * - A type computed from types not known yet (`T.Data`, `S["meta"]`, `keyof(S)`) is its parts' keys:
  *   such a type is opaque, equal only to itself (§8.1). A mapped struct type not reduced yet keys
  *   its own parameter by how deep it binds, so its spelling's name for it never makes two types; it
  *   starts with `*`, as no other type's key does, so it never keys alike with a shape.

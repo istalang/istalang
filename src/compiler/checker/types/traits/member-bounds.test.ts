@@ -153,7 +153,7 @@ describe('an associated type bounded to members', () => {
         'trait Waits:',
         '  type Mode in Persistence',
         '  Self.Mode fn wait(self: Self)',
-        'fn take(x: any Waits): ()',
+        'fn take(x: any(Waits)): ()',
       ),
     ).toEqual([checkerDiagnostics.notObjectSafe.code]);
   });
@@ -162,7 +162,7 @@ describe('an associated type bounded to members', () => {
     expect(
       codesOf(
         'trait Keyed<S is struct>:',
-        '  type Key in keyof S',
+        '  type Key in keyof(S)',
         'fn read<S is struct, K is Keyed<S>>(s: S, k: K.Key) -> S[K.Key]: s[k]',
         'type Sub<S is struct, K is Keyed<S>> = { [F in K.Key]: S[F] }',
       ),

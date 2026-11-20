@@ -149,7 +149,7 @@ describe('a `struct{…}` literal passed as a call argument', () => {
       'type TreeOf<D> = match D:',
       '  case Field<infer T>: T',
       '  case Many<infer R>: Array<TreeOf<R>>',
-      '  case struct: { [F in keyof D]: TreeOf<D[F]> }',
+      '  case struct: { [F in keyof(D)]: TreeOf<D[F]> }',
       'struct Tree { label: Field<String>, children: Many<Tree> }',
       'fn count(t: TreeOf<Tree>) -> Int:',
       '  let total = 1',

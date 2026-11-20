@@ -6,7 +6,7 @@ struct Query:
   text: String
   count: Int
 
-fn sql(parts: Array<String>, ...values: Array<any Stringable>) -> Query:
+fn sql(parts: Array<String>, ...values: Array<any(Stringable)>) -> Query:
   Query{text: parts.join("?"), count: values.length()}
 
 fn greet(parts: Array<String>, name: String) -> String:

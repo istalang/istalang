@@ -32,7 +32,7 @@ export interface AssociatedUse {
 }
 
 /**
- * The keys of the struct `of` a union of String literals was written as, `keyof Settings` (§5.2
+ * The keys of the struct `of` a union of String literals was written as, `keyof(Settings)` (§5.2
  * Key types): the same type as the union, whose literals name `of`'s fields, which tools read.
  */
 interface KeysUse {

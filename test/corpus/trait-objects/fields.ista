@@ -10,7 +10,7 @@ struct Pair { first: String, size: Int }
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  const items: Array<any Sized> = [
+  const items: Array<any(Sized)> = [
     Box{size: 1, label: "a"}
     Pair{first: "b", size: 2}
   ]

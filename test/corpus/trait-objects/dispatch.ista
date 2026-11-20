@@ -20,27 +20,27 @@ ista async fn fetch(self: Sms) -> Int:
   await time.delay(10ms)
   7
 
-fn wrap<X is Named>(x: X) -> any Named: x
+fn wrap<X is Named>(x: X) -> any(Named): x
 
 fn twice<X is Named>(x: X) -> String: x.name() + "/" + x.name()
 
-fn widen(x: any Named & Sendable) -> any Named: x
+fn widen(x: any(Named & Sendable)) -> any(Named): x
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  const items: Array<any Named> = [
+  const items: Array<any(Named)> = [
     Email{to: "a"}
     Sms{number: "1"}
     wrap(Email{to: "w"})
   ]
   await time.delay(10ms)
   const names = [for item in items: item.name()]
-  const sms: any Named & Sendable = Sms{number: "9"}
+  const sms: any(Named & Sendable) = Sms{number: "9"}
   const wide = widen(sms)
-  const counts: Map<any Named, Int> = [wide: 1]
-  const first: any Named = Email{to: "a"}
-  const answer: any Stringable = 42
-  const fetcher: any Fetcher = Sms{number: "2"}
+  const counts: Map<any(Named), Int> = [wide: 1]
+  const first: any(Named) = Email{to: "a"}
+  const answer: any(Stringable) = 42
+  const fetcher: any(Fetcher) = Sms{number: "2"}
   const fetched = await fetcher.fetch()
   (
     names

@@ -216,7 +216,9 @@ describe('the lifetime rule', () => {
 
   it('dispatches a call on an `any` type met by another `any` type without crashing', () => {
     const source = inSubject(
-      ['const s: any SubTrait = SubImpl', 'const l: any Linker = s', '_ = l.connect()'].join('\n'),
+      ['const s: any(SubTrait) = SubImpl', 'const l: any(Linker) = s', '_ = l.connect()'].join(
+        '\n',
+      ),
       [
         'trait SubTrait:',
         '  fn dummy(self: Self) -> Int',
@@ -224,7 +226,7 @@ describe('the lifetime rule', () => {
         'fn dummy(self: SubImpl) -> Int: 0',
         'trait Linker:',
         '  fn connect(self: Self) -> Int',
-        'fn connect(self: any SubTrait) -> Int: self.dummy()',
+        'fn connect(self: any(SubTrait)) -> Int: self.dummy()',
       ],
     );
     expect(findingsIn(source)).toEqual([]);

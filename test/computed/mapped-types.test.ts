@@ -1,5 +1,5 @@
 /**
- * Mapped struct types (docs/proposals/4-computed-types.md §3): `{ [F in keyof S]: T }` and
+ * Mapped struct types (docs/proposals/4-computed-types.md §3): `{ [F in keyof(S)]: T }` and
  * `{ [K in "a" | "b"]: T }`, named entries before and after the mapped entry and skipping the keys
  * they name, the key as a literal type and `S[F]` as the field's type inside `T`, identity as a
  * shape, a nominal struct converted into an equal mapped shape, JSON codecs, and invalid mapped
@@ -25,7 +25,7 @@ const schemaDecls = [
   'fn validate<R is FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>: []',
   'struct Group<S is struct { [_] is FormNode }>:',
   '  fields: S',
-  '  type Data = { [F in keyof S]: S[F].Data }',
+  '  type Data = { [F in keyof(S)]: S[F].Data }',
   'fn validate<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>: []',
   'struct OrderForm:',
   '  country: Field<String>',
@@ -33,7 +33,7 @@ const schemaDecls = [
 ];
 
 describe('mapped struct types (§3)', () => {
-  it('maps over `keyof S` and literal unions, producing a shape equal to hand-written `{ … }` in any field order', () => {
+  it('maps over `keyof(S)` and literal unions, producing a shape equal to hand-written `{ … }` in any field order', () => {
     expect(
       compareWrittenTypes(
         'Group<OrderForm>.Data',
@@ -58,10 +58,10 @@ describe('mapped struct types (§3)', () => {
       ...schemaDecls,
       'struct WithTitle { title: String, count: Field<Int>, active: Field<Bool> }',
       // `title` in WithTitle is a plain String (not a FormNode), but naming `title: String` in the
-      // braces skips `title` in `[F in keyof S]: S[F].Data`!
+      // braces skips `title` in `[F in keyof(S)]: S[F].Data`!
       'type MappedWithTitle<S is struct { title: String, [_] is FormNode }> = {',
       '  id: Int,',
-      '  [F in keyof S]: S[F].Data,',
+      '  [F in keyof(S)]: S[F].Data,',
       '  title: String',
       '}',
     ];
@@ -77,7 +77,7 @@ describe('mapped struct types (§3)', () => {
   it('provides `K` as the field’s literal type and `S[F]` as the field’s type inside `T`', () => {
     const decls = [
       'struct Settings { retries: Int, region: String }',
-      'type Tagged<S is struct> = { [F in keyof S]: (F, S[F]) }',
+      'type Tagged<S is struct> = { [F in keyof(S)]: (F, S[F]) }',
     ];
     expect(
       compareWrittenTypes(
@@ -96,7 +96,7 @@ describe('mapped struct types (§3)', () => {
       '  name: String = "anon"',
       '}',
       'struct Plain { id: Int, name: String }',
-      'type Cloned = { [F in keyof Annotated]: Annotated[F] }',
+      'type Cloned = { [F in keyof(Annotated)]: Annotated[F] }',
       'fn takeCloned(c: Cloned) -> String: json.stringify(c)',
     ];
     // Nominal `Plain` converts to `Cloned`, and `@JsonName{"custom_id"}` was NOT carried over:
@@ -112,7 +112,7 @@ describe('mapped struct types (§3)', () => {
 
   it('rejects invalid mapped struct types', () => {
     // Non-struct in `keyof`
-    expect(codesOf('type Bad1 = { [K in keyof Int]: Int }').length).toBeGreaterThan(0);
+    expect(codesOf('type Bad1 = { [K in keyof(Int)]: Int }').length).toBeGreaterThan(0);
     // Non-String-literal domain in `[K in U]`
     expect(codesOf('type Bad2 = { [K in Int]: String }').length).toBeGreaterThan(0);
     expect(codesOf('type Bad3 = { [K in 1 | 2]: String }').length).toBeGreaterThan(0);
@@ -125,20 +125,20 @@ describe('mapped struct types (§3)', () => {
     expect(
       codesOf(
         ...schemaDecls,
-        'type Bad7<S is struct { title: String, [_] is FormNode }> = { [F in keyof S]: S[F].Data }',
+        'type Bad7<S is struct { title: String, [_] is FormNode }> = { [F in keyof(S)]: S[F].Data }',
       ).length,
     ).toBeGreaterThan(0);
   });
 
   it('keeps the keys a mapped entry ranges over through substitution, so a generic mapped type checks writes by key', () => {
     const copy = [
-      'type Copy<S is struct> = { [F in keyof S]: S[F] }',
-      'type Labels<S is struct> = { [F in keyof S]: Entry<S, F> }',
-      'struct Entry<S is struct, K in keyof S> { key: K }',
+      'type Copy<S is struct> = { [F in keyof(S)]: S[F] }',
+      'type Labels<S is struct> = { [F in keyof(S)]: Entry<S, F> }',
+      'struct Entry<S is struct, K in keyof(S)> { key: K }',
     ];
     const generic = (body: string, type = 'Copy<T>') => [
       ...copy,
-      `fn g<T is struct { a: Int, [_]: String }>(x: ${type}, k: keyof T) -> ${type}:`,
+      `fn g<T is struct { a: Int, [_]: String }>(x: ${type}, k: keyof(T)) -> ${type}:`,
       '  let y = x',
       `  ${body}`,
       '  y',

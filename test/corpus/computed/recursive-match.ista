@@ -11,7 +11,7 @@ struct Tree { value: Box<Int>, children: Array<Tree> }
 type TreeData<D> = match D:
   case Box<infer T>: T
   case Array<infer E>: Array<TreeData<E>>
-  case struct: { [F in keyof D]: TreeData<D[F]> }
+  case struct: { [F in keyof(D)]: TreeData<D[F]> }
 
 fn sumTree(t: TreeData<Tree>) -> Int:
   let sum = t.value

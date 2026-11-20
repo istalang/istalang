@@ -10,7 +10,7 @@
  *   `b` is optional too.
  * - An instantiation may collapse an optional (§8.1): `T?` with `T = None` is `None`, whose one
  *   value is always absent, and with `T = Int?` is `Int?`, which a value of `T` is already, so it
- *   goes in as it is; with `T = any Sendable`, which takes `None` whole (§4.2), it is that `any`
+ *   goes in as it is; with `T = any(Sendable)`, which takes `None` whole (§4.2), it is that `any`
  *   type, holding `none` as any other value (members/holdings.ts).
  */
 

@@ -17,14 +17,14 @@ const declarations = [
   '  fn draw(self: Self, s: S) -> Int',
   'struct Layout<S>:',
   '  f: fn(S) -> Int',
-  '  kids: Array<any View<S>> = []',
+  '  kids: Array<any(View<S>)> = []',
   'fn draw<S>(self: Layout<S>, s: S) -> Int:',
   '  let total = self.f(s)',
   '  for kid in self.kids:',
   '    total = total + kid.draw(s)',
   '  total',
   'struct Scope { a: Int }',
-  'fn takes<S>(v: any View<S>, s: S) -> Int: v.draw(s)',
+  'fn takes<S>(v: any(View<S>), s: S) -> Int: v.draw(s)',
 ];
 
 const tree =
@@ -99,10 +99,10 @@ describe('a conversion into an `any` type while inferring', () => {
       'struct Both {}',
       'fn draw(self: Both, s: Int) -> Int: 1',
       'fn draw(self: Both, s: (String, Int)) -> Int: 2',
-      'fn takesPair<T>(v: any View<(String, T)>) -> Int: 0',
-      'fn f<T>(v: any View<(String, T)>, x: T) -> Int: 5',
+      'fn takesPair<T>(v: any(View<(String, T)>)) -> Int: 0',
+      'fn f<T>(v: any(View<(String, T)>), x: T) -> Int: 5',
       'fn f<T>(v: { a: Int }, x: T) -> Int: 6',
-      'fn g<S>(v: any View<S>, s: S) -> Int: 7',
+      'fn g<S>(v: any(View<S>), s: S) -> Int: 7',
       'fn g<T>(v: { x: T }, s: Int) -> Int: 8',
       'struct Held { a: Int }',
       'fn draw(self: Held, s: Int) -> Int: 3',
@@ -126,7 +126,7 @@ describe('a conversion into an `any` type while inferring', () => {
         'type Key = "a"',
         'struct Pick<K in Key> { f: fn(K) -> String }',
         'fn next<K in Key>(self: Pick<K>) -> K: self.next()',
-        'fn picked() -> any Source<"a">: Pick{ f: fn(x): x }',
+        'fn picked() -> any(Source<"a">): Pick{ f: fn(x): x }',
       ),
     ).toEqual([]);
   });
@@ -141,8 +141,8 @@ describe('a conversion into an `any` type while inferring', () => {
       `fn pick<S>(v: ${members}, s: S) -> Int: 0`,
       'fn picked() -> Int: pick(Both, "s")',
     ];
-    expect(codesAfter(...union('any View<S> | any ViewB<S>'))).toEqual(
-      codesAfter(...union('any ViewB<S> | any View<S>')),
+    expect(codesAfter(...union('any(View<S>) | any(ViewB<S>)'))).toEqual(
+      codesAfter(...union('any(ViewB<S>) | any(View<S>)')),
     );
   });
 
@@ -156,9 +156,9 @@ describe('a conversion into an `any` type while inferring', () => {
     const varied = [
       'type ScopeShape = { a: Int }',
       'fn directLayout() -> Layout<ScopeShape>: Layout<ScopeShape>{ f: fn(s: ScopeShape): s.a }',
-      'fn directShape() -> any View<ScopeShape>: directLayout()',
-      'fn pick<S>(v: any View<S>, s: S) -> S: s',
-      'fn pickRev<S>(s: S, v: any View<S>) -> S: s',
+      'fn directShape() -> any(View<ScopeShape>): directLayout()',
+      'fn pick<S>(v: any(View<S>), s: S) -> S: s',
+      'fn pickRev<S>(s: S, v: any(View<S>)) -> S: s',
       'fn chosen() -> (Scope, Scope, Scope):',
       '  (pick(directLayout(), Scope{a: 1}), pick(directShape(), Scope{a: 2}), pickRev(Scope{a: 3}, directLayout()))',
     ];
@@ -174,10 +174,10 @@ describe('a conversion into an `any` type while inferring', () => {
       '  fn next(self: Self) -> T',
       'struct IntSource { n: Int }',
       'fn next(self: IntSource) -> Int: self.n',
-      'fn takes1<T>(s: any Source<T>, x: T) -> T: x',
-      'fn takes2<T>(x: T, s: any Source<T>) -> T: x',
+      'fn takes1<T>(s: any(Source<T>), x: T) -> T: x',
+      'fn takes2<T>(x: T, s: any(Source<T>)) -> T: x',
       'fn fromConcrete(s: IntSource) -> (Int?, Int?): (takes1(s, none), takes2(none, s))',
-      'fn fromAny(s: any Source<Int>) -> (Int?, Int?): (takes1(s, none), takes2(none, s))',
+      'fn fromAny(s: any(Source<Int>)) -> (Int?, Int?): (takes1(s, none), takes2(none, s))',
     ];
     expect(codesAfter(...sources)).toEqual([]);
   });
@@ -186,8 +186,8 @@ describe('a conversion into an `any` type while inferring', () => {
     const iterables = [
       'struct Bag<T> { items: Array<T> = [] }',
       'fn iterate<T>(self: Bag<T>) -> fn() -> Step<T>: self.items.iterate()',
-      'fn emptyBag() -> any Iterable<Int>: Bag{}',
-      'fn firstOf<T>(xs: any Iterable<T>) -> T?:',
+      'fn emptyBag() -> any(Iterable<Int>): Bag{}',
+      'fn firstOf<T>(xs: any(Iterable<T>)) -> T?:',
       '  for x in xs:',
       '    return x',
       '  none',

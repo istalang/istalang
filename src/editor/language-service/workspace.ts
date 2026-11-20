@@ -20,11 +20,12 @@
  */
 
 import { type Checker, checkProgram } from '../../compiler/checker/check.ts';
-import { diagnoseModule, type ModuleDiagnostics } from '../../compiler/compile.ts';
+import { anyGroupingsOf, diagnoseModule, type ModuleDiagnostics } from '../../compiler/compile.ts';
 import { parse } from '../../compiler/parser/parse.ts';
 import type { ModuleId, Program } from '../../compiler/program/program.ts';
 import { scan } from '../../compiler/scanner/scan.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import type { AnyGroupings } from '../../compiler/syntax/types/index.ts';
 import { memo } from '../../foundation/structures/memo.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 
@@ -101,6 +102,14 @@ export class Workspace {
       const source = createSourceText(module, text);
       return parse(source, scan(source));
     });
+  }
+
+  /**
+   * How each bare `any` of `module`'s tree (`treeOf`) groups its names, where they resolved: none
+   * for a document the program doesn't hold, whose names nothing resolves.
+   */
+  anyGroupingsOf(module: ModuleId): AnyGroupings {
+    return this.#loaded().modules.has(module) ? anyGroupingsOf(this.program, module) : new Map();
   }
 
   /** What every phase reports in `module`; undefined for a document the program doesn't hold. */

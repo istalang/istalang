@@ -5,7 +5,7 @@
  * Fields live in their own namespace, so they are checked for convention and repeats but never
  * defined in a scope, except as the variables the defaults after them read (declarations.ts, §5.2).
  *
- * A mapped entry's type parameter (`[F in keyof S]: T`, §5.2) is visible in its field's type
+ * A mapped entry's type parameter (`[F in keyof(S)]: T`, §5.2) is visible in its field's type
  * alone; its union is bound in the type's own scope, where `F` is not yet defined.
  *
  * A type `match` case's `infer` variables (§4.6) are visible in its whole case: its pattern, so a
@@ -51,6 +51,8 @@ const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
   StructType: (binder, node, scope) => bindStructType(binder, node, scope),
   AnyType: (binder, node, scope) => bindTypes(binder, node.traits, scope),
   UnionType: (binder, node, scope) => bindTypes(binder, node.members, scope),
+  MeetType: (binder, node, scope) => bindTypes(binder, node.parts, scope),
+  DifferenceType: (binder, node, scope) => bindTypes(binder, [node.of, node.minus], scope),
   LiteralType: holdsNoNames,
   MemberType: (binder, node, scope) => bindType(binder, node.owner, scope),
   IndexedType: (binder, node, scope) => bindTypes(binder, [node.owner, node.key], scope),

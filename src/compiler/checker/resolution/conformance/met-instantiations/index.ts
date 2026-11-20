@@ -1,6 +1,6 @@
 /**
  * The instantiation of a trait a type meets where an `any` type's constraint asks for another
- * (§8.3): a value of `IntSource`, which meets `Source<Int>`, goes into an `any Source<Int?>` as
+ * (§8.3): a value of `IntSource`, which meets `Source<Int>`, goes into an `any(Source<Int?>)` as
  * itself, called through `Source<Int>`'s witnesses, each call converting what it gives and takes
  * (lowering/synthesized/trait-objects.ts).
  *

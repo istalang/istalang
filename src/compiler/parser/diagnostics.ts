@@ -249,12 +249,12 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   typeLoopKey: {
     code: 2054,
     message: () =>
-      "A loop over a type's keys declares one key, a name: `for K in keyof S` (§11.2).",
+      "A loop over a type's keys declares one key, a name: `for K in keyof(S)` (§11.2).",
   },
   typeLoopKeys: {
     code: 2055,
     message: () =>
-      "A loop over a type's keys runs over `keyof` of one type alone: `for K in keyof S` (§11.2).",
+      "A loop over a type's keys runs over the keys of one type alone: `for K in keyof(S)` (§11.2).",
   },
   fieldLoopCondition: {
     code: 2037,
@@ -265,6 +265,16 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     code: 2036,
     message: () =>
       "'any' takes traits; a struct constraint states a struct's fields, so it stands only after 'is' (§8.1).",
+  },
+  operatorOperands: {
+    code: 2056,
+    message: (suggestion: string) =>
+      `A type operator written call-like takes exactly one operand: write '${suggestion}' (§4.2).`,
+  },
+  unionInsideAny: {
+    code: 2057,
+    message: (suggestion: string) =>
+      `Inside 'any(…)', traits are joined by '&'; a union of them is a union of 'any's: write '${suggestion}' (§8.3).`,
   },
   twoVariances: {
     code: 2310,

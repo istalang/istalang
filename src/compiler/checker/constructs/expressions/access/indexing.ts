@@ -6,11 +6,11 @@
  * `Range`. Writing an element is the rule of places (resolution/calls/places.ts). An index can be
  * a link of an optional chain (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
  *
- * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof S` reads the
+ * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads the
  * field `k` names, typed `S[K]`, before any `index`. Where `S` declares no `index` of its own, the
  * brackets expect a key, so a literal there is one (`s["region"]`); where it does, a key is what
  * a key's type makes one, and anything else calls `index`: a literal key has its literal type
- * where `index` takes one, as `K in keyof S` does.
+ * where `index` takes one, as `K in keyof(S)` does.
  */
 
 import { collectionFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';

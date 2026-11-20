@@ -26,12 +26,12 @@ fn bump(self: &None): ()
 fn show<T is Named>(x: T | Email) -> String: x.name()
 
 fn viaAny(x: Email | Sms) -> String:
-  const a: any Named = x
+  const a: any(Named) = x
   match a:
     case Email as e: `email:${e.to}`
     case _: `other:${a.name()}`
 
-fn maybe(x: (any Named)?) -> String:
+fn maybe(x: (any(Named))?) -> String:
   match x:
     case None: "none"
     case named: `maybe:${named.name()}`

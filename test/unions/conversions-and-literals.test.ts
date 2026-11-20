@@ -38,7 +38,7 @@ describe('conversions into a union (§2)', () => {
       await runMain(
         'String',
         [
-          'const a: (any Stringable) | Bool = Email{to: "cfo"}',
+          'const a: (any(Stringable)) | Bool = Email{to: "cfo"}',
           'const b: Point | String = Pixel{x: 2, y: 5}',
           'const c: (ista async fn(Int) -> Int) | String = fn(n: Int) -> Int: n + 1',
           'const d: Int | String = (9,)',
@@ -97,13 +97,13 @@ describe('conversions into a union (§2)', () => {
         'struct Both { n: Int }',
         'fn a(self: Both) -> Int: self.n',
         'fn b(self: Both) -> Int: self.n',
-        'fn take(x: (any A) | (any B)) -> Int: 0',
+        'fn take(x: (any(A)) | (any(B))) -> Int: 0',
         'fn bad(v: Both) -> Int: take(v)',
       ).length,
     ).toBeGreaterThan(0);
 
     expect(
-      codesOf('fn take(x: (Int,) | (any Stringable)) -> Int: 0', 'fn bad() -> Int: take(42)')
+      codesOf('fn take(x: (Int,) | (any(Stringable))) -> Int: 0', 'fn bad() -> Int: take(42)')
         .length,
     ).toBeGreaterThan(0);
   });

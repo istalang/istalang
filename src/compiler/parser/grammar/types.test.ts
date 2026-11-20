@@ -1,6 +1,7 @@
 /**
  * Type grammar: every type form, trailing commas and line breaks inside brackets, `&T` only in a
- * parameter's type, the levels `|` binds between, and one diagnostic per malformed type.
+ * parameter's type, the levels `|`, `&` and `-` bind at, the call-like and bare `any` and `keyof`,
+ * and one diagnostic per malformed type.
  */
 
 import fc from 'fast-check';
@@ -15,8 +16,10 @@ const {
   constraintEntryInType,
   expected,
   misplacedReference,
+  operatorOperands,
   structConstraintAfterAny,
   unclosedBracket,
+  unionInsideAny,
 } = parserDiagnostics;
 
 describe('type forms', () => {
@@ -65,13 +68,13 @@ describe('union types', () => {
     ['fn() -> A | B', `(FunctionType [] (UnionType [${a} ${b}]))`],
     ['(fn() -> A) | B', `(UnionType [(ParenthesizedType (FunctionType [] ${a})) ${b}])`],
     ['fn(A | B) -> C', `(FunctionType [(UnionType [${a} ${b}])] ${c})`],
-    ['any A & B | C', `(UnionType [(AnyType [${a} ${b}]) ${c}])`],
-    ['any A | B', `(UnionType [(AnyType [${a}]) ${b}])`],
+    ['any(A & B) | C', `(UnionType [(AnyType call [${a} ${b}]) ${c}])`],
+    ['any(A) | B', `(UnionType [(AnyType call [${a}]) ${b}])`],
   ])("reads %s, `|` binding tighter than a function type's `->` (§1)", (text, tree) => {
     expect(dumpClean('type', text)).toBe(tree);
   });
 
-  it('parses unions, literal types, optionals, function types and type arguments, written with the fewest parentheses, back to the tree they were written from', () => {
+  it('parses unions, meets, differences, literal types, optionals, function types, keys and type arguments, written with the fewest parentheses, back to the tree they were written from', () => {
     fc.assert(
       fc.property(typeTree, (tree) => {
         const parsed = parseAs('type', printType(tree));
@@ -90,6 +93,106 @@ describe('union types', () => {
     ['| A', '|'],
   ])('reports %j once, a member missing', (text, spanText) => {
     expect(reported('type', text)).toEqual(reportedOnce(expected.code, spanText));
+  });
+});
+
+describe('meets and differences (§4.2)', () => {
+  const [a, b, c] = [named('A'), named('B'), named('C')];
+
+  it.each([
+    ['A & B', `(MeetType [${a} ${b}])`],
+    ['A & B & C', `(MeetType [${a} ${b} ${c}])`],
+    ['A - B', `(DifferenceType ${a} ${b})`],
+    ['A - B - C', `(DifferenceType (DifferenceType ${a} ${b}) ${c})`],
+    ['A | B & C', `(UnionType [${a} (MeetType [${b} ${c}])])`],
+    ['A & B - C', `(MeetType [${a} (DifferenceType ${b} ${c})])`],
+    ['A | B & C - D', `(UnionType [${a} (MeetType [${b} (DifferenceType ${c} ${named('D')})])])`],
+    ['A - (B - C)', `(DifferenceType ${a} (ParenthesizedType (DifferenceType ${b} ${c})))`],
+    ['Int - 0?', `(DifferenceType ${int} (OptionalType (LiteralType 0)))`],
+    ['Int - -1', `(DifferenceType ${int} (LiteralType (Unary - 1)))`],
+    ['-1 - A', `(DifferenceType (LiteralType (Unary - 1)) ${a})`],
+    ['fn() -> A - B', `(FunctionType [] (DifferenceType ${a} ${b}))`],
+    ['(A - B)?', `(OptionalType (ParenthesizedType (DifferenceType ${a} ${b})))`],
+    ['Array<A & B>', `(NamedType [Array] [(MeetType [${a} ${b}])])`],
+  ])('reads %s', (text, tree) => {
+    expect(dumpClean('type', text)).toBe(tree);
+  });
+
+  it.each([
+    ['(\n  A\n  - B\n)', `(ParenthesizedType (DifferenceType ${a} ${b}))`],
+    ['(\n  A\n  -1\n)', `(TupleType [${a} (LiteralType (Unary - 1))])`],
+    ['(\n  A\n  & B\n)', `(ParenthesizedType (MeetType [${a} ${b}]))`],
+  ])(
+    "reads %j: a `-` glued to an integer starting a list's line starts an item (§2.1)",
+    (text, tree) => {
+      expect(dumpClean('type', text)).toBe(tree);
+    },
+  );
+
+  it.each([
+    ['A &', ''],
+    ['A -', ''],
+    ['A & | B', '|'],
+  ])('reports %j once, an operand missing', (text, spanText) => {
+    expect(reported('type', text)).toEqual(reportedOnce(expected.code, spanText));
+  });
+});
+
+describe('call-like `any(…)` and `keyof(…)` (§4.2)', () => {
+  const [x, y, s] = [named('X'), named('Y'), named('S')];
+
+  it.each([
+    ['any(X)', `(AnyType call [${x}])`],
+    ['any(X & Y)', `(AnyType call [${x} ${y}])`],
+    ['any((X & Y))', `(AnyType call [${x} ${y}])`],
+    ['any(X)?', `(OptionalType (AnyType call [${x}]))`],
+    ['any(X) & any(Y)', `(MeetType [(AnyType call [${x}]) (AnyType call [${y}])])`],
+    ['any(X) - Int', `(DifferenceType (AnyType call [${x}]) ${int})`],
+    ['keyof(S)', `(KeyofType call ${s})`],
+    ['keyof((S, Y))', `(KeyofType call (TupleType [${s} ${y}]))`],
+    ['keyof(S)[K]', `(IndexedType (KeyofType call ${s}) ${named('K')})`],
+    ['keyof(S) - "a"', `(DifferenceType (KeyofType call ${s}) (LiteralType "a"))`],
+  ])('reads %s', (text, tree) => {
+    expect(dumpClean('type', text)).toBe(tree);
+  });
+
+  it.each([
+    ['any(X, Y)', 'any(X, Y)', 'any(X & Y)'],
+    ['any()', 'any()', 'any(X)'],
+    ['keyof(S, Y)', 'keyof(S, Y)', 'keyof((S, Y))'],
+    ['keyof()', 'keyof()', 'keyof(S)'],
+  ])('reports %j once, suggesting the one operand', (text, spanText, suggestion) => {
+    expect(reported('type', text)).toEqual(reportedOnce(operatorOperands.code, spanText));
+    expect(parseAs('type', text).diagnostics[0]?.message).toContain(`'${suggestion}'`);
+  });
+
+  it('reports a union inside `any(…)` once, suggesting a union of `any`s', () => {
+    expect(reported('type', 'any(X | Y)')).toEqual(reportedOnce(unionInsideAny.code, 'X | Y'));
+    expect(parseAs('type', 'any(X | Y)').diagnostics[0]?.message).toContain("'any(X) | any(Y)'");
+  });
+});
+
+describe('bare `any` and `keyof` (§4.2)', () => {
+  const [x, y, s, t] = [named('X'), named('Y'), named('S'), named('T')];
+
+  it.each([
+    ['any X', `(AnyType bare [${x}])`],
+    ['any X & Y?', `(OptionalType (AnyType bare [${x} ${y}]))`],
+    ['any X & T - Int', `(DifferenceType (AnyType bare [${x} ${t}]) ${int})`],
+    [
+      'any X & (S | T)',
+      `(MeetType [(AnyType bare [${x}]) (ParenthesizedType (UnionType [${s} ${t}]))])`,
+    ],
+    ['any X & any(Y)', `(MeetType [(AnyType bare [${x}]) (AnyType call [${y}])])`],
+    ['any X | Y', `(UnionType [(AnyType bare [${x}]) ${y}])`],
+    ['any', named('any')],
+    ['keyof S', `(KeyofType bare ${s})`],
+    ['keyof S[K]', `(KeyofType bare (IndexedType ${s} ${named('K')}))`],
+    ['keyof S?', `(KeyofType bare (OptionalType ${s}))`],
+    ['keyof S | T', `(UnionType [(KeyofType bare ${s}) ${t}])`],
+    ['keyof S - "a"', `(DifferenceType (KeyofType bare ${s}) (LiteralType "a"))`],
+  ])('reads %s', (text, tree) => {
+    expect(dumpClean('type', text)).toBe(tree);
   });
 });
 
@@ -196,11 +299,8 @@ describe('a qualified type still being written', () => {
   });
 });
 
-describe('`any` and rest parameters', () => {
+describe('rest parameters', () => {
   it.each([
-    ['any Notifier', `(AnyType [${named('Notifier')}])`],
-    ['any A & B?', `(OptionalType (AnyType [${named('A')} ${named('B')}]))`],
-    ['any', named('any')],
     [
       'fn(Int, ...Array<String>) -> R',
       `(FunctionType [${int} (RestType (NamedType [Array] [${named('String')}]))] ${named('R')})`,

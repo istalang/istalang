@@ -1,5 +1,5 @@
 /**
- * A type meeting `any Trait<B>` through constraints it carries of another trait (§8.3): a type
+ * A type meeting `any(Trait<B>)` through constraints it carries of another trait (§8.3): a type
  * parameter's or an `any` type's own requirements stand as witnesses, and a keyed field meets what
  * every field it may name meets, an exact type by its own witnesses.
  */
@@ -22,8 +22,8 @@ describe('a type meeting `any` through its own constraints of another trait (§8
     '  fn next(self: Self) -> T',
     'struct Counter { n: Int }',
     'fn next(self: Counter) -> Int: self.n',
-    'fn direct<T is MySource<Int>>(x: T) -> any Source<Int?>: x',
-    'fn directAny(x: any MySource<Int>) -> any Source<Int?>: x',
+    'fn direct<T is MySource<Int>>(x: T) -> any(Source<Int?>): x',
+    'fn directAny(x: any(MySource<Int>)) -> any(Source<Int?>): x',
   ];
 
   it('converts a type parameter and an `any` type through the requirement they carry', async () => {
@@ -44,7 +44,7 @@ describe('a type meeting `any` through its own constraints of another trait (§8
       'fn next(self: Boxed) -> Int: self.n',
       'fn next(self: Other) -> Int: self.m * 10',
       'struct Pair { a: Boxed, b: Other }',
-      'fn named<S is struct { a: Boxed, [_] is Source<Int> }, K in keyof S>(s: S, k: K) -> any Source<Int>: s[k]',
+      'fn named<S is struct { a: Boxed, [_] is Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int>): s[k]',
     ];
     const body =
       'const p = Pair{a: Boxed{n: 3}, b: Other{m: 4}}\n  (named(p, "a").next(), named(p, "b").next())';
@@ -60,7 +60,7 @@ describe('a keyed field meeting a trait whose arguments mention `Self`', () => {
         '  fn rank(self: Self, other: T) -> Int',
         'struct Boxed { n: Int }',
         'fn rank(self: Boxed, other: Boxed) -> Int: 0',
-        'fn ranked<S is struct { a: Boxed, [_] is Orderable }, K in keyof S>(s: S, k: K) -> Int: s[k].rank(s[k])',
+        'fn ranked<S is struct { a: Boxed, [_] is Orderable }, K in keyof(S)>(s: S, k: K) -> Int: s[k].rank(s[k])',
       ),
     ).toEqual([]);
   });
@@ -74,7 +74,7 @@ describe('an `any` type meeting several instantiations, none closer', () => {
       '  fn put(self: Self, x: Int?) -> Int',
       'trait WideSink:',
       '  fn put(self: Self, x: Int | String) -> Int',
-      'fn f(x: any OptSink & WideSink) -> any Sink<Int>: x',
+      'fn f(x: any(OptSink & WideSink)) -> any(Sink<Int>): x',
     ];
     expect(codesOf(...traits)).toEqual([checkerDiagnostics.severalInstantiations.code]);
   });

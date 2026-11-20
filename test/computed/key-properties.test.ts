@@ -24,16 +24,16 @@ describe('keys and mapped types of generated structs', () => {
             .toReversed()
             .map((f) => `${f.name}: ${f.type}`)
             .join(', ')} }`,
-          'type Copy<S is struct> = { [K in keyof S]: S[K] }',
+          'type Copy<S is struct> = { [K in keyof(S)]: S[K] }',
         ];
         const keys = sorted.map((f) => `"${f.name}"`).join(' | ');
-        expect(compareWrittenTypes('keyof Gen', keys, declarations)).toEqual(sameComputedType);
+        expect(compareWrittenTypes('keyof(Gen)', keys, declarations)).toEqual(sameComputedType);
         expect(compareWrittenTypes('Copy<Gen>', 'ShapeGen', declarations)).toEqual(
           sameComputedType,
         );
         expect(
           compareWrittenTypes(
-            'Gen[keyof Gen]',
+            'Gen[keyof(Gen)]',
             sorted.map((f) => f.type).join(' | '),
             declarations,
           ),
@@ -54,8 +54,8 @@ describe('keys and mapped types of generated structs', () => {
         }
         const declarations = [
           `struct Gen { ${fields.map((f) => `${f.name}: ${f.type}`).join(', ')} }`,
-          'fn readAt<S is struct, K in keyof S>(s: S, k: K) -> S[K]: s[k]',
-          'fn writeAt<S is struct, K in keyof S>(s: &S, k: K, v: S[K]):',
+          'fn readAt<S is struct, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
+          'fn writeAt<S is struct, K in keyof(S)>(s: &S, k: K, v: S[K]):',
           '  s[k] = v',
         ];
         const init = fields.map((f) => `${f.name}: ${f.value}`).join(', ');
@@ -65,7 +65,7 @@ describe('keys and mapped types of generated structs', () => {
             `let s = Gen{${init}}`,
             `const byName = s.${field.name}`,
             `const one = readAt(s, "${field.name}") == byName`,
-            `const k: keyof Gen = "${field.name}"`,
+            `const k: keyof(Gen) = "${field.name}"`,
             'const several = s[k] == byName',
             `writeAt(&s, "${field.name}", ${field.nextValue})`,
             `const written = s.${field.name} == ${field.nextValue}`,

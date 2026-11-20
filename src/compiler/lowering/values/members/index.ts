@@ -15,8 +15,8 @@
  *   literals is compared with each, a test having made sure it is one.
  * - A literal type on its own is its base's value, so taking it as its base changes nothing; a
  *   union of literals is a tag, whose literal is written variant by variant.
- * - An instantiation may let an `any` member take a member whole (§4.2, §8.1): `T | any Stringable`
- *   with `T = Int` is `any Stringable`. A value of the member then sits inside the `any` type's
+ * - An instantiation may let an `any` member take a member whole (§4.2, §8.1): `T | any(Stringable)`
+ *   with `T = Int` is `any(Stringable)`. A value of the member then sits inside the `any` type's
  *   variant, which goes into the union's variant of that `any` member, and a test of it is the
  *   union's test, then the `any` type's.
  */

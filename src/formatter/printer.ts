@@ -9,6 +9,7 @@
 
 import type { builders } from 'prettier/doc';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
+import type { AnyGroupings } from '../compiler/syntax/types/index.ts';
 import type { Handlers } from '../foundation/structures/kind-table.ts';
 import type { Span } from '../foundation/text/span.ts';
 import type { PlacedComment } from './comments/comments.ts';
@@ -18,6 +19,8 @@ export interface Printer {
   readonly tree: SyntaxTree;
   /** The width the lines printed keep within (layout/widths.ts). */
   readonly width: number;
+  /** How each bare `any` groups its names, where checking the module told (§8.3). */
+  readonly anyGroupings: AnyGroupings;
   /** `node` printed by its kind's printer, with the comments placed before and after it. */
   readonly print: (node: SyntaxNode) => builders.Doc;
   /** `doc`, printed in place of `node`'s own printer, with `node`'s comments around it. */

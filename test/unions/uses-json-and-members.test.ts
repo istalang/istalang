@@ -51,7 +51,7 @@ describe('using a union: traits, overloads, clashes, equality, sendability, must
           'const c2: Contact = Sms{number: "555"}',
           'const x: Int | Email = 42',
           'const y: Int | Email = Email{to: "ops"}',
-          'const anyStr: any Stringable = y',
+          'const anyStr: any(Stringable) = y',
           'const defOpt: Int? = optDefault<Int?>()',
           '`${c1.send("hi")}|${c2.send("yo")}|${x.toString()}|${y}|${showGen(x)}|${String(anyStr)}|${defOpt ?? -1}`',
         ].join('\n  '),

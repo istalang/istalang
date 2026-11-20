@@ -13,7 +13,7 @@
  *   does. A type `match` alias's argument the match inspects (a case pattern other than `_` or a
  *   bare `infer`) must be known first; else it stands as every case's type uses it, or what each
  *   case infers from it whole.
- * - It blocks where what it names must be known first, guarded or not: `A.Data`, `A[K]`, `keyof A`.
+ * - It blocks where what it names must be known first, guarded or not: `A.Data`, `A[K]`, `keyof(A)`.
  *   Closing a group resolves its bodies with each use a placeholder (recursive-bodies.ts), which
  *   nothing can be asked of.
  * - An alias is recursive when a chain of references from its body reaches it again, and every
@@ -57,6 +57,12 @@ interface Standing {
 
 const guardedStanding: Standing = { guards: true, blocks: false };
 const unguardedStanding: Standing = { guards: false, blocks: false };
+const blockingStanding: Standing = { guards: false, blocks: true };
+
+/** A type node one level down, with how it stands there. */
+interface TypeChild extends Standing {
+  readonly child: TypeNode;
+}
 
 /**
  * What an alias's body makes of it: nothing recursive, a recursive alias, one reaching itself
@@ -359,17 +365,10 @@ function jointStanding(uses: readonly Standing[]): Standing {
 function typeChildrenOf(
   node: TypeNode,
   argumentStandings: (node: NamedType) => readonly Standing[],
-): readonly {
-  readonly child: TypeNode;
-  readonly guards: boolean;
-  readonly blocks: boolean;
-}[] {
-  const guarded = (children: readonly TypeNode[]) =>
-    children.map((child) => ({ child, guards: true, blocks: false }));
-  const unguarded = (children: readonly TypeNode[]) =>
-    children.map((child) => ({ child, guards: false, blocks: false }));
-  const blocking = (children: readonly TypeNode[]) =>
-    children.map((child) => ({ child, guards: false, blocks: true }));
+): readonly TypeChild[] {
+  const guarded = (children: readonly TypeNode[]) => standingAs(children, guardedStanding);
+  const unguarded = (children: readonly TypeNode[]) => standingAs(children, unguardedStanding);
+  const blocking = (children: readonly TypeNode[]) => standingAs(children, blockingStanding);
   switch (node.kind) {
     case 'NamedType': {
       const standings = argumentStandings(node);
@@ -385,6 +384,10 @@ function typeChildrenOf(
       return unguarded([node.referent]);
     case 'UnionType':
       return unguarded(node.members);
+    case 'MeetType':
+      return unguarded(node.parts);
+    case 'DifferenceType':
+      return unguarded([node.of, node.minus]);
     case 'TupleType':
       return guarded(node.elements);
     case 'FunctionType':
@@ -415,4 +418,9 @@ function typeChildrenOf(
       return unhandled;
     }
   }
+}
+
+/** `children`, each standing as `standing` says. */
+function standingAs(children: readonly TypeNode[], standing: Standing): readonly TypeChild[] {
+  return children.map((child) => ({ child, ...standing }));
 }

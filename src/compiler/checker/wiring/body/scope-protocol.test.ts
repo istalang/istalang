@@ -42,7 +42,7 @@ describe("a field loop's passes", () => {
   it('each settle a generic call they make on their own field', () => {
     const uses = [
       'fn literal(s: S) -> String: struct{for k, v in ...s: [k]: id(v)}.b',
-      'fn copy<T is struct { a: Int, b: String }>(s: T) -> { [F in keyof T]: T[F] }:',
+      'fn copy<T is struct { a: Int, b: String }>(s: T) -> { [F in keyof(T)]: T[F] }:',
       '  struct{for k, v in ...s: [k]: id(v)}',
       'fn items(s: S) -> Array<Int | String>: [for k, v in ...s: id(v)]',
       'fn loop(s: S):',

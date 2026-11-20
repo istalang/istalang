@@ -117,7 +117,7 @@ describe('a struct comprehension', () => {
       ...formDeclarations,
       'struct SettingsForm { retries: Field<Int>, region: Field<String> }',
       'struct Defaults { retries: Int, region: String }',
-      'fn current(s: SettingsForm) -> { [F in keyof SettingsForm]: SettingsForm[F].Data? }:',
+      'fn current(s: SettingsForm) -> { [F in keyof(SettingsForm)]: SettingsForm[F].Data? }:',
       '  struct{for field, node in ...s: [field]: node.value}',
       'fn withExpected(d: Defaults) -> Defaults:',
       '  Defaults{for k, v in ...d: [k]: v}',
@@ -148,7 +148,7 @@ describe('a struct comprehension', () => {
   it('builds a mapped struct type over a constrained type parameter, generically', async () => {
     const declarations = [
       ...formDeclarations,
-      'fn current<S is struct { [_]: Field<Int> }>(s: S) -> { [F in keyof S]: S[F].Data? }:',
+      'fn current<S is struct { [_]: Field<Int> }>(s: S) -> { [F in keyof(S)]: S[F].Data? }:',
       '  struct{for field, node in ...s: [field]: node.value}',
     ];
     const lines = [
@@ -169,9 +169,9 @@ describe('a struct comprehension', () => {
       '  Defaults{retries: 1, for k, v in ...d: [k]: v}',
       'fn unknown(o: Other) -> Defaults:',
       '  Defaults{for k, v in ...o: [k]: v}',
-      'fn other<S is struct>(s: S) -> { [F in keyof S]: S[F] }:',
+      'fn other<S is struct>(s: S) -> { [F in keyof(S)]: S[F] }:',
       '  struct{extra: 1, for k, v in ...s: [k]: v}',
-      'fn fewer<S is struct { title: String }>(s: S) -> { [F in keyof S]: S[F] }:',
+      'fn fewer<S is struct { title: String }>(s: S) -> { [F in keyof(S)]: S[F] }:',
       '  struct{for k, v in ...s: [k]: v, title: s.title}',
     ];
     expect(codesOf(...lines).toSorted()).toEqual([2032, 5013, 5013, 5014, 5014, 5015, 5015, 5167]);
@@ -199,7 +199,7 @@ describe('the commute law of a struct comprehension', () => {
         const byHand = fields.map((field) => `${field.name}: s.${field.name}`).join(', ');
         const declarations = [
           `struct Generated { ${declared} }`,
-          'fn generic<S is struct>(s: S) -> { [F in keyof S]: S[F] }:',
+          'fn generic<S is struct>(s: S) -> { [F in keyof(S)]: S[F] }:',
           '  struct{for k, v in ...s: [k]: v}',
           'fn concrete(s: Generated) -> Generated:',
           '  Generated{for k, v in ...s: [k]: v}',

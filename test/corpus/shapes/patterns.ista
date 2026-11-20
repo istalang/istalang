@@ -12,7 +12,7 @@ fn sum(p: Point) -> Int:
   match p:
     case Point{x, y}: x + y
 
-fn which(v: any Sendable) -> String:
+fn which(v: any(Sendable)) -> String:
   match v:
     case Point{x}: "shape " + x
     case Pixel{x}: "pixel " + x
@@ -20,6 +20,6 @@ fn which(v: any Sendable) -> String:
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  const shape: any Sendable = struct{x: 1, y: 2}
-  const pixel: any Sendable = Pixel{x: 3, y: 4}
+  const shape: any(Sendable) = struct{x: 1, y: 2}
+  const pixel: any(Sendable) = Pixel{x: 3, y: 4}
   "" + sum(struct{y: 2, x: 5}) + " " + which(shape) + " " + which(pixel)

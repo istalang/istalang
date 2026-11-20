@@ -18,7 +18,7 @@ struct Denied { role: String }
 
 ista fn takeSlots(xs: Slot<Int | String>) -> Int: 0
 fn takeRef(r: &(Int | String)): ()
-fn takeAmbiguous(x: (Int,) | (any Stringable)) -> Int: 0
+fn takeAmbiguous(x: (Int,) | (any(Stringable))) -> Int: 0
 fn onlyOpt<T>(x: T?) -> T: x!
 
 ista fn bad(xs: Slot<Int>, name: String, c: Bool):

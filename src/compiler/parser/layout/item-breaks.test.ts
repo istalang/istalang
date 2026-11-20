@@ -73,8 +73,8 @@ describe('every bracketed list kind separated by line breaks (§6)', () => {
     [
       "an 'any' type and a reference type parameter, and constraints before a type parameter",
       'type' as const,
-      'fn(\n  any Shape & Named\n  &Point\n) -> Unit',
-      'fn(any Shape & Named, &Point) -> Unit',
+      'fn(\n  any(Shape & Named)\n  &Point\n) -> Unit',
+      'fn(any(Shape & Named), &Point) -> Unit',
     ],
     [
       'range patterns open at their end',
@@ -85,8 +85,8 @@ describe('every bracketed list kind separated by line breaks (§6)', () => {
     [
       'anonymous struct type and mapped struct type in braces',
       'type' as const,
-      '{\n  sku: String\n  [F in keyof S]: S[F]\n  qty: Int\n}',
-      '{ sku: String, [F in keyof S]: S[F], qty: Int }',
+      '{\n  sku: String\n  [F in keyof(S)]: S[F]\n  qty: Int\n}',
+      '{ sku: String, [F in keyof(S)]: S[F], qty: Int }',
     ],
     [
       'function parameters, type parameters, struct/enum/trait braces and struct constraints',

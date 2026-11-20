@@ -87,8 +87,8 @@ describe('producers holding one another only by a conversion inside a type', () 
   it('agree in either order where nothing expected decides each item', () => {
     expect(
       reportedAfter(
-        'fn sent() -> any Sendable: [[1], [1, none]]',
-        'fn sentSwapped() -> any Sendable: [[1, none], [1]]',
+        'fn sent() -> any(Sendable): [[1], [1, none]]',
+        'fn sentSwapped() -> any(Sendable): [[1, none], [1]]',
         'fn passes(s: Late) -> Int: [for k, v in ...s: [v]].length()',
         'fn passesSwapped(s: Early) -> Int: [for k, v in ...s: [v]].length()',
         'fn spread(xs: Array<Int>, ys: Array<Int?>) -> Int: [...["a": xs], "b": ys].size()',

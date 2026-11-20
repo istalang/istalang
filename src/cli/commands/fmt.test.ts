@@ -79,6 +79,30 @@ describe('ista fmt', () => {
     },
   );
 
+  describe('respelling the bare `any` and `keyof` call-like (§4.2, §8.3)', () => {
+    const traits = 'trait X { fn x(self: Self) -> Int }\ntrait Y { fn y(self: Self) -> Int }\n';
+
+    it.each([
+      ['fn f(v: any X): ()', 'fn f(v: any(X)): ()'],
+      ['fn f(v: any X & Y): ()', 'fn f(v: any(X & Y)): ()'],
+      ['fn f<T>(v: any X & T?): ()', 'fn f<T>(v: (any(X) & T)?): ()'],
+      ['fn f<T>(v: any X & T - Int): ()', 'fn f<T>(v: (any(X) & T) - Int): ()'],
+      ['fn f<T>(v: Array<any X & Y & T>): ()', 'fn f<T>(v: Array<any(X & Y) & T>): ()'],
+      ['fn f<S is struct>(s: keyof S[Int]?): ()', 'fn f<S is struct>(s: keyof(S[Int]?)): ()'],
+    ])('rewrites %s as %s', async (written, respelled) => {
+      const root = project({ 'a.ista': `${traits}${written}\n` });
+      expect((await ista(root, 'fmt')).code).toBe(0);
+      expect(readFileSync(join(root, 'a.ista'), 'utf8')).toBe(`${traits}${respelled}\n`);
+    });
+
+    it('leaves a bare `any` whose names resolve to nothing as written', async () => {
+      const written = 'fn f(v: any X & Missing): ()\n';
+      const root = project({ 'a.ista': `${traits}${written}` });
+      expect((await ista(root, 'fmt')).code).toBe(0);
+      expect(readFileSync(join(root, 'a.ista'), 'utf8')).toBe(`${traits}${written}`);
+    });
+  });
+
   it('writes nothing when a named file is missing', async () => {
     const root = project({ 'a.ista': unformatted });
     const run = await ista(root, 'fmt', 'a.ista', 'missing.ista');

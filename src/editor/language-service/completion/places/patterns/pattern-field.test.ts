@@ -45,7 +45,7 @@ describe("a struct pattern's braces", () => {
       'struct User { id: String, name: String }',
       'struct Box<T> { id: String, value: T }',
       ...decision,
-      'fn f(x: any HasId) -> Int:',
+      'fn f(x: any(HasId)) -> Int:',
       '  match x:',
     ];
     expect(labelsAt(...named, '    case User{‸')).toEqual(['id', 'name']);

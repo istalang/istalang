@@ -15,28 +15,28 @@ fn toString(self: Marker) -> String: "marker"
 
 type Cents = Int
 type Mail = Email
-type Text = any Stringable
+type Text = any(Stringable)
 
-fn describe(x: any Stringable) -> String:
+fn describe(x: any(Stringable)) -> String:
   match x:
     case Int as n: `a number, ${n}`
     case Email as e: `mail to ${e.to}`
     case _: String(x)
 
-fn shout(x: any Stringable) -> String:
+fn shout(x: any(Stringable)) -> String:
   if x is String as s: s.toUpperCase() else: String(x)
 
 fn whole(n: Int) -> String:
   match n:
     case Int as m: `whole ${m}`
 
-fn cents(x: any Stringable) -> String:
+fn cents(x: any(Stringable)) -> String:
   match x:
     case Cents as c: `cents ${c}`
     case Marker: "marker"
     case _: "other"
 
-fn mailInside(x: any Stringable) -> String:
+fn mailInside(x: any(Stringable)) -> String:
   match x:
     case Mail{to}: "mail to " + to
     case _: "other"

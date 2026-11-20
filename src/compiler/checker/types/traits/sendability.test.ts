@@ -30,7 +30,7 @@ const declarations = lines(
   'fn takeInert(f: inert fn(Int) -> Int) -> Int: f(1)',
   'ista fn takeInertIsta(f: inert ista fn(Int) -> Int) -> Int: f(1)',
   'fn takeSendable(f: sendable fn(Int) -> Int) -> Int: f(1)',
-  'fn keep(value: any Inert): ()',
+  'fn keep(value: any(Inert)): ()',
   'struct Env<T is Inert> { value: T }',
 );
 
@@ -253,7 +253,7 @@ describe('Inert', () => {
     ['a closure capturing a plain function', 'fn(n: Int) -> Int: g(n)', false],
     ['a closure capturing an unconstrained T', 'fn(n: Int) -> Int: { _ = t; n }', false],
     ['a closure capturing a handle with no dispose', 'fn(n: Int) -> Int: n + model->count', true],
-  ])('takes %s into `any Inert` only when it is inert', (_title, value, isInert) => {
+  ])('takes %s into `any(Inert)` only when it is inert', (_title, value, isInert) => {
     const body = ['const lease = new Lease{}', 'const model = new Model{}', `keep(${value})`];
     expect(
       reported(inMain(body, '<T>(fut: Future<Int, "ista">, g: fn(Int) -> Int, t: T)', 'ista '))

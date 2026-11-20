@@ -63,7 +63,7 @@ describe('a case its subject’s type rules out, written over one type', () => {
     ],
     [
       'a type an any value never holds',
-      'trait Named:\n  fn name(self: Self) -> String\nfn f(x: any Named) -> Int:\n  match x:\n    case Int: 0\n    case _: 1',
+      'trait Named:\n  fn name(self: Self) -> String\nfn f(x: any(Named)) -> Int:\n  match x:\n    case Int: 0\n    case _: 1',
     ],
     [
       'a field compared with what its type never holds',

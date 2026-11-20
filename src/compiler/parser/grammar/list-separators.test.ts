@@ -88,10 +88,10 @@ describe('every list in §4 separates its items with ","', () => {
       ),
     ],
     [
-      'mapped struct type entries: { id: String, [F in keyof S]: S[F].Data }',
+      'mapped struct type entries: { id: String, [F in keyof(S)]: S[F].Data }',
       'type' as const,
-      '{ id: String, [F in keyof S]: S[F].Data }',
-      `(StructType [${field('id', string)} (MappedField (TypeParameter _ F (KeyofType ${named('S')}) [] _) (MemberType (IndexedType ${named('S')} ${named('F')}) Data))])`,
+      '{ id: String, [F in keyof(S)]: S[F].Data }',
+      `(StructType [${field('id', string)} (MappedField (TypeParameter _ F (KeyofType call ${named('S')}) [] _) (MemberType (IndexedType ${named('S')} ${named('F')}) Data))])`,
     ],
     [
       'fields, variants and trait members on one line of an indented body',
@@ -186,7 +186,7 @@ describe('";" between list items and "," between statements are errors (§4, not
       'module' as const,
       'fn f<S is struct { title: String; [_] is Sendable }>(s: S): ()',
     ],
-    ['mapped struct type entries', 'type' as const, '{ id: String; [F in keyof S]: S[F] }'],
+    ['mapped struct type entries', 'type' as const, '{ id: String; [F in keyof(S)]: S[F] }'],
     ['array literal', 'expression' as const, '[1; 2]'],
     ['struct literal', 'expression' as const, 'Pair{first: 1; second: 2}'],
     ['call arguments', 'expression' as const, 'f(1; 2)'],

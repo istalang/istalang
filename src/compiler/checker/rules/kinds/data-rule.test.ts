@@ -186,13 +186,13 @@ describe('the data rule over generated programs', () => {
         lines(
           ...resource,
           'live fn makeIstaDropper(r: LiveResource) -> ista fn() -> Unit:',
-          '  const d: any Disposable = r',
+          '  const d: any(Disposable) = r',
           '  ista fn(): { const copy = d; () }',
         ),
       ).codes,
     ).toEqual([]);
     expect(
-      reported(lines(...resource, 'ista fn hide() -> any Disposable: new LiveResource{n: 1}'))
+      reported(lines(...resource, 'ista fn hide() -> any(Disposable): new LiveResource{n: 1}'))
         .codes,
     ).not.toEqual([]);
   });

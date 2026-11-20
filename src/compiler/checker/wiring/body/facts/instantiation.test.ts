@@ -147,7 +147,7 @@ describe('an instantiated body', () => {
       'struct Box { label: String, size: Int }',
       'fn sizeOf<T is Sized>(value: T) -> Int:',
       '  value.size',
-      'fn kinds(box: Box, sized: any Sized):',
+      'fn kinds(box: Box, sized: any(Sized)):',
       '  ()',
       '',
     ].join('\n');

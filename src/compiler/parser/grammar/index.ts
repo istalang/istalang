@@ -28,7 +28,7 @@ const grammar: Grammar = {
   startsExpression,
   startsItemOnNewLine,
   value: (parser, opener) => nested(parser, () => parseValue(parser, opener)),
-  type: (parser) => nested(parser, () => parseType(parser)),
+  type: (parser, minLevel) => nested(parser, () => parseType(parser, minLevel)),
   parameterType: (parser) => nested(parser, () => parseParameterType(parser)),
   typeArguments: parseTypeArguments,
   // Its type arguments and literal body nest through the entries that parse them.

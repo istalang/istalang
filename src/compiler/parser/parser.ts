@@ -44,7 +44,7 @@ import {
   type SegmentBases,
   spanIn,
 } from '../syntax/tree/positions.ts';
-import type { TypeNode } from '../syntax/types/index.ts';
+import type { TypeLevel, TypeNode } from '../syntax/types/index.ts';
 import { unclosedBracketEnds } from './cursor/brackets.ts';
 import { Cursor, type CursorKind } from './cursor/index.ts';
 import { parserDiagnostics } from './diagnostics.ts';
@@ -73,7 +73,7 @@ export interface Grammar {
    * when a space parts the two on one line.
    */
   readonly startsItemOnNewLine: (kind: CursorKind, next: CursorKind, spaced: boolean) => boolean;
-  readonly type: (parser: Parser) => TypeNode;
+  readonly type: (parser: Parser, minLevel: TypeLevel) => TypeNode;
   /** A parameter's type, the one place `&T` is allowed (§7.3). */
   readonly parameterType: (parser: Parser) => TypeNode;
   /** A parameter's pattern (§6.1), the one place `{…}` stands for `struct{…}`. */
@@ -309,8 +309,8 @@ export class Parser implements SegmentBases {
     return this.#grammar.startsItemOnNewLine(kind, next, spaced);
   }
 
-  type(): TypeNode {
-    return this.#grammar.type(this);
+  type(minLevel: TypeLevel = 'union'): TypeNode {
+    return this.#grammar.type(this, minLevel);
   }
 
   parameterType(): TypeNode {

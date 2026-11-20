@@ -1,0 +1,61 @@
+/**
+ * Type operators (§4.2, §5.2, §8.3): meets and differences print as written, `any` and `keyof`
+ * call-like, a bare `any` as the grouping it is handed tells, in parentheses where its split binds
+ * looser than what surrounds it, and as written where none was handed.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { nodesUnder } from '../compiler/syntax/tree/index.ts';
+import type { AnyType } from '../compiler/syntax/types/index.ts';
+import { lines, parseText, roundTripOf } from './format.test-kit.ts';
+import { formatText, formatTree } from './format.ts';
+
+describe('meets, differences and call-like forms', () => {
+  it('print as written', () => {
+    const text = lines(
+      'type A = X & Y - Int | Z',
+      'type B = (X - Y) - Z',
+      'type C = X - (Y - Z)',
+      'type D = (any(X & Y) & T)?',
+      'type E = keyof((A, B)) - "a"',
+      'type F = Int - -1',
+    );
+    expect(formatText(text)).toBe(text);
+    const { actual, expected } = roundTripOf(text);
+    expect(actual).toEqual(expected);
+  });
+});
+
+describe('the bare forms', () => {
+  it.each([
+    ['type A = keyof S', 'type A = keyof(S)'],
+    ['type A = keyof S[K] | T', 'type A = keyof(S[K]) | T'],
+    ['type A = any X', 'type A = any(X)'],
+    ['type A = any X?', 'type A = any(X)?'],
+    ['type A = any X & Y', 'type A = any X & Y'],
+  ])('print %j, with no grouping handed, as %j', (written, printed) => {
+    expect(formatText(`${written}\n`)).toBe(`${printed}\n`);
+  });
+
+  /** `text` formatted with each bare `any` taking `taken` of its names. */
+  function formattedTaking(text: string, taken: number): string | undefined {
+    const tree = parseText(text);
+    const bare = nodesUnder(tree, tree.root).filter(
+      (node): node is AnyType => node.kind === 'AnyType' && node.form === 'bare',
+    );
+    return formatTree(tree, new Map(bare.map((node) => [node, taken])));
+  }
+
+  it.each([
+    ['type A = any X & Y & T', 3, 'type A = any(X & Y & T)'],
+    ['type A = any X & Y & T', 2, 'type A = any(X & Y) & T'],
+    ['type A = any X & T?', 1, 'type A = (any(X) & T)?'],
+    ['type A = any X & T - Int', 1, 'type A = (any(X) & T) - Int'],
+    ['type A = Int - any X & T', 1, 'type A = Int - (any(X) & T)'],
+    ['type A = any X & T[K]', 1, 'type A = (any(X) & T)[K]'],
+    ['type A = any X & T | U', 1, 'type A = any(X) & T | U'],
+  ])('print %j, its `any` taking %i names, as %j', (written, taken, printed) => {
+    expect(formattedTaking(`${written}\n`, taken)).toBe(`${printed}\n`);
+    expect(formatText(`${printed}\n`)).toBe(`${printed}\n`);
+  });
+});

@@ -24,39 +24,39 @@ const declarations = [
   '  fn notify(self: Self) -> String',
   'fn notify(self: Email) -> String: self.to',
   'fn toString(self: Email) -> String: self.to',
-  'type Absorbing<T> = T | any Stringable',
-  'type Inside<T> = Array<T | any Stringable>',
-  'fn wrap<T>(x: T | any Stringable) -> T | any Stringable: x',
+  'type Absorbing<T> = T | any(Stringable)',
+  'type Inside<T> = Array<T | any(Stringable)>',
+  'fn wrap<T>(x: T | any(Stringable)) -> T | any(Stringable): x',
 ];
 
 const sameNormalized = { syntaxErrors: [], same: true, sameKey: true, assignCodes: [] };
 
 describe('an `any` member absorbing after substitution (§4.2, §8.1)', () => {
   it('takes a type argument meeting its traits, at any depth', () => {
-    expect(compareWrittenTypes('Absorbing<String>', 'any Stringable', declarations)).toEqual(
+    expect(compareWrittenTypes('Absorbing<String>', 'any(Stringable)', declarations)).toEqual(
       sameNormalized,
     );
-    expect(compareWrittenTypes('Inside<Int>', 'Array<Int | any Stringable>', declarations)).toEqual(
-      sameNormalized,
-    );
-    expect(compareWrittenTypes('Inside<Email>', 'Array<any Stringable>', declarations)).toEqual(
+    expect(
+      compareWrittenTypes('Inside<Int>', 'Array<Int | any(Stringable)>', declarations),
+    ).toEqual(sameNormalized);
+    expect(compareWrittenTypes('Inside<Email>', 'Array<any(Stringable)>', declarations)).toEqual(
       sameNormalized,
     );
   });
 
   it('keeps a type argument that does not meet its traits beside it', () => {
-    const compared = compareWrittenTypes('Absorbing<Plain>', 'any Stringable', declarations);
+    const compared = compareWrittenTypes('Absorbing<Plain>', 'any(Stringable)', declarations);
     expect(compared.same).toBe(false);
-    expect(compareWrittenTypes('Absorbing<Plain>', 'Plain | any Stringable', declarations)).toEqual(
-      sameNormalized,
-    );
+    expect(
+      compareWrittenTypes('Absorbing<Plain>', 'Plain | any(Stringable)', declarations),
+    ).toEqual(sameNormalized);
   });
 
   it('gives a generic function instantiated the values of the union written for it', async () => {
     expect(
       await runMain(
         'Bool',
-        'const a: any Stringable = "hello"\n  wrap<String>(a) == wrap<String>("hello")',
+        'const a: any(Stringable) = "hello"\n  wrap<String>(a) == wrap<String>("hello")',
         declarations,
       ),
     ).toBe(true);
@@ -71,8 +71,8 @@ const templateMember = fc.constantFrom(
   '"a"',
   'Plain',
   'None',
-  'any Stringable',
-  'any Notifier',
+  'any(Stringable)',
+  'any(Notifier)',
 );
 
 /** Type arguments: meeting both traits, one, none, literals, optionals and unions of them. */
@@ -85,8 +85,8 @@ const typeArgument = fc.constantFrom(
   'None',
   'Int?',
   'Email | Plain',
-  'any Stringable',
-  'any Notifier',
+  'any(Stringable)',
+  'any(Notifier)',
 );
 
 describe('commutation: instantiating a generic union then normalizing (test/AGENTS.md)', () => {
@@ -166,28 +166,28 @@ const valuedArgument = fc.constantFrom<Argument>(
   { text: 'None', values: ['none'] },
   { text: 'Int?', values: ['3', 'none'] },
   { text: 'Int | Email', values: ['3', 'Email{to: "e"}'] },
-  { text: 'any Stringable', values: ['3', '"s"', 'Email{to: "e"}'] },
-  { text: 'any Sendable', values: ['3', '"s"', 'none'] },
+  { text: 'any(Stringable)', values: ['3', '"s"', 'Email{to: "e"}'] },
+  { text: 'any(Sendable)', values: ['3', '"s"', 'none'] },
 );
 
 /**
  * Generic functions whose unions an argument above may let an `any` member take whole: `Int`
- * meets `Shows<Int>` only, so `Int | Plain | any Shows<T>` keeps `Int` until `T = Int`; a value of
- * `T` goes into `T | Plain | any Stringable`; `T?` with `T = any Sendable` is `any Sendable`; and
- * `T | Int | String` or `T | "a" | "b"` with `T = any Stringable` is `any Stringable`, out of which
+ * meets `Shows<Int>` only, so `Int | Plain | any(Shows<T>)` keeps `Int` until `T = Int`; a value of
+ * `T` goes into `T | Plain | any(Stringable)`; `T?` with `T = any(Sendable)` is `any(Sendable)`; and
+ * `T | Int | String` or `T | "a" | "b"` with `T = any(Stringable)` is `any(Stringable)`, out of which
  * a pattern binds a union of the members it took whole.
  */
 const generic = [
   'trait Shows<X>:',
   '  fn show(self: Self, x: X) -> String',
   'fn show(self: Int, x: Int) -> String: "i"',
-  'fn tagG<T>(x: Int | Plain | any Shows<T>) -> String:',
+  'fn tagG<T>(x: Int | Plain | any(Shows<T>)) -> String:',
   '  match x:',
   '    case Int as n: `int:${n}`',
   '    case Plain: "plain"',
   '    case _: "other"',
   'fn widenG<T>(x: Int | Plain) -> String: tagG<T>(x)',
-  'fn plainG<T>(x: T | Plain | any Stringable) -> String:',
+  'fn plainG<T>(x: T | Plain | any(Stringable)) -> String:',
   '  match x:',
   '    case Plain: "plain"',
   '    case _: "other"',

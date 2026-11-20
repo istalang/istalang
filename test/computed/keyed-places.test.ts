@@ -15,7 +15,7 @@ describe('a write through a key of several names', () => {
   it('converts into the one field an instantiation leaves the key naming', async () => {
     const generic = [
       'struct Solo { a: Int? }',
-      'fn reset<S is struct { [_]: Int? }>(s: &S, k: keyof S):',
+      'fn reset<S is struct { [_]: Int? }>(s: &S, k: keyof(S)):',
       '  s[k] = 0',
     ];
     expect(
@@ -34,11 +34,11 @@ describe('a write through a key of several names', () => {
     const declarations = [
       'struct Item { count: Int }',
       'struct Pair { left: Item, right: Item }',
-      'fn setCount(p: &Pair, k: keyof Pair):',
+      'fn setCount(p: &Pair, k: keyof(Pair)):',
       '  p[k].count = 1',
-      'fn bump(p: &Pair, k: keyof Pair):',
+      'fn bump(p: &Pair, k: keyof(Pair)):',
       '  p[k].count += 5',
-      'fn readCount(p: Pair, k: keyof Pair) -> Int: p[k].count',
+      'fn readCount(p: Pair, k: keyof(Pair)) -> Int: p[k].count',
     ];
     const body = [
       'let p = Pair{left: Item{count: 0}, right: Item{count: 0}}',
@@ -54,7 +54,7 @@ describe('a write through a key of several names', () => {
     const declarations = [
       'struct Inner { x: Int?, y: Int? }',
       'struct Outer { first: Inner, second: Inner }',
-      'fn set(o: &Outer, k: keyof Outer, j: keyof Inner):',
+      'fn set(o: &Outer, k: keyof(Outer), j: keyof(Inner)):',
       '  o[k][j] = 4',
     ];
     const body = [
@@ -68,7 +68,7 @@ describe('a write through a key of several names', () => {
   it("refuses an element written past it, whose setIndex takes the place by '&'", () => {
     const codes = codesOf(
       'struct Pair { left: Array<Int>, right: Array<Int> }',
-      'fn setFirst(p: &Pair, k: keyof Pair):',
+      'fn setFirst(p: &Pair, k: keyof(Pair)):',
       '  p[k][0] = 1',
     );
     expect(codes).toEqual([5165]);
@@ -89,9 +89,9 @@ describe('writes through a generic key commute with the substituted program', ()
           const written = fields[pick % fields.length] ?? 'delta';
           const declarations = [
             `struct Gen { ${fields.map((name) => `${name}: Int?`).join(', ')} }`,
-            'fn generic<S is struct { [_]: Int? }>(s: &S, k: keyof S):',
+            'fn generic<S is struct { [_]: Int? }>(s: &S, k: keyof(S)):',
             '  s[k] = 3',
-            'fn concrete(s: &Gen, k: keyof Gen):',
+            'fn concrete(s: &Gen, k: keyof(Gen)):',
             '  s[k] = 3',
           ];
           const empty = fields.map((name) => `${name}: none`).join(', ');

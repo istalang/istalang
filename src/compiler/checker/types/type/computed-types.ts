@@ -55,7 +55,7 @@ export interface FieldOfType extends WrittenThrough {
 
 /**
  * The keys of `of`, a struct type not known yet, that its struct constraints don't name, less those
- * `without` names, in name order (§5.2, §8.1): opaque until `of` is known. `keyof S` is this beside
+ * `without` names, in name order (§5.2, §8.1): opaque until `of` is known. `keyof(S)` is this beside
  * the literals its constraints name, so a written key fits it as a union member does; the keys of
  * a field loop's other fields, a rest's and a mapped entry's are this with more names left out.
  */
@@ -70,7 +70,7 @@ export interface KeysType extends WrittenThrough {
  * order, and a field of the type `value` for each key, `parameter` standing for that key in it.
  * Once the keys are String literals it is the shape of those fields (TypeRules), written at
  * `origin`; until then it is opaque, equal to another only up to the name of its parameter. A
- * struct pattern's rest is one, written at the rest: `{ [F in keyof S except …]: S[F] }` (§11.3).
+ * struct pattern's rest is one, written at the rest: `{ [F in keyof(S) - …]: S[F] }` (§11.3).
  */
 export interface MappedType extends WrittenThrough {
   readonly kind: 'mapped';

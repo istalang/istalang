@@ -70,7 +70,7 @@ export interface FieldHeader extends NodeOf<'FieldHeader'> {
 
 /**
  * What a field loop and both comprehensions run over (§10.5): a value's fields (`FieldHeader`), or a
- * type's keys, `for K in keyof S`, whose header is the member parameter it declares (§8.1), its
+ * type's keys, `for K in keyof(S)`, whose header is the member parameter it declares (§8.1), its
  * union always `keyof` of a type.
  */
 export type FieldLoopHeader = FieldHeader | TypeParameter;

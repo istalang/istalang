@@ -83,10 +83,10 @@ describe('every computed construct over a generated struct', () => {
         const declarations = [
           `struct Gen { ${fields.map(spelled).join(', ')} }`,
           `type ShapeGen = { ${fields.toReversed().map(spelled).join(', ')} }`,
-          'type MappedGen = { [K in keyof Gen]: Gen[K] }',
+          'type MappedGen = { [K in keyof(Gen)]: Gen[K] }',
         ];
         const keys = sorted.map((field) => `"${field.name}"`).join(' | ');
-        expect(compareWrittenTypes('keyof Gen', keys, declarations)).toEqual(sameComputedType);
+        expect(compareWrittenTypes('keyof(Gen)', keys, declarations)).toEqual(sameComputedType);
         expect(compareWrittenTypes('MappedGen', 'ShapeGen', declarations)).toEqual(
           sameComputedType,
         );
@@ -121,7 +121,7 @@ describe('generic code over computed types, instantiated', () => {
   const templates = [
     'fn assoc$(b: Box<T>) -> Box<T>.Data: b.v',
     'fn matched$(b: Box<T>) -> Unbox<Box<T>>: b.v',
-    'fn mapped$(p: Pair<T>) -> { [K in keyof Pair<T>]: Pair<T>[K] }:',
+    'fn mapped$(p: Pair<T>) -> { [K in keyof(Pair<T>)]: Pair<T>[K] }:',
     '  struct{for k, v in ...p: [k]: v}',
     'fn rest$(p: Pair<T>) -> T:',
     '  const Pair{a, ...rest} = p',

@@ -113,7 +113,7 @@ describe('a recursive type `match` use', () => {
       'struct Group<S is struct { [_] is Node }>:',
       '  fields: S',
       '  type Data = match S:',
-      '    case _: { [F in keyof S]: S[F].Data }',
+      '    case _: { [F in keyof(S)]: S[F].Data }',
       'struct Category:',
       '  name: Field<String>',
       '  children: List<Group<Category>>',

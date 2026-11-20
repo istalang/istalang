@@ -6,7 +6,7 @@
  * - A template without values or a tag is its text, a String literal.
  * - Any other is `join([texts and values, in order], "")`, each value written as text by
  *   `(value).toString()`, a method call (§6.2): among the functions its top level sees and those
- *   its type's module, a type parameter's requirement, an `any Stringable` and a union's trait
+ *   its type's module, a type parameter's requirement, an `any(Stringable)` and a union's trait
  *   bring (§8.2, §8.2). An empty text is left out. `join` is the prelude's, whatever a local name
  *   shadows (§7.1).
  * - Each `toString` call is checked to give a String where it stands, so a value with no such

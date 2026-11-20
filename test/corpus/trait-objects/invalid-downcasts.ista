@@ -1,6 +1,6 @@
 # error: 5400 at 18:9
-# error: 5154 at 21:40
-# error: 5155 at 23:42
+# error: 5154 at 21:41
+# error: 5155 at 23:43
 # Matching an `any` value against what no pattern names (§8.3): a generic type, which a pattern
 # can't give type arguments, or an anonymous struct; and a `match` that covers only some of its
 # types, an open set, without `case _`. A type never inside it is only warned of (§11.3).
@@ -14,10 +14,10 @@ struct Box<T> { value: T }
 fn name(self: Email) -> String: self.to
 fn name<T>(self: Box<T>) -> String: "box"
 
-fn describe(x: any Named) -> String:
+fn describe(x: any(Named)) -> String:
   match x:
     case Email{to}: to
 
-fn generic(x: any Named) -> Bool: x is Box{}
+fn generic(x: any(Named)) -> Bool: x is Box{}
 
-fn anonymous(x: any Named) -> Bool: x is struct{to}
+fn anonymous(x: any(Named)) -> Bool: x is struct{to}

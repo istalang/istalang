@@ -36,7 +36,7 @@ function model(body: readonly string[]): readonly string[] {
   ];
 }
 
-const mappedModel = model(['  type Data = { [F in keyof S]: S[F].Data }']);
+const mappedModel = model(['  type Data = { [F in keyof(S)]: S[F].Data }']);
 
 /** A generic function giving a group's `Data`, so a call infers the instantiation reaching it. */
 const dataOf = [
@@ -94,7 +94,7 @@ describe('an associated type reaching itself through an instantiation', () => {
   it('is a recursive type when its body is a type match', () => {
     const declarations = model([
       '  type Data = match S:',
-      '    case _: { [F in keyof S]: S[F].Data }',
+      '    case _: { [F in keyof(S)]: S[F].Data }',
     ]);
     expect(
       codesOf(

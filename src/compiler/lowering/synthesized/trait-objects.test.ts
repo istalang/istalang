@@ -46,10 +46,10 @@ function switchTargets(definition: Definition, name: string): number | undefined
 describe('lowering trait objects', () => {
   it('gives an any type a variant per type converted into it, and dispatches over every one', () => {
     const definition = compiled([
-      'fn late() -> any Named & Sendable: Sms{number: "1"}',
+      'fn late() -> any(Named & Sendable): Sms{number: "1"}',
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      '  const email: any Named = Email{to: "a"}',
-      '  const sms: any Named = late()',
+      '  const email: any(Named) = Email{to: "a"}',
+      '  const sms: any(Named) = late()',
       '  (email.name(), sms.name())',
     ]);
     expect(variantsOf(definition, 'any{main.Named<>}')).toEqual(['#main.Email<>', '#main.Sms<>']);
@@ -60,14 +60,14 @@ describe('lowering trait objects', () => {
     const definition = compiled([
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       '  const contact: Email | Sms = Sms{number: "1"}',
-      '  const named: any Named = contact',
+      '  const named: any(Named) = contact',
       '  (contact.name(), named.name())',
     ]);
     expect(switchTargets(definition, '|<#main.Email<>,#main.Sms<>>.name')).toBe(2);
     expect(variantsOf(definition, 'any{main.Named<>}')).toEqual(['#main.Email<>', '#main.Sms<>']);
   });
 
-  it('runs a mixed Array<any T> the same with every segment re-run from its snapshot', async () => {
+  it('runs a mixed Array<any(T)> the same with every segment re-run from its snapshot', async () => {
     const text = compiledEncoded(
       readFileSync(`${corpusDirectory}trait-objects/dispatch.ista`, 'utf8'),
     );
@@ -92,8 +92,8 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
         'struct Counter { n: Int }',
         'fn next(self: Counter) -> Int: self.n',
         "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-        '  const narrow: any Source<Int> = Counter{n: 3}',
-        '  const wide: any Source<Int?> = narrow',
+        '  const narrow: any(Source<Int>) = Counter{n: 3}',
+        '  const wide: any(Source<Int?>) = narrow',
         '  match wide.next():',
         '    case none: -1',
         '    case Int as n: n * 2',
@@ -109,7 +109,7 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
         'struct Box { n: Int }',
         'ista async fn fetch(self: Box) -> Int: self.n',
         "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-        '  const source: any Fetch<Int> = Box{n: 21}',
+        '  const source: any(Fetch<Int>) = Box{n: 21}',
         '  2 * await source.fetch()',
       ]),
     ).toBe('42');
@@ -126,7 +126,7 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
         '  await runtime.commit()',
         '  self.n',
         'live async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():',
-        '  const runner: any Runner<"ista"> = Job{n: 7}',
+        '  const runner: any(Runner<"ista">) = Job{n: 7}',
         '  6 * await runner.run()',
       ]),
     ).toBe('42');
@@ -146,7 +146,7 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
         '    case Int as n: n',
         '    case String: 20',
         "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-        '  const each: any Each<Int? | String> = Both{k: 0}',
+        '  const each: any(Each<Int? | String>) = Both{k: 0}',
         '  each.each(picked)',
       ]),
     ).toBe('10');

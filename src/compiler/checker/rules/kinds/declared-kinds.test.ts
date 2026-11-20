@@ -55,8 +55,8 @@ describe('what a type declares it holds', () => {
     ).toEqual(refused);
     expect(
       codesOf(
-        'fn nothing<S is struct, K in keyof S>() -> S[K]?: none',
-        'struct Field<S is struct, K in keyof S> { item = nothing<S, K>() }',
+        'fn nothing<S is struct, K in keyof(S)>() -> S[K]?: none',
+        'struct Field<S is struct, K in keyof(S)> { item = nothing<S, K>() }',
       ),
     ).toEqual(refused);
     const hook = [

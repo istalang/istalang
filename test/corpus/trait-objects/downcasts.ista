@@ -17,7 +17,7 @@ fn name(self: Sms) -> String: self.number
 fn name(self: Marker) -> String: "marker"
 fn name(self: Decision) -> String: "decision"
 
-fn describe(x: any Named) -> String:
+fn describe(x: any(Named)) -> String:
   match x:
     case Email{to}: "email to " + to
     case Sms{number} as sms:
@@ -28,13 +28,13 @@ fn describe(x: any Named) -> String:
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  const items: Array<any Named> = [
+  const items: Array<any(Named)> = [
     Email{to: "a"}
     Sms{number: "1"}
     Decision.Approved("legal")
     Decision.Expired
     Marker
   ]
-  const email: any Named = Email{to: "a"}
+  const email: any(Named) = Email{to: "a"}
   const found = if email is Email{to}: to else: "none"
   ([for item in items: describe(item)], email is Email{}, found)

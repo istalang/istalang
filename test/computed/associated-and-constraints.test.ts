@@ -186,10 +186,10 @@ describe('associated types on structs, enums, and traits (§1)', () => {
     ];
     // `FormNode` uses `Self.Data` in a non-receiver parameter, and `Keyed` returns `Self.Key`:
     // neither can follow `any` nor be met by a union through its members.
-    expect(codesOf(...decls, 'fn badAny1(x: any FormNode): ()')).toContain(
+    expect(codesOf(...decls, 'fn badAny1(x: any(FormNode)): ()')).toContain(
       checkerDiagnostics.notObjectSafe.code,
     );
-    expect(codesOf(...decls, 'fn badAny2(x: any Keyed): ()')).toContain(
+    expect(codesOf(...decls, 'fn badAny2(x: any(Keyed)): ()')).toContain(
       checkerDiagnostics.notObjectSafe.code,
     );
     expect(
@@ -204,7 +204,7 @@ describe('associated types on structs, enums, and traits (§1)', () => {
     expect(
       await runMain(
         'String',
-        'const x: any SafeWithAssoc = A\n  const u: A | B = B\n  `${x.label()}:${u.label()}`',
+        'const x: any(SafeWithAssoc) = A\n  const u: A | B = B\n  `${x.label()}:${u.label()}`',
         decls,
       ),
     ).toBe('a:b');

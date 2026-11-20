@@ -1,5 +1,5 @@
 # error: 5101 at 11:47
-# error: 5101 at 13:37
+# error: 5101 at 13:38
 # A generic function a trait requires is called with type arguments that meet its own
 # constraints, whether through a type parameter or an `any` value (§8.1, §8.3).
 
@@ -10,4 +10,4 @@ struct Plain
 
 fn viaParameter<T is Shower>(x: T) -> String: x.show(Plain)
 
-fn viaAny(x: any Shower) -> String: x.show(Plain)
+fn viaAny(x: any(Shower)) -> String: x.show(Plain)

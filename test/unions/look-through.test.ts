@@ -17,7 +17,7 @@ const declarations = [
   'struct Point { x: Int }',
   'fn show(self: Int) -> String: `i${self}`',
   'fn show(self: Point) -> String: `p${self.x}`',
-  'fn tag(v: Plain | any Shows) -> String:',
+  'fn tag(v: Plain | any(Shows)) -> String:',
   '  match v:',
   '    case Int as n: `int:${n}`',
   '    case Point{x}: `point:${x}`',
@@ -30,7 +30,7 @@ describe('a pattern on a union with an `any` member', () => {
     expect(
       await runMain(
         'Array<String>',
-        'const s: any Shows = "s"\n  [tag(3), tag(Point{x: 2}), tag(Plain{id: 1}), tag(s)]',
+        'const s: any(Shows) = "s"\n  [tag(3), tag(Point{x: 2}), tag(Plain{id: 1}), tag(s)]',
         [...declarations, 'fn show(self: String) -> String: self'],
       ),
     ).toEqual(['int:3', 'point:2', 'plain', 'other']);
@@ -40,7 +40,7 @@ describe('a pattern on a union with an `any` member', () => {
     expect(
       codesOf(
         ...declarations,
-        'fn f(v: Plain | any Shows) -> Int:',
+        'fn f(v: Plain | any(Shows)) -> Int:',
         '  match v:',
         '    case Bool: 1',
         '    case _: 0',
@@ -64,13 +64,13 @@ describe('a union going into another through its `any` member', () => {
 describe('a type whose `any` member took `None` whole', () => {
   const optional = [
     'struct Plain { id: Int }',
-    'fn orSeven(x: any Sendable) -> any Sendable: x ?? 7',
-    'fn which(x: any Sendable) -> String:',
+    'fn orSeven(x: any(Sendable)) -> any(Sendable): x ?? 7',
+    'fn which(x: any(Sendable)) -> String:',
     '  match x:',
     '    case none: "none"',
     '    case Int as n: `int:${n}`',
     '    case _: "other"',
-    'fn forced(x: Plain | any Sendable) -> String: which(x!)',
+    'fn forced(x: Plain | any(Sendable)) -> String: which(x!)',
   ];
 
   it('is tested for `none` by `??`, `!` and `case none`', async () => {

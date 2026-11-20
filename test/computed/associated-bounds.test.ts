@@ -30,7 +30,7 @@ describe('a union or an `any` type has no associated type', () => {
       checkerDiagnostics.notConforming.code,
     );
     expect(
-      codesOf(...labelled, 'fn f(x: any Labelled) -> String: metaOf<any Labelled>(x, 1)'),
+      codesOf(...labelled, 'fn f(x: any(Labelled)) -> String: metaOf<any(Labelled)>(x, 1)'),
     ).toContain(checkerDiagnostics.notConforming.code);
   });
 
@@ -38,7 +38,7 @@ describe('a union or an `any` type has no associated type', () => {
     expect(codesOf(...labelled, 'fn f(x: (A | B).Meta): ()')).toEqual([
       checkerDiagnostics.noAssociatedType.code,
     ]);
-    expect(codesOf(...labelled, 'fn f(x: (any Labelled).Meta): ()')).toEqual([
+    expect(codesOf(...labelled, 'fn f(x: (any(Labelled)).Meta): ()')).toEqual([
       checkerDiagnostics.noAssociatedType.code,
     ]);
   });
