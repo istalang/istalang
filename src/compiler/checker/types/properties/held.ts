@@ -64,8 +64,8 @@ const heldParts: Handlers<HeldReader, Type, [], readonly Type[]> = {
   tuple: (_, type) => typeChildren(type),
   anonymous: (_, type) => typeChildren(type),
   union: (_, type) => typeChildren(type),
-  // A meet's folds ask each of its parts whole (proposal 21, Rule 6), so it holds nothing apart.
-  meet: holdsNone,
+  // A value of a meet has both types, so it holds what either side holds (proposal 21, Rule 6).
+  meet: (checker, type) => type.parts.flatMap((part) => heldPartsOf(checker, part)),
   difference: (checker, type) => heldPartsOf(checker, type.of),
   nominal: (checker, type) => {
     switch (type.entity.declaration.kind) {
