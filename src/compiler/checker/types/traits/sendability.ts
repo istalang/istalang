@@ -33,10 +33,9 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { isConfined } from '../properties/handles.ts';
 import { heldType, heldTypes } from '../properties/held.ts';
 import { isOpaque } from '../type/computed-types.ts';
-import { foldedPart } from '../type/folded-part.ts';
 import { inertSend, plainSend, sendableSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
-import { sendabilityOrder } from '../type/mark-orders.ts';
+import { qualifierMeet, sendabilityOrder } from '../type/mark-orders.ts';
 import { impliedSendability } from './constraint-implication.ts';
 import { isDisposable } from './disposable.ts';
 import { knownConstraints } from './known-constraints.ts';
@@ -121,8 +120,14 @@ const ownSendabilities: Handlers<CheckerContext, Type, [], Type> = {
   anonymous: alwaysSendable,
   tuple: alwaysSendable,
   union: alwaysSendable,
-  meet: (checker, part) => ownSendability(checker, foldedPart(part)),
-  difference: (checker, part) => ownSendability(checker, foldedPart(part)),
+  // A value of a meet has both types, so the least level either gives; it holds nothing apart.
+  meet: (checker, part) =>
+    qualifierMeet(
+      sendabilityOrder,
+      part.parts.map((each) => capturedSend(checker, [each])),
+      sameNormalForm,
+    ),
+  difference: (checker, part) => ownSendability(checker, part.of),
   keys: alwaysSendable,
   mapped: alwaysSendable,
   recursive: alwaysSendable,
