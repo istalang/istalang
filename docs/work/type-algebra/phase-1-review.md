@@ -10,6 +10,36 @@ tags: [review, proposal-21, type-algebra, phase-1]
 
 # Phase 1 review
 
+## Round 3 (8c02b920..716ee19d)
+
+```
+REVIEW: phase 1, second re-review
+VERDICT: approve (three nits, none blocking)
+```
+
+| Finding | Status |
+| --- | --- |
+| R2-1, codecs chosen on stripped types | **Resolved.** Starts carry written types: the key, the decoders (`crossing`, `startEntry`'s `inboundOf`) and the outcome's encoder read them, and the layouts (`given`, `startEncodeEntry`'s parameter) go through `concreteIn`. A lambda start reads `writtenConstantOf`. An extern constant's entries take `writtenTypeOf`, so the host's decoder and `declaredTypeOf` see the declared type, and `hostConstantEntry` lays it out through `concreteIn`. The banner and docs/reuse state the rule: keys, persisted declared types and codec choices read written types, which are laid out only through `concreteIn` |
+| R2-2, constant bodies uninstantiated | **Resolved.** `DeclaredTypes.bodyOf(owner)` instantiates every body: a function's and its defaults' by their instance, a constant's and a context constant's by the empty substitution. `bodyOf`, `defaultsOf`, `constantBodyOf` and `contextConstants` are now `RawReader`s, so the compiler refuses a raw body in lowering |
+| R2-3, `tables.flowChecker` | **Resolved.** The field is gone. `declared.flowOf` and `nestedFlowOf` close over the checker, and no raw reader is reachable from lowering |
+
+Nits:
+- **`writtenTypeOf` reads through the tools' query layer.** It calls
+  `checker.lookup.typeOfNode(…)`, which `lookup.ts` describes as "what tools ask of a checked
+  program". The checker's own answer to the same question is `declaredOutsideBodies`, which calls
+  `resolveType`. One declared fact reached by two channels is a small double standard. A checker
+  reader for an extern constant's declared type, beside `constantOf`, would serve both.
+- **`declared-types.ts` and `tables.declared` no longer name what they hold.** They now hand out
+  bodies and flows too, as lowering's one concrete entrance to the checker. Renaming to what they
+  are (for example `checked-reads.ts`, `tables.checked`) is cheap now and costly later (E: rename
+  when semantics change).
+- **Design 8 hasn't caught up (for its author).** It should say that constants' bodies are read
+  as their one instance, and that the type a codec is chosen by is identity, read as written.
+
+Residual risk, not a finding: a written type and a concrete type are both `Type`, so "a written
+type is laid out only through `concreteIn`" is a convention. It is held in six units, which a
+reviewer can check. If the written readers spread, brand the written type.
+
 ## Round 2 (0138743f..8c02b920)
 
 ```
