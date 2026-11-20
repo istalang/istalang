@@ -77,7 +77,7 @@ reads any of it yet.
   | `typeChildren`, `withTypeChildren`, `withListedParts`, `withPartsTaken`, `partsMapped` | a meet's parts; a difference's `of` and `minus` |
   | `structureKeyOf`, `spelledKindKey` | a meet keyed by its parts sorted by key; a difference by `of` and `minus` |
   | `typeText` | `A & B`, `A - B` |
-  | `heldPartsOf`, finiteness `holds`, `isDisposable`, `ownSendability`, `json-forms#form` | a meet folds as its stronger side, a difference as its `of` (design 4.6); a difference's decoder checks membership |
+  | `heldPartsOf`, finiteness `holds`, `isDisposable`, `ownSendability`, `json-forms#form` | a meet folds as its stronger side, a difference as its `of` (design 4.6); `json-forms#form` derives no form for a difference until phase 5 |
   | `matchParts` (`resolution/type-matches/`) | a difference matched whole meets its `of`'s case; a meet matches exactly |
   | lowering's `reference`, `ownKeyType` | unreachable, as for `parameter` (design 8) |
 
@@ -251,6 +251,8 @@ Design 4.6. It runs beside 4a and 4b, in `properties/`, `traits/sendability.ts`,
 - **One walker,** `properties/value-walk.ts`, and the folds for sendability, disposability, the data
   kind and encodability, each answered in an entries table registered at checker build.
 - **Meets and differences** keep phase 2's entries.
+- **A difference's decoder** checks membership: its derived form in `json-forms.ts` and the codec code
+  lowering synthesizes for it. Nothing writes a difference before 3b, so phase 2's entry refuses one.
 - **Its own `sameNormalForm` callers** sorted onto `equivalent` by design 2.2's criterion, as 4a does
   elsewhere.
 - **Rows:** `struct A { b: B, u: Int | String }` with `struct B { a: A? }` (B133); `s.k` for
