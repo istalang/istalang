@@ -41,7 +41,7 @@ import type { AlgebraRules, Question } from './algebra-rules.ts';
 import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
 import { baseNameOf, type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
-import { clauseKey, keyOf, listed } from './keys.ts';
+import { canonical, clauseKey, keyOf } from './keys.ts';
 
 /** How many clauses and atoms one question may read. */
 const mostRead = 50_000;
@@ -86,7 +86,7 @@ class EmptinessQuestion implements Question {
     this.#assumed.add(key);
     this.#depth += 1;
     try {
-      return this.#decided(listed(pos), listed(neg));
+      return this.#decided(canonical(pos), canonical(neg));
     } finally {
       this.#assumed.delete(key);
       this.#depth -= 1;
@@ -109,7 +109,8 @@ class EmptinessQuestion implements Question {
   }
 
   /** Whether the atoms `pos` hold no value of none of `neg`, the negatives split (the banner). */
-  #clauseEmpty(pos: readonly Type[], neg: readonly Type[]): Answer {
+  #clauseEmpty(pos: readonly Type[], given: readonly Type[]): Answer {
+    const neg = canonical(given);
     const index = neg.findIndex((type) => !isAtom(type));
     if (index === -1) {
       return this.#read(pos.length + neg.length) ? this.#atomsEmpty(pos, neg) : budgetAnswer;
@@ -123,7 +124,9 @@ class EmptinessQuestion implements Question {
       case 'union':
         return this.#clauseEmpty(pos, [...rest, ...split.members]);
       case 'meet':
-        return everyAnswer(split.parts, (part) => this.#clauseEmpty(pos, [...rest, part]));
+        return everyAnswer(canonical(split.parts), (part) =>
+          this.#clauseEmpty(pos, [...rest, part]),
+        );
       case 'difference':
         return everyAnswer([false, true], (inMinus) =>
           inMinus
@@ -143,7 +146,8 @@ class EmptinessQuestion implements Question {
   }
 
   /** Whether a clause of atoms is empty: errors, then open atoms, then the concrete ones. */
-  #atomsEmpty(pos: readonly Type[], neg: readonly Type[]): Answer {
+  #atomsEmpty(givenPos: readonly Type[], neg: readonly Type[]): Answer {
+    const pos = canonical(givenPos);
     if ([...pos, ...neg].some((atom) => atom.kind === 'error')) {
       return noAnswer;
     }

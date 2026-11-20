@@ -15,6 +15,8 @@
  * - Atoms of one component can hold one another, atoms of two never: the component is the base of
  *   a primitive or literal, a tuple's arity, a shape's field names, a nominal type's declaration,
  *   or being a function. An `any` type, an open type and the error type have none.
+ * - A union's members and a meet's parts are read in identity-key order (keys.ts), so two
+ *   spellings of one type have one descriptor.
  * - A descriptor over `mostClauses` clauses is none: its question is past the budget (Rule 2).
  */
 
@@ -22,6 +24,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { unfoldRecursive } from '../type/computed-types.ts';
 import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../type/index.ts';
 import { literalBase, literalType } from '../type/primitives.ts';
+import { canonical } from './keys.ts';
 
 /** The values of every atom of `pos` that are of no type of `neg`. */
 export interface Clause {
@@ -62,9 +65,11 @@ export function descriptorOf(type: Type): Descriptor {
 function derived(type: Type): Descriptor {
   switch (type.kind) {
     case 'union':
-      return unionOfDescriptors(type.members.map(descriptorOf));
+      return unionOfDescriptors(canonical(type.members).map(descriptorOf));
     case 'meet':
-      return type.parts.map(descriptorOf).reduce(productOf, [{ pos: [], neg: [] }]);
+      return canonical(type.parts)
+        .map(descriptorOf)
+        .reduce(productOf, [{ pos: [], neg: [] }]);
     case 'difference':
       return descriptorOf(type.of)?.map(({ pos, neg }) => ({ pos, neg: [...neg, type.minus] }));
     case 'recursive':

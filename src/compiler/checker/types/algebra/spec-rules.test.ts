@@ -124,9 +124,11 @@ describe('Rule 2: a question past its budget', () => {
     const large = differenceOf(bools, unionOf(each, noProgramRules), noProgramRules);
     const first = unionOf([intType, bools], noProgramRules);
     const second = unionOf([large, intType], noProgramRules);
-    expect(areDisjoint(second, first, noProgramRules)).toBe(
-      areDisjoint(first, second, noProgramRules),
-    );
+    const respelled = unionOf([intType, large], noProgramRules);
+    const verdict = areDisjoint(first, second, noProgramRules);
+    expect(areDisjoint(second, first, noProgramRules)).toBe(verdict);
+    expect(areDisjoint(first, respelled, noProgramRules)).toBe(verdict);
+    expect(areDisjoint(respelled, first, noProgramRules)).toBe(verdict);
   });
 });
 
