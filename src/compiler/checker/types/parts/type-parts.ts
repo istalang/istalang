@@ -11,6 +11,7 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { mapRecursive } from '../identity/recursive-types.ts';
 import { typeKeys } from '../identity/type-keys.ts';
@@ -50,17 +51,18 @@ const mentionedComputed = new WeakMap<Type, readonly ComputedType[]>();
  * computed again is the one before only if its types are alike so (incremental-checking.md §1),
  * since a taken-over result keeps every node its types name.
  */
-export function sameTypeSpelled(first: Type, second: Type): boolean {
+export function sameNormalFormSpelled(first: Type, second: Type): boolean {
   return first === second || typeKeys.spelledKey(first) === typeKeys.spelledKey(second);
 }
 
 /**
  * Whether two trait constraints are one trait with arguments alike in every part
- * (`sameTypeSpelled`).
+ * (`sameNormalFormSpelled`).
  */
 export function sameConstraintSpelled(first: Constraint, second: Constraint): boolean {
   return (
-    first.trait === second.trait && sameItems(sameTypeSpelled)(first.arguments, second.arguments)
+    first.trait === second.trait &&
+    sameItems(sameNormalFormSpelled)(first.arguments, second.arguments)
   );
 }
 
@@ -225,6 +227,50 @@ export function mapParts(
   return changed ? rebuilt : type;
 }
 
+/** A type of each kind but a union and a recursive type rebuilt from its parts as a map gives them. */
+const mappedPartsOf: Handlers<
+  (child: Type) => Type,
+  Exclude<Type, UnionType | RecursiveType>,
+  [],
+  Type
+> = {
+  associated: (map, type) => ({ ...type, of: map(type.of) }),
+  field: (map, type) => ({ ...type, of: map(type.of), key: map(type.key) }),
+  keys: (map, type) => ({ ...type, of: map(type.of) }),
+  mapped: (map, type) => ({ ...type, ...mappedParts(type, map) }),
+  match: (map, type) => ({ ...type, arguments: type.arguments.map(map) }),
+  parameter: (map, type) =>
+    type.within === undefined ? type : { ...type, within: map(type.within) },
+  literal: (_, type) => type,
+  primitive: (_, type) => type,
+  error: (_, type) => type,
+  nominal: (map, type) => ({ ...type, arguments: type.arguments.map(map) }),
+  anonymous: (map, type) => ({
+    ...type,
+    fields: type.fields.map((field) => ({ ...field, type: map(field.type) })),
+  }),
+  tuple: (map, type) => ({ ...type, elements: type.elements.map(map) }),
+  function: (map, type) =>
+    functionType({
+      ...type,
+      parameters: type.parameters.map((parameter) => ({
+        ...parameter,
+        type: map(parameter.type),
+      })),
+      pack: type.pack === undefined ? undefined : map(type.pack),
+      result: map(type.result),
+      mark: map(type.mark),
+      send: map(type.send),
+    }),
+  any: (map, type) => ({
+    ...type,
+    constraints: type.constraints.map((constraint) => ({
+      ...constraint,
+      arguments: constraint.arguments.map(map),
+    })),
+  }),
+};
+
 /**
  * `type` rebuilt by `mapParts` from its parts as `map` gives them, a copy even when none changed.
  */
@@ -232,52 +278,5 @@ function partsMapped(
   type: Exclude<Type, UnionType | RecursiveType>,
   map: (child: Type) => Type,
 ): Type {
-  switch (type.kind) {
-    case 'associated':
-      return { ...type, of: map(type.of) };
-    case 'field':
-      return { ...type, of: map(type.of), key: map(type.key) };
-    case 'keys':
-      return { ...type, of: map(type.of) };
-    case 'mapped':
-      return { ...type, ...mappedParts(type, map) };
-    case 'match':
-      return { ...type, arguments: type.arguments.map(map) };
-    case 'parameter':
-      return type.within === undefined ? type : { ...type, within: map(type.within) };
-    case 'literal':
-    case 'primitive':
-    case 'error':
-      return type;
-    case 'nominal':
-      return { ...type, arguments: type.arguments.map(map) };
-    case 'anonymous':
-      return { ...type, fields: type.fields.map((field) => ({ ...field, type: map(field.type) })) };
-    case 'tuple':
-      return { ...type, elements: type.elements.map(map) };
-    case 'function':
-      return functionType({
-        ...type,
-        parameters: type.parameters.map((parameter) => ({
-          ...parameter,
-          type: map(parameter.type),
-        })),
-        pack: type.pack === undefined ? undefined : map(type.pack),
-        result: map(type.result),
-        mark: map(type.mark),
-        send: map(type.send),
-      });
-    case 'any':
-      return {
-        ...type,
-        constraints: type.constraints.map((constraint) => ({
-          ...constraint,
-          arguments: constraint.arguments.map(map),
-        })),
-      };
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
-  }
+  return handlerOf(mappedPartsOf, type)(map, type);
 }

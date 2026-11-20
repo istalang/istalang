@@ -39,7 +39,7 @@ import type {
   MetInstantiation,
   ProposedInstantiation,
 } from '../../../types/fitting/met-instantiation.ts';
-import { sameConstraint, sameType } from '../../../types/identity/identity.ts';
+import { sameConstraint, sameNormalForm } from '../../../types/identity/identity.ts';
 import {
   type Substitution,
   substitute,
@@ -211,7 +211,7 @@ function proposedFor(
     ...instantiationsMet(checker, found, sought),
   ];
   const same = (first: ProposedInstantiation, second: ProposedInstantiation) =>
-    sameType(first.self, second.self) && sameConstraint(first.constraint, second.constraint);
+    sameNormalForm(first.self, second.self) && sameConstraint(first.constraint, second.constraint);
   return distinctItems(proposed, same);
 }
 

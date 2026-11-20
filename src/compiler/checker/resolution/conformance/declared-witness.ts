@@ -16,7 +16,7 @@
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { isMarkVariable, isSimpleMark } from '../../types/marks/function-kinds.ts';
 import {
   constraintSubstitution,
@@ -172,7 +172,7 @@ function meetsRequirementKind(
   }
   const kind = required.kind();
   return (
-    sameType(given, kind) ||
-    (isSimpleMark(kind) && checker.valueKindsOf(self).some((each) => sameType(each, given)))
+    sameNormalForm(given, kind) ||
+    (isSimpleMark(kind) && checker.valueKindsOf(self).some((each) => sameNormalForm(each, given)))
   );
 }

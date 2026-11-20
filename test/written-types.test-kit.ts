@@ -8,7 +8,7 @@
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { reported } from '../src/compiler/checker/check.test-kit.ts';
 import { type Checker, checkProgram } from '../src/compiler/checker/check.ts';
-import { sameType } from '../src/compiler/checker/types/identity/identity.ts';
+import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../src/compiler/checker/types/identity/type-keys.ts';
 import { typeText } from '../src/compiler/checker/types/text/type-text.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
@@ -61,7 +61,7 @@ export interface TypeComparison {
   readonly assignCodes: readonly number[];
 }
 
-/** Compares two written types by `sameType`, `typeKey`, and mutual assignability in the checker. */
+/** Compares two written types by `sameNormalForm`, `typeKey`, and mutual assignability in the checker. */
 export function compareWrittenTypes(
   first: string,
   second: string,
@@ -69,7 +69,7 @@ export function compareWrittenTypes(
 ): TypeComparison {
   const { types, syntaxErrors } = resolveWrittenTypes([first, second], declarations);
   const [a, b] = types;
-  const same = a !== undefined && b !== undefined && sameType(a, b);
+  const same = a !== undefined && b !== undefined && sameNormalForm(a, b);
   const sameKey = a !== undefined && b !== undefined && typeKeys.typeKey(a) === typeKeys.typeKey(b);
   const assignCodes = codesOf(
     ...declarations,

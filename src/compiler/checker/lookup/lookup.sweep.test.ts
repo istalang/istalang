@@ -25,7 +25,7 @@ import {
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { type Checker, checkProgram } from '../check.ts';
 import type { Denotation, JoinedBody } from '../surface/denotation.ts';
-import { sameType } from '../types/identity/identity.ts';
+import { sameNormalForm } from '../types/identity/identity.ts';
 import type { Type } from '../types/type/index.ts';
 import { membersOf } from '../types/type/index.ts';
 import { answersAt } from './lookup.test-kit.ts';
@@ -127,7 +127,7 @@ function isMade(made: readonly Type[] | undefined, type: Type | undefined): bool
 }
 
 function sameTypes(first: Type | undefined, second: Type): boolean {
-  return first !== undefined && sameType(first, second);
+  return first !== undefined && sameNormalForm(first, second);
 }
 
 /** The declarations binding and checking chose for `name`, as checks on what a denotation names. */

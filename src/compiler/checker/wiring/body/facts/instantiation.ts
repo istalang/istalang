@@ -28,7 +28,7 @@ import type {
   TargetStep,
 } from '../../../surface/checked-pattern.ts';
 import type { Fit } from '../../../types/fitting/fit/index.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import {
   type Substitution,
   substitute,
@@ -288,7 +288,7 @@ function instantiatedPattern(
         ...binding,
         path: path(binding.path),
         type,
-        narrowedFrom: from === undefined || sameType(from, type) ? undefined : from,
+        narrowedFrom: from === undefined || sameNormalForm(from, type) ? undefined : from,
       };
     }),
   };

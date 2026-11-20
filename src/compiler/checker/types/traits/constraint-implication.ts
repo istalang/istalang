@@ -13,7 +13,7 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { sameConstraint, sameType } from '../identity/identity.ts';
+import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { inertSend, plainSend, sendableSend } from '../type/function-types.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
@@ -34,14 +34,14 @@ export function constraintsImply(
   }
   const marked = markedSendability(checker, needed);
   if (marked !== undefined) {
-    return sendabilityOrder.below(impliedSendability(checker, given), marked, sameType);
+    return sendabilityOrder.below(impliedSendability(checker, given), marked, sameNormalForm);
   }
   const wanted = marksOf(checker, needed);
   if (wanted === undefined) {
     return false;
   }
   const allowed = marksAllowedBy(checker, given);
-  return allowed?.every((mark) => wanted.some((each) => sameType(each, mark))) ?? false;
+  return allowed?.every((mark) => wanted.some((each) => sameNormalForm(each, mark))) ?? false;
 }
 
 /** The least `Send` a type meeting `given` lets a function capturing it be, by them alone. */
@@ -85,7 +85,8 @@ export function marksAllowedBy(
       return marks === undefined ? [] : [marks];
     }),
   ];
-  const inEvery = (mark: Type) => rest.every((marks) => marks.some((each) => sameType(each, mark)));
+  const inEvery = (mark: Type) =>
+    rest.every((marks) => marks.some((each) => sameNormalForm(each, mark)));
   return first?.filter(inEvery);
 }
 

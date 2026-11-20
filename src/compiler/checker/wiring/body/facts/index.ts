@@ -14,7 +14,7 @@ import type { Pass } from '../../../contexts/passes.ts';
 import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
 import type { BodyFacts, CheckedBody, FieldPass } from '../../../surface/checked-body.ts';
 import { exactFit } from '../../../types/fitting/fit/index.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import {
@@ -172,7 +172,8 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       (node) =>
         units.functions.checkedOf(node, pass),
     instantiated: (functionOf, by) => readThrough(functionOf, by.function),
-    joined: (answers) => everyDistinct(answers, (one, other) => sameType(one.type, other.type)),
+    joined: (answers) =>
+      everyDistinct(answers, (one, other) => sameNormalForm(one.type, other.type)),
   },
   sourcesOf: {
     at:

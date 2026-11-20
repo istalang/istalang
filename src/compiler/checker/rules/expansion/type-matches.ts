@@ -29,7 +29,7 @@ import {
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { parametersIn } from '../../types/parts/type-parts.ts';
 import type { ParameterKey, Type } from '../../types/type/index.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
@@ -185,7 +185,7 @@ function matchedParts(pattern: Type, subject: Type): readonly Matched[] {
  * banner): `whole` while nothing is built around the part read so far.
  */
 function partsOf(argument: Type, reading: CaseReading, whole: boolean): readonly ArgumentPart[] {
-  const matched = reading.rebuilt.find((each) => sameType(each.pattern, argument));
+  const matched = reading.rebuilt.find((each) => sameNormalForm(each.pattern, argument));
   if (matched !== undefined && matched.subject !== argument) {
     return partsOf(matched.subject, reading, whole);
   }

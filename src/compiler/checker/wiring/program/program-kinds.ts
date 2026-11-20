@@ -9,7 +9,7 @@ import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { standingFor } from '../../types/inference/variables.ts';
 import { functionKindOf } from '../../types/marks/function-kinds.ts';
-import { sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { qualifierParameterOf } from '../../types/properties/qualifiers.ts';
 import {
   composedKindsOf,
@@ -29,26 +29,26 @@ export function programKinds(
     name: 'function kinds',
     compute: (declaration: Parameters<CheckerContext['kindOf']>[0]) =>
       functionKindOf(checker, declaration),
-    equal: sameTypeSpelled,
+    equal: sameNormalFormSpelled,
   });
   const declarations = checker.entries.table({
     name: 'declared kinds',
     compute: (entity: NominalEntity) => declaredKindsOf(checker, entity),
     equal: (first, second) =>
-      sameItems(sameTypeSpelled)(first.marks, second.marks) &&
-      sameItems(sameTypeSpelled)(first.dependent, second.dependent),
+      sameItems(sameNormalFormSpelled)(first.marks, second.marks) &&
+      sameItems(sameNormalFormSpelled)(first.dependent, second.dependent),
     cyclic: { standIn: () => ({ marks: [], dependent: [] }) },
   });
   const walked = checker.entries.table({
     name: 'walked kinds',
     compute: (_key: string, type: Type) => walkedKindsOf(checker, type),
-    equal: sameItems(sameTypeSpelled),
+    equal: sameItems(sameNormalFormSpelled),
     cyclic: { standIn: () => [] },
   });
   const composed = checker.entries.table({
     name: 'composed kinds',
     compute: (_key: string, type: Type) => composedKindsOf(checker, type, kept),
-    equal: sameItems(sameTypeSpelled),
+    equal: sameItems(sameNormalFormSpelled),
     cyclic: { standIn: () => [] },
   });
   const kept: KeptKinds = {

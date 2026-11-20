@@ -17,7 +17,7 @@ import { constructedVariant } from '../../../../syntax/declarations/field-defaul
 import type { PassAnswers } from '../../../contexts/pass-views.ts';
 import type { PassRecords } from '../../../contexts/passes.ts';
 import type { ResolvedCall } from '../../../surface/resolved-call.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { unionOf } from '../../../types/unions/unions.ts';
@@ -109,4 +109,4 @@ function sameCallee(one: ResolvedCall, other: ResolvedCall): boolean {
   );
 }
 
-const sameTypes = sameItems(sameType);
+const sameTypes = sameItems(sameNormalForm);

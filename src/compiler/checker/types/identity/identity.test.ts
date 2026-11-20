@@ -12,7 +12,7 @@ import { functionType, plainSend } from '../type/function-types.ts';
 import { type FieldMember, shapeType, type Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
 import { boolType, intType, stringType, tupleType, unitType } from '../type/primitives.ts';
-import { sameType } from './identity.ts';
+import { sameNormalForm } from './identity.ts';
 import { typeKeys } from './type-keys.ts';
 
 /** A `{…}` type node written at `offset`, standing for where a shape is written. */
@@ -89,7 +89,7 @@ describe('type identity', () => {
   it('holds exactly when two types have one structure, and keys agree with it', () => {
     fc.assert(
       fc.property(types, types, (first, second) => {
-        expect(sameType(first, second)).toBe(alike(first, second));
+        expect(sameNormalForm(first, second)).toBe(alike(first, second));
         expect(typeKeys.typeKey(first) === typeKeys.typeKey(second)).toBe(alike(first, second));
       }),
     );
@@ -105,7 +105,7 @@ describe('type identity', () => {
         const reordered: FieldMember[] = written.toReversed();
         const first = shapeType(writtenAt(here), written);
         const second = shapeType(writtenAt(there), reordered);
-        expect(sameType(first, second)).toBe(true);
+        expect(sameNormalForm(first, second)).toBe(true);
         expect(typeKeys.typeKey(first)).toBe(typeKeys.typeKey(second));
         expect(first.fields.map((field) => field.name)).toEqual(
           written.map((field) => field.name).toSorted(),
@@ -119,9 +119,11 @@ describe('type identity', () => {
       { name: 'x', type: intType },
       { name: 'y', type: intType },
     ]);
-    expect(sameType(point, shapeType(writtenAt(0), [{ name: 'x', type: intType }]))).toBe(false);
+    expect(sameNormalForm(point, shapeType(writtenAt(0), [{ name: 'x', type: intType }]))).toBe(
+      false,
+    );
     expect(
-      sameType(
+      sameNormalForm(
         point,
         shapeType(writtenAt(0), [
           { name: 'x', type: intType },

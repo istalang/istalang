@@ -174,7 +174,7 @@ type ParameterRelation = (declared: Type, given: Type, byReference: boolean) => 
 
 /**
  * Whether two function types take the same parameters, each by value or by `&` alike, and give the
- * same result, their types compared by `parts`: exactly (`sameType`), or as inference matches a
+ * same result, their types compared by `parts`: exactly (`sameNormalForm`), or as inference matches a
  * declared type against a given one. Whether each is sendable is the caller's to compare.
  * A pack on either side takes the other's parameters past its own fixed ones, as their tuple, or
  * the other's own pack when none are left (§8.1).

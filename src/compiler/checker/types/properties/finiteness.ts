@@ -13,6 +13,7 @@
  * never repeat.
  */
 
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { StructDeclaration } from '../../../syntax/declarations/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { type RecursiveType, unfolded } from '../type/computed-types.ts';
@@ -55,6 +56,58 @@ export function selfHoldingField(
   return fields.find((field) => holds(reader, field.type, target, new Set()));
 }
 
+/** One walk looking for a value of `target`: the fields it reads, and what it has seen. */
+interface HoldingWalk {
+  readonly reader: StructFieldReader;
+  readonly target: SelfHolding;
+  readonly seen: Set<StructDeclaration | string>;
+}
+
+/** A type whose values hold no other by value. */
+const holdsNothing = (): boolean => false;
+
+/** Whether a value of each kind of type holds a value of the walk's target (`holds`). */
+const holding: Handlers<HoldingWalk, Type, [], boolean> = {
+  tuple: ({ reader, target, seen }, type) =>
+    type.elements.some((element) => holds(reader, element, target, seen)),
+  anonymous: ({ reader, target, seen }, type) =>
+    isTargetUse(type, target) || fieldsHold(reader, type.fields, target, seen),
+  recursive: ({ reader, target, seen }, type) => {
+    if (isTargetUse(type, target)) {
+      return true;
+    }
+    const key = typeKeys.typeKey(type);
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return holds(reader, reader.unfold(type), target, seen);
+  },
+  nominal: ({ reader, target, seen }, type) => {
+    const { declaration } = type.entity;
+    if (declaration === target) {
+      return true;
+    }
+    if (declaration.kind !== 'StructDeclaration' || seen.has(declaration)) {
+      return false;
+    }
+    seen.add(declaration);
+    return fieldsHold(reader, reader.fieldsOf(type) ?? [], target, seen);
+  },
+  primitive: holdsNothing,
+  literal: holdsNothing,
+  union: holdsNothing,
+  function: holdsNothing,
+  parameter: holdsNothing,
+  associated: holdsNothing,
+  field: holdsNothing,
+  keys: holdsNothing,
+  mapped: holdsNothing,
+  match: holdsNothing,
+  any: holdsNothing,
+  error: holdsNothing,
+};
+
 /** Whether a value of `type` holds a value of `target` by value, at any depth. */
 function holds(
   reader: StructFieldReader,
@@ -62,51 +115,7 @@ function holds(
   target: SelfHolding,
   seen: Set<StructDeclaration | string>,
 ): boolean {
-  switch (type.kind) {
-    case 'tuple':
-      return type.elements.some((element) => holds(reader, element, target, seen));
-    case 'anonymous':
-      return isTargetUse(type, target) || fieldsHold(reader, type.fields, target, seen);
-    case 'recursive': {
-      if (isTargetUse(type, target)) {
-        return true;
-      }
-      const key = typeKeys.typeKey(type);
-      if (seen.has(key)) {
-        return false;
-      }
-      seen.add(key);
-      return holds(reader, reader.unfold(type), target, seen);
-    }
-    case 'nominal': {
-      const { declaration } = type.entity;
-      if (declaration === target) {
-        return true;
-      }
-      if (declaration.kind !== 'StructDeclaration' || seen.has(declaration)) {
-        return false;
-      }
-      seen.add(declaration);
-      return fieldsHold(reader, reader.fieldsOf(type) ?? [], target, seen);
-    }
-    case 'primitive':
-    case 'literal':
-    case 'union':
-    case 'function':
-    case 'parameter':
-    case 'associated':
-    case 'field':
-    case 'keys':
-    case 'mapped':
-    case 'match':
-    case 'any':
-    case 'error':
-      return false;
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
-  }
+  return handlerOf(holding, type)({ reader, target, seen }, type);
 }
 
 function fieldsHold(

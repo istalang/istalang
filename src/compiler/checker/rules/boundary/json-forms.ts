@@ -36,6 +36,7 @@ import {
   writeThrough,
 } from '../../../../foundation/language/well-known/codecs.ts';
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
@@ -55,7 +56,7 @@ import {
   variantTagKey,
 } from '../../surface/json-form.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/resolved-call.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/type-parts.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { TypeCycle } from '../../types/properties/type-cycle.ts';
@@ -101,6 +102,9 @@ interface Part {
  * `reason` finishes "it needs …" when there is more to say than the codec itself.
  */
 type FormOrNone = DerivedForm | { readonly kind: 'none'; readonly reason: string | undefined };
+
+/** A type with no JSON form of its own, nor a reason to give for it. */
+const formless = (): FormOrNone => ({ kind: 'none', reason: undefined });
 
 export class JsonForms implements JsonCodecs {
   readonly #seams: JsonFormSeams;
@@ -183,38 +187,32 @@ export class JsonForms implements JsonCodecs {
     return this.#jsonCall(name, typeArguments);
   }
 
+  /** The JSON form of a type of each kind (`#form`). */
+  readonly #formsByKind: Handlers<undefined, Type, [], FormOrNone> = {
+    tuple: (_, type) => ({ kind: 'tuple', type }),
+    anonymous: (_, type) => this.#record(type, type.fields),
+    recursive: (_, type) => this.#form(unfolded(type)),
+    nominal: (_, type) => this.#nominal(type),
+    function: () => ({ kind: 'none', reason: 'a JSON form, which no function has' }),
+    any: () => ({ kind: 'none', reason: "a JSON form, which no 'any' type has" }),
+    literal: (_, type) => ({
+      kind: 'literals',
+      type,
+      groups: [{ base: baseOf(type), literals: [type] }],
+    }),
+    union: (_, type) => literalsForm(type) ?? { kind: 'none', reason: unionHasNoForm },
+    primitive: formless,
+    parameter: formless,
+    associated: formless,
+    field: formless,
+    keys: formless,
+    mapped: formless,
+    match: formless,
+    error: formless,
+  };
+
   #form(type: Type): FormOrNone {
-    switch (type.kind) {
-      case 'tuple':
-        return { kind: 'tuple', type };
-      case 'anonymous':
-        return this.#record(type, type.fields);
-      case 'recursive':
-        return this.#form(unfolded(type));
-      case 'nominal':
-        return this.#nominal(type);
-      case 'function':
-        return { kind: 'none', reason: 'a JSON form, which no function has' };
-      case 'any':
-        return { kind: 'none', reason: "a JSON form, which no 'any' type has" };
-      case 'literal':
-        return { kind: 'literals', type, groups: [{ base: baseOf(type), literals: [type] }] };
-      case 'union':
-        return literalsForm(type) ?? { kind: 'none', reason: unionHasNoForm };
-      case 'primitive':
-      case 'parameter':
-      case 'associated':
-      case 'field':
-      case 'keys':
-      case 'mapped':
-      case 'match':
-      case 'error':
-        return { kind: 'none', reason: undefined };
-      default: {
-        const unhandled: never = type;
-        return unhandled;
-      }
-    }
+    return handlerOf(this.#formsByKind, type)(undefined, type);
   }
 
   #nominal(type: NominalType): FormOrNone {
@@ -340,7 +338,7 @@ function literalsForm(union: UnionType): DerivedForm | undefined {
   const groups: { base: Type; literals: LiteralType[] }[] = [];
   for (const literal of literals) {
     const base = baseOf(literal);
-    const group = groups.find((each) => sameType(each.base, base));
+    const group = groups.find((each) => sameNormalForm(each.base, base));
     if (group === undefined) {
       groups.push({ base, literals: [literal] });
     } else {

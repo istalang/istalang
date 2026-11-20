@@ -28,7 +28,7 @@ import type {
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { RequirementOrigin } from '../../surface/resolved-call.ts';
-import { sameConstraint, sameType } from '../identity/identity.ts';
+import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substituteStructConstraint } from '../parts/struct-constraint.ts';
 import {
@@ -345,7 +345,7 @@ function commonRules(
   const [shared] = exact;
   if (
     shared !== undefined &&
-    exact.every((rule) => rule !== undefined && sameType(rule.type, shared.type))
+    exact.every((rule) => rule !== undefined && sameNormalForm(rule.type, shared.type))
   ) {
     return [shared];
   }

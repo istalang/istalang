@@ -32,7 +32,7 @@ import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { isKnown } from '../../../types/fitting/equality.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/primitives.ts';
 import {
@@ -167,7 +167,7 @@ function literalThroughAny(
  */
 export function literalPart(node: Pattern | PatternPart, part: ValuePart): ValuePart {
   const literal = node.kind === 'LiteralPattern' ? literalTypeOf(node.value) : undefined;
-  return literal?.kind === 'literal' && sameType(baseOf(literal), part.type)
+  return literal?.kind === 'literal' && sameNormalForm(baseOf(literal), part.type)
     ? { ...part, type: literal }
     : part;
 }

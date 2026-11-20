@@ -6,7 +6,7 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import { sameType } from '../../checker/types/identity/identity.ts';
+import { sameNormalForm } from '../../checker/types/identity/identity.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/emit-call.ts';
 import type { CodeContext } from '../context.ts';
@@ -21,7 +21,7 @@ export function convertedIntoAny(
 ): Register {
   const { tables } = context;
   if (from.kind === 'any') {
-    return sameType(from, to)
+    return sameNormalForm(from, to)
       ? value
       : emitCall(
           context,

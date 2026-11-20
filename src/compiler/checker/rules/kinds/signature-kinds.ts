@@ -30,7 +30,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { kindText } from '../../resolution/applying/call-kinds.ts';
 import { isHostExtern } from '../../surface/host-externs.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import {
   isOneKind,
   isSimpleMark,
@@ -124,7 +124,7 @@ export function heldKindRefusal(
     if (other !== undefined) {
       return checkerDiagnostics.holdsBothKinds(at, typeText(type));
     }
-    if (first !== undefined && !sameType(first, own)) {
+    if (first !== undefined && !sameNormalForm(first, own)) {
       return refusalOf(at, { own, holder, remedy }, kindText(first), typeText(type));
     }
   }

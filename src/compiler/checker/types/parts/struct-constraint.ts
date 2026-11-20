@@ -16,7 +16,7 @@ import type {
 } from '../type/struct-constraint-model.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { type Substitution, substitute, substituteConstraint } from './substitution.ts';
-import { parametersIn, sameConstraintSpelled, sameTypeSpelled } from './type-parts.ts';
+import { parametersIn, sameConstraintSpelled, sameNormalFormSpelled } from './type-parts.ts';
 
 /** `model` with `substitution` applied to every type it holds. */
 export function substituteStructConstraint(
@@ -67,7 +67,7 @@ export function sameStructConstraint(
       return one === other;
     }
     if (one.kind === 'type') {
-      return other.kind === 'type' && sameTypeSpelled(one.type, other.type);
+      return other.kind === 'type' && sameNormalFormSpelled(one.type, other.type);
     }
     return (
       other.kind === 'meets' &&

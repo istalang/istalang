@@ -3,13 +3,13 @@
  * precedence of `|`, set normalization (flattening, deduplication, `Never` removal, lone-member
  * collapse), literal-into-base and member-into-`any` absorption, nominal-vs-shape separation,
  * `T?` as `T | None` (`T??` as `T?`), collapse under generic substitution, and fast-check
- * properties holding `sameType` and `typeKey` to canonical set semantics.
+ * properties holding `sameNormalForm` and `typeKey` to canonical set semantics.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { sameType } from '../../src/compiler/checker/types/identity/identity.ts';
+import { sameNormalForm } from '../../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
 import {
   codesOf,
@@ -65,7 +65,7 @@ describe('union type syntax and precedence (§1)', () => {
     expect(returnsUnion?.kind).toBe('function');
     expect(holdsFn?.kind).not.toBe('function');
     expect(
-      returnsUnion !== undefined && holdsFn !== undefined && sameType(returnsUnion, holdsFn),
+      returnsUnion !== undefined && holdsFn !== undefined && sameNormalForm(returnsUnion, holdsFn),
     ).toBe(false);
   });
 });
@@ -269,9 +269,9 @@ describe('fast-check properties: union normalization and typeKeys (note 12)', ()
           tReversed !== undefined &&
           tDuplicated !== undefined &&
           tParen !== undefined &&
-          sameType(tForward, tReversed) &&
-          sameType(tForward, tDuplicated) &&
-          sameType(tForward, tParen);
+          sameNormalForm(tForward, tReversed) &&
+          sameNormalForm(tForward, tDuplicated) &&
+          sameNormalForm(tForward, tParen);
         const allSameKey =
           tForward !== undefined &&
           tReversed !== undefined &&
@@ -287,7 +287,7 @@ describe('fast-check properties: union normalization and typeKeys (note 12)', ()
     );
   });
 
-  it('makes `typeKey` equal iff `sameType` holds, matching canonical member-set equality', () => {
+  it('makes `typeKey` equal iff `sameNormalForm` holds, matching canonical member-set equality', () => {
     fc.assert(
       fc.property(unionAtomsArbitrary, unionAtomsArbitrary, (first, second) => {
         const expectedSame = sameCanonical(first, second);
@@ -297,7 +297,7 @@ describe('fast-check properties: union normalization and typeKeys (note 12)', ()
         );
         expect(syntaxErrors).toEqual([]);
         const [a, b] = types;
-        const same = a !== undefined && b !== undefined && sameType(a, b);
+        const same = a !== undefined && b !== undefined && sameNormalForm(a, b);
         const sameKey =
           a !== undefined && b !== undefined && typeKeys.typeKey(a) === typeKeys.typeKey(b);
         expect(same).toBe(expectedSame);

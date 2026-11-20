@@ -43,7 +43,7 @@ import {
   substitute,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
-import { sameTypeSpelled } from '../../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/field-order.ts';
 import {
@@ -61,13 +61,13 @@ import { declaredField, validFields } from '../../../types/written/declared-fiel
 function sameField(first: FieldMember, second: FieldMember): boolean {
   return (
     first.name === second.name &&
-    sameTypeSpelled(first.type, second.type) &&
+    sameNormalFormSpelled(first.type, second.type) &&
     (first.declared === second.declared ||
       (first.declared !== undefined &&
         second.declared !== undefined &&
         first.declared.node === second.declared.node &&
         first.declared.module === second.declared.module &&
-        sameTypeSpelled(first.declared.type, second.declared.type)))
+        sameNormalFormSpelled(first.declared.type, second.declared.type)))
   );
 }
 

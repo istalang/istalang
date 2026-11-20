@@ -49,7 +49,7 @@ import type {
 } from '../../../resolution/choosing/call-arguments.ts';
 import type { Candidate } from '../../../resolution/choosing/candidates.ts';
 import { choose, signatureOf } from '../../../resolution/choosing/choice.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../../types/type/function-types.ts';
@@ -229,7 +229,7 @@ function argumentFor(slot: Slot, other: Slot): CallArgument {
 /** Whether one argument stands for both slots: they take one type, passed one way. */
 function isSameSlot(slot: Slot, other: Slot): boolean {
   return slot.kind === 'type' && other.kind === 'type'
-    ? slot.passing === other.passing && sameType(slot.type, other.type)
+    ? slot.passing === other.passing && sameNormalForm(slot.type, other.type)
     : slot.kind === other.kind;
 }
 

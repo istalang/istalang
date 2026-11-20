@@ -16,7 +16,7 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { isSimpleMark } from '../marks/function-kinds.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Constraint, Type } from '../type/index.ts';
@@ -97,7 +97,7 @@ export function lackedKind(
   const marks =
     marksAllowedBy(checker, knownConstraints(checker, type)) ??
     (held.length === 0 ? [simpleMark] : held);
-  return marks.every((mark) => allowed.some((each) => sameType(each, mark)))
+  return marks.every((mark) => allowed.some((each) => sameNormalForm(each, mark)))
     ? undefined
     : `a kind among ${typeText(wanted)}, not ${marks.map(typeText).join(' | ')}`;
 }

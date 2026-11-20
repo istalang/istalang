@@ -26,7 +26,7 @@ import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { boundTypeEntity, type Entity } from '../../../binder/entities.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Checker } from '../../check.ts';
-import { hasMember, sameType } from '../identity/identity.ts';
+import { hasMember, sameNormalForm } from '../identity/identity.ts';
 import { unfolded, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
 import { baseOf, isPrimitive, tupleElements } from '../type/primitives.ts';
@@ -108,7 +108,7 @@ export function namesOwnType(checker: Aliases, entity: Entity, type: Type): bool
   const named = patternTypeOf(checker, entity);
   switch (named.kind) {
     case 'type':
-      return named.type.kind === 'error' || sameType(named.type, type);
+      return named.type.kind === 'error' || sameNormalForm(named.type, type);
     case 'generic':
       return instanceOf(type, named.declaration) !== undefined;
     case 'genericAlias':
@@ -193,7 +193,7 @@ export function membersOfType(
   type: Type,
   members: readonly Type[],
 ): readonly Type[] {
-  const own = members.filter((member) => sameType(member, type));
+  const own = members.filter((member) => sameNormalForm(member, type));
   if (own.length > 0) {
     return own;
   }
@@ -203,7 +203,7 @@ export function membersOfType(
     return inside;
   }
   const literals = members.filter(
-    (member) => member.kind === 'literal' && sameType(baseOf(member), type),
+    (member) => member.kind === 'literal' && sameNormalForm(baseOf(member), type),
   );
   if (literals.length > 0) {
     return literals;
@@ -222,7 +222,7 @@ function instancesWith(
 ): readonly Type[] {
   return members.filter((member) => {
     const instance = instanceOf(member, declaration);
-    return instance !== undefined && sameItems(sameType)(instance, typeArguments);
+    return instance !== undefined && sameItems(sameNormalForm)(instance, typeArguments);
   });
 }
 
@@ -295,12 +295,12 @@ export function literalMembers(
   literal: Type,
   checker: Pick<Checker, 'traitObjects'>,
 ): readonly Type[] {
-  const own = members.find((member) => sameType(member, literal));
+  const own = members.find((member) => sameNormalForm(member, literal));
   if (own !== undefined) {
     return [own];
   }
   const base = baseOf(literal);
-  const based = members.filter((member) => sameType(member, base));
+  const based = members.filter((member) => sameNormalForm(member, base));
   return based.length === 0 && heldByAnyMember(members, literal, checker) ? [literal] : based;
 }
 

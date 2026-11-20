@@ -15,7 +15,7 @@ import {
   disposeCandidates,
   disposeKindsOf,
 } from '../../rules/disposal/disposal.ts';
-import { sameTypeSpelled, unaliased } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled, unaliased } from '../../types/parts/type-parts.ts';
 import type { NominalType } from '../../types/type/index.ts';
 
 /** The checker's disposal queries over `checker`'s entries. */
@@ -37,7 +37,7 @@ export function programDisposals(
     name: 'dispose kinds',
     compute: (key: string, type: NominalType) =>
       disposeKindsOf(checker, type, candidates.get(key, type)),
-    equal: sameItems(sameTypeSpelled),
+    equal: sameItems(sameNormalFormSpelled),
   });
   const keyed =
     <Value>(table: EntryTable<CheckerNote, string, Value, NominalType>) =>

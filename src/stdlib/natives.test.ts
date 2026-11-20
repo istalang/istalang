@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Checker } from '../compiler/checker/check.ts';
-import { sameType } from '../compiler/checker/types/identity/identity.ts';
+import { sameNormalForm } from '../compiler/checker/types/identity/identity.ts';
 import { isHandleType } from '../compiler/checker/types/properties/handles.ts';
 import { heldPartsOf } from '../compiler/checker/types/properties/held.ts';
 import type { Type } from '../compiler/checker/types/type/index.ts';
@@ -54,7 +54,7 @@ function heldWithin(
   kept: Type,
   seen: Set<Type> = new Set(),
 ): boolean {
-  if (held.some((each) => sameType(each, kept)) || seen.has(kept)) {
+  if (held.some((each) => sameNormalForm(each, kept)) || seen.has(kept)) {
     return true;
   }
   if (isHandleType(kept) || opaque.has(kept.kind)) {

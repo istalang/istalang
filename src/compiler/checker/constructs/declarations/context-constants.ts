@@ -20,7 +20,7 @@ import type { ContextConstantQueries } from '../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
-import { sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 
@@ -50,7 +50,7 @@ export class ContextConstantChecks implements ContextConstantQueries {
       name: 'context constants',
       compute: (declaration, module) =>
         this.#declared(declaration, module) ?? this.#bodies.get(declaration, module).result,
-      equal: sameTypeSpelled,
+      equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
         reportMember: (member) => {

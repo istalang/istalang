@@ -1,6 +1,6 @@
 /**
  * Recursive type aliases (proposal 5 §2, notes 6 and 11): guarded vs unguarded self-reference
- * (5106), finiteness (5211), regularity, equi-recursive identity ('typeKey' equal iff 'sameType',
+ * (5106), finiteness (5211), regularity, equi-recursive identity ('typeKey' equal iff one normal form,
  * 'Tree<T>' instantiated with 'Int' equal to 'Tree<Int>', two aliases with equal bodies one type),
  * flattening in a union ('Tree<Int> | Int' is 'Tree<Int>'), unfolding without fold/unfold,
  * exhaustive pattern matching, static functions, and 'typeText'.
@@ -22,7 +22,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/index.
 import { reported } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -142,7 +142,7 @@ describe('finiteness and regularity rules (§2, §5.2, §8.1)', () => {
   });
 });
 
-describe('identity, typeKey, sameType, substitution and union absorption (§2, note 11)', () => {
+describe('identity, typeKey, normal forms, substitution and union absorption (§2, note 11)', () => {
   it('makes Tree<T> instantiated with Int equal to Tree<Int>, with the same typeKey', () => {
     const { types, fn, checker } = parameterTypesOf(
       lines(
@@ -159,7 +159,7 @@ describe('identity, typeKey, sameType, substitution and union absorption (§2, n
       substitutionFor(fn.typeParameters, [intType]),
       checker.typeRules,
     );
-    expect(sameType(instantiated, concreteTree)).toBe(true);
+    expect(sameNormalForm(instantiated, concreteTree)).toBe(true);
     expect(typeKeys.typeKey(instantiated)).toBe(typeKeys.typeKey(concreteTree));
   });
 
@@ -175,8 +175,8 @@ describe('identity, typeKey, sameType, substitution and union absorption (§2, n
     if (a1 === undefined || a2 === undefined || b === undefined) {
       throw new Error('Expected three parameter types');
     }
-    expect(sameType(a1, a2)).toBe(true);
-    expect(sameType(a1, b)).toBe(true);
+    expect(sameNormalForm(a1, a2)).toBe(true);
+    expect(sameNormalForm(a1, b)).toBe(true);
     expect(typeKeys.typeKey(a1)).toBe(typeKeys.typeKey(b));
     expect(typeText(b)).toBe('B');
     const mixed = lines(
@@ -237,8 +237,8 @@ describe('identity, typeKey, sameType, substitution and union absorption (§2, n
     if (t === undefined || tOrInt === undefined || tOrArr === undefined) {
       throw new Error('Expected three parameter types');
     }
-    expect(sameType(t, tOrInt)).toBe(true);
-    expect(sameType(t, tOrArr)).toBe(true);
+    expect(sameNormalForm(t, tOrInt)).toBe(true);
+    expect(sameNormalForm(t, tOrArr)).toBe(true);
   });
 
   it('flattens a recursive union in a union: Tree<Int> | String holds its members and String', () => {
@@ -253,7 +253,7 @@ describe('identity, typeKey, sameType, substitution and union absorption (§2, n
     expect(u?.kind === 'union' && u.members.length === 3 && t !== undefined).toBe(true);
     expect(j !== undefined && o !== undefined && k !== undefined).toBe(true);
     expect(
-      [j, o].map((each) => each !== undefined && k !== undefined && sameType(each, k)),
+      [j, o].map((each) => each !== undefined && k !== undefined && sameNormalForm(each, k)),
     ).toEqual([true, true]);
     expect([j, o].map((each) => (each === undefined ? '' : typeText(each)))).toEqual([
       'Json',
@@ -277,7 +277,7 @@ describe('identity, typeKey, sameType, substitution and union absorption (§2, n
     expect(await mainGives('Bool', 'Tree.leaf(42) is Int', decls)).toBe(true);
   });
 
-  it('holds typeKey(a) === typeKey(b) iff sameType(a, b) over generated types built with recursive aliases', () => {
+  it('holds typeKey(a) === typeKey(b) iff sameNormalForm(a, b) over generated types built with recursive aliases', () => {
     const { types } = parameterTypesOf(
       lines(
         'type Tree<T> = T | Array<Tree<T>>',
@@ -288,8 +288,8 @@ describe('identity, typeKey, sameType, substitution and union absorption (§2, n
     );
     const pool = [...types, intType, stringType];
     fc.assert(
-      fc.property(fc.constantFrom(...pool), fc.constantFrom(...pool), (first, second) => {
-        expect(typeKeys.typeKey(first) === typeKeys.typeKey(second)).toBe(sameType(first, second));
+      fc.property(fc.constantFrom(...pool), fc.constantFrom(...pool), (a, b) => {
+        expect(typeKeys.typeKey(a) === typeKeys.typeKey(b)).toBe(sameNormalForm(a, b));
       }),
       { numRuns: 50 },
     );

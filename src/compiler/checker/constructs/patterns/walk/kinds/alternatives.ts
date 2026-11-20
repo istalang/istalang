@@ -11,7 +11,7 @@
  */
 
 import type { PartBinding, PatternTest } from '../../../../surface/checked-pattern.ts';
-import { sameType } from '../../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../../types/identity/identity.ts';
 import type { AnyType, Type } from '../../../../types/type/index.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
 import { unionOf } from '../../../../types/unions/unions.ts';
@@ -36,7 +36,7 @@ export function partSelected(
     members.push(...test.members);
   }
   const type = leftOf(part, members);
-  return union === undefined || sameType(type, part.type)
+  return union === undefined || sameNormalForm(type, part.type)
     ? part
     : { type, path: part.path, narrowedFrom: union };
 }
@@ -70,7 +70,7 @@ function castSelected(
  */
 export function sameNames(first: readonly PartBinding[], other: readonly PartBinding[]): boolean {
   const agree = (one: Type, another: Type) =>
-    one.kind === 'error' || another.kind === 'error' || sameType(one, another);
+    one.kind === 'error' || another.kind === 'error' || sameNormalForm(one, another);
   return (
     first.length === other.length &&
     first.every((binding) =>

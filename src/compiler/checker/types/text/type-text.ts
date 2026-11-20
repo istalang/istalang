@@ -12,11 +12,12 @@
  */
 
 import { selfType } from '../../../../foundation/language/well-known/index.ts';
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { TypeAliasDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { RestPattern } from '../../../syntax/patterns.ts';
 import { modifiersText } from '../../../syntax/tokens/modifiers.ts';
 import { folded } from '../identity/folding.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import type { AliasUse } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
 import { modifiersOf } from '../type/function-types.ts';
@@ -100,6 +101,36 @@ export function writtenAndNamedText(type: Type): string {
   return named === written ? written : `${written} = ${named}`;
 }
 
+/** A type of each kind as source would spell it, written through no alias. */
+const textsOf: Handlers<undefined, Type, [], string> = {
+  primitive: (_, type) => type.name,
+  nominal: (_, type) => nominalTypeText(type),
+  anonymous: (_, type) => anonymousText(type),
+  recursive: (_, type) => {
+    const label = type.graph.labels[type.node];
+    return label === undefined ? unlabelledText(type) : spellingText(label);
+  },
+  tuple: (_, type) =>
+    `(${type.elements.map(typeText).join(', ')}${type.elements.length === 1 ? ',' : ''})`,
+  function: (_, type) => {
+    const { head, parameters, tail } = functionTypeParts(type);
+    return `${head}${parameters.join(', ')}${tail}`;
+  },
+  parameter: (_, type) => parameterText(type),
+  any: (_, type) => `any ${type.constraints.map(constraintText).join(' & ')}`,
+  literal: (_, type) => literalText(type.value),
+  union: (_, type) => unionText(type),
+  associated: (_, type) => associatedText(type.of, type.name),
+  field: (_, type) => `${ownerText(type.of)}[${typeText(type.key)}]`,
+  keys: (_, type) => keysText(type.of, type.without),
+  mapped: (_, type) => mappedText(type),
+  match: (_, type) =>
+    type.owner === undefined
+      ? parameterizedText(type.declaration.name.text, type.arguments)
+      : associatedText(nominalType(type.owner, type.arguments), type.declaration.name.text),
+  error: () => '?',
+};
+
 /**
  * `type` as source would spell it. Extern keys spell types too (definition/extern-key.ts), but
  * apart on purpose: they are a persisted identity, and must never follow a change of wording here.
@@ -111,50 +142,7 @@ export function typeText(given: Type): string {
   if (alias !== undefined) {
     return spellingText(alias);
   }
-  switch (type.kind) {
-    case 'primitive':
-      return type.name;
-    case 'nominal':
-      return nominalTypeText(type);
-    case 'anonymous':
-      return anonymousText(type);
-    case 'recursive': {
-      const label = type.graph.labels[type.node];
-      return label === undefined ? unlabelledText(type) : spellingText(label);
-    }
-    case 'tuple':
-      return `(${type.elements.map(typeText).join(', ')}${type.elements.length === 1 ? ',' : ''})`;
-    case 'function': {
-      const { head, parameters, tail } = functionTypeParts(type);
-      return `${head}${parameters.join(', ')}${tail}`;
-    }
-    case 'parameter':
-      return parameterText(type);
-    case 'any':
-      return `any ${type.constraints.map(constraintText).join(' & ')}`;
-    case 'literal':
-      return literalText(type.value);
-    case 'union':
-      return unionText(type);
-    case 'associated':
-      return associatedText(type.of, type.name);
-    case 'field':
-      return `${ownerText(type.of)}[${typeText(type.key)}]`;
-    case 'keys':
-      return keysText(type.of, type.without);
-    case 'mapped':
-      return mappedText(type);
-    case 'match':
-      return type.owner === undefined
-        ? parameterizedText(type.declaration.name.text, type.arguments)
-        : associatedText(nominalType(type.owner, type.arguments), type.declaration.name.text);
-    case 'error':
-      return '?';
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
-  }
+  return handlerOf(textsOf, type)(undefined, type);
 }
 
 /**
@@ -230,7 +218,7 @@ function ownFutureValue(type: FunctionType): Type | undefined {
     return undefined;
   }
   const [value, kind] = result.arguments;
-  return kind !== undefined && sameType(kind, mark) ? value : undefined;
+  return kind !== undefined && sameNormalForm(kind, mark) ? value : undefined;
 }
 
 const futureName = 'Future';

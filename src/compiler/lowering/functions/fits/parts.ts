@@ -30,7 +30,7 @@ import {
   partPairs,
   resultFitBetween,
 } from '../../../checker/types/fitting/part-pairs.ts';
-import { sameType } from '../../../checker/types/identity/identity.ts';
+import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { UnfoldingPairs } from '../../../checker/types/identity/unfolding-pairs.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type {
@@ -71,7 +71,7 @@ export function changesLayout(
   to: Type,
   relating = new UnfoldingPairs(),
 ): boolean {
-  if (sameType(from, to)) {
+  if (sameNormalForm(from, to)) {
     return false;
   }
   const fit = checker.fitOf(from, to) ?? unreachable('A conversion is between types that fit.');

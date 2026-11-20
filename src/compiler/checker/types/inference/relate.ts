@@ -28,7 +28,7 @@ import { isAssignable } from '../fitting/assignable.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from '../fitting/fit/parts.ts';
 import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { constraintOn } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
@@ -126,15 +126,15 @@ export function orderedAsIs(
 ): boolean {
   const cannotBeBottom = (variable: ParameterKey | undefined) =>
     variable !== undefined && relating.fitting.qualifierOf(variable)?.mayBeBottom === false;
-  if (sameType(lower, order.bottom) && cannotBeBottom(variableOf(upper, relating))) {
+  if (sameNormalForm(lower, order.bottom) && cannotBeBottom(variableOf(upper, relating))) {
     return true;
   }
   // Nothing such a variable stands for is at or below the bottom: a `K` value where only a simple
   // one is taken is a misfit, not a `K` settled to the bottom.
-  if (sameType(upper, order.bottom) && cannotBeBottom(variableOf(lower, relating))) {
+  if (sameNormalForm(upper, order.bottom) && cannotBeBottom(variableOf(lower, relating))) {
     return false;
   }
-  return boundVariables(upper, lower, relating) ?? order.below(lower, upper, sameType);
+  return boundVariables(upper, lower, relating) ?? order.below(lower, upper, sameNormalForm);
 }
 
 /** Whether `type` mentions a variable of the call's. */
@@ -163,7 +163,9 @@ function intoUnionHolding(expected: UnionType, found: Type, relating: Relating):
   const holding = (member: Type) => mentionsVariable(member, relating);
   const open = expected.members.filter(holding);
   const fixed = expected.members.filter((member) => !holding(member));
-  const left = found.members.filter((member) => !fixed.some((each) => sameType(each, member)));
+  const left = found.members.filter(
+    (member) => !fixed.some((each) => sameNormalForm(each, member)),
+  );
   if (left.length === 0) {
     return true;
   }
@@ -191,7 +193,9 @@ function fromUnionHolding(expected: UnionType, found: UnionType, relating: Relat
   if (!fixed.every((member) => relating.constrain(member, expected))) {
     return false;
   }
-  const left = expected.members.filter((member) => !fixed.some((each) => sameType(each, member)));
+  const left = expected.members.filter(
+    (member) => !fixed.some((each) => sameNormalForm(each, member)),
+  );
   const rest = left.length === 0 ? expected : unionOfNormalized(left);
   return found.members.filter(holding).every((member) => relating.constrain(member, rest));
 }
@@ -222,12 +226,12 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): boolea
     return (
       mentionsVariable(expected, relating) ||
       mentionsVariable(found, relating) ||
-      sameType(expected, found)
+      sameNormalForm(expected, found)
     );
   }
   if (expected.kind === 'any') {
     // Anything else converts, through what it may meet, by the traits' variance (`convertsIntoAny`).
-    return sameType(expected, found);
+    return sameNormalForm(expected, found);
   }
   if (found.kind === 'any') {
     return relating.equal(expected, found);
@@ -289,7 +293,7 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
     const variances = fitting.varianceOf(constraint.trait);
     const sought = constraintOn(constraint, found, fitting).arguments;
     const relates = ({ self, constraint: met }: ProposedInstantiation) =>
-      (sameType(self, found) || relating.equal(self, found)) &&
+      (sameNormalForm(self, found) || relating.equal(self, found)) &&
       argumentsFitAs(variances, met.arguments, sought, partsRelation(relating));
     const taking = fitting
       .proposedInstantiations(found, constraint.trait)

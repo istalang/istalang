@@ -18,7 +18,7 @@
 import type { PlaceStep } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { hasMember, sameType } from '../../../checker/types/identity/identity.ts';
+import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { unfoldRecursive } from '../../../checker/types/type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf, hasOneValue } from '../../../checker/types/type/primitives.ts';
@@ -49,7 +49,7 @@ export function holdingOf(context: CodeContext, given: Type, member: Type): Hold
   const { traitObjects } = context.checker;
   const holder = laidOutAs(given);
   if (holder.kind !== 'union') {
-    if (sameType(holder, member) || sameType(holder, baseOf(member))) {
+    if (sameNormalForm(holder, member) || sameNormalForm(holder, baseOf(member))) {
       return { kind: 'itself' };
     }
     return holder.kind === 'any' && traitObjects.mayHold(member, holder)

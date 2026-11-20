@@ -9,8 +9,8 @@ import { type MapOf, ValueSemantics } from '../../../foundation/language/values.
 import type { Lambda } from '../../syntax/expressions/index.ts';
 import type { Literal } from '../../syntax/expressions/literals/literals.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
-import { sameType } from '../types/identity/identity.ts';
-import { sameTypeSpelled } from '../types/parts/type-parts.ts';
+import { sameNormalForm } from '../types/identity/identity.ts';
+import { sameNormalFormSpelled } from '../types/parts/type-parts.ts';
 import { laidOut, namedValues } from '../types/type/field-order.ts';
 import type {
   FieldMember,
@@ -166,7 +166,9 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
       return first.lambda === second.lambda;
     }
     if (first.kind === 'member' && second.kind === 'member') {
-      return sameType(first.union, second.union) && sameType(first.member, second.member);
+      return (
+        sameNormalForm(first.union, second.union) && sameNormalForm(first.member, second.member)
+      );
     }
     return first.kind === second.kind;
   },
@@ -177,7 +179,7 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
 function sameStruct(first: StructValueType, second: StructValueType): boolean {
   return first.kind === 'nominal' && second.kind === 'nominal'
     ? first.entity.declaration === second.entity.declaration
-    : sameType(first, second);
+    : sameNormalForm(first, second);
 }
 
 /**
@@ -207,7 +209,7 @@ function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
     case 'primitive':
       return right.kind === 'primitive' && Object.is(left.value, right.value);
     case 'struct':
-      return right.kind === 'struct' && sameTypeSpelled(left.type, right.type);
+      return right.kind === 'struct' && sameNormalFormSpelled(left.type, right.type);
     case 'function':
       return (
         right.kind === 'function' &&
@@ -217,8 +219,8 @@ function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
     case 'member':
       return (
         right.kind === 'member' &&
-        sameTypeSpelled(left.union, right.union) &&
-        sameTypeSpelled(left.member, right.member)
+        sameNormalFormSpelled(left.union, right.union) &&
+        sameNormalFormSpelled(left.member, right.member)
       );
     default:
       return left.kind === right.kind;

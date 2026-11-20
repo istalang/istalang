@@ -12,7 +12,10 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
 import { checkedApart } from '../../src/compiler/checker/check.test-kit.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
-import { sameTypeSpelled, unaliased } from '../../src/compiler/checker/types/parts/type-parts.ts';
+import {
+  sameNormalFormSpelled,
+  unaliased,
+} from '../../src/compiler/checker/types/parts/type-parts.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/index.ts';
 import { resolveWrittenTypes } from '../written-types.test-kit.ts';
@@ -94,7 +97,7 @@ describe('a spelled key', () => {
     const [one, other] = types;
     expect(diagnosticCodes).toEqual([]);
     expect(one && other && typeKeys.typeKey(one)).toBe(other && typeKeys.typeKey(other));
-    expect(one && other && sameTypeSpelled(one, other)).toBe(false);
+    expect(one && other && sameNormalFormSpelled(one, other)).toBe(false);
   });
 
   it.each(spellings)(
@@ -126,7 +129,9 @@ describe('a result kept for a type, computed from it as spelled', () => {
     ]);
     const [, one, other] = types;
     for (const type of [one, other]) {
-      expect(type && sameTypeSpelled(checker.json.formOf(type).type, unaliased(type))).toBe(true);
+      expect(type && sameNormalFormSpelled(checker.json.formOf(type).type, unaliased(type))).toBe(
+        true,
+      );
     }
   });
 });
@@ -137,7 +142,9 @@ describe("a recursive type's spelled key", () => {
   it('is one for one spelling written twice, though each closes a graph of its own', () => {
     const { types } = resolveWrittenTypes(['Tree<Int>', 'Tree<Int>'], declarations);
     const [one, other] = types;
-    expect(one !== undefined && other !== undefined && sameTypeSpelled(one, other)).toBe(true);
+    expect(one !== undefined && other !== undefined && sameNormalFormSpelled(one, other)).toBe(
+      true,
+    );
   });
 
   it('is one when another checker resolves the same nodes', () => {
@@ -185,6 +192,8 @@ describe("a recursive type's spelled key", () => {
     );
     const [one, other] = types;
     expect(one && other && typeKeys.typeKey(one)).toBe(other && typeKeys.typeKey(other));
-    expect(one !== undefined && other !== undefined && sameTypeSpelled(one, other)).toBe(false);
+    expect(one !== undefined && other !== undefined && sameNormalFormSpelled(one, other)).toBe(
+      false,
+    );
   });
 });

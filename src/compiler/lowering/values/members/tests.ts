@@ -6,7 +6,7 @@
  * with the literal.
  */
 
-import { hasMember, sameType } from '../../../checker/types/identity/identity.ts';
+import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, LiteralType, Type } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -37,7 +37,7 @@ export function branchOnMembers(
   const holder = laidOutAs(value.type);
   const tested = { register: value.register, type: holder };
   const isOwn = (member: Type) =>
-    holder.kind === 'union' ? hasMember(holder, member) : sameType(holder, member);
+    holder.kind === 'union' ? hasMember(holder, member) : sameNormalForm(holder, member);
   const merged = members.filter(
     (member): member is LiteralType => member.kind === 'literal' && !isOwn(member),
   );
@@ -98,7 +98,7 @@ export function branchOnHeld(
     const here = held.filter(
       ({ holding }) =>
         (holding.kind === 'variant' || holding.kind === 'variantInAny') &&
-        sameType(holding.variant, variant),
+        sameNormalForm(holding.variant, variant),
     );
     if (here.some(({ holding }) => holding.kind === 'variant')) {
       return matched;

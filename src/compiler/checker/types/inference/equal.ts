@@ -17,7 +17,7 @@
  *   side is takes the other side.
  */
 
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
@@ -69,7 +69,7 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): boo
     return equating.bind(given.declaration, declared);
   }
   if (isComputed(declared)) {
-    return mentionsUnknown(declared) || sameType(declared, given);
+    return mentionsUnknown(declared) || sameNormalForm(declared, given);
   }
   return declared.kind === 'union'
     ? equalUnion(declared, given, equating)
@@ -113,7 +113,7 @@ function equalParts(declared: Type, given: Type, equating: Equating): boolean {
     case 'any':
       return given.kind === 'any' && equalConstraints(declared, given, all);
     default:
-      return sameType(declared, given) || declared.kind === 'error';
+      return sameNormalForm(declared, given) || declared.kind === 'error';
   }
 }
 
@@ -123,10 +123,10 @@ function equalUnion(declared: UnionType, given: Type, equating: Equating): boole
   const open = declared.members.filter(mentionsUnknown);
   const fixed = declared.members.filter((member) => !mentionsUnknown(member));
   const givenMembers = membersOf(given);
-  if (!fixed.every((member) => givenMembers.some((each) => sameType(each, member)))) {
+  if (!fixed.every((member) => givenMembers.some((each) => sameNormalForm(each, member)))) {
     return false;
   }
-  const left = givenMembers.filter((each) => !fixed.some((member) => sameType(each, member)));
+  const left = givenMembers.filter((each) => !fixed.some((member) => sameNormalForm(each, member)));
   if (left.length === 0) {
     return true;
   }

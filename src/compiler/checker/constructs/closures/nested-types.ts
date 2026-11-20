@@ -18,7 +18,7 @@ import type { SignatureParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { NestedFunction } from '../../surface/checked-body.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { isMarkVariable, writtenKindOf } from '../../types/marks/function-kinds.ts';
 import { capturedSend } from '../../types/traits/sendability.ts';
 import { functionType, headResult } from '../../types/type/function-types.ts';
@@ -58,7 +58,9 @@ export function heldKindOf(
 ): Type | undefined {
   const kinds = parameters.flatMap((parameter) => checker.valueKindsOf(parameter.type));
   const [first] = kinds;
-  return first !== undefined && kinds.every((kind) => sameType(kind, first)) ? first : undefined;
+  return first !== undefined && kinds.every((kind) => sameNormalForm(kind, first))
+    ? first
+    : undefined;
 }
 
 /** How a nested function of `parameters` is typed, by what it gives, its sendability and mark. */

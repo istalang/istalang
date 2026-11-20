@@ -37,11 +37,12 @@ import {
   typesIn,
 } from '../../../../definition/tables/types.ts';
 import { compareOrdered } from '../../../../foundation/language/order.ts';
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../checker/check.ts';
 import { folded } from '../../../checker/types/identity/folding.ts';
-import { sameType } from '../../../checker/types/identity/identity.ts';
+import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { type RecursiveType, unfoldRecursive } from '../../../checker/types/type/computed-types.ts';
 import type {
   AnyType,
@@ -85,6 +86,10 @@ export interface HeldVariant {
   readonly variant: number;
   readonly held: Type;
 }
+
+/** A type no instantiation leaves for lowering to refer to. */
+const unreachableInLowering = (_: undefined, type: Type): never =>
+  unreachable(`A ${type.kind} type can't reach lowering.`);
 
 export class TypeTable {
   readonly #checker: Checker;
@@ -133,43 +138,40 @@ export class TypeTable {
     return this.#madeFor;
   }
 
+  /** How the Definition refers to a type of each kind (`reference`). */
+  readonly #references: Handlers<undefined, Type, [], TypeReference> = {
+    tuple: (_, type) => this.#structuralOrFolded(type),
+    function: (_, type) => this.#structuralOrFolded(type),
+    primitive: (_, type) => ({ kind: 'primitive', name: type.name }),
+    nominal: (_, type) => ({ kind: 'named', type: this.index(type) }),
+    anonymous: (_, type) => ({ kind: 'named', type: this.index(type) }),
+    recursive: (_, type) => {
+      const unfolded = unfoldRecursive(type);
+      return unfolded.kind === 'tuple' || unfolded.kind === 'function'
+        ? { kind: 'named', type: this.#aliasEntry(type, unfolded) }
+        : this.reference(unfolded);
+    },
+    parameter: unreachableInLowering,
+    associated: unreachableInLowering,
+    field: unreachableInLowering,
+    keys: unreachableInLowering,
+    mapped: unreachableInLowering,
+    match: unreachableInLowering,
+    error: unreachableInLowering,
+    any: (_, type) => ({ kind: 'named', type: this.anyIndex(type) }),
+    union: (_, type) => ({ kind: 'named', type: this.index(type) }),
+    literal: (_, type) => this.reference(baseOf(type)),
+  };
+
   /** How the Definition refers to `type`. */
   reference(type: Type): TypeReference {
-    if (type.kind === 'tuple' || type.kind === 'function') {
-      const recursive = folded(type);
-      return recursive.kind === 'recursive' ? this.reference(recursive) : this.#structural(type);
-    }
-    switch (type.kind) {
-      case 'primitive':
-        return { kind: 'primitive', name: type.name };
-      case 'nominal':
-      case 'anonymous':
-        return { kind: 'named', type: this.index(type) };
-      case 'recursive': {
-        const unfolded = unfoldRecursive(type);
-        return unfolded.kind === 'tuple' || unfolded.kind === 'function'
-          ? { kind: 'named', type: this.#aliasEntry(type, unfolded) }
-          : this.reference(unfolded);
-      }
-      case 'parameter':
-      case 'associated':
-      case 'field':
-      case 'keys':
-      case 'mapped':
-      case 'match':
-      case 'error':
-        return unreachable(`A ${type.kind} type can't reach lowering.`);
-      case 'any':
-        return { kind: 'named', type: this.anyIndex(type) };
-      case 'union':
-        return { kind: 'named', type: this.index(type) };
-      case 'literal':
-        return this.reference(baseOf(type));
-      default: {
-        const unhandled: never = type;
-        return unhandled;
-      }
-    }
+    return handlerOf(this.#references, type)(undefined, type);
+  }
+
+  /** A tuple or function type's reference: its recursive alias's, when it is one, else its structure's. */
+  #structuralOrFolded(type: TupleType | FunctionType): TypeReference {
+    const recursive = folded(type);
+    return recursive.kind === 'recursive' ? this.reference(recursive) : this.#structural(type);
   }
 
   /**
@@ -195,7 +197,7 @@ export class TypeTable {
 
   /** The variant of the union `type`'s enum holding a value of `member`, one of its members. */
   unionVariant(type: UnionType, member: Type): number {
-    const index = this.unionMembers(type).findIndex((each) => sameType(each, member));
+    const index = this.unionMembers(type).findIndex((each) => sameNormalForm(each, member));
     return index >= 0 ? index : unreachable(`${tableKey(this.#checker, member)} is no member.`);
   }
 

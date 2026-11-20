@@ -4,7 +4,7 @@
  * is a future of any type, as `Never` is a value of any type. Fitting and inference read it.
  */
 
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { kindAdmits } from '../marks/function-kinds.ts';
 import {
   type FunctionRelation,
@@ -26,8 +26,8 @@ export function isAssignable(
   futures: Pick<Futures, 'awaitedOf'>,
 ): boolean {
   return assignableWith(source, target, futures, {
-    marks: (code, callee) => kindAdmits(code, callee, sameType),
-    sends: (declared, given) => sendFits(given, declared, sameType),
+    marks: (code, callee) => kindAdmits(code, callee, sameNormalForm),
+    sends: (declared, given) => sendFits(given, declared, sameNormalForm),
   });
 }
 
@@ -41,7 +41,7 @@ export function isAssignableInvariantly(
   target: Type,
   futures: Pick<Futures, 'awaitedOf'>,
 ): boolean {
-  return assignableWith(source, target, futures, { marks: sameType, sends: sameType });
+  return assignableWith(source, target, futures, { marks: sameNormalForm, sends: sameNormalForm });
 }
 
 function assignableWith(
@@ -54,12 +54,12 @@ function assignableWith(
     source.kind === 'error' ||
     target.kind === 'error' ||
     isPrimitive(source, 'Never') ||
-    sameType(source, target) ||
+    sameNormalForm(source, target) ||
     neverFutureFits(source, target, futures) ||
     (source.kind === 'function' &&
       target.kind === 'function' &&
       functionFits(target, source, {
-        parts: sameType,
+        parts: sameNormalForm,
         results: (declared, given) => resultAssignable(given, declared, futures),
         ...slots,
       }))
@@ -81,7 +81,7 @@ function neverFutureFits(
     never !== undefined &&
     into !== undefined &&
     isPrimitive(never.value, 'Never') &&
-    sameType(never.mode, into.mode)
+    sameNormalForm(never.mode, into.mode)
   );
 }
 

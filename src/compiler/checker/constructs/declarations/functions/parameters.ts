@@ -26,7 +26,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';
-import { sameTypeSpelled } from '../../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../../types/type/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type DefaultValues, declaredParameters, writtenParameters } from './signatures.ts';
@@ -82,13 +82,13 @@ const sameParameters = sameItems<SignatureParameter>(
   (first, second) =>
     first.node === second.node &&
     first.reference === second.reference &&
-    sameTypeSpelled(first.type, second.type) &&
+    sameNormalFormSpelled(first.type, second.type) &&
     sameRest(first.rest, second.rest),
 );
 
 function sameRest(first: RestSlot | undefined, second: RestSlot | undefined): boolean {
   if (first?.kind === 'array') {
-    return second?.kind === 'array' && sameTypeSpelled(first.item, second.item);
+    return second?.kind === 'array' && sameNormalFormSpelled(first.item, second.item);
   }
   return first?.kind === second?.kind;
 }

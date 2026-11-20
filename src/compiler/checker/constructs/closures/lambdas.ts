@@ -50,7 +50,7 @@ import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/checked-body.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import {
   isOneKind,
   kindAdmits,
@@ -113,7 +113,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
       shape !== undefined &&
       (writtenKind === undefined ||
         isOpen(shape.mark) ||
-        kindAdmits(shape.mark, writtenKind, sameType)) &&
+        kindAdmits(shape.mark, writtenKind, sameNormalForm)) &&
       (!awaits(node.qualifiers) ||
         isOpen(shape.result) ||
         checker.fitting.awaitedOf(shape.result)?.value !== undefined) &&

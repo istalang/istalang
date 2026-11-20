@@ -10,7 +10,7 @@
 
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { Joining } from '../fitting/join.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import { fillsPack, isPack } from '../type/function-types.ts';
@@ -60,7 +60,7 @@ export class VariableBinding {
       return this.#added(variable, store.addEqual(variable, this.#bound(filling)));
     }
     const literal = written?.kind === 'literal' ? written.literal : undefined;
-    const fresh = literal !== undefined && sameType(filling, baseOf(literal));
+    const fresh = literal !== undefined && sameNormalForm(filling, baseOf(literal));
     const isShape = written?.kind === 'shape' && filling.kind === 'anonymous';
     const bound: LowerBound = {
       ...this.#bound(literal !== undefined && fresh ? literal : filling),
@@ -112,7 +112,7 @@ export class VariableBinding {
     if (order !== undefined) {
       return order.join(
         lower.map(({ type }) => type),
-        sameType,
+        sameNormalForm,
       );
     }
     const isMember = this.#memberUnionOf(variable) !== undefined;
