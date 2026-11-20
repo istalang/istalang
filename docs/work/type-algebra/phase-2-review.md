@@ -1,5 +1,5 @@
 ---
-description: review of proposal 21's phase 2 (the algebra), three rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
+description: review of proposal 21's phase 2 (the algebra), four rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,71 @@ tags: [review, proposal-21, type-algebra, phase-2]
 ---
 
 # Phase 2 review
+
+## Round 4 (d145b853..654283c1)
+
+```
+REVIEW: phase 2, QA round 2 fixes (18c6944d)
+VERDICT: changes required (one item: QA violation 5 is not closed)
+```
+
+| Item | Status |
+| --- | --- |
+| Q92, the budget stop in the root combinators | **Resolved** (08d12660). `everyAnswer` and `someAnswer` are Kleene again, and the stop lives in the question (`spent()`). Removed from the tracker. |
+| QA 4, a meet holds nothing (my B141) | **Half closed.** A meet now holds what either side holds, so `T & (Lease, Int)` finds the `Lease`, and QA's test passes. It still never holds the sides themselves, so a side's own property is lost to every reader without a meet case. See below. B141 stays open, narrowed. |
+| QA 5, the budget depends on order | **Not closed.** See must fix 1. |
+
+### QUALITY — must fix
+
+**1. Rule 2 and design 3.5 ("the budget counts the size and depth of the descriptors a question
+reads, never the steps taken"): the verdict still depends on how a question's types are
+spelled.**
+
+`listed` sorts a question's top-level positive and negative types, which fixes the order of
+arguments, the case QA's test varies. The search below still runs in written order:
+- a union's descriptor lists its members as written (`descriptors.ts`, `derived`);
+- the negative split appends `split.members` as written (`emptiness.ts`, `#clauseEmpty`);
+- `productSplit` walks its negatives in that order.
+
+Union keys sort members (`type-keys.ts`), so differently ordered spellings of one question share
+one entries-table key. `listed` can't repair this either: it orders by `typeText`, which prints
+members as written.
+
+Probed on this head with QA's types (`noProgramRules`, so each spelling is computed afresh):
+
+| `first` | `second` | `areDisjoint(first, second)` |
+| --- | --- | --- |
+| `Int \| (Bool, …, Bool)` | `large \| Int` | `budget` |
+| `Int \| (Bool, …, Bool)` | `Int \| large` | **`no`** |
+| `(Bool, …, Bool) \| Int` | `large \| Int` | `budget` |
+| `(Bool, …, Bool) \| Int` | `Int \| large` | `budget` |
+
+All four have the same pair of keys. In a checker, the first spelling asked fills the table for
+all four, so the verdict depends on which code asks first. That is QA's violation 5 exactly, one
+level down.
+
+Fix, the tech-lead's choice:
+- what design 3.5 says: decide "past the budget" from a measure of the types, fixed before the
+  search (size and depth of the descriptors, which don't depend on member order), and let the
+  search run within it;
+- or make every enumeration in the search canonical by key, not by text: union members in
+  `derived`, the negative split, and `productSplit`'s negatives. QA's test should then also
+  permute members inside the unions, not only the arguments.
+
+### QUALITY — filed as debt
+
+1. **B141, narrowed: a side's own property is lost through a meet.**
+   - The entry: `heldPartsOf(meet)` is `parts.flatMap(heldPartsOf)`, what each side *holds*,
+     never the side.
+   - Data kinds, probed on this head: `valueKindsOf(Session & T)` is `[]`, while
+     `valueKindsOf(Session)` and `valueKindsOf(Holder & T)` are `["live"]`, for
+     `extern live struct Session` and `struct Holder { s: Session }`. `ownValueKindsOf`'s
+     `mayOwnKind` is nominal-only, and a meet isn't one.
+   - Must-use: `isFuture` and `isResult` don't see the `Future<Int>` of `T & Future<Int>`.
+   - Disposability and sendability are right: each has its own meet case.
+   - The comment "a value of a meet … holds what either side holds" is true. What's missing is
+     "and is what either side is".
+   - Owner phase 5 (per-fold meets), to close before 3b or 6. The tracker row is updated.
 
 ## Round 3 (e1eb1f5d..2a923cc5)
 
