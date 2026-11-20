@@ -212,7 +212,7 @@ export function globalRead(
     const callee = context.tables.index({
       kind: 'externConstant',
       declaration: owner,
-      type: known,
+      type: context.tables.declared.writtenTypeOf(owner),
     });
     return emitCall(context, { span, callee, arguments: [] }, result);
   }

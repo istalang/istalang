@@ -24,7 +24,6 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Checker } from '../../checker/check.ts';
 import { functionPlace } from '../../checker/surface/checked-annotation.ts';
-import type { FlowChecker } from '../../checker/surface/checked-body.ts';
 import { passesAll } from '../../checker/surface/resolved-call.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import { type ModuleId, programModule } from '../../program/program.ts';
@@ -67,11 +66,6 @@ export class DefinitionTables {
   readonly #checker: Checker;
   /** Lowering's one reader of declared types, over the whole checker (../declared-types.ts). */
   readonly declared: DeclaredTypes;
-  /**
-   * The whole checker, for the checker's own flow builder alone (`CheckedBody.flowOf`): a body's
-   * flows are generic, and its instantiation makes their types concrete (`Instantiation.flows`).
-   */
-  readonly flowChecker: FlowChecker;
   readonly types: TypeTable;
   readonly #modules: (Definition['modules'][number] & { readonly id: ModuleId })[] = [];
   readonly #moduleIndexes = new Map<ModuleId, number>();
@@ -115,7 +109,6 @@ export class DefinitionTables {
   ) {
     this.#checker = checker;
     this.declared = declaredTypesOf(checker);
-    this.flowChecker = checker;
     this.rebindable = rebindable;
     this.#identities = identities;
     this.#keys = entryKeysOf(checker);
