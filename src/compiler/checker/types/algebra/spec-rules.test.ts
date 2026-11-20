@@ -7,7 +7,8 @@
  * design 8's strip after substitution at both entrances lowering reads types through.
  *
  * - Rule 2's budget is asked in a child process: a question that never ends would hang this one,
- *   and the rule is that it ends, with an answer or with `budgetAnswer`.
+ *   and the rule is that it ends, with an answer or with `budgetAnswer`. Measured on the types it
+ *   reads, never on the steps taken, it gives one verdict whatever order a question's types come in.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -24,6 +25,7 @@ import type { Substitution } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
 import { membersOf, nominalType, type Type } from '../type/index.ts';
 import { intType, literalType, noneType, stringType, tupleType } from '../type/primitives.ts';
+import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { differenceOf, meetOf, unionOf } from './index.ts';
 import { areDisjoint, isBelow, isEmpty } from './questions.ts';
 import { universe } from './universe.test-kit.ts';
@@ -93,7 +95,7 @@ describe('Rule 2: a question past its budget', () => {
       const { isBelow } = await import(${from('./questions.ts')});
       const width = 4;
       const each = Array.from({ length: 2 ** width }, (_, bits) =>
-        tupleType(Array.from({ length: width }, (_, at) => literalType(((bits >> at) & 1) === 1))));
+        tupleType(Array.from({ length: width }, (_, at) => literalType(Math.floor(bits / 2 ** at) % 2 === 1))));
       const all = tupleType(Array.from({ length: width }, () => boolType));
       const answer = isBelow(all, unionOf(each, noProgramRules), noProgramRules);
       console.log(answer.kind === 'notYet' ? 'notYet:' + answer.cause : answer.kind);
@@ -105,6 +107,26 @@ describe('Rule 2: a question past its budget', () => {
     expect(run.signal, 'the question ran past 20 s without answering').toBeNull();
     expect(run.stderr).toBe('');
     expect(['yes', 'notYet:budget']).toContain(run.stdout.trim());
+  });
+
+  it('gives one verdict whatever order the types of one question come in', () => {
+    // Asked with rules no checker registered, so each order is computed afresh, as the first
+    // checking order to reach a question would compute it.
+    const width = 6;
+    const bools = tupleType(Array.from({ length: width }, () => named('Bool')));
+    const each = Array.from({ length: 2 ** width }, (_, bits) =>
+      tupleType(
+        Array.from({ length: width }, (__, at) =>
+          literalType(Math.floor(bits / 2 ** at) % 2 === 1),
+        ),
+      ),
+    );
+    const large = differenceOf(bools, unionOf(each, noProgramRules), noProgramRules);
+    const first = unionOf([intType, bools], noProgramRules);
+    const second = unionOf([large, intType], noProgramRules);
+    expect(areDisjoint(second, first, noProgramRules)).toBe(
+      areDisjoint(first, second, noProgramRules),
+    );
   });
 });
 
