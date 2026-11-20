@@ -34,6 +34,7 @@
 import type { TypeParameter } from '../../syntax/declarations/index.ts';
 import type { TypeWord } from '../../syntax/tokens/grammar-words.ts';
 import { headForms, qualifiersOf } from '../../syntax/tokens/modifiers.ts';
+import type { Invalid } from '../../syntax/tree/node.ts';
 import {
   type FunctionType,
   type LiteralType,
@@ -42,14 +43,18 @@ import {
   type TypeLevel,
   type TypeNode,
   typeLevels,
-  unparenthesizedType,
 } from '../../syntax/types/index.ts';
 import type { CursorKind } from '../cursor/index.ts';
 import { parseDelimited, parseEnclosed, parseGroup } from '../cursor/recovery.ts';
 import { parserDiagnostics } from '../diagnostics.ts';
 import { atPostfix, continues } from '../layout/item-breaks.ts';
 import type { Parser } from '../parser.ts';
-import { parseConstraints, parseStructConstraint } from './parts/constraints.ts';
+import {
+  parseConstraints,
+  parseStructConstraint,
+  parseTraitsOfAny,
+  traitOnly,
+} from './parts/constraints.ts';
 import { headAhead, parseHead } from './parts/heads.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/levels.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
@@ -220,8 +225,14 @@ function parseKeyofType(parser: Parser): TypeNode {
     const owner = parseTypeAt(parser, 'postfix');
     return { kind: 'KeyofType', span: parser.spanFrom(start), form: 'bare', owner };
   }
-  const operands = parseOperands(parser, start, (written) =>
-    written.length === 0 ? 'keyof(S)' : `keyof((${written.join(', ')}))`,
+  const operands = parseOperands(
+    parser,
+    start,
+    () => parser.type(),
+    (written) =>
+      written.length === 0
+        ? 'keyof(S)'
+        : `keyof((${written.map((operand) => parser.textOfNode(operand)).join(', ')}))`,
   );
   const [only] = operands;
   const owner = operands.length === 1 && only !== undefined ? only : parser.placeholder();
@@ -229,18 +240,20 @@ function parseKeyofType(parser: Parser): TypeNode {
 }
 
 /**
- * The operands between a call-like type operator's parentheses, at the `(`. Other than one is
- * reported from `start`, its word, suggesting what `suggest` makes of the operands as written.
+ * The operands `parseOperand` reads between a call-like type operator's parentheses, at the `(`.
+ * Other than one is reported from `start`, its word, suggesting what `suggest` makes of them.
  */
-function parseOperands(
+function parseOperands<Operand>(
   parser: Parser,
   start: number,
-  suggest: (written: readonly string[]) => string,
-): readonly TypeNode[] {
-  const operands = parseDelimited(parser, '(', () => parser.type()).items;
+  parseOperand: () => Operand,
+  suggest: (operands: readonly (Operand | Invalid)[]) => string,
+): readonly (Operand | Invalid)[] {
+  const operands = parseDelimited(parser, '(', parseOperand).items;
   if (operands.length !== 1) {
-    const written = operands.map((operand) => parser.textOfNode(operand));
-    parser.report(parserDiagnostics.operatorOperands(parser.textSpanFrom(start), suggest(written)));
+    parser.report(
+      parserDiagnostics.operatorOperands(parser.textSpanFrom(start), suggest(operands)),
+    );
   }
   return operands;
 }
@@ -319,38 +332,27 @@ function parseRestType(parser: Parser): RestType {
 }
 
 /**
- * `any(X)` or `any(A & B)`, at `any`: the traits its one operand joins by `&`. `any(A, B)` is
- * reported, and read as `any(A & B)`.
+ * `any(X)` or `any(A & B)`, at `any`: the traits its one operand joins by `&`, read as constraints
+ * after `is` are (grammar/parts/constraints.ts). `any(A, B)` is reported, and read as `any(A & B)`.
  */
 function parseCalledAnyType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
-  const operands = parseOperands(parser, start, (written) =>
-    written.length === 0 ? 'any(X)' : `any(${written.join(' & ')})`,
+  const operands = parseOperands(
+    parser,
+    start,
+    () => parseTraitsOfAny(parser),
+    (given) => {
+      const written = given.flat().map((trait) => parser.textOfNode(trait));
+      return `any(${written.length === 0 ? 'X' : written.join(' & ')})`;
+    },
   );
-  const traits = operands.flatMap((operand) => joinedTraitsOf(parser, operand));
+  const traits = operands.flat();
   return {
     kind: 'AnyType',
     span: parser.spanFrom(start),
     form: 'call',
     traits: traits.length === 0 ? [parser.placeholder()] : traits,
   };
-}
-
-/**
- * The traits `operand` joins by `&`, inside `any(…)`. A union there is reported, suggesting a union
- * of `any`s, and a placeholder, which nothing reports again, stands for it (§8.3).
- */
-function joinedTraitsOf(parser: Parser, operand: TypeNode): readonly TypeNode[] {
-  const inner = unparenthesizedType(operand);
-  if (inner.kind === 'MeetType') {
-    return inner.parts.flatMap((part) => joinedTraitsOf(parser, part));
-  }
-  if (inner.kind !== 'UnionType') {
-    return [operand];
-  }
-  const suggestion = inner.members.map((member) => `any(${parser.textOfNode(member)})`).join(' | ');
-  parser.report(parserDiagnostics.unionInsideAny(parser.textSpanOf(inner.span), suggestion));
-  return [parser.placeholder()];
 }
 
 /**
@@ -382,16 +384,14 @@ function joinedName(parser: Parser): TypeNode | undefined {
 }
 
 /**
- * A trait `any` takes. A struct constraint there is read whole, so recovery goes on past it, then
- * reported once, and stands as a placeholder, which nothing reports again.
+ * The first trait a bare `any` takes. A struct constraint there is read whole, so recovery goes on
+ * past it, then reported as one inside `any(…)` is (`traitOnly`).
  */
 function parseAnyTrait(parser: Parser): TypeNode {
-  if (!parser.cursor.at('struct')) {
-    return parseNamedType(parser);
-  }
-  const constraint = parseStructConstraint(parser);
-  parser.report(parserDiagnostics.structConstraintAfterAny(parser.textSpanOf(constraint.span)));
-  return parser.placeholder();
+  return traitOnly(
+    parser,
+    parser.cursor.at('struct') ? parseStructConstraint(parser) : parseNamedType(parser),
+  );
 }
 
 /** `{ a: A, b: B }`, or the same after `struct`. */

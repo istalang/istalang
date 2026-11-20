@@ -19,6 +19,7 @@ const {
   operatorOperands,
   structConstraintAfterAny,
   unclosedBracket,
+  unionAfterIs,
   unionInsideAny,
 } = parserDiagnostics;
 
@@ -169,6 +170,38 @@ describe('call-like `any(…)` and `keyof(…)` (§4.2)', () => {
   it('reports a union inside `any(…)` once, suggesting a union of `any`s', () => {
     expect(reported('type', 'any(X | Y)')).toEqual(reportedOnce(unionInsideAny.code, 'X | Y'));
     expect(parseAs('type', 'any(X | Y)').diagnostics[0]?.message).toContain("'any(X) | any(Y)'");
+  });
+});
+
+describe('a list of traits joined by `&`, after `is` and inside `any(…)` alike (§8.1, §8.3)', () => {
+  const [a, b] = [named('A'), named('B')];
+  const inferring = (constraints: string) => `(InferType (TypeParameter _ T _ [${constraints}] _))`;
+
+  it.each([
+    ['any(A & B)', `(AnyType call [${a} ${b}])`],
+    ['any((A & B))', `(AnyType call [${a} ${b}])`],
+    ['infer T is A & B', inferring(`${a} ${b}`)],
+    ['infer T is (A & B)', inferring(`${a} ${b}`)],
+  ])('reads %s as two traits', (text, tree) => {
+    expect(dumpClean('type', text)).toBe(tree);
+  });
+
+  it.each([
+    ['any(A | B)', unionInsideAny.code, 'A | B', "'any(A) | any(B)'"],
+    ['any((A | B))', unionInsideAny.code, '(A | B)', "'any(A) | any(B)'"],
+    ['infer T is A | B', unionAfterIs.code, 'A | B', 'joined'],
+    ['infer T is (A | B) & A', unionAfterIs.code, '(A | B)', 'joined'],
+  ])('reports the union in %j once', (text, code, spanText, message) => {
+    expect(reported('type', text)).toEqual(reportedOnce(code, spanText));
+    expect(parseAs('type', text).diagnostics[0]?.message).toContain(message);
+  });
+
+  it.each([
+    ['any struct { a: Int }', 'struct { a: Int }'],
+    ['any(struct { a: Int })', 'struct { a: Int }'],
+    ['any(A & struct)', 'struct'],
+  ])('reports the struct constraint in %j once', (text, spanText) => {
+    expect(reported('type', text)).toEqual(reportedOnce(structConstraintAfterAny.code, spanText));
   });
 });
 
