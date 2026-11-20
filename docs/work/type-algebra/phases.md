@@ -1,0 +1,332 @@
+---
+description: the full scope of each phase of proposal 21's plan — design sections, units, kind-table entries, behaviour rows, spec sections, docs and tracker items per phase, and how the parallel phases run — read with plan.md before running a phase
+owner: tech-lead
+status: draft
+applies_to: istalang
+last_verified: 2026-11-20
+last_updated: 2026-11-20
+tags: [plan, proposal-21, type-algebra]
+---
+
+# Type algebra — phases in detail
+
+`plan.md` gives the order, the acceptance criteria, the examiners, the contracts and the shared
+files. This file gives each phase's full scope.
+- "Design n" is a section of `engine-design-v2.md`.
+- A "row" is a row of proposal 21's "What changes in behaviour" table, quoted by its code column.
+- Rows are tested as `.test.ista` cases grouped by area, beside the code they exercise. A row that
+  changes a run-time result runs its program.
+
+## 1. Structure
+
+No behaviour change. Design 1.1, 1.2, 2.1, 2.2, 4.5 and 8, with §12 steps 1–2.
+
+- **The moves of design 1.1:**
+  - `type-children.ts` and `computed-reduction.ts` down to `type/`;
+  - `normalizedMembers`, `absorbingMember`, `literalBase`, `baseOf` and `hasOneValue` down to `type/`
+    unchanged, and `hasMember` and `literalsBase` to `identity/`;
+  - `type-text.ts` up to `types/text/`; `function-kinds.ts` up to `types/marks/`, leaving
+    `persistenceOf`; `struct-constraint.ts` up to `parts/`;
+  - `isHandleDeclaration` down to `type/`; `enumsExpected` into `written/named-types.ts`;
+  - the assignability relations to `fitting/assignable.ts`.
+- **What leaves `types/unions/`,** as pure moves to the homes the design gives (review P2):
+  - `widening.ts` to `parts/widening.ts`;
+  - `common-type.ts` to `fitting/join.ts`;
+  - `equality.ts` to `fitting/equality.ts`, since it calls `fitOf`;
+  - `writtenLiteral` to `written/`;
+  - `literalOrBase` to `types/parts/literal-types.ts`, since inference imports it;
+  - `insideOptional` to `resolution/calls/`, beside `stopped-operations.ts`, since
+    `constructs/closures/` imports it.
+
+  What is left of `unions/`, today's union constructor (`unions.ts`), takes rank 4 as a named
+  interim, until 4a deletes it.
+- **The seam:** `qualifierOf`, `memberUnionOf` and `varianceOf` move from `Fitting` to `TypeRules`
+  (design 1.2). The `type-rules.ts` banner names `program-type-rules.ts`.
+- **Renames only:** `sameType` to `sameNormalForm` and `sameTypeSpelled` to
+  `sameNormalFormSpelled`, every caller unchanged. Moving the semantic callers to `equivalent` is 4a's
+  job. One `simpleMark`; `sameMark` deleted.
+- **Kind tables:** every switch design 2.1 lists becomes compile-checked.
+- **Raw construction sites** go through the constructors that exist now. The raw `any` sites wait
+  for 4a.
+- **`instantiationBy`:** one base, `substituted`, with `concrete` as `unfolded ∘ substituted`
+  (design 8).
+- **Lowering's one substitution,** `concreteIn(substitution, type)`, replacing its 13 `substitute`
+  calls (design 8).
+- **Lowering's one reader of declared types,** `lowering/declared-types.ts` (design 8), exporting
+  only concrete readers built on `concreteIn`: type-taking reads (`fieldsOf`, `variantsOf`,
+  `sharedValueOf` of a concrete type) pass their types through it with the empty substitution, and
+  declaration-taking reads (`parametersOf`, `resultOf`) take the substitution. The 36 or so calls to
+  those checker methods, in 15 lowering files, move to it.
+- **The `variable` kind,** with its two origins, replaces the twins, `standingFor`'s copies and the
+  `Placeholder` declaration kind. Its builders are `inference/variables.ts` and
+  `rules/placeholders.ts`.
+- **Last:** the sublayers in `.dependency-cruiser.mjs`, `unions/` at rank 4.
+- **Docs:** architecture.md's `types/` row, Layers and checker surface, with the `unions/` interim
+  noted; the docs/reuse lines of every moved unit, `unionOf`'s wrong home among them.
+
+## 2. Algebra
+
+Design 2.1 (`meet`, `difference`), 2.3, 3, 4.5's per-form table and 11, with §12 step 3. No verdict
+reads any of it yet.
+
+- **Kinds:** `meet` and `difference`, with **the final entry in every kind table** (review P1).
+  Phases 5 and 6 build on these entries rather than writing their own:
+
+  | Tables | Entry |
+  | --- | --- |
+  | `typeChildren`, `withTypeChildren`, `withListedParts`, `withPartsTaken`, `partsMapped` | a meet's parts; a difference's `of` and `minus` |
+  | `structureKeyOf`, `spelledKindKey` | a meet keyed by its parts sorted by key; a difference by `of` and `minus` |
+  | `typeText` | `A & B`, `A - B` |
+  | `heldPartsOf`, finiteness `holds`, `isDisposable`, `ownSendability`, `json-forms#form` | a meet folds as its stronger side, a difference as its `of` (design 4.6); a difference's decoder checks membership |
+  | `matchParts` (`resolution/type-matches/`) | a difference matched whole meets its `of`'s case; a meet matches exactly |
+  | lowering's `reference`, `ownKeyType` | unreachable, as for `parameter` (design 8) |
+
+- **The new seam members** `meets` (membership), `partsOf`, `constraintsOf`, `boundOf` and
+  `traitImplies` are implemented in `program-type-rules.ts` (design 1.2). Only the algebra reads
+  them until 4a. `absorbs` stays beside `meets` until then.
+- **`Answer`** and its four interned constants, in `type/answers.ts`.
+- **The per-form variance table** `type/form-variance.ts`, which only the algebra reads until 4a.
+- **`types/algebra/index.ts`,** with every function of design 3.2 at the signatures plan.md pins,
+  and the reductions of 3.3, function meets at their greatest lower bound among them.
+- **The descriptor** (design 3.4), memoized per type object, with one coinductive guard.
+- **The budget and the fast paths** (design 3.5).
+- **The algebra's entries tables,** registered by `programTypeRules` through
+  `algebraTables(rules, table)`. Only top-level answers are kept, and the stand-in is
+  `pendingAnswer`.
+- **`recursiveOf`,** unused until 4a.
+- **The strip after substitution,** in `substituted` and in lowering's `concreteIn`, both
+  `withoutDifferences ∘ substitute`, inert until something produces a difference. Instance keys keep
+  their differences.
+- **Tests** (design 11), over a **universe covering every descriptor component** (review P6):
+  - bits, integer intervals, and finite and cofinite strings;
+  - one-element and longer tuples;
+  - a nominal type with an invariant argument, an enum with an empty variant, an extern type;
+  - functions differing in passing, marks and packs;
+  - `any` with trait sets, type parameters, and a recursive type.
+
+  The checks are the set laws, the naive twin (`types/algebra/naive.test-kit.ts`), substitution
+  preserving below, the cache checks, and the budget cases.
+- **The oracle sweep** (`slow` project) compiles `x is P` probes and runs them.
+  - It reads a meet or a difference by composing tests: `v` is in `A - B` when it matches `A` and
+    fails `B`.
+  - One-element tuples stay out until phase 6, since today's matcher sees through them (B131).
+- **Docs:** architecture.md, for the algebra owning set questions, `identity/` owning keys only,
+  the normalization split, the tables registered at checker build, the per-form variance table and
+  the strip; docs/reuse, for the algebra's API and the `None` helpers as the only spellings of
+  `None` questions.
+
+## 3a. Syntax
+
+Design 9, less the resolution of `&` and `-`. It runs beside phase 2 and needs nothing from it.
+
+- **Parser:**
+  - the type levels: the difference and the meet;
+  - the call-like `any(…)` and `keyof(…)`, each taking one operand;
+  - the bare `any` node, recording its form;
+  - constraints as one type;
+  - §8.1's widened type-argument rule.
+- **Words:** `keyof` becomes a keyword. `typeWords`, completion's word lists and semantic tokens
+  follow.
+- **Resolution, without the algebra:**
+  - a call-like `any(…)`, and a bare `any` whose names are all traits, build through today's
+    `any` constructor;
+  - the grouping function in `written/` computes each bare node's split; turning a split into a meet
+    is 3b's.
+- **Printers and the formatter:**
+  - call-like spellings, and the `(any(X) & T)?` grouping;
+  - `keyof(S) - "a"` in place of `keysText`'s form;
+  - the precedence test kit.
+- **The grouping handoff:** a `compiler/compile` entry returning each bare node's split. `ista fmt`
+  and the language server's formatting pass it to `formatModule`.
+- **The VS Code grammar** and its test.
+- **Respelling:** `.ista` sources by `ista fmt`; the about 157 spellings in `.test.ts` strings by
+  script; the spec's 43 occurrences.
+- **Rows:** `x: any Stringable`, `keyof S` (`ista fmt` rewrites them); `any X & T?` through
+  `ista fmt`.
+- **Spec:**
+  - §2.2;
+  - §4.2's Precedence bullet and the operators' syntax;
+  - §8.1's Parsing rule;
+  - §8.3's forms and respelling;
+  - §5.2, §10.2, §10.5 and §11.2 for `keyof`, and the field-loop header;
+  - §11.3's `case any(X)`;
+  - the cheat sheet.
+- **Docs:** docs/reuse/syntax-and-trees.md, for the new nodes; architecture.md, for the formatter's
+  grouping handoff through `compiler/compile`.
+
+## 3b. Written operators
+
+After 4a, since every relation fitting `Int - 0` must understand a difference.
+
+- **Resolution:** written meets and differences through `meetOf` and `differenceOf`, at plan.md's
+  pinned signatures. A `-` whose right side isn't testable is refused (Rule 6). A bare `any`'s split
+  becomes `any(X) & T`.
+- **Rows:**
+  - `b: Int - 0`, `fn f(x: any(Stringable) - Int)`;
+  - `x: any Stringable & T`;
+  - `(fn(Int) -> Int?) & (fn(String) -> Int)`;
+  - a struct field and an enum payload of a difference type (`code: Int - 0`), compiled and run;
+  - a generic parameter `T - None` instantiated at an optional (`f<Int?>`), compiled and run, the
+    frame and the body agreeing on `Int`.
+- **Spec:** none of its own. 3a writes the operators' syntax and 4a their meaning (§4.2), what `-`
+  takes included.
+
+## 4a. Relations
+
+Design 4.1–4.5, Rules 4, 5, 11, 14.1, 14.6 and 14.7, with §12 step 4. The rewrite that deletes the
+old relations: one phase, examined at its end.
+
+- **Relations, fit, joins and widening:**
+  - every relation in design 4.1 onto the algebra, and every unit it marks "delete" deleted;
+  - fit's as-is case on `isBelow`, with `metInstantiation`'s uniqueness after it (design 4.2);
+  - `joinOf(types, fitting)` in `fitting/join.ts` and `widened(type, origin, rules)` in
+    `parts/widening.ts` (design 4.3), replacing the moved bodies.
+- **The semantic callers of `sameNormalForm` move to `equivalent`** by design 2.2's criterion (review
+  P5): a verdict a user sees is semantic; a table or cache key, or lowering, is identity. 4a sorts
+  the callers in its own files; 4b and 5 sort those in theirs by the same criterion
+  (`fitting/equality.ts`; `traits/sendability.ts`, `value-kinds.ts`, `json-forms.ts`).
+- **Unions and differences:** `algebra.unionOf` everywhere, and the old `unions/unions.ts` deleted
+  with `unionOfNormalized`. `fitting/equality.ts`'s `decidedEquality` stays for phase 6.
+- **`meets` as membership** replaces `absorbs` and `mayHold`. The core drops its absorbing step and
+  its `rules` parameter, and `unionOf` and `recursiveOf` take the merge over (design 1.2, 2.3).
+- **Variance:** the per-form table serves every reader, the five encodings are deleted, and marks
+  and packs are settled (design 4.5); the ordered entry for `Fn`; `Future<Never>` inside every
+  `Future<T>`.
+- **Raw `any` sites** move to `anyOf`.
+- **The error type means an error** (review P5). Meanings 9 and 11 of forms-deep §2.16 get their
+  own forms: a rule given open inputs returns the unreduced computed type itself, and "names one
+  type, bounds nothing" gets its own answer in `memberUnionOf`. The inference's own use goes in
+  phase 7. Meanings 1–8, 10 and 12 are errors and stay.
+- **Lowering and editor callers** (design 8): lowering's `holdsNone` calls `mayBeNone`, and
+  `signature-help.ts` calls `presentPart`. QA runs programs to check lowering.
+- **Rows:**
+  - `type A = Box<"s"> | Box<String>`; `sendable fn() -> Int | fn() -> Int`;
+  - `any(A & B) | any(A)` (B135); `String | keyof(S)` (B129);
+  - the swapped `if c: x else: y` (B125); `x ?? "b"` (B132);
+  - `fn widen(s: Slot<Never>)` (B123); `let g = f` (B128);
+  - `take<A, B>(s: Shared<…>)` (B126); the mapped types with reordered fields (B127);
+  - `(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is expected.
+- **Performance:** checking the golden corpus takes at most 10% longer than on main, on one
+  machine, and no corpus program answers `budgetAnswer`.
+- **Spec:**
+  - §4.1 (a type as a set of values, the six conversions);
+  - §4.2 (the merge rule, the join, `??`, the operators' meaning);
+  - §4.3 (a literal's base in its identity, agreeing values widening);
+  - §6.4;
+  - §7.1 (widening);
+  - §8.1 (the variance table, `Fn`, what a type parameter means);
+  - §8.3 (normalizing `any`);
+  - §19.1.
+- **Docs:** docs/reuse/types-and-fitting.md, replacing the `absorbingMember`/`mayHold` rule and
+  dropping the `holds`, `commonType` and `presentType` lines; architecture.md, for the variance
+  table and the end of the `unions/` interim.
+- **Tracker:** B123, B125–B129, B132, B135.
+
+## 4b. Conformance and equality
+
+Rules 12, 14.2 and 14.3, in folders 4a doesn't touch: `resolution/conformance/`'s witness search,
+`traits/` member bounds, `fitting/equality.ts`'s legality part, and the equality construct. Moved
+out of 4a on review P8, rather than adding a checkpoint inside it, so each is examined once, at its
+end.
+
+- **`Never`'s traits:** `Never` meets every trait none of whose requirements runs without a value,
+  and its associated types are `Never`.
+- **A member union in a trait bound,** allowed for traits whose requirements don't mention that
+  member parameter, and checked for user traits by the same rule.
+- **Its own `sameNormalForm` callers** sorted onto `equivalent` by design 2.2's criterion, as 4a does
+  elsewhere.
+- **`==` legality:** between unrelated types only where one side is a literal or `none`. The rule
+  lives in the equality construct (`constructs/expressions/`), built from `comparable`,
+  `comparableAsMembers`, `isLiteralLike` and `fitEqualSides`.
+- **Rows:** `show<T is Stringable>(xs: Array<T>)` given an `Array<Never>`.
+- **Spec:** §8.1 (a member union in a trait bound), §8.2, §10.2.
+- **Docs:** docs/reuse lines for the conformance and equality units.
+
+## 5. Properties
+
+Design 4.6. It runs beside 4a and 4b, in `properties/`, `traits/sendability.ts`,
+`traits/disposable.ts`, `value-kinds.ts`, `rules/boundary/json-forms.ts` and
+`rules/parametricity/opaque-types.ts`.
+
+- **One walker,** `properties/value-walk.ts`, and the folds for sendability, disposability, the data
+  kind and encodability, each answered in an entries table registered at checker build.
+- **Meets and differences** keep phase 2's entries.
+- **Its own `sameNormalForm` callers** sorted onto `equivalent` by design 2.2's criterion, as 4a does
+  elsewhere.
+- **Rows:** `struct A { b: B, u: Int | String }` with `struct B { a: A? }` (B133); `s.k` for
+  `S is struct { k is DataKind<"live"> }` (B134).
+- **Docs:** docs/reuse lines for the walkers and folds.
+- **Tracker:** B133, B134.
+
+## 6. Patterns
+
+Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
+
+- **Covers and selection:** `coverOf` with `covers` and `surely`. Selection becomes
+  `meetOf(subject, covers)`, and what remains becomes `differenceOf(subject, surely)`.
+  `remainingType`, `leftOf`, `memberTaken`, `namesOtherType` and `literalPart` are deleted.
+- **The one 5421 and 5422 producer,** against the subject, replacing `decidedEquality`,
+  `literalsOf`, `isKnown` and the never-matching producers. 5401 stays Maranget's.
+- **Exhaustiveness:** `signatureOf` on `constructorsOf`, and `witnessText` on `sampleOf` for open
+  leaves.
+- **Type `match`:** exact; `NotYet` in place of `'undecided'`; members without type variables first,
+  and one binding per variable. A difference matched whole meets its `of`'s case, through phase 2's
+  entry.
+- **Lowering of a test** (review P7): `lowering/values/members/tests.ts` and the pattern lowering
+  follow the checker's recorded selection, so a `(None,)` tested against `none` takes the false
+  branch when run.
+- **The oracle** adds one-element tuples.
+- **Rows:**
+  - `match r: case Ok(v): v` on a `Result<Int, Never>`;
+  - `match flag: case true: … case b: …`;
+  - `x is String` with `x: "a"` (B136);
+  - `x is none`, `x == none` with `x: (None,)` (B131), run as a program;
+  - `case 1..=3` and `case 0..9` (B130);
+  - `case rest` after `case Int` on an `any(Stringable)`;
+  - `Tag<String - "">`.
+- **Spec:** §4.1 (`Bool` everywhere), §4.5, §4.6, §11.3 (tests as membership), §11.4.
+- **Docs:** docs/reuse, for the pattern units and the `remainingType` line.
+- **Tracker:** B130, B131, B136.
+
+## 7. Inference
+
+Design 6, Rules 2 and 3. It runs beside 3b and 6.
+
+- **"Not yet":**
+  - the four deferred `true`s answer `NotYet`, and `#deeper` keeps the pair pending;
+  - a choice made now settles first, then reports `pending` or `budget`;
+  - `MatchNotes` move onto `BoundStore`'s undo log (B124);
+  - the inference's fallback to the error type for an unsettled variable (`notes.ts`' `metError`,
+    `fallbackOf`) answers `NotYet` instead.
+- **Use-site inference:**
+  - open locals and the block constraint system;
+  - `CallSystem` renamed `ConstraintSystem`;
+  - bounds by position, with sites, and `matchReceiver` relating the callee's own parameter;
+  - settling through `settleOne` with `joinOf` and `widened`;
+  - the escape check for 5300;
+  - record rewriting for every fact table;
+  - `closed()` limited to finished systems;
+  - hovers reading the settled block.
+- **The record sweep:** over the corpus, no fact table holds a `variable` once its block has
+  settled.
+- **Rows:**
+  - `let xs = []`, then `xs.push(1)`;
+  - `const xs = []`, then only `xs.length`;
+  - `fn fresh(): []`, `fn append(x: Int, xs = [])`, and `fn make():` returning `xs`;
+  - the pushes, then `takes(xs)`;
+  - `xs.includes("a")`, then `xs.push(1)`;
+  - `const hold = holder()`, then `hold.it work()`.
+- **Spec:** §3.3, §7.1 (open arguments decided by their uses), §8.1's receiver sentence, §9.
+- **Docs:** architecture.md, for use-site inference; docs/reuse/calls-and-resolution.md, for the
+  `ConstraintSystem` rename.
+- **Tracker:** B124.
+
+## How the parallel phases run
+
+- **Forks and worktrees.** Each phase is a fork of the tech-lead. Parallel phases work in their own
+  worktrees, reset to the integration branch's head first, since worktrees start at an old base.
+  They lint against a cloned `node_modules`, since a symlinked one makes Biome falsely clean.
+- **Iterating:** on the affected tests only; the full suite runs once, before the examiners.
+- **Examiners:** spawned once per phase, when it is finished. The same ones re-review the fixes.
+- **Discoveries:** a blocking one goes to the tech-lead, never to a sibling phase. What a later phase
+  owns is deferred to it, not fixed early.
