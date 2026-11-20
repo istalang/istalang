@@ -110,8 +110,7 @@ src/
                                                                  implements once and every type-building path takes; the two qualifier orders, `Mark`'s and
                                                                  `Sendability`'s, that fitting and inference compare marks and sendabilities by, with the
                                                                  simple mark and a kind's persistence (mark-orders.ts); `Answer`, yes, no or not yet
-                                                                 (answers.ts); the structural forms' variance (form-variance.ts); the part a property folds
-                                                                 a meet or a difference as (folded-part.ts)
+                                                                 (answers.ts); the structural forms' variance (form-variance.ts)
         identity/                                                identity as key equality (a shape is its fields in name order), what compares by key,
                                                                  and recursive types as minimized graphs, equi-recursive, closed by one constructor
                                                                  (recursive-types.ts), and a type folded into the recursive type it equals (folding.ts)
