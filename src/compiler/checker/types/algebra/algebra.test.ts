@@ -74,17 +74,17 @@ describe("each form's values (Rule 1)", () => {
   });
 
   it('holds in an any type the values meeting its traits, never covered by concrete types', () => {
-    expect(below('Int', 'any Show')).toBe('yes');
-    expect(below('String', 'any Show')).toBe('no');
-    expect(below('any Show & Stringable', 'any Show')).toBe('yes');
-    expect(below('any Show', 'Int | String')).toBe('no');
-    expect(empty('any Show - Int')).toBe('no');
+    expect(below('Int', 'any(Show)')).toBe('yes');
+    expect(below('String', 'any(Show)')).toBe('no');
+    expect(below('any(Show & Stringable)', 'any(Show)')).toBe('yes');
+    expect(below('any(Show)', 'Int | String')).toBe('no');
+    expect(empty('any(Show) - Int')).toBe('no');
   });
 
   it('puts a type parameter below only what every instantiation is below', () => {
     expect(below('T', 'T | Int')).toBe('yes');
     expect(below('T', 'Int')).toBe('no');
-    expect(below('U', 'any Show')).toBe('yes');
+    expect(below('U', 'any(Show)')).toBe('yes');
     expect(below('T & Int', 'T')).toBe('yes');
     expect(below('T & Int', 'Int')).toBe('yes');
     expect(empty('T')).toBe('no');
@@ -106,8 +106,8 @@ describe('a union (Rule 4)', () => {
     expect(joined('Box<0>', 'Box<Int>')).toBe('Box<Int>');
     expect(joined('sendable fn(Int) -> Int', 'fn(Int) -> Int')).toBe('fn(Int) -> Int');
     expect(joined('Array<Never>', 'Array<Int>')).toBe('Array<Int>');
-    expect(joined('any Show & Stringable', 'any Show')).toBe('any Show');
-    expect(joined('Int', 'any Show')).toBe('any Show');
+    expect(joined('any(Show & Stringable)', 'any(Show)')).toBe('any(Show)');
+    expect(joined('Int', 'any(Show)')).toBe('any(Show)');
     expect(typeText(unionOf([tupleType([neverType, intType]), intType], rules))).toBe('Int');
   });
 
@@ -121,19 +121,19 @@ describe('a meet and a difference (Rule 6)', () => {
     expect(without('Int?', 'None')).toBe('Int');
     expect(without('Int | String', 'Int')).toBe('String');
     expect(without('Bool', 'true')).toBe('false');
-    expect(met('any Show', 'Int')).toBe('Int');
+    expect(met('any(Show)', 'Int')).toBe('Int');
     expect(met('Int?', 'Int | String')).toBe('Int');
   });
 
   it('stay where the rest names no type, nested differences flattening', () => {
     expect(without('Int', '0')).toBe('Int - 0');
     expect(typeText(differenceOf(named('Int - 0'), named('1'), rules))).toBe('Int - (0 | 1)');
-    expect(typeText(named('any Show - Int'))).toBe('(any Show) - Int');
+    expect(typeText(named('any(Show) - Int'))).toBe('any(Show) - Int');
     expect(without('(Int?, Bool)', '(None, Bool)')).toBe('(Int?, Bool) - (None, Bool)');
   });
 
   it('read two instantiations of one trait, neither holding the other, as one any type', () => {
-    const both = meetOf(named('any Conv<Int>'), named('any Conv<String>'), rules);
+    const both = meetOf(named('any(Conv<Int>)'), named('any(Conv<String>)'), rules);
     expect(both.kind).toBe('any');
     expect(typeText(both)).toBe('any(Conv<Int>) & any(Conv<String>)');
   });
@@ -152,7 +152,7 @@ describe('a meet and a difference (Rule 6)', () => {
   });
 
   it('read a meet of any types as one any type of both traits', () => {
-    expect(met('any Show', 'any Stringable')).toBe('any Show & Stringable');
+    expect(met('any(Show)', 'any(Stringable)')).toBe('any(Show & Stringable)');
   });
 });
 
@@ -170,8 +170,8 @@ describe('the None helpers', () => {
 
 describe('an any type', () => {
   it('is a set of constraints, each once, in one order', () => {
-    const show = named('any Show');
-    const stringable = named('any Stringable');
+    const show = named('any(Show)');
+    const stringable = named('any(Stringable)');
     if (show.kind !== 'any' || stringable.kind !== 'any') {
       throw new Error('The universe writes any types.');
     }
@@ -227,7 +227,7 @@ describe('a sample', () => {
     expect(sampled(differenceOf(named('(Int?, Bool)'), named('(None, Bool)'), rules))).toBe(
       '(0, true)',
     );
-    expect(sampled(named('any Show'))).toBeUndefined();
+    expect(sampled(named('any(Show)'))).toBeUndefined();
     expect(sampled(neverType)).toBeUndefined();
   });
 });
