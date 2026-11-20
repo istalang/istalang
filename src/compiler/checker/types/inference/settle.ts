@@ -7,7 +7,7 @@
  *    bound fits, the parameter admits and every other upper bound takes, so a value is built at the
  *    type it goes to (`pair(1, 2)` as an `Array<Int?>` settles `Int?`). At the result's top, where
  *    the call's value converts, it has no say: `biggest(a, b)` as an `Int?` settles `Int`;
- * 3. the common type of the lower bounds (types/unions/common-type.ts), which every upper bound
+ * 3. the common type of the lower bounds (types/fitting/join.ts), which every upper bound
  *    takes;
  * 4. an upper bound every lower bound fits and every other upper bound takes, a written union among
  *    them (`pick("draft", "sent")` as a `Status`); one its constraints refuse is still the only

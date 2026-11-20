@@ -13,10 +13,10 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { sameType } from '../../types/identity/identity.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { requiredFields, requiredFieldType } from '../../types/traits/constraints.ts';
 import { fieldOf } from '../../types/traits/known-fields.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import {
   endlessAt,
   type Failure,

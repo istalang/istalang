@@ -17,9 +17,8 @@
 
 import type { UseSite } from '../../contexts/use-site.ts';
 import type { Settling } from '../../types/inference/settle.ts';
-import { simpleMark } from '../../types/type/function-kinds.ts';
 import type { ParameterKey, Type } from '../../types/type/index.ts';
-import { markOrder } from '../../types/type/mark-orders.ts';
+import { markOrder, simpleMark } from '../../types/type/mark-orders.ts';
 import type { Signature } from '../choosing/choice.ts';
 
 /**

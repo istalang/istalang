@@ -16,8 +16,8 @@ import {
   holdsItself,
   selfHoldingField,
 } from '../../../types/properties/finiteness.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../../types/type/computed-types.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 
 /** Reports each field of `declaration` that makes its values hold themselves. */
 export function checkFiniteFields(checker: CheckerContext, declaration: StructDeclaration): void {

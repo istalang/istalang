@@ -7,8 +7,8 @@
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { standingFor } from '../../types/inference/variables.ts';
+import { functionKindOf } from '../../types/marks/function-kinds.ts';
 import { sameTypeSpelled } from '../../types/parts/type-parts.ts';
 import { qualifierParameterOf } from '../../types/properties/qualifiers.ts';
 import {
@@ -18,8 +18,8 @@ import {
   type KeptKinds,
   walkedKindsOf,
 } from '../../types/properties/value-kinds.ts';
-import { functionKindOf } from '../../types/type/function-kinds.ts';
 import type { NominalEntity, Type } from '../../types/type/index.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
 
 /** The checker's kind queries over `checker`'s entries. */
 export function programKinds(
@@ -67,7 +67,7 @@ export function programKinds(
  * `checker`'s entries; a call's variable, a twin of the parameter it stands for
  * (types/inference/variables.ts), is asked as that parameter.
  */
-export function programQualifiers(checker: CheckerContext): Fitting['qualifierOf'] {
+export function programQualifiers(checker: CheckerContext): TypeRules['qualifierOf'] {
   const qualifiers = checker.entries.table({
     name: 'qualifier parameters',
     compute: (parameter: TypeParameter) => qualifierParameterOf(checker, parameter),

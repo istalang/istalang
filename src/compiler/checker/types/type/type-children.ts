@@ -1,6 +1,7 @@
 /**
  * The types a type is built from, one level down, and a type rebuilt from new ones: the one order
- * every walk over a type's parts reads them in (type-parts.ts, the term graphs of recursive types).
+ * every walk over a type's parts reads them in (../parts/type-parts.ts, the term graphs of
+ * recursive types).
  *
  * - A recursive type (§4.6) is a node of a cyclic graph, so walking into its body would never end:
  *   what it is built from is its graph's parts, each largest type inside a node's body that refers
@@ -13,9 +14,9 @@
 
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { RecursiveGraph } from '../type/computed-types.ts';
-import { functionType } from '../type/function-types.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import type { RecursiveGraph } from './computed-types.ts';
+import { functionType } from './function-types.ts';
+import type { ParameterKey, Type } from './index.ts';
 
 /** Each graph's parts, which never change: a graph is immutable. */
 const graphPartsOf = new WeakMap<RecursiveGraph, readonly Type[]>();

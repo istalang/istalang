@@ -10,9 +10,9 @@ import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { sameType } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
-import { simpleMark } from './function-kinds.ts';
 import { functionFits, functionType, plainSend } from './function-types.ts';
 import type { FunctionType, Type } from './index.ts';
+import { simpleMark } from './mark-orders.ts';
 import { boolType, intType, stringType, tupleType, unitType } from './primitives.ts';
 import { noProgramRules } from './type-rules.test-kit.ts';
 

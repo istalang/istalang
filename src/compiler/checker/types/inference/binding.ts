@@ -9,14 +9,13 @@
  */
 
 import type { Fitting } from '../fitting/fit/index.ts';
+import type { Joining } from '../fitting/join.ts';
 import { sameType } from '../identity/identity.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import { fillsPack, isPack } from '../type/function-types.ts';
 import type { ParameterKey, Type } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
-import type { Joining } from '../unions/common-type.ts';
-import { baseOf } from '../unions/union-members.ts';
+import { baseOf, isPrimitive } from '../type/primitives.ts';
 import { parameterType } from '../written/resolve-type.ts';
 import type { BoundStore } from './bounds.ts';
 import { fillingOf, joinedLower } from './fillings.ts';

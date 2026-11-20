@@ -23,13 +23,12 @@ import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.
 import type { Checker } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { FieldMember, LiteralValue, Type, UnionType } from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
-import { isPrimitive } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
+import { hasOneValue, isPrimitive } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
-import { hasOneValue } from '../../../types/unions/unions.ts';
 import type { ConstructorOf, Shape, Signature, WitnessShape } from './exhaustiveness.ts';
 
 /**

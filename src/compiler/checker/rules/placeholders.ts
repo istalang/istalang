@@ -10,7 +10,7 @@ import { unparenthesized } from '../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import { Inference } from '../types/inference/infer.ts';
 import type { Placeholder, Type } from '../types/type/index.ts';
-import { writtenLiteral } from '../types/unions/unions.ts';
+import { writtenLiteral } from '../types/written/written-literals.ts';
 
 /**
  * A variable of the current constraint scope standing for `node`'s type (i2-scope.md §3), with the

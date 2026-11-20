@@ -37,13 +37,13 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/grammar-words.ts';
-import { typeChildren } from '../parts/type-children.ts';
 import { parametersIn } from '../parts/type-parts.ts';
-import { isHandleDeclaration } from '../properties/handles.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/function-types.ts';
-import type { NominalDeclaration, Type } from '../type/index.ts';
-import { joined, type Usage, type Variance } from './lattice.ts';
+import { isHandleDeclaration } from '../type/handle-declarations.ts';
+import type { NominalDeclaration, Type, VariedDeclaration } from '../type/index.ts';
+import { typeChildren } from '../type/type-children.ts';
+import { joined, type Usage, type Variance } from '../type/variance-lattice.ts';
 import { UsageWalk } from './usage-walk.ts';
 
 /** What deriving a declaration's variance reads of the program. */
@@ -66,9 +66,6 @@ export interface HeldPart {
   readonly type: Type;
   readonly at: Variance;
 }
-
-/** A declaration whose type parameters have a variance. */
-export type VariedDeclaration = NominalDeclaration | TypeAliasDeclaration | TraitDeclaration;
 
 /** A declaration whose variance is derived from what its values hold, or a trait's requirements. */
 export type DerivedDeclaration =

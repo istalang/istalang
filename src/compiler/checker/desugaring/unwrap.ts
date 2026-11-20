@@ -11,7 +11,7 @@ import { panicFunction } from '../../../foundation/language/well-known/implicit-
 import type { Binary, Unwrap } from '../../syntax/expressions/index.ts';
 import { synthesized } from '../contexts/synthesized.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
-import { typeText } from '../types/type/type-text.ts';
+import { typeText } from '../types/text/type-text.ts';
 import { callOf, preludeName, stringOf } from './core-nodes.ts';
 import type { Desugar } from './index.ts';
 

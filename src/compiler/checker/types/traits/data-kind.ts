@@ -17,10 +17,11 @@
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameType } from '../identity/identity.ts';
-import { isSimpleMark, simpleMark } from '../type/function-kinds.ts';
+import { isSimpleMark } from '../marks/function-kinds.ts';
+import { typeText } from '../text/type-text.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { typeText } from '../type/type-text.ts';
+import { simpleMark } from '../type/mark-orders.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
 import { marksAllowedBy } from './constraint-implication.ts';
 import { knownConstraints } from './known-constraints.ts';

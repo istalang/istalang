@@ -4,8 +4,8 @@
  * mentions and whether it holds the error type.
  *
  * A type rebuilt with every part it is built from unchanged is the very type, never a copy, so what
- * is memoized per type object (identity/type-keys.ts, type-children.ts, here) stays found however
- * often a type is substituted or respelled. Only a type computed from others is built again
+ * is memoized per type object (identity/type-keys.ts, ../type/type-children.ts, here) stays found
+ * however often a type is substituted or respelled. Only a type computed from others is built again
  * whatever its parts: a use left unreduced reduces once rebuilt (../written/type-match.ts
  * `rebuilt`).
  */
@@ -15,6 +15,7 @@ import { memo } from '../../../../foundation/structures/memo.ts';
 import { mapRecursive } from '../identity/recursive-types.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
+import { mappedParts, reducedComputed } from '../type/computed-reduction.ts';
 import { type ComputedType, isComputed, type RecursiveType } from '../type/computed-types.ts';
 import { functionType } from '../type/function-types.ts';
 import type {
@@ -26,10 +27,10 @@ import type {
   Type,
   UnionType,
 } from '../type/index.ts';
+import { boundParameters, isLeafType, typeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { unionOf, unionOfNormalized } from '../unions/unions.ts';
-import { mappedParts, reducedComputed } from './computed-reduction.ts';
-import { boundParameters, isLeafType, typeChildren } from './type-children.ts';
+import { unionOfNormalized } from '../type/union-members.ts';
+import { unionOf } from '../unions/unions.ts';
 
 /** Each type written through no alias at any level (`unaliased`). */
 const unaliasedTypes = new WeakMap<Type, Type>();

@@ -14,10 +14,10 @@ import type { BodyContext, CheckedPasses } from '../../contexts/body-context.ts'
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FieldPassType } from '../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { fieldTypeOf, keyName, keysOf } from '../../types/traits/struct-keys.ts';
 import { keyParameter, membersOf, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType, tupleType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import { unionOf } from '../../types/unions/unions.ts';
 import { declareTargets } from '../patterns/targets.ts';
 

@@ -6,10 +6,9 @@
  * with the literal.
  */
 
-import { sameType } from '../../../checker/types/identity/identity.ts';
+import { hasMember, sameType } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, LiteralType, Type } from '../../../checker/types/type/index.ts';
-import { baseOf } from '../../../checker/types/unions/union-members.ts';
-import { hasMember } from '../../../checker/types/unions/unions.ts';
+import { baseOf } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import type { Branch, Label } from '../../functions/code-writer.ts';

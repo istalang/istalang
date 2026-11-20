@@ -18,7 +18,7 @@ import { reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
-import { typeText } from './type-text.ts';
+import { typeText } from '../text/type-text.ts';
 
 /** Types a parameter or a result may be written as. */
 const written = fc.constantFrom('Int', 'String', 'Int?', 'Array<Int>', '(Int, String)');

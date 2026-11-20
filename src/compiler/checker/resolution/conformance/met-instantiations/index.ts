@@ -47,6 +47,7 @@ import {
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
 import { parametersIn } from '../../../types/parts/type-parts.ts';
+import { constraintText, typeText } from '../../../types/text/type-text.ts';
 import {
   declaredFieldType,
   requiredFields,
@@ -60,8 +61,7 @@ import {
   type ParameterKey,
   type Type,
 } from '../../../types/type/index.ts';
-import { constraintText, typeText } from '../../../types/type/type-text.ts';
-import type { Variance } from '../../../types/variance/lattice.ts';
+import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { parameterType } from '../../../types/written/resolve-type.ts';
 import { defaultArgument } from '../../../types/written/type-arguments.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';

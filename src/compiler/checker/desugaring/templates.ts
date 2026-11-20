@@ -22,8 +22,8 @@ import { endOf, spanAcross } from '../../syntax/tree/positions.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import { synthesized } from '../contexts/synthesized.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
+import { typeText } from '../types/text/type-text.ts';
 import { stringType } from '../types/type/primitives.ts';
-import { typeText } from '../types/type/type-text.ts';
 import { callOf, preludeName, stringOf } from './core-nodes.ts';
 import type { Desugar, Reword } from './index.ts';
 

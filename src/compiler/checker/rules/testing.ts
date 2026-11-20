@@ -46,13 +46,13 @@ import {
   type ResolvedSite,
 } from '../surface/resolved-call.ts';
 import { callSubstitution } from '../surface/witness-closing.ts';
+import { sameType } from '../types/identity/identity.ts';
+import { kindAdmits, kindOfFunction } from '../types/marks/function-kinds.ts';
 import { substitute } from '../types/parts/substitution.ts';
 import { isHandleType } from '../types/properties/handles.ts';
-import { kindAdmits, kindOfFunction } from '../types/type/function-kinds.ts';
+import { typeText } from '../types/text/type-text.ts';
 import type { Type } from '../types/type/index.ts';
-import { sameMark } from '../types/type/mark-orders.ts';
 import { markType } from '../types/type/primitives.ts';
-import { typeText } from '../types/type/type-text.ts';
 import { arrayElement } from '../types/type/well-known.ts';
 
 /**
@@ -211,7 +211,7 @@ export function checkSuite(
     element?.kind === 'nominal' && element.entity === checker.wellKnownEntity(wellKnown.test);
   const plain =
     !(awaits(declaration.qualifiers) || declaration.isExtern) &&
-    kindAdmits(istaMark, kindOfFunction(checker, declaration), sameMark) &&
+    kindAdmits(istaMark, kindOfFunction(checker, declaration), sameType) &&
     declaration.typeParameters.length === 0 &&
     declaration.parameters.length === 0 &&
     isSuiteResult;

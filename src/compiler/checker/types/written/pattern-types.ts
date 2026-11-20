@@ -26,13 +26,11 @@ import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { boundTypeEntity, type Entity } from '../../../binder/entities.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Checker } from '../../check.ts';
-import { sameType } from '../identity/identity.ts';
+import { hasMember, sameType } from '../identity/identity.ts';
 import { unfolded, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
-import { isPrimitive, tupleElements } from '../type/primitives.ts';
+import { baseOf, isPrimitive, tupleElements } from '../type/primitives.ts';
 import { arrayElement } from '../type/well-known.ts';
-import { baseOf } from '../unions/union-members.ts';
-import { hasMember } from '../unions/unions.ts';
 import { type Aliases, entityType } from './named-types.ts';
 
 /** A generic type a pattern names: a nominal one. */

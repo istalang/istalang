@@ -21,12 +21,9 @@
 
 import type { Checker } from '../../checker/check.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
-import {
-  isMarkParameter,
-  type QualifierLookup,
-  simpleMark,
-} from '../../checker/types/type/function-kinds.ts';
+import { isMarkParameter, type QualifierLookup } from '../../checker/types/marks/function-kinds.ts';
 import type { FunctionType, Type } from '../../checker/types/type/index.ts';
+import { simpleMark } from '../../checker/types/type/mark-orders.ts';
 import {
   type ContextConstantDeclaration,
   type FunctionDeclaration,

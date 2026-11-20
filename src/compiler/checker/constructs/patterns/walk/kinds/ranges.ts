@@ -10,8 +10,8 @@ import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
 import { intType, isPrimitive } from '../../../../types/type/primitives.ts';
-import { typeText } from '../../../../types/type/type-text.ts';
 import type { ValuePart } from '../parts.ts';
 import { failed, type Leaf } from '../pattern-tests.ts';
 

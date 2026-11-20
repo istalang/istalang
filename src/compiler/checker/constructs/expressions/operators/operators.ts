@@ -8,7 +8,7 @@
  * - An ordering's `compare` and a membership's `includes` are implicit calls, made at the right
  *   operand. A chain `a < b == c` is sugar for its links
  *   (checker/desugaring/chained-comparisons.ts).
- * - `==` and `!=` are built in for every type and can't be overloaded (types/unions/equality.ts).
+ * - `==` and `!=` are built in for every type and can't be overloaded (types/fitting/equality.ts).
  *   The left side's type is what the right one is expected to have, so `x == none` reads naturally.
  *   One whose sides' types fix its value is decided
  *   (constructs/expressions/operators/decided-conditions.ts).
@@ -36,10 +36,11 @@ import {
   unaryApplied,
 } from '../../../resolution/calls/operators.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
+import { literalOrBase } from '../../../types/parts/literal-types.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
-import { literalOrBase, writtenLiteral } from '../../../types/unions/unions.ts';
+import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { checkNullish } from '../access/optionals.ts';
 import { checkEquality } from './decided-conditions.ts';
 

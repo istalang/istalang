@@ -21,9 +21,9 @@ import { selectCasesOf, unparenthesized } from '../../../../syntax/expressions/r
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkDiscarded } from '../../../rules/disposal/must-use.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 import { ownCallerOf } from '../../closures/own-calls.ts';
 import { awaitedThrough, reportWait } from './await.ts';
 import { Branches } from './branches.ts';

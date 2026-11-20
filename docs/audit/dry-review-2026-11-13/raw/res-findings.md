@@ -114,12 +114,12 @@
 - confidence: high
 
 ### [med] Constraint and struct-constraint key/text/conformance helpers are duplicated between `witness-outcomes.ts`, `shortfalls.ts`, `type-match-patterns.ts`, `type-keys.ts`, and `struct-constraint.ts`
-- where: `src/compiler/checker/resolution/conformance/witness-outcomes.ts:313-351`, `src/compiler/checker/types/identity/type-keys.ts:195-199, 302-306`, `src/compiler/checker/types/type/struct-constraint.ts:97-115`, `src/compiler/checker/resolution/conformance/shortfalls.ts:138-156, 214-239, 342-344`, `src/compiler/checker/resolution/type-matches/type-match-patterns.ts:317-337`
+- where: `src/compiler/checker/resolution/conformance/witness-outcomes.ts:313-351`, `src/compiler/checker/types/identity/type-keys.ts:195-199, 302-306`, `src/compiler/checker/types/parts/struct-constraint.ts:97-115`, `src/compiler/checker/resolution/conformance/shortfalls.ts:138-156, 214-239, 342-344`, `src/compiler/checker/resolution/type-matches/type-match-patterns.ts:317-337`
 - evidence:
   1. `constraintKey` in `witness-outcomes.ts:330` (`${keys.identityOf(trait)}<${args.map(keys.key).join(',')}>`) is duplicated verbatim in `type-keys.ts:197` and `type-keys.ts:304`.
-  2. `structModelKey` and `entryRuleKey` in `witness-outcomes.ts:334-351` mirror `structConstraintText` and `ruleText` in `types/type/struct-constraint.ts:97-111`, while `shortfalls.ts:342-344` defines a second `ruleText(rule: EntryRule)` function (`rule.kind === 'type' ? typeText(rule.type) : constraintSetText(rule)`) which `struct-constraint.ts:106` could call as ``rule.kind === 'type' ? `: ${ruleText(rule)}` : ` is ${ruleText(rule)}` ``.
+  2. `structModelKey` and `entryRuleKey` in `witness-outcomes.ts:334-351` mirror `structConstraintText` and `ruleText` in `types/parts/struct-constraint.ts:97-111`, while `shortfalls.ts:342-344` defines a second `ruleText(rule: EntryRule)` function (`rule.kind === 'type' ? typeText(rule.type) : constraintSetText(rule)`) which `struct-constraint.ts:106` could call as ``rule.kind === 'type' ? `: ${ruleText(rule)}` : ` is ${ruleText(rule)}` ``.
   3. Checking whether a `Type` satisfies a `ConstraintSet` (`traits` + `structs`) is written three times: `ruleShortfall` (`shortfalls.ts:224-237`), `boundShortfall` (`shortfalls.ts:146-155`), and `variableMeets` (`type-match-patterns.ts:326-332`).
-- proposal: Move `constraintKey`/`structModelKey` (or a generic `formatStructConstraint`) into `types/identity/type-keys.ts` / `types/type/struct-constraint.ts`, export `ruleText` from `struct-constraint.ts`, and share a `constraintSetShortfall` helper in `shortfalls.ts` used by `ruleShortfall`, `boundShortfall`, and `variableMeets`.
+- proposal: Move `constraintKey`/`structModelKey` (or a generic `formatStructConstraint`) into `types/identity/type-keys.ts` / `types/parts/struct-constraint.ts`, export `ruleText` from `struct-constraint.ts`, and share a `constraintSetShortfall` helper in `shortfalls.ts` used by `ruleShortfall`, `boundShortfall`, and `variableMeets`.
 - confidence: high
 
 ### [med] Dead/unimported exports and test-only exports across `binder/`, `check.ts`, and `resolution/`

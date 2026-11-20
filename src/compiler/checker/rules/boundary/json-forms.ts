@@ -57,10 +57,12 @@ import {
 import type { FunctionCall, ResolvedCall } from '../../surface/resolved-call.ts';
 import { sameType } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/type-parts.ts';
-import { isConfined, isHandleDeclaration } from '../../types/properties/handles.ts';
+import { isConfined } from '../../types/properties/handles.ts';
 import { TypeCycle } from '../../types/properties/type-cycle.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownConstraint } from '../../types/traits/constraints.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
+import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
 import type {
   FieldMember,
   LiteralType,
@@ -69,8 +71,7 @@ import type {
   Type,
   UnionType,
 } from '../../types/type/index.ts';
-import { typeText } from '../../types/type/type-text.ts';
-import { baseOf } from '../../types/unions/union-members.ts';
+import { baseOf } from '../../types/type/primitives.ts';
 import { optionalInner } from '../../types/unions/unions.ts';
 import type { Annotations } from '../annotations/index.ts';
 

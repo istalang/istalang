@@ -55,9 +55,8 @@ import {
   isOneKind,
   kindAdmits,
   kindOfFunction,
-  simpleMark,
   writtenKindOf,
-} from '../../types/type/function-kinds.ts';
+} from '../../types/marks/function-kinds.ts';
 import {
   functionType,
   isPack,
@@ -67,6 +66,7 @@ import {
   sendableSend,
 } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
+import { simpleMark } from '../../types/type/mark-orders.ts';
 import { errorType, expectsError, neverType, unitType } from '../../types/type/primitives.ts';
 import {
   checkPatternParameter,

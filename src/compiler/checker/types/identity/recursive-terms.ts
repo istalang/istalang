@@ -10,7 +10,7 @@
  *   either. A type holding none is a leaf, keyed as any type is.
  * - A union's members are a set: a member that is a union term, or a leaf union, gives its members
  *   (flattening, which equi-recursion makes a recursive alias in a union do), and they are then
- *   normalized as every union's are (../unions/union-members.ts), by the rules the source gives; a
+ *   normalized as every union's are (../type/union-members.ts), by the rules the source gives; a
  *   union of one member is that member.
  * - Minimizing is partition refinement (term-signatures.ts): terms start in classes by their own
  *   structure (kind, field names, entity, arity), then split by their parts' classes, a union being
@@ -25,15 +25,11 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { holdsRecursion, typeChildren } from '../parts/type-children.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
-import {
-  type MemberReading,
-  type MemberRules,
-  normalizedMembers,
-} from '../unions/union-members.ts';
+import { holdsRecursion, typeChildren } from '../type/type-children.ts';
+import { type MemberReading, type MemberRules, normalizedMembers } from '../type/union-members.ts';
 import { compareSignatures, refinedRanks, type Signature } from './term-signatures.ts';
 
 /** Where a part of a term leads: a type holding no recursion, with its key, or a term. */

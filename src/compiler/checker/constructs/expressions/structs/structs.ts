@@ -27,6 +27,7 @@ import { placeholderOf } from '../../../rules/placeholders.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
 import { takesShape } from '../../../types/inference/system-reading.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { inFieldOrder } from '../../../types/type/field-order.ts';
 import {
   type FieldMember,
@@ -37,7 +38,6 @@ import {
   type UnionType,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 import { checkLiteralFields } from './literal-fields/index.ts';
 import { checkRefused, type LiteralShape, type LiteralSpread } from './literal-fields/items.ts';
 import { builtThrough } from './literal-types.ts';

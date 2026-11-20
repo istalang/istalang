@@ -30,6 +30,7 @@ import { searchSite } from '../../contexts/use-site.ts';
 import type { RequirementOrigin } from '../../surface/resolved-call.ts';
 import { sameConstraint, sameType } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
+import { substituteStructConstraint } from '../parts/struct-constraint.ts';
 import {
   constraintOn,
   substitute,
@@ -43,11 +44,7 @@ import { inFieldOrder } from '../type/field-order.ts';
 import type { AnyType, Constraint, Type } from '../type/index.ts';
 import { keyParameter, membersOf } from '../type/index.ts';
 import { errorType, isPrimitive, literalType } from '../type/primitives.ts';
-import {
-  type EntryRule,
-  type StructConstraintModel,
-  substituteStructConstraint,
-} from '../type/struct-constraint.ts';
+import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
 import { unionOf } from '../unions/unions.ts';
 import { parameterType } from '../written/resolve-type.ts';
 import { aliasInstance } from '../written/type-match.ts';

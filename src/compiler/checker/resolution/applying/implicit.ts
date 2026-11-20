@@ -29,8 +29,8 @@ import type { BodyContext, ImplicitRecord } from '../../contexts/body-context.ts
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole, MadeCall, ResolvedCall } from '../../surface/resolved-call.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import type { CallArgument } from '../choosing/call-arguments.ts';
 import { type Candidate, topLevelCandidates } from '../choosing/candidates.ts';
 import { type AppliedCall, applyCall } from './applied-call.ts';

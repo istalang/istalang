@@ -1,8 +1,8 @@
 /**
  * The rule that several producers of one value agree on its type (§10.1): the branches of an `if`, a
  * body's tail and its `return`s, or the items of a collection literal. The expected type decides
- * when there is one, widened (types/unions/widening.ts) when only its widening fits them all;
- * otherwise their common type does (types/unions/common-type.ts), and when they have none, the
+ * when there is one, widened (types/parts/widening.ts) when only its widening fits them all;
+ * otherwise their common type does (types/fitting/join.ts), and when they have none, the
  * first producer that may not be `none`, made optional when some may be, against which the others
  * are reported.
  *
@@ -28,9 +28,6 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import type { ValueSite } from '../surface/checked-body.ts';
 import { type Fit, isExact } from '../types/fitting/fit/index.ts';
-import { mapChildren } from '../types/parts/type-parts.ts';
-import type { Type } from '../types/type/index.ts';
-import { isPrimitive } from '../types/type/primitives.ts';
 import {
   commonType,
   type Joining,
@@ -39,8 +36,11 @@ import {
   orWidened,
   presentPart,
   withinOptional,
-} from '../types/unions/common-type.ts';
-import { plainFunctionsWidened, widened } from '../types/unions/widening.ts';
+} from '../types/fitting/join.ts';
+import { mapChildren } from '../types/parts/type-parts.ts';
+import { plainFunctionsWidened, widened } from '../types/parts/widening.ts';
+import type { Type } from '../types/type/index.ts';
+import { isPrimitive } from '../types/type/primitives.ts';
 
 /**
  * A type some part of a construct produced, where, and the node giving it: an expression, a bare

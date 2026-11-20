@@ -52,7 +52,6 @@
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/index.ts';
-import { holdsRecursion } from '../parts/type-children.ts';
 import type { AliasUse } from '../type/alias-uses.ts';
 import type { MappedParts, MappedType, MatchType, RecursiveGraph } from '../type/computed-types.ts';
 import type {
@@ -67,6 +66,7 @@ import type {
   UnreducedUse,
 } from '../type/index.ts';
 import { literalText } from '../type/primitives.ts';
+import { holdsRecursion } from '../type/type-children.ts';
 import { canonicalKey, unionKeyOf } from './recursive-terms.ts';
 
 /** Every identity numbered so far; an object no longer reachable lets its number go. */

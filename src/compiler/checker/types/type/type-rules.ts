@@ -1,8 +1,8 @@
 /**
  * What building a type needs of the program it belongs to (§4.2, §8.1): the rules types/ can't
  * judge alone, since they look at declarations, conformance among them, which resolution/ owns
- * above this layer. The checker implements them once (program-checker.ts) and hands them to every
- * constructor that needs them, so a type is normalized alike however it was reached: written,
+ * above this layer. The checker implements them once (../../wiring/program/program-type-rules.ts) and
+ * hands them to every constructor that needs them, so a type is normalized alike however it was reached: written,
  * substituted, joined by inference, made optional or widened.
  *
  * - The rules are passed where a type is built, never stored in what describes one: a type or a
@@ -17,7 +17,9 @@
 
 import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { MappedParts } from './computed-types.ts';
-import type { AnyType, ParameterKey, Type } from './index.ts';
+import type { AnyType, ParameterKey, Type, VariedDeclaration } from './index.ts';
+import type { QualifierParameter } from './mark-orders.ts';
+import type { Variance } from './variance-lattice.ts';
 
 /** The rules of the program building a type that types/ sits below. */
 export interface TypeRules {
@@ -58,4 +60,17 @@ export interface TypeRules {
   readonly matchType: (declaration: AliasDeclaration, typeArguments: readonly Type[]) => Type;
   /** Whether every key `key` may be names a field of `of`, as a written `S[K]` must (§5.2). */
   readonly isKeyOf: (key: Type, of: Type) => boolean;
+  /**
+   * The union a type standing for one member stands for one member of (§8.1): a member parameter's,
+   * the one it carries or its declared one; an associated type's of a type not known yet, the one it
+   * is bounded by (`type Mode in U`); undefined for any other type.
+   */
+  readonly memberUnionOf: (type: Type) => Type | undefined;
+  /**
+   * What a variable standing for a mark or a sendability qualifies functions by
+   * (../properties/qualifiers.ts): the order its bounds agree and join by; undefined for any other.
+   */
+  readonly qualifierOf: (parameter: ParameterKey) => QualifierParameter | undefined;
+  /** How each of a declaration's type parameters relates its instantiations (§8.1). */
+  readonly varianceOf: (declaration: VariedDeclaration) => readonly Variance[];
 }

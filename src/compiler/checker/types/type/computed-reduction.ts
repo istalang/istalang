@@ -1,13 +1,13 @@
 /**
  * Reducing a type computed from others (§8.1, §4.6) one level: the one place each computed kind is
  * handed to the program's rule building it, from its parts as the caller gives them. Rebuilding a
- * type (type-parts.ts) and closing a recursive type's graph (identity/recursive-types.ts) both
- * reduce through it, so a computed type reduces alike wherever its parts became known.
+ * type (../parts/type-parts.ts) and closing a recursive type's graph (identity/recursive-types.ts)
+ * both reduce through it, so a computed type reduces alike wherever its parts became known.
  */
 
-import type { ComputedType, MappedParts } from '../type/computed-types.ts';
-import type { Type } from '../type/index.ts';
-import type { TypeRules } from '../type/type-rules.ts';
+import type { ComputedType, MappedParts } from './computed-types.ts';
+import type { Type } from './index.ts';
+import type { TypeRules } from './type-rules.ts';
 
 /**
  * What `rules` build `type` to from its parts as `map` gives them, reduced as far as they allow.

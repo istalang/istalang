@@ -8,7 +8,7 @@
  *   graph is minimized (recursive-terms.ts), and each class holding a body, or a node of another
  *   graph a body reached, becomes a node: its body rebuilt from its representative term, a node's
  *   own type wherever a node is reached again, any other class rebuilt in place. So a graph refers
- *   to no other graph, and its parts hold no recursive type (../parts/type-children.ts).
+ *   to no other graph, and its parts hold no recursive type (../type/type-children.ts).
  * - A recursive alias in a union is flattened: its members join the union, as a union member's do.
  * - A computed type a body holds over a use of the group (a type `match` given it, say) stays
  *   unreduced while that use is a placeholder, which decides nothing. Once the group has closed,
@@ -24,7 +24,10 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { reducedComputed } from '../parts/computed-reduction.ts';
+import { mapAliasUse, type RecursiveLabel } from '../type/alias-uses.ts';
+import { reducedComputed } from '../type/computed-reduction.ts';
+import { isComputed, type RecursiveGraph, type RecursiveType } from '../type/computed-types.ts';
+import { membersOf, type ParameterKey, type Type } from '../type/index.ts';
 import {
   boundWithin,
   graphParts,
@@ -33,12 +36,10 @@ import {
   namesNodeOf,
   typeChildren,
   withTypeChildren,
-} from '../parts/type-children.ts';
-import { mapAliasUse, type RecursiveLabel } from '../type/alias-uses.ts';
-import { isComputed, type RecursiveGraph, type RecursiveType } from '../type/computed-types.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+} from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { unionOf } from '../unions/unions.ts';
+import { normalizedMembers, unionOfNormalized } from '../type/union-members.ts';
+import { typeReading } from './identity.ts';
 import { type Slot, TermGraph } from './recursive-terms.ts';
 import { typeKeys } from './type-keys.ts';
 
@@ -52,8 +53,8 @@ interface RecursiveGroup {
   readonly labels: readonly (RecursiveLabel | undefined)[];
   /**
    * The rules of the program, which normalize unions the graph flattens
-   * (../unions/union-members.ts) and reduce computed types built from its nodes
-   * (../parts/computed-reduction.ts).
+   * (../type/union-members.ts) and reduce computed types built from its nodes
+   * (../type/computed-reduction.ts).
    */
   readonly rules: TypeRules;
 }
@@ -364,8 +365,9 @@ export function mapRecursive(
 
 /**
  * `type` rebuilt from `children`: a union holding recursion as the set of them, which closing
- * normalizes, flattening the recursive members only it can; one holding none by the union
- * constructor, normalized where it is built as every union is (../unions/unions.ts).
+ * normalizes, flattening the recursive members only it can; one holding none normalized here by
+ * the union core (../type/union-members.ts), its members flattened, since it reaches no recursive
+ * type to flatten or fold into.
  */
 function rebuiltFrom(type: Type, children: readonly Type[], rules: TypeRules): Type {
   if (type.kind !== 'union') {
@@ -373,5 +375,5 @@ function rebuiltFrom(type: Type, children: readonly Type[], rules: TypeRules): T
   }
   return children.some(holdsRecursion)
     ? { kind: 'union', members: children }
-    : unionOf(children, rules);
+    : unionOfNormalized(normalizedMembers(children.flatMap(membersOf), typeReading, rules));
 }

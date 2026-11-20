@@ -5,7 +5,7 @@
  *   selects its member (../members.ts), so `case 1` against an `Int?` compares the `Int` held, and
  *   `case none` selects `None`. One the part's type can't hold is ruled out (§11.3), a `never` test
  *   (surface/checked-pattern.ts), and so is a field's `==` its type fixes to fail.
- * - A field compared with `==` or `!=` follows `==`'s rule (types/unions/equality.ts); any other
+ * - A field compared with `==` or `!=` follows `==`'s rule (types/fitting/equality.ts); any other
  *   comparison calls `compare`. Compared with `==` with a value fitting the field's type, it
  *   counts as a pattern for exhaustiveness (`opt == none` takes an optional's `None`).
  */
@@ -20,10 +20,10 @@ import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../../resolution/applying/implicit.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
+import { decidedEquality, fitEqualSides, isKnown } from '../../../../types/fitting/equality.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
 import { isPrimitive, noneType } from '../../../../types/type/primitives.ts';
-import { typeText } from '../../../../types/type/type-text.ts';
-import { decidedEquality, fitEqualSides, isKnown } from '../../../../types/unions/equality.ts';
 import { optionalInner } from '../../../../types/unions/unions.ts';
 import { nameNodeOf } from '../../../../types/written/named-types.ts';
 import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
@@ -33,7 +33,7 @@ import { failed, type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
 
 /**
  * A literal compared with its part by `==`; ruled out where the part's type can't hold it
- * (types/unions/equality.ts): `none` where no value of a known type is `none`.
+ * (types/fitting/equality.ts): `none` where no value of a known type is `none`.
  */
 export function literal(context: BodyContext, node: LiteralPattern, part: ValuePart): Leaf {
   const { value } = node;

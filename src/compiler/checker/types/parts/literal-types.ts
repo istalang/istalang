@@ -1,0 +1,30 @@
+/**
+ * The type a literal takes where a type is expected (§4.3): its literal type only where the
+ * expected type asks for one, else its base, so `const s = "draft"` is a `String`. Construction,
+ * since checking an expression and inferring a type argument both build the type here.
+ */
+
+import { type LiteralValue, membersOf, type Type } from '../type/index.ts';
+import { baseOf, literalBase, literalType } from '../type/primitives.ts';
+import type { TypeRules } from '../type/type-rules.ts';
+
+/**
+ * The type a literal of `value` has where `expected` is expected (§4.3): its literal type where a
+ * literal type of its base is expected, or a union holding one, or a type standing for one member
+ * (a member parameter, a member-bounded associated type), each of whose instantiations is one
+ * member (§8.1), else its base, as `const s = "draft"` makes a `String`.
+ */
+export function literalOrBase(
+  value: LiteralValue,
+  expected: Type | undefined,
+  rules: Pick<TypeRules, 'memberUnionOf'>,
+): Type {
+  const literal = literalType(value);
+  const base = baseOf(literal);
+  const literalExpected = membersOf(expected ?? base).some(
+    (member) =>
+      rules.memberUnionOf(member) !== undefined ||
+      (member.kind === 'literal' && literalBase(member.value) === literalBase(value)),
+  );
+  return literalExpected ? literal : base;
+}

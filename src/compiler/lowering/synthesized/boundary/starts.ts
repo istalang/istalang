@@ -23,9 +23,9 @@ import { isStartable, type StartShape } from '../../../../foundation/language/st
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../checker/check.ts';
-import { persistenceOf } from '../../../checker/types/type/function-kinds.ts';
 import { isSendableFunction } from '../../../checker/types/type/function-types.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
+import { persistenceOf } from '../../../checker/types/type/mark-orders.ts';
 import { literalType } from '../../../checker/types/type/primitives.ts';
 import { outcomeOf } from '../../../checker/types/type/well-known.ts';
 import type {

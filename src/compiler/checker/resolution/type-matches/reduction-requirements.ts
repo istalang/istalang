@@ -48,11 +48,11 @@ import type { CheckedBody } from '../../surface/checked-body.ts';
 import { functionCallsWithin } from '../../surface/resolved-call.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
-import { typeChildren } from '../../types/parts/type-children.ts';
 import { isKnown, sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { spellingText, typeText } from '../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../types/type/computed-types.ts';
 import type { RecursiveUse, Type, UnreducedUse } from '../../types/type/index.ts';
-import { spellingText, typeText } from '../../types/type/type-text.ts';
+import { typeChildren } from '../../types/type/type-children.ts';
 import { aliasInstance, type TypeMatchQueries } from '../../types/written/type-match.ts';
 
 /**

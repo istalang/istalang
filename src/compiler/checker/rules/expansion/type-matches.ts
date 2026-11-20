@@ -30,9 +30,9 @@ import {
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { sameType } from '../../types/identity/identity.ts';
-import { typeChildren } from '../../types/parts/type-children.ts';
 import { parametersIn } from '../../types/parts/type-parts.ts';
 import type { ParameterKey, Type } from '../../types/type/index.ts';
+import { typeChildren } from '../../types/type/type-children.ts';
 import type {
   CasePatternForm,
   InferVariable,

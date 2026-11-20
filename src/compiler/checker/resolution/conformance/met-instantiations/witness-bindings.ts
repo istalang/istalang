@@ -12,7 +12,7 @@ import { Inference } from '../../../types/inference/infer.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { parametersIn } from '../../../types/parts/type-parts.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
-import { baseOf } from '../../../types/unions/union-members.ts';
+import { baseOf } from '../../../types/type/primitives.ts';
 import { parameterType } from '../../../types/written/resolve-type.ts';
 import type { SignatureSlot } from '../../choosing/call-arguments.ts';
 import { type Candidate, witnessCandidates } from '../../choosing/candidates.ts';

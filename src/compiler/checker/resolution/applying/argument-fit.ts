@@ -12,9 +12,9 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { LiteralType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import { givenKeysOwner } from '../../types/written/key-types.ts';
 import type { Taken } from '../choosing/applicability.ts';
 import type { CallArgument } from '../choosing/call-arguments.ts';

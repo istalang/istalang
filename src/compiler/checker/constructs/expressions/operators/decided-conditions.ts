@@ -1,6 +1,6 @@
 /**
  * Conditions decided by types (§11.1): an `==`, `!=` or `is` whose outcome the types of its operands
- * already fix (types/unions/equality.ts, and for `is` a pattern its subject can't match, §11.3),
+ * already fix (types/fitting/equality.ts, and for `is` a pattern its subject can't match, §11.3),
  * and an `if`'s condition built of them, whose ruled-out branch never runs, so it is neither
  * checked nor lowered. This is what lets a field loop's pass (§11.2), the body written out for one
  * field, skip the code another field's key selects, and the generic loop, its instantiations and
@@ -18,13 +18,13 @@ import type { Comparison } from '../../../../syntax/expressions/comparisons.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { keyOwnerOfValue } from '../../../types/traits/struct-keys.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 import {
   decidedEquality,
   type EqualitySide,
   fitEqualSides,
-} from '../../../types/unions/equality.ts';
+} from '../../../types/fitting/equality.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { keyOwnerOfValue } from '../../../types/traits/struct-keys.ts';
 
 /** The value `condition` always has, by its operands' types; undefined when they don't fix it. */
 export function decidedValue(context: BodyContext, condition: Expression): boolean | undefined {
@@ -48,9 +48,10 @@ export function decidedValue(context: BodyContext, condition: Expression): boole
 }
 
 /**
- * Checks that `left` and `right`, `comparison`'s sides, compare by `==` (types/unions/equality.ts),
- * deciding it by their types where they fix it, recording and warning of its value. Sides that
- * never compare are reported, unless their types decide them unequal (types/unions/equality.ts).
+ * Checks that `left` and `right`, `comparison`'s sides, compare by `==`
+ * (types/fitting/equality.ts), deciding it by their types where they fix it, recording and warning
+ * of its value. Sides that never compare are reported, unless their types decide them unequal
+ * (types/fitting/equality.ts).
  */
 export function checkEquality(
   context: BodyContext,

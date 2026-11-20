@@ -30,22 +30,18 @@ import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { hasMember, sameType } from '../../../types/identity/identity.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
-import { floatType, noneType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
-import {
-  hasMember,
-  hasOneValue,
-  unionOfNormalized,
-  writtenLiteral,
-} from '../../../types/unions/unions.ts';
+import { floatType, hasOneValue, noneType } from '../../../types/type/primitives.ts';
+import { unionOfNormalized } from '../../../types/type/union-members.ts';
 import {
   kindMembers,
   literalMembers,
   patternTypeOf,
 } from '../../../types/written/pattern-types.ts';
+import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { anyShape } from '../exhaustiveness/exhaustiveness.ts';
 import { memberShape } from '../exhaustiveness/shapes.ts';
 import { namedMembers } from './named-members.ts';

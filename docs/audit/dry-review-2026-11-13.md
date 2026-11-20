@@ -55,7 +55,7 @@ Each root cause below explains a family of the ranked findings; fixing the root 
    name-types.ts`, `outline/symbols.ts`, `outline/folding.ts`, `completion/placeholder.ts:declaringKinds`, the formatter's
    `itemLists`, `laysOutLines`, `opensBody`), and already miss `AssociatedType`, `RequiredAssociatedType`, `MemberType`,
    `TypeMatch`, `IndentedValue` **[L]**. A checker `Type` is rebuilt from its parts by two parallel switches
-   (`types/parts/type-children.ts:withTypeChildren`, `types/parts/type-parts.ts:mapParts`).
+   (`types/type/type-children.ts:withTypeChildren`, `types/parts/type-parts.ts:mapParts`).
 6. **Native signatures written twice.** Every native's signature is spelled twice: once in its `.ista` `extern` and again as
    a key in its natives table (`keys.of('indexOf', 'String', 'String', 'Int')`) **[L]**. (The ~58 natives that are one-liners
    over existing functions stay native, for speed: finding 7 is cancelled.)
@@ -172,7 +172,7 @@ Each root cause below explains a family of the ranked findings; fixing the root 
   `kind-table.ts` for the six partial node tables written with `as` casts.
 
 ### 12. [med] Type rebuilding has two switches  **[typ]**
-- where: `checker/types/parts/type-children.ts:withTypeChildren` and `types/parts/type-parts.ts:mapParts`.
+- where: `checker/types/type/type-children.ts:withTypeChildren` and `types/parts/type-parts.ts:mapParts`.
 - proposal: one switch rebuilds a type from its children in `typeChildren` order; the other is a mapper over it. A new type
   kind is then one case.
 
@@ -241,7 +241,7 @@ Each root cause below explains a family of the ranked findings; fixing the root 
   `kind === 'variant' || kind === 'variants'` sixteen times (add `namesVariant`); `writtenFieldsOf` in `value-kinds.ts`
   and `expansion/types.ts`; well-known trait lookup in three files; `inDeclaredOrder` vs `laidOut`; extern payload and
   variant-name readers in both `definition/values` and `stdlib/values`.
-- Clashes: two exported `isKnown(type)` with different meanings (`unions/equality.ts`, `parts/type-parts.ts`).
+- Clashes: two exported `isKnown(type)` with different meanings (`fitting/equality.ts`, `parts/type-parts.ts`).
 
 ### 21. [med] Smaller reductions to weigh  **[spec]**
 - `await` is a one-case `select` in the Definition: the `await` instruction, its runtime handler and snapshot checks could go.

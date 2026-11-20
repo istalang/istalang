@@ -40,12 +40,12 @@ import { checkedChildrenOf } from '../../surface/checked-body.ts';
 import { isHostExtern, isHostType } from '../../surface/host-externs.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { sameType } from '../../types/identity/identity.ts';
+import { isSimpleMark, kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { isConfined } from '../../types/properties/handles.ts';
-import { isSimpleMark, kindOfFunction } from '../../types/type/function-kinds.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import { summarizedByDeclaration } from '../lifetimes/externs.ts';
 
 const none: Disposal = { kind: 'none' };

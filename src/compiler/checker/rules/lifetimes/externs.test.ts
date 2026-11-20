@@ -18,9 +18,9 @@ import { programModule, stdModuleIdOf } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import { checkedApart, reported } from '../../check.test-kit.ts';
 import { heldTypes } from '../../types/properties/held.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import { intType, literalType, tupleType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
 
 const checker = checkedApart(stdProgramOf({ 'main.ista': '' }));
 

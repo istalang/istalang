@@ -22,7 +22,7 @@ import { resultFitBetween } from '../../../checker/types/fitting/part-pairs.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { FunctionType, StructValueType, Type } from '../../../checker/types/type/index.ts';
 import { membersOf } from '../../../checker/types/type/index.ts';
-import { baseOf } from '../../../checker/types/unions/union-members.ts';
+import { baseOf } from '../../../checker/types/type/primitives.ts';
 import { type ModuleId, programModule } from '../../../program/program.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';

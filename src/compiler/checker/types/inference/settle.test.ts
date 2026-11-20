@@ -16,7 +16,7 @@ import type { Call } from '../../../syntax/expressions/calls.ts';
 import { nodesUnder } from '../../../syntax/tree/index.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkedMain } from '../../lookup/lookup.test-kit.ts';
-import { typeText } from '../type/type-text.ts';
+import { typeText } from '../text/type-text.ts';
 
 /** The codes of the errors `main` reports. */
 function reportedErrors(main: string): readonly number[] {

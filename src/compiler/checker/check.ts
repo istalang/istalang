@@ -34,7 +34,7 @@ import type { ConstantForm } from './surface/constant-form.ts';
 import type { LookupQueries } from './surface/denotation.ts';
 import type { JsonFormQueries } from './surface/json-form.ts';
 import type { FunctionCall, ResolvedCall } from './surface/resolved-call.ts';
-import type { Fit, Fitting } from './types/fitting/fit/index.ts';
+import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypeKeys } from './types/identity/type-keys.ts';
 import type { Substitution } from './types/parts/substitution.ts';
 import type { RestSlot } from './types/type/function-types.ts';
@@ -203,18 +203,13 @@ export interface Checker {
    */
   readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
   /**
-   * What fitting decides that lowering reads: what a type parameter qualifies functions by, and the
-   * union a member-bounded type stands for one member of.
-   */
-  readonly fitting: Pick<Fitting, 'qualifierOf' | 'memberUnionOf'>;
-  /**
    * The program's rules for building types (types/type/type-rules.ts), which every substitution and
    * union built after checking, as lowering's, takes, so its types are the checker's.
    */
   readonly typeRules: TypeRules;
   /** The type an alias stands for, its own type parameters left open (§4.6). */
   readonly aliasedType: (alias: AliasDeclaration) => Type;
-  /** The kind of a function's code (§9.1; types/type/function-kinds.ts). */
+  /** The kind of a function's code (§9.1; types/marks/function-kinds.ts). */
   readonly kindOf: (declaration: FunctionDeclaration) => Type;
   /**
    * Whether values of `type` may reach a disposable (rules/lifetimes/): what the runtime counts

@@ -14,11 +14,10 @@ import {
 } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameConstraint, sameType } from '../identity/identity.ts';
-import { simpleMark } from '../type/function-kinds.ts';
 import { inertSend, plainSend, sendableSend } from '../type/function-types.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { sendabilityOrder } from '../type/mark-orders.ts';
+import { sendabilityOrder, simpleMark } from '../type/mark-orders.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
 
 /**

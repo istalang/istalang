@@ -9,7 +9,7 @@
  */
 
 import type { Type } from '../../../types/type/index.ts';
-import { unionOfNormalized } from '../../../types/unions/unions.ts';
+import { unionOfNormalized } from '../../../types/type/union-members.ts';
 import type { ValuePart } from '../walk/parts.ts';
 import { analyze, anyShape, type CaseShape } from './exhaustiveness.ts';
 import { memberShape, type ShapeChecker, signatureOf } from './shapes.ts';

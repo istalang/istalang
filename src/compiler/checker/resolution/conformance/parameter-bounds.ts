@@ -17,17 +17,17 @@ import type { UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { standsForMember } from '../../types/fitting/member-arguments.ts';
 import {
+  parametersInStructConstraint,
+  substituteStructConstraint,
+} from '../../types/parts/struct-constraint.ts';
+import {
   type Substitution,
   substitute,
   substituteConstraint,
 } from '../../types/parts/substitution.ts';
 import { parametersIn } from '../../types/parts/type-parts.ts';
 import type { Constraint, ParameterKey, Type } from '../../types/type/index.ts';
-import {
-  parametersInStructConstraint,
-  type StructConstraintModel,
-  substituteStructConstraint,
-} from '../../types/type/struct-constraint.ts';
+import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 import type { ArgumentGoals } from './root-goals.ts';
 import { type Failure, isFailure } from './witness-outcomes.ts';
 

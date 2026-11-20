@@ -50,9 +50,9 @@ import {
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { sameForm, typesIn } from '../../surface/constant-form.ts';
 import { parametersIn, sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/declared-fields.ts';
 import { computeConstant, refusalOf } from '../computation/index.ts';
 import { type Known, known, type Placed, placements, placeText } from './placements.ts';

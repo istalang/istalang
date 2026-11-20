@@ -12,10 +12,10 @@
 import type { Expression, If } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { isAssignable } from '../../../types/identity/identity.ts';
+import { isAssignable } from '../../../types/fitting/assignable.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, unitType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 import { decidedValue } from '../operators/decided-conditions.ts';
 import { Branches } from './branches.ts';
 

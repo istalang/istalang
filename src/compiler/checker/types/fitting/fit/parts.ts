@@ -16,7 +16,7 @@ import type {
   Type,
 } from '../../type/index.ts';
 import { markOrder, type QualifierOrder, sendabilityOrder } from '../../type/mark-orders.ts';
-import type { Variance } from '../../variance/lattice.ts';
+import type { Variance } from '../../type/variance-lattice.ts';
 import type { Fitting } from './index.ts';
 
 /** What relating two types part by part reads: the match it belongs to. */

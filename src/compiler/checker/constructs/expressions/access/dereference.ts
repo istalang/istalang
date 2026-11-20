@@ -11,11 +11,11 @@ import { chainStepOf } from '../../../../syntax/expressions/chains.ts';
 import type { Dereference } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
-import { insideOptional } from '../../../types/unions/inside-optional.ts';
 
 export function checkDereference(context: BodyContext, node: Dereference): Type {
   const isLink = chainStepOf(node) !== undefined;

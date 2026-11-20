@@ -12,6 +12,10 @@
  * two: conservative, as joining captures needs (traits/sendability.ts).
  */
 
+import {
+  type Persistence,
+  persistences,
+} from '../../../../foundation/language/well-known/index.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { Type } from './index.ts';
 import { markType, sendType } from './primitives.ts';
@@ -44,7 +48,9 @@ export interface QualifierParameter {
   readonly mayBeBottom: boolean;
 }
 
-const simpleMarkType: Type = markType('simple');
+/** The mark of unmarked code and function types (proposal 8, Rule 2): `"simple"`. */
+export const simpleMark: Type = markType('simple');
+
 const sendable: Type = sendType('sendable');
 const plain: Type = sendType('plain');
 
@@ -62,11 +68,11 @@ export function aboveBottom(types: readonly Type[], bottom: Type, same: Same): r
 
 /** `Mark`'s order: `"simple"` below every other mark, the rest apart. */
 export const markOrder: QualifierOrder = {
-  bottom: simpleMarkType,
+  bottom: simpleMark,
   below: (lower, upper, same) => isLiteral(lower, 'simple') || same(upper, lower),
   join: (types, same) => {
-    const [only, ...others] = aboveBottom(types, simpleMarkType, same);
-    return others.length > 0 ? undefined : (only ?? simpleMarkType);
+    const [only, ...others] = aboveBottom(types, simpleMark, same);
+    return others.length > 0 ? undefined : (only ?? simpleMark);
   },
   settlesLeast: true,
 };
@@ -86,22 +92,7 @@ export const sendabilityOrder: QualifierOrder = {
   settlesLeast: false,
 };
 
-/**
- * Whether two marks are one, as written apart from any order: the same literal, the same mark
- * parameter, or the same associated type bounded to marks (`W.Mode`, §8.2). What the type-level
- * readers that can't reach identity compare marks by.
- */
-export function sameMark(first: Type, second: Type): boolean {
-  switch (first.kind) {
-    case 'literal':
-      return second.kind === 'literal' && first.value === second.value;
-    case 'parameter':
-      return second.kind === 'parameter' && first.declaration === second.declaration;
-    case 'associated':
-      return (
-        second.kind === 'associated' && first.name === second.name && sameMark(first.of, second.of)
-      );
-    default:
-      return false;
-  }
+/** Which of the two kinds `kind` is; undefined for either, or a kind variable. */
+export function persistenceOf(kind: Type): Persistence | undefined {
+  return persistences.find((each) => kind.kind === 'literal' && kind.value === each);
 }

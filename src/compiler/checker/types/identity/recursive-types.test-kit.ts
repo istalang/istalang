@@ -19,9 +19,9 @@ import type {
   TypeAliasDeclaration,
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
-import { simpleMark } from '../type/function-kinds.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
+import { simpleMark } from '../type/mark-orders.ts';
 import { boolType, intType, neverType, stringType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import type { TypeRules } from '../type/type-rules.ts';

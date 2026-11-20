@@ -37,14 +37,10 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { TraitDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import {
-  isAssignable,
-  isAssignableInvariantly,
-  sameConstraint,
-  sameType,
-} from '../../identity/identity.ts';
+import { hasMember, literalsBase, sameConstraint, sameType } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { parametersIn } from '../../parts/type-parts.ts';
+import { typeTextsTogether } from '../../text/type-text.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import { type Futures, madeAsync } from '../../type/function-types.ts';
 import type {
@@ -52,19 +48,14 @@ import type {
   AnyType,
   Constraint,
   FunctionType,
-  ParameterKey,
   Type,
   UnionType,
 } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
-import type { QualifierParameter } from '../../type/mark-orders.ts';
-import { isPrimitive } from '../../type/primitives.ts';
+import { baseOf, isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { typeTextsTogether } from '../../type/type-text.ts';
-import { absorbingMember, baseOf } from '../../unions/union-members.ts';
-import { hasMember, literalsBase } from '../../unions/unions.ts';
-import type { Variance } from '../../variance/lattice.ts';
-import type { VariedDeclaration } from '../../variance/variance.ts';
+import { absorbingMember } from '../../type/union-members.ts';
+import { isAssignable, isAssignableInvariantly } from '../assignable.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
 
@@ -112,26 +103,11 @@ export const exactFit: Fit = { conversion: { kind: 'none' } };
 /**
  * What fitting needs of the program: the rules types are built by (../../type/type-rules.ts),
  * whether a type meets an `any` type's constraints, the shape a nominal struct's value converts
- * into, if any (§5.2), the union a member parameter stands for one member of (§8.1), and the futures
- * an async function's call gives (§6.4).
+ * into, if any (§5.2), and the futures an async function's call gives (§6.4).
  */
 export interface Fitting extends TypeRules, Futures {
   readonly meetsAny: (found: Type, target: AnyType) => boolean;
   readonly shapeOf: (found: Type) => AnonymousStructType | undefined;
-  /**
-   * The union a type standing for one member stands for one member of: a member parameter's, the
-   * one it carries or its declared one; an associated type's of a type not known yet, the one it
-   * is bounded by (`type Mode in U`); undefined for any other type.
-   */
-  readonly memberUnionOf: (type: Type) => Type | undefined;
-  /**
-   * What a variable standing for a mark or a sendability qualifies functions by
-   * (types/properties/qualifiers.ts): the order its bounds agree and join by; undefined for any
-   * other.
-   */
-  readonly qualifierOf: (parameter: ParameterKey) => QualifierParameter | undefined;
-  /** How each of a declaration's type parameters relates its instantiations (§8.1). */
-  readonly varianceOf: (declaration: VariedDeclaration) => readonly Variance[];
   /**
    * The instantiation of `constraint`'s trait `found` meets in its place, through the trait's
    * variance (§8.2), the program's one answer per type and constraint.

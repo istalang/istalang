@@ -3,7 +3,7 @@
  * shares (5000–5059) are here; a feature keeps its blocks of codes in a part beside this one, named
  * for the feature.
  *
- * Messages name types the way source writes them (types/type/type-text.ts), so the caller passes
+ * Messages name types the way source writes them (types/text/type-text.ts), so the caller passes
  * text. A diagnostic about a value points at the expression that has it; one about a declaration
  * points at its name.
  */

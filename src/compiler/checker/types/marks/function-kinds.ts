@@ -14,11 +14,7 @@
  * (`Checker.kindOf`).
  */
 
-import {
-  marks,
-  type Persistence,
-  persistences,
-} from '../../../../foundation/language/well-known/index.ts';
+import { marks, persistences } from '../../../../foundation/language/well-known/index.ts';
 import {
   declaredFunctionName,
   isFieldsFunction,
@@ -32,14 +28,12 @@ import type { FunctionQualifiers } from '../../../syntax/tokens/modifiers.ts';
 import { parentOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { Fitting } from '../fitting/fit/index.ts';
-import type { Type } from './index.ts';
-import { membersOf } from './index.ts';
-import { markOrder, sameMark } from './mark-orders.ts';
-import { markType } from './primitives.ts';
-
-/** The mark of unmarked code and function types (proposal 8, Rule 2): `"simple"`. */
-export const simpleMark: Type = markType('simple');
+import { sameType } from '../identity/identity.ts';
+import type { Type } from '../type/index.ts';
+import { membersOf } from '../type/index.ts';
+import { markOrder, persistenceOf, simpleMark } from '../type/mark-orders.ts';
+import { markType } from '../type/primitives.ts';
+import type { TypeRules } from '../type/type-rules.ts';
 
 /** Whether `mark` is `"simple"`, which code of every mark may call. */
 export function isSimpleMark(mark: Type): boolean {
@@ -52,12 +46,12 @@ export type KindLookup = Pick<Checker, 'kindOf'>;
 /** What finding a function's kind looks up: the mark its head names, or what its fields hold. */
 type KindNames = Pick<
   CheckerContext,
-  'moduleOf' | 'resolveType' | 'valueKindsOf' | 'fitting' | 'inputs'
+  'moduleOf' | 'resolveType' | 'valueKindsOf' | 'typeRules' | 'inputs'
 >;
 
 /**
  * Whether a function of kind `callee` may be called, or fit, where code of kind `code` calls it
- * (proposal 8, Rules 2 and 4): by `Mark`'s order (mark-orders.ts), the kinds compared by
+ * (proposal 8, Rules 2 and 4): by `Mark`'s order (../type/mark-orders.ts), the kinds compared by
  * `same`, which may infer them.
  */
 export function kindAdmits(
@@ -80,12 +74,7 @@ function fieldsKindOf(names: KindNames, declaration: FunctionDeclaration): Type 
       : [],
   );
   const [first] = kinds;
-  return first !== undefined && kinds.every((kind) => sameMark(kind, first)) ? first : simpleMark;
-}
-
-/** Which of the two kinds `kind` is; undefined for either, or a kind variable. */
-export function persistenceOf(kind: Type): Persistence | undefined {
-  return persistences.find((each) => kind.kind === 'literal' && kind.value === each);
+  return first !== undefined && kinds.every((kind) => sameType(kind, first)) ? first : simpleMark;
 }
 
 /** The kind a head writes; undefined where it writes none. */
@@ -121,7 +110,7 @@ export function functionKindOf(names: KindNames, declaration: FunctionDeclaratio
  * undefined for a head naming none, or anything else.
  */
 export function namedMarkOf(
-  names: Pick<KindNames, 'moduleOf' | 'resolveType' | 'fitting' | 'inputs'>,
+  names: Pick<KindNames, 'moduleOf' | 'resolveType' | 'typeRules' | 'inputs'>,
   declaration: FunctionDeclaration,
 ): Type | undefined {
   if (declaration.mark === undefined) {
@@ -184,7 +173,7 @@ export function isMarkVariable(lookup: QualifierLookup, type: Type): boolean {
 
 /** Whether `type` is an associated type bounded to one member of `members` (§8.2). */
 function isBoundTo(lookup: QualifierLookup, type: Type, members: readonly string[]): boolean {
-  const union = type.kind === 'associated' ? lookup.fitting.memberUnionOf(type) : undefined;
+  const union = type.kind === 'associated' ? lookup.typeRules.memberUnionOf(type) : undefined;
   return (
     union !== undefined &&
     membersOf(union).every(
@@ -238,16 +227,16 @@ function declaringOf(
 
 /** What knowing a qualifier parameter asks of the checker, which keeps each answer. */
 export interface QualifierLookup {
-  readonly fitting: Pick<Fitting, 'qualifierOf' | 'memberUnionOf'>;
+  readonly typeRules: Pick<TypeRules, 'qualifierOf' | 'memberUnionOf'>;
 }
 
 /** Whether `parameter` stands for a mark: `M in Mark`, `K in Persistence`, or a subset. */
 export function isMarkParameter(lookup: QualifierLookup, parameter: TypeParameter): boolean {
-  return lookup.fitting.qualifierOf(parameter)?.order === markOrder;
+  return lookup.typeRules.qualifierOf(parameter)?.order === markOrder;
 }
 
 /** Whether `parameter` stands for one of the two kinds: `K in Persistence`, or a subset. */
 export function standsForOneKind(lookup: QualifierLookup, parameter: TypeParameter): boolean {
-  const qualifier = lookup.fitting.qualifierOf(parameter);
+  const qualifier = lookup.typeRules.qualifierOf(parameter);
   return qualifier?.order === markOrder && !qualifier.mayBeBottom;
 }

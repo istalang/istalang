@@ -61,13 +61,14 @@ import {
   instantiatingTypesOf,
   type ResolvedCall,
 } from '../../surface/resolved-call.ts';
+import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { partsDecidedBy } from '../../types/properties/value-kinds.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { mayBeOfKind } from '../../types/traits/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
-import { kindOfFunction, simpleMark } from '../../types/type/function-kinds.ts';
 import { isNominalEntity, nominalType, type Type } from '../../types/type/index.ts';
+import { simpleMark } from '../../types/type/mark-orders.ts';
 import { markType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import { type Holding, heldKindRefusal } from './signature-kinds.ts';
 
 /**

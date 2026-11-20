@@ -2,7 +2,7 @@
  * Widening (§4.3): a type with its refinements dropped, at any depth.
  *
  * A refinement narrows a type to some of its values, which still fit wherever the wider type is
- * expected (identity/identity.ts, `isAssignable`). A type decided by one value but meant to hold
+ * expected (fitting/assignable.ts, `isAssignable`). A type decided by one value but meant to hold
  * others is widened:
  * - a `let` without a written type holds its initializer's type widened, since a later assignment
  *   may give any value of the wider type (§7.1);
@@ -18,11 +18,11 @@
  */
 
 import { sameType } from '../identity/identity.ts';
-import { mapChildren } from '../parts/type-parts.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
+import { baseOf } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { baseOf } from './union-members.ts';
+import { mapChildren } from './type-parts.ts';
 
 /**
  * `type` without its refinements, nor those of any type it is built from: `type` itself when it

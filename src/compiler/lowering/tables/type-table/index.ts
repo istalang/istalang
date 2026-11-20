@@ -50,7 +50,7 @@ import type {
   Type,
   UnionType,
 } from '../../../checker/types/type/index.ts';
-import { baseOf } from '../../../checker/types/unions/union-members.ts';
+import { baseOf } from '../../../checker/types/type/primitives.ts';
 import { type AnyEntry, anyEnum } from '../any-entries.ts';
 import { tableKey } from '../names.ts';
 import type { TableRequests } from '../requests.ts';

@@ -15,10 +15,10 @@ import { tailExpressionOf } from '../../../syntax/statements/readings.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { NestedFunction } from '../../surface/checked-body.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { isCapturableBy } from '../../types/traits/sendability.ts';
 import { functionType, modifiersOf } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
-import { typeText } from '../../types/type/type-text.ts';
 
 /**
  * Reports each value the closure `node` captures beyond the sendability of `expected`, a sendable

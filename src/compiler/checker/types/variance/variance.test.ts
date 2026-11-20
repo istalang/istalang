@@ -5,10 +5,9 @@ import { idOf } from '../../../program/program.test-kit.ts';
 import { programModule } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import { checkedApart } from '../../check.test-kit.ts';
-import type { Type } from '../type/index.ts';
+import type { Type, VariedDeclaration } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
-import type { Variance } from './lattice.ts';
-import type { VariedDeclaration } from './variance.ts';
+import type { Variance } from '../type/variance-lattice.ts';
 
 const variedKinds: ReadonlySet<string> = new Set([
   'StructDeclaration',

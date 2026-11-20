@@ -27,6 +27,7 @@ import {
   withSolvedTypes,
 } from '../../resolution/applying/argument-fit.ts';
 import { checkCallKind } from '../../resolution/applying/call-kinds.ts';
+import { insideOptional } from '../../resolution/calls/inside-optional.ts';
 import { checkReferencedPlaces } from '../../resolution/calls/places.ts';
 import { explain } from '../../resolution/calls/resolve/explanations.ts';
 import {
@@ -41,11 +42,10 @@ import type { Inapplicability, Takes } from '../../resolution/choosing/call-argu
 import type { Binding, ValueCallMade } from '../../surface/resolved-call.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { noSubstitution } from '../../types/parts/substitution.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { packRestSlot } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
-import { insideOptional } from '../../types/unions/inside-optional.ts';
 
 /**
  * The type each argument of a call of a value of `callee`'s type is known to take before it is

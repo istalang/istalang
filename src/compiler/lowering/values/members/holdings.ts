@@ -18,11 +18,10 @@
 import type { PlaceStep } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { sameType } from '../../../checker/types/identity/identity.ts';
+import { hasMember, sameType } from '../../../checker/types/identity/identity.ts';
 import { unfoldRecursive } from '../../../checker/types/type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
-import { baseOf } from '../../../checker/types/unions/union-members.ts';
-import { hasMember, hasOneValue } from '../../../checker/types/unions/unions.ts';
+import { baseOf, hasOneValue } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import type { HeldVariant } from '../../tables/type-table/index.ts';

@@ -21,15 +21,15 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { type Produced, producedBy } from '../../../rules/agreement.ts';
 import { type Agreeing, agreedDefault } from '../../../rules/open-agreement.ts';
+import { commonType } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settle.ts';
 import type { LiteralType, ParameterKey, Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { arrayOf, wellKnownOf } from '../../../types/type/well-known.ts';
-import { commonType } from '../../../types/unions/common-type.ts';
-import { writtenLiteral } from '../../../types/unions/unions.ts';
 import { parameterType } from '../../../types/written/resolve-type.ts';
+import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { agreeOn } from './collections.ts';
 import {
   agreedElement,
@@ -238,7 +238,7 @@ function settledItem(
 }
 
 /**
- * Whether `items`, each of a type of its own, agree on no one type (types/unions/common-type.ts),
+ * Whether `items`, each of a type of its own, agree on no one type (types/fitting/join.ts),
  * so a literal of them bounds only its own type parameter, which settles on what it goes into
  * (design.md §4): `[1, "a"]` where a `Json` is expected.
  */

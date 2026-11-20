@@ -36,10 +36,10 @@ import {
   isSimpleMark,
   kindOfFunction,
   namedMarkOf,
-  persistenceOf,
-} from '../../types/type/function-kinds.ts';
+} from '../../types/marks/function-kinds.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { typeText } from '../../types/type/type-text.ts';
+import { persistenceOf } from '../../types/type/mark-orders.ts';
 
 /** A type a signature holds, and where it is written. */
 interface HeldInSignature {

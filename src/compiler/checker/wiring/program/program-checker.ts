@@ -104,7 +104,7 @@ import {
 import type {
   AssociatedBounds,
   StructConstraintModel,
-} from '../../types/type/struct-constraint.ts';
+} from '../../types/type/struct-constraint-model.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import type { StaticOwner } from '../../types/written/named-types.ts';
