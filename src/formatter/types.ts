@@ -10,7 +10,8 @@
  *
  * `any` and `keyof` print call-like, the canonical form (§4.2): a bare `keyof S` as `keyof(S)`, a
  * bare `any` as its grouping (`Printer.anyGroupings`) tells, `any X & T` as `any(X) & T`, put in
- * parentheses under an operator binding tighter than `&`, so `any X & T?` is `(any(X) & T)?`. A
+ * parentheses under `?` or `-`, which bind tighter than `&`, so `any X & T?` is `(any(X) & T)?`,
+ * laid out as written parentheses are, so the output formats again unchanged. A
  * bare `any` of one name groups alone; one whose grouping wasn't told keeps its names as written.
  * Every other parenthesis is the writer's, kept as written.
  */
@@ -24,7 +25,15 @@ import type {
   TypePart,
 } from '../compiler/syntax/types/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
-import { angled, bracketed, enclosed, enclosedDoc, fieldList, tupleList } from './layout/lists.ts';
+import {
+  angled,
+  bracketed,
+  enclosed,
+  enclosedDoc,
+  fieldList,
+  parenthesized,
+  tupleList,
+} from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
 
 const { group, indent, join, line } = builders;
@@ -63,13 +72,9 @@ export const typePrinters: Printers<TypeKind> = {
     tighterThanMeet(printer, node.minus),
   ],
   LiteralType: (printer, node) => printer.print(node.value),
-  MemberType: (printer, node) => [
-    tighterThanMeet(printer, node.owner),
-    '.',
-    printer.print(node.name),
-  ],
+  MemberType: (printer, node) => [printer.print(node.owner), '.', printer.print(node.name)],
   IndexedType: (printer, node) => [
-    tighterThanMeet(printer, node.owner),
+    printer.print(node.owner),
     enclosed(printer, node, ['[', ']'], node.key),
   ],
   KeyofType: (printer, node) => ['keyof', enclosed(printer, node, ['(', ')'], node.owner)],
@@ -133,7 +138,7 @@ function tighterThanMeet(printer: Printer, node: TypeNode): builders.Doc {
   const splits =
     node.kind === 'AnyType' &&
     (takenTraitsOf(printer, node) ?? node.traits.length) < node.traits.length;
-  return splits ? ['(', printer.print(node), ')'] : printer.print(node);
+  return splits ? parenthesized(printer.print(node)) : printer.print(node);
 }
 
 /** ` is A & B`, the constraints after `is` (§8.1); nothing for none. */

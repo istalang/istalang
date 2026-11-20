@@ -20,8 +20,10 @@ import type { AnyGroupings, AnyType } from '../../../syntax/types/index.ts';
 function anyGroupingOf(bindings: Bindings, module: ModuleId, node: AnyType): number | undefined {
   for (const [index, name] of node.traits.entries()) {
     if (index > 0) {
-      const entity =
-        name.kind === 'NamedType' ? bindings.entityOf(module, lastName(name.path)) : undefined;
+      if (name.kind !== 'NamedType') {
+        return index;
+      }
+      const entity = bindings.entityOf(module, lastName(name.path));
       if (entity === undefined) {
         return undefined;
       }
