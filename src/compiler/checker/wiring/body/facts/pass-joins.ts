@@ -105,8 +105,8 @@ function sameCallee(one: ResolvedCall, other: ResolvedCall): boolean {
   return (
     one.function === other.function &&
     (constructedVariant(one.function) === undefined ||
-      sameTypes(one.typeArguments, other.typeArguments))
+      sameNormalForms(one.typeArguments, other.typeArguments))
   );
 }
 
-const sameTypes = sameItems(sameNormalForm);
+const sameNormalForms = sameItems(sameNormalForm);

@@ -220,7 +220,6 @@ const checkerSurface = [
   'types/fitting/part-pairs.ts',
   'types/fitting/expected.ts',
   'types/unions/unions.ts',
-  'types/type/union-members.ts',
   'types/identity/recursive-types.ts',
   'types/identity/folding.ts',
   'types/identity/type-keys.ts',
