@@ -17,7 +17,7 @@
  *   that decides nothing its question isn't decided yet (`pendingAnswer`).
  * - Recursion has one guard, this question's: a clause asked again inside itself is assumed empty,
  *   which, for types meaning their finite values, is exact. What is decided under an assumption
- *   still open isn't kept: only a whole question's answer is (tables.ts).
+ *   still open isn't kept: only a whole question's answer is (questions.ts).
  * - The budget counts the clauses and atoms a question reads and how deep it goes, never its steps
  *   over a cache, so every checking order gives one answer; past it, `budgetAnswer` (Rule 2).
  */
@@ -30,6 +30,7 @@ import {
   noAnswer,
   pendingAnswer,
   someAnswer,
+  someAsked,
   yesAnswer,
 } from '../type/answers.ts';
 import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
@@ -38,7 +39,7 @@ import { literalType } from '../type/primitives.ts';
 import type { AlgebraRules, Question } from './algebra-rules.ts';
 import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
-import { type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
+import { baseNameOf, type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
 import { clauseKey, keyOf } from './keys.ts';
 
 /** How many clauses and atoms one question may read. */
@@ -187,29 +188,25 @@ class EmptinessQuestion implements Question {
     }
     const meets = (atom: Type, target: AnyType) =>
       this.#read(1) ? this.rules.meets(atom, target) : budgetAnswer;
-    return someAnswer<() => Answer>(
-      [
-        // An `any` type holding no value of some atom holds none of the clause.
-        () =>
-          someAnswer(anys, (target) =>
-            someAnswer(concrete, (atom) => negatedAnswer(meets(atom, target))),
-          ),
-        // A negative `any` type holding the values of some atom holds the whole clause.
-        () =>
-          someAnswer(negativeAnys, (target) => someAnswer(concrete, (atom) => meets(atom, target))),
-        () => this.#componentEmpty(concrete, sameComponent(neg, component)),
-      ],
-      (decide) => decide(),
-    );
+    return someAsked([
+      // An `any` type holding no value of some atom holds none of the clause.
+      () =>
+        someAnswer(anys, (target) =>
+          someAnswer(concrete, (atom) => negatedAnswer(meets(atom, target))),
+        ),
+      // A negative `any` type holding the values of some atom holds the whole clause.
+      () =>
+        someAnswer(negativeAnys, (target) => someAnswer(concrete, (atom) => meets(atom, target))),
+      () => this.#componentEmpty(concrete, sameComponent(neg, component)),
+    ]);
   }
 
   /** Whether `any` types alone hold no value but those of `neg`: never, but under one of them. */
   #anysEmpty(pos: readonly AnyType[], neg: readonly AnyType[]): Answer {
     const given = pos.flatMap((atom) => atom.constraints);
-    const covers = neg.some((target) =>
-      target.constraints.every((needed) => this.rules.traitImplies(given, needed)),
+    return someAnswer(neg, (target) =>
+      everyAnswer(target.constraints, (needed) => this.rules.traitImplies(given, needed)),
     );
-    return covers ? yesAnswer : noAnswer;
   }
 
   /** Whether atoms of one component, but those of `neg`, hold no value. */
@@ -222,8 +219,11 @@ class EmptinessQuestion implements Question {
         return nominalEmpty(this, pos, neg);
       case 'function':
         return functionEmpty(this, pos, neg);
+      case 'primitive':
+      case 'literal':
+        return basicEmpty(baseNameOf(pos[0]), pos, neg) ? yesAnswer : noAnswer;
       default:
-        return basicEmpty(pos, neg) ? yesAnswer : noAnswer;
+        return noAnswer;
     }
   }
 }

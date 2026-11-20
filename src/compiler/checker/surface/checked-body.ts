@@ -413,8 +413,8 @@ export interface CheckedBody extends BodyFacts {
     checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
   ) => CheckedBody;
   /**
-   * A type its declaration names (a parameter's), as this view reads its facts: as written in the
-   * body as checked; substituted and laid out by an instantiation, as its facts are.
+   * A type its declaration names (a parameter's), as this view makes it concrete: as written in the
+   * body as checked; substituted and laid out by an instantiation, as lowering's `concreteIn` does.
    */
   readonly concrete: (type: Type) => Type;
   /**

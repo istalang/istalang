@@ -132,6 +132,25 @@ describe('a meet and a difference (Rule 6)', () => {
     expect(without('(Int?, Bool)', '(None, Bool)')).toBe('(Int?, Bool) - (None, Bool)');
   });
 
+  it('read two instantiations of one trait, neither holding the other, as one any type', () => {
+    const both = meetOf(named('any Conv<Int>'), named('any Conv<String>'), rules);
+    expect(both.kind).toBe('any');
+    expect(typeText(both)).toBe('any(Conv<Int>) & any(Conv<String>)');
+  });
+
+  it('meet, remove and sample integers by intervals', () => {
+    const code = named('Int - 0');
+    expect(typeText(meetOf(code, named('0 | 1'), rules))).toBe('1');
+    expect(isEmpty(meetOf(code, named('0'), rules), rules).kind).toBe('yes');
+    expect(isBelow(named('1'), code, rules).kind).toBe('yes');
+    const rest = differenceOf(code, named('1'), rules);
+    const sample = sampleOf(rest, rules);
+    expect(sample && typeText(sample)).toBe('2');
+    expect(isBelow(differenceOf(named('0 | 1'), named('1'), rules), named('0'), rules).kind).toBe(
+      'yes',
+    );
+  });
+
   it('read a meet of any types as one any type of both traits', () => {
     expect(met('any Show', 'any Stringable')).toBe('any Show & Stringable');
   });

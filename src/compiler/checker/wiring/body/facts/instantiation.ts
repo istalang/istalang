@@ -65,6 +65,11 @@ export interface Instantiation {
   readonly checker: Pick<Checker, 'fieldNamed' | 'typeRules'>;
   /** A type as substituted, a recursive one unfolded (§4.6): what an expression is read as. */
   readonly concrete: (type: Type) => Type;
+  /**
+   * A type the body's declaration names, as lowering's `concreteIn` makes it concrete: substituted
+   * and laid out, a recursive one left as it is.
+   */
+  readonly declared: (type: Type) => Type;
   readonly fit: (fit: Fit) => Fit;
   readonly field: (field: FieldMember) => FieldMember;
   readonly fieldRead: (read: FieldRead) => FieldRead;
@@ -140,6 +145,7 @@ export function instantiationBy(
     substitution,
     checker,
     concrete,
+    declared: substituted.type,
     fit: (fit) => substitutedFit(fit, substituted),
     field: (field) => ({ ...field, type: concrete(field.type) }),
     fieldRead: (read) => instantiatedRead(checker, read, concrete, substituted),

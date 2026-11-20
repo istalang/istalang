@@ -163,7 +163,9 @@ export class NaiveTwin {
     if (concrete.length === 0) {
       const given = anys.flatMap((atom) => atom.constraints);
       return negativeAnys.some((target) =>
-        target.constraints.every((needed) => this.#rules.traitImplies(given, needed)),
+        target.constraints.every(
+          (needed) => this.#rules.traitImplies(given, needed).kind === 'yes',
+        ),
       );
     }
     const meets = (atom: Type, target: AnyType) => this.#rules.meets(atom, target).kind === 'yes';

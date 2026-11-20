@@ -149,10 +149,12 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
 
 /**
  * Whether every value of `type` is a value of `target` (`TypeRules.meets`, proposal 21, Rule 1):
- * as `mayHold` decides it, but not yet while `type` holds a variable not found yet.
+ * as `mayHold` decides it, but not yet while either holds a variable not found yet.
  */
 export function membership(checker: CheckerContext, type: Type, target: AnyType): Answer {
-  return mentionsAnyVariable(type) ? pendingAnswer : answerFor(mayHold(checker, type, target));
+  return mentionsAnyVariable(type) || mentionsAnyVariable(target)
+    ? pendingAnswer
+    : answerFor(mayHold(checker, type, target));
 }
 
 /**
