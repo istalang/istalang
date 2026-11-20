@@ -25,13 +25,13 @@ import type { Value } from '../../../definition/values/values.ts';
 import type { Persistence } from '../../../foundation/language/well-known/index.ts';
 import { resultVariants } from '../../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../checker/check.ts';
 import type { AnonymousStructType, NominalType, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, resultOfCall } from '../calls/closed-calls.ts';
 import { emitCall, emitFunctionCall, referenceTo } from '../calls/emit-call.ts';
 import { awaitFuture } from '../calls/waits.ts';
 import type { CodeContext, Lowering } from '../context.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import { codeEntry } from '../functions/code-entry.ts';
 import { CodeWriter } from '../functions/code-writer.ts';
 import { emitConstant } from '../tables/constants.ts';
@@ -52,7 +52,7 @@ interface SynthesizedSignature {
 }
 
 export class SynthesizedCode implements CodeContext {
-  readonly checker: Checker;
+  readonly checker: LoweringChecker;
   readonly tables: DefinitionTables;
   readonly code: CodeWriter;
   readonly parameters: readonly Register[];
@@ -95,7 +95,7 @@ export class SynthesizedCode implements CodeContext {
       const given = result ?? unreachable('A call of a numbered entry names its result.');
       return emitCall(this, { span, callee, arguments: values }, this.typed(given));
     }
-    const reference = this.typed(result ?? resultOfCall(this.checker, callee));
+    const reference = this.typed(result ?? resultOfCall(this, callee));
     return emitFunctionCall(this, { span, call: callee, arguments: values }, reference);
   }
 

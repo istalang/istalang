@@ -26,7 +26,6 @@
 import { memo } from '../../../foundation/structures/memo.ts';
 import { nodesReachedFrom } from '../../../foundation/structures/reachable.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../checker/check.ts';
 import {
   type BlockId,
   type FlowBlock,
@@ -38,6 +37,7 @@ import {
 } from '../../checker/surface/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { awaitedOf } from '../../checker/types/type/well-known.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import { type FlowPosition, usesOf } from './uses.ts';
 import type { FlowWriter } from './writer.ts';
 
@@ -84,7 +84,10 @@ export function readFactsOf(writer: FlowWriter): ReadFacts {
   return { reachable };
 }
 
-function givesFuture(checker: Pick<Checker, 'wellKnownType'>, type: Type | undefined): boolean {
+function givesFuture(
+  checker: Pick<LoweringChecker, 'wellKnownType'>,
+  type: Type | undefined,
+): boolean {
   return type !== undefined && awaitedOf(checker, type) !== undefined;
 }
 

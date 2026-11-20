@@ -24,7 +24,6 @@ import {
 import { qualifiedName, wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../checker/check.ts';
 import { folded } from '../../checker/types/identity/folding.ts';
 import { parameterText } from '../../checker/types/text/type-text.ts';
 import type { DeclaredAliasUse } from '../../checker/types/type/alias-uses.ts';
@@ -41,6 +40,7 @@ import { optionalInner } from '../../checker/types/unions/unions.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { Parameter } from '../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import { declaredNameOf, qualifiedNameOf, tableKey } from './names.ts';
 
 /** A parameter as a key spells it: its type, whether by `&`, and its node when declared. */
@@ -56,7 +56,7 @@ interface KeyedParameter {
  * name, and the declared parameter types.
  */
 export function keyOf(
-  checker: Checker,
+  checker: LoweringChecker,
   declaration: FunctionDeclaration | VariableDeclaration,
   parameters: readonly KeyedParameter[],
 ): string {
@@ -71,7 +71,7 @@ export function keyOf(
 }
 
 /** The type a host extern provides, as declared (a function's result, a constant's type). */
-export function declaredTypeOf(checker: Checker, type: Type): string {
+export function declaredTypeOf(checker: LoweringChecker, type: Type): string {
   return keyTypeText(keyType(checker, type));
 }
 
@@ -86,13 +86,17 @@ function passingOf(parameter: KeyedParameter): 'value' | 'reference' | 'rest' {
 type PartKeyType = (part: Type) => KeyType;
 
 /** `type` as keys spell it: whole where it is recursive (the banner), else by its parts. */
-function keyType(checker: Checker, type: Type): KeyType {
+function keyType(checker: LoweringChecker, type: Type): KeyType {
   const part = (each: Type): KeyType => keyType(checker, each);
   return recursiveKeyType(checker, type, part) ?? ownKeyType(checker, type, part);
 }
 
 /** A recursive type as its signature writes it (the banner); undefined for any other type. */
-function recursiveKeyType(checker: Checker, type: Type, part: PartKeyType): KeyType | undefined {
+function recursiveKeyType(
+  checker: LoweringChecker,
+  type: Type,
+  part: PartKeyType,
+): KeyType | undefined {
   const recursive = folded(type);
   if (recursive.kind !== 'recursive') {
     return undefined;
@@ -107,7 +111,11 @@ function recursiveKeyType(checker: Checker, type: Type, part: PartKeyType): KeyT
 }
 
 /** A type through `alias`, as `prelude.Optional<T>` is spelled (§4.6). */
-function aliasKeyType(checker: Checker, alias: DeclaredAliasUse, part: PartKeyType): KeyType {
+function aliasKeyType(
+  checker: LoweringChecker,
+  alias: DeclaredAliasUse,
+  part: PartKeyType,
+): KeyType {
   return {
     kind: 'named',
     name: qualifiedNameOf(checker, alias.declaration),
@@ -148,7 +156,7 @@ function structureKeyType(
 
 /** What spelling one type's own structure reads: the checker, and how its parts are spelled. */
 interface KeySpelling {
-  readonly checker: Checker;
+  readonly checker: LoweringChecker;
   readonly part: PartKeyType;
 }
 
@@ -188,6 +196,6 @@ const ownKeyTypes: Handlers<KeySpelling, Type, [], KeyType> = {
 };
 
 /** `type`'s own structure as keys spell it, each type it is built from spelled by `part`. */
-function ownKeyType(checker: Checker, type: Type, part: PartKeyType): KeyType {
+function ownKeyType(checker: LoweringChecker, type: Type, part: PartKeyType): KeyType {
   return handlerOf(ownKeyTypes, type)({ checker, part }, type);
 }

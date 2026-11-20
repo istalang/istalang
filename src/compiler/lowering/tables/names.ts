@@ -20,7 +20,6 @@
 import { qualifiedName } from '../../../foundation/language/well-known/index.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../checker/check.ts';
 import type { IdentitySpelling } from '../../checker/types/identity/type-keys.ts';
 import type { NominalDeclaration, Type } from '../../checker/types/type/index.ts';
 import { type ModuleId, programModule } from '../../program/program.ts';
@@ -34,6 +33,7 @@ import type {
 } from '../../syntax/declarations/index.ts';
 import { targetNames } from '../../syntax/patterns.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 
 /**
  * A declaration lowering names: a function, a type, a top-level constant, an extern one or a
@@ -52,20 +52,20 @@ type NamedDeclaration =
  * A declaration's name, qualified by its module's canonical name: `time.delay`, `prelude.Optional`;
  * a top-level constant's is its first name's.
  */
-export function qualifiedNameOf(checker: Checker, declaration: NamedDeclaration): string {
+export function qualifiedNameOf(checker: LoweringChecker, declaration: NamedDeclaration): string {
   return qualifiedName(declaredNameOf(checker, declaration));
 }
 
 /** A declaration's name and its module's canonical name, which `qualifiedNameOf` joins. */
 export function declaredNameOf(
-  checker: Checker,
+  checker: LoweringChecker,
   declaration: NamedDeclaration,
 ): { readonly module: string; readonly name: string } {
   return { module: moduleName(checker, checker.moduleOf(declaration)), name: nameOf(declaration) };
 }
 
 /** The canonical name a module's declarations are qualified with. */
-function moduleName(checker: Checker, module: ModuleId): string {
+function moduleName(checker: LoweringChecker, module: ModuleId): string {
   return programModule(checker.program, module).name;
 }
 
@@ -81,7 +81,7 @@ function nameOf(declaration: NamedDeclaration): string {
 }
 
 /** `type`'s table key (the banner), computed once per key of each program. */
-export function tableKey(checker: Checker, type: Type): string {
+export function tableKey(checker: LoweringChecker, type: Type): string {
   const byKey = memo(tableKeysByProgram, checker, () => new Map<string, string>());
   return memo(byKey, checker.typeKeys.typeKey(type), () =>
     checker.typeKeys.keyWith(type, qualifiedIdentities(checker), (part) => tableKey(checker, part)),
@@ -89,10 +89,10 @@ export function tableKey(checker: Checker, type: Type): string {
 }
 
 /** Each program's table key of each type key. */
-const tableKeysByProgram = new WeakMap<Checker, Map<string, string>>();
+const tableKeysByProgram = new WeakMap<LoweringChecker, Map<string, string>>();
 
 /** Identities spelled by their declarations' qualified names, as table keys spell them. */
-function qualifiedIdentities(checker: Checker): IdentitySpelling {
+function qualifiedIdentities(checker: LoweringChecker): IdentitySpelling {
   return memo(qualifiedByProgram, checker, () => ({
     entity: (entity) => qualifiedNameOf(checker, entity.declaration),
     trait: (trait) => qualifiedNameOf(checker, trait),
@@ -104,13 +104,13 @@ function qualifiedIdentities(checker: Checker): IdentitySpelling {
   }));
 }
 
-const qualifiedByProgram = new WeakMap<Checker, IdentitySpelling>();
+const qualifiedByProgram = new WeakMap<LoweringChecker, IdentitySpelling>();
 
 /**
  * Whether `type` names only declarations the std's modules make, and no `any` type, whose variants
  * are a program's own: then its table key means one type in every program over the same std.
  */
-export function namesOnlyStd(checker: Checker, type: Type): boolean {
+export function namesOnlyStd(checker: LoweringChecker, type: Type): boolean {
   const byKey = memo(onlyStdByProgram, checker, () => new Map<string, boolean>());
   return memo(byKey, checker.typeKeys.typeKey(type), () => {
     let onlyStd = true;
@@ -134,4 +134,4 @@ export function namesOnlyStd(checker: Checker, type: Type): boolean {
   });
 }
 
-const onlyStdByProgram = new WeakMap<Checker, Map<string, boolean>>();
+const onlyStdByProgram = new WeakMap<LoweringChecker, Map<string, boolean>>();

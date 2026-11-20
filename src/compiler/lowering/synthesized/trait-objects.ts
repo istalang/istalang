@@ -31,7 +31,6 @@ import type { FunctionDefinition } from '../../../definition/tables/functions.ts
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { RequiredField } from '../../checker/surface/checked-field.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
-import { noSubstitution } from '../../checker/types/parts/substitution.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import { hasOneValue } from '../../checker/types/type/primitives.ts';
 import { awaitedOf } from '../../checker/types/type/well-known.ts';
@@ -42,7 +41,6 @@ import {
   resultOfCall,
 } from '../calls/closed-calls.ts';
 import type { Lowering } from '../context.ts';
-import { concreteIn, concreteParametersOf, concreteResultOf } from '../declared-types.ts';
 import { fittedArguments, fittedIn, fittedResult } from '../functions/fits/index.ts';
 import { codeModeOf } from '../functions/modes.ts';
 import { tableKey } from '../tables/names.ts';
@@ -61,13 +59,13 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   const { checker, tables } = lowering;
   const { on, through, constraint, member, required } = dispatch;
   const substitution = dispatchSubstitution(checker, dispatch);
-  const parameters = concreteParametersOf(checker, required, substitution);
+  const parameters = tables.declared.parametersOf(required, substitution);
   const references = parameters.map((parameter) => parameter.reference);
-  const concrete = (type: Type) => concreteIn(checker, substitution, type);
+  const concrete = (type: Type) => tables.declared.concreteIn(substitution, type);
   // What a member gives converts as what its future gives, so a future is awaited, whatever the
-  // head: its declared result is asked, before its instance makes it concrete.
-  const declaredResult = concreteResultOf(checker, required, noSubstitution);
-  const awaited = awaitedOf(checker, declaredResult);
+  // head: its written result is asked, and its instance makes what it awaits concrete after.
+  const written = tables.declared.writtenSignatureOf(required).result;
+  const awaited = awaitedOf(checker, written);
   const givesFuture = awaited !== undefined;
   const kindOfDispatch = concrete(awaited?.mode ?? kindOfFunction(checker, required));
   const code = new SynthesizedCode(lowering, required.name.span, {
@@ -77,7 +75,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
         reference: parameter.reference,
       }),
     ),
-    result: tables.types.reference(concrete(awaited?.value ?? declaredResult)),
+    result: tables.types.reference(concrete(awaited?.value ?? written)),
     mode: codeModeOf(givesFuture, kindOfDispatch),
   });
   const [receiver] = code.parameters;
@@ -103,7 +101,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
     const self = memberReceiver(code, switched, { on, type, variant, references });
     const closed = closeWitness(witness, dispatch, checker);
     const call = code.call(closed, [self, ...passed]);
-    const given = givesFuture ? code.await(call, resultOfCall(checker, closed)) : call;
+    const given = givesFuture ? code.await(call, resultOfCall(lowering, closed)) : call;
     code.return(
       signatures === undefined ? given : fittedResult(code, given, signatures, code.span),
     );

@@ -15,7 +15,7 @@
 
 import type { CodeMode } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Checker, SignatureParameter } from '../../checker/check.ts';
+import type { SignatureParameter } from '../../checker/check.ts';
 import type { Capture, CheckedBody, NestedFunction } from '../../checker/surface/checked-body.ts';
 import { type FunctionInstance, substitutionOf } from '../../checker/surface/witness-closing.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
@@ -25,7 +25,7 @@ import type { ContextConstantDeclaration } from '../../syntax/declarations/index
 import { awaits } from '../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Lowering } from '../context.ts';
-import { concreteIn, concreteParametersOf, concreteResultOf } from '../declared-types.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import type { BodyOwner, FieldPassStep, NestedInstance } from '../tables/instances.ts';
 import type { EntryHeader } from '../tables/tables.ts';
 import { codeModeOf } from './modes.ts';
@@ -64,9 +64,8 @@ export interface Frame {
 }
 
 /** The kind of `instance`'s code: its function's, as the instance's type arguments make it. */
-function instanceKind(checker: Checker, instance: FunctionInstance): Type {
-  return concreteIn(
-    checker,
+function instanceKind({ checker, tables }: Lowering, instance: FunctionInstance): Type {
+  return tables.declared.concreteIn(
     substitutionOf(instance),
     kindOfFunction(checker, instance.declaration),
   );
@@ -83,7 +82,7 @@ export function loweredInstance(
 }
 
 /** What `instance`'s defaults are read as: by its prologue, through its substitution (§6.1). */
-export function defaultsReading(checker: Checker, instance: FunctionInstance): BodyReading {
+export function defaultsReading(checker: LoweringChecker, instance: FunctionInstance): BodyReading {
   const owner = { kind: 'defaults', instance } as const;
   return { owner, body: defaultsBodyOf(checker, instance) };
 }
@@ -118,7 +117,7 @@ function passBody(body: CheckedBody, step: FieldPassStep): CheckedBody {
 }
 
 /** The body `owner` is, read through its substitution; undefined for a function with none. */
-function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefined {
+function bodyOfOwner(checker: LoweringChecker, owner: BodyOwner): CheckedBody | undefined {
   switch (owner.kind) {
     case 'function':
       return ownBodyOf(checker, owner.instance);
@@ -136,23 +135,26 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
 }
 
 /** The body an instance's code reads, through its substitution; undefined for one with none. */
-function ownBodyOf(checker: Checker, instance: FunctionInstance): CheckedBody | undefined {
+function ownBodyOf(checker: LoweringChecker, instance: FunctionInstance): CheckedBody | undefined {
   return checker.bodyOf(instance.declaration)?.instantiated(substitutionOf(instance), checker);
 }
 
 /** The body an instance's defaults are checked in, through its substitution, if it has any. */
-function defaultsBodyOf(checker: Checker, instance: FunctionInstance): CheckedBody | undefined {
+function defaultsBodyOf(
+  checker: LoweringChecker,
+  instance: FunctionInstance,
+): CheckedBody | undefined {
   return checker.defaultsOf(instance.declaration)?.instantiated(substitutionOf(instance), checker);
 }
 
 /** The frame of a top-level function's instance, whose body `lowered` reads: every parameter. */
 export function instanceFrame(lowered: LoweredFunction, instance: FunctionInstance): Frame {
-  const { checker, tables, body } = lowered;
+  const { tables, body } = lowered;
   const { declaration } = instance;
   return {
     header: tables.entryHeader(instance),
-    mode: codeModeOf(awaits(declaration.qualifiers), instanceKind(checker, instance)),
-    parameters: concreteParametersOf(checker, declaration, substitutionOf(instance)),
+    mode: codeModeOf(awaits(declaration.qualifiers), instanceKind(lowered, instance)),
+    parameters: tables.declared.parametersOf(declaration, substitutionOf(instance)),
     captures: [],
     function: declaration,
     result: body.result,
@@ -166,19 +168,19 @@ export function instanceFrame(lowered: LoweredFunction, instance: FunctionInstan
  * async.
  */
 export function builtFrame(lowering: Lowering, instance: FunctionInstance, awaited?: Type): Frame {
-  const { checker, tables } = lowering;
+  const { tables } = lowering;
   const { declaration } = instance;
   const substitution = substitutionOf(instance);
   return {
     header: tables.entryHeader(instance),
-    mode: codeModeOf(awaited !== undefined, instanceKind(checker, instance)),
-    parameters: concreteParametersOf(checker, declaration, substitution),
+    mode: codeModeOf(awaited !== undefined, instanceKind(lowering, instance)),
+    parameters: tables.declared.parametersOf(declaration, substitution),
     captures: [],
     function: declaration,
     result:
       awaited === undefined
-        ? concreteResultOf(checker, declaration, substitution)
-        : concreteIn(checker, substitution, awaited),
+        ? tables.declared.resultOf(declaration, substitution)
+        : tables.declared.concreteIn(substitution, awaited),
     self: undefined,
   };
 }

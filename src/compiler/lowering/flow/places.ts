@@ -32,7 +32,6 @@ import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { referenceTo } from '../calls/emit-call.ts';
-import { concreteSharedValueOf } from '../declared-types.ts';
 import { eachKeyedField, fittedInto, type KeyedField, writeKeyed } from '../values/keyed-fields.ts';
 import { fieldOf } from './parts.ts';
 import type { FlowWriter } from './writer.ts';
@@ -240,7 +239,9 @@ function stepped(
           place: { root: { kind: 'cell', register: handle }, path: [] },
           behind: true,
         },
-        type: concreteSharedValueOf(checker, type) ?? unreachable('A handle holds no shape.'),
+        type:
+          writer.context.tables.declared.sharedValueOf(type) ??
+          unreachable('A handle holds no shape.'),
       };
     }
     case 'keyed': {

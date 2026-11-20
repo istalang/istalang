@@ -90,7 +90,7 @@ export function emitFunctionCall(
   dst?: Register,
 ): Register {
   const { span, call } = toEmit;
-  const result = given ?? context.tables.types.reference(resultOfCall(context.checker, call));
+  const result = given ?? context.tables.types.reference(resultOfCall(context, call));
   const parameters = boundParameters(context, toEmit);
   if (call.kind === 'dispatch') {
     const callee = context.tables.index({ kind: 'dispatch', dispatch: call.dispatch });
@@ -101,7 +101,7 @@ export function emitFunctionCall(
     const callee = context.tables.leavingOutIndex(instance);
     return emitCall(context, { span, callee, arguments: parameters }, result, dst);
   }
-  const own = ownEntryOf(context.checker, instance);
+  const own = ownEntryOf(context, instance);
   switch (own.kind) {
     case 'constructor':
       return buildConstructed(context, { instance, fields: parameters.map(registerOf) }, span, dst);
@@ -146,7 +146,7 @@ function boundParameters(
   const parameters: (Register | Argument)[] = [];
   const passed = (index: number) =>
     toEmit.arguments[index] ?? unreachable(`Argument ${index} of a call isn't passed.`);
-  const declaredParameters = calledParameters(context.checker, call);
+  const declaredParameters = calledParameters(context, call);
   for (const [parameter, source] of call.binding.entries()) {
     switch (source.kind) {
       case 'argument':
@@ -157,7 +157,7 @@ function boundParameters(
         if (declared === undefined) {
           unreachable(`A rest source binds no parameter ${parameter}.`);
         }
-        const rest = { call, span, declared, passed };
+        const rest = { span, declared, passed };
         parameters.push(...restParameters(context, rest, source.items));
         break;
       }
@@ -178,14 +178,13 @@ function boundParameters(
 
 /** A rest parameter of a call to write, and the arguments the call passes, by number. */
 interface Rest {
-  readonly call: ClosedCall;
   readonly span: AnchoredSpan;
   readonly declared: SignatureParameter;
   readonly passed: (index: number) => Register | Argument;
 }
 
 /**
- * What the rest parameter `declared` of `call` takes of `items`: for an array's, one array of
+ * What the rest parameter `declared` takes of `items`: for an array's, one array of
  * them; for a pack's, each as a parameter of its own, a spread's tuple as its elements, and an
  * array collected of items as the element it stands for.
  */

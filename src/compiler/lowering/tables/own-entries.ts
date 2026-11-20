@@ -18,13 +18,12 @@ import {
   primitiveOfExtern,
 } from '../../../definition/instructions/primitive-ops.ts';
 import { derivedCodecs } from '../../../foundation/language/well-known/codecs.ts';
-import type { Checker } from '../../checker/check.ts';
 import { isHostExtern } from '../../checker/surface/host-externs.ts';
 import type { JsonDirection } from '../../checker/surface/json-form.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
-import { noSubstitution } from '../../checker/types/parts/substitution.ts';
 import { constructedVariant, isFieldsFunction } from '../../syntax/declarations/field-defaults.ts';
-import { concreteParametersOf } from '../declared-types.ts';
+import type { Lowering } from '../context.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import { keyOf } from './extern-keys.ts';
 
 /**
@@ -41,7 +40,8 @@ export type OwnEntry =
   | { readonly kind: 'primitive'; readonly op: PrimitiveOp };
 
 /** What `instance`'s own entry is made of. */
-export function ownEntryOf(checker: Checker, instance: FunctionInstance): OwnEntry {
+export function ownEntryOf(lowering: Lowering, instance: FunctionInstance): OwnEntry {
+  const { checker } = lowering;
   const { declaration } = instance;
   if (isFieldsFunction(declaration)) {
     return { kind: constructedVariant(declaration) === undefined ? 'struct' : 'constructor' };
@@ -56,16 +56,19 @@ export function ownEntryOf(checker: Checker, instance: FunctionInstance): OwnEnt
   if (!declaration.isExtern) {
     return { kind: 'body' };
   }
-  const op = primitiveOf(checker, instance);
+  const op = primitiveOf(lowering, instance);
   return op === undefined ? { kind: 'native' } : { kind: 'primitive', op };
 }
 
 /** The primitive operation `instance`, an extern, stands for; undefined for any other extern. */
-function primitiveOf(checker: Checker, { declaration }: FunctionInstance): PrimitiveOp | undefined {
+function primitiveOf(
+  { checker, tables }: Lowering,
+  { declaration }: FunctionInstance,
+): PrimitiveOp | undefined {
   if (!checker.isStd(checker.moduleOf(declaration))) {
     return undefined;
   }
-  const parameters = concreteParametersOf(checker, declaration, noSubstitution);
+  const { parameters } = tables.declared.writtenSignatureOf(declaration);
   return primitiveOfExtern[keyOf(checker, declaration, parameters)];
 }
 
@@ -74,7 +77,7 @@ function primitiveOf(checker: Checker, { declaration }: FunctionInstance): Primi
  * writes: `write` for `_toJson<T>`, `read` for `_fromJson<T>`; undefined for any other function.
  */
 function derivedCodecDirection(
-  checker: Checker,
+  checker: LoweringChecker,
   instance: FunctionInstance,
 ): JsonDirection | undefined {
   const { declaration } = instance;

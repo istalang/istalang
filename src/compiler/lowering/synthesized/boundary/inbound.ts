@@ -12,7 +12,6 @@ import {
   type CodecHelper,
   codecHelpers,
 } from '../../../../foundation/language/well-known/codecs.ts';
-import type { Checker } from '../../../checker/check.ts';
 import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { stringType } from '../../../checker/types/type/primitives.ts';
@@ -20,6 +19,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { type ClosedCall, closeCall } from '../../calls/closed-calls.ts';
 import { emitFunctionCall } from '../../calls/emit-call.ts';
 import type { CodeContext } from '../../context.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 import { codecCall } from './codec-calls.ts';
 
 /** The helper accepting what was read, by whom JSON came from: what a mismatch does. */
@@ -46,7 +46,7 @@ interface Inbound {
  * calls closed `within` the instance reading it.
  */
 export function inboundOf(
-  checker: Checker,
+  checker: LoweringChecker,
   within: FunctionInstance | undefined,
   type: Type,
   { from, path }: { readonly from: InboundSource; readonly path: string },

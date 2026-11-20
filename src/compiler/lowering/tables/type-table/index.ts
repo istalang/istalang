@@ -40,7 +40,6 @@ import { compareOrdered } from '../../../../foundation/language/order.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../../checker/check.ts';
 import { folded } from '../../../checker/types/identity/folding.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { type RecursiveType, unfoldRecursive } from '../../../checker/types/type/computed-types.ts';
@@ -52,6 +51,7 @@ import type {
   UnionType,
 } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/primitives.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 import { type AnyEntry, anyEnum } from '../any-entries.ts';
 import { tableKey } from '../names.ts';
 import type { TableRequests } from '../requests.ts';
@@ -92,7 +92,7 @@ const unreachableInLowering = (_: undefined, type: Type): never =>
   unreachable(`A ${type.kind} type can't reach lowering.`);
 
 export class TypeTable {
-  readonly #checker: Checker;
+  readonly #checker: LoweringChecker;
   /** Each entry, an `any` type's as the members its enum is built from. */
   readonly #entries: (TypeDefinition | AnyEntry)[] = [];
   /**
@@ -110,7 +110,11 @@ export class TypeTable {
   readonly #layoutContext: LayoutContext;
 
   /** Tables for `checker`'s program, every ask for an entry recorded in `requests`. */
-  constructor(checker: Checker, seams: TypeTableSeams, { requests, variantsRead }: TypeTableNotes) {
+  constructor(
+    checker: LoweringChecker,
+    seams: TypeTableSeams,
+    { requests, variantsRead }: TypeTableNotes,
+  ) {
     this.#checker = checker;
     this.#requests = requests;
     this.#variantsRead = variantsRead;

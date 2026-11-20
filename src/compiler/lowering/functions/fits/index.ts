@@ -36,7 +36,7 @@ import { convertedIntoAny } from '../../values/into-any.ts';
 import { asBase, intoUnion } from '../../values/members/index.ts';
 import { rebuiltAs, tupleOf } from '../../values/struct-values.ts';
 import { builtKindOf, codeModeOf } from '../modes.ts';
-import { changesLayout, convertedFuture, type Rebuilding, rebuilt } from './parts.ts';
+import { changesLayout, convertedFuture, partRulesOf, type Rebuilding, rebuilt } from './parts.ts';
 
 /** `typed`, as the checker fitted it at `site`: converted, then put into a union. */
 export function fittedValue(
@@ -134,8 +134,8 @@ function partsConverted(
   to: Type,
   span: AnchoredSpan,
 ): Register {
-  const { checker, tables } = context;
-  if (!changesLayout(checker, typed.type, to)) {
+  const { tables } = context;
+  if (!changesLayout(partRulesOf(context), typed.type, to)) {
     return typed.register;
   }
   const from = unfolded(typed.type);

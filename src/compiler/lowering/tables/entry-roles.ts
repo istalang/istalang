@@ -9,7 +9,7 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../foundation/language/well-known/index.ts';
-import type { Checker } from '../../checker/check.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 
 /**
  * The std type each role of an extern type entry is (definition/tables/types.ts), so the runtime
@@ -35,7 +35,7 @@ export const enumRoles = {
 
 /** The role `declaration` plays among `roles`, if any. */
 export function roleOf<Role extends string>(
-  checker: Checker,
+  checker: LoweringChecker,
   roles: Readonly<Record<Role, WellKnownDeclaration>>,
   declaration: object,
 ): Role | undefined {
