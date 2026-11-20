@@ -15,7 +15,7 @@
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { type TypeParameter, typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { parametersIn } from '../../types/parts/type-parts.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import type { NominalType, ParameterKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 
@@ -128,5 +128,5 @@ export function isConstrained(
 
 /** Whether `type` names `parameter`. */
 export function names(type: Type, parameter: ParameterKey): boolean {
-  return parametersIn(type).includes(parameter);
+  return openKeysIn(type).includes(parameter);
 }

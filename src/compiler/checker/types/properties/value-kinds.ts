@@ -33,7 +33,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { isMarkVariable, isOneKind } from '../marks/function-kinds.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed, type MatchType, unfolded } from '../type/computed-types.ts';
 import {
   type NominalEntity,
@@ -89,7 +89,7 @@ export function partsDecidedBy(
 /** Whether a type names one of `parameters`, so their arguments decide it. */
 function decidedBy(parameters: readonly TypeParameter[]): (part: Type) => boolean {
   return (part) =>
-    parametersIn(part).some((parameter) => parameters.some((each) => each === parameter));
+    openKeysIn(part).some((parameter) => parameters.some((each) => each === parameter));
 }
 
 /**
@@ -354,6 +354,7 @@ function holdsNoKind(type: Type): boolean {
     case 'literal':
     case 'function':
     case 'parameter':
+    case 'variable':
     case 'error':
       return true;
     default:

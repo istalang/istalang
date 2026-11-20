@@ -9,7 +9,7 @@ import type { TraitDeclaration } from '../../../syntax/declarations/index.ts';
 import { open } from '../identity/recursive-types.test-kit.ts';
 import type { Type } from '../type/index.ts';
 import { intType } from '../type/primitives.ts';
-import { anyTypesIn, computedTypesIn, parametersIn } from './type-parts.ts';
+import { anyTypesIn, computedTypesIn, openKeysIn } from './type-parts.ts';
 
 const holds = {
   kind: 'TraitDeclaration',
@@ -27,7 +27,7 @@ const mentioning: Type = {
 
 describe('what a type mentions', () => {
   it.each([
-    ['parameters', parametersIn],
+    ['parameters', openKeysIn],
     ['any types', anyTypesIn],
     ['computed types', computedTypesIn],
   ] as const)('finds its %s once per type object', (_, mentioned) => {

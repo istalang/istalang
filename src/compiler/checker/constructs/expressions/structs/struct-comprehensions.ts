@@ -31,7 +31,7 @@ import type { FieldSource } from '../../../surface/checked-body.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
-import { parametersIn } from '../../../types/parts/type-parts.ts';
+import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/primitives.ts';
@@ -161,7 +161,7 @@ function comprehendedField(
     return undefined;
   }
   const settled = inference.settledIn(declared.type);
-  const isKnown = parametersIn(settled).every((parameter) => !inference.isUnknown(parameter));
+  const isKnown = openKeysIn(settled).every((parameter) => !inference.isUnknown(parameter));
   const type = context.expression(node.value, isKnown ? settled : undefined);
   if (!isKnown) {
     inference.match(declared.type, type);

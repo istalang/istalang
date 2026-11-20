@@ -35,7 +35,7 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { kindOfFunction } from '../marks/function-kinds.ts';
 import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
-import type { AnyType, Constraint, FunctionType, ParameterKey, Type } from '../type/index.ts';
+import type { AnyType, Constraint, FunctionType, OpenKey, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
 import { typeArgumentsFor } from '../written/type-arguments.ts';
 
@@ -168,7 +168,7 @@ export function traitAsAny(constraint: Constraint, on: Type): AnyType {
 
 /** How a constraint maps its trait's parameters, and `Self` to `constrained`. */
 export function constraintSubstitution(constraint: Constraint, constrained: Type): Substitution {
-  return new Map<ParameterKey, Type>([
+  return new Map<OpenKey, Type>([
     [constraint.trait, constrained],
     ...substitutionFor(constraint.trait.typeParameters, constraint.arguments),
   ]);

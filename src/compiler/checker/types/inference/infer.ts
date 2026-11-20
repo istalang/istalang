@@ -39,8 +39,8 @@ import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { literalOrBase } from '../parts/literal-types.ts';
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
-import type { LiteralType, LiteralValue, ParameterKey, Type } from '../type/index.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { unionOf } from '../unions/unions.ts';
 import { fixingToward } from './fixing-toward.ts';
@@ -60,7 +60,7 @@ import { CallVariables } from './variables.ts';
 
 /** Where an inference stands: its call's site, and the system it infers in. */
 interface InferenceSite {
-  /** The call's own site, which its variables are twins at (variables.ts). */
+  /** The call's own site, which its variables stand at (variables.ts). */
   readonly site?: object | undefined;
   /**
    * A scope's inference (wiring/body/constraint-scope.ts): this one's system starts as a copy of its
@@ -76,7 +76,7 @@ interface InferringCall {
 }
 
 export class Inference {
-  readonly #parameters: readonly ParameterKey[];
+  readonly #parameters: readonly OpenKey[];
   readonly #variables: CallVariables;
   readonly #fitting: Fitting;
   #system: CallSystem;
@@ -89,7 +89,7 @@ export class Inference {
    * copy of `at.copying`'s where given.
    */
   constructor(
-    parameters: Iterable<ParameterKey>,
+    parameters: Iterable<OpenKey>,
     fitting: Fitting,
     written?: Substitution,
     at: InferenceSite = {},
@@ -163,7 +163,7 @@ export class Inference {
         ? this.matchExactly(declared, given)
         : this.match(declared, given);
       if (matched) {
-        for (const parameter of parametersIn(declared)) {
+        for (const parameter of openKeysIn(declared)) {
           const variable = this.#variables.variableOf(parameter);
           const equal = variable === undefined ? undefined : this.#system.boundsOf(variable).equal;
           if (variable !== undefined && equal !== undefined) {
@@ -205,12 +205,12 @@ export class Inference {
   }
 
   /** Whether `parameter` is one this inference is finding. */
-  isUnknown(parameter: ParameterKey): boolean {
+  isUnknown(parameter: OpenKey): boolean {
     return this.#variables.variableOf(parameter) !== undefined;
   }
 
   /** The type found for `parameter` so far: given, equal, or what its bounds tell (`tentative`). */
-  boundOf(parameter: ParameterKey): Type | undefined {
+  boundOf(parameter: OpenKey): Type | undefined {
     const given = this.#givenOf(parameter);
     const variable = this.#variables.variableOf(parameter);
     if (given !== undefined || variable === undefined) {
@@ -227,8 +227,8 @@ export class Inference {
    */
   guided(type: Type, settling: Settling): Type {
     const settled = this.settledIn(type);
-    const guide = new Map<ParameterKey, Type>();
-    for (const parameter of parametersIn(settled)) {
+    const guide = new Map<OpenKey, Type>();
+    for (const parameter of openKeysIn(settled)) {
       const variable = this.#variables.variableOf(parameter);
       const open = this.#variables.typeOf(parameter);
       const choice =
@@ -248,7 +248,7 @@ export class Inference {
    * parameter; any other freely.
    */
   static settlingsOf(calls: readonly InferringCall[]): SettlingOf {
-    const settlings = new Map<ParameterKey, Settling>();
+    const settlings = new Map<OpenKey, Settling>();
     for (const { inference, settling } of calls) {
       const forVariables = inference.#variables.settlingFor(settling);
       for (const variable of inference.#variables.variables) {
@@ -271,8 +271,8 @@ export class Inference {
    * takes.
    */
   admitOpen(open: Type, admits: Admits): void {
-    if (open.kind === 'parameter' && this.#system.mentionsVariable(open)) {
-      this.#system.admit(open.declaration, admits);
+    if (open.kind === 'variable' && this.#system.mentionsVariable(open)) {
+      this.#system.admit(open.variable, admits);
     }
   }
 
@@ -281,9 +281,9 @@ export class Inference {
    * is checked; what is related to it is bounded by `type` as a value of it bounds it.
    */
   settleAs(open: Type, type: Type): void {
-    if (open.kind === 'parameter' && this.#system.mentionsVariable(open)) {
+    if (open.kind === 'variable' && this.#system.mentionsVariable(open)) {
       this.#system.match(open, type, this.#matching());
-      this.#system.give(open.declaration, type);
+      this.#system.give(open.variable, type);
     }
   }
 
@@ -294,8 +294,8 @@ export class Inference {
 
   /** What is expected so far of `type`, open, when it is one of the system's variables. */
   expectationOf(type: Type, siblings = true): Type | undefined {
-    return type.kind === 'parameter' && this.#system.mentionsVariable(type)
-      ? expectationOf(type.declaration, this.#system.reading, siblings)
+    return type.kind === 'variable' && this.#system.mentionsVariable(type)
+      ? expectationOf(type.variable, this.#system.reading, siblings)
       : undefined;
   }
 
@@ -312,9 +312,7 @@ export class Inference {
    * variable (fixing-toward.ts `fixingToward`); whether anything was.
    */
   fixToward(waiting: readonly Type[], settlingOf: SettlingOf): boolean {
-    const variables = waiting.flatMap((type) =>
-      type.kind === 'parameter' ? [type.declaration] : [],
-    );
+    const variables = waiting.flatMap((type) => (type.kind === 'variable' ? [type.variable] : []));
     const { reading } = this.#system;
     const view = settlingViewOf(reading, new Set());
     const fixing = fixingToward(variables, reading, view, settlingOf);
@@ -357,7 +355,7 @@ export class Inference {
    */
   guidedIn(type: Type, settlingOf: SettlingOf): Type {
     const fixed = fixedIn(type, this.#system.reading);
-    const guide = new Map<ParameterKey, Type>();
+    const guide = new Map<OpenKey, Type>();
     for (const variable of openIn(fixed, this.#system.reading)) {
       const choice = this.#system.expectedChoiceFor(variable, settlingOf(variable));
       if (choice !== undefined) {
@@ -373,12 +371,12 @@ export class Inference {
   }
 
   /** `parameters` settled; one left out can't be inferred (settle.ts). */
-  settle(parameters: readonly ParameterKey[], settling: Settling): ReadonlyMap<ParameterKey, Type> {
+  settle(parameters: readonly OpenKey[], settling: Settling): ReadonlyMap<OpenKey, Type> {
     const variables = parameters.flatMap(
       (parameter) => this.#variables.variableOf(parameter) ?? [],
     );
     const settled = this.#system.settle(variables, this.#variables.settlingFor(settling));
-    const restored = new Map<ParameterKey, Type>();
+    const restored = new Map<OpenKey, Type>();
     for (const [variable, type] of settled) {
       const parameter = this.#variables.parameterOf(variable);
       if (parameter !== undefined) {
@@ -389,7 +387,7 @@ export class Inference {
   }
 
   /** The parameters whose bounds disagreed. */
-  get conflicts(): ReadonlySet<ParameterKey> {
+  get conflicts(): ReadonlySet<OpenKey> {
     return new Set(
       [...this.#system.conflicts].flatMap(
         (variable) => this.#variables.parameterOf(variable) ?? [],
@@ -398,8 +396,8 @@ export class Inference {
   }
 
   /** The member parameters given a value of several members of their union, by what was given. */
-  get severalMembers(): ReadonlyMap<ParameterKey, Type> {
-    const several = new Map<ParameterKey, Type>();
+  get severalMembers(): ReadonlyMap<OpenKey, Type> {
+    const several = new Map<OpenKey, Type>();
     for (const [variable, given] of this.#system.severalMembers) {
       const parameter = this.#variables.parameterOf(variable);
       if (parameter !== undefined) {
@@ -457,9 +455,7 @@ export class Inference {
   }
 
   /** The types given, then for each parameter left what `read` finds for it. */
-  #found(
-    read: (parameter: ParameterKey, variable: ParameterKey) => Type | undefined,
-  ): Map<ParameterKey, Type> {
+  #found(read: (parameter: OpenKey, variable: OpenKey) => Type | undefined): Map<OpenKey, Type> {
     const found = this.#givenTypes();
     for (const variable of this.#variables.variables) {
       const parameter = this.#variables.parameterOf(variable);
@@ -483,14 +479,14 @@ export class Inference {
   }
 
   /** The type given for `parameter`, written or by a receiver, if any. */
-  #givenOf(parameter: ParameterKey): Type | undefined {
+  #givenOf(parameter: OpenKey): Type | undefined {
     const variable = this.#variables.variableOf(parameter);
     return variable === undefined ? undefined : this.#system.givenOf(variable);
   }
 
   /** The types given, by parameter. */
-  #givenTypes(): Map<ParameterKey, Type> {
-    const given = new Map<ParameterKey, Type>();
+  #givenTypes(): Map<OpenKey, Type> {
+    const given = new Map<OpenKey, Type>();
     for (const parameter of this.#parameters) {
       const type = this.#givenOf(parameter);
       if (type !== undefined) {

@@ -7,7 +7,7 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { constraintText, typeText } from '../text/type-text.ts';
-import type { ParameterKey } from '../type/index.ts';
+import type { OpenKey } from '../type/index.ts';
 import type {
   ConstraintSet,
   EntryRule,
@@ -16,7 +16,7 @@ import type {
 } from '../type/struct-constraint-model.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { type Substitution, substitute, substituteConstraint } from './substitution.ts';
-import { parametersIn, sameConstraintSpelled, sameNormalFormSpelled } from './type-parts.ts';
+import { openKeysIn, sameConstraintSpelled, sameNormalFormSpelled } from './type-parts.ts';
 
 /** `model` with `substitution` applied to every type it holds. */
 export function substituteStructConstraint(
@@ -41,14 +41,12 @@ export function substituteStructConstraint(
 }
 
 /** The type parameters `model` mentions, in every entry's types and constraints. */
-export function parametersInStructConstraint(
-  model: StructConstraintModel,
-): readonly ParameterKey[] {
-  const rule = (each: EntryRule): readonly ParameterKey[] =>
+export function parametersInStructConstraint(model: StructConstraintModel): readonly OpenKey[] {
+  const rule = (each: EntryRule): readonly OpenKey[] =>
     each.kind === 'type'
-      ? parametersIn(each.type)
+      ? openKeysIn(each.type)
       : [
-          ...each.traits.flatMap((trait) => trait.arguments.flatMap(parametersIn)),
+          ...each.traits.flatMap((trait) => trait.arguments.flatMap(openKeysIn)),
           ...each.structs.flatMap(parametersInStructConstraint),
         ];
   return [

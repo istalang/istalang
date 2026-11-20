@@ -37,7 +37,7 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/grammar-words.ts';
-import { parametersIn } from '../parts/type-parts.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/function-types.ts';
 import { isHandleDeclaration } from '../type/handle-declarations.ts';
@@ -220,7 +220,7 @@ function unusedIn(
 function occurs(solved: Solved, index: number): boolean {
   const parameter = solved.parameters[index];
   return solved.parts.some(({ type }) =>
-    parametersIn(type).some((mentioned) => mentioned === parameter),
+    openKeysIn(type).some((mentioned) => mentioned === parameter),
   );
 }
 

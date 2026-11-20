@@ -46,7 +46,7 @@ import {
   substituteConstraint,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
-import { parametersIn } from '../../../types/parts/type-parts.ts';
+import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { constraintText, typeText } from '../../../types/text/type-text.ts';
 import {
   declaredFieldType,
@@ -58,7 +58,7 @@ import { fieldOf } from '../../../types/traits/known-fields.ts';
 import {
   type Constraint,
   nominalType,
-  type ParameterKey,
+  type OpenKey,
   parameterType,
   type Type,
 } from '../../../types/type/index.ts';
@@ -152,7 +152,7 @@ export function proposedInstantiations(
   { found, trait }: { readonly found: Type; readonly trait: TraitDeclaration },
   kept: (type: Type) => readonly ProposedInstantiation[],
 ): readonly ProposedInstantiation[] {
-  if (parametersIn(found).length === 0) {
+  if (openKeysIn(found).length === 0) {
     return kept(found);
   }
   if (found.kind !== 'nominal') {
@@ -178,7 +178,7 @@ export function instantiationsOf(
   trait: TraitDeclaration,
 ): readonly ProposedInstantiation[] {
   const parameters = typeParametersOf(trait.typeParameters);
-  const free = parametersIn(found);
+  const free = openKeysIn(found);
   const proposed = proposedFor(checker, found, {
     trait,
     // A parameter standing for `Self` unless written (`C = Self`) is sought as the type itself.
@@ -225,7 +225,7 @@ interface Sought {
   readonly trait: TraitDeclaration;
   readonly arguments: readonly (Type | undefined)[];
   readonly variances: readonly Variance[];
-  readonly free: readonly ParameterKey[];
+  readonly free: readonly OpenKey[];
 }
 
 /**
@@ -245,7 +245,7 @@ function instantiationsMet(
   const varies = (index: number) =>
     given(index) === undefined || (variances[index] ?? 'invariant') !== 'invariant';
   const open = parameters.filter((_, index) => varies(index));
-  const self: Substitution = new Map<ParameterKey, Type>([
+  const self: Substitution = new Map<OpenKey, Type>([
     [trait, found],
     ...parameters.flatMap((parameter, index) => {
       const argument = given(index);
@@ -253,7 +253,7 @@ function instantiationsMet(
     }),
   ]);
   // Where a call through `any` is made: every parameter sought at its argument.
-  const called = new Map<ParameterKey, Type>([
+  const called = new Map<OpenKey, Type>([
     ...parameters.flatMap((parameter, index) => {
       const argument = given(index);
       return argument === undefined ? [] : [[parameter, argument] as const];
@@ -319,10 +319,7 @@ function proposalOf(
 }
 
 /** What `binding` found the type's own parameter `key` to be, as an entry; none if nothing. */
-function receiverEntry(
-  binding: Binding,
-  key: ParameterKey,
-): readonly (readonly [ParameterKey, Type])[] {
+function receiverEntry(binding: Binding, key: OpenKey): readonly (readonly [OpenKey, Type])[] {
   const type = binding.get(key);
   return type === undefined ? [] : [[key, type]];
 }

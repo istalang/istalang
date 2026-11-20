@@ -27,10 +27,12 @@ import {
   type FunctionType,
   type NominalType,
   nominalType,
+  type ParameterKey,
   type ParameterSlot,
   type Type,
   type TypeParameterType,
   type UnionType,
+  type VariableType,
 } from '../type/index.ts';
 import { isPrimitive, literalText } from '../type/primitives.ts';
 import { holdsRecursion } from '../type/type-children.ts';
@@ -42,7 +44,7 @@ const printing = new Set<RecursiveType>();
  * The distinct type parameters of each name printed so far in the types spelled together, in the
  * order they first print (`typeTextsTogether`); undefined while a type is spelled alone.
  */
-let together: Map<string, TypeParameter[]> | undefined;
+let together: Map<string, object[]> | undefined;
 
 /**
  * `types` spelled for one message, each as `typeText` spells it, but for distinct type parameters
@@ -117,6 +119,7 @@ const textsOf: Handlers<undefined, Type, [], string> = {
     return `${head}${parameters.join(', ')}${tail}`;
   },
   parameter: (_, type) => parameterText(type),
+  variable: (_, type) => variableText(type),
   any: (_, type) => `any ${type.constraints.map(constraintText).join(' & ')}`,
   literal: (_, type) => literalText(type.value),
   union: (_, type) => unionText(type),
@@ -294,18 +297,33 @@ function parameterizedText(name: string, typeArguments: readonly Type[]): string
  * settling replaces before any type is shown, as `_`.
  */
 export function parameterText(type: TypeParameterType): string {
-  const { declaration } = type;
+  return keyedText(type.declaration, type.within, type.declaration);
+}
+
+/**
+ * A variable as source would spell what it stands for: a call's variable as its parameter, primed
+ * apart from that parameter where both are printed together, as two parameters of one name are; an
+ * expression's as `_`, an argument no type of its own is known for.
+ */
+function variableText({ variable, within }: VariableType): string {
+  const { origin } = variable;
+  return origin.of === 'expression' ? '_' : keyedText(origin.standing, within, variable);
+}
+
+/**
+ * A parameter keyed by `declaration` as source spells it, ranging over `within`, primed by
+ * `identity` among the parameters of its name printed together.
+ */
+function keyedText(declaration: ParameterKey, within: Type | undefined, identity: object): string {
   switch (declaration.kind) {
     case 'TraitDeclaration':
       return selfType;
     case 'FieldHeader':
-      return type.within === undefined ? 'keyof …' : typeText(type.within);
-    case 'Placeholder':
-      return '_';
+      return within === undefined ? 'keyof …' : typeText(within);
+    case 'TypeParameter':
+      return `${boundName(declaration)}${primesOf(declaration.name.text, identity)}`;
     default:
-      return declaration.kind === 'TypeParameter'
-        ? `${boundName(declaration)}${primesOf(declaration)}`
-        : boundName(declaration);
+      return boundName(declaration);
   }
 }
 
@@ -313,11 +331,10 @@ export function parameterText(type: TypeParameterType): string {
  * The primes telling `parameter` apart from the distinct parameters of its name printed before it
  * in the types spelled together: none for the first, `'` for the second, and so on.
  */
-function primesOf(parameter: TypeParameter): string {
+function primesOf(name: string, parameter: object): string {
   if (together === undefined) {
     return '';
   }
-  const name = parameter.name.text;
   const printed = together.get(name) ?? [];
   const before = printed.indexOf(parameter);
   if (before < 0) {

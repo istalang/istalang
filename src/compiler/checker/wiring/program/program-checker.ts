@@ -89,7 +89,6 @@ import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { type Fit, type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
-import { standingFor } from '../../types/inference/variables.ts';
 import { resolveAnyType } from '../../types/traits/any-types.ts';
 import { boundKindsOf } from '../../types/traits/data-kind.ts';
 import { memberUnionOf } from '../../types/traits/struct-keys.ts';
@@ -314,11 +313,11 @@ export class ProgramChecker implements CheckerContext {
     fitOf(found, expected, this.fitting);
 
   constraintsOf(parameter: TypeParameter): readonly Constraint[] {
-    return this.#typeParameters.constraintsOf(standingFor(parameter));
+    return this.#typeParameters.constraintsOf(parameter);
   }
 
   structConstraintsOf(parameter: TypeParameter): readonly StructConstraintModel[] {
-    return this.#typeParameters.structConstraintsOf(standingFor(parameter));
+    return this.#typeParameters.structConstraintsOf(parameter);
   }
 
   associatedBoundsOf(requirement: RequiredAssociatedType): AssociatedBounds {
@@ -326,7 +325,7 @@ export class ProgramChecker implements CheckerContext {
   }
 
   memberUnionOf(parameter: TypeParameter, resolve?: (node: TypeNode) => Type): Type | undefined {
-    return memberUnionOf(this, standingFor(parameter), resolve);
+    return memberUnionOf(this, parameter, resolve);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {

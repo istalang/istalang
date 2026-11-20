@@ -32,7 +32,7 @@ import { searchSite } from '../../contexts/use-site.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
-import { isKnown, parametersIn, unaliased } from '../../types/parts/type-parts.ts';
+import { isKnown, openKeysIn, unaliased } from '../../types/parts/type-parts.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
 import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -196,6 +196,7 @@ const partsMatches: Handlers<PartsMatch, Type, [], Outcome> = {
   literal: matchesItself,
   union: matchesItself,
   parameter: matchesItself,
+  variable: matchesItself,
   associated: matchesItself,
   field: matchesItself,
   keys: matchesItself,
@@ -359,7 +360,7 @@ function variableMeets(
 }
 
 function mentionsVariable(matching: Matching, type: Type): boolean {
-  return parametersIn(type).some((each) => matching.variables.has(each as TypeParameter));
+  return openKeysIn(type).some((each) => matching.variables.has(each as TypeParameter));
 }
 
 function ruleMentionsVariable(

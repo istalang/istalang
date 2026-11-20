@@ -27,9 +27,9 @@ import { type FunctionDeclaration, typeParametersOf } from '../../syntax/declara
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { Checker } from '../check.ts';
 import { substitute, substitutionFor } from '../types/parts/substitution.ts';
-import { parametersIn } from '../types/parts/type-parts.ts';
+import { openKeysIn } from '../types/parts/type-parts.ts';
 import { heldTypes } from '../types/properties/held.ts';
-import type { ParameterKey, Type } from '../types/type/index.ts';
+import type { OpenKey, Type } from '../types/type/index.ts';
 import { wellKnownArguments } from '../types/type/well-known.ts';
 import {
   callsMadeWith,
@@ -74,7 +74,7 @@ export function reachedCalls(
   checker: ReachSeams,
   declaration: FunctionDeclaration,
 ): readonly ReachedCall[] {
-  const own = new Set<ParameterKey>(typeParametersOf(declaration.typeParameters));
+  const own = new Set<OpenKey>(typeParametersOf(declaration.typeParameters));
   const written = [checker.bodyOf(declaration), checker.defaultsOf(declaration)]
     .flatMap((body) => body?.madeCalls() ?? [])
     .flatMap((recorded) => [
@@ -142,7 +142,7 @@ function typesMadeBy(checker: ReachSeams, declaration: FunctionDeclaration): rea
  * the type arguments reaches it.
  */
 function instancesLeftBy(checker: ReachSeams, callee: FunctionDeclaration): readonly Type[] {
-  const parameters = new Set<ParameterKey>(typeParametersOf(callee.typeParameters));
+  const parameters = new Set<OpenKey>(typeParametersOf(callee.typeParameters));
   return typesMadeBy(checker, callee)
     .flatMap(({ type }) => heldTypes(checker, type))
     .filter((part) => {
@@ -180,6 +180,6 @@ function outcomeOf(checker: ReachSeams, type: Type): Type | undefined {
 }
 
 /** Whether `type` names one of `parameters`. */
-function names(type: Type, parameters: ReadonlySet<ParameterKey>): boolean {
-  return parametersIn(type).some((parameter) => parameters.has(parameter));
+function names(type: Type, parameters: ReadonlySet<OpenKey>): boolean {
+  return openKeysIn(type).some((parameter) => parameters.has(parameter));
 }

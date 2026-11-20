@@ -5,49 +5,50 @@
  * gives its variable for `A` the rigid `B`, never itself). Matching, bounds and settling read the
  * variables; what an inference tells its callers reads the parameters again (`restored`).
  *
- * A variable is its parameter's twin at the call's site: one per parameter and site, made once, so
- * the calls one system joins (system.ts) each have their own, as `pair(id(1), id("a"))` has two
- * `T`s, while what inferences make of them is bounded by the program's call sites however often
- * one is inferred. An inference with no site of its own (a trait requirement's instantiation) has
- * one twin per parameter. A variable keeps what its parameter is: a pack, and a member parameter's
- * union, which it carries (`within`), its own parameters made variables too. What the program
- * declares of a parameter (its constraints, its union, the module declaring it) is read for its
- * twin too, through `standingFor` (wiring/program/program-checker.ts), the one place a twin meets
- * the program.
+ * A variable stands for its parameter at the call's site (`Variable`, of the parameter's origin):
+ * one per parameter and site, made once, so the calls one system joins (system.ts) each have their
+ * own, as `pair(id(1), id("a"))` has two `T`s, while what inferences make of them is bounded by
+ * the program's call sites however often one is inferred. An inference with no site of its own (a
+ * trait requirement's instantiation) has one variable per parameter. A variable keeps what its
+ * parameter is: a member parameter's union, which it carries (`within`), its own parameters made
+ * variables too. What the program declares of a parameter (its constraints, its union, the module
+ * declaring it) is read for its variable through the parameter it stands for (`origin.standing`).
+ *
+ * An expression's variable, a constraint scope's placeholder (../../rules/placeholders.ts), stands
+ * for no parameter: an inference given one infers that variable itself, named by it.
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
-import type { ParameterKey, Type, TypeParameterType } from '../type/index.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import {
+  type OpenKey,
+  type ParameterKey,
+  parameterType,
+  type Type,
+  type Variable,
+  type VariableType,
+  variableOf,
+  variableType,
+} from '../type/index.ts';
 import type { Settling } from './settle.ts';
 
-/** Each parameter's twins, by the site they stand at; and each twin's parameter. */
-const twins = new WeakMap<object, Map<ParameterKey, ParameterKey>>();
-const standing = new WeakMap<ParameterKey, ParameterKey>();
+/** Each parameter's variables, by the site they stand at. */
+const variablesAt = new WeakMap<object, Map<ParameterKey, Variable>>();
 
-/** The twin standing for `parameter` while a call at `site` infers it. */
-function twinOf(parameter: ParameterKey, site: object): ParameterKey {
-  const atSite = memo(twins, site, () => new Map<ParameterKey, ParameterKey>());
-  return memo(atSite, parameter, () => {
-    const twin = { ...parameter };
-    standing.set(twin, parameter);
-    return twin;
-  });
-}
-
-/** The parameter `key` stands for: `key` itself, unless it is a call's variable (the banner). */
-export function standingFor<Key extends ParameterKey>(key: Key): Key {
-  return (standing.get(key) as Key | undefined) ?? key;
+/** The variable standing for `parameter` while a call at `site` infers it. */
+function variableAt(parameter: ParameterKey, site: object): Variable {
+  const atSite = memo(variablesAt, site, () => new Map<ParameterKey, Variable>());
+  return memo(atSite, parameter, () => variableOf({ of: 'parameter', standing: parameter, site }));
 }
 
 /**
  * Whether `type` is a placeholder (i2-scope.md §3): the type of an expression a constraint scope
  * checks once it knows what is expected of it.
  */
-export function isPlaceholder(type: Type | undefined): type is TypeParameterType {
-  return type?.kind === 'parameter' && standingFor(type.declaration).kind === 'Placeholder';
+export function isPlaceholder(type: Type | undefined): type is VariableType {
+  return type?.kind === 'variable' && type.variable.origin.of === 'expression';
 }
 
 /**
@@ -55,66 +56,65 @@ export function isPlaceholder(type: Type | undefined): type is TypeParameterType
  * shown, as an argument no type of its own is known for does.
  */
 export function mentionsOnlyPlaceholders(type: Type): boolean {
-  return parametersIn(type).every(
-    (key) => !standing.has(key) || standingFor(key).kind === 'Placeholder',
-  );
+  return openKeysIn(type).every((key) => key.kind !== 'Variable' || key.origin.of === 'expression');
 }
 
-/** Whether `type` mentions a call's variable, of any system. */
+/** Whether `type` mentions a variable, of any system. */
 export function mentionsAnyVariable(type: Type): boolean {
-  return parametersIn(type).some((key) => standing.has(key));
+  return openKeysIn(type).some((key) => key.kind === 'Variable');
 }
 
 export class CallVariables {
   readonly #fitting: Fitting;
-  /** Each parameter's variable, as a type. */
-  readonly #renaming = new Map<ParameterKey, TypeParameterType>();
-  readonly #parameters = new Map<ParameterKey, ParameterKey>();
+  /** What each inferred key reads as while inferring: its variable, as a type. */
+  readonly #renaming = new Map<OpenKey, VariableType>();
+  /** What each variable infers. */
+  readonly #inferred = new Map<Variable, OpenKey>();
 
-  /** `site` is the call's own, if it has one; without, each parameter has one twin (the banner). */
-  constructor(parameters: Iterable<ParameterKey>, fitting: Fitting, site?: object) {
+  /** `site` is the call's own, if it has one; without, each parameter has one variable (the banner). */
+  constructor(inferred: Iterable<OpenKey>, fitting: Fitting, site?: object) {
     this.#fitting = fitting;
     const unions = new Map<ParameterKey, Type>();
-    for (const parameter of parameters) {
-      const variable = twinOf(parameter, site ?? parameter);
-      this.#parameters.set(variable, parameter);
-      this.#renaming.set(parameter, { kind: 'parameter', declaration: variable });
-      const union = fitting.memberUnionOf({ kind: 'parameter', declaration: parameter });
-      if (union !== undefined) {
-        unions.set(parameter, union);
+    for (const key of inferred) {
+      const variable = key.kind === 'Variable' ? key : variableAt(key, site ?? key);
+      this.#inferred.set(variable, key);
+      this.#renaming.set(key, variableType(variable));
+      const union = key.kind === 'Variable' ? undefined : fitting.memberUnionOf(parameterType(key));
+      if (union !== undefined && key.kind !== 'Variable') {
+        unions.set(key, union);
       }
     }
     for (const [parameter, union] of unions) {
       const variable = this.#renaming.get(parameter);
       if (variable !== undefined) {
-        this.#renaming.set(parameter, { ...variable, within: this.freshened(union) });
+        this.#renaming.set(parameter, variableType(variable.variable, this.freshened(union)));
       }
     }
   }
 
-  /** The variable inferring `parameter`; undefined for a parameter the call doesn't infer. */
-  variableOf(parameter: ParameterKey): ParameterKey | undefined {
-    return this.#renaming.get(parameter)?.declaration;
+  /** The variable inferring `key`; undefined for a key the call doesn't infer. */
+  variableOf(key: OpenKey): Variable | undefined {
+    return this.#renaming.get(key)?.variable;
   }
 
-  /** The variable `variable` infers the parameter of, as a type. */
-  typeOf(parameter: ParameterKey): TypeParameterType | undefined {
-    return this.#renaming.get(parameter);
+  /** The variable inferring `key`, as a type. */
+  typeOf(key: OpenKey): VariableType | undefined {
+    return this.#renaming.get(key);
   }
 
-  /** The parameter `variable` infers; undefined for anything else. */
-  parameterOf(variable: ParameterKey): ParameterKey | undefined {
-    return this.#parameters.get(variable);
+  /** What `variable` infers; undefined for a variable of another call, or a parameter. */
+  parameterOf(variable: OpenKey): OpenKey | undefined {
+    return variable.kind === 'Variable' ? this.#inferred.get(variable) : undefined;
   }
 
   /** The variables, in their parameters' order. */
-  get variables(): readonly ParameterKey[] {
-    return [...this.#parameters.keys()];
+  get variables(): readonly Variable[] {
+    return [...this.#inferred.keys()];
   }
 
   /** `type`, a declared one, with each parameter the call infers made its variable. */
   freshened(type: Type, given: Substitution = new Map()): Type {
-    const renaming = new Map<ParameterKey, Type>(this.#renaming);
+    const renaming = new Map<OpenKey, Type>(this.#renaming);
     for (const [parameter, value] of given) {
       renaming.set(parameter, value);
     }
@@ -122,8 +122,8 @@ export class CallVariables {
   }
 
   /** `byParameter`'s types, by the variables of their parameters; the rest left out. */
-  byVariable(byParameter: ReadonlyMap<ParameterKey, Type>): Map<ParameterKey, Type> {
-    const found = new Map<ParameterKey, Type>();
+  byVariable(byParameter: ReadonlyMap<OpenKey, Type>): Map<Variable, Type> {
+    const found = new Map<Variable, Type>();
     for (const [parameter, type] of byParameter) {
       const variable = this.variableOf(parameter);
       if (variable !== undefined) {
@@ -133,27 +133,29 @@ export class CallVariables {
     return found;
   }
 
-  /** `settling`, asked of the parameters the variables infer, as it is written for them. */
+  /** `settling`, asked of what the variables infer, as it is written for them. */
   settlingFor(settling: Settling): Settling {
-    const parameterOf = (variable: ParameterKey) => this.parameterOf(variable) ?? variable;
+    const inferredOf = (variable: OpenKey) => this.parameterOf(variable) ?? variable;
     return {
-      admits: (variable, type) => settling.admits(parameterOf(variable), this.restored(type)),
+      admits: (variable, type) => settling.admits(inferredOf(variable), this.restored(type)),
       defaultOf: (variable, settled) => {
-        const restored = new Map<ParameterKey, Type>();
+        const restored = new Map<OpenKey, Type>();
         for (const [each, type] of settled) {
-          restored.set(parameterOf(each), this.restored(type));
+          restored.set(inferredOf(each), this.restored(type));
         }
-        const type = settling.defaultOf(parameterOf(variable), restored);
+        const type = settling.defaultOf(inferredOf(variable), restored);
         return type === undefined ? undefined : this.freshened(type);
       },
     };
   }
 
-  /** `type` with each variable read as its parameter again. */
+  /** `type` with each variable read as what it infers again: its parameter, or itself. */
   restored(type: Type): Type {
-    const back = new Map<ParameterKey, Type>();
-    for (const [variable, parameter] of this.#parameters) {
-      back.set(variable, { kind: 'parameter', declaration: parameter });
+    const back = new Map<OpenKey, Type>();
+    for (const [variable, inferred] of this.#inferred) {
+      if (inferred.kind !== 'Variable') {
+        back.set(variable, parameterType(inferred));
+      }
     }
     return substitute(type, back, this.#fitting);
   }

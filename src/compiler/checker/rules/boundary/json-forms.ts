@@ -203,6 +203,7 @@ export class JsonForms implements JsonCodecs {
     union: (_, type) => literalsForm(type) ?? { kind: 'none', reason: unionHasNoForm },
     primitive: formless,
     parameter: formless,
+    variable: formless,
     associated: formless,
     field: formless,
     keys: formless,

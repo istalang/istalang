@@ -99,7 +99,9 @@ src/
                                                                  the layers, lowest first (Layers); a folder holding several is a run of them:
       diagnostics/                                               the catalog: the codes every feature shares (index.ts), and a part per feature's blocks of codes
       types/                                                     the type model and the rules over types alone, by sub-feature, in layer order (Layers):
-        type/                                                    representation: the types, their primitives and a literal's base, the aliases they were
+        type/                                                    representation: the types, a variable of an open system among them (a call's for a type
+                                                                 parameter it infers, or a placeholder's for an expression), their primitives and a literal's
+                                                                 base, the aliases they were
                                                                  written through, types computed from others (computed-types.ts) and the one dispatch reducing
                                                                  them (computed-reduction.ts), a type's parts one level down and a type rebuilt from new ones
                                                                  (type-children.ts), a struct constraint's model, the union core normalizing members

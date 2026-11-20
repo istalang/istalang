@@ -25,7 +25,7 @@ import { commonType } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settle.ts';
-import type { LiteralType, ParameterKey, Type } from '../../../types/type/index.ts';
+import type { LiteralType, OpenKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { arrayOf, wellKnownOf } from '../../../types/type/well-known.ts';
@@ -262,7 +262,7 @@ function itemsSettling(
   items: readonly (readonly Item[])[],
 ): Settling {
   const declared = settlingOf(checker, owner, parameters);
-  const agreeing = new Map<ParameterKey, Agreeing>(
+  const agreeing = new Map<OpenKey, Agreeing>(
     parameters.map((parameter, index) => [
       parameter,
       agreedDefault(

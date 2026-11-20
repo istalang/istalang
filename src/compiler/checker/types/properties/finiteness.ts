@@ -99,6 +99,7 @@ const holding: Handlers<HoldingWalk, Type, [], boolean> = {
   union: holdsNothing,
   function: holdsNothing,
   parameter: holdsNothing,
+  variable: holdsNothing,
   associated: holdsNothing,
   field: holdsNothing,
   keys: holdsNothing,

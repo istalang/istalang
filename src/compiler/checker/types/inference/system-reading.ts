@@ -8,9 +8,9 @@ import type { Fitting } from '../fitting/fit/index.ts';
 import { fitOf } from '../fitting/fit/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { declaresDefault } from '../type/field-defaults.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { hasBounds, type Settling, type SettlingView, waitedOn } from './settle.ts';
@@ -27,28 +27,28 @@ import type { CallVariables } from './variables.ts';
 /** What reading a system's variables needs of it. */
 export interface SystemReading {
   readonly fitting: Fitting;
-  readonly isVariable: (key: ParameterKey) => boolean;
+  readonly isVariable: (key: OpenKey) => boolean;
   /** The call `variable` is one of the variables of. */
-  readonly callOf: (variable: ParameterKey) => CallVariables | undefined;
-  readonly givenOf: (variable: ParameterKey) => Type | undefined;
+  readonly callOf: (variable: OpenKey) => CallVariables | undefined;
+  readonly givenOf: (variable: OpenKey) => Type | undefined;
   /**
    * What `variable` is taken as found as (`fixedByBounds`), each variable read once per state of
    * the system, as readiness and fixing ask it of every variable they pass.
    */
-  readonly fixedOf: (variable: ParameterKey) => Type | undefined;
-  readonly boundsOf: (variable: ParameterKey) => VariableBounds;
+  readonly fixedOf: (variable: OpenKey) => Type | undefined;
+  readonly boundsOf: (variable: OpenKey) => VariableBounds;
   /** The variables `variable` is related to (bounds.ts). */
-  readonly relatedOf: (variable: ParameterKey) => Related;
+  readonly relatedOf: (variable: OpenKey) => Related;
   /** The type `lower` bounds of `variable` join to (fillings.ts). */
   readonly join: (
-    variable: ParameterKey,
+    variable: OpenKey,
     lower: readonly LowerBound[],
     upper: readonly Bound[],
   ) => Type | undefined;
   /** What `variable` falls back to where no bound settles it: the error type or `Never` it met. */
-  readonly fallbackOf: (variable: ParameterKey) => Type | undefined;
+  readonly fallbackOf: (variable: OpenKey) => Type | undefined;
   /** The system's variables. */
-  readonly variables: () => Iterable<ParameterKey>;
+  readonly variables: () => Iterable<OpenKey>;
 }
 
 /**
@@ -57,7 +57,7 @@ export interface SystemReading {
  * relations, those bounded by nothing; one bounded on its own still settles by its bounds,
  * reporting what disagrees there.
  */
-export function abandonedFrom(type: Type, reading: SystemReading): readonly ParameterKey[] {
+export function abandonedFrom(type: Type, reading: SystemReading): readonly OpenKey[] {
   return [...reachedFrom([type], reading)].filter((variable) => {
     const { equal, lower, upper } = reading.boundsOf(variable);
     return equal === undefined && lower.length === 0 && upper.length === 0;
@@ -72,10 +72,10 @@ export function abandonedFrom(type: Type, reading: SystemReading): readonly Para
 function* reachedFrom(
   types: readonly Type[],
   reading: SystemReading,
-  passes: (variable: ParameterKey) => boolean = () => true,
-): Generator<ParameterKey, void, undefined> {
-  const reached = new Set<ParameterKey>();
-  const pending = types.flatMap(parametersIn);
+  passes: (variable: OpenKey) => boolean = () => true,
+): Generator<OpenKey, void, undefined> {
+  const reached = new Set<OpenKey>();
+  const pending = types.flatMap(openKeysIn);
   for (let variable = pending.pop(); variable !== undefined; variable = pending.pop()) {
     if (reading.isVariable(variable) && !reached.has(variable)) {
       reached.add(variable);
@@ -89,7 +89,7 @@ function* reachedFrom(
 }
 
 /** What `variable`'s bounds tell so far: its equality, its lower bounds' join, else its upper bound. */
-export function tentativeOf(variable: ParameterKey, reading: SystemReading): Type | undefined {
+export function tentativeOf(variable: OpenKey, reading: SystemReading): Type | undefined {
   const { equal, lower, upper } = reading.boundsOf(variable);
   if (equal !== undefined) {
     return equal.type;
@@ -115,10 +115,10 @@ export function tentativeOf(variable: ParameterKey, reading: SystemReading): Typ
 export function tentativeIn(
   type: Type,
   reading: SystemReading,
-  seen: ReadonlySet<ParameterKey> = new Set(),
+  seen: ReadonlySet<OpenKey> = new Set(),
 ): Type | undefined {
-  const found = new Map<ParameterKey, Type>();
-  for (const variable of parametersIn(type).filter(reading.isVariable)) {
+  const found = new Map<OpenKey, Type>();
+  for (const variable of openKeysIn(type).filter(reading.isVariable)) {
     const tentative = seen.has(variable) ? undefined : tentativeOf(variable, reading);
     const told =
       tentative === undefined
@@ -137,15 +137,15 @@ export function tentativeIn(
  * from the arguments, every variable that mentions fixed too (`SystemReading.fixedOf`); undefined
  * while one isn't.
  */
-export function fixedByBounds(variable: ParameterKey, reading: SystemReading): Type | undefined {
+export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type | undefined {
   const { equal } = reading.boundsOf(variable);
   const found =
     reading.givenOf(variable) ?? (equal === undefined || isAdvice(equal) ? undefined : equal.type);
   if (found === undefined) {
     return undefined;
   }
-  const inside = new Map<ParameterKey, Type>();
-  for (const other of parametersIn(found).filter(reading.isVariable)) {
+  const inside = new Map<OpenKey, Type>();
+  for (const other of openKeysIn(found).filter(reading.isVariable)) {
     const fixed = reading.fixedOf(other);
     if (fixed === undefined) {
       return undefined;
@@ -162,10 +162,10 @@ export function fixedByBounds(variable: ParameterKey, reading: SystemReading): T
  */
 export function solvedIn(
   type: Type,
-  solved: ReadonlyMap<ParameterKey, Type> | undefined,
+  solved: ReadonlyMap<OpenKey, Type> | undefined,
   reading: SystemReading,
 ): Type {
-  const unsolved = parametersIn(type).filter(
+  const unsolved = openKeysIn(type).filter(
     (variable) => reading.isVariable(variable) && solved?.has(variable) !== true,
   );
   if (unsolved.length === 0) {
@@ -202,8 +202,8 @@ export function shapeTaking(target: Type, shape: Type, fitting: Fitting): Type |
 }
 
 /** The variables of the system `type` mentions that aren't taken as found yet. */
-export function openIn(type: Type, reading: SystemReading): readonly ParameterKey[] {
-  return parametersIn(type).filter(
+export function openIn(type: Type, reading: SystemReading): readonly OpenKey[] {
+  return openKeysIn(type).filter(
     (key) => reading.isVariable(key) && reading.fixedOf(key) === undefined,
   );
 }
@@ -216,7 +216,7 @@ export function openIn(type: Type, reading: SystemReading): readonly ParameterKe
  * variable passes nothing on.
  */
 export function waitsOn(inputs: Type, given: readonly Type[], reading: SystemReading): boolean {
-  const isOpen = (variable: ParameterKey) => reading.fixedOf(variable) === undefined;
+  const isOpen = (variable: OpenKey) => reading.fixedOf(variable) === undefined;
   const waiting = new Set([...reachedFrom([inputs], reading, isOpen)].filter(isOpen));
   if (waiting.size === 0) {
     return false;
@@ -237,10 +237,10 @@ export function waitsOn(inputs: Type, given: readonly Type[], reading: SystemRea
 export function defaultsIn(
   type: Type,
   reading: SystemReading,
-  settlingOf: (variable: ParameterKey) => Settling,
-): ReadonlyMap<ParameterKey, Type> {
+  settlingOf: (variable: OpenKey) => Settling,
+): ReadonlyMap<OpenKey, Type> {
   const fixed = fixedSubstitution(reading, reading.variables());
-  const defaults = new Map<ParameterKey, Type>();
+  const defaults = new Map<OpenKey, Type>();
   for (const variable of reachedFrom([type], reading)) {
     const { below, above } = reading.relatedOf(variable);
     const isFree =
@@ -258,8 +258,8 @@ export function defaultsIn(
 
 /** `type` with each variable taken as found (`fixedOf`) in place, the rest left. */
 export function fixedIn(type: Type, reading: SystemReading): Type {
-  const fixed = new Map<ParameterKey, Type>();
-  for (const variable of parametersIn(type)) {
+  const fixed = new Map<OpenKey, Type>();
+  for (const variable of openKeysIn(type)) {
     const found = reading.isVariable(variable) ? reading.fixedOf(variable) : undefined;
     if (found !== undefined) {
       fixed.set(variable, found);
@@ -275,10 +275,10 @@ export function fixedIn(type: Type, reading: SystemReading): Type {
  * be, or, with `siblings`, holds: what the siblings bounding that one give.
  */
 export function expectationOf(
-  variable: ParameterKey,
+  variable: OpenKey,
   reading: SystemReading,
   siblings = true,
-  seen = new Set<ParameterKey>(),
+  seen = new Set<OpenKey>(),
 ): Type | undefined {
   if (seen.has(variable)) {
     return undefined;
@@ -307,9 +307,9 @@ export function expectationOf(
 /** What has been found so far for `variables`, as a substitution: the types given, else tentative. */
 export function tentativeSubstitution(
   reading: SystemReading,
-  variables: Iterable<ParameterKey>,
+  variables: Iterable<OpenKey>,
 ): Substitution {
-  const found = new Map<ParameterKey, Type>();
+  const found = new Map<OpenKey, Type>();
   for (const variable of variables) {
     const type = reading.givenOf(variable) ?? tentativeOf(variable, reading);
     if (type !== undefined) {
@@ -323,10 +323,7 @@ export function tentativeSubstitution(
  * What settling `variable` waits on, not fixed yet, as settling them all would order them (settle.ts
  * `waitedOn`).
  */
-export function settledBefore(
-  variable: ParameterKey,
-  reading: SystemReading,
-): readonly ParameterKey[] {
+export function settledBefore(variable: OpenKey, reading: SystemReading): readonly OpenKey[] {
   return waitedOn(variable, reading).filter(
     (other) => reading.isVariable(other) && reading.fixedOf(other) === undefined,
   );
@@ -335,9 +332,9 @@ export function settledBefore(
 /** What is taken as found of `variables` so far, given or fixed (`fixedOf`), as a substitution. */
 export function fixedSubstitution(
   reading: SystemReading,
-  variables: Iterable<ParameterKey>,
+  variables: Iterable<OpenKey>,
 ): Substitution {
-  const found = new Map<ParameterKey, Type>();
+  const found = new Map<OpenKey, Type>();
   for (const variable of variables) {
     const type = reading.fixedOf(variable);
     if (type !== undefined) {
@@ -348,10 +345,7 @@ export function fixedSubstitution(
 }
 
 /** What settling reads of a system (settle.ts), `atTop` its variables at the top of the result. */
-export function settlingViewOf(
-  reading: SystemReading,
-  atTop: ReadonlySet<ParameterKey>,
-): SettlingView {
+export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKey>): SettlingView {
   const { fitting } = reading;
   return {
     rules: fitting,
@@ -368,21 +362,19 @@ export function settlingViewOf(
 }
 
 /** The variables of the system standing at the top of `result`: it itself, or a member of it. */
-export function atTopOf(result: Type, reading: SystemReading): ReadonlySet<ParameterKey> {
+export function atTopOf(result: Type, reading: SystemReading): ReadonlySet<OpenKey> {
   return new Set(
     membersOf(result).flatMap((member) =>
-      member.kind === 'parameter' && reading.isVariable(member.declaration)
-        ? [member.declaration]
-        : [],
+      member.kind === 'variable' && reading.isVariable(member.variable) ? [member.variable] : [],
     ),
   );
 }
 
 /** What `solved` settled each of `variables` to, those it couldn't left out. */
 export function settledAmong(
-  solved: ReadonlyMap<ParameterKey, Type>,
-  variables: readonly ParameterKey[],
-): ReadonlyMap<ParameterKey, Type> {
+  solved: ReadonlyMap<OpenKey, Type>,
+  variables: readonly OpenKey[],
+): ReadonlyMap<OpenKey, Type> {
   return new Map(
     variables.flatMap((variable) => {
       const type = solved.get(variable);

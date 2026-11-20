@@ -6,8 +6,8 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
-import { parametersIn } from '../parts/type-parts.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import type { CallVariables } from './variables.ts';
 
 /**
@@ -64,8 +64,8 @@ export interface VariableBounds {
 
 /** The variables one is related to (`BoundStore.relate`): those below it, and those above it. */
 export interface Related {
-  readonly below: readonly ParameterKey[];
-  readonly above: readonly ParameterKey[];
+  readonly below: readonly OpenKey[];
+  readonly above: readonly OpenKey[];
 }
 
 /** Whether `bound` is a struct literal's shape, which a struct it settles to may take (§5.2). */
@@ -84,14 +84,14 @@ export function requirementsOf(bounds: VariableBounds): VariableBounds {
 }
 
 /** The parameters `bounds` mention. */
-export function mentionedBy(bounds: VariableBounds): readonly ParameterKey[] {
+export function mentionedBy(bounds: VariableBounds): readonly OpenKey[] {
   return memo(mentions, bounds, () => {
     const { equal, lower, upper } = bounds;
     return [...(equal === undefined ? [] : [equal]), ...lower, ...upper].flatMap(({ type }) =>
-      parametersIn(type),
+      openKeysIn(type),
     );
   });
 }
 
 /** What `mentionedBy` found, by the bounds it read: a store's bounds are replaced, never changed. */
-const mentions = new WeakMap<VariableBounds, readonly ParameterKey[]>();
+const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();

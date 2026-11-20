@@ -199,7 +199,7 @@ export class ConstraintScope {
     const headKnown =
       root !== undefined &&
       expectation !== undefined &&
-      !(expectation.kind === 'parameter' && root.mentionsVariables(expectation));
+      !(expectation.kind === 'variable' && root.mentionsVariables(expectation));
     return headKnown && !this.#waitsOn(member, waiting);
   }
 

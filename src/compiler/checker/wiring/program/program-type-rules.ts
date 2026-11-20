@@ -52,12 +52,13 @@ import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { fieldTypeOf, isKeyWithin, keysOf, mappedTypeOf } from '../../types/traits/struct-keys.ts';
 import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
 import { functionType } from '../../types/type/function-types.ts';
-import type {
-  AnonymousStructType,
-  AnyType,
-  Constraint,
-  Type,
-  VariedDeclaration,
+import {
+  type AnonymousStructType,
+  type AnyType,
+  type Constraint,
+  type Type,
+  typeParameterOf,
+  type VariedDeclaration,
 } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
@@ -216,12 +217,12 @@ function memberUnionOf(checker: CheckerContext, type: Type): Type | undefined {
     case 'associated':
       return associatedMemberUnion(checker, type);
     case 'parameter':
+    case 'variable': {
+      const parameter = typeParameterOf(type);
       return (
-        type.within ??
-        (type.declaration.kind === 'TypeParameter'
-          ? checker.memberUnionOf(type.declaration)
-          : undefined)
+        type.within ?? (parameter === undefined ? undefined : checker.memberUnionOf(parameter))
       );
+    }
     default:
       return undefined;
   }

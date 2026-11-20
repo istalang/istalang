@@ -9,7 +9,7 @@ import type { Expression } from '../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import { Inference } from '../types/inference/infer.ts';
-import type { Placeholder, Type } from '../types/type/index.ts';
+import { type Type, variableOf, variableType } from '../types/type/index.ts';
 import { writtenLiteral } from '../types/written/written-literals.ts';
 
 /**
@@ -22,12 +22,12 @@ export function placeholderOf(
   context: BodyContext,
   node: Expression,
 ): { readonly inference: Inference; readonly type: Type } {
-  const placeholder: Placeholder = { kind: 'Placeholder', node };
+  const placeholder = variableOf({ of: 'expression', node });
   const inference = new Inference([placeholder], context.checker.fitting, undefined, {
     site: node,
   });
   context.scopes.commit(inference);
-  const declared: Type = { kind: 'parameter', declaration: placeholder };
+  const declared = variableType(placeholder);
   inference.expect(declared, undefined);
   return { inference, type: inference.open(declared) };
 }

@@ -19,7 +19,7 @@ import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-
 import type {
   AnyType,
   Constraint,
-  ParameterKey,
+  OpenKey,
   Type,
   TypeParameterType,
   UnionType,
@@ -28,8 +28,8 @@ import { errorType } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { mapChildren, mapParts } from './type-parts.ts';
 
-/** Type parameters mapped to the types that replace them. */
-export type Substitution = ReadonlyMap<ParameterKey, Type>;
+/** Type parameters, and variables of open systems, mapped to the types that replace them. */
+export type Substitution = ReadonlyMap<OpenKey, Type>;
 
 /** The substitution replacing nothing. */
 export const noSubstitution: Substitution = new Map();
@@ -57,9 +57,9 @@ export function substitute(type: Type, substitution: Substitution, rules: TypeRu
   if (type.alias?.kind === 'associated') {
     return rules.associatedType(substitute(type.alias.of, substitution, rules), type.alias.name);
   }
-  if (type.kind === 'parameter') {
+  if (type.kind === 'parameter' || type.kind === 'variable') {
     const replaced =
-      substitution.get(type.declaration) ??
+      substitution.get(type.kind === 'parameter' ? type.declaration : type.variable) ??
       mapChildren(type, (child) => substitute(child, substitution, rules), rules);
     return asWritten(type, replaced, substitution, rules);
   }

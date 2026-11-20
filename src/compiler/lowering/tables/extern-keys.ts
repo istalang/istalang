@@ -159,6 +159,7 @@ const computedAlready = (): never => unreachable('An instantiated type is comput
 const ownKeyTypes: Handlers<KeySpelling, Type, [], KeyType> = {
   primitive: (_, type) => ({ kind: 'primitive', name: type.name }),
   parameter: (_, type) => ({ kind: 'parameter', name: parameterText(type) }),
+  variable: () => unreachable('A variable of an open system reached lowering.'),
   any: ({ checker, part }, type) => ({
     kind: 'any',
     traits: type.constraints.map(({ trait, arguments: typeArguments }) => ({

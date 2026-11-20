@@ -37,12 +37,12 @@ import {
   substituteConstraint,
   substitutionFor,
 } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { type ComputedType, isMatchAlias, isOpaque } from '../type/computed-types.ts';
 import { inFieldOrder } from '../type/field-order.ts';
 import type { AnyType, Constraint, Type } from '../type/index.ts';
-import { keyParameter, membersOf, parameterType } from '../type/index.ts';
+import { keyParameter, membersOf, parameterType, typeParameterOf } from '../type/index.ts';
 import { errorType, isPrimitive, literalType } from '../type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
 import { unionOf } from '../unions/unions.ts';
@@ -67,9 +67,10 @@ export function knownConstraints(checker: CheckerContext, type: Type): readonly 
         constraintOn(constraint, type, checker.typeRules),
       );
     case 'parameter':
-      return type.declaration.kind === 'TypeParameter'
-        ? checker.constraintsOf(type.declaration)
-        : [];
+    case 'variable': {
+      const parameter = typeParameterOf(type);
+      return parameter === undefined ? [] : checker.constraintsOf(parameter);
+    }
     case 'associated':
       return boundsOf(checker, type).traits;
     case 'field':
@@ -90,12 +91,14 @@ export function structConstraintsOn(
 ): readonly StructConstraintModel[] {
   switch (type.kind) {
     case 'parameter':
+    case 'variable': {
+      const parameter = typeParameterOf(type);
+      const meeting = type.kind === 'parameter' ? type.meeting : undefined;
       return [
-        ...(type.declaration.kind === 'TypeParameter'
-          ? checker.structConstraintsOf(type.declaration)
-          : []),
-        ...(type.meeting === undefined ? [] : [type.meeting.constraint]),
+        ...(parameter === undefined ? [] : checker.structConstraintsOf(parameter)),
+        ...(meeting === undefined ? [] : [meeting.constraint]),
       ];
+    }
     case 'associated':
       return boundsOf(checker, type).structs;
     case 'field':
@@ -144,7 +147,7 @@ function mappedStructConstraint(
     new Map([[parameter, keyParameter(parameter, otherKeys)]]),
     rules,
   );
-  const varies = parametersIn(value).includes(parameter) && !isOpaque(value);
+  const varies = openKeysIn(value).includes(parameter) && !isOpaque(value);
   return { named, others: varies ? undefined : fieldRule(checker, value) };
 }
 

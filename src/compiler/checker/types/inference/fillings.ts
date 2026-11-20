@@ -12,8 +12,8 @@ import { isOneMember } from '../fitting/member-arguments.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { literalOrBase } from '../parts/literal-types.ts';
 import { fillsPack, isPack } from '../type/function-types.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
-import { membersOf, parameterType } from '../type/index.ts';
+import type { OpenKey, Type } from '../type/index.ts';
+import { membersOf, openKeyType } from '../type/index.ts';
 import { baseOf, isPrimitive } from '../type/primitives.ts';
 import { unionOf } from '../unions/unions.ts';
 import type { Bound, LowerBound } from './variable-bounds.ts';
@@ -32,12 +32,12 @@ const fillsNothing: Filling = { kind: 'none' };
  * `isOneMember`).
  */
 export function fillingOf(
-  parameter: ParameterKey,
+  parameter: OpenKey,
   given: Type,
   union: Type | undefined,
   fitting: Fitting,
 ): Filling {
-  if (isPack(parameterType(parameter)) && !fillsPack(given)) {
+  if (isPack(openKeyType(parameter)) && !fillsPack(given)) {
     return fillsNothing;
   }
   if (union === undefined || given.kind === 'error' || isPrimitive(given, 'Never')) {

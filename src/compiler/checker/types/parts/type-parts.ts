@@ -24,7 +24,7 @@ import type {
   Constraint,
   ErrorType,
   NominalType,
-  ParameterKey,
+  OpenKey,
   Type,
   UnionType,
 } from '../type/index.ts';
@@ -36,8 +36,8 @@ import { unionOf } from '../unions/unions.ts';
 /** Each type written through no alias at any level (`unaliased`). */
 const unaliasedTypes = new WeakMap<Type, Type>();
 
-/** Each type's parameters (`parametersIn`). */
-const mentionedParameters = new WeakMap<Type, readonly ParameterKey[]>();
+/** Each type's parameters (`openKeysIn`). */
+const mentionedParameters = new WeakMap<Type, readonly OpenKey[]>();
 
 /** Each type's `any` types (`anyTypesIn`). */
 const mentionedAnyTypes = new WeakMap<Type, readonly AnyType[]>();
@@ -92,21 +92,25 @@ export function unaliased(type: Type): Type {
 }
 
 /** What a type built from no other mentions, but a parameter: none, as asked of most types. */
-const noParameters: readonly ParameterKey[] = Object.freeze([]);
+const noParameters: readonly OpenKey[] = Object.freeze([]);
 
 /**
- * The type parameters `type` mentions, each once, in order of appearance; not those it binds: an
- * `any` type's `Self`, a mapped struct type's parameter.
+ * The type parameters and the variables of open systems `type` mentions, each once, in order of
+ * appearance: what a substitution may replace in it; not the parameters it binds: an `any` type's
+ * `Self`, a mapped struct type's parameter.
  */
-export function parametersIn(type: Type): readonly ParameterKey[] {
-  if (type.kind !== 'parameter' && isLeafType(type)) {
+export function openKeysIn(type: Type): readonly OpenKey[] {
+  if (type.kind !== 'parameter' && type.kind !== 'variable' && isLeafType(type)) {
     return noParameters;
   }
   return memo(mentionedParameters, type, () => {
     if (type.kind === 'parameter') {
       return [type.declaration];
     }
-    const mentioned = new Set(typeChildren(type).flatMap(parametersIn));
+    if (type.kind === 'variable') {
+      return [type.variable];
+    }
+    const mentioned = new Set(typeChildren(type).flatMap(openKeysIn));
     for (const bound of boundParameters(type)) {
       mentioned.delete(bound);
     }
@@ -137,7 +141,7 @@ export function computedTypesIn(type: Type): readonly ComputedType[] {
 
 /** Whether `type` holds no type that isn't known yet: no type parameter, nothing computed. */
 export function isKnown(type: Type): boolean {
-  return parametersIn(type).length === 0 && computedTypesIn(type).length === 0;
+  return openKeysIn(type).length === 0 && computedTypesIn(type).length === 0;
 }
 
 /** Whether `type` is, or is built from, the error type. */
@@ -240,6 +244,8 @@ const mappedPartsOf: Handlers<
   mapped: (map, type) => ({ ...type, ...mappedParts(type, map) }),
   match: (map, type) => ({ ...type, arguments: type.arguments.map(map) }),
   parameter: (map, type) =>
+    type.within === undefined ? type : { ...type, within: map(type.within) },
+  variable: (map, type) =>
     type.within === undefined ? type : { ...type, within: map(type.within) },
   literal: (_, type) => type,
   primitive: (_, type) => type,

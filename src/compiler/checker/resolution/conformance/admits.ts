@@ -9,7 +9,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import type { Admits } from '../../types/inference/complete.ts';
 import { substituteConstraint } from '../../types/parts/substitution.ts';
-import { parametersIn } from '../../types/parts/type-parts.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 
 /** What a type parameter admits, `meets` saying whether a type meets a constraint. */
@@ -25,7 +25,7 @@ export function admitting(
       checker.constraintsOf(parameter).every((constraint) => {
         const mapped = substituteConstraint(constraint, own, checker.typeRules);
         return (
-          mapped.arguments.some((argument) => parametersIn(argument).length > 0) ||
+          mapped.arguments.some((argument) => openKeysIn(argument).length > 0) ||
           meets(type, mapped)
         );
       })

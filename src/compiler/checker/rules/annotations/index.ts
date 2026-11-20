@@ -49,7 +49,7 @@ import {
 } from '../../surface/checked-annotation.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { sameForm, typesIn } from '../../surface/constant-form.ts';
-import { parametersIn, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { openKeysIn, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -237,7 +237,7 @@ export class Annotations implements AnnotationChecks {
       return misplaced(node.span);
     }
     const isInstances = place.kind === 'field' || place.kind === 'function';
-    return isInstances && typesIn(annotation.form).some((part) => parametersIn(part).length > 0)
+    return isInstances && typesIn(annotation.form).some((part) => openKeysIn(part).length > 0)
       ? checkerDiagnostics.annotationOfInstances(node.span, name, placeText(place))
       : undefined;
   }

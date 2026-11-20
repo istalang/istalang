@@ -30,8 +30,8 @@
  */
 
 import type { Admits } from '../fitting/expected.ts';
-import { parametersIn } from '../parts/type-parts.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
 import {
   type Bound,
@@ -52,7 +52,7 @@ export interface BoundRules {
    * The order a variable standing for a mark or a sendability is of, by which its bounds agree
    * instead of by fitting (types/type/mark-orders.ts).
    */
-  readonly orderOf: (parameter: ParameterKey) => QualifierOrder | undefined;
+  readonly orderOf: (parameter: OpenKey) => QualifierOrder | undefined;
   /** Whether `target`, a struct its fields give, takes a struct literal of shape `shape` (§5.2). */
   readonly takesShape: (target: Type, shape: Type) => boolean;
   /** Whether `first` and `second` are the same type. */
@@ -81,12 +81,12 @@ const maximumDepth = 16;
 
 export class BoundStore {
   readonly #rules: BoundRules;
-  readonly #bounds = new Map<ParameterKey, VariableBounds>();
+  readonly #bounds = new Map<OpenKey, VariableBounds>();
   /** For each variable, those it is bounded below by (`relate`), and those it bounds above. */
-  readonly #below = new Map<ParameterKey, readonly ParameterKey[]>();
-  readonly #above = new Map<ParameterKey, readonly ParameterKey[]>();
+  readonly #below = new Map<OpenKey, readonly OpenKey[]>();
+  readonly #above = new Map<OpenKey, readonly OpenKey[]>();
   /** What each variable that refuses some bounds may stand under (`admit`). */
-  readonly #admitting = new Map<ParameterKey, Admits>();
+  readonly #admitting = new Map<OpenKey, Admits>();
   /** How to undo each change, newest last. */
   readonly #undo: (() => void)[] = [];
   /** Counts every change, undoing included, so what is read of the store is memoized by it. */
@@ -111,23 +111,23 @@ export class BoundStore {
   }
 
   /** Lets `parameter` stand only under what `admits` takes, as a placeholder does. */
-  admit(parameter: ParameterKey, admits: Admits): void {
+  admit(parameter: OpenKey, admits: Admits): void {
     this.#admitting.set(parameter, admits);
     this.#revision += 1;
   }
 
   /** Whether `parameter` may stand under `bound`, as an upper bound or an equality. */
-  #admits(parameter: ParameterKey, bound: Type): boolean {
+  #admits(parameter: OpenKey, bound: Type): boolean {
     return this.#admitting.get(parameter)?.(bound, this.#rules.isOpen) ?? true;
   }
 
   /** What `parameter` is bound by so far. */
-  of(parameter: ParameterKey): VariableBounds {
+  of(parameter: OpenKey): VariableBounds {
     return this.#bounds.get(parameter) ?? noBounds;
   }
 
   /** The variables `parameter` is related to (`relate`): those below it, and those above it. */
-  relatedOf(parameter: ParameterKey): Related {
+  relatedOf(parameter: OpenKey): Related {
     return { below: this.#below.get(parameter) ?? [], above: this.#above.get(parameter) ?? [] };
   }
 
@@ -155,7 +155,7 @@ export class BoundStore {
    * reaches a variable through another; false when their requirements disagree, which advice
    * never makes them.
    */
-  relate(lower: ParameterKey, upper: ParameterKey): boolean {
+  relate(lower: OpenKey, upper: OpenKey): boolean {
     if (lower === upper || (this.#above.get(lower) ?? []).includes(upper)) {
       return true;
     }
@@ -174,7 +174,7 @@ export class BoundStore {
   }
 
   /** Adds a lower bound; false when it disagrees with the bounds it is checked against. */
-  addLower(parameter: ParameterKey, bound: LowerBound): boolean {
+  addLower(parameter: OpenKey, bound: LowerBound): boolean {
     const bounds = this.of(parameter);
     if (bounds.lower.some((each) => this.#isSame(each, bound))) {
       return true;
@@ -198,7 +198,7 @@ export class BoundStore {
   }
 
   /** Adds an upper bound; false when it disagrees with the bounds it is checked against. */
-  addUpper(parameter: ParameterKey, bound: Bound): boolean {
+  addUpper(parameter: OpenKey, bound: Bound): boolean {
     const bounds = this.of(parameter);
     if (bounds.upper.some((each) => this.#isSame(each, bound))) {
       return true;
@@ -235,7 +235,7 @@ export class BoundStore {
    * for settling to set aside (settle.ts); it never refuses the requirement.
    */
   #advised(
-    parameter: ParameterKey,
+    parameter: OpenKey,
     before: VariableBounds,
     added: Bound,
     as: 'lower' | 'upper' | 'equal',
@@ -261,11 +261,7 @@ export class BoundStore {
   }
 
   /** Links `to` after `from` in `links`, undone on rollback. */
-  #link(
-    links: Map<ParameterKey, readonly ParameterKey[]>,
-    from: ParameterKey,
-    to: ParameterKey,
-  ): void {
+  #link(links: Map<OpenKey, readonly OpenKey[]>, from: OpenKey, to: OpenKey): void {
     const before = links.get(from);
     links.set(from, [...(before ?? []), to]);
     this.#changed(() => {
@@ -278,7 +274,7 @@ export class BoundStore {
   }
 
   /** Adds an equality; false when it disagrees with the bounds it is checked against. */
-  addEqual(parameter: ParameterKey, bound: Bound): boolean {
+  addEqual(parameter: OpenKey, bound: Bound): boolean {
     const bounds = this.of(parameter);
     const checked = checkedAgainst(bounds, bound);
     const { equal } = checked;
@@ -303,7 +299,7 @@ export class BoundStore {
   }
 
   /** Whether an equality of `parameter`, if any, takes a value of `bound`. */
-  #takes(parameter: ParameterKey, equal: Bound | undefined, bound: Bound): boolean {
+  #takes(parameter: OpenKey, equal: Bound | undefined, bound: Bound): boolean {
     return equal === undefined || this.#agree(parameter, bound, equal);
   }
 
@@ -313,7 +309,7 @@ export class BoundStore {
    * incorporates a variable's bounds; a bound mentioning `parameter` itself is checked once
    * settling has substituted it, as is one met past `maximumDepth` bounds deep.
    */
-  #agree(parameter: ParameterKey, below: Bound | LowerBound, above: Bound): boolean {
+  #agree(parameter: OpenKey, below: Bound | LowerBound, above: Bound): boolean {
     const { isOpen, fits, takesShape, constrain, orderOf, same } = this.#rules;
     if (!(isOpen(below.type) || isOpen(above.type))) {
       const order = orderOf(parameter);
@@ -336,7 +332,7 @@ export class BoundStore {
    * Whether `parameter`'s equalities `first` and `second` agree: the same type, or, where either
    * mentions a parameter still to be found, by equating what it mentions, as `#agree` relates.
    */
-  #equate(parameter: ParameterKey, first: Bound, second: Bound): boolean {
+  #equate(parameter: OpenKey, first: Bound, second: Bound): boolean {
     const { isOpen, same, equate } = this.#rules;
     if (!(isOpen(first.type) || isOpen(second.type))) {
       return same(first.type, second.type);
@@ -354,8 +350,8 @@ export class BoundStore {
    * unchecked where `types` mention `parameter` itself, or past `maximumDepth`, for settling to
    * check once it has substituted them.
    */
-  #deeper(parameter: ParameterKey, types: readonly Type[], relate: () => boolean): boolean {
-    const mentionsItself = types.some((type) => parametersIn(type).includes(parameter));
+  #deeper(parameter: OpenKey, types: readonly Type[], relate: () => boolean): boolean {
+    const mentionsItself = types.some((type) => openKeysIn(type).includes(parameter));
     if (mentionsItself || this.#depth >= maximumDepth) {
       return true;
     }
@@ -367,7 +363,7 @@ export class BoundStore {
     }
   }
 
-  #set(parameter: ParameterKey, bounds: VariableBounds): void {
+  #set(parameter: OpenKey, bounds: VariableBounds): void {
     const before = this.#bounds.get(parameter);
     this.#bounds.set(parameter, bounds);
     this.#changed(() => {
@@ -412,10 +408,7 @@ function relatingOf(below: Bound, above: Bound): BoundRole {
 }
 
 /** Copies each of `from`'s entries into `to`. */
-function copyInto<Value>(
-  from: ReadonlyMap<ParameterKey, Value>,
-  to: Map<ParameterKey, Value>,
-): void {
+function copyInto<Value>(from: ReadonlyMap<OpenKey, Value>, to: Map<OpenKey, Value>): void {
   for (const [variable, value] of from) {
     to.set(variable, value);
   }

@@ -27,7 +27,7 @@ import { callWithTypes } from '../../../../resolution/applying/silent-choice.ts'
 import type { Binding, FunctionCall } from '../../../../surface/resolved-call.ts';
 import { itemField } from '../../../../surface/struct-items.ts';
 import type { Inference } from '../../../../types/inference/infer.ts';
-import { parametersIn } from '../../../../types/parts/type-parts.ts';
+import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { declaresDefault } from '../../../../types/type/field-defaults.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
@@ -165,7 +165,7 @@ function checkFieldValue(
   const declared = inference.settledIn(field.type);
   const isKnown =
     !context.scopes.holds(declared) &&
-    parametersIn(declared).every((parameter) => !inference.isUnknown(parameter));
+    openKeysIn(declared).every((parameter) => !inference.isUnknown(parameter));
   if (isKnown) {
     const type = checkedValue(context, items, value, declared);
     if (context.scopes.holds(type)) {

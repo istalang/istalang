@@ -44,7 +44,7 @@ import {
   sameNormalForm,
 } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { parametersIn } from '../../parts/type-parts.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import { type Futures, madeAsync } from '../../type/function-types.ts';
@@ -370,7 +370,7 @@ function baseMember(member: Type, expected: UnionType, rules: ConversionRules): 
  * don't take (§8.1).
  */
 function ownMember(found: Type, expected: UnionType, rules: ConversionRules): Type | undefined {
-  const isGeneric = (member: Type) => parametersIn(member).length > 0;
+  const isGeneric = (member: Type) => openKeysIn(member).length > 0;
   const isOwn = (member: Type) => rules.exact(member, found);
   return (
     expected.members.find((member) => !isGeneric(member) && isOwn(member)) ??

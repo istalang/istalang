@@ -200,33 +200,39 @@ export interface FunctionType extends WrittenThrough {
 }
 
 /** A function type's pack: a pack type parameter, or the error type for one that failed. */
-export type PackType = TypeParameterType | ErrorType;
+export type PackType = TypeParameterType | VariableType | ErrorType;
 
 /**
  * What a type parameter is keyed by: its declaration, a trait standing for its `Self`, a field
  * loop's header, whose pass over the fields a struct constraint leaves unnamed stands for one of
  * them by a key of its own (§11.2), a struct pattern's rest, whose struct maps each key it takes to
- * its field by one (§11.3), a recursive alias, whose own uses inside its group's bodies stand
+ * its field by one (§11.3), or a recursive alias, whose own uses inside its group's bodies stand
  * for the type being closed while the group closes
- * (constructs/declarations/aliases/recursive-bodies.ts), or a placeholder, and nowhere else.
+ * (constructs/declarations/aliases/recursive-bodies.ts), and nowhere else.
  */
 export type ParameterKey =
   | TypeParameter
   | TraitDeclaration
   | FieldHeader
   | RestPattern
-  | TypeAliasDeclaration
-  | Placeholder;
+  | TypeAliasDeclaration;
 
 /**
- * The type of an expression a constraint scope checks only once it knows what is expected of it,
- * or of what several producers agree on (docs/work/done/variance-inference/i2-scope.md §3): a variable
- * no declaration introduces, keyed by the expression it stands for.
+ * An unknown of an open constraint system (§8.1), keyed by itself: a call's variable for one of the
+ * type parameters it infers, one per parameter and call site, so the same declaration's parameter
+ * standing rigid where the call is written stays apart from it (../inference/variables.ts); or the
+ * type of an expression a constraint scope checks only once it knows what is expected of it, or of
+ * what several producers agree on (../../rules/placeholders.ts).
  */
-export interface Placeholder {
-  readonly kind: 'Placeholder';
-  readonly node: Expression;
+export interface Variable {
+  readonly kind: 'Variable';
+  readonly origin:
+    | { readonly of: 'parameter'; readonly standing: ParameterKey; readonly site: object }
+    | { readonly of: 'expression'; readonly node: Expression };
 }
+
+/** What a substitution replaces: a type parameter, or a variable of an open system. */
+export type OpenKey = ParameterKey | Variable;
 
 /**
  * A type parameter, opaque inside the declaration that introduces it (§8.1). A mapped entry's binds
@@ -246,6 +252,63 @@ export interface TypeParameterType extends WrittenThrough {
 }
 
 /**
+ * A variable of an open system as a type. A call's variable keeps what its parameter is: a member
+ * parameter's union, its own parameters made variables too, it carries (`within`), as a parameter's
+ * type does, substituted with it.
+ */
+export interface VariableType extends WrittenThrough {
+  readonly kind: 'variable';
+  readonly variable: Variable;
+  readonly within?: Type | undefined;
+}
+
+/** The type `key` names: a type parameter's, or a variable's. */
+export function openKeyType(key: OpenKey): TypeParameterType | VariableType {
+  return key.kind === 'Variable' ? variableType(key) : parameterType(key);
+}
+
+/**
+ * The type parameter `key` stands for: itself, or the parameter a call's variable infers; undefined
+ * for an expression's variable, which stands for none.
+ */
+export function standingParameter(key: OpenKey): ParameterKey | undefined {
+  if (key.kind !== 'Variable') {
+    return key;
+  }
+  return key.origin.of === 'parameter' ? key.origin.standing : undefined;
+}
+
+/**
+ * The declared type parameter `type` stands for: a parameter type's own, or the one a call's
+ * variable infers; undefined for any other type, a `Self` or a key among them.
+ */
+export function typeParameterOf(type: Type): TypeParameter | undefined {
+  const key = openKeyOf(type);
+  const standing = key === undefined ? undefined : standingParameter(key);
+  return standing?.kind === 'TypeParameter' ? standing : undefined;
+}
+
+/** The key of `type` when it is a type parameter or a variable; undefined for any other type. */
+function openKeyOf(type: Type): OpenKey | undefined {
+  if (type.kind === 'parameter') {
+    return type.declaration;
+  }
+  return type.kind === 'variable' ? type.variable : undefined;
+}
+
+/** The variable of `origin`, made once by whoever owns its identity (the banner of `Variable`). */
+export function variableOf(origin: Variable['origin']): Variable {
+  return { kind: 'Variable', origin };
+}
+
+/** `variable` as a type, carrying `within` where it stands for one member of it. */
+export function variableType(variable: Variable, within?: Type): VariableType {
+  return within === undefined
+    ? { kind: 'variable', variable }
+    : { kind: 'variable', variable, within };
+}
+
+/**
  * The key `declaration` binds, one of `keys` (§5.2, §11.2): a mapped entry's, a rest's, a struct
  * constraint's other field, or the key of a field loop's pass over the fields not known yet.
  */
@@ -254,7 +317,7 @@ export function keyParameter(declaration: ParameterKey, keys: Type): TypeParamet
 }
 
 /** The type a type parameter (or a trait's `Self`) stands for inside its declaration. */
-export function parameterType(declaration: ParameterKey): Type {
+export function parameterType(declaration: ParameterKey): TypeParameterType {
   return { kind: 'parameter', declaration };
 }
 
@@ -275,11 +338,10 @@ export function namesOneType(type: Type): boolean {
  * a key a mapped type or a field loop ranges over (`within`). Each instantiation makes it a value
  * of one member, never of the union around it.
  */
-function isMemberParameter(type: Type): type is TypeParameterType {
+function isMemberParameter(type: Type): type is TypeParameterType | VariableType {
   return (
-    type.kind === 'parameter' &&
-    (type.within !== undefined ||
-      (type.declaration.kind === 'TypeParameter' && type.declaration.memberOf !== undefined))
+    (type.kind === 'parameter' || type.kind === 'variable') &&
+    (type.within !== undefined || typeParameterOf(type)?.memberOf !== undefined)
   );
 }
 
@@ -336,6 +398,7 @@ export type Type =
   | TupleType
   | FunctionType
   | TypeParameterType
+  | VariableType
   | AnyType
   | LiteralType
   | UnionType

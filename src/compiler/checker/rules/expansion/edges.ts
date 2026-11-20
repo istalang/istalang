@@ -22,8 +22,8 @@ import {
   type TypeParameters,
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
-import { parametersIn } from '../../types/parts/type-parts.ts';
-import type { ParameterKey, Type } from '../../types/type/index.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 
 /** An edge of the expansion graph: a type parameter given, in an argument, for another. */
@@ -38,13 +38,13 @@ export interface ArgumentEdge {
  * parameters.
  */
 export function argumentEdges(
-  own: ReadonlySet<ParameterKey>,
+  own: ReadonlySet<OpenKey>,
   parameters: TypeParameters,
   typeArguments: readonly Type[],
 ): readonly ArgumentEdge[] {
   return typeParametersOf(parameters).flatMap((to, index) => {
     const argument = typeArguments[index] ?? errorType;
-    return parametersIn(argument)
+    return openKeysIn(argument)
       .filter((from): from is TypeParameter => own.has(from))
       .map((from) => ({ from, to, expanding: !isWhole(argument, from) }));
   });

@@ -30,8 +30,8 @@ import {
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { parametersIn } from '../../types/parts/type-parts.ts';
-import type { ParameterKey, Type } from '../../types/type/index.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
 import type {
   CasePatternForm,
@@ -100,7 +100,7 @@ function reductionEdges(
   if (form === undefined) {
     return [];
   }
-  const own = new Set<ParameterKey>(typeParametersOf(form.parameters));
+  const own = new Set<OpenKey>(typeParametersOf(form.parameters));
   return form.cases.flatMap(({ node, pattern, variables }) => {
     const reading = caseReading(own, form.subject, pattern, variables);
     return usesIn(matches.caseTypeOf(alias, node)).flatMap((use) => {
@@ -126,7 +126,7 @@ function reductionEdges(
  * What a case's pattern matched of the subject: the parts it rebuilds, and its variables' sources.
  */
 interface CaseReading {
-  readonly own: ReadonlySet<ParameterKey>;
+  readonly own: ReadonlySet<OpenKey>;
   /**
    * Each type the pattern matched, the whole of it or a tuple subject's element, with that subject.
    */
@@ -135,7 +135,7 @@ interface CaseReading {
    * The declaring alias's parameters the part of the subject an `infer` variable was bound in is
    * built from.
    */
-  readonly sources: ReadonlyMap<ParameterKey, readonly TypeParameter[]>;
+  readonly sources: ReadonlyMap<OpenKey, readonly TypeParameter[]>;
 }
 
 interface Matched {
@@ -150,17 +150,17 @@ interface ArgumentPart {
 }
 
 function caseReading(
-  own: ReadonlySet<ParameterKey>,
+  own: ReadonlySet<OpenKey>,
   subject: Type,
   pattern: CasePatternForm,
   variables: readonly InferVariable[],
 ): CaseReading {
   const rebuilt = pattern.kind === 'type' ? matchedParts(pattern.type, subject) : [];
   const ownIn = (type: Type) =>
-    parametersIn(type).filter((each): each is TypeParameter => own.has(each));
-  const sources = new Map<ParameterKey, readonly TypeParameter[]>(
+    openKeysIn(type).filter((each): each is TypeParameter => own.has(each));
+  const sources = new Map<OpenKey, readonly TypeParameter[]>(
     variables.map(({ parameter }) => {
-      const innermost = rebuilt.findLast((each) => parametersIn(each.pattern).includes(parameter));
+      const innermost = rebuilt.findLast((each) => openKeysIn(each.pattern).includes(parameter));
       return [parameter, ownIn(innermost?.subject ?? subject)];
     }),
   );

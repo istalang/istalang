@@ -152,6 +152,7 @@ export class TypeTable {
         : this.reference(unfolded);
     },
     parameter: unreachableInLowering,
+    variable: unreachableInLowering,
     associated: unreachableInLowering,
     field: unreachableInLowering,
     keys: unreachableInLowering,

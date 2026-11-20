@@ -109,6 +109,7 @@ const alwaysSendable = (): Type => sendableSend;
 const ownSendabilities: Handlers<CheckerContext, Type, [], Type> = {
   function: (_, part) => part.send,
   parameter: constrainedSendability,
+  variable: constrainedSendability,
   associated: constrainedSendability,
   field: constrainedSendability,
   match: constrainedSendability,
