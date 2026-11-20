@@ -113,7 +113,7 @@ export function memberConstraint(
       return met.fitting[0] ?? unreachable('Several instantiations are some.');
     default:
       return unreachable(
-        `${typeText(found)} went into an any ${constraintText(constraint)} without meeting it.`,
+        `${typeText(found)} went into an any(${constraintText(constraint)}) without meeting it.`,
       );
   }
 }

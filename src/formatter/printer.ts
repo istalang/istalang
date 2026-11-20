@@ -19,7 +19,7 @@ export interface Printer {
   readonly tree: SyntaxTree;
   /** The width the lines printed keep within (layout/widths.ts). */
   readonly width: number;
-  /** How each bare `any` groups its names, where checking the module told (§8.3). */
+  /** How each bare `any` groups its names, where they resolve (§8.3). */
   readonly anyGroupings: AnyGroupings;
   /** `node` printed by its kind's printer, with the comments placed before and after it. */
   readonly print: (node: SyntaxNode) => builders.Doc;

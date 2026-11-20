@@ -81,7 +81,7 @@ export type AnyGroupings = ReadonlyMap<AnyType, number>;
 
 /**
  * An anonymous struct: `{ sku: String, qty: Int }` or `struct { … }`. One entry may map a union of
- * keys to fields (`{ id: String, [F in keyof S]: S[F]? }`, §5.2), which makes it a mapped struct
+ * keys to fields (`{ id: String, [F in keyof(S)]: S[F]? }`, §5.2), which makes it a mapped struct
  * type: still an anonymous struct type, its fields the named ones and one per key no named entry
  * names.
  */
@@ -90,7 +90,7 @@ export interface StructType extends NodeOf<'StructType'> {
 }
 
 /**
- * `[F in keyof S]: T`, an anonymous struct type's mapped entry (§5.2): a field of type `T` for each
+ * `[F in keyof(S)]: T`, an anonymous struct type's mapped entry (§5.2): a field of type `T` for each
  * String literal of the union that no named entry of the braces names. `F` is a member type
  * parameter of that union (§8.1), visible in `T` alone, where it stands for one field's name.
  */

@@ -250,7 +250,8 @@ function formattedWithin(
 /**
  * `tree`'s text as `ista fmt` and editors write it: canonical, or as written when its banner
  * disables formatting; undefined when it has syntax diagnostics and formatting isn't disabled.
- * `anyGroupings` is what checking the module told (compiler/compile `anyGroupingsOf`).
+ * `anyGroupings` is how its bare `any`s group, where their names resolve (compiler/compile
+ * `anyGroupingsOf`).
  */
 export function formatModule(
   tree: SyntaxTree,
