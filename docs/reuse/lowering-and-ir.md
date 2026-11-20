@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-18
+last_updated: 2026-11-20
 tags: [reuse, lowering, definition, ir, instructions]
 ---
 
@@ -30,6 +30,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 - declare a frame's parameters, running its prologue: each parameter a call leaves out computed from its default, read through the child context `EntryContext.inDefaults` gives, then the `body` marker → `declareFrame` (`src/compiler/lowering/functions/frame-variables.ts`); never compute a default in a caller
 - close a `ResolvedCall` against an instantiation's substitution/witnesses, as far as it goes (a requirement on an `any` value or on another function's type parameters stays open) → `closedInside`, `closingIn`, `closedFunctionCall`; a function with its type arguments and witnesses → `FunctionInstance`, `substitutionOf` (`src/compiler/checker/surface/witness-closing.ts`), given the checker as a `Closer` (its type rules, and the witnesses a requirement on a computed type takes once known); what a closed call targets in lowering, an entry or a dispatch → `closeCall`, `closeCallWithin` (`src/compiler/lowering/calls/closed-calls.ts`)
 - close a `FunctionCall` or a trait witness call → `closeFunctionCall`, `closeWitness` (`src/compiler/lowering/calls/closed-calls.ts`)
+- make a checked type concrete for lowering by a call's or an instance's substitution → `concreteIn`; a concrete type's fields, variants or handle value, a declaration's parameters or result made concrete → `concreteFieldsOf`, `concreteVariantsOf`, `concreteSharedValueOf`, `concreteParametersOf`, `concreteResultOf` (`src/compiler/lowering/declared-types.ts`)
 - read what a closed call gives, or how it or a dispatch maps its function's types (the constraint's trait arguments and `Self` included) → `resultOfCall`, `substitutionOfCall`, `dispatchSubstitution` (`src/compiler/lowering/calls/closed-calls.ts`)
 - build a root `FunctionInstance` → `rootInstance` (`src/compiler/lowering/tables/instances.ts`); the entry a call leaving parameters out calls, its function's own or an extern's defaults entry → `DefinitionTables.leavingOutIndex`; whether a function value of a shorter type leaves any out → `leavesOut` (`src/compiler/lowering/calls/closed-calls.ts`)
 - key or lower an instance as shared across its opaque arguments' representations (§8.1) → `Stencils.shared` (`src/compiler/lowering/tables/stencils.ts`, which `DefinitionTables.index` applies to every instance, test builds aside); tell a stand-in → `isStandIn` (same module); whether a type holds a stand-in, which shape-dependent lowering refuses → `holdsStandIn` (same module); the representation of a checker type, as the Definition will read it → `TypeTable.representationOf` (`src/compiler/lowering/tables/type-table/index.ts`)
@@ -68,6 +69,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 
 ## One-way rules
 
+- Lowering reads declared types and substitutes only through `src/compiler/lowering/declared-types.ts`: never `substitute` or the checker's `fieldsOf`, `variantsOf`, `sharedValueOf`, `parametersOf` or `resultOf` elsewhere in lowering, so what makes a checked type concrete is decided in one place.
 - Emit every `call` through `emitCall` / `emitFunctionCall`, and every value conversion through `FunctionContext.fitted`.
 - The order a body runs in and what it releases where are decided once, by its flow (`checker/rules/flow/build/`); lowering maps each operation and exit to instructions (`lowering/flow/`) and decides nothing of either. A construct's meaning changes in the flow builder, never in lowering.
 - A function converted to another function type is a closure of one `wrapping` conversion entry (`wrappingEntry`, `DefinitionTables.index`); never an entry kind of its own for one form of it, a plain function made async included. A future it gives is followed by one of its own (`convertedFuture`, prelude `_converted`), never awaited by an entry of its own, so the call stays the function's.

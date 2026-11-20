@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-15
-last_updated: 2026-11-18
+last_updated: 2026-11-20
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -98,37 +98,44 @@ src/
                                                                  parameters (resolution/choosing/binding.ts) is surface too, for tools judging a function value
                                                                  the layers, lowest first (Layers); a folder holding several is a run of them:
       diagnostics/                                               the catalog: the codes every feature shares (index.ts), and a part per feature's blocks of codes
-      types/                                                     the type model and the rules over types alone, by sub-feature:
-        type/                                                    the types, their primitives, the aliases they were written through, types computed from others
-                                                                 (computed-types.ts), a type's text, a struct constraint's model, and the rules building a type
-                                                                 needs of the program (type-rules.ts), which the checker implements once and every type-building
-                                                                 path takes; the marks of code (function-kinds.ts): a function's mark, its head's alone, or for
-                                                                 a fields function what its fields' written types hold, which marks fit, and which parameters
-                                                                 stand for a mark (proposal 8); the two qualifier orders, `Mark`'s and `Sendability`'s, that
-                                                                 fitting and inference compare marks and sendabilities by (mark-orders.ts)
-        identity/                                                identity as key equality (a shape is its fields in name order), and
-                                                                 recursive types as minimized graphs, equi-recursive, closed by one
-                                                                 constructor (recursive-types.ts), and a type folded into the recursive
-                                                                 type it equals (folding.ts)
-        parts/                                                   a type's parts one level down, walking them, and substitution
-        unions/                                                  unions and literal types built normalized (unions.ts, by union-members.ts),
-                                                                 `T?` being `T | None`, widening, what types decide of `==`, and
-                                                                 the common type values agree on with none expected (common-type.ts)
-        fitting/                                                 a value fitted where a type is expected (fit/), the parts a conversion
-                                                                 of parts pairs (part-pairs.ts), part by part as variance
-                                                                 allows (fit/parts.ts), what a value built from an expected type takes
-                                                                 of it (expected.ts), and the one order of types joining, settling,
-                                                                 choosing and clashes read (holds.ts)
+      types/                                                     the type model and the rules over types alone, by sub-feature, in layer order (Layers):
+        type/                                                    representation: the types, their primitives and a literal's base, the aliases they were
+                                                                 written through, types computed from others (computed-types.ts) and the one dispatch reducing
+                                                                 them (computed-reduction.ts), a type's parts one level down and a type rebuilt from new ones
+                                                                 (type-children.ts), a struct constraint's model, the union core normalizing members
+                                                                 (union-members.ts), a declaration's identity (handle-declarations.ts), the variance lattice,
+                                                                 and the rules building a type needs of the program (type-rules.ts), which the checker
+                                                                 implements once and every type-building path takes; the two qualifier orders, `Mark`'s and
+                                                                 `Sendability`'s, that fitting and inference compare marks and sendabilities by, with the
+                                                                 simple mark and a kind's persistence (mark-orders.ts)
+        identity/                                                identity as key equality (a shape is its fields in name order), what compares by key,
+                                                                 and recursive types as minimized graphs, equi-recursive, closed by one constructor
+                                                                 (recursive-types.ts), and a type folded into the recursive type it equals (folding.ts)
+        text/                                                    a type's text (type-text.ts)
+        marks/                                                   the marks of code (function-kinds.ts): a function's mark, its head's alone, or for a
+                                                                 fields function what its fields' written types hold, which marks fit, and which parameters
+                                                                 stand for a mark (proposal 8)
+        unions/                                                  a named interim: today's union constructor (unions.ts), `T?` being `T | None`, until
+                                                                 proposal 21's algebra builds unions (docs/work/type-algebra/plan.md, phase 4a)
+        parts/                                                   construction: walking a type's parts, substitution, widening (widening.ts), the type a
+                                                                 literal takes where a type is expected (literal-types.ts), and a struct constraint
+                                                                 substituted, compared and spelled (struct-constraint.ts)
+        written/                                                 written types resolved: the type a name names in a value's place
+                                                                 (named-types.ts) or a pattern (pattern-types.ts), a literal written in place
+                                                                 (written-literals.ts), key types, type arguments, and type `match`es resolved, given, placed
+                                                                 and unfolded (type-match.ts, written-matches.ts); where a type is written, a type loop's pass
+                                                                 among it (written.ts)
         variance/                                                each type parameter's variance: derived for structs and enums, written
                                                                  (`gives`/`takes`) for extern values, invariant for handles
-        written/                                                 written types resolved: the type a name names in a value's place
-                                                                 (named-types.ts) or a pattern (pattern-types.ts), key types, type
-                                                                 arguments, and type `match`es resolved, given, placed and unfolded
-                                                                 (type-match.ts, written-matches.ts); where a type is written, a type
-                                                                 loop's pass among it (written.ts)
         properties/                                              what a type holds or reaches: finite values, held values, the cycle guard, handles read off declarations,
                                                                  a value's data kind, in one home (value-kinds.ts), an associated type's read through the checker from its bounds (traits/data-kind.ts), what a type parameter qualifies functions by,
                                                                  known by what its union holds (qualifiers.ts)
+        fitting/                                                 conversion: a value fitted where a type is expected (fit/), exact assignability
+                                                                 (assignable.ts), the parts a conversion of parts pairs (part-pairs.ts), part by part as
+                                                                 variance allows (fit/parts.ts), what a value built from an expected type takes of it
+                                                                 (expected.ts), the common type values agree on with none expected (join.ts), what types
+                                                                 decide of `==` (equality.ts), and the one order of types joining, settling, choosing and
+                                                                 clashes read (holds.ts)
         inference/                                               above the model: inference of type arguments, as bounds on variables
                                                                  (bounds.ts) settled by one policy (settle.ts), in one system for
                                                                  the calls and literals one expression joins (system.ts); a mark or
@@ -346,8 +353,8 @@ foundation/text · diagnostics           vocabularies every phase uses; definiti
 foundation/language · structures        beneath every layer; they import nothing
 ```
 
-- A phase or feature folder is used only through its entry module, which is named for what it does (`scanner/scan.ts`, `parser/parse.ts`). Nothing reaches into another folder's internals. The foundation folders (`foundation/text/`, `foundation/diagnostics/`, …) are small vocabularies, used module by module. The checker's surface is its entry and the models it names (`surface/`, `types/type/index.ts`, `types/type/primitives.ts`, `types/type/alias-uses.ts`, `types/type/computed-types.ts`, `types/type/function-types.ts`, `types/marks/function-kinds.ts`, `types/type/field-order.ts`, `types/identity/identity.ts`, `types/identity/unfolding-pairs.ts`, `types/written/named-types.ts`, `types/written/pattern-types.ts`, `types/parts/substitution.ts`, `types/parts/type-parts.ts`, `types/type/type-rules.ts`, `types/fitting/fit/index.ts`, `types/fitting/part-pairs.ts`, `types/fitting/expected.ts`, `types/unions/unions.ts`, `types/type/union-members.ts`, `types/identity/recursive-types.ts`, `types/identity/folding.ts`, `types/identity/type-keys.ts`, `types/text/type-text.ts`, `types/type/well-known.ts`), which lowering reads module by module.
-- Inside the checker, folders are layers too, from the type model up to the constructs: `diagnostics`, `types` (the model, then `types/inference`, then `types/traits`), `resolution` (then `resolution/calls`), `rules` (`rules/flow`, then the rest), `constructs` (`patterns`, `loops`, `declarations`, `closures`, `expressions`, `statements`), `lookup`. A folder holding several layers is a contiguous run of them, so it is a layer as a whole too. A layer imports only those beneath it, so engines never import constructs. Its contracts, its entry, `contexts/` and `surface/` (the models later phases read), may be imported by every folder; they import nothing above the type model, but the body's contract (`contexts/body-context.ts`, `contexts/scopes.ts`), which names inference too, whose system of variables a constraint scope is, and which the type model and inference never import. `wiring/` (the modules that wire a body and a program together) imports every layer, and nothing imports it.
+- A phase or feature folder is used only through its entry module, which is named for what it does (`scanner/scan.ts`, `parser/parse.ts`). Nothing reaches into another folder's internals. The foundation folders (`foundation/text/`, `foundation/diagnostics/`, …) are small vocabularies, used module by module. The checker's surface is its entry and the models it names (`surface/`, `types/type/index.ts`, `types/type/primitives.ts`, `types/type/alias-uses.ts`, `types/type/computed-types.ts`, `types/type/function-types.ts`, `types/marks/function-kinds.ts`, `types/type/mark-orders.ts`, `types/type/field-order.ts`, `types/identity/identity.ts`, `types/identity/unfolding-pairs.ts`, `types/written/named-types.ts`, `types/written/pattern-types.ts`, `types/parts/substitution.ts`, `types/parts/type-parts.ts`, `types/type/type-rules.ts`, `types/fitting/fit/index.ts`, `types/fitting/part-pairs.ts`, `types/fitting/expected.ts`, `types/unions/unions.ts`, `types/type/union-members.ts`, `types/identity/recursive-types.ts`, `types/identity/folding.ts`, `types/identity/type-keys.ts`, `types/text/type-text.ts`, `types/type/well-known.ts`), which lowering reads module by module.
+- Inside the checker, folders are layers too, from the type model up to the constructs: `diagnostics`, `types` (the model's sublayers: `type`, `identity`, `text` and `marks`, which import neither the other, the interim `unions`, `parts`, `written`, `variance`, `properties`, `fitting`; then `types/inference`, then `types/traits`), `resolution` (then `resolution/calls`), `rules` (`rules/flow`, then the rest), `constructs` (`patterns`, `loops`, `declarations`, `closures`, `expressions`, `statements`), `lookup`. A folder holding several layers is a contiguous run of them, so it is a layer as a whole too. A layer imports only those beneath it, so engines never import constructs. Its contracts, its entry, `contexts/` and `surface/` (the models later phases read), may be imported by every folder; they import nothing above the type model, but the body's contract (`contexts/body-context.ts`, `contexts/scopes.ts`), which names inference too, whose system of variables a constraint scope is, and which the type model and inference never import. `wiring/` (the modules that wire a body and a program together) imports every layer, and nothing imports it.
 - `syntax/` and `definition/` are contracts with high fan-in. Change them deliberately, and update every caller in the same change.
 - Mechanisms:
   - Biome `noExcessiveLinesPerFile` enforces the 400-line limit.
