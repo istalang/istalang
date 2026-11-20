@@ -3,12 +3,103 @@ description: review of proposal 21's phase 1 (structure) — the layer moves, th
 owner: reviewer
 status: active
 applies_to: istalang
-last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_verified: 2026-11-21
+last_updated: 2026-11-21
 tags: [review, proposal-21, type-algebra, phase-1]
 ---
 
 # Phase 1 review
+
+## Round 2 (0138743f..8c02b920)
+
+```
+REVIEW: phase 1, re-review
+VERDICT: changes required (R2-1 and R2-2 before phase 2 forks; R2-3 is small)
+```
+
+### Round 1's findings
+
+| Finding | Status |
+| --- | --- |
+| P1-1, one reader by convention | **Resolved.** Lowering's contexts hold a `LoweringChecker` (`Omit<Checker, RawReader>`), and only `declared-types.ts` and the composition roots (`lower.ts`, `tables.ts`) import `Checker`. `partPairs` gets lowering's concrete readers (`partRulesOf`). Constants and start outcomes have readers (`constantOf`, `constantNamed`, `outcomeOf`). A bypass now fails typecheck, with the two exceptions in R2-2 and R2-3 |
+| P1-2, `noSubstitution` punning | **Resolved.** `writtenSignatureOf` serves keys, `declaredTypeOf`, the host call's codecs, `dispatchEntry`'s future question and node reads. `dispatchEntry` substitutes the written result before `concreteIn`, so PR3-1's order holds. No lowering site passes `noSubstitution` to mean "as declared". The one left (`starts.ts:102`) is a start's own instance, and the code says so. The identity rule is incomplete, though (R2-1) |
+| P1-3, two rebuild tables | **Resolved.** `withChildrenAsWritten` is the one rebuild, and `mapParts` and `withTypeChildren` are thin wrappers over it. `declared` keeps the type it was declared with, as `FieldMember` documents. A rebuilt pack goes through `functionType`, which normalizes it where the old table threw |
+| Debt Q90, Q91 | Filed in `tracker.md` |
+| Correctness 1, computation's entrance | Open, routed to phase 2's strip commit as planned |
+| Nits | **Resolved:** the surface entry, the `sameNormalForm` TSDoc, `sameTypes`, `Rest.call`. The concrete readers' memo stays with phase 2 |
+| Architecture doc | **Resolved**, both lines |
+
+### R2-1. A codec is chosen on a stripped type in three places
+
+**Principle:** design 8, instance keys keep their differences. A codec call is an instance
+(`_fromJson<T>`), so the type it is chosen by is identity, as an extern's key is. Design 4.6
+also makes a difference's decoder check membership (`code: Int - 0` refuses `0`). That works only
+if the decoder is chosen for `Int - 0`.
+
+After phase 2's strip, these sites ask identity questions of concrete, stripped types:
+
+- **Function starts.** `starts.ts:102` reads a start's parameters through `parametersOf` (concrete).
+  `crossing` (`:144`) and `startEntry` (`:172`, through `inboundOf`) choose each parameter's
+  decoder by them. For `fn start(code: Int - 0)`, a host passing `0` is accepted.
+- **Lambda starts.** `starts.ts:112` reads the lambda constant through `constantOf` (concrete).
+  Its key (`:135`) and its parameters' decoders come from that type. This one is a regression:
+  round 1 read `checker.constantOf` raw here.
+- **Extern constants.** `flow/parts.ts:205–216` (`globalRead`) indexes `externConstant` with
+  `concreteType(…)`. `hostConstantEntry` decodes the host's value by that type, and
+  `constantNativeEntry` persists `declaredTypeOf(type)`. For `extern const limit: Int - 0`, the
+  host's `0` is accepted, and the declared type stored across deploys is `Int`.
+
+I missed this in round 1: P1-2's table listed `starts.ts:93` as a key only, although its
+parameters fed the decoders.
+
+**Fix:**
+- A `Startable` carries written types, and the start entry lays out only through
+  `declared.concreteIn`.
+- `DeclaredTypes` reads a constant's written type for identity, beside `constantOf` for layout.
+- The `externConstant` and `constantNative` entries take the declared type, and lay it out
+  through `concreteIn`.
+- `writtenSignatureOf`'s banner names the rule: keys, persisted declared types and the type a
+  codec is chosen by are read as written.
+
+### R2-2. Constant bodies bypass the instantiation entrance
+
+**Principle:** design 8's two places, and Contain complexity (one entrance per kind of reader).
+
+Design 8 says a body fact becomes concrete in `instantiationBy`'s `substituted`. Lowering reads
+two kinds of body without instantiating them:
+- `frames.ts:129–133` (`bodyOfOwner`) reads `checker.constantBodyOf(…)` and
+  `checker.contextConstants.bodyOf(…)` as checked.
+- `functions/index.ts:118` (`accessorLowering`) lays out `body.result` of a context constant's
+  raw body (`accessorFrame`).
+
+Their facts never pass `substituted`, so phase 2's strip never reaches them. Two examples:
+- `const ctx limit: Int - 0 = 5` lays out `Int - 0` as its accessor's result.
+- A lambda in a constant, `const f = fn(x: Int - 0) -> Int { x }`, lays out its frame from raw
+  facts.
+
+The type-table `reference` has no difference case, so phase 3b's rows crash there, if they cover
+constants at all.
+
+**Fix:** every body lowering reads is an instantiation. A constant's body becomes
+`.instantiated(noSubstitution, checker)`, its own and only instance, exactly as a non-generic
+function's already is (`ownBodyOf`). Make it typed, as P1-1 did:
+- move `bodyOf`, `constantBodyOf`, `defaultsOf` and `contextConstants.bodyOf` out of
+  `LoweringChecker`, into one `instantiatedBodyOf(owner, substitution)`;
+- update design 8: "a body fact of one instantiation, constants' included".
+
+### R2-3. The flow builder's whole checker is a field every lowering unit can read
+
+`tables.flowChecker` (`tables.ts:74`) is a `FlowChecker`, which holds `fieldsOf`, `variantsOf`,
+`parametersOf` and `resultOf` (`surface/checked-body.ts:387`). Any unit holding `tables` can call
+`tables.flowChecker.fieldsOf(…)`. That is P1-1's bypass, one field away, and the docs/reuse line
+names it as the exception. Only three call sites use it (`functions/index.ts:281,300–301`,
+`frame-variables.ts:177`), and each builds a flow.
+
+**Fix:** expose the use, not the reader. `tables.flowOf(body, root)` and `tables.nestedFlowOf`
+close over the checker, so no raw reader is reachable from lowering. Small, and it closes the
+typed rule.
+
+## Round 1
 
 ```
 REVIEW: phase 1 (structure), 72851af7..worktree-ta-p1
@@ -31,9 +122,9 @@ caller left to remember the strip. Phase 2 turns `concreteIn` into `withoutDiffe
 and three defects then become wrong layouts, wrong keys and PR3-1's bug. P1-1 and P1-2 below fix
 them, and both are cheap now.
 
-## QUALITY — must fix
+### QUALITY — must fix
 
-### P1-1. The one-reader rule is a convention, and it already leaks
+#### P1-1. The one-reader rule is a convention, and it already leaks
 
 **Principle:** Contain complexity, and Local reasoning. The rule lives in a docs/reuse line,
 not in a type, so no unit can be checked by reading it alone.
@@ -66,7 +157,7 @@ the type table's `reference`, which has no difference case.
 Every bypass, including any phase 3b would add, then fails typecheck instead of failing at run
 time. AC1's grep becomes a compile-time guarantee.
 
-### P1-2. `noSubstitution` puns "as declared" onto the concrete readers
+#### P1-2. `noSubstitution` puns "as declared" onto the concrete readers
 
 **Principle:** one representation per meaning, no punning (AGENTS). Also design 8: instance keys
 keep their differences, and the strip runs after substitution.
@@ -94,7 +185,7 @@ never laid out".
 `concreteParametersOf` and `concreteResultOf` then always take a real substitution. AC1 should
 name both readers.
 
-### P1-3. Two tables rebuild a type of each kind from its parts, and they disagree
+#### P1-3. Two tables rebuild a type of each kind from its parts, and they disagree
 
 **Principle:** DRY.
 
@@ -117,7 +208,7 @@ alias-keeping wrapper over `withTypeChildren(type, typeChildren(type).map(map))`
 `declared` once. **Question:** is `partsTaken`'s rewrite load-bearing for recursive graphs? If it
 is, the spelled-key split above is a bug of its own.
 
-## QUALITY — filed as debt
+### QUALITY — filed as debt
 
 1. `Variable`'s `site` is typed `object`, and `variableAt(key, site ?? key)` reuses the parameter
    as a site when a call has none. Both predate phase 1, and phase 1 carries them into the new
@@ -131,7 +222,7 @@ is, the spelled-key split above is a bug of its own.
 
    It needs one home in `foundation/structures/equality.ts`. → `tracker.md` Q91.
 
-## CORRECTNESS
+### CORRECTNESS
 
 1. **A third declaration entrance that design 8 doesn't list:**
    `rules/computation/index.ts:283–297` (`#defaultValue`). It reads `checker.parametersOf` and
@@ -144,7 +235,7 @@ is, the spelled-key split above is a bug of its own.
    where it returned declared ones (`closed-calls.ts:89`). Both callers were adjusted. This is
    correct; it is listed only because a phase claiming "no behaviour change" changed a contract.
 
-## Nits
+### Nits
 
 - The checker surface still lists `types/type/union-members.ts` (`.dependency-cruiser.mjs:223`),
   though nothing outside the checker imports it. Design 1.3 drops it from the surface. One line
@@ -161,7 +252,7 @@ is, the spelled-key split above is a bug of its own.
   struct construction and conversion re-strips every field. Memoize, keyed by the type
   (derive and memoize), in phase 2's strip commit.
 
-## ARCHITECTURE DOC
+### ARCHITECTURE DOC
 
 Needs these updates:
 - **Lowering's one reader.** Design 14's lowering bullet is missing: declared types are read only
@@ -176,7 +267,7 @@ Needs these updates:
 it on `VariableType`, beside `TypeParameterType.within`, so it is substituted with the type. That
 is the better home. Update 2.1, and record that `site` exists only in the parameter origin.
 
-## Process note
+### Process note
 
 AC1 checks a rule by grepping for five method names. The phase met it by renaming raw reads
 (`noSubstitution`, P1-2) and by passing the methods through a `Pick` to a checker helper
