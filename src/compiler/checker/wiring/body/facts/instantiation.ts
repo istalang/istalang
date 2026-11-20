@@ -27,6 +27,7 @@ import type {
   TargetBinding,
   TargetStep,
 } from '../../../surface/checked-pattern.ts';
+import { withoutDifferences } from '../../../types/algebra/index.ts';
 import type { Fit } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import {
@@ -46,7 +47,9 @@ import { inFieldOrder } from '../../../types/type/field-order.ts';
 import type {
   AnyType,
   Constraint,
+  DifferenceType,
   FieldMember,
+  MeetType,
   ParameterKey,
   Type,
   TypeParameterType,
@@ -81,8 +84,14 @@ export interface Instantiation {
   readonly flows: (source: FlowSource) => FlowSource;
 }
 
-/** A type substitution keeps the kind of: no parameter, union, recursive or computed type. */
-type KeptType = Exclude<Type, TypeParameterType | UnionType | RecursiveType | ComputedType>;
+/**
+ * A type substitution and the strip keep the kind of: no parameter, union, meet, difference,
+ * recursive or computed type.
+ */
+type KeptType = Exclude<
+  Type,
+  TypeParameterType | UnionType | MeetType | DifferenceType | RecursiveType | ComputedType
+>;
 
 /**
  * One instantiation's substitution, the one base every path reads a recorded type through, so what
@@ -97,14 +106,23 @@ interface Substituted {
   readonly constraint: (constraint: Constraint) => Constraint;
 }
 
-/** What `substitution` makes of a recorded type, built by the program's `rules`. */
+/**
+ * What `substitution` makes of a recorded type, built by the program's `rules`, then laid out:
+ * without its differences (proposal 21 design 8), stripped after substituting, so `T - None` at
+ * `T = Int?` reduces to `Int` first, as the frame laying the value out reads it.
+ */
 function substitutedBy(substitution: Substitution, rules: TypeRules): Substituted {
+  const laidOut = <Laid extends Type>(type: Laid): Laid => withoutDifferences(type, rules) as Laid;
   return {
     substitution,
-    type: (type) => substitute(type, substitution, rules),
-    any: (type) => substituteAny(type, substitution, rules),
-    kept: (type) => substituteKept(type, substitution, rules),
-    constraint: (constraint) => substituteConstraint(constraint, substitution, rules),
+    type: (type) => withoutDifferences(substitute(type, substitution, rules), rules),
+    // An `any` type and a kept one strip into their own kind: only a difference changes kind.
+    any: (type) => laidOut(substituteAny(type, substitution, rules)),
+    kept: (type) => laidOut(substituteKept(type, substitution, rules)),
+    constraint: (constraint) => {
+      const substituted = substituteConstraint(constraint, substitution, rules);
+      return { ...substituted, arguments: substituted.arguments.map(laidOut) };
+    },
   };
 }
 

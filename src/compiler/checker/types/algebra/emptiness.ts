@@ -1,0 +1,254 @@
+/**
+ * Emptiness, the algebra's one primitive (proposal 21, Rule 1): whether no value is a value of
+ * every positive type and of no negative one, for every instantiation of the type parameters they
+ * hold. Every other question is one of these (index.ts).
+ *
+ * - The positives are read as their descriptors (descriptors.ts), the negatives split only as far
+ *   as a clause needs: a union into its members, a meet into one branch per part, a difference
+ *   `A - P` into the branch without `A` and the one with `P`.
+ * - A clause of atoms is decided per component: atoms of two components hold no value together,
+ *   and a component decides its own (basic-sets.ts, components.ts). An `any` type holds a concrete
+ *   atom where the atom's values meet its traits, as the seam says (`meets`), and is never covered
+ *   by concrete types, its set staying open (Rule 13).
+ * - A type parameter is below only what every instantiation is: itself, and what its constraints
+ *   bound it by. So a positive one reads as its bound and a negative one as `Never`, the
+ *   instantiation leaving the most values, and one both positive and negative empties the clause.
+ *   A computed type not reduced yet reads alike, by its bound. A variable reads alike, but where
+ *   that decides nothing its question isn't decided yet (`pendingAnswer`).
+ * - Recursion has one guard, this question's: a clause asked again inside itself is assumed empty,
+ *   which, for types meaning their finite values, is exact. What is decided under an assumption
+ *   still open isn't kept: only a whole question's answer is (tables.ts).
+ * - The budget counts the clauses and atoms a question reads and how deep it goes, never its steps
+ *   over a cache, so every checking order gives one answer; past it, `budgetAnswer` (Rule 2).
+ */
+
+import {
+  type Answer,
+  budgetAnswer,
+  everyAnswer,
+  negatedAnswer,
+  noAnswer,
+  pendingAnswer,
+  someAnswer,
+  yesAnswer,
+} from '../type/answers.ts';
+import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
+import type { AnyType, Type } from '../type/index.ts';
+import { literalType } from '../type/primitives.ts';
+import type { AlgebraRules, Question } from './algebra-rules.ts';
+import { basicEmpty } from './basic-sets.ts';
+import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
+import { type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
+import { clauseKey, keyOf } from './keys.ts';
+
+/** How many clauses and atoms one question may read. */
+const mostRead = 50_000;
+
+/** How deep one question's parts may nest. */
+const mostDepth = 100;
+
+/** Whether no value is of every type of `pos` and of no type of `neg`: a question of its own. */
+export function emptinessQuestion(
+  pos: readonly Type[],
+  neg: readonly Type[],
+  rules: AlgebraRules,
+): Answer {
+  return new EmptinessQuestion(rules).nested(pos, neg);
+}
+
+class EmptinessQuestion implements Question {
+  readonly rules: AlgebraRules;
+  /** What this question may still read. */
+  #left = mostRead;
+  #depth = 0;
+  /** The clauses asked inside themselves, assumed empty while asked (the banner). */
+  readonly #assumed = new Set<string>();
+
+  constructor(rules: AlgebraRules) {
+    this.rules = rules;
+  }
+
+  readonly nested = (pos: readonly Type[], neg: readonly Type[]): Answer => {
+    const key = clauseKey(pos, neg);
+    if (this.#assumed.has(key)) {
+      return yesAnswer;
+    }
+    if (this.#depth >= mostDepth) {
+      return budgetAnswer;
+    }
+    this.#assumed.add(key);
+    this.#depth += 1;
+    try {
+      return this.#decided(pos, neg);
+    } finally {
+      this.#assumed.delete(key);
+      this.#depth -= 1;
+    }
+  };
+
+  /** Whether `amount` more may be read; false, and nothing more, once past the budget. */
+  #read(amount: number): boolean {
+    this.#left -= amount;
+    return this.#left >= 0;
+  }
+
+  /** `nested`'s answer, with no guard of its own. */
+  #decided(pos: readonly Type[], neg: readonly Type[]): Answer {
+    const clauses = pos.map(descriptorOf).reduce(productOf, [{ pos: [], neg: [] }]);
+    if (clauses === undefined || !this.#read(clauses.length)) {
+      return budgetAnswer;
+    }
+    return everyAnswer(clauses, (clause) => this.#clauseEmpty(clause.pos, [...clause.neg, ...neg]));
+  }
+
+  /** Whether the atoms `pos` hold no value of none of `neg`, the negatives split (the banner). */
+  #clauseEmpty(pos: readonly Type[], neg: readonly Type[]): Answer {
+    const index = neg.findIndex((type) => !isAtom(type));
+    if (index === -1) {
+      return this.#read(pos.length + neg.length) ? this.#atomsEmpty(pos, neg) : budgetAnswer;
+    }
+    if (!this.#read(1)) {
+      return budgetAnswer;
+    }
+    const split = neg[index] as Type;
+    const rest = neg.filter((_, at) => at !== index);
+    switch (split.kind) {
+      case 'union':
+        return this.#clauseEmpty(pos, [...rest, ...split.members]);
+      case 'meet':
+        return everyAnswer(split.parts, (part) => this.#clauseEmpty(pos, [...rest, part]));
+      case 'difference':
+        return everyAnswer([false, true], (inMinus) =>
+          inMinus
+            ? this.#decided([...pos, split.minus], rest)
+            : this.#clauseEmpty(pos, [...rest, split.of]),
+        );
+      case 'recursive':
+        return this.#clauseEmpty(pos, [...rest, unfoldRecursive(split)]);
+      default:
+        return this.#clauseEmpty(
+          pos,
+          split.kind === 'primitive' && split.name === 'Bool'
+            ? [...rest, literalType(true), literalType(false)]
+            : rest,
+        );
+    }
+  }
+
+  /** Whether a clause of atoms is empty: errors, then open atoms, then the concrete ones. */
+  #atomsEmpty(pos: readonly Type[], neg: readonly Type[]): Answer {
+    if ([...pos, ...neg].some((atom) => atom.kind === 'error')) {
+      return noAnswer;
+    }
+    const negatedOpen = new Set(neg.filter(isOpen).map(keyOf));
+    if (pos.some((atom) => isOpen(atom) && negatedOpen.has(keyOf(atom)))) {
+      return yesAnswer;
+    }
+    const bounds = pos.filter(isOpen).map((atom) => this.#boundOf(atom));
+    const concretePos = pos.filter((atom) => !isOpen(atom));
+    const concreteNeg = neg.filter((atom) => !isOpen(atom));
+    const answer = bounds.some((bound) => bound !== undefined)
+      ? this.#decided(
+          [...concretePos, ...bounds.filter((bound) => bound !== undefined)],
+          concreteNeg,
+        )
+      : this.#concreteEmpty(concretePos, concreteNeg);
+    const unknown = [...pos, ...neg].some((atom) => atom.kind === 'variable');
+    return unknown && answer.kind === 'no' ? pendingAnswer : answer;
+  }
+
+  /** What every instantiation of the open atom `atom` is below; undefined for no bound. */
+  #boundOf(atom: Type): Type | undefined {
+    const { rules } = this;
+    if (atom.kind === 'parameter') {
+      const constraints = rules.constraintsOf(atom);
+      const constrained: AnyType | undefined =
+        constraints.length === 0 ? undefined : { kind: 'any', constraints };
+      return rules.memberUnionOf(atom) ?? constrained;
+    }
+    return isComputed(atom) ? rules.boundOf(atom) : undefined;
+  }
+
+  /** Whether a clause of concrete and `any` atoms is empty (the banner). */
+  #concreteEmpty(pos: readonly Type[], neg: readonly Type[]): Answer {
+    if (pos.length === 0) {
+      return noAnswer;
+    }
+    const anys = pos.filter((atom): atom is AnyType => atom.kind === 'any');
+    const negativeAnys = neg.filter((atom): atom is AnyType => atom.kind === 'any');
+    const concrete = pos.filter((atom) => atom.kind !== 'any');
+    const [first] = concrete;
+    if (first === undefined) {
+      return this.#anysEmpty(anys, negativeAnys);
+    }
+    const component = componentOf(first);
+    if (concrete.some((atom) => componentOf(atom) !== component)) {
+      return yesAnswer;
+    }
+    const meets = (atom: Type, target: AnyType) =>
+      this.#read(1) ? this.rules.meets(atom, target) : budgetAnswer;
+    return someAnswer<() => Answer>(
+      [
+        // An `any` type holding no value of some atom holds none of the clause.
+        () =>
+          someAnswer(anys, (target) =>
+            someAnswer(concrete, (atom) => negatedAnswer(meets(atom, target))),
+          ),
+        // A negative `any` type holding the values of some atom holds the whole clause.
+        () =>
+          someAnswer(negativeAnys, (target) => someAnswer(concrete, (atom) => meets(atom, target))),
+        () => this.#componentEmpty(concrete, sameComponent(neg, component)),
+      ],
+      (decide) => decide(),
+    );
+  }
+
+  /** Whether `any` types alone hold no value but those of `neg`: never, but under one of them. */
+  #anysEmpty(pos: readonly AnyType[], neg: readonly AnyType[]): Answer {
+    const given = pos.flatMap((atom) => atom.constraints);
+    const covers = neg.some((target) =>
+      target.constraints.every((needed) => this.rules.traitImplies(given, needed)),
+    );
+    return covers ? yesAnswer : noAnswer;
+  }
+
+  /** Whether atoms of one component, but those of `neg`, hold no value. */
+  #componentEmpty(pos: readonly Type[], neg: readonly Type[]): Answer {
+    switch (pos[0]?.kind) {
+      case 'tuple':
+      case 'anonymous':
+        return productEmpty(this, pos, neg);
+      case 'nominal':
+        return nominalEmpty(this, pos, neg);
+      case 'function':
+        return functionEmpty(this, pos, neg);
+      default:
+        return basicEmpty(pos, neg) ? yesAnswer : noAnswer;
+    }
+  }
+}
+
+/** The atoms of `atoms` of `component`. */
+function sameComponent(atoms: readonly Type[], component: Component | undefined): readonly Type[] {
+  return atoms.filter((atom) => componentOf(atom) === component);
+}
+
+/** Whether `type` is an atom (descriptors.ts), which a negative splits no further. */
+function isAtom(type: Type): boolean {
+  switch (type.kind) {
+    case 'union':
+    case 'meet':
+    case 'difference':
+    case 'recursive':
+      return false;
+    case 'primitive':
+      return type.name !== 'Never' && type.name !== 'Bool';
+    default:
+      return true;
+  }
+}
+
+/** Whether the atom `atom` is open: a type parameter, a variable or a computed type. */
+function isOpen(atom: Type): boolean {
+  return atom.kind === 'parameter' || atom.kind === 'variable' || isComputed(atom);
+}

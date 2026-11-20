@@ -25,6 +25,7 @@
  */
 
 import { sameItems } from '../../foundation/structures/equality.ts';
+import { memo } from '../../foundation/structures/memo.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type {
   CheckedConstant,
@@ -35,6 +36,7 @@ import type {
 import type { CheckedBody, NestedFunction } from '../checker/surface/checked-body.ts';
 import type { FlowFunction } from '../checker/surface/flow-ir.ts';
 import { substitutionOf } from '../checker/surface/witness-closing.ts';
+import { withoutDifferences } from '../checker/types/algebra/index.ts';
 import {
   noSubstitution,
   type Substitution,
@@ -116,15 +118,30 @@ export interface DeclaredTypes {
   readonly writtenTypeOf: (declaration: ExternConstantDeclaration) => Type;
 }
 
+/**
+ * Fields made concrete by `concreteIn`, with no substitution: the checker gives them substituted,
+ * each type's as one array, which never changes, so each array is made concrete once.
+ */
+function concreteFieldsBy(
+  concreteIn: DeclaredTypes['concreteIn'],
+): (fields: readonly FieldMember[]) => readonly FieldMember[] {
+  const concrete = new WeakMap<readonly FieldMember[], readonly FieldMember[]>();
+  return (fields) =>
+    memo(concrete, fields, () =>
+      kept(fields, (field) => {
+        const type = concreteIn(noSubstitution, field.type);
+        return type === field.type ? field : { ...field, type };
+      }),
+    );
+}
+
 /** Lowering's readers of declared types, over the whole of `checker`. */
 export function declaredTypesOf(checker: Checker): DeclaredTypes {
+  // Stripped after substituting, so a difference reduced by the substitution leaves nothing to
+  // strip (proposal 21 design 8).
   const concreteIn = (substitution: Substitution, type: Type): Type =>
-    substitute(type, substitution, checker.typeRules);
-  const concreteFields = (fields: readonly FieldMember[]): readonly FieldMember[] =>
-    kept(fields, (field) => {
-      const type = concreteIn(noSubstitution, field.type);
-      return type === field.type ? field : { ...field, type };
-    });
+    withoutDifferences(substitute(type, substitution, checker.typeRules), checker.typeRules);
+  const concreteFields = concreteFieldsBy(concreteIn);
   const concreteConstant = (constant: CheckedConstant | undefined) => {
     if (constant?.type === undefined) {
       return constant;

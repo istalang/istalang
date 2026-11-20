@@ -19,6 +19,8 @@ import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-
 import type {
   AnyType,
   Constraint,
+  DifferenceType,
+  MeetType,
   OpenKey,
   Type,
   TypeParameterType,
@@ -114,9 +116,15 @@ export function substituteAny(
   );
 }
 
-/** A type that is no type parameter with `substitution` applied, still of its kind. */
+/**
+ * A type no rule of the program builds (no type parameter, union, meet, difference, recursive or
+ * computed type) with `substitution` applied, still of its kind.
+ */
 export function substituteKept<
-  Kept extends Exclude<Type, TypeParameterType | UnionType | RecursiveType | ComputedType>,
+  Kept extends Exclude<
+    Type,
+    TypeParameterType | UnionType | MeetType | DifferenceType | RecursiveType | ComputedType
+  >,
 >(type: Kept, substitution: Substitution, rules: TypeRules): Kept {
   return asWritten(
     type,

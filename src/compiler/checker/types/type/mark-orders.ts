@@ -70,6 +70,20 @@ export function aboveBottom(types: readonly Type[], bottom: Type, same: Same): r
   );
 }
 
+/**
+ * The greatest member at or below each of `types` in `order`: the lower of two where one is below
+ * the other, else the bottom, below every member, as each order here has no other.
+ */
+export function qualifierMeet(order: QualifierOrder, types: readonly Type[], same: Same): Type {
+  const [first, ...others] = types;
+  return others.reduce((met, each) => {
+    if (order.below(met, each, same)) {
+      return met;
+    }
+    return order.below(each, met, same) ? each : order.bottom;
+  }, first ?? order.bottom);
+}
+
 /** `Mark`'s order: `"simple"` below every other mark, the rest apart. */
 export const markOrder: QualifierOrder = {
   bottom: simpleMark,

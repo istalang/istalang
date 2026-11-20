@@ -1,0 +1,114 @@
+/**
+ * The algebra's questions (proposal 21, Rule 1), each one of emptiness: whether a type is empty,
+ * below another, equivalent to it, disjoint from it; and the tables a checker keeps their answers
+ * in.
+ *
+ * - A question's answer is kept in the tables a checker registers when it is built
+ *   (`algebraTables`), whose entries log what they read, so a later revision takes an answer over
+ *   only where every read still answers alike; a question reached again while it runs, through the
+ *   seam, answers `pendingAnswer`. Asked with rules no checker registered (a unit test's), a
+ *   question is asked afresh each time.
+ * - Cheap checks come first (design 3.5): one key is one type; atoms of two components share no
+ *   value, and one never empty is below none of the other's.
+ */
+
+import type { TableOptions } from '../../../../foundation/structures/entries/entry.ts';
+import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
+import type { Type } from '../type/index.ts';
+import { isPrimitive } from '../type/primitives.ts';
+import type { AlgebraRules } from './algebra-rules.ts';
+import { type Clause, componentOf } from './descriptors.ts';
+import { emptinessQuestion } from './emptiness.ts';
+import { clauseKey, keyOf } from './keys.ts';
+
+/** How a checker makes an entries table (foundation/structures/entries/). */
+export type TableFactory = <Key, Value, Context>(
+  options: TableOptions<Key, Value, Context>,
+) => Pick<EntryTable<unknown, Key, Value, Context>, 'get'>;
+
+/** The emptiness answers of the program each registered rules object belongs to. */
+const registered = new WeakMap<object, Pick<EntryTable<unknown, string, Answer, Clause>, 'get'>>();
+
+/**
+ * Registers the tables keeping the answers of questions asked with `rules`, made by `table`, the
+ * checker's own: called once, when the checker is built, so a revision taking over an entry that
+ * read one finds it by name before any question is asked.
+ */
+export function algebraTables(rules: AlgebraRules, table: TableFactory): void {
+  registered.set(
+    rules,
+    table<string, Answer, Clause>({
+      name: 'algebra emptiness',
+      compute: (_key, { pos, neg }) => emptinessQuestion(pos, neg, rules),
+      cyclic: { standIn: () => pendingAnswer },
+    }),
+  );
+}
+
+/** Whether no value is of every type of `pos` and of no type of `neg`, kept where registered. */
+export function emptyTogether(
+  pos: readonly Type[],
+  neg: readonly Type[],
+  rules: AlgebraRules,
+): Answer {
+  const table = registered.get(rules);
+  return table === undefined
+    ? emptinessQuestion(pos, neg, rules)
+    : table.get(clauseKey(pos, neg), { pos, neg });
+}
+
+/** Whether `type` holds no value, for every instantiation of its type parameters (Rule 1). */
+export function isEmpty(type: Type, rules: AlgebraRules): Answer {
+  return emptyTogether([type], [], rules);
+}
+
+/**
+ * Whether every value of `lower` is a value of `upper`: `lower - upper` is empty. The error type,
+ * explained already, is below and above everything.
+ */
+export function isBelow(lower: Type, upper: Type, rules: AlgebraRules): Answer {
+  if (
+    keyOf(lower) === keyOf(upper) ||
+    lower.kind === 'error' ||
+    upper.kind === 'error' ||
+    isPrimitive(lower, 'Never')
+  ) {
+    return yesAnswer;
+  }
+  return surelyApart(lower, upper) ? noAnswer : emptyTogether([lower], [upper], rules);
+}
+
+/** Whether `first` and `second` hold the same values: each below the other, the keys first. */
+export function equivalent(first: Type, second: Type, rules: AlgebraRules): Answer {
+  if (keyOf(first) === keyOf(second)) {
+    return yesAnswer;
+  }
+  return everyAnswer([false, true], (back) =>
+    back ? isBelow(second, first, rules) : isBelow(first, second, rules),
+  );
+}
+
+/** Whether no value is a value of both `first` and `second`. */
+export function areDisjoint(first: Type, second: Type, rules: AlgebraRules): Answer {
+  return apartComponents(first, second) ? yesAnswer : emptyTogether([first, second], [], rules);
+}
+
+/** Whether two atoms are of components that hold no value together (descriptors.ts). */
+function apartComponents(first: Type, second: Type): boolean {
+  const one = componentOf(first);
+  const other = componentOf(second);
+  return one !== undefined && other !== undefined && one !== other;
+}
+
+/**
+ * Whether `lower` is surely not below `upper` by their components alone: apart, `lower` never
+ * empty. A tuple, shape or nominal type may be empty (Rule 8), and an empty type is below all.
+ */
+function surelyApart(lower: Type, upper: Type): boolean {
+  const neverEmpty =
+    (lower.kind === 'primitive' && lower.name !== 'Never') ||
+    lower.kind === 'literal' ||
+    lower.kind === 'function';
+  return neverEmpty && apartComponents(lower, upper);
+}

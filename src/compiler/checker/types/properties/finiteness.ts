@@ -17,6 +17,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import type { StructDeclaration } from '../../../syntax/declarations/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { type RecursiveType, unfolded } from '../type/computed-types.ts';
+import { foldedPart } from '../type/folded-part.ts';
 import type { FieldMember, Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
@@ -97,6 +98,8 @@ const holding: Handlers<HoldingWalk, Type, [], boolean> = {
   primitive: holdsNothing,
   literal: holdsNothing,
   union: holdsNothing,
+  meet: ({ reader, target, seen }, type) => holds(reader, foldedPart(type), target, seen),
+  difference: ({ reader, target, seen }, type) => holds(reader, foldedPart(type), target, seen),
   function: holdsNothing,
   parameter: holdsNothing,
   variable: holdsNothing,

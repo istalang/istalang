@@ -28,6 +28,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
+import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import {
   constraintOn,
   type Substitution,
@@ -40,6 +41,7 @@ import {
   requiredFieldType,
   requirementType,
 } from '../../types/traits/constraints.ts';
+import { type Answer, answerFor, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import { absorbingMember } from '../../types/type/union-members.ts';
@@ -143,6 +145,14 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
         (member): member is AnyType => member.kind === 'any' && mayHold(checker, type, member),
       ),
   };
+}
+
+/**
+ * Whether every value of `type` is a value of `target` (`TypeRules.meets`, proposal 21, Rule 1):
+ * as `mayHold` decides it, but not yet while `type` holds a variable not found yet.
+ */
+export function membership(checker: CheckerContext, type: Type, target: AnyType): Answer {
+  return mentionsAnyVariable(type) ? pendingAnswer : answerFor(mayHold(checker, type, target));
 }
 
 /**

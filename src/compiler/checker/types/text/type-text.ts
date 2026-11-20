@@ -83,7 +83,11 @@ function associatedText(of: Type, name: string): string {
 function ownerText(type: Type): string {
   const text = typeText(type);
   const bindsLoosely =
-    type.alias === undefined && (type.kind === 'union' || type.kind === 'function');
+    type.alias === undefined &&
+    (type.kind === 'union' ||
+      type.kind === 'function' ||
+      type.kind === 'meet' ||
+      type.kind === 'difference');
   return bindsLoosely ? `(${text})` : text;
 }
 
@@ -122,6 +126,8 @@ const textsOf: Handlers<undefined, Type, [], string> = {
   any: (_, type) => `any(${type.constraints.map(constraintText).join(' & ')})`,
   literal: (_, type) => literalText(type.value),
   union: (_, type) => unionText(type),
+  meet: (_, type) => type.parts.map((part) => operandText(part, 'meet')).join(' & '),
+  difference: (_, type) => `${operandText(type.of, 'of')} - ${operandText(type.minus, 'minus')}`,
   associated: (_, type) => associatedText(type.of, type.name),
   field: (_, type) => `${ownerText(type.of)}[${typeText(type.key)}]`,
   keys: (_, type) => keysText(type.of, type.without),
@@ -251,16 +257,45 @@ function nominalTypeText(type: NominalType): string {
 
 /**
  * A union as written, its members in the order first written (§4.2): `T?` for `T | None`, and a
- * function type member in parentheses, since its result would take what follows it.
+ * function type member in parentheses, since its result would take what follows it, as is a meet or
+ * a difference before `?`, which binds tighter than either.
  */
 function unionText(type: UnionType): string {
   const member = (each: Type) =>
     each.kind === 'function' && each.alias === undefined ? `(${typeText(each)})` : typeText(each);
+  const only = optionalInner(type);
+  if (only === undefined) {
+    return type.members.map(member).join(' | ');
+  }
+  const operator = only.alias === undefined && (only.kind === 'meet' || only.kind === 'difference');
+  return operator ? `(${typeText(only)})?` : `${member(only)}?`;
+}
+
+/** What `type` prints `?` after: its one member beside `None`, if that is all it holds. */
+function optionalInner(type: UnionType): Type | undefined {
   const others = type.members.filter((each) => !isPrimitive(each, 'None'));
   const [only] = others;
-  return others.length === 1 && only !== undefined
-    ? `${member(only)}?`
-    : type.members.map(member).join(' | ');
+  return others.length === 1 ? only : undefined;
+}
+
+/**
+ * `type` as a part of a meet, or as the left (`of`) or right (`minus`) side of a difference, in
+ * parentheses where it binds looser (proposal 21, Rule 6): `-` binds tighter than `&`, which binds
+ * tighter than `|` and `->`, and `-` groups to the left. A bare `any`, whose `&` would take the
+ * names after it, is parenthesized too.
+ */
+function operandText(type: Type, side: 'meet' | 'of' | 'minus'): string {
+  const text = typeText(type);
+  if (type.alias !== undefined) {
+    return text;
+  }
+  const loose =
+    type.kind === 'function' ||
+    type.kind === 'any' ||
+    (type.kind === 'union' && optionalInner(type) === undefined) ||
+    (type.kind === 'meet' && side !== 'meet') ||
+    (type.kind === 'difference' && side === 'minus');
+  return loose ? `(${text})` : text;
 }
 
 /** A shape as written, its fields in the name order it keeps them in (§5.2). */
