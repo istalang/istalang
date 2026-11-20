@@ -357,7 +357,7 @@ function bodyOf(
       return bodyOf(
         (name) => bodyFacts[name].instantiated(facts[name], instantiation),
         instantiation.flows(flows),
-        { substitution: by, concrete: (type) => instantiation.concrete(concrete(type)) },
+        { substitution: by, concrete: (type) => instantiation.declared(concrete(type)) },
       );
     },
     joinedWith: (others, rules) => joinedOf([body, ...others], rules, joins),

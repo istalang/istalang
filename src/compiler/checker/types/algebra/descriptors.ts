@@ -10,15 +10,17 @@
  *   side's, each with its right side among the negatives. A negative stays a type: a question
  *   splits it only as far as it must (emptiness.ts), so a union of many members costs one clause.
  * - A recursive type is what it unfolds to; a tuple, struct or function holding it is an atom, so
- *   unfolding stops at the first constructor. A cycle no constructor guards closes no value.
+ *   unfolding stops at the first constructor. A cycle no constructor guards is refused where its
+ *   aliases are declared, so none reaches a descriptor.
  * - Atoms of one component can hold one another, atoms of two never: the component is the base of
  *   a primitive or literal, a tuple's arity, a shape's field names, a nominal type's declaration,
  *   or being a function. An `any` type, an open type and the error type have none.
  * - A descriptor over `mostClauses` clauses is none: its question is past the budget (Rule 2).
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { unfoldRecursive } from '../type/computed-types.ts';
-import type { NominalEntity, Type } from '../type/index.ts';
+import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../type/index.ts';
 import { literalBase, literalType } from '../type/primitives.ts';
 
 /** The values of every atom of `pos` that are of no type of `neg`. */
@@ -81,7 +83,7 @@ function derived(type: Type): Descriptor {
 function unfoldedDescriptor(type: Type & { readonly kind: 'recursive' }): Descriptor {
   const node = type.graph.types[type.node] ?? type;
   if (unfolding.has(node)) {
-    return [];
+    unreachable('A recursive type reaches itself with no constructor between.');
   }
   unfolding.add(node);
   try {
@@ -113,13 +115,17 @@ export function productOf(first: Descriptor, second: Descriptor): Descriptor {
   );
 }
 
+/** The primitive base a primitive or literal atom's values are of. */
+export function baseNameOf(atom: PrimitiveType | LiteralType): string {
+  return atom.kind === 'primitive' ? atom.name : literalBase(atom.value);
+}
+
 /** What atoms `atom` can hold one another with; undefined for an `any`, open or error atom. */
 export function componentOf(atom: Type): Component | undefined {
   switch (atom.kind) {
     case 'primitive':
-      return `basic:${atom.name}`;
     case 'literal':
-      return `basic:${literalBase(atom.value)}`;
+      return `basic:${baseNameOf(atom)}`;
     case 'tuple':
       return `tuple:${atom.elements.length}`;
     case 'anonymous':

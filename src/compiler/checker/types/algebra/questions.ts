@@ -15,9 +15,11 @@
 import type { TableOptions } from '../../../../foundation/structures/entries/entry.ts';
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
+import type { FormVariance } from '../type/form-variance.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
+import { related } from './components.ts';
 import { type Clause, componentOf } from './descriptors.ts';
 import { emptinessQuestion } from './emptiness.ts';
 import { clauseKey, keyOf } from './keys.ts';
@@ -87,6 +89,16 @@ export function equivalent(first: Type, second: Type, rules: AlgebraRules): Answ
   return everyAnswer([false, true], (back) =>
     back ? isBelow(second, first, rules) : isBelow(first, second, rules),
   );
+}
+
+/** Whether `lower` relates to `upper` at a position of `variance` (../type/form-variance.ts). */
+export function relatedAt(
+  variance: FormVariance,
+  lower: Type,
+  upper: Type,
+  rules: AlgebraRules,
+): Answer {
+  return related((pos, neg) => emptyTogether(pos, neg, rules), variance, [lower], upper);
 }
 
 /** Whether no value is a value of both `first` and `second`. */

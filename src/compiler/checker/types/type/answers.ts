@@ -82,6 +82,16 @@ export function someAnswer<Item>(items: Iterable<Item>, answerOf: (item: Item) =
   return open ?? noAnswer;
 }
 
+/** Whether every question `asks` asks holds, asking none after one that doesn't. */
+export function everyAsked(asks: readonly (() => Answer)[]): Answer {
+  return everyAnswer(asks, (ask) => ask());
+}
+
+/** Whether some question `asks` asks holds, asking none after one that does. */
+export function someAsked(asks: readonly (() => Answer)[]): Answer {
+  return someAnswer(asks, (ask) => ask());
+}
+
 /** Of two "not yet"s, the one a message should give: running out of budget. */
 function moreTelling(first: NotYet | undefined, second: NotYet): NotYet {
   return first?.cause === 'budget' ? first : second;

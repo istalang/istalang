@@ -223,9 +223,9 @@ function rebuiltBy(type: Type, map: (child: Type) => Type, rules: TypeRules): Ty
  * `type`, neither a union nor a recursive type, with each type it is built from, one level down,
  * replaced by what `map` gives, still of its kind, `type` itself when `map` changes none; its alias
  * comes along, as `mapChildren` says. Building one of these takes no rule of the program: only a
- * union and a recursive type's graph normalize members, and only a computed type reduces, which
- * `mapChildren` does. A computed type kept as it is, its parts respelled (`unaliased`), stays of
- * its kind here.
+ * union and a recursive type's graph normalize members, a meet and a difference reduce through the
+ * algebra, and a computed type reduces, which `mapChildren` does. A computed type, a meet or a
+ * difference kept as it is, its parts respelled (`unaliased`), stays of its kind here.
  */
 export function mapParts<Mapped extends Exclude<Type, UnionType | RecursiveType>>(
   type: Mapped,

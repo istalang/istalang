@@ -26,5 +26,5 @@ export const noProgramRules: TypeRules = {
   partsOf: () => ({ kind: 'opaque' }),
   constraintsOf: () => [],
   boundOf: () => undefined,
-  traitImplies: () => false,
+  traitImplies: () => noAnswer,
 };

@@ -26,6 +26,8 @@ enum Res<T, E> { Ok(value: T), Err(error: E) }
 trait Show:
   fn show(self: Self) -> String
 fn show(self: Int) -> String: "int"
+trait Conv<T>:
+  fn conv(self: Self) -> T
 type L = None | (Int, L)
 type M = None | (Int?, M)
 fn generic<T, U is Show, ...A>(t: T, u: U, h: fn(Int, ...A) -> Int, k: fn(Int, ...A) -> Int?): ()
@@ -81,6 +83,8 @@ const spellings = [
   'any Show',
   'any Stringable',
   'any Show & Stringable',
+  'any Conv<Int>',
+  'any Conv<String>',
   'L',
   'M',
 ] as const;
@@ -146,21 +150,4 @@ export function universe(): Universe {
 
 function unreachableSpelling(spelling: string): never {
   throw new Error(`The universe has no ${spelling}.`);
-}
-
-/** Whether a test can tell `type`'s values apart, so it may stand right of a `-` (Rule 6). */
-export function isTestable(type: Type): boolean {
-  switch (type.kind) {
-    case 'union':
-      return type.members.every(isTestable);
-    case 'tuple':
-      return type.elements.every(isTestable);
-    case 'primitive':
-    case 'literal':
-    case 'nominal':
-    case 'any':
-      return true;
-    default:
-      return false;
-  }
 }

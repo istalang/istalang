@@ -23,6 +23,7 @@ import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/c
 import { modifiersOf } from '../type/function-types.ts';
 import {
   type AnonymousStructType,
+  type AnyType,
   type Constraint,
   type FunctionType,
   type NominalType,
@@ -86,8 +87,8 @@ function ownerText(type: Type): string {
     type.alias === undefined &&
     (type.kind === 'union' ||
       type.kind === 'function' ||
-      type.kind === 'meet' ||
-      type.kind === 'difference');
+      type.kind === 'difference' ||
+      printsAsMeet(type));
   return bindsLoosely ? `(${text})` : text;
 }
 
@@ -104,6 +105,24 @@ export function writtenAndNamedText(type: Type): string {
   }
   const named = typeText({ ...type, alias: undefined });
   return named === written ? written : `${written} = ${named}`;
+}
+
+/**
+ * An `any` type as written (§8.3). One naming a trait twice, the meet of two of its instantiations
+ * neither holding the other (proposal 21, Rule 6), can be written only as that meet.
+ */
+function anyText(type: AnyType): string {
+  return printsAsMeet(type)
+    ? type.constraints.map((constraint) => `any(${constraintText(constraint)})`).join(' & ')
+    : `any(${type.constraints.map(constraintText).join(' & ')})`;
+}
+
+/** Whether `type` reads as a meet: a meet, or an `any` type naming a trait twice (`anyText`). */
+function printsAsMeet(type: Type): boolean {
+  if (type.kind !== 'any') {
+    return type.kind === 'meet';
+  }
+  return new Set(type.constraints.map(({ trait }) => trait)).size < type.constraints.length;
 }
 
 /** A type of each kind as source would spell it, written through no alias. */
@@ -123,7 +142,7 @@ const textsOf: Handlers<undefined, Type, [], string> = {
   },
   parameter: (_, type) => parameterText(type),
   variable: (_, type) => variableText(type),
-  any: (_, type) => `any(${type.constraints.map(constraintText).join(' & ')})`,
+  any: (_, type) => anyText(type),
   literal: (_, type) => literalText(type.value),
   union: (_, type) => unionText(type),
   meet: (_, type) => type.parts.map((part) => operandText(part, 'meet')).join(' & '),
@@ -267,7 +286,7 @@ function unionText(type: UnionType): string {
   if (only === undefined) {
     return type.members.map(member).join(' | ');
   }
-  const operator = only.alias === undefined && (only.kind === 'meet' || only.kind === 'difference');
+  const operator = only.alias === undefined && (printsAsMeet(only) || only.kind === 'difference');
   return operator ? `(${typeText(only)})?` : `${member(only)}?`;
 }
 
@@ -281,8 +300,7 @@ function optionalInner(type: UnionType): Type | undefined {
 /**
  * `type` as a part of a meet, or as the left (`of`) or right (`minus`) side of a difference, in
  * parentheses where it binds looser (proposal 21, Rule 6): `-` binds tighter than `&`, which binds
- * tighter than `|` and `->`, and `-` groups to the left. A bare `any`, whose `&` would take the
- * names after it, is parenthesized too.
+ * tighter than `|` and `->`, and `-` groups to the left.
  */
 function operandText(type: Type, side: 'meet' | 'of' | 'minus'): string {
   const text = typeText(type);
@@ -291,9 +309,8 @@ function operandText(type: Type, side: 'meet' | 'of' | 'minus'): string {
   }
   const loose =
     type.kind === 'function' ||
-    type.kind === 'any' ||
     (type.kind === 'union' && optionalInner(type) === undefined) ||
-    (type.kind === 'meet' && side !== 'meet') ||
+    (printsAsMeet(type) && side !== 'meet') ||
     (type.kind === 'difference' && side === 'minus');
   return loose ? `(${text})` : text;
 }

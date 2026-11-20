@@ -103,8 +103,11 @@ export interface TypeRules {
    * `String` for a struct's keys; undefined where none is known.
    */
   readonly boundOf: (type: ComputedType) => Type | undefined;
-  /** Whether a type meeting every one of `given` meets `needed` too, whatever the type (§8.2). */
-  readonly traitImplies: (given: readonly Constraint[], needed: Constraint) => boolean;
+  /**
+   * Whether a type meeting every one of `given` meets `needed` too, whatever the type (§8.2); not
+   * yet while that depends on a type not known yet.
+   */
+  readonly traitImplies: (given: readonly Constraint[], needed: Constraint) => Answer;
 }
 
 /**

@@ -10,10 +10,10 @@ import { typeText } from '../text/type-text.ts';
 import type { Answer } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { neverType } from '../type/primitives.ts';
-import { differenceOf, meetOf, unionOf } from './index.ts';
+import { differenceOf, isTestable, meetOf, unionOf } from './index.ts';
 import { NaiveTwin } from './naive.test-kit.ts';
 import { areDisjoint, equivalent, isBelow, isEmpty } from './questions.ts';
-import { isTestable, universe } from './universe.test-kit.ts';
+import { universe } from './universe.test-kit.ts';
 
 const shared = universe();
 const { rules, types } = shared;

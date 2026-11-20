@@ -13,8 +13,10 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { equivalent, isBelow } from '../algebra/questions.ts';
+import { relatedAt } from '../algebra/questions.ts';
 import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
+import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
+import { argumentVariance } from '../type/form-variance.ts';
 import { inertSend, plainSend, sendableSend } from '../type/function-types.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
@@ -55,26 +57,23 @@ export function traitsImply(
   checker: CheckerContext,
   given: readonly Constraint[],
   needed: Constraint,
-): boolean {
+): Answer {
   if (constraintsImply(checker, given, needed)) {
-    return true;
+    return yesAnswer;
   }
   const { typeRules } = checker;
   const variances = typeRules.varianceOf(needed.trait);
-  return given.some(
+  return someAnswer(
+    given.filter((each) => each.trait === needed.trait),
     (each) =>
-      each.trait === needed.trait &&
-      each.arguments.every((argument, index) => {
-        const target = needed.arguments[index] ?? argument;
-        switch (variances[index]) {
-          case 'covariant':
-            return isBelow(argument, target, typeRules).kind === 'yes';
-          case 'contravariant':
-            return isBelow(target, argument, typeRules).kind === 'yes';
-          default:
-            return equivalent(argument, target, typeRules).kind === 'yes';
-        }
-      }),
+      everyAnswer(each.arguments.entries(), ([index, argument]) =>
+        relatedAt(
+          argumentVariance(variances[index]),
+          argument,
+          needed.arguments[index] ?? argument,
+          typeRules,
+        ),
+      ),
   );
 }
 

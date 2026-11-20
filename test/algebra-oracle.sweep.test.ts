@@ -4,65 +4,72 @@
  * against each pattern; a union, a meet or a difference of two patterns' types is read by
  * composing their tests (a value is in `A - B` when it matches `A` and fails `B`).
  *
- * One-element tuples stay out: today's matcher sees through them (B131), which phase 6 fixes.
+ * - The algebra reads the same program's checker, so a nominal value (a struct's, an extern
+ *   type's) is decided by its declaration's rules: a value has one type, its own, below every type
+ *   above it, and a pattern naming a generic type by its bare name tests for the instance its
+ *   values are built at.
+ * - One-element tuples stay out: today's matcher sees through them (B131), which phase 6 fixes.
  */
 
 import { describe, expect, it } from 'vitest';
+import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
+import { checkProgram } from '../src/compiler/checker/check.ts';
 import { differenceOf, meetOf, unionOf } from '../src/compiler/checker/types/algebra/index.ts';
 import { isBelow } from '../src/compiler/checker/types/algebra/questions.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
-import {
-  boolType,
-  intType,
-  literalType,
-  noneType,
-  stringType,
-  tupleType,
-  unitType,
-} from '../src/compiler/checker/types/type/primitives.ts';
-import { noProgramRules } from '../src/compiler/checker/types/type/type-rules.test-kit.ts';
+import type { TypeRules } from '../src/compiler/checker/types/type/type-rules.ts';
 import { compiledEncoded } from '../src/compiler/compile.test-kit.ts';
+import { idOf } from '../src/compiler/program/program.test-kit.ts';
+import type { TypeAliasDeclaration } from '../src/compiler/syntax/declarations/index.ts';
 import { decodeJson } from '../src/definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../src/runtime/runtime.test-kit.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
-const rules = noProgramRules;
-const int = (value: number) => literalType(BigInt(value));
-
-/** Each value as source writes it, and the one-value type naming it. */
-const values: readonly (readonly [string, Type])[] = [
-  ['0', int(0)],
-  ['1', int(1)],
-  ['7', int(7)],
-  ['""', literalType('')],
-  ['"a"', literalType('a')],
-  ['"z"', literalType('z')],
-  ['true', literalType(true)],
-  ['false', literalType(false)],
-  ['none', noneType],
-  ['()', unitType],
-  ['(0, "a")', tupleType([int(0), literalType('a')])],
-  ['(1, "")', tupleType([int(1), literalType('')])],
-  ['(none, true)', tupleType([noneType, literalType(true)])],
-  ['(3, false)', tupleType([int(3), literalType(false)])],
+/** Each value as source writes it, and the one-value type naming it (its own, for a nominal). */
+const values: readonly (readonly [string, string])[] = [
+  ['0', '0'],
+  ['1', '1'],
+  ['7', '7'],
+  ['""', '""'],
+  ['"a"', '"a"'],
+  ['"z"', '"z"'],
+  ['true', 'true'],
+  ['false', 'false'],
+  ['none', 'None'],
+  ['()', 'Unit'],
+  ['(0, "a")', '(0, "a")'],
+  ['(1, "")', '(1, "")'],
+  ['(none, true)', '(None, true)'],
+  ['(3, false)', '(3, false)'],
+  ['Box{v: 1}', 'Box<1>'],
+  ['Box{v: 7}', 'Box<7>'],
+  ['[1]', 'Array<1>'],
+  ['[2, 3]', 'Array<2 | 3>'],
 ];
 
 /** Each pattern as source writes it after `is`, and the type it tests for. */
-const patterns: readonly (readonly [string, Type])[] = [
-  ['Int', intType],
-  ['0', int(0)],
-  ['1', int(1)],
-  ['String', stringType],
-  ['""', literalType('')],
-  ['"a"', literalType('a')],
-  ['Bool', boolType],
-  ['true', literalType(true)],
-  ['none', noneType],
-  ['Unit', unitType],
-  ['(Int, String)', tupleType([intType, stringType])],
-  ['(0, String)', tupleType([int(0), stringType])],
-  ['(None, Bool)', tupleType([noneType, boolType])],
-  ['(Int, Bool)', tupleType([intType, boolType])],
+const patterns: readonly (readonly [string, string])[] = [
+  ['Int', 'Int'],
+  ['0', '0'],
+  ['1', '1'],
+  ['String', 'String'],
+  ['""', '""'],
+  ['"a"', '"a"'],
+  ['Bool', 'Bool'],
+  ['true', 'true'],
+  ['none', 'None'],
+  ['Unit', 'Unit'],
+  ['(Int, String)', '(Int, String)'],
+  ['(0, String)', '(0, String)'],
+  ['(None, Bool)', '(None, Bool)'],
+  ['(Int, Bool)', '(Int, Bool)'],
+  ['Box', 'Box<Int>'],
+  ['Array', 'Array<Int>'],
+];
+
+const declarations = [
+  'struct Box<T> { v: T }',
+  'type Value = Int | String | Bool | None | Unit | (Int?, Bool | String) | Box<Int> | Array<Int>',
 ];
 
 /** The program testing every value against every pattern, its answers row by row. */
@@ -70,37 +77,57 @@ function oracleProgram(): string {
   const tests = patterns.map(([pattern]) => `x is ${pattern}`).join(', ');
   const rows = values.map(([value]) => `probes(${value})`).join(', ');
   return [
-    'type Value = Int | String | Bool | None | Unit | (Int?, Bool | String)',
+    ...declarations,
     `fn probes(x: Value) -> Array<Bool>: [${tests}]`,
     `live async fn main() -> Array<Array<Bool>>: [${rows}]`,
   ].join('\n');
 }
 
-/** Each pattern's type and each pair's union, meet and difference, as spelled, and its test. */
-function typesTested(): readonly (readonly [string, Type, (row: readonly boolean[]) => boolean])[] {
+/** The program's types the algebra reads: each value's and each pattern's, and its rules. */
+function checkedTypes(): {
+  readonly rules: TypeRules;
+  readonly valueTypes: readonly Type[];
+  readonly patternTypes: readonly Type[];
+} {
+  const spellings = [...values, ...patterns].map(([, type]) => type);
+  const aliases = spellings.map((type, index) => `type A${index} = ${type}`);
+  const program = stdProgramOf({ 'main.ista': [...declarations, ...aliases, ''].join('\n') });
+  const checker = checkProgram(program);
+  const items = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
+  const types = items
+    .filter((item): item is TypeAliasDeclaration => item.kind === 'TypeAliasDeclaration')
+    .filter((item) => item.name.text.startsWith('A'))
+    .map((item) => checker.aliasedType(item));
+  return {
+    rules: checker.typeRules,
+    valueTypes: types.slice(0, values.length),
+    patternTypes: types.slice(values.length),
+  };
+}
+
+/** A type tested, as spelled, and whether a row of the run time's answers puts a value in it. */
+type Tested = readonly [string, Type, (row: readonly boolean[]) => boolean];
+
+/** Each pattern's type and each pair's union, meet and difference. */
+function typesTested(rules: TypeRules, patternTypes: readonly Type[]): readonly Tested[] {
   const each = patterns.map(
-    ([pattern, type], index) =>
-      [pattern, type, (row: readonly boolean[]) => row[index] === true] as const,
+    ([pattern], index): Tested => [
+      pattern,
+      patternTypes[index] as Type,
+      (row) => row[index] === true,
+    ],
   );
   return [
     ...each,
     ...each.flatMap(([pattern, type, one]) =>
-      each.flatMap(([other, otherType, two]) => [
-        [
-          `${pattern} | ${other}`,
-          unionOf([type, otherType], rules),
-          (row: readonly boolean[]) => one(row) || two(row),
-        ] as const,
-        [
-          `${pattern} & ${other}`,
-          meetOf(type, otherType, rules),
-          (row: readonly boolean[]) => one(row) && two(row),
-        ] as const,
+      each.flatMap(([other, otherType, two]): Tested[] => [
+        [`${pattern} | ${other}`, unionOf([type, otherType], rules), (row) => one(row) || two(row)],
+        [`${pattern} & ${other}`, meetOf(type, otherType, rules), (row) => one(row) && two(row)],
         [
           `${pattern} - ${other}`,
           differenceOf(type, otherType, rules),
-          (row: readonly boolean[]) => one(row) && !two(row),
-        ] as const,
+          (row) => one(row) && !two(row),
+        ],
       ]),
     ),
   ];
@@ -108,10 +135,11 @@ function typesTested(): readonly (readonly [string, Type, (row: readonly boolean
 
 /** Where the algebra's membership differs from the run time's answers, row by row. */
 function disagreementsWith(answers: readonly (readonly boolean[])[]): readonly string[] {
-  const tested = typesTested();
-  return values.flatMap(([value, valueType], row) =>
+  const { rules, valueTypes, patternTypes } = checkedTypes();
+  const tested = typesTested(rules, patternTypes);
+  return values.flatMap(([value], row) =>
     tested.flatMap(([spelled, type, matched]) =>
-      (isBelow(valueType, type, rules).kind === 'yes') === matched(answers[row] ?? [])
+      (isBelow(valueTypes[row] as Type, type, rules).kind === 'yes') === matched(answers[row] ?? [])
         ? []
         : [`${value} in ${spelled}`],
     ),

@@ -21,17 +21,23 @@
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../identity/folding.ts';
 import { sameConstraint, sameNormalForm, typeReading } from '../identity/identity.ts';
 import { mapRecursive } from '../identity/recursive-types.ts';
+import { typeText } from '../text/type-text.ts';
 import { type Answer, negatedAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
-import { argumentVariance, type FormVariance, formVariance } from '../type/form-variance.ts';
-import { functionType } from '../type/function-types.ts';
-import { type AnyType, type Constraint, membersOf, nominalType, type Type } from '../type/index.ts';
-import { type QualifierOrder, qualifierMeet } from '../type/mark-orders.ts';
-import { isPrimitive, literalType, neverType, noneType, tupleType } from '../type/primitives.ts';
-import { isLeafType, typeChildren, withChildrenAsWritten } from '../type/type-children.ts';
+import { argumentVariance, childVariances, type FormVariance } from '../type/form-variance.ts';
+import { type AnyType, type Constraint, membersOf, type Type } from '../type/index.ts';
+import { qualifierMeet } from '../type/mark-orders.ts';
+import { isPrimitive, literalType, neverType, noneType } from '../type/primitives.ts';
+import {
+  isLeafType,
+  typeChildren,
+  withChildrenAsWritten,
+  withTypeChildren,
+} from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { normalizedMembers, unionOfNormalized } from '../type/union-members.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
@@ -132,82 +138,53 @@ function meetAll(parts: readonly Type[], rules: AlgebraRules): Type {
  * two `any` types, two function types of different packs, a part not decided yet).
  */
 function reducedMeet(first: Type, second: Type, rules: AlgebraRules): Type | undefined {
+  if (first.kind === 'any' && second.kind === 'any') {
+    return anyOf([...first.constraints, ...second.constraints], rules);
+  }
   if (first.kind !== second.kind || componentOf(first) !== componentOf(second)) {
     return undefined;
   }
-  const meet = meetsByKind[first.kind as keyof typeof meetsByKind] as
-    | ((one: Type, other: Type, rules: AlgebraRules) => Type | undefined)
-    | undefined;
-  return meet?.(first, second, rules);
-}
-
-/** Two types of one kind and component, met part by part. */
-type KindMeet<Kind extends Type['kind']> = (
-  first: Extract<Type, { readonly kind: Kind }>,
-  second: Extract<Type, { readonly kind: Kind }>,
-  rules: AlgebraRules,
-) => Type | undefined;
-
-/** How two types of each kind built from parts meet (`reducedMeet`). */
-const meetsByKind: {
-  readonly [Kind in 'nominal' | 'tuple' | 'anonymous' | 'function' | 'any']: KindMeet<Kind>;
-} = {
-  nominal: (first, second, rules) => {
-    const variances = rules.varianceOf(first.entity.declaration);
-    const met = first.arguments.map((argument, index) =>
-      metAt(argumentVariance(variances[index]), [argument, second.arguments[index] as Type], rules),
-    );
-    return met.every((each) => each !== undefined) ? nominalType(first.entity, met) : undefined;
-  },
-  tuple: (first, second, rules) =>
-    tupleType(
-      first.elements.map((element, index) =>
-        meetOf(element, second.elements[index] as Type, rules),
-      ),
-    ),
-  anonymous: (first, second, rules) => ({
-    ...first,
-    alias: undefined,
-    fields: first.fields.map((field, index) => ({
-      ...field,
-      type: meetOf(field.type, second.fields[index]?.type ?? field.type, rules),
-    })),
-  }),
-  function: (first, second, rules) => {
-    const parameters = first.parameters.map((parameter, index) => {
-      const type = metAt(
-        formVariance.parameter,
-        [parameter.type, second.parameters[index]?.type ?? parameter.type],
+  switch (first.kind) {
+    case 'nominal': {
+      const declared = rules.varianceOf(first.entity.declaration);
+      return metChildren(
+        first,
+        second,
+        first.arguments.map((_, index) => argumentVariance(declared[index])),
         rules,
       );
-      return type === undefined ? undefined : { ...parameter, type };
-    });
-    const result = metAt(formVariance.result, [first.result, second.result], rules);
-    // Two packs are type parameters: their meet is one only where they are one.
-    const apartPacks =
-      first.pack !== undefined &&
-      (second.pack === undefined || !sameNormalForm(first.pack, second.pack));
-    if (apartPacks || result === undefined || !parameters.every((each) => each !== undefined)) {
-      return;
     }
-    const ordered = (variance: { readonly order: QualifierOrder }, marks: readonly Type[]) =>
-      qualifierMeet(variance.order, marks, sameNormalForm);
-    return functionType({
-      ...first,
-      parameters,
-      result,
-      mark: ordered(formVariance.mark, [first.mark, second.mark]),
-      send: ordered(formVariance.send, [first.send, second.send]),
-      alias: undefined,
-    });
-  },
-  any: (first, second, rules) => {
-    const traits = new Set(first.constraints.map(({ trait }) => trait));
-    return second.constraints.some(({ trait }) => traits.has(trait))
-      ? undefined
-      : anyOf([...first.constraints, ...second.constraints], rules);
-  },
-};
+    case 'function':
+      // Two packs are type parameters: their meet is one only where they are one.
+      return second.kind === 'function' &&
+        (first.pack === undefined ||
+          (second.pack !== undefined && sameNormalForm(first.pack, second.pack)))
+        ? metChildren(first, second, childVariances(first), rules)
+        : undefined;
+    case 'tuple':
+    case 'anonymous':
+      return metChildren(first, second, childVariances(first), rules);
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * `first` rebuilt from the meets of its parts and `second`'s, one arity, at each position's
+ * variance, written through no alias; undefined where some position's meet can't be built now.
+ */
+function metChildren(
+  first: Type,
+  second: Type,
+  variances: readonly FormVariance[],
+  rules: AlgebraRules,
+): Type | undefined {
+  const others = typeChildren(second);
+  const met = typeChildren(first).map((child, index) =>
+    metAt(variances[index] ?? argumentVariance(undefined), [child, others[index] ?? child], rules),
+  );
+  return met.every((each) => each !== undefined) ? withTypeChildren(first, met) : undefined;
+}
 
 /** The meet of `types` at a position of `variance`; undefined where it can't be built now. */
 function metAt(
@@ -238,14 +215,17 @@ export function anyOf(
   constraints: readonly Constraint[],
   rules: Pick<TypeRules, 'traitImplies'>,
 ): AnyType {
-  const alone = (constraint: Constraint): AnyType => ({ kind: 'any', constraints: [constraint] });
-  const sorted = [...distinctItems(constraints, sameConstraint)].sort((one, other) =>
-    byKey(alone(one), alone(other)),
-  );
+  const sorted = distinctItems(constraints, sameConstraint)
+    .map((constraint) => ({
+      constraint,
+      alone: { kind: 'any', constraints: [constraint] } as const,
+    }))
+    .sort((one, other) => byKey(one.alone, other.alone))
+    .map(({ constraint }) => constraint);
   const kept = [...sorted];
   for (const constraint of sorted) {
     const others = kept.filter((each) => each !== constraint);
-    if (others.length > 0 && rules.traitImplies(others, constraint)) {
+    if (others.length > 0 && rules.traitImplies(others, constraint).kind === 'yes') {
       kept.splice(kept.indexOf(constraint), 1);
     }
   }
@@ -258,6 +238,9 @@ export function anyOf(
  * apart, else a difference of `of` and the members of `minus` overlapping it.
  */
 export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
+  if (!isTestable(minus)) {
+    unreachable(`A test can't tell ${typeText(minus)} apart, so nothing is left without it.`);
+  }
   if (of.kind === 'error' || isPrimitive(minus, 'Never')) {
     return of;
   }
@@ -286,6 +269,29 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
     (member) => areDisjoint(of, member, rules).kind !== 'yes',
   );
   return { kind: 'difference', of, minus: unionOf(overlapping, rules) };
+}
+
+/**
+ * Whether a test of a value can tell the values of `type` apart, so it may stand right of a `-`
+ * (Rule 6, §11.3): a literal, a primitive, a nominal type by its name, an `any` type, the error
+ * type, and tuples and unions of these. Resolving a written `-` checks it (`written/`); narrowing
+ * builds only these.
+ */
+export function isTestable(type: Type): boolean {
+  switch (type.kind) {
+    case 'union':
+      return type.members.every(isTestable);
+    case 'tuple':
+      return type.elements.every(isTestable);
+    case 'primitive':
+    case 'literal':
+    case 'nominal':
+    case 'any':
+    case 'error':
+      return true;
+    default:
+      return false;
+  }
 }
 
 /** Whether each type holds a difference at any depth. */

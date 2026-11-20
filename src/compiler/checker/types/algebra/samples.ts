@@ -13,7 +13,7 @@
 import type { Type } from '../type/index.ts';
 import { tupleType } from '../type/primitives.ts';
 import { basicSample } from './basic-sets.ts';
-import { componentOf, descriptorOf, productOf } from './descriptors.ts';
+import { baseNameOf, componentOf, descriptorOf, productOf } from './descriptors.ts';
 
 /** A value of every type of `pos` and of no type of `neg`, as the banner says. */
 export function sampleIn(pos: readonly Type[], neg: readonly Type[]): Type | undefined {
@@ -62,7 +62,7 @@ function sampleOfAtoms(pos: readonly Type[], neg: readonly Type[]): Type | undef
   switch (first.kind) {
     case 'primitive':
     case 'literal':
-      return basicSample(String(component).slice('basic:'.length), pos, negatives);
+      return basicSample(baseNameOf(first), pos, negatives);
     case 'tuple':
       return tupleSample(
         first.elements.map((_, index) => ({
