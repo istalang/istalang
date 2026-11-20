@@ -1,5 +1,5 @@
 ---
-description: raw output of the research scout for proposal 6 rules 12, 18, 24: deferred calls and blocks, explicit lifetimes, `op_call` — read before implementing those rules; probed on main at 4d93595d, verify against current code
+description: raw output of the research scout for proposal 6 rules 12, 18, 24 — deferred calls and blocks, explicit lifetimes, `op_call` — read before implementing those rules; probed on main at 4d93595d, verify against current code
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -11,7 +11,8 @@ tags: [proposal-6, research, familiar-forms, raw]
 # Research scout: rules 12, 18, 24: deferred calls and blocks, explicit lifetimes, `op_call`
 
 Unedited output of a research agent run while planning (model: opus). Its brief follows,
-then its report. The digest is `../research.md`. Where they disagree, `../decisions.md` wins.
+then its report. The digest is `../research.md`; Rule 12 is now proposal 20's
+(`../../trailing-lambdas/research.md`). Where they disagree, the proposals win.
 
 ## Brief
 

@@ -21,3 +21,6 @@
 - [Reuse examiners](feedback_reuse-examiners.md) — re-review/QA to the same examiners; findings back to the fixer of that area
 - [Spec renumbered](project_spec-renumbered.md) — docs/spec/ since 2026-11-19; § in done/audit/review docs are old numbers; headings are test keys
 - [Unbiased review briefs](feedback_unbiased-review-briefs.md) — reviewer briefs name only what to review and the output; never decisions, known issues or exclusions
+- [Self-contained docs](feedback_self-contained-docs.md) — human-facing docs explain each question in place with an example; no bare rule/issue numbers
+- [Keep raw research](feedback_keep-raw-research.md) — planning scouts' full briefs+reports go to docs/work/<feature>/research-raw/ for implementers
+- [Sonnet is preliminary](feedback_sonnet-preliminary.md) — sonnet research = leads only; opus pass verifies before anything is judged on it

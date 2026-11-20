@@ -19,7 +19,7 @@ separate work item.
 
 | # | Issue | Fix |
 |---|---|---|
-| X1 | **Two flow models for one test.** P6 Rule 1: a test's facts hold in `if`/`elif` bodies, `while`, the right of `and`; its complement in `else`, later `elif`s and the right of `or`; and after an `if` whose body always leaves (`if x is None: return`). P12 §7: facts hold in a case and its guard, `if`, `while`, the right of `and`; complements in later cases and `else`; "**an early exit teaches nothing after it**". Same `x is P`, different regions. | One "where a test holds / fails" region, computed once (P6's, which already includes early exits), feeding both name narrowing (P6) and type-parameter facts (P12). Whichever lands second reuses it. |
+| X1 | **Two flow models for one test.** P6 Rule 1: a test's facts hold in `if`/`elif` bodies, `while`, the right of `and`; its complement in `else`, later `elif`s and the right of `or`; and after an `if` whose body always leaves (`if x is None: return`). P12 §7: facts hold in a case and its guard, `if`, `while`, the right of `and`; complements in later cases and `else`; "**an early exit teaches nothing after it**". Same `x is P`, different regions. | One "where a test holds / fails" region, computed once (P6's, which already includes early exits), feeding both name narrowing (P6) and type-parameter facts (P12). Whichever lands second reuses it. **Resolved 2026-11-20:** narrowing is proposal 19, whose Rule 2 specifies the one region; proposal 12 §7 holds its facts there (its early-exit text changed, its decision 8). |
 
 ## Proposal 6 — familiar forms
 

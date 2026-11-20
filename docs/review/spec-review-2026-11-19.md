@@ -28,6 +28,7 @@ The proposal's revisions resolved these earlier findings:
 - Rule 3's spec edits and its wording.
 - `implements`, mixed operators, conditional conformance and host `dispose` (Rule 19 is now structural `op_` names).
 - `delegate`, `call` and `run` under Rule 12.
+- `holder()` in ista code (Rule 18): proposal 21 decides a holder's mark by its uses (proposal 6, decision 65).
 - `holder()`'s signature (Rules 18, 24).
 - Rule 1 and getters.
 - Rule 17's invariant claim.
@@ -46,7 +47,6 @@ Severity: **H** a developer gets wrong behaviour silently, or contradictory rule
 | P6 Rule 5, §2.1 | `x = (base ⏎     -discount)`, with the `-` glued and indented deeper, starts a second item: the tuple `(base, -discount)`. Only a spaced `- discount` continues. `const` infers the tuple without complaint, and an error, if any, appears only later at a use. | Python and JS join lines inside parentheses, so `(a ⏎ -b)` is `a - b`. | M |
 | P6 Rule 12, §2.1 | `if ready { go() }`, `while running { … }` and `for x in xs {` (the habit from Go, Rust, Swift, Kotlin and C#) parse `ready { … }` as a deferred block given to `ready`. Today the error is 5012 "'ready' is not a struct" (probed). Neither says "a condition ends with `:`". A missing comma (`[a b]`, `f(x y)`) also becomes a deferred call for any `b`. | A message that says the header needs `:`. | M |
 | P6 Rule 1 | Narrowing doesn't go through `not`: `if not (x is None): x + 1` fails while `x is not None` narrows. After `if a is None or b is None: return`, whether `a` and `b` narrow is not said. | TypeScript and Kotlin narrow through `!` and through `\|\|` early exits. Swift does the same with `guard`. | M |
-| P6 Rule 18 (`holder()` in ista code) | In ista code, `const hold = holder()` then `hold.invoke work()` with an ista `work` gives error 5616 "a deferred call is simple code, so it can't hold Future<Int, \"ista\">", and error 5607 "simple code calls nothing ista" (probed). Neither message points at the fix, `holder<"ista">()` on the declaration's line. The proposal's own examples (its opening block, Rule 18's "`const hold = holder()` at a function's top", the rows of its behaviour table) are written without the mark. In ista code they fail. | Rust infers a generic argument from a later use (`Vec::new()` then `push`), and so does Kotlin's builder inference. Where a language can't infer one, its error names the declaration to annotate. | M |
 | P6 Rules 14, 21 | Rule 14 gives `"""` escapes and there is no raw string, so a docstring mentioning `\d` or `C:\x` stops compiling. Regexes now have `/…/` (Rule 23). | Python's `"""` keeps an unknown escape as written (a warning since 3.12). Kotlin's `"""` is raw. | L |
 | P6 Rule 12 | A deferred call reads its arguments when it runs: `let x = 1; hold onExit log(x); x = 2` logs `2`. | Go's `defer log(x)` evaluates `x` at the `defer`. A finally clause, Swift and Zig read it at exit. A Go reader is the only one surprised. | L |
 | P6 Rule 11 | `user?.name` is an optional chain, and propagating then reading is `(user?).name`. | In Rust, `x?.name` propagates first. A type error usually catches it. | L |
