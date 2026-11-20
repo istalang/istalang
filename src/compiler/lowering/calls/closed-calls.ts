@@ -105,7 +105,7 @@ export function resultOfCall(
 }
 
 /** How `call`'s function maps its type parameters: its instance's, or its dispatch's. */
-export function substitutionOfCall(
+function substitutionOfCall(
   checker: Pick<Checker, 'traitObjects'>,
   call: ClosedCall,
 ): Substitution {
