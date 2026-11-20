@@ -161,10 +161,26 @@ export function enclosed(
 export function enclosedDoc(
   printer: Printer,
   owner: SyntaxNode,
-  [open, close]: readonly [string, string],
+  brackets: readonly [string, string],
   inner: builders.Doc,
 ): builders.Doc {
-  return group([open, indent([printer.dangling(owner), softline, inner]), softline, close]);
+  return bracketLayout(brackets, [printer.dangling(owner), softline, inner]);
+}
+
+/**
+ * `inner` in parentheses the formatter adds, laid out as `enclosed` lays out written ones, so the
+ * text it prints formats again unchanged.
+ */
+export function parenthesized(inner: builders.Doc): builders.Doc {
+  return bracketLayout(['(', ')'], [softline, inner]);
+}
+
+/** `inside` between `open` and `close`, indented when the group breaks. */
+function bracketLayout(
+  [open, close]: readonly [string, string],
+  inside: builders.Doc,
+): builders.Doc {
+  return group([open, indent(inside), softline, close]);
 }
 
 /** Fields in braces: `{ a: Int, b: Int }` on one line, else one field per line with no `,`. */

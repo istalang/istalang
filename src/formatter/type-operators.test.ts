@@ -54,10 +54,23 @@ describe('the bare forms', () => {
     ['type A = any X & T?', 1, 'type A = (any(X) & T)?'],
     ['type A = any X & T - Int', 1, 'type A = (any(X) & T) - Int'],
     ['type A = Int - any X & T', 1, 'type A = Int - (any(X) & T)'],
-    ['type A = any X & T[K]', 1, 'type A = (any(X) & T)[K]'],
+    ['type A = any X & T[K]', 1, 'type A = any(X) & T[K]'],
     ['type A = any X & T | U', 1, 'type A = any(X) & T | U'],
   ])('print %j, its `any` taking %i names, as %j', (written, taken, printed) => {
     expect(formattedTaking(`${written}\n`, taken)).toBe(`${printed}\n`);
     expect(formatText(`${printed}\n`)).toBe(`${printed}\n`);
   });
+
+  it.each([
+    ['too long for one line', `type A = any ${'X'.repeat(50)} & ${'Y'.repeat(50)} & T?`, 2],
+    ['a comment inside', 'fn f<T>(\n  v: any X # c\n    & T?,\n): ()', 1],
+    ['too long under `-`', `type A = any ${'X'.repeat(60)} & ${'T'.repeat(60)} - Int`, 1],
+  ])(
+    'print a split `any` broken over lines (%s) as formatting that output again does',
+    (_, written, taken) => {
+      const once = formattedTaking(`${written}\n`, taken);
+      expect(once).toContain('\n  ');
+      expect(once === undefined ? undefined : formatText(once)).toBe(once);
+    },
+  );
 });

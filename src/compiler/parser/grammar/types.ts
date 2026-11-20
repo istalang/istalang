@@ -16,8 +16,9 @@
  * type operator and looser than the postfix ones (§4.2). A bare `keyof` takes a type of the postfix
  * level, so `keyof S[K]` is `keyof(S[K])` and `keyof S | T` is `keyof(S) | T`. A bare `any` takes
  * the `&`-joined names after it as one unit, its `?` applying to the whole, since only resolution
- * tells a trait from a type: the checker's grouping function splits the unit. A `&` before
- * anything but a name ends the unit, and is the meet's.
+ * tells a trait from a type: the checker's grouping function splits the unit. Each name takes the
+ * `[K]` and `.Name` after it, which bind tighter than the unit, so `any X & T[K]` holds `T[K]`. A
+ * `&` before anything but a name ends the unit, and is the meet's.
  *
  * Only a parameter's type may be a reference (§7.3), and `parseParameterType` is the one entry that
  * allows it: a function type's parameters, and a tuple type's items, which `Fn<(&T,), R>` writes a
@@ -379,7 +380,7 @@ function joinedName(parser: Parser): TypeNode | undefined {
   return parser.speculate(() => {
     parser.cursor.advance();
     const type = parseWordType(parser);
-    return type.kind === 'NamedType' ? type : undefined;
+    return type.kind === 'NamedType' ? withUnitPostfixes(parser, type) : undefined;
   });
 }
 
@@ -390,8 +391,35 @@ function joinedName(parser: Parser): TypeNode | undefined {
 function parseAnyTrait(parser: Parser): TypeNode {
   return traitOnly(
     parser,
-    parser.cursor.at('struct') ? parseStructConstraint(parser) : parseNamedType(parser),
+    parser.cursor.at('struct')
+      ? parseStructConstraint(parser)
+      : withUnitPostfixes(parser, parseNamedType(parser)),
   );
+}
+
+/** The postfix operators binding tighter than a bare `any`'s unit; `?` applies to the whole. */
+const unitPostfixes: ReadonlySet<CursorKind> = new Set(['[', '.']);
+
+/**
+ * `name` of a bare `any`'s unit with the postfix operators after it that bind tighter than the
+ * unit, `S[K]` and `.Name` (the banner): `any X & T[K]` holds `T[K]`.
+ */
+function withUnitPostfixes(parser: Parser, name: TypeNode): TypeNode {
+  let node = name;
+  for (
+    let postfix = unitPostfixAt(parser);
+    postfix !== undefined;
+    postfix = unitPostfixAt(parser)
+  ) {
+    node = postfix.parse(parser, node);
+  }
+  return node;
+}
+
+/** The postfix operator binding tighter than a bare `any`'s unit next, on the item's line. */
+function unitPostfixAt(parser: Parser): LeveledParselet<TypeLevel, TypeNode> | undefined {
+  const { kind } = parser.cursor;
+  return unitPostfixes.has(kind) && continues(parser) ? typeOperators[kind] : undefined;
 }
 
 /** `{ a: A, b: B }`, or the same after `struct`. */

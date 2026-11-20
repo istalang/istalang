@@ -80,6 +80,7 @@ describe("a bare `any`'s grouping", () => {
     ['any Shows & T', [1]],
     ['any Shows & Sized & T & Shows', [2]],
     ['any Shows & Point', [1]],
+    ['any Shows & Sized & Point["x"]', [2]],
     ['any Shows & Missing & T', []],
     ['any Shows & T & Missing', [1]],
     ['any(Shows) & T', []],
