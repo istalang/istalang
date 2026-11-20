@@ -34,7 +34,7 @@ tags: [tracker]
 | Proposal 14, inert functions (`docs/work/done/inert-functions/plan.md`) | done (reviewer approved, QA passed; B89 left) |
 | Computed, and FormBuilder on it (`docs/work/done/computed/plan.md`) | done (merge review approved) |
 | Proposal 15, stable host references (`docs/work/done/stable-host-references/plan.md`) | done (reviewer approved, QA passed; FormBuilder may rely on it) |
-| Proposal 21, type algebra: one engine for type questions (`docs/proposals/21-type-algebra.md`, `docs/work/type-algebra/`) | next, before every other proposal: proposal drafted, in review |
+| Proposal 21, type algebra: one engine for type questions (`docs/proposals/21-type-algebra.md`, `docs/work/type-algebra/`) | in progress, before every other proposal: plan approved (`docs/work/type-algebra/plan.md`), phase 1 on branch `type-algebra` |
 | M8 Packages | planned |
 | Proposal 6, familiar forms (`docs/work/familiar-forms/plan.md`) | planned (plan in review); starts after proposal 21 |
 | Proposal 19, narrowing (`docs/proposals/19-narrowing.md`, `docs/work/narrowing/`) | not planned: split out of proposal 6 |

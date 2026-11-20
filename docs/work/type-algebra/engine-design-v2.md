@@ -225,7 +225,7 @@ function takes the `Pick<TypeRules, …>` it reads (1.2), shown here as `rules`.
 | `optionalOf(type, rules): Type` | `type \| None` | `unions/unions.ts` `optionalOf` |
 | `meetOf(a, b, rules): Type` | the meet: reduced where possible (3.3), else a `meet` node | new; today's partial meets (`literalPart`, `downcastOf`, `memberTaken`) |
 | `differenceOf(a, p, rules): Type` | the difference: reduced where possible, else a `difference` node | `withoutMembers`, `remainingType`, `leftOf`, `presentType` |
-| `anyOf(traits, rules): Type` | `any(…)`: traits as a set, implied traits dropped (`traitImplies`) | the raw `any` constructions (census §1.6) |
+| `anyOf(constraints, rules): AnyType` | `any(…)`: its constraints (`AnyType.constraints`, design 2.1's "traits") as a set, implied ones dropped (`traitImplies`) | the raw `any` constructions (census §1.6) |
 | `isEmpty(type, rules): Answer` | the primitive. No witness: the hot path, normalization included, needs none | Rule 8's emptiness; the test inside `cantMatch` (`constructs/expressions/control/match.ts:47`), which reports 5422 `heldNoValue` |
 | `sampleOf(type, rules): Sample \| undefined` | a value of the type, for a message | new: exhaustiveness' `witnessText` asks it for an open leaf (7) |
 | `isBelow(a, b, rules): Answer` | every value of `a` is a value of `b`: `isEmpty(a - b)` under one coinductive guard (3.4) | `isAssignable`, `isAssignableInvariantly`, `assignableWith`, `neverFutureFits`, `resultAssignable`, `functionFits`, `sendFits`, `holds` where it means inclusion |
@@ -428,8 +428,8 @@ all call `widened`.
 | `hasOneValue` | moves down to `type/primitives.ts`, beside `literalBase` and `baseOf`: only `type/` imports it, and it touches neither the descriptor nor the seam |
 | `hasMember`, `literalsBase` | move down to `identity/identity.ts`, beside `sameNormalForm`: they compare by `typeKeys`, so `identity/` is their lowest home. Neither touches the descriptor or the seam |
 | `writtenLiteral` (`unions/unions.ts:120`) | `written/`: it reads syntax (`Expression`) |
-| `literalOrBase` (`unions/unions.ts:134`) | `constructs/expressions/literals`: a literal's type given what is expected is contextual typing |
-| `insideOptional` (`unions/inside-optional.ts`) | `constructs/expressions/access/`: a `?.` hint, beside its callers |
+| `literalOrBase` (`unions/unions.ts:134`) | `types/parts/literal-types.ts` (rank 5): a literal's type given what is expected is construction. Its callers include inference (`types/inference/fillings.ts:18`, `infer.ts:44`), so its home sits inside `types/`, below every caller |
+| `insideOptional` (`unions/inside-optional.ts`) | `resolution/calls/`, beside `stopped-operations.ts`, which holds the matching diagnostic for an operation on an operand that can't take it. Its callers include `constructs/closures/value-calls.ts:48`, which sits below `constructs/expressions`, so its home sits below both |
 | `membersOf` (`type/index.ts:346`, 59 callers) | stays in the representation: one level of a union's members |
 | `optionalOf`, `optionalInner`, `presentType`, `presentPart`, `withoutMembers` | `algebra.optionalOf`, `presentPart`, `mayBeNone`, `differenceOf` |
 | `remainingType` (`constructs/patterns/exhaustiveness/remaining.ts:18`), `leftOf` (`walk/members.ts:116`), `subjectPart` | `differenceOf(subject, surely)` (7) |
@@ -635,7 +635,16 @@ Today's code is in engine-narrowing-consumers §1–§2.
 
 ## 8. Lowering and the editor
 
-- **Differences are stripped once, at the instantiation edge.** Lowering reads checked types one
+- **Differences are stripped only from concrete types, after substitution, in one place per kind of
+  reader.** A checker type becomes concrete for lowering in exactly two places: a body fact of one
+  instantiation, in `instantiationBy`'s `substituted`, and a declaration's type or a call's type
+  argument made concrete by lowering's own substitution, in `concreteIn`. Both are
+  `withoutDifferences ∘ substitute`, so no lowering unit ever sees a difference.
+- **Why after substitution.** For `fn f<T>(x: T - None)` instantiated at `T = Int?`, substituting
+  first gives `Int? - None`, which reduces to `Int` (4.5), and then the strip has nothing to do. So
+  the frame's parameter and the body's reading of it are both `Int`. Stripping first would give
+  `T`, substituted to `Int?`, a layout disagreeing with the body's.
+- **The instantiation entrance.** Lowering reads checked types one
   instantiation at a time, through `instantiationBy` (`wiring/body/facts/instantiation.ts:73`).
   Today only some of its paths go through its one `concrete` reading (types, expected types,
   fields, iterations, chains and flows). Six call `substitute(…, rules)` directly:
@@ -649,9 +658,39 @@ Today's code is in engine-narrowing-consumers §1–§2.
   So step 1 (12) gives every path one base, `substituted`, and `concrete` stays `unfolded ∘
   substituted`, as today. The six direct paths don't unfold today, and unfolding them would change
   the kind lowering sees for a recursive type in a `Fit`, a pattern test or an assigned part, so
-  they keep not unfolding. Once differences exist (step 3), `substituted` also strips them, so the
-  edge has one strip. No lowering unit ever sees a difference:
-  `Int - 1 | String` lays out as `Int | String`, and `reference`, `holdingOf`, `outOfUnion` and
+  they keep not unfolding. Once differences exist (step 3), `substituted` also strips them.
+- **The declaration entrance.** Lowering also reads declarations' types from the checker directly:
+  `checker.fieldsOf`, `variantsOf`, `parametersOf` and `resultOf` and their kin, about 36 calls in
+  15 files (among them `tables/type-table/layouts.ts:147,168`, `values/struct-values.ts:51,71` and
+  `functions/fits/parts.ts:194,315`). A written field `code: Int - 0` or a parameter `x: Int - 0`
+  reaches lowering this way. Step 1 gives lowering one reader of declared types,
+  `lowering/declared-types.ts`, the only lowering module that calls those checker methods. It
+  **exports only concrete readers**, so no raw declared type exists in lowering and no caller has to
+  remember a strip:
+  - a type-taking read (`fieldsOf`, `variantsOf`, `sharedValueOf` of a concrete type), which the
+    checker has already substituted, returns its types through `concreteIn` with the empty
+    substitution;
+  - a declaration-taking read (`parametersOf`, `resultOf` of a possibly generic declaration) takes
+    the substitution and returns `concreteIn` results.
+
+  The checker's own methods keep the difference, which hovers and messages show.
+- **Lowering's own substitution.** Lowering substitutes 13 times itself, applying an instance's or a
+  call's substitution, often to declared types it just read:
+  - `entry-kinds.ts:182,187`, `functions/frames.ts:68,178`;
+  - `calls/closed-calls.ts:99`, `calls/emit-call.ts:205`, `calls/waits.ts:217`;
+  - `values/variant-values.ts:95`, `flow/flow-waits.ts:161`, `flow/variables.ts:71`;
+  - `synthesized/trait-objects.ts:65`, `synthesized/boundary/codecs.ts:50`, `host-externs.ts:75`.
+
+  Step 1 replaces them with one lowering function, `concreteIn(substitution, type)`. The
+  declared-types reader calls it for every declared type, and the remaining sites call it for the
+  types they build from a call's or an instance's substitution. Step 3 makes it
+  `withoutDifferences ∘ substitute`. A call's type
+  argument holding a difference is stripped there too: `id(x)` with `x: Int - 1` may settle
+  `T = Int - 1`, and the types lowering makes from it lose the `- 1`.
+- **Instance keys keep their differences.** A type `match` tells `Box<Int - 0>` from `Box<Int>` (7),
+  so `id<Int - 1>` and `id<Int>` may differ, and stripping instance arguments would be unsound. Only
+  the concrete types an instance lays out are stripped.
+- **So `Int - 1 | String` lays out as `Int | String`,** and `reference`, `holdingOf`, `outOfUnion` and
   `branchOnMembers` need no difference case.
 - **Compile-time computation sees stripped types too.** `rules/computation/index.ts:304` reads
   `instantiationBy` for compile-time defaults, which suits it, since it runs values laid out as
@@ -790,6 +829,9 @@ these are the dependencies:
      traits changes verdicts (4.5);
    - every path of `instantiationBy` on one base, `substituted`, with `concrete` as `unfolded ∘
      substituted` (8);
+   - one `concreteIn(substitution, type)` replacing lowering's 13 `substitute` calls, and lowering's
+     one reader of declared types, `lowering/declared-types.ts`, exporting only concrete readers
+     built on it (8);
    - `normalizedMembers`, `absorbingMember`, `literalBase`, `baseOf` and `hasOneValue` moved down
      to `type/` unchanged, and `hasMember` and `literalsBase` to `identity/` (2.3, 4.4);
    - then the sublayers in dependency-cruiser.
@@ -798,7 +840,7 @@ these are the dependencies:
    `rules/placeholders.ts`.
 3. **Representation and algebra:** the `meet` and `difference` kinds, the descriptor, the queries
    and the constructors, the algebra's entries tables registered at checker build
-   (`algebraTables`), and the strip in `substituted`. The law tests and the naive twin come with it. No caller yet. This is where an
+   (`algebraTables`), and the strip after substitution, in `substituted` and in lowering's `concreteIn`. The law tests and the naive twin come with it. No caller yet. This is where an
    invalidating discovery would surface, so it comes first among the behavioural work.
 4. **Relations onto the algebra:** 4.1–4.4, one group per commit, each with its behaviour rows (B123,
    B125–B129, B131, B132, B135, B136). It includes `meets` as membership (1.2), with the core
@@ -863,8 +905,9 @@ The commits that land each part update these (D):
     structural helpers that moved below it (1.3);
   - the per-form variance table in `type/`, beside the per-declaration fixpoint in `variance/` (4.5);
   - the algebra's entries tables, registered when the checker is built (`algebraTables`, 3.6);
-  - the one base `substituted` in `instantiationBy`, where lowering's types lose their differences
-    (8).
+  - where lowering's types become concrete and lose their differences, after substitution:
+    `substituted` in `instantiationBy`, and lowering's `concreteIn`; declared types read only through
+    `lowering/declared-types.ts`' concrete readers; instance keys keeping their differences (8).
 - **`docs/reuse/types-and-fitting.md`:**
   - the `absorbingMember`/`mayHold` one-way rule, replaced by `meets` as membership (1.2);
   - the lines for `holds`, `commonType`, `remainingType`, `presentType`, `unionOf` and `optionalOf`
