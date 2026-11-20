@@ -61,18 +61,28 @@ export function productEmpty(question: Question, pos: readonly Type[], neg: read
   return productSplit(question, items, neg.map(typeChildren));
 }
 
-/** Whether the products `items` describe, but `negatives`' item tuples, hold no value. */
+/**
+ * Whether the products `items` describe, but `negatives`' item tuples, hold no value. A negative
+ * sharing no value with them at some item removes none of theirs, so it splits nothing.
+ */
 function productSplit(
   question: Question,
   items: readonly Item[],
   negatives: readonly (readonly Type[])[],
 ): Answer {
   const [negative, ...rest] = negatives;
+  const misses = (each: readonly Type[]) =>
+    someAnswer(items.entries(), ([index, item]) =>
+      question.nested([...item.pos, each[index] as Type], item.neg),
+    ).kind === 'yes';
   return someAsked([
     () => someAnswer(items, (item) => question.nested(item.pos, item.neg)),
-    () =>
-      negative === undefined
-        ? noAnswer
+    () => {
+      if (negative === undefined) {
+        return noAnswer;
+      }
+      return misses(negative)
+        ? productSplit(question, items, rest)
         : everyAnswer(items.keys(), (index) =>
             productSplit(
               question,
@@ -83,7 +93,8 @@ function productSplit(
               ),
               rest,
             ),
-          ),
+          );
+    },
   ]);
 }
 

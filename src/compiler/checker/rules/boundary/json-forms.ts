@@ -63,7 +63,6 @@ import { TypeCycle } from '../../types/properties/type-cycle.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownConstraint } from '../../types/traits/constraints.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import { foldedPart } from '../../types/type/folded-part.ts';
 import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
 import type {
   FieldMember,
@@ -202,7 +201,11 @@ export class JsonForms implements JsonCodecs {
       groups: [{ base: baseOf(type), literals: [type] }],
     }),
     union: (_, type) => literalsForm(type) ?? { kind: 'none', reason: unionHasNoForm },
-    meet: (_, type) => this.#form(foldedPart(type)),
+    // A value of a meet has both types: it takes the form of the side that has one.
+    meet: (_, type) => {
+      const forms = type.parts.map((part) => this.#form(part));
+      return forms.find((form) => form.kind !== 'none') ?? forms[0] ?? formless();
+    },
     // Decoding one decodes its left side, then refuses a value of its right side (proposal 21,
     // Rule 6), which no derived form checks yet.
     difference: () => ({ kind: 'none', reason: 'a JSON form, which no difference has yet' }),
