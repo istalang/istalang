@@ -28,6 +28,9 @@ const inputs = [
   'fn double(x:\n  # c\n  int) -> Int: x\n',
   'type F = (ista async fn(Int) ->\n  # c\n  int)\n',
   'const a = [for x in xs:\n  # c\n  x]\n',
+  'type K = keyof(# c\n  S)\n',
+  'type A = any(# c\n  X & Y)\n',
+  'type A = any(X & # c\n  Y)\n',
 ];
 
 describe('a comment where the corpus has none', () => {

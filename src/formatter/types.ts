@@ -24,7 +24,7 @@ import type {
   TypePart,
 } from '../compiler/syntax/types/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
-import { angled, bracketed, enclosed, fieldList, tupleList } from './layout/lists.ts';
+import { angled, bracketed, enclosed, enclosedDoc, fieldList, tupleList } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
 
 const { group, indent, join, line } = builders;
@@ -72,7 +72,7 @@ export const typePrinters: Printers<TypeKind> = {
     tighterThanMeet(printer, node.owner),
     enclosed(printer, node, ['[', ']'], node.key),
   ],
-  KeyofType: (printer, node) => ['keyof(', printer.print(node.owner), ')'],
+  KeyofType: (printer, node) => ['keyof', enclosed(printer, node, ['(', ')'], node.owner)],
   InferType: (printer, node) => ['infer ', printer.print(node.parameter)],
   TypeMatch: (printer, node) => [
     'match ',
@@ -115,7 +115,8 @@ function anyDoc(printer: Printer, node: AnyType): builders.Doc {
   if (taken === undefined) {
     return ['any ', joined(printer, ' & ', node.traits)];
   }
-  const any = ['any(', joined(printer, ' & ', node.traits.slice(0, taken)), ')'];
+  const traits = joined(printer, ' & ', node.traits.slice(0, taken));
+  const any = ['any', enclosedDoc(printer, node, ['(', ')'], traits)];
   const rest = node.traits.slice(taken).map((trait) => printer.print(trait));
   return rest.length === 0 ? any : join(' & ', [any, ...rest]);
 }
