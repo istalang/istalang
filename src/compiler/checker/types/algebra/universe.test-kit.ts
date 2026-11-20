@@ -80,11 +80,11 @@ const spellings = [
   'live fn(Int) -> Int',
   'sendable fn(Int) -> Int',
   'fn(Int | String) -> Int',
-  'any Show',
-  'any Stringable',
-  'any Show & Stringable',
-  'any Conv<Int>',
-  'any Conv<String>',
+  'any(Show)',
+  'any(Stringable)',
+  'any(Show & Stringable)',
+  'any(Conv<Int>)',
+  'any(Conv<String>)',
   'L',
   'M',
 ] as const;
@@ -135,7 +135,7 @@ export function universe(): Universe {
     ['T - None', differenceOf(t as Type, noneType, rules)],
     ['Int - 0', differenceOf(intType, written('0'), rules)],
     ['String - ""', differenceOf(stringType, written('""'), rules)],
-    ['any Show - Int', differenceOf(written('any Show'), intType, rules)],
+    ['any(Show) - Int', differenceOf(written('any(Show)'), intType, rules)],
   ];
   for (const [name, type] of opened) {
     byName.set(name, type);
