@@ -8,9 +8,9 @@
  *   first keyed, which differs between runs, so it orders only types reading alike, and a printed
  *   meet or `any` type reads the same in every run.
  * - A question walks its types in identity-key order (`canonical`) wherever it lists them: its
- *   positives and negatives, a union's members, a meet's parts. A question's key is its types'
- *   keys, so one question walks its parts alike, and spends its budget alike, however it was asked
- *   or spelled (Rule 2).
+ *   positives and negatives, a union's members, a meet's parts, so one question walks its parts
+ *   alike in a run however it was asked or spelled. Its budget never reads that order
+ *   (measures.ts).
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';

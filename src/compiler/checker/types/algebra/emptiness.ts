@@ -18,8 +18,9 @@
  * - Recursion has one guard, this question's: a clause asked again inside itself is assumed empty,
  *   which, for types meaning their finite values, is exact. What is decided under an assumption
  *   still open isn't kept: only a whole question's answer is (questions.ts).
- * - The budget counts the clauses and atoms a question reads and how deep it goes, never its steps
- *   over a cache, so every checking order gives one answer; past it, `budgetAnswer` (Rule 2).
+ * - The budget is the question's size, measured before it runs (measures.ts): past it,
+ *   `budgetAnswer` (Rule 2), whatever order the search would walk its types in. A walk that still
+ *   grows past every question within the budget stops at a far cap, answering `budgetAnswer` too.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -42,12 +43,16 @@ import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
 import { baseNameOf, type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
 import { canonical, clauseKey, keyOf } from './keys.ts';
+import { withinBudget } from './measures.ts';
 
-/** How many clauses and atoms one question may read. */
-const mostRead = 50_000;
+/**
+ * How many clauses and atoms one question may read: a stop for a pathological walk only, far past
+ * what any question within the budget (measures.ts) reads.
+ */
+const mostRead = 2_000_000;
 
-/** How deep one question's parts may nest. */
-const mostDepth = 100;
+/** How deep one question's parts may nest: a stop for a pathological walk only, as `mostRead`. */
+const mostDepth = 1000;
 
 /** Whether no value is of every type of `pos` and of no type of `neg`: a question of its own. */
 export function emptinessQuestion(
@@ -55,7 +60,9 @@ export function emptinessQuestion(
   neg: readonly Type[],
   rules: AlgebraRules,
 ): Answer {
-  return new EmptinessQuestion(rules).nested(pos, neg);
+  return withinBudget([...pos, ...neg])
+    ? new EmptinessQuestion(rules).nested(pos, neg)
+    : budgetAnswer;
 }
 
 class EmptinessQuestion implements Question {
@@ -101,7 +108,12 @@ class EmptinessQuestion implements Question {
 
   /** `nested`'s answer, with no guard of its own. */
   #decided(pos: readonly Type[], neg: readonly Type[]): Answer {
-    const clauses = pos.map(descriptorOf).reduce(productOf, [{ pos: [], neg: [] }]);
+    const descriptors = pos.map(descriptorOf);
+    // A positive holding no value empties the question whatever the others' size.
+    if (descriptors.some((descriptor) => descriptor?.length === 0)) {
+      return yesAnswer;
+    }
+    const clauses = descriptors.reduce(productOf, [{ pos: [], neg: [] }]);
     if (clauses === undefined || !this.#read(clauses.length)) {
       return budgetAnswer;
     }
