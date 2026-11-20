@@ -3,9 +3,11 @@
  * struct constraint, several joined by `&`, one reader for both. Type parameters, a trait's
  * associated types and a struct constraint's entries all take constraints this way. `is` binds
  * loosest (§4.2), so what follows it is a meet, whose parts are the constraints, each read as a
- * meet's part is: `T is A & B` constrains `T` by both, and so does `T is (A & B)`. They stay a list,
- * not one type, since a struct constraint is no type. A union of them, `T is A | B`, is reported
- * once as no constraint, inside `any(…)` suggesting a union of `any`s.
+ * meet's part is: `T is A & B` constrains `T` by both. They stay a list, not one type, since a
+ * struct constraint is no type. Each is kept as written, so the formatter prints it back: a
+ * parenthesized one, `(A & B)`, is a type, which the checker refuses where a trait must stand, as
+ * no type is a meet of traits. A union of them, `T is A | B`, is reported once as no constraint,
+ * inside `any(…)` suggesting a union of `any`s.
  *
  * A struct constraint is read only here, so it never stands where a type does; `struct { … }` in a
  * type is the shape it spells (§5.2), and an entry only a constraint has (`[_]`, `name is C`) met
@@ -16,13 +18,12 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { isUnnamed } from '../../../../foundation/language/naming.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
-import {
-  type ConstraintNode,
-  type EntryField,
-  type FieldEntry,
-  type StructConstraint,
-  type TypeNode,
-  unparenthesizedType,
+import type {
+  ConstraintNode,
+  EntryField,
+  FieldEntry,
+  StructConstraint,
+  TypeNode,
 } from '../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { type ItemRules, parseItemEntries } from '../../layout/index.ts';
@@ -62,48 +63,32 @@ export function traitOnly(parser: Parser, constraint: ConstraintNode): TypeNode 
  */
 function parseJoined(parser: Parser, unionOf: UnionReport): ConstraintNode[] {
   const { start } = parser.cursor.token.span;
-  const constraints = parseMeet(parser, unionOf);
+  const constraints = parseMeet(parser);
   if (!(continues(parser) && parser.cursor.at('|'))) {
     return constraints;
   }
   const members = [parser.textOf({ span: parser.textSpanFrom(start) })];
   while (eatContinuing(parser, '|') !== undefined) {
     const member = parser.cursor.token.span.start;
-    parseMeet(parser, unionOf);
+    parseMeet(parser);
     members.push(parser.textOf({ span: parser.textSpanFrom(member) }));
   }
   parser.report(unionOf(parser.textSpanFrom(start), members));
   return [parser.placeholder()];
 }
 
-/** Constraints `&` joins, a parenthesized meet giving its parts. */
-function parseMeet(parser: Parser, unionOf: UnionReport): ConstraintNode[] {
-  const constraints = [...parsePart(parser, unionOf)];
+/** Constraints `&` joins, each as written. */
+function parseMeet(parser: Parser): ConstraintNode[] {
+  const constraints = [parseConstraint(parser)];
   while (eatContinuing(parser, '&') !== undefined) {
-    constraints.push(...parsePart(parser, unionOf));
+    constraints.push(parseConstraint(parser));
   }
   return constraints;
 }
 
-/**
- * The constraints one part of a meet writes: a struct constraint at `struct`, else a type below the
- * meet's level, a parenthesized meet giving its parts and a parenthesized union reported.
- */
-function parsePart(parser: Parser, unionOf: UnionReport): readonly ConstraintNode[] {
-  if (parser.cursor.at('struct')) {
-    return [parseStructConstraint(parser)];
-  }
-  const type = parser.type('difference');
-  const inner = unparenthesizedType(type);
-  if (inner.kind === 'MeetType') {
-    return inner.parts;
-  }
-  if (inner.kind !== 'UnionType') {
-    return [type];
-  }
-  const members = inner.members.map((member) => parser.textOfNode(member));
-  parser.report(unionOf(parser.textSpanOf(type.span), members));
-  return [parser.placeholder()];
+/** One constraint: a struct constraint at `struct`, else a type below the meet's level. */
+function parseConstraint(parser: Parser): ConstraintNode {
+  return parser.cursor.at('struct') ? parseStructConstraint(parser) : parser.type('difference');
 }
 
 /** `struct`, or `struct { title: String, [_] is FormNode }`, at `struct`. */

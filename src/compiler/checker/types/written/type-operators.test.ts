@@ -47,6 +47,13 @@ describe('the call-like forms', () => {
   it('constrains by every trait a meet after `is` joins (§8.1)', () => {
     expect(codesOf(...traits, 'fn both<T is Shows & Sized>(x: T) -> Int: x.size()')).toEqual([]);
   });
+
+  it.each(['fn f<T is (Shows & Sized)>(x: T): ()', 'fn f(x: any((Shows & Sized))): ()'])(
+    'refuses a parenthesized meet where a trait stands, after `is` and in `any(…)` alike: %s',
+    (text) => {
+      expect(codesOf(...traits, text)).toEqual([5102]);
+    },
+  );
 });
 
 describe('meets and differences written before the algebra checks them', () => {

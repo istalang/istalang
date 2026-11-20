@@ -31,6 +31,7 @@ const inputs = [
   'type K = keyof(# c\n  S)\n',
   'type A = any(# c\n  X & Y)\n',
   'type A = any(X & # c\n  Y)\n',
+  'fn f<T is (# c\n  A & B)>(x: T): x\n',
 ];
 
 describe('a comment where the corpus has none', () => {
