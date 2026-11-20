@@ -22,6 +22,7 @@
  *   over a cache, so every checking order gives one answer; past it, `budgetAnswer` (Rule 2).
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import {
   type Answer,
   budgetAnswer,
@@ -223,7 +224,7 @@ class EmptinessQuestion implements Question {
       case 'literal':
         return basicEmpty(baseNameOf(pos[0]), pos, neg) ? yesAnswer : noAnswer;
       default:
-        return noAnswer;
+        return unreachable(`A ${pos[0]?.kind ?? 'missing'} atom has no component.`);
     }
   }
 }
