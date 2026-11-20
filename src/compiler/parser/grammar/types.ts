@@ -397,8 +397,12 @@ function parseAnyTrait(parser: Parser): TypeNode {
   );
 }
 
-/** The postfix operators binding tighter than a bare `any`'s unit; `?` applies to the whole. */
-const unitPostfixes: ReadonlySet<CursorKind> = new Set(['[', '.']);
+/** The postfix operators binding tighter than a bare `any`'s unit: all but `?`, which spans it. */
+const unitPostfixes: ReadonlySet<CursorKind> = new Set(
+  Object.entries(typeOperators).flatMap(([kind, operator]) =>
+    operator.level === 'postfix' && kind !== '?' && kind !== '??' ? [kind as CursorKind] : [],
+  ),
+);
 
 /**
  * `name` of a bare `any`'s unit with the postfix operators after it that bind tighter than the
