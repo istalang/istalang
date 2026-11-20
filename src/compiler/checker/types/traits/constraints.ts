@@ -4,7 +4,7 @@
  *
  * - A constraint names a trait, with its type arguments resolved and defaults filled, where `Self`
  *   stands for the constrained parameter: `T is Addable` is `Addable<T>`. After `any`, `Self` stays
- *   the trait's own, standing for each value's type: `any Iterable<Int>` is `Iterable<Int, Self>`.
+ *   the trait's own, standing for each value's type: `any(Iterable<Int>)` is `Iterable<Int, Self>`.
  * - A requirement is one function of a constraint's trait, with the trait's parameters and its
  *   `Self` mapped for that constraint. Requirements are numbered by constraint and by the trait's
  *   order of functions (`RequirementOrigin`), which is how a call to one and the witness that
@@ -15,6 +15,7 @@
 
 import type { WellKnownDeclaration } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { namesTrait } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type {
   FunctionDeclaration,
@@ -45,7 +46,7 @@ export function wellKnownConstraint(
   declaration: WellKnownDeclaration,
 ): Constraint {
   const entity = checker.wellKnownEntity(declaration);
-  if (entity?.kind !== 'type' || entity.declaration.kind !== 'TraitDeclaration') {
+  if (!namesTrait(entity)) {
     unreachable(`The ${declaration.module} module declares no trait '${declaration.name}'.`);
   }
   return { trait: entity.declaration, arguments: [] };
@@ -118,7 +119,7 @@ export function resolveConstraint(
   if (entity === undefined) {
     return undefined;
   }
-  if (entity.kind !== 'type' || entity.declaration.kind !== 'TraitDeclaration') {
+  if (!namesTrait(entity)) {
     checker.report(module, checkerDiagnostics.notTrait(node.span, keyword));
     return undefined;
   }
