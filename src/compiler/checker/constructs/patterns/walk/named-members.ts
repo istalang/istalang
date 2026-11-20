@@ -12,9 +12,9 @@ import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { sameType } from '../../../types/identity/identity.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
-import { typeText } from '../../../types/type/type-text.ts';
-import { baseOf } from '../../../types/unions/union-members.ts';
+import { baseOf } from '../../../types/type/primitives.ts';
 import {
   type GenericDeclaration,
   instancesNamed,

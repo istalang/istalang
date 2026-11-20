@@ -1,47 +1,21 @@
 /**
  * The rules that normalize a union's members (§4.2), in one home for every union built: `unionOf`
- * (unions.ts) over types, and the term graph of recursive types (identity/recursive-terms.ts) over
- * its slots, whose members only flattening brings together. Each reads its members through a
- * `MemberReading`, so the rules never depend on how a member is held.
+ * (../unions/unions.ts) over types, and the term graph of recursive types
+ * (identity/recursive-terms.ts) over its slots, whose members only flattening brings together. Each
+ * reads its members through a `MemberReading`, so the rules never depend on how a member is held.
  *
  * - The error type makes the whole union the error type: a diagnostic already explained it.
  * - A union is a set of members: duplicates merge by key, `Never` drops out.
  * - No value sits in two members: a literal merges into its base where the base is a member,
  *   `true | false` is `Bool`, and an `any` member takes whole every member meeting its traits, or
- *   whose literals' base does, as the program's rules say (../type/type-rules.ts).
+ *   whose literals' base does, as the program's rules say (type-rules.ts).
  */
 
-import type { AnyType, LiteralValue, Type } from '../type/index.ts';
-import { isPrimitive, primitiveType } from '../type/primitives.ts';
-import type { TypeRules } from '../type/type-rules.ts';
+import type { AnyType, Type } from './index.ts';
+import { baseOf, isPrimitive, literalBase, neverType, primitiveType } from './primitives.ts';
+import type { TypeRules } from './type-rules.ts';
 
-/** The primitive a literal's value is a value of. */
-type LiteralBase = 'Int' | 'String' | 'Bool';
-
-/** The base type of a literal of `value`: `Int`, `String` or `Bool`. */
-export function literalBase(value: LiteralValue): LiteralBase {
-  switch (typeof value) {
-    case 'bigint':
-      return 'Int';
-    case 'string':
-      return 'String';
-    default:
-      return 'Bool';
-  }
-}
-
-/**
- * The type a value of `type` widens to without a literal type: a literal's base, `String` for the
- * keys of a struct not known yet, each a String literal (§5.2), else itself.
- */
-export function baseOf(type: Type): Type {
-  if (type.kind === 'keys') {
-    return primitiveType('String');
-  }
-  return type.kind === 'literal' ? primitiveType(literalBase(type.value)) : type;
-}
-
-/** What the rules of a program say about members of a union (../type/type-rules.ts). */
+/** What the rules of a program say about members of a union (type-rules.ts). */
 export type MemberRules = Pick<TypeRules, 'absorbs'>;
 
 /** How members of a union are read: each one's type and key, and the member a type merges to. */
@@ -137,4 +111,13 @@ export function absorbingMember(
       target.kind === 'any' &&
       (rules.absorbs(target, member) || rules.absorbs(target, baseOf(member))),
   );
+}
+
+/**
+ * The union of `members`, already normalized against each other: some members of one union, or
+ * each of them spelled again as the same type, as leaving members out or dropping aliases gives.
+ */
+export function unionOfNormalized(members: readonly Type[]): Type {
+  const [only] = members;
+  return members.length <= 1 ? (only ?? neverType) : { kind: 'union', members };
 }

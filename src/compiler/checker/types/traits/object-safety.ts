@@ -17,9 +17,9 @@
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { kindOfFunction } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
-import { kindOfFunction } from '../type/function-kinds.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { parameterType } from '../written/resolve-type.ts';
 import {

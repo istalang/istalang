@@ -31,8 +31,8 @@ import {
   substitutionOf,
 } from '../../checker/surface/witness-closing.ts';
 import { type Substitution, substitute } from '../../checker/types/parts/substitution.ts';
+import { typeText } from '../../checker/types/text/type-text.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
-import { typeText } from '../../checker/types/type/type-text.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import { type BodyOwner, ownerInstance } from '../tables/instances.ts';
 

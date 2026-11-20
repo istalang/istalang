@@ -1,49 +1,22 @@
 /**
- * A struct constraint's model (§8.1), the part of the type model constraints after `is` share: the
- * fields its entries name, in name order as every struct's fields are (§5.2), each an exact type or
- * a constraint set, and what every other field must be. Resolving one from syntax is
- * types/traits/struct-constraints.ts's; here it is substituted, compared and spelled.
+ * A struct constraint (§8.1) substituted, compared and spelled, over its model
+ * (../type/struct-constraint-model.ts). Construction, not representation: substituting reads the
+ * program's rules (parts/substitution.ts), and spelling reads printing (../text/type-text.ts).
+ * Resolving one from syntax is ../traits/struct-constraints.ts's.
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { type Substitution, substitute, substituteConstraint } from '../parts/substitution.ts';
-import { parametersIn, sameConstraintSpelled, sameTypeSpelled } from '../parts/type-parts.ts';
-import type { Constraint, ParameterKey, Type } from './index.ts';
-import type { TypeRules } from './type-rules.ts';
-import { constraintText, typeText } from './type-text.ts';
-
-/**
- * A struct constraint, resolved (§8.1): its named fields' rules, in name order, and the others'.
- */
-export interface StructConstraintModel {
-  readonly named: readonly NamedEntry[];
-  readonly others: EntryRule | undefined;
-}
-
-/** An entry naming one field, and its rule. */
-interface NamedEntry {
-  readonly name: string;
-  readonly rule: EntryRule;
-}
-
-/** What a constraint after `is` asks: traits, and struct constraints. */
-export interface ConstraintSet {
-  readonly traits: readonly Constraint[];
-  readonly structs: readonly StructConstraintModel[];
-}
-
-/**
- * What a trait's associated type requirement bounds it by (§8.2): constraints, or the union after
- * `in`, which it stands for one member of (`type Mode in Persistence`).
- */
-export interface AssociatedBounds extends ConstraintSet {
-  readonly memberOf: Type | undefined;
-}
-
-/** What an entry asks of a field's type: to be exactly `type`, or to meet a constraint set. */
-export type EntryRule =
-  | { readonly kind: 'type'; readonly type: Type }
-  | ({ readonly kind: 'meets' } & ConstraintSet);
+import { constraintText, typeText } from '../text/type-text.ts';
+import type { ParameterKey } from '../type/index.ts';
+import type {
+  ConstraintSet,
+  EntryRule,
+  NamedEntry,
+  StructConstraintModel,
+} from '../type/struct-constraint-model.ts';
+import type { TypeRules } from '../type/type-rules.ts';
+import { type Substitution, substitute, substituteConstraint } from './substitution.ts';
+import { parametersIn, sameConstraintSpelled, sameTypeSpelled } from './type-parts.ts';
 
 /** `model` with `substitution` applied to every type it holds. */
 export function substituteStructConstraint(

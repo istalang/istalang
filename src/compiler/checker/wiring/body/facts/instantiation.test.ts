@@ -24,8 +24,8 @@ import type { CheckedBody } from '../../../surface/checked-body.ts';
 import { namesBound, type PartStep } from '../../../surface/checked-pattern.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
 import { parametersIn } from '../../../types/parts/type-parts.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 
 describe('an instantiated body', () => {
   it("gives a loop's cursor the item type of its instantiation", () => {

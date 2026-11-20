@@ -36,7 +36,7 @@ import type {
   Type,
   UnionType,
 } from '../../../checker/types/type/index.ts';
-import { hasOneValue } from '../../../checker/types/unions/unions.ts';
+import { hasOneValue } from '../../../checker/types/type/primitives.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
 import { foundCodecCall } from '../../synthesized/boundary/codec-calls.ts';
 import { enumRoles, externRoles, roleOf } from '../entry-roles.ts';

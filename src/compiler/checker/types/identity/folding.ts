@@ -5,9 +5,9 @@
  * union constructor folding its unions (../unions/unions.ts) is one that building graphs uses too.
  */
 
-import { holdsRecursion, typeChildren } from '../parts/type-children.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
+import { holdsRecursion, typeChildren } from '../type/type-children.ts';
 import { typeKeys } from './type-keys.ts';
 
 /** The recursive type equal to `type` among the nodes of the graphs it reaches (the banner). */

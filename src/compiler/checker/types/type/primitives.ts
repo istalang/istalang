@@ -76,3 +76,34 @@ export function markType(mark: Mark): Type {
 export function sendType(sendability: Sendability): Type {
   return literalType(sendability);
 }
+
+/** Whether `member` has one value only, a literal's or `none`, so a union's tag alone says it. */
+export function hasOneValue(member: Type): boolean {
+  return member.kind === 'literal' || isPrimitive(member, 'None');
+}
+
+/** The base type of a literal of `value`: `Int`, `String` or `Bool`. */
+export function literalBase(value: LiteralValue): LiteralBase {
+  switch (typeof value) {
+    case 'bigint':
+      return 'Int';
+    case 'string':
+      return 'String';
+    default:
+      return 'Bool';
+  }
+}
+
+/**
+ * The type a value of `type` widens to without a literal type: a literal's base, `String` for the
+ * keys of a struct not known yet, each a String literal (§5.2), else itself.
+ */
+export function baseOf(type: Type): Type {
+  if (type.kind === 'keys') {
+    return primitiveType('String');
+  }
+  return type.kind === 'literal' ? primitiveType(literalBase(type.value)) : type;
+}
+
+/** The primitive a literal's value is a value of. */
+type LiteralBase = 'Int' | 'String' | 'Bool';

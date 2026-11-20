@@ -25,6 +25,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext, FieldReadRecord } from '../../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import {
   candidatesOf,
@@ -35,11 +36,10 @@ import { membersNamed, type NamedMembers } from '../../../resolution/choosing/me
 import { namedFunctions } from '../../../resolution/choosing/named-functions.ts';
 import { readGetter, readKeyed } from '../../../rules/getters.ts';
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/checked-field.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/known-fields.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
-import { insideOptional } from '../../../types/unions/inside-optional.ts';
 import { optionalInner } from '../../../types/unions/unions.ts';
 import { namedType, nameNodeOf } from '../../../types/written/named-types.ts';
 import { checkFunctionValue } from '../../closures/function-values.ts';

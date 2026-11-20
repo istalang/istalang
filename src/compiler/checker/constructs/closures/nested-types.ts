@@ -19,10 +19,11 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { NestedFunction } from '../../surface/checked-body.ts';
 import { sameType } from '../../types/identity/identity.ts';
+import { isMarkVariable, writtenKindOf } from '../../types/marks/function-kinds.ts';
 import { capturedSend } from '../../types/traits/sendability.ts';
-import { isMarkVariable, simpleMark, writtenKindOf } from '../../types/type/function-kinds.ts';
 import { functionType, headResult } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
+import { simpleMark } from '../../types/type/mark-orders.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { capturesOf, type FunctionScope } from './function-scope.ts';
 

@@ -125,7 +125,7 @@ Systematic unit-by-unit and module-by-module review of `src/`, `docs/spec.md`, a
   - Both modules duplicate the predicates for `fitsAsync`/`#matchMadeAsync` and `singleConversion`/`#matchSingle` because they differ only in how leaf types are compared (`isAssignable`/`sameType` vs. `#matchExact`). Extracting one parameterized conversion matcher eliminates the duplication.
 - **Function-type assignability ignores `never` return type (`src/compiler/checker/types/type/index.ts`, D180):**
   - `isAssignable(source, target)` checks `isPrimitive(source, 'never')` only at the top level, and compares function types with `sameShape(first, second, sameType)`. Consequently, a function or lambda whose body always panics (`fn(x: int) -> never`) is rejected where `fn(int) -> string` or `fn(int) -> unit` is expected.
-- **`typeText` checks `Optional` by string name instead of entity, and drops alias/shared-struct origins (`src/compiler/checker/types/type/type-text.ts`, B3, D153):**
+- **`typeText` checks `Optional` by string name instead of entity, and drops alias/shared-struct origins (`src/compiler/checker/types/text/type-text.ts`, B3, D153):**
   - `nominalText` checks `name === wellKnown.optional.name` (`'Optional'`) by bare string instead of checking the prelude's `Optional` entity, whereas every other module in the checker checks `Optional` by entity.
   - `typeText` also prints `AnonymousStructType` whose `origin` is a `StructDeclaration` (the value `*x` behind a `shared struct`) as `struct { ... }`, producing confusing diagnostics like `Expected struct { value: int }, found struct { value: int }`.
 - **Incomplete helpers in `types/type/well-known.ts` causing scattered `Array` and `Optional` unpacking (Q8):**
@@ -316,7 +316,7 @@ Systematic unit-by-unit and module-by-module review of `src/`, `docs/spec.md`, a
    - `conform` hard-codes `if (isSendableTrait(...))` and `if (direction !== undefined)` (`codecWitness`), while `Disposable` is resolved through a separate ad-hoc path in `rules/disposal.ts` (`runtimeDisposes` / `declaredDispose`). Replacing these with a derived-trait registry keyed by `WellKnownDeclaration` makes trait derivation uniform and extensible.
 2. **`@JsonBigInt` Hard-Coded to Bare `int` (`src/compiler/checker/rules/annotations.ts`, `rules/json-forms/index.ts`, Q9):**
    - `@JsonBigInt` is restricted to `place.type.kind === 'primitive' && place.type.name === 'int'`, even though `JsonField.codec` is already a general per-field `{ write: FunctionCall; read: FunctionCall }` override.
-3. **`typeText` Hard-Coding `'Optional'` by String Name (`src/compiler/checker/types/type/type-text.ts`):**
+3. **`typeText` Hard-Coding `'Optional'` by String Name (`src/compiler/checker/types/text/type-text.ts`):**
    - `nominalText` checks `name === wellKnown.optional.name` (`'Optional'`) by string rather than by the prelude's `Optional` entity.
 
 ### 3. Tricky Parts of the Spec That Could Be Generalized

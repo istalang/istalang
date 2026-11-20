@@ -34,14 +34,15 @@ import {
   substitute,
   substitutionFor,
 } from '../../types/parts/substitution.ts';
+import { constraintText, typeText } from '../../types/text/type-text.ts';
 import {
   constraintSubstitution,
   requiredFieldType,
   requirementType,
 } from '../../types/traits/constraints.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
-import { constraintText, typeText } from '../../types/type/type-text.ts';
-import { absorbingMember, baseOf } from '../../types/unions/union-members.ts';
+import { baseOf } from '../../types/type/primitives.ts';
+import { absorbingMember } from '../../types/type/union-members.ts';
 import { meets, witnessesFor } from './conformance.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
 

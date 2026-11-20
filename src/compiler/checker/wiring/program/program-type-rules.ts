@@ -52,15 +52,20 @@ import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { fieldTypeOf, isKeyWithin, keysOf, mappedTypeOf } from '../../types/traits/struct-keys.ts';
 import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
 import { functionType } from '../../types/type/function-types.ts';
-import type { AnonymousStructType, AnyType, Constraint, Type } from '../../types/type/index.ts';
+import type {
+  AnonymousStructType,
+  AnyType,
+  Constraint,
+  Type,
+  VariedDeclaration,
+} from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
+import type { Variance } from '../../types/type/variance-lattice.ts';
 import { futuresOf } from '../../types/type/well-known.ts';
-import type { Variance } from '../../types/variance/lattice.ts';
 import {
   type DerivedDeclaration,
   type HeldPart,
-  type VariedDeclaration,
   varianceOf,
 } from '../../types/variance/variance.ts';
 import { programQualifiers } from './program-kinds.ts';
@@ -120,6 +125,17 @@ export function programTypeRules(
     equal: sameTypeSpelled,
     cyclic: { standIn: () => errorType },
   });
+  const futures = futuresOf(checker);
+  const variances: EntryTable<CheckerNote, VariedDeclaration, readonly Variance[]> =
+    checker.entries.table({
+      name: 'variances',
+      compute: (declaration) =>
+        varianceOf(declaration, {
+          partsOf: (held) => partsOf(checker, held),
+          awaitedOf: futures.awaitedOf,
+        }),
+      equal: sameItems(),
+    });
   const typeRules: TypeRules = {
     absorbs: (target, member) =>
       absorbed.get(JSON.stringify([typeKeys.typeKey(target), typeKeys.typeKey(member)]), {
@@ -137,27 +153,16 @@ export function programTypeRules(
     matchType: (declaration, typeArguments) =>
       withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
     isKeyOf: (key, of) => isKeyWithin(checker, key, checker.typeRules.keysOf(of, [])),
+    memberUnionOf: (type) => memberUnionOf(checker, type),
+    qualifierOf: programQualifiers(checker),
+    varianceOf: (declaration) => variances.get(declaration),
   };
-  const futures = futuresOf(checker);
-  const variances: EntryTable<CheckerNote, VariedDeclaration, readonly Variance[]> =
-    checker.entries.table({
-      name: 'variances',
-      compute: (declaration) =>
-        varianceOf(declaration, {
-          partsOf: (held) => partsOf(checker, held),
-          awaitedOf: futures.awaitedOf,
-        }),
-      equal: sameItems(),
-    });
   const fitting: Fitting = {
     ...typeRules,
-    varianceOf: (declaration) => variances.get(declaration),
     meetsAny: (type, target) => meetsAny(checker, type, target),
     ...instantiationsIn(checker),
     shapeOf: (type) => layouts.nominalShapeOf(type),
     ...futures,
-    qualifierOf: programQualifiers(checker),
-    memberUnionOf: (type) => memberUnionOf(checker, type),
   };
   return { typeRules, fitting };
 }
@@ -205,7 +210,7 @@ function openWhileUnsolved(inputs: readonly Type[], open: Type, reduced: Type): 
   return unsolved ? open : reduced;
 }
 
-/** The union `type` stands for one member of (`Fitting.memberUnionOf`). */
+/** The union `type` stands for one member of (`TypeRules.memberUnionOf`). */
 function memberUnionOf(checker: CheckerContext, type: Type): Type | undefined {
   switch (type.kind) {
     case 'associated':

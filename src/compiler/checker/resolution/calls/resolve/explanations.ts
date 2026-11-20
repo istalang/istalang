@@ -19,8 +19,8 @@ import {
 } from '../../../surface/resolved-call.ts';
 import { misfitOf } from '../../../types/fitting/fit/index.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 import { argumentListText } from '../../applying/argument-fit.ts';
 import type { BindingFailure } from '../../choosing/binding.ts';
 import type { Inapplicability, Misfit } from '../../choosing/call-arguments.ts';

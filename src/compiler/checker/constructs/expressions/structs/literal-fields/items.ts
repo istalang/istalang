@@ -28,10 +28,10 @@ import type { Binding, FunctionCall } from '../../../../surface/resolved-call.ts
 import { itemField } from '../../../../surface/struct-items.ts';
 import type { Inference } from '../../../../types/inference/infer.ts';
 import { parametersIn } from '../../../../types/parts/type-parts.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
 import { declaresDefault } from '../../../../types/type/field-defaults.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
-import { typeText } from '../../../../types/type/type-text.ts';
-import { writtenLiteral } from '../../../../types/unions/unions.ts';
+import { writtenLiteral } from '../../../../types/written/written-literals.ts';
 
 /**
  * What a literal builds: its fields as declared, how to name its type from type arguments, and

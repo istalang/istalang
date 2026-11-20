@@ -38,6 +38,7 @@ import {
 } from '../../resolution/type-matches/reduction-requirements.ts';
 import { sameType } from '../../types/identity/identity.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
+import { sameStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { sameConstraintSpelled } from '../../types/parts/type-parts.ts';
 import { resolveConstraint } from '../../types/traits/constraints.ts';
 import { withKindBound } from '../../types/traits/data-kind.ts';
@@ -47,11 +48,10 @@ import {
 } from '../../types/traits/struct-constraints.ts';
 import { type Constraint, namesOneType, type Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import {
-  type AssociatedBounds,
-  type StructConstraintModel,
-  sameStructConstraint,
-} from '../../types/type/struct-constraint.ts';
+import type {
+  AssociatedBounds,
+  StructConstraintModel,
+} from '../../types/type/struct-constraint-model.ts';
 import { parameterType } from '../../types/written/resolve-type.ts';
 
 export class TypeParameters {

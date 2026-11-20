@@ -40,19 +40,15 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { FunctionNaming } from '../../surface/resolved-call.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
-import {
-  enumsExpected,
-  expectedFunction,
-  plainResultExpected,
-} from '../../types/fitting/expected.ts';
+import { expectedFunction, plainResultExpected } from '../../types/fitting/expected.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { parametersIn } from '../../types/parts/type-parts.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { functionType, resolvedInto, sendableSend } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { tupleElements } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { typeText } from '../../types/type/type-text.ts';
-import { namedType } from '../../types/written/named-types.ts';
+import { enumsExpected, namedType } from '../../types/written/named-types.ts';
 import { parameterType } from '../../types/written/resolve-type.ts';
 import { markMaking } from '../applying/call-kinds.ts';
 import { type Instantiation, instantiate } from '../conformance/conformance.ts';

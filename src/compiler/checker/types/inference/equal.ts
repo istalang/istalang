@@ -19,14 +19,14 @@
 
 import { sameType } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { typeChildren } from '../parts/type-children.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
 import { functionFits } from '../type/function-types.ts';
 import type { AnonymousStructType, AnyType, ParameterKey, Type, UnionType } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { unionOfNormalized } from '../unions/unions.ts';
+import { typeChildren } from '../type/type-children.ts';
+import { unionOfNormalized } from '../type/union-members.ts';
 
 /** What matching for equality needs of the inference it serves. */
 interface Equating {

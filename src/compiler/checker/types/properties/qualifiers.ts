@@ -4,7 +4,7 @@
  * sendabilities a sendability parameter. They are known by what the union holds, whatever spells
  * it, so `Persistence`, an alias of the two kinds and a written subset (`M in "simple" | "live"`)
  * alike make one; each is then a member parameter as any other, its value one member. Code reads
- * the answer through the checker, which keeps it (types/type/function-kinds.ts).
+ * the answer through the checker, which keeps it (types/marks/function-kinds.ts).
  */
 
 import {

@@ -29,10 +29,10 @@
 import { distinctItems, sameItems } from '../../../../foundation/structures/equality.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { typeChildren } from '../../types/parts/type-children.ts';
 import { sameTypeSpelled } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { AnyType, Type } from '../../types/type/index.ts';
+import { typeChildren } from '../../types/type/type-children.ts';
 import { awaitedOf } from '../../types/type/well-known.ts';
 import { type Input, inputKey, sameInput } from './input.ts';
 

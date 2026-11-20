@@ -3,7 +3,7 @@
  *
  * - A declaration's type is its annotation, which the initializer must fit, or else the
  *   initializer's own type, widened for a `let`, which later values may replace
- *   (types/unions/widening.ts). Its targets take that value apart (constructs/patterns/targets.ts).
+ *   (types/parts/widening.ts). Its targets take that value apart (constructs/patterns/targets.ts).
  * - A `let` that nothing reassigns or changes gets a warning once the whole body has been seen
  *   (§7.1), so the body's VariableScope keeps which ones were, as assignments and places note
  *   them (assignments.ts, resolution/calls/places.ts).
@@ -30,9 +30,9 @@ import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/checked-body.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/checked-pattern.ts';
+import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { widened } from '../../types/unions/widening.ts';
 import { declareTargets } from '../patterns/targets.ts';
 import { checkHoldScope } from './loops.ts';
 

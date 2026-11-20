@@ -23,25 +23,24 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import { sameType } from '../../types/identity/identity.ts';
 import {
+  constraintSetText,
+  structConstraintText,
+  substituteStructConstraint,
+} from '../../types/parts/struct-constraint.ts';
+import {
   constraintOn,
   type Substitution,
   substitute,
   substituteConstraint,
 } from '../../types/parts/substitution.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { constraintSubstitution, requiredAssociatedTypes } from '../../types/traits/constraints.ts';
 import { rulesImply, structConstraintsOn } from '../../types/traits/known-constraints.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
 import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/primitives.ts';
-import {
-  constraintSetText,
-  type EntryRule,
-  type StructConstraintModel,
-  structConstraintText,
-  substituteStructConstraint,
-} from '../../types/type/struct-constraint.ts';
-import { typeText } from '../../types/type/type-text.ts';
+import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 
 /**
  * Whether `type` meets the trait `constraint` names, as the caller judges it (`conformance.ts`),

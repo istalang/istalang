@@ -29,9 +29,8 @@ import { sameType } from '../identity/identity.ts';
 import { isOpaque } from '../type/computed-types.ts';
 import type { LiteralValue, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
-import { baseOf } from './union-members.ts';
-import { writtenLiteral } from './unions.ts';
+import { baseOf, isPrimitive } from '../type/primitives.ts';
+import { writtenLiteral } from '../written/written-literals.ts';
 
 /**
  * Whether `==` and `!=` compare values of these types as they are (§10.2): one type on both sides,
@@ -117,7 +116,7 @@ export function fitEqualSides(
 /**
  * Whether values of `left` and `right` are always (true) or never (false) equal by their types,
  * as the module's banner says; undefined when only running tells. `compare` is whether `==` takes
- * the two sides at all (types/unions/equality.ts `fitEqualSides`).
+ * the two sides at all (types/fitting/equality.ts `fitEqualSides`).
  */
 export function decidedEquality(
   left: ComparedSide,

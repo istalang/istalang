@@ -28,11 +28,11 @@ import {
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { sameType } from '../../../types/identity/identity.ts';
-import { isSimpleMark } from '../../../types/type/function-kinds.ts';
+import { isSimpleMark } from '../../../types/marks/function-kinds.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { AwaitedType } from '../../../types/type/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, neverType, unitType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 import { futureOf, resolvedThrough } from '../../../types/type/well-known.ts';
 
 export function checkAwait(context: BodyContext, node: Await, expected: Type | undefined): Type {

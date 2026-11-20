@@ -28,7 +28,6 @@ import {
   type FunctionQualifiers,
   type Modifiers,
 } from '../../../syntax/tokens/modifiers.ts';
-import { persistenceOf } from './function-kinds.ts';
 import type {
   FunctionType,
   ParameterSlot,
@@ -36,7 +35,7 @@ import type {
   TypeParameterType,
   WrittenThrough,
 } from './index.ts';
-import { sendabilityOrder } from './mark-orders.ts';
+import { persistenceOf, sendabilityOrder } from './mark-orders.ts';
 import { errorType, sendType, tupleElements, tupleType } from './primitives.ts';
 
 export const plainSend: Type = sendType('plain');

@@ -7,7 +7,6 @@
  */
 
 import type { TraitDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
-import { typeChildren } from '../parts/type-children.ts';
 import {
   type RecursiveGraph,
   type RecursiveType,
@@ -15,8 +14,9 @@ import {
 } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/function-types.ts';
 import type { FunctionType, NominalDeclaration, Type, TypeParameterType } from '../type/index.ts';
-import type { Variance } from './lattice.ts';
-import { composed, flipped, joined, type Usage } from './lattice.ts';
+import { typeChildren } from '../type/type-children.ts';
+import type { Variance } from '../type/variance-lattice.ts';
+import { composed, flipped, joined, type Usage } from '../type/variance-lattice.ts';
 
 /** One walk over a declaration's parts, noting where each of its parameters is met. */
 export class UsageWalk {

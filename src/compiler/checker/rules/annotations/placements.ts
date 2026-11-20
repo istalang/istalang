@@ -11,8 +11,8 @@ import {
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AnnotationPlace } from '../../surface/checked-annotation.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { typeText } from '../../types/type/type-text.ts';
 
 /** The annotations the toolchain itself reads. */
 export const known = {

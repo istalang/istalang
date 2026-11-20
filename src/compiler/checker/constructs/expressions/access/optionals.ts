@@ -27,9 +27,9 @@ import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import type { ChainLink } from '../../../surface/checked-body.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 import { optionalOf, presentType } from '../../../types/unions/unions.ts';
 
 /**

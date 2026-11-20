@@ -15,15 +15,13 @@ import type { VariantMember } from '../../../../compiler/checker/check.ts';
 import { bindValue, isBinding } from '../../../../compiler/checker/resolution/choosing/binding.ts';
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
 import { sameType } from '../../../../compiler/checker/types/identity/identity.ts';
-import {
-  kindOfFunction,
-  simpleMark,
-} from '../../../../compiler/checker/types/type/function-kinds.ts';
+import { kindOfFunction } from '../../../../compiler/checker/types/marks/function-kinds.ts';
 import {
   functionType,
   sendableSend,
 } from '../../../../compiler/checker/types/type/function-types.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
+import { simpleMark } from '../../../../compiler/checker/types/type/mark-orders.ts';
 import { errorType } from '../../../../compiler/checker/types/type/primitives.ts';
 import {
   type FieldsFunction,

@@ -22,11 +22,11 @@ import type {
 } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { Fitting } from '../fitting/fit/index.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
+import { typeText } from '../text/type-text.ts';
 import { keyParameter, membersOf, type ParameterKey, shapeType, type Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
-import { typeText } from '../type/type-text.ts';
+import type { TypeRules } from '../type/type-rules.ts';
 import { declaredFields } from './declared-fields.ts';
 import { reportWritten, type Written } from './written.ts';
 
@@ -136,7 +136,7 @@ function isKey(checker: CheckerContext, key: Type): boolean {
     case 'primitive':
       return key.name === 'Never';
     default:
-      return checker.fitting.memberUnionOf(key) !== undefined;
+      return checker.typeRules.memberUnionOf(key) !== undefined;
   }
 }
 
@@ -147,11 +147,11 @@ function isFieldName(name: string): boolean {
 
 /**
  * The struct `type` is a key of: one whose keys it is, `keyof S` reduced (spelled so) or not yet,
- * or a member parameter within them, its member union read through `fitting`; else undefined. A
+ * or a member parameter within them, its member union read through `rules`; else undefined. A
  * String literal checked as such a type names that struct's field (lookup/key-denotations.ts).
  */
 export function keysOwner(
-  fitting: Pick<Fitting, 'memberUnionOf'>,
+  rules: Pick<TypeRules, 'memberUnionOf'>,
   type: Type | undefined,
 ): Type | undefined {
   if (type?.alias?.kind === 'keys') {
@@ -160,8 +160,8 @@ export function keysOwner(
   if (type?.kind === 'keys') {
     return type.of;
   }
-  const union = type === undefined ? undefined : fitting.memberUnionOf(type);
-  return union === undefined ? undefined : keysOwner(fitting, union);
+  const union = type === undefined ? undefined : rules.memberUnionOf(type);
+  return union === undefined ? undefined : keysOwner(rules, union);
 }
 
 /**
@@ -170,12 +170,10 @@ export function keysOwner(
  * literal given for `K in keyof S` names a field of the struct `S` becomes.
  */
 export function givenKeysOwner(
-  fitting: Fitting,
+  rules: TypeRules,
   declared: Type,
   substitution: Substitution,
 ): Type | undefined {
-  const union = fitting.memberUnionOf(declared) ?? declared;
-  return union === undefined
-    ? undefined
-    : keysOwner(fitting, substitute(union, substitution, fitting));
+  const union = rules.memberUnionOf(declared) ?? declared;
+  return union === undefined ? undefined : keysOwner(rules, substitute(union, substitution, rules));
 }

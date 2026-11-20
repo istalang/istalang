@@ -3,8 +3,8 @@ import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
 import type { Denotation } from '../surface/denotation.ts';
+import { typeText } from '../types/text/type-text.ts';
 import { intType, stringType, tupleType } from '../types/type/primitives.ts';
-import { typeText } from '../types/type/type-text.ts';
 import { checkedMain } from './lookup.test-kit.ts';
 
 const text = `struct Pair { first: Int, second: Int }

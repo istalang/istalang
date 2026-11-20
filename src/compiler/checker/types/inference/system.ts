@@ -23,13 +23,13 @@ import { RevisionMemo } from '../../../../foundation/structures/revision-memo.ts
 import type { Admits } from '../fitting/expected.ts';
 import type { ConversionRules, Fitting } from '../fitting/fit/index.ts';
 import { fitOf, matchConversion } from '../fitting/fit/index.ts';
+import type { Joining } from '../fitting/join.ts';
 import { sameType } from '../identity/identity.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import type { ParameterKey, Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
-import type { Joining } from '../unions/common-type.ts';
 import { VariableBinding } from './binding.ts';
 import { type BoundRules, BoundStore } from './bounds.ts';
 import { equalTypes } from './equal.ts';

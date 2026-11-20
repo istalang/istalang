@@ -17,6 +17,7 @@ import { collectionFunctions } from '../../../../../foundation/language/well-kno
 import type { Index } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
+import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
@@ -25,8 +26,7 @@ import { takesAsSelf } from '../../../resolution/choosing/receivers.ts';
 import { keyedFieldRead } from '../../../surface/checked-field.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { insideOptional } from '../../../types/unions/inside-optional.ts';
-import { writtenLiteral } from '../../../types/unions/unions.ts';
+import { writtenLiteral } from '../../../types/written/written-literals.ts';
 
 export function checkIndex(context: BodyContext, node: Index, expected: Type | undefined): Type {
   const container = context.chains.target(context, node);

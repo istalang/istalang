@@ -37,11 +37,12 @@
 
 import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
+import { literalOrBase } from '../parts/literal-types.ts';
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import type { LiteralType, LiteralValue, ParameterKey, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { literalOrBase, unionOf } from '../unions/unions.ts';
+import { unionOf } from '../unions/unions.ts';
 import { fixingToward } from './fixing-toward.ts';
 import type { Matching, MatchKind, Written } from './matching.ts';
 import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settle.ts';

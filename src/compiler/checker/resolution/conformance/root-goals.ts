@@ -33,7 +33,7 @@ import type {
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
-import type { StructConstraintModel } from '../../types/type/struct-constraint.ts';
+import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 import { type Failure, goalKey } from './witness-outcomes.ts';
 
 /** The root goals of `checker`'s program, each kept from what `searches` finds for it. */

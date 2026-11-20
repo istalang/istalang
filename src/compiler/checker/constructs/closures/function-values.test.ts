@@ -14,7 +14,7 @@ import type { TypeApplication } from '../../../syntax/expressions/calls.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkedMain } from '../../lookup/lookup.test-kit.ts';
-import { typeText } from '../../types/type/type-text.ts';
+import { typeText } from '../../types/text/type-text.ts';
 
 const declarations = [
   'struct Box<T> { item: T }',

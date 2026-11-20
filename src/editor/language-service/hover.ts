@@ -21,12 +21,12 @@
 
 import type { Checker } from '../../compiler/checker/check.ts';
 import type { Denotation } from '../../compiler/checker/surface/denotation.ts';
-import { isOpaque } from '../../compiler/checker/types/type/computed-types.ts';
-import type { Type } from '../../compiler/checker/types/type/index.ts';
 import {
   constraintText,
   writtenAndNamedText,
-} from '../../compiler/checker/types/type/type-text.ts';
+} from '../../compiler/checker/types/text/type-text.ts';
+import { isOpaque } from '../../compiler/checker/types/type/computed-types.ts';
+import type { Type } from '../../compiler/checker/types/type/index.ts';
 import type { ModuleId, Program } from '../../compiler/program/program.ts';
 import { fieldsFunctionOf } from '../../compiler/syntax/declarations/field-defaults.ts';
 import type { Expression } from '../../compiler/syntax/expressions/index.ts';

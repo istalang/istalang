@@ -11,8 +11,9 @@ import type {
   FunctionDeclaration,
 } from '../../../syntax/declarations/index.ts';
 import type { OwnScope } from '../../constructs/closures/function-scope.ts';
-import { type KindLookup, kindOfFunction, simpleMark } from '../../types/type/function-kinds.ts';
+import { type KindLookup, kindOfFunction } from '../../types/marks/function-kinds.ts';
 import type { Type } from '../../types/type/index.ts';
+import { simpleMark } from '../../types/type/mark-orders.ts';
 import { markType } from '../../types/type/primitives.ts';
 
 export type BodyKind =

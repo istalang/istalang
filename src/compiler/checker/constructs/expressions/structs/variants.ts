@@ -33,11 +33,15 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { resolveCall, type WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
 import { functionsAccepted, namedFunctions } from '../../../resolution/choosing/named-functions.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
-import { enumsExpected, expectedNominal, writtenNominal } from '../../../types/fitting/expected.ts';
+import { expectedNominal, writtenNominal } from '../../../types/fitting/expected.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
-import { chooseVariant, nominalEntityOf } from '../../../types/written/named-types.ts';
+import {
+  chooseVariant,
+  enumsExpected,
+  nominalEntityOf,
+} from '../../../types/written/named-types.ts';
 import { checkFunctionValue } from '../../closures/function-values.ts';
 
 /**

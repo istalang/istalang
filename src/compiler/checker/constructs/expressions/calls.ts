@@ -53,6 +53,7 @@ import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { insideOptional } from '../../resolution/calls/inside-optional.ts';
 import { resolveCall, type WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation, stops } from '../../resolution/calls/stopped-operations.ts';
 import {
@@ -68,10 +69,9 @@ import {
   type NamedMembers,
 } from '../../resolution/choosing/member-meaning.ts';
 import { type CalledRead, readGetter, readKeyed } from '../../rules/getters.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
-import { insideOptional } from '../../types/unions/inside-optional.ts';
 import { namedType } from '../../types/written/named-types.ts';
 import { checkValueCall, valueParameterTypes } from '../closures/value-calls.ts';
 import {

@@ -14,9 +14,9 @@ import {
   sendabilities,
 } from '../../../../../foundation/language/well-known/index.ts';
 import { reported } from '../../../check.test-kit.ts';
-import { simpleMark } from '../../type/function-kinds.ts';
 import { functionType, plainSend } from '../../type/function-types.ts';
 import type { Type } from '../../type/index.ts';
+import { simpleMark } from '../../type/mark-orders.ts';
 import {
   boolType,
   errorType,

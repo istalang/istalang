@@ -34,9 +34,9 @@ import {
 import { openAgreement } from '../../rules/open-agreement.ts';
 import { misfitOf } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 
 /** A `?` in the body: the error type it would return, and where. */

@@ -16,11 +16,12 @@
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';
-import { holds } from '../fitting/holds.ts';
+import { literalsBase } from '../identity/identity.ts';
+import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { literalsBase, optionalInner, optionalOf, presentType } from './unions.ts';
-import { widened } from './widening.ts';
+import { optionalInner, optionalOf, presentType } from '../unions/unions.ts';
+import { holds } from './holds.ts';
 
 /** What joining asks of the program: how a type fits another, and how types are built. */
 export type Joining = Pick<CheckerContext, 'fitOf' | 'typeRules' | 'fitting'>;

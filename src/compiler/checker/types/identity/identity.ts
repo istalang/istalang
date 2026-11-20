@@ -11,15 +11,9 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { kindAdmits } from '../type/function-kinds.ts';
-import {
-  type FunctionRelation,
-  type Futures,
-  functionFits,
-  sendFits,
-} from '../type/function-types.ts';
-import type { Constraint, Type } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
+import { type Constraint, membersOf, type Type } from '../type/index.ts';
+import { baseOf } from '../type/primitives.ts';
+import type { MemberReading } from '../type/union-members.ts';
 import { typeKeys } from './type-keys.ts';
 
 /** Whether two types are the same type: their keys are equal. */
@@ -32,89 +26,30 @@ export function sameConstraint(first: Constraint, second: Constraint): boolean {
   return first.trait === second.trait && sameItems(sameType)(first.arguments, second.arguments);
 }
 
-/**
- * Whether a value of type `source` fits where `target` is expected as it is: the same type, a
- * future of `Never` where a future of its kind is, or a function whose sendability is at least
- * `target`'s and whose result fits `target`'s (§4.2, §6.4).
- */
-export function isAssignable(
-  source: Type,
-  target: Type,
-  futures: Pick<Futures, 'awaitedOf'>,
-): boolean {
-  return assignableWith(source, target, futures, {
-    marks: (code, callee) => kindAdmits(code, callee, sameType),
-    sends: (declared, given) => sendFits(given, declared, sameType),
-  });
+/** Whether `member` is one of `type`'s members. */
+export function hasMember(type: Type, member: Type): boolean {
+  const key = typeKeys.typeKey(member);
+  return membersOf(type).some((each) => typeKeys.typeKey(each) === key);
 }
 
 /**
- * Whether a value of type `source` stands where `target` is expected invariantly (§8.1), as
- * `isAssignable` says, but a function's mark and sendability its own: a `Shared<sendable fn()>`
- * is no `Shared<fn()>`, whose holders could put a plain function in it.
+ * The base a literal type, or a union of literals of one base, widens to, the keys of a struct not
+ * known yet being Strings (§5.2); else undefined.
  */
-export function isAssignableInvariantly(
-  source: Type,
-  target: Type,
-  futures: Pick<Futures, 'awaitedOf'>,
-): boolean {
-  return assignableWith(source, target, futures, { marks: sameType, sends: sameType });
-}
-
-function assignableWith(
-  source: Type,
-  target: Type,
-  futures: Pick<Futures, 'awaitedOf'>,
-  slots: Pick<FunctionRelation, 'marks' | 'sends'>,
-): boolean {
-  return (
-    source.kind === 'error' ||
-    target.kind === 'error' ||
-    isPrimitive(source, 'Never') ||
-    sameType(source, target) ||
-    neverFutureFits(source, target, futures) ||
-    (source.kind === 'function' &&
-      target.kind === 'function' &&
-      functionFits(target, source, {
-        parts: sameType,
-        results: (declared, given) => resultAssignable(given, declared, futures),
-        ...slots,
-      }))
+export function literalsBase(type: Type): Type | undefined {
+  const bases = membersOf(type).map((member) =>
+    member.kind === 'literal' || member.kind === 'keys' ? baseOf(member) : undefined,
   );
+  const [first] = bases;
+  return first !== undefined &&
+    bases.every((base) => base !== undefined && typeKeys.typeKey(base) === typeKeys.typeKey(first))
+    ? first
+    : undefined;
 }
 
-/**
- * Whether `source` is a future of `Never`, which never gives a value, and `target` a future of its
- * kind, which the kinds never leave (proposal 8, Rule 4).
- */
-function neverFutureFits(
-  source: Type,
-  target: Type,
-  { awaitedOf }: Pick<Futures, 'awaitedOf'>,
-): boolean {
-  const never = awaitedOf(source);
-  const into = awaitedOf(target);
-  return (
-    never !== undefined &&
-    into !== undefined &&
-    isPrimitive(never.value, 'Never') &&
-    sameType(never.mode, into.mode)
-  );
-}
-
-/**
- * Whether a function's result `given` fits as it is where `declared` is: as a value does, but for
- * one that is no future where a future is, which a function giving it goes into only made async
- * (fitting/fit/index.ts), `Never` too: its call never gives the future expected.
- */
-function resultAssignable(
-  given: Type,
-  declared: Type,
-  futures: Pick<Futures, 'awaitedOf'>,
-): boolean {
-  const madeAsync =
-    given.kind !== 'error' &&
-    futures.awaitedOf(given)?.value === undefined &&
-    futures.awaitedOf(declared)?.value !== undefined;
-  return !madeAsync && isAssignable(given, declared, futures);
-}
+/** Members read as the types they are. */
+export const typeReading: MemberReading<Type> = {
+  typeOf: (type) => type,
+  keyOf: (type) => typeKeys.typeKey(type),
+  memberOf: (type) => type,
+};

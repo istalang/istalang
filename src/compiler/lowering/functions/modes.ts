@@ -10,8 +10,8 @@
 
 import type { CodeMode } from '../../../definition/tables/functions.ts';
 import type { Checker } from '../../checker/check.ts';
-import { persistenceOf } from '../../checker/types/type/function-kinds.ts';
 import type { FunctionType, Type } from '../../checker/types/type/index.ts';
+import { persistenceOf } from '../../checker/types/type/mark-orders.ts';
 import { awaitedOf } from '../../checker/types/type/well-known.ts';
 
 /** The mode of an entry whose body may wait when `isAsync`, of a function of kind `kind`. */

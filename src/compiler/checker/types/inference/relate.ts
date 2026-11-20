@@ -24,10 +24,11 @@
  * - A type standing for what its parameters make it tells nothing while one is to be found.
  */
 
+import { isAssignable } from '../fitting/assignable.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from '../fitting/fit/parts.ts';
 import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
-import { isAssignable, sameType } from '../identity/identity.ts';
+import { sameType } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { constraintOn } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
@@ -35,7 +36,7 @@ import { isComputed } from '../type/computed-types.ts';
 import type { AnyType, ParameterKey, Type, UnionType } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { unionOfNormalized } from '../unions/unions.ts';
+import { unionOfNormalized } from '../type/union-members.ts';
 import { givesNothing } from './equal.ts';
 
 /** What relating types asks of the inference it serves. */

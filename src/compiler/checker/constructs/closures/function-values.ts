@@ -38,9 +38,9 @@ import {
 import type { FunctionNaming } from '../../surface/resolved-call.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction, writtenNominal } from '../../types/fitting/expected.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { type FunctionType, isNominalEntity, type Type } from '../../types/type/index.ts';
 import { errorType, expectsError } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import { fieldlessStructOf } from '../../types/written/named-types.ts';
 
 /** The type of the function `named` names as a value; the error type after a report. */

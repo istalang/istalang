@@ -16,10 +16,10 @@ import type { TypeAliasDeclaration, TypeParameter } from '../../../syntax/declar
 import type { RestPattern } from '../../../syntax/patterns.ts';
 import { modifiersText } from '../../../syntax/tokens/modifiers.ts';
 import { folded } from '../identity/folding.ts';
-import { holdsRecursion } from '../parts/type-children.ts';
-import type { AliasUse } from './alias-uses.ts';
-import { type MappedParts, type RecursiveType, unfoldRecursive } from './computed-types.ts';
-import { modifiersOf } from './function-types.ts';
+import { sameType } from '../identity/identity.ts';
+import type { AliasUse } from '../type/alias-uses.ts';
+import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
+import { modifiersOf } from '../type/function-types.ts';
 import {
   type AnonymousStructType,
   type Constraint,
@@ -30,9 +30,9 @@ import {
   type Type,
   type TypeParameterType,
   type UnionType,
-} from './index.ts';
-import { sameMark } from './mark-orders.ts';
-import { isPrimitive, literalText } from './primitives.ts';
+} from '../type/index.ts';
+import { isPrimitive, literalText } from '../type/primitives.ts';
+import { holdsRecursion } from '../type/type-children.ts';
 
 /** The unlabelled recursive types being printed as their bodies, each `…` where reached again. */
 const printing = new Set<RecursiveType>();
@@ -230,7 +230,7 @@ function ownFutureValue(type: FunctionType): Type | undefined {
     return undefined;
   }
   const [value, kind] = result.arguments;
-  return kind !== undefined && sameMark(kind, mark) ? value : undefined;
+  return kind !== undefined && sameType(kind, mark) ? value : undefined;
 }
 
 const futureName = 'Future';

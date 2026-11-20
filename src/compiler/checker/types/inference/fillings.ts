@@ -7,15 +7,15 @@
  */
 
 import type { Fitting } from '../fitting/fit/index.ts';
+import { commonType, type Joining } from '../fitting/join.ts';
 import { isOneMember } from '../fitting/member-arguments.ts';
 import { sameType } from '../identity/identity.ts';
+import { literalOrBase } from '../parts/literal-types.ts';
 import { fillsPack, isPack } from '../type/function-types.ts';
 import type { ParameterKey, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
-import { commonType, type Joining } from '../unions/common-type.ts';
-import { baseOf } from '../unions/union-members.ts';
-import { literalOrBase, unionOf } from '../unions/unions.ts';
+import { baseOf, isPrimitive } from '../type/primitives.ts';
+import { unionOf } from '../unions/unions.ts';
 import { parameterType } from '../written/resolve-type.ts';
 import type { Bound, LowerBound } from './variable-bounds.ts';
 

@@ -31,10 +31,10 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { isKnown } from '../../../types/fitting/equality.ts';
 import { sameType } from '../../../types/identity/identity.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
-import { isKnown } from '../../../types/unions/equality.ts';
-import { baseOf } from '../../../types/unions/union-members.ts';
+import { baseOf } from '../../../types/type/primitives.ts';
 import {
   literalMembers,
   namesOwnType,
@@ -77,7 +77,7 @@ export function selectionOf(
 /**
  * Whether `node` names a type, or a variant, that no value of `type` is, so the part's type rules
  * the pattern out (§11.3): `type` must be known where the pattern is checked, not only per
- * instantiation (types/unions/equality.ts `isKnown`). A generic alias names no one type, which is
+ * instantiation (types/fitting/equality.ts `isKnown`). A generic alias names no one type, which is
  * reported where the pattern stands, not ruled out.
  */
 function namesOtherType(context: BodyContext, node: Pattern | PatternPart, type: Type): boolean {

@@ -29,16 +29,11 @@ import {
 } from '../../surface/resolved-call.ts';
 import { callSubstitution } from '../../surface/witness-closing.ts';
 import { sameType } from '../../types/identity/identity.ts';
+import { isSimpleMark, kindAdmits, kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { substitute } from '../../types/parts/substitution.ts';
-import {
-  isSimpleMark,
-  kindAdmits,
-  kindOfFunction,
-  simpleMark,
-} from '../../types/type/function-kinds.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { markOrder } from '../../types/type/mark-orders.ts';
-import { typeText } from '../../types/type/type-text.ts';
+import { markOrder, simpleMark } from '../../types/type/mark-orders.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import type { Application } from '../choosing/choice.ts';
 

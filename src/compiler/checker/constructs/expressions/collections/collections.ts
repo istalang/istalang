@@ -46,10 +46,10 @@ import { type Produced, producedBy, settleAgreement } from '../../../rules/agree
 import type { CollectionForm } from '../../../surface/checked-body.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { isPack } from '../../../types/type/function-types.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { typeText } from '../../../types/type/type-text.ts';
 import { arrayElement, arrayOf } from '../../../types/type/well-known.ts';
 import { checkIterated, iteratedItem } from '../../loops/iteration.ts';
 

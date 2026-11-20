@@ -67,7 +67,7 @@ import type {
   RecursiveType,
 } from './computed-types.ts';
 import { inFieldOrder } from './field-order.ts';
-import type { StructConstraintModel } from './struct-constraint.ts';
+import type { StructConstraintModel } from './struct-constraint-model.ts';
 
 /** What every type carries beside its kind: the alias it was written through, if any. */
 export interface WrittenThrough {
@@ -346,3 +346,6 @@ export type Type =
 export function membersOf(type: Type): readonly Type[] {
   return type.kind === 'union' ? type.members : [type];
 }
+
+/** A declaration whose type parameters have a variance. */
+export type VariedDeclaration = NominalDeclaration | TypeAliasDeclaration | TraitDeclaration;

@@ -32,7 +32,6 @@ import { unfolded } from '../type/computed-types.ts';
 import type { Futures } from '../type/function-types.ts';
 import {
   type FunctionType,
-  membersOf,
   type NominalDeclaration,
   type NominalEntity,
   type NominalType,
@@ -42,6 +41,7 @@ import {
 import { errorType, expectsError } from '../type/primitives.ts';
 import { arrayElement, wellKnownArguments } from '../type/well-known.ts';
 import { optionalInner } from '../unions/unions.ts';
+import { candidatesOf } from '../written/named-types.ts';
 import { constrainArguments, typeArgumentsFor } from '../written/type-arguments.ts';
 
 /**
@@ -148,20 +148,6 @@ export function sameNominal(
       candidate.kind === 'nominal' && candidate.entity.declaration === declaration,
   );
   return others.length === 0 ? only : undefined;
-}
-
-/** The enums a bare variant of `expected` may be of, as `sameNominal` finds them. */
-export function enumsExpected(expected: Type | undefined) {
-  return candidatesOf(expected).flatMap((candidate) =>
-    candidate.kind === 'nominal' && candidate.entity.declaration.kind === 'EnumDeclaration'
-      ? [candidate.entity.declaration]
-      : [],
-  );
-}
-
-/** The types a value named by its type's member may be of where `expected` is expected. */
-function candidatesOf(expected: Type | undefined): readonly Type[] {
-  return expected === undefined ? [] : membersOf(expected);
 }
 
 /**

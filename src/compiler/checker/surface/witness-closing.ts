@@ -24,9 +24,9 @@ import {
   substituteAny,
   substitutionFor,
 } from '../types/parts/substitution.ts';
+import { typeText } from '../types/text/type-text.ts';
 import { isOpaque } from '../types/type/computed-types.ts';
 import type { Type } from '../types/type/index.ts';
-import { typeText } from '../types/type/type-text.ts';
 import type { Binding, FunctionCall, ResolvedCall, RestItem, Witnesses } from './resolved-call.ts';
 
 /** A function as one instantiation runs it: its type arguments and its constraints' witnesses. */

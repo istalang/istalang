@@ -183,7 +183,7 @@ const checkerSurface = [
   'types/type/computed-types.ts',
   'types/type/function-types.ts',
   // A function's kind (§9.1), which lowering's entries wait in.
-  'types/type/function-kinds.ts',
+  'types/marks/function-kinds.ts',
   'types/type/field-order.ts',
   'types/identity/identity.ts',
   // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
@@ -199,11 +199,11 @@ const checkerSurface = [
   'types/fitting/part-pairs.ts',
   'types/fitting/expected.ts',
   'types/unions/unions.ts',
-  'types/unions/union-members.ts',
+  'types/type/union-members.ts',
   'types/identity/recursive-types.ts',
   'types/identity/folding.ts',
   'types/identity/type-keys.ts',
-  'types/type/type-text.ts',
+  'types/text/type-text.ts',
   'types/type/well-known.ts',
 ];
 

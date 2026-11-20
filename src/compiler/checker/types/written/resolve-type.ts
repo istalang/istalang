@@ -50,10 +50,11 @@ import {
 } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { isSimpleMark, writtenKindOf } from '../marks/function-kinds.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
+import { typeText } from '../text/type-text.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
-import { isSimpleMark, simpleMark, writtenKindOf } from '../type/function-kinds.ts';
 import { fnType, functionType, headResult, isPack, sendOf } from '../type/function-types.ts';
 import {
   type NominalDeclaration,
@@ -62,14 +63,15 @@ import {
   type ParameterKey,
   type Type,
 } from '../type/index.ts';
+import { simpleMark } from '../type/mark-orders.ts';
 import { errorType, primitiveType, tupleType, unitType } from '../type/primitives.ts';
-import { typeText } from '../type/type-text.ts';
-import { optionalOf, unionOf, writtenLiteral } from '../unions/unions.ts';
+import { optionalOf, unionOf } from '../unions/unions.ts';
 import { fieldWritten, keysWritten, structWritten } from './key-types.ts';
 import { namedPathOf } from './named-paths.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
 import { aliasInstance } from './type-match.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
+import { writtenLiteral } from './written-literals.ts';
 import {
   asWrittenInMatch,
   inCasePattern,

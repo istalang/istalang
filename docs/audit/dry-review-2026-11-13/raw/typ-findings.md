@@ -1,12 +1,12 @@
 # typ-findings — `src/compiler/checker/types`
 
-### [high] Parallel `Type`-rebuilding switches in `parts/type-children.ts` and `parts/type-parts.ts`
-- where: `src/compiler/checker/types/parts/type-children.ts:78-154`, `src/compiler/checker/types/parts/type-parts.ts:204-276`
+### [high] Parallel `Type`-rebuilding switches in `type/type-children.ts` and `parts/type-parts.ts`
+- where: `src/compiler/checker/types/type/type-children.ts:78-154`, `src/compiler/checker/types/parts/type-parts.ts:204-276`
 - evidence: `withTypeChildren` (`withPartsTaken` + `withListedParts`, 66 lines in `type-children.ts`) and `mapParts` (`partsMapped`, 53 lines in `type-parts.ts`) sit in the same `types/parts/` folder and both switch exhaustively over every non-union, non-recursive `Type` kind to rebuild a `Type` with its direct children replaced in `typeChildren(type)` order. The only differences are:
   1. `withPartsTaken` pulls the next child from a stateful `child: () => Type` closure over `children: readonly Type[]` and strips `alias`, whereas `partsMapped` calls `map(child)` on each child and preserves `alias` (and uses `mappedParts(type, map)` from `computed-reduction.ts`, which `withPartsTaken` duplicates inline at lines 122-128).
   2. For `case 'anonymous'`, `withPartsTaken` also updates `field.declared.type` when `declared !== undefined`, whereas `partsMapped` only updates `field.type`.
   Adding or modifying any `Type` variant requires updating `typeChildren`, `withPartsTaken`/`withListedParts`, and `partsMapped` in lockstep.
-- proposal: Make `mapParts` (or a shared `rebuildParts(type, map, options?)` in `src/compiler/checker/types/parts/type-children.ts`) the single switch that rebuilds a non-union, non-recursive `Type` by mapping its children in `typeChildren` order. Implement `withTypeChildren(type, children)` on top of it by passing a stateful `() => children[next++]` mapper and stripping `alias`.
+- proposal: Make `mapParts` (or a shared `rebuildParts(type, map, options?)` in `src/compiler/checker/types/type/type-children.ts`) the single switch that rebuilds a non-union, non-recursive `Type` by mapping its children in `typeChildren` order. Implement `withTypeChildren(type, children)` on top of it by passing a stateful `() => children[next++]` mapper and stripping `alias`.
 - confidence: high
 
 ### [high] Struct-constraint field-rule aggregation duplicated between `traits/known-constraints.ts` and `resolution/conformance/shortfalls.ts` with a semantic discrepancy on `[_]` rules
@@ -55,12 +55,12 @@
 - confidence: high
 
 ### [med] Two incompatible functions exported under the same name `isKnown(type: Type): boolean` in `types/`
-- where: `src/compiler/checker/types/parts/type-parts.ts:130-132`, `src/compiler/checker/types/unions/equality.ts:49-52`, `src/compiler/checker/types/unions/equality.ts:145-147`
+- where: `src/compiler/checker/types/parts/type-parts.ts:130-132`, `src/compiler/checker/types/fitting/equality.ts:49-52`, `src/compiler/checker/types/fitting/equality.ts:145-147`
 - evidence:
   - `types/parts/type-parts.ts:130` exports `isKnown(type: Type): boolean`: `return parametersIn(type).length === 0 && computedTypesIn(type).length === 0;` (deep check: no type parameters or unreduced computed types anywhere in `type`; allows `Never` and `errorType`).
-  - `types/unions/equality.ts:145` also exports `isKnown(type: Type): boolean`: `return !isOpaque(type) && type.kind !== 'error' && !isPrimitive(type, 'Never');` (shallow top-level check: not `parameter`/`ComputedType`, not `error`, and not `Never`).
-  - Moreover, inside `types/unions/equality.ts` itself, line 50 defines `function unchecked(type: Type): boolean { return type.kind === 'error' || isPrimitive(type, 'Never'); }`, which `isKnown` on line 146 duplicates inline (`type.kind !== 'error' && !isPrimitive(type, 'Never')`) instead of calling `!unchecked(type)`.
-- proposal: Rename one of the two functions to reflect its distinct meaning (e.g., `isClosedType(type)` or `isConcreteType(type)` in `parts/type-parts.ts`, keeping `isKnown` in `unions/equality.ts` as `return !isOpaque(type) && !unchecked(type)`), and document both in `docs/reuse/types-and-fitting.md`.
+  - `types/fitting/equality.ts:145` also exports `isKnown(type: Type): boolean`: `return !isOpaque(type) && type.kind !== 'error' && !isPrimitive(type, 'Never');` (shallow top-level check: not `parameter`/`ComputedType`, not `error`, and not `Never`).
+  - Moreover, inside `types/fitting/equality.ts` itself, line 50 defines `function unchecked(type: Type): boolean { return type.kind === 'error' || isPrimitive(type, 'Never'); }`, which `isKnown` on line 146 duplicates inline (`type.kind !== 'error' && !isPrimitive(type, 'Never')`) instead of calling `!unchecked(type)`.
+- proposal: Rename one of the two functions to reflect its distinct meaning (e.g., `isClosedType(type)` or `isConcreteType(type)` in `parts/type-parts.ts`, keeping `isKnown` in `fitting/equality.ts` as `return !isOpaque(type) && !unchecked(type)`), and document both in `docs/reuse/types-and-fitting.md`.
 - confidence: high
 
 ### [med] `keyName` (`traits/struct-keys.ts`) re-implemented inline in 9 places across `types/` and `checker/`
@@ -76,14 +76,14 @@
 - confidence: high
 
 ### [med] Re-implementations of `encloses`, `typeParametersOf`, `sameItems`, `distinctItems`, `hasBounds`, and `wellKnown.future` inside `types/`
-- where: `src/compiler/checker/types/traits/struct-keys.ts:317-320`, `src/compiler/checker/types/traits/known-constraints.ts:358-361,425`, `src/compiler/checker/types/inference/system-reading.ts:61-63,260-269`, `src/compiler/checker/types/inference/equal.ts:81-86,140-146,164-168`, `src/compiler/checker/types/inference/relate.ts:174-179`, `src/compiler/checker/types/type/type-text.ts:208,215`, `src/compiler/checker/types/properties/value-kinds.ts:156,276,293`
+- where: `src/compiler/checker/types/traits/struct-keys.ts:317-320`, `src/compiler/checker/types/traits/known-constraints.ts:358-361,425`, `src/compiler/checker/types/inference/system-reading.ts:61-63,260-269`, `src/compiler/checker/types/inference/equal.ts:81-86,140-146,164-168`, `src/compiler/checker/types/inference/relate.ts:174-179`, `src/compiler/checker/types/text/type-text.ts:208,215`, `src/compiler/checker/types/properties/value-kinds.ts:156,276,293`
 - evidence:
   1. `encloses` (`src/compiler/syntax/tree/positions.ts:107`): `traits/struct-keys.ts:317-320` writes `key.span.segment === entity.name.span.segment && key.span.from <= entity.name.span.from && entity.name.span.to <= key.span.to` instead of `encloses(key.span, entity.name.span)`.
   2. `typeParametersOf` (`src/compiler/syntax/declarations/index.ts:67`): `traits/known-constraints.ts:425` (`selfConstraint`) writes `trait.typeParameters.filter((each) => each.kind === 'TypeParameter')` instead of `typeParametersOf(trait.typeParameters)`. Conversely, `properties/value-kinds.ts:156,276,293` wraps `typeParametersOf(...)` around the argument to `substitutionFor(...)`, which already calls `typeParametersOf` internally (`parts/substitution.ts:45`).
   3. `distinctItems` (`src/foundation/structures/equality.ts:49`): `traits/known-constraints.ts:358-360` (`commonRules`) writes `asked.filter((trait, index) => asked.findIndex((other) => sameConstraint(other, trait)) === index && ...)` instead of `distinctItems(asked, sameConstraint)`.
   4. `sameItems` (`src/foundation/structures/equality.ts:13`): `inference/equal.ts:81-86` (`all`), `equal.ts:140-146` (`equalUnion`), `equal.ts:164-168` (`sameFieldNames`), and `inference/relate.ts:174-179` (`intoUnionHolding`) manually write `a.length === b.length && a.every((x, index) => ...)` instead of `sameItems(...)`.
   5. `hasBounds` (`src/compiler/checker/types/inference/settle.ts:168`): `inference/system-reading.ts` already imports `hasBounds` on line 16 (and uses `!hasBounds(reading.boundsOf(variable))` on line 245), yet `abandonedFrom` (`system-reading.ts:61-63`) writes `const { equal, lower, upper } = reading.boundsOf(variable); return equal === undefined && lower.length === 0 && upper.length === 0;` by hand. In the same file, `fixedIn` (`system-reading.ts:260-269`) duplicates `fixedSubstitution` (`system-reading.ts:336-348`).
-  6. `wellKnown.future` (`src/foundation/language/well-known/index.ts:47`): `type/type-text.ts:208,215` defines `const futureName = 'Future';` instead of using `wellKnown.future.name` (violating `docs/reuse/modules-and-names.md`'s one-way rule against spelling well-known declaration names as string literals).
+  6. `wellKnown.future` (`src/foundation/language/well-known/index.ts:47`): `text/type-text.ts:208,215` defines `const futureName = 'Future';` instead of using `wellKnown.future.name` (violating `docs/reuse/modules-and-names.md`'s one-way rule against spelling well-known declaration names as string literals).
 - proposal: Replace each manual re-implementation with the existing reusable unit (`encloses`, `typeParametersOf`, `distinctItems`, `sameItems`, `hasBounds`, `fixedSubstitution`, `wellKnown.future.name`) and drop the redundant `typeParametersOf` wrappers in `value-kinds.ts`.
 - confidence: high
 
@@ -105,10 +105,10 @@
 - confidence: high
 
 ### [med] Repeated `ConversionRules` construction in `fitting/fit/index.ts` and duplicated `literalsBase` over member parameters
-- where: `src/compiler/checker/types/fitting/fit/index.ts:179-185,380-384,420-424,491-495`, `src/compiler/checker/types/unions/common-type.ts:73-80,130-133`, `src/compiler/checker/types/unions/unions.ts:153-162`
+- where: `src/compiler/checker/types/fitting/fit/index.ts:179-185,380-384,420-424,491-495`, `src/compiler/checker/types/fitting/join.ts:73-80,130-133`, `src/compiler/checker/types/unions/unions.ts:153-162`
 - evidence:
   1. In `src/compiler/checker/types/fitting/fit/index.ts`, `fitOf` (lines 179-185), `intoSeveral` (lines 420-424), and `constraintFits` (lines 491-495) all construct the identical `{ ...fitting, exact: (target, source) => isAssignable(source, target, fitting), same: (target, source) => isAssignableInvariantly(source, target, fitting) }` object for `matchingWith`.
-  2. `baseMember` in `fitting/fit/index.ts:380-384` (`const literals = rules.memberUnionOf(member) ?? member; const base = literals === undefined ? undefined : literalsBase(literals);`) and `joinWidened` / `memberBase` in `unions/common-type.ts:76,130-133` (`literalsBase(present) ?? memberBase(present, joining)`) both compute `literalsBase(memberUnionOf(type) ?? type)` in two different ways.
+  2. `baseMember` in `fitting/fit/index.ts:380-384` (`const literals = rules.memberUnionOf(member) ?? member; const base = literals === undefined ? undefined : literalsBase(literals);`) and `joinWidened` / `memberBase` in `fitting/join.ts:76,130-133` (`literalsBase(present) ?? memberBase(present, joining)`) both compute `literalsBase(memberUnionOf(type) ?? type)` in two different ways.
 - proposal: Extract `fittingRules(fitting: Fitting): Matching` in `src/compiler/checker/types/fitting/fit/index.ts` and use it in `fitOf`, `intoSeveral`, and `constraintFits`. Have `literalsBase(type, memberUnionOf?)` in `src/compiler/checker/types/unions/unions.ts` unwrap `memberUnionOf?.(type) ?? type` once so `baseMember` and `joinWidened` share it and `memberBase` in `common-type.ts` can be deleted.
 - confidence: high
 
@@ -135,13 +135,13 @@
 - confidence: high
 
 ### [low] Dead code: unused `CallVariables.isVariable` method, test-only `sameShape` export, 25 unused type exports, and impossible `undefined` fallbacks
-- where: `src/compiler/checker/types/inference/variables.ts:111-113`, `src/compiler/checker/types/type/function-types.ts:179`, `src/compiler/checker/types/fitting/fit/index.ts:382`, `src/compiler/checker/types/unions/equality.ts:174`, `src/compiler/checker/types/written/key-types.ts:180`, `src/compiler/checker/types/inference/system-reading.ts:92,115,312`
+- where: `src/compiler/checker/types/inference/variables.ts:111-113`, `src/compiler/checker/types/type/function-types.ts:179`, `src/compiler/checker/types/fitting/fit/index.ts:382`, `src/compiler/checker/types/fitting/equality.ts:174`, `src/compiler/checker/types/written/key-types.ts:180`, `src/compiler/checker/types/inference/system-reading.ts:92,115,312`
 - evidence:
   1. `CallVariables.isVariable(key: ParameterKey): boolean` (`types/inference/variables.ts:111-113`) has zero callers in `src/` or `test/`.
   2. `sameShape` (`types/type/function-types.ts:179`) is exported and listed in `docs/reuse/types-and-fitting.md:27`, but has zero `src/` callers outside `function-types.ts` (only 1 test caller in `function-types.test.ts`), and `docs/reuse/types-and-fitting.md:120` states the one-way rule that two function types are related *only* through `functionFits`.
-  3. Three places compute `const x = memberUnionOf(t) ?? t` where `t: Type` is non-nullable, then guard against `x === undefined`: `fitting/fit/index.ts:381-382` (`const literals = rules.memberUnionOf(member) ?? member; const base = literals === undefined ? undefined : literalsBase(literals);`), `unions/equality.ts:171-174` (`const ranging = memberUnionOf(type) ?? type; ... membersOf(ranging ?? type)`), and `written/key-types.ts:179-182` (`const union = fitting.memberUnionOf(declared) ?? declared; return union === undefined ? undefined : ...`).
+  3. Three places compute `const x = memberUnionOf(t) ?? t` where `t: Type` is non-nullable, then guard against `x === undefined`: `fitting/fit/index.ts:381-382` (`const literals = rules.memberUnionOf(member) ?? member; const base = literals === undefined ? undefined : literalsBase(literals);`), `fitting/equality.ts:171-174` (`const ranging = memberUnionOf(type) ?? type; ... membersOf(ranging ?? type)`), and `written/key-types.ts:179-182` (`const union = fitting.memberUnionOf(declared) ?? declared; return union === undefined ? undefined : ...`).
   4. In `inference/system-reading.ts:92`, `tentativeOf(variable, reading)` does not check `reading.givenOf(variable)` (unlike `fixedByBounds` at line 142), forcing `tentativeSubstitution` (line 312) and `Inference.boundOf` (`infer.ts:213`) to manually prepend `givenOf` while leaving `tentativeIn` (line 122) missing `givenOf`.
-  5. 25 exported interfaces/types in `types/` have zero imports anywhere in `src/` or `test/`: `CollectionTarget` (`fitting/expected.ts:116`), `TermSource` & `ImportedNode` (`identity/recursive-terms.ts:44,64`), `RecursiveGroup` (`identity/recursive-types.ts:46`), `Refinable` (`identity/term-signatures.ts:74`), `BindingTarget` (`inference/binding.ts:29`), `Equating` (`inference/equal.ts:32`), `Filling` (`inference/fillings.ts:23`), `InferenceSite` & `InferringCall` (`inference/infer.ts:61,72`), `SelfHolding` & `StructFieldReader` (`properties/finiteness.ts:23,28`), `DeclaredKinds` (`properties/value-kinds.ts:52`), `KindNames` (`type/function-kinds.ts:53`), `FunctionParts` (`type/function-types.ts:85`), `MemberUnionOf` & `ComparedSide` (`unions/equality.ts:150,153`), `LiteralBase` (`unions/union-members.ts:19`), `VarianceReading` (`variance/variance.ts:50`), `NamedPath` (`written/named-paths.ts:18`), `Naming` (`written/named-types.ts:119`), `DowncastTarget` & `PatternKind` (`written/pattern-types.ts:77,312`), `ClosingGroup` (`written/resolve-type.ts:91`), and `ArgumentList` (`written/type-arguments.ts:30`).
+  5. 25 exported interfaces/types in `types/` have zero imports anywhere in `src/` or `test/`: `CollectionTarget` (`fitting/expected.ts:116`), `TermSource` & `ImportedNode` (`identity/recursive-terms.ts:44,64`), `RecursiveGroup` (`identity/recursive-types.ts:46`), `Refinable` (`identity/term-signatures.ts:74`), `BindingTarget` (`inference/binding.ts:29`), `Equating` (`inference/equal.ts:32`), `Filling` (`inference/fillings.ts:23`), `InferenceSite` & `InferringCall` (`inference/infer.ts:61,72`), `SelfHolding` & `StructFieldReader` (`properties/finiteness.ts:23,28`), `DeclaredKinds` (`properties/value-kinds.ts:52`), `KindNames` (`type/function-kinds.ts:53`), `FunctionParts` (`type/function-types.ts:85`), `MemberUnionOf` & `ComparedSide` (`fitting/equality.ts:150,153`), `LiteralBase` (`type/union-members.ts:19`), `VarianceReading` (`variance/variance.ts:50`), `NamedPath` (`written/named-paths.ts:18`), `Naming` (`written/named-types.ts:119`), `DowncastTarget` & `PatternKind` (`written/pattern-types.ts:77,312`), `ClosingGroup` (`written/resolve-type.ts:91`), and `ArgumentList` (`written/type-arguments.ts:30`).
 - proposal: Delete `CallVariables.isVariable`, unexport `sameShape` (testing it through `functionFits` and removing `sameShape` from `docs/reuse/types-and-fitting.md`), remove the 3 dead `undefined` guards on `memberUnionOf(t) ?? t`, start `tentativeOf` with `reading.givenOf(variable) ?? ...`, and unexport the 25 internal-only interfaces/types.
 - confidence: high
 
@@ -149,7 +149,7 @@
 
 ### Wrong or stale entries in `docs/reuse/*.md` for `src/compiler/checker/types`
 - `docs/reuse/types-and-fitting.md:50`: Lists `fieldPassesOver` under `src/compiler/checker/types/traits/struct-keys.ts` (and `struct-keys.ts:20`'s banner still mentions it), but `fieldPassesOver` was moved to `src/compiler/checker/constructs/loops/field-passes.ts:56` (where it is private).
-- `docs/reuse/types-and-fitting.md:28`: Lists `typeChildren` under `src/compiler/checker/types/parts/type-parts.ts`; it is actually defined and exported in `src/compiler/checker/types/parts/type-children.ts:27`.
+- `docs/reuse/types-and-fitting.md:28`: Lists `typeChildren` under `src/compiler/checker/types/parts/type-parts.ts`; it is actually defined and exported in `src/compiler/checker/types/type/type-children.ts:27`.
 - `docs/reuse/types-and-fitting.md:56`: Lists `literalType` under `src/compiler/checker/types/unions/unions.ts`; it is actually defined and exported in `src/compiler/checker/types/type/primitives.ts:61`.
 - `docs/reuse/types-and-fitting.md:57`: Lists `membersOf` under `src/compiler/checker/types/unions/unions.ts`; it is actually defined and exported in `src/compiler/checker/types/type/index.ts:338`.
 - `docs/reuse/types-and-fitting.md:60`: Lists `RecursiveLabel` under `types/written/type-match.ts`; it is actually defined and exported in `src/compiler/checker/types/type/alias-uses.ts:53`.
@@ -165,14 +165,14 @@
 - `src/compiler/checker/types/type/well-known.ts`: `cellTypeOf` (called by `lowering/tables/type-table.ts`).
 - `src/compiler/checker/types/type/field-defaults.ts`: `declaresDefault` (called by `inference/system-reading.ts` and `constructs/expressions/structs/literal-fields/index.ts`).
 - `src/compiler/checker/types/type/computed-types.ts`: `ownAssociatedType`, `isMatchAlias`, `RecursiveType`, `RecursiveGraph`, `ComputedType`, `MatchType`.
-- `src/compiler/checker/types/type/type-text.ts`: `constraintText`, `parameterText`, `spellingText` (called across `checker/` and `editor/`).
-- `src/compiler/checker/types/type/struct-constraint.ts`: `constraintSetText` (called by `resolution/conformance/shortfalls.ts`).
-- `src/compiler/checker/types/parts/type-parts.ts`: `isKnown` (3 callers outside folder; collides in name with `unions/equality.ts`'s `isKnown`), `sameConstraintSpelled`, `errorIn`.
+- `src/compiler/checker/types/text/type-text.ts`: `constraintText`, `parameterText`, `spellingText` (called across `checker/` and `editor/`).
+- `src/compiler/checker/types/parts/struct-constraint.ts`: `constraintSetText` (called by `resolution/conformance/shortfalls.ts`).
+- `src/compiler/checker/types/parts/type-parts.ts`: `isKnown` (3 callers outside folder; collides in name with `fitting/equality.ts`'s `isKnown`), `sameConstraintSpelled`, `errorIn`.
 - `src/compiler/checker/types/traits/any-types.ts` & `constraints.ts`: `resolveAnyType`, `resolveConstraint` (called by `wiring/program/program-checker.ts` and `constructs/declarations/type-parameters.ts`).
 - `src/compiler/checker/types/traits/data-kind.ts`: `boundKindsOf`, `mayBeOfKind` (called by `wiring/program/program-checker.ts` and `rules/kinds/data-kinds.ts`).
 - `src/compiler/checker/types/traits/struct-keys.ts`: `keyName`, `namesMemberParameter`, `recordPatternKeys` (called by `constructs/` and `surface/`).
-- `src/compiler/checker/types/unions/common-type.ts`: `joinWidened`, `withinOptional` (called by `rules/agreement.ts`).
-- `src/compiler/checker/types/unions/widening.ts`: `sendableWidened` (called by `rules/agreement.ts`).
+- `src/compiler/checker/types/fitting/join.ts`: `joinWidened`, `withinOptional` (called by `rules/agreement.ts`).
+- `src/compiler/checker/types/parts/widening.ts`: `sendableWidened` (called by `rules/agreement.ts`).
 - `src/compiler/checker/types/variance/variance.ts`: `markerVariances`, `isDerived`, `VariedDeclaration`, `DerivedDeclaration`, `HeldPart` (called by `constructs/declarations/variance-markers.ts` and `wiring/program/program-type-rules.ts`).
 - `src/compiler/checker/types/written/named-paths.ts`: `namedPathOf` (called by `written/resolve-type.ts` and `lookup/denotations/named.ts`).
 - `src/compiler/checker/types/written/named-types.ts`: `nominalEntityOf` (called by `constructs/declarations/functions/signatures.ts` and `constructs/expressions/structs/variants.ts`).

@@ -37,10 +37,10 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { enumsExpected } from '../fitting/expected.ts';
 import { type ShapeKey, typeKeys } from '../identity/type-keys.ts';
 import {
   isNominalEntity,
+  membersOf,
   type NominalDeclaration,
   type NominalEntity,
   type Type,
@@ -237,4 +237,18 @@ export function fieldlessStructOf(
     return undefined;
   }
   return checker.declaredFieldsOf(entity.declaration).length > 0 ? undefined : entity.declaration;
+}
+
+/** The enums a bare variant of `expected` may be of, as `sameNominal` finds them. */
+export function enumsExpected(expected: Type | undefined) {
+  return candidatesOf(expected).flatMap((candidate) =>
+    candidate.kind === 'nominal' && candidate.entity.declaration.kind === 'EnumDeclaration'
+      ? [candidate.entity.declaration]
+      : [],
+  );
+}
+
+/** The types a value named by its type's member may be of where `expected` is expected. */
+export function candidatesOf(expected: Type | undefined): readonly Type[] {
+  return expected === undefined ? [] : membersOf(expected);
 }

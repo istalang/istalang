@@ -8,9 +8,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Binding } from '../../surface/resolved-call.ts';
-import { simpleMark } from '../../types/type/function-kinds.ts';
 import { functionType, plainSend } from '../../types/type/function-types.ts';
 import type { Type } from '../../types/type/index.ts';
+import { simpleMark } from '../../types/type/mark-orders.ts';
 import { intType } from '../../types/type/primitives.ts';
 import { type BoundArgument, type BoundSlot, bindArguments, bindValue } from './binding.ts';
 

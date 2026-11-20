@@ -28,9 +28,9 @@ import { checkCallKind } from '../../resolution/applying/call-kinds.ts';
 import { implicitCall } from '../../resolution/applying/implicit.ts';
 import { topLevelCandidates } from '../../resolution/choosing/candidates.ts';
 import type { Iteration, IterationForm } from '../../surface/checked-body.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { typeText } from '../../types/type/type-text.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 import { declareTargets } from '../patterns/targets.ts';
 

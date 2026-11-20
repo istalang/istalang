@@ -13,7 +13,7 @@ import type { WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { arrayElement } from '../../types/type/well-known.ts';
-import { writtenLiteral } from '../../types/unions/unions.ts';
+import { writtenLiteral } from '../../types/written/written-literals.ts';
 import { spreadArgumentType } from './collections/collections.ts';
 
 /**

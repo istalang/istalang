@@ -17,14 +17,15 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { sameType } from '../../types/identity/identity.ts';
+import { isMarkVariable, isSimpleMark } from '../../types/marks/function-kinds.ts';
 import {
   constraintSubstitution,
   requiredFieldType,
   requiredFunctions,
 } from '../../types/traits/constraints.ts';
-import { isMarkVariable, isSimpleMark, simpleMark } from '../../types/type/function-kinds.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
-import { baseOf } from '../../types/unions/union-members.ts';
+import { simpleMark } from '../../types/type/mark-orders.ts';
+import { baseOf } from '../../types/type/primitives.ts';
 import { leastMarkMaking } from '../applying/call-kinds.ts';
 import type { CallArgument } from '../choosing/call-arguments.ts';
 import {

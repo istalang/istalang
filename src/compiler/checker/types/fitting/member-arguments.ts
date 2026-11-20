@@ -10,18 +10,18 @@
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { isSimpleMark, kindHolderName, standsForOneKind } from '../type/function-kinds.ts';
+import { hasMember } from '../identity/identity.ts';
+import { isSimpleMark, kindHolderName, standsForOneKind } from '../marks/function-kinds.ts';
+import { typeText } from '../text/type-text.ts';
 import type { Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { typeText } from '../type/type-text.ts';
-import { hasMember } from '../unions/unions.ts';
-import type { Fitting } from './fit/index.ts';
+import type { TypeRules } from '../type/type-rules.ts';
 
 /** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
 export function isOneMember(
   union: Type,
   type: Type,
-  memberUnionOf: Fitting['memberUnionOf'],
+  memberUnionOf: TypeRules['memberUnionOf'],
 ): boolean {
   if (hasMember(union, type)) {
     return true;

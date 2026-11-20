@@ -19,9 +19,8 @@ import {
 } from '../../../checker/surface/json-form.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { Type, UnionType } from '../../../checker/types/type/index.ts';
-import { isPrimitive, stringType } from '../../../checker/types/type/primitives.ts';
+import { baseOf, isPrimitive, stringType } from '../../../checker/types/type/primitives.ts';
 import { arrayElement, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
-import { baseOf } from '../../../checker/types/unions/union-members.ts';
 import { closeCall } from '../../calls/closed-calls.ts';
 import type { TypedValue } from '../../context.ts';
 import { eachMember, intoUnion } from '../../values/members/index.ts';

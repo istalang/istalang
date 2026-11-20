@@ -14,14 +14,14 @@
 import type { Entity } from '../../../compiler/binder/entities.ts';
 import type { Checker, VariantMember } from '../../../compiler/checker/check.ts';
 import {
-  enumsExpected,
   plainResultExpected,
   sameNominal,
 } from '../../../compiler/checker/types/fitting/expected.ts';
+import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../compiler/checker/types/type/index.ts';
-import { typeText } from '../../../compiler/checker/types/type/type-text.ts';
 import { futuresOf } from '../../../compiler/checker/types/type/well-known.ts';
+import { enumsExpected } from '../../../compiler/checker/types/written/named-types.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
 import { literalNaming } from '../../../compiler/syntax/expressions/literals/built-types.ts';
 import { nodesAt, type SyntaxNode, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';

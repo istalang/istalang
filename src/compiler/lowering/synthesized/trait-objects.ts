@@ -30,11 +30,11 @@ import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { RequiredField } from '../../checker/surface/checked-field.ts';
+import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import { substitute } from '../../checker/types/parts/substitution.ts';
-import { kindOfFunction } from '../../checker/types/type/function-kinds.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
+import { hasOneValue } from '../../checker/types/type/primitives.ts';
 import { awaitedOf } from '../../checker/types/type/well-known.ts';
-import { hasOneValue } from '../../checker/types/unions/unions.ts';
 import {
   closeWitness,
   type Dispatch,

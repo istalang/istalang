@@ -8,9 +8,9 @@
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';
-import { typeChildren } from '../parts/type-children.ts';
 import { unfolded } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
+import { typeChildren } from '../type/type-children.ts';
 import { TypeCycle } from './type-cycle.ts';
 
 type HeldReader = Pick<
