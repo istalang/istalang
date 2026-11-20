@@ -142,21 +142,21 @@ export const cyclicPrograms: readonly CyclicCase[] = [
   {
     name: 'a call through `any` converted in a top-level `const` lambda',
     body: ['const l = makeLinker()', 'l.connect(a, a)'],
-    extra: ['const makeLinker = fn() -> any Linker: Impl'],
+    extra: ['const makeLinker = fn() -> any(Linker): Impl'],
   },
   {
     name: 'a call through `any` converted part-by-part inside an array',
     body: [
       'const raw = [Impl]',
-      'const linkers: Array<any Linker> = raw',
+      'const linkers: Array<any(Linker)> = raw',
       'linkers[0].connect(a, a)',
     ],
   },
   {
-    name: 'a call through `any` converted from an optional into `(any Linker)?`',
+    name: 'a call through `any` converted from an optional into `any(Linker)?`',
     body: [
       'const opt: Impl? = Impl',
-      'const linker: (any Linker)? = opt',
+      'const linker: any(Linker)? = opt',
       'match linker:',
       '  case None: ()',
       '  case l: l.connect(a, a)',
@@ -210,39 +210,39 @@ export const cyclicPrograms: readonly CyclicCase[] = [
       'trait Identity:',
       '  ista fn same(self: Self, n: Node) -> Node',
       'ista fn same(self: Impl, n: Node) -> Node: n',
-      'fn boxAny<T is Identity>(x: T) -> any Identity: x',
+      'fn boxAny<T is Identity>(x: T) -> any(Identity): x',
     ],
   },
   {
     name: 'a nominal struct converted to a shape holding `any`',
     body: [
       'const h = Holder{l: Impl}',
-      'const shaped: { l: any Linker } = h',
+      'const shaped: { l: any(Linker) } = h',
       'shaped.l.connect(a, a)',
     ],
     extra: ['struct Holder { l: Impl }'],
   },
   {
-    name: 'an optional array `Array<Impl>?` converted to `Array<any Linker>?`',
+    name: 'an optional array `Array<Impl>?` converted to `Array<any(Linker)>?`',
     body: [
       'const opt: Array<Impl>? = [Impl]',
-      'const xs: Array<any Linker>? = opt',
+      'const xs: Array<any(Linker)>? = opt',
       'xs![0].connect(a, a)',
     ],
   },
   {
-    name: 'a plain function `ista fn() -> Impl` converted to `ista async fn() -> any Linker`',
+    name: 'a plain function `ista fn() -> Impl` converted to `ista async fn() -> any(Linker)`',
     body: [
       'const f: ista fn() -> Impl = ista fn() -> Impl: Impl',
-      'const g: ista async fn() -> any Linker = f',
+      'const g: ista async fn() -> any(Linker) = f',
       'const l = await g()',
       'l.connect(a, a)',
     ],
   },
   {
-    name: 'a contravariant function parameter converting `Impl` into `any Linker`',
+    name: 'a contravariant function parameter converting `Impl` into `any(Linker)`',
     body: [
-      'const takeAny: ista fn(any Linker) -> Unit = ista fn(l: any Linker): l.connect(a, a)',
+      'const takeAny: ista fn(any(Linker)) -> Unit = ista fn(l: any(Linker)): l.connect(a, a)',
       'const takeImpl: ista fn(Impl) -> Unit = takeAny',
       'takeImpl(Impl)',
     ],

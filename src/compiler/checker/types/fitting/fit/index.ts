@@ -13,7 +13,7 @@
  * - A value is converted into an `any` type or a shape, made async, or converted between a
  *   one-element tuple and its element where that type itself is expected, or a member of the union
  *   expected is, so the conversion comes first and at most once, then the value goes into the
- *   union: an `Email` fits `(any(Notifier))?`. An `any` type converts into another whose
+ *   union: an `Email` fits `any(Notifier)?`. An `any` type converts into another whose
  *   constraints are among its own. A nominal struct's value converts into a shape its fields are,
  *   as the program says (`Fitting.shapeOf`); a shape never converts into a nominal struct. A
  *   recursive type's value is its body's, one type (§4.6), so it goes in and out as what it
@@ -332,7 +332,7 @@ function isLiteralOf(found: Type, base: Type, futures: Pick<Futures, 'awaitedOf'
 
 /**
  * A union converted whole into the one `any` member of `expected` that each of its members meets,
- * then put into it (§4.2): `Email | Sms` fits `(any(Named))?`; undefined when no one member takes it.
+ * then put into it (§4.2): `Email | Sms` fits `any(Named)?`; undefined when no one member takes it.
  */
 function intoAnyMember(found: UnionType, expected: UnionType, rules: Matching): Fit | undefined {
   const [only, ...others] = expected.members.filter(
