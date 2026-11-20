@@ -1,5 +1,5 @@
 ---
-description: review of proposal 21's phase 2 (the algebra), four rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
+description: review of proposal 21's phase 2 (the algebra), five rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,38 @@ tags: [review, proposal-21, type-algebra, phase-2]
 ---
 
 # Phase 2 review
+
+## Round 5 (654283c1..298da10c)
+
+```
+REVIEW: phase 2, round-4 fix (df14f0aa)
+VERDICT: approve with debt
+```
+
+| Item | Status |
+| --- | --- |
+| Round 4 must-fix 1, QA 5: the budget depends on spelling | **Resolved.** `canonical` orders by identity key and deduplicates: a question's positives and negatives (`nested`), a union's members and a meet's parts (`derived`), the negatives at every split (`#clauseEmpty`), and the atoms (`#atomsEmpty`). Everything downstream inherits that order: `productSplit`'s negatives, the bounds of open atoms, the descriptor product. So one question key walks one way. Re-probed on this head: all four spellings of round 4's table answer `budget`. QA's test now asks a respelled union too. Algebra and meet-guarantee tests: 55 pass. |
+| B141 | Left to phase 5, as narrowed. |
+
+Two orders now coexist on purpose:
+- **listing order** (text, then key) for normal forms people read, such as a meet's parts, `any`
+  constraints and which equivalent member is kept, so a printed type reads the same in every
+  run;
+- **identity-key order** for walking a question, so one key walks one way.
+
+`keys.ts`' banner states both.
+
+### QUALITY — filed as debt
+
+1. **Rule 2 holds within a run, not across runs (B142).**
+   - The cause: identity-key order is fixed by structure for literals, primitives and tuples, but
+     declarations are numbered by when they were first keyed (`type-keys.ts` `identityOf`). That
+     depends on the checking order: `ista check` against an editor opening one file first.
+   - The effect: a question at its budget's edge that involves several nominal declarations may
+     answer a verdict in one run and `budgetAnswer` in another.
+   - The fix: design 3.5's own, a budget decided from a measure of the types taken before the
+     search.
+   - Rare, so not blocking.
 
 ## Round 4 (d145b853..654283c1)
 

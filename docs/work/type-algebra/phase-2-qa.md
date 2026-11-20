@@ -224,3 +224,53 @@ Two tests fail now, one per violation.
 The full suite at d145b853, with the round-2 branch: 18,321 passed. The 2 tests above fail, and
 so did one slow editor sweep (completion grammar, "at the declared values of the corpus"), which
 passes run alone: a timeout under load, not this phase. Typecheck and Biome are clean.
+
+## Round 3
+
+Verified at **298da10c**, cold: the fixes are in 18c6944d and df14f0aa, and the diff since my
+round-2 verdict is 5146fef0..298da10c. Tests are on branch **`qa/type-algebra-p2-r3`** (dd8045d3,
+one commit on 298da10c).
+
+```
+VERDICT: fail
+```
+
+### Round 2's violations
+
+- **4: fixed.** A meet's held parts are both sides' parts, so the walk finds the `Lease` in
+  `T & (Lease, Int)`, and the round-2 test passes. A meet that pairs a sendable-only side with a
+  part holding a handle (`Z & (Lease, Int)`, with `Z is Sendable`) is empty, and reduces to
+  `Never`, so the union of held parts weakens no guarantee there.
+- **5: fixed for spelling and written order.** A question now walks its types, a union's members
+  and a meet's parts in identity-key order. `areDisjoint(x, y)` and `areDisjoint(y, x)` agree.
+  A 31-member union written in either order answered `budgetAnswer` one way and `no` the other at
+  654283c1; at 298da10c it gives one verdict. My test for that is added, and passes.
+
+### Violation
+
+5c. **Rule 2 ("every checking order gives the same verdict") and note 3 ("The order of atoms is
+   the same in every run: by qualified name … Never a creation counter").** `canonical` sorts by
+   identity key. An identity key numbers each declaration from a process-wide counter, when it is
+   first keyed (`type-keys.ts` `identityOf`). So the order a question walks nominal types depends on
+   which declaration was keyed first, and near the budget line that decides the verdict. Which
+   declaration is keyed first follows the checking order: which body, module, or file in the
+   editor comes first.
+   - repro: `git checkout qa/type-algebra-p2-r3 && npx vitest run src/compiler/checker/types/algebra/spec-rules.test.ts -t "keyed first"`
+   - observed: one program, `struct A { n: Int }` and `struct B { n: Int }`, checked twice.
+     The question is `(A | B, Bool, Bool, Bool, Bool)` below the union of its one-value tuples but
+     one. It answers `budgetAnswer` when `A` is keyed first, and `no` when `B` is. Other choices of
+     the missing tuple split too, at widths 5 and 6.
+   - expected: one verdict whatever was keyed first.
+   - likely fix: walk in an order that doesn't depend on the run: qualified names for
+     declarations, structure for shapes, sites for parameters and variables (note 3). Or make the
+     budget itself independent of the order the search takes.
+
+### Tests added (`qa/type-algebra-p2-r3`)
+
+`algebra/spec-rules.test.ts`, Rule 2:
+- "gives one verdict whatever order a union was written in": violation 5b, now passing.
+- "gives one verdict whatever declaration was keyed first": violation 5c, failing.
+
+The full suite at 298da10c, with the round-3 branch: 18,324 passed. The one test above fails, and
+so did `cut-names.test.ts` › "is reported by the parser alone", which passes run alone, twice: a
+timeout under load, as in round 1. Typecheck and Biome are clean.
