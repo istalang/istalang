@@ -1,11 +1,13 @@
 /**
  * The algebra's laws over a finite universe (proposal 21 design 11): set identities, the order
  * agreeing with meet and union, differences partitioning their subject, function meets as greatest
- * lower bounds, every answer agreeing with the naive twin, and caches changing no verdict.
+ * lower bounds, every answer agreeing with the naive twin, caches changing no verdict, and a
+ * normal form's key not depending on the order its parts came in (Rule 4, note 3).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { typeKeys } from '../identity/type-keys.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Answer } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
@@ -143,5 +145,22 @@ describe('every answer', () => {
       }),
       { numRuns: 3 },
     );
+  });
+});
+
+describe('a normal form', () => {
+  it('has one key whatever the order of its parts, equivalent ones among them', () => {
+    const keyOf = (each: Type) => typeKeys.typeKey(each);
+    const apart = types.flatMap((a) =>
+      types.flatMap((b) => [
+        ...(keyOf(unionOf([a, b], rules)) === keyOf(unionOf([b, a], rules))
+          ? []
+          : [`${shown(a, b)} as a union`]),
+        ...(keyOf(meetOf(a, b, rules)) === keyOf(meetOf(b, a, rules))
+          ? []
+          : [`${shown(a, b)} as a meet`]),
+      ]),
+    );
+    expect(apart).toEqual([]);
   });
 });

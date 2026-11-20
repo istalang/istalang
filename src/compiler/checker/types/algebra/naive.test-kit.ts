@@ -4,8 +4,8 @@
  *
  * - Both sides of a question become one disjunctive normal form eagerly, negatives included: no
  *   descriptor memo, no lazy split, no fast path, no table, no budget.
- * - A base's values are enumerated from a pool holding every literal the universe writes and one
- *   value no type names, rather than computed as finite and cofinite sets.
+ * - A base's values are enumerated from a pool: every literal the question's atoms name and one
+ *   value none names, rather than computed as finite and cofinite sets.
  * - A tuple splits by the textbook product rule; nominal and function values are their own types'
  *   down-sets (a value has one type, and is of every type above it); an `any` type holds what meets
  *   it and is covered by no concrete type; a type parameter reads as its bound when positive and
@@ -25,11 +25,18 @@ interface Conjunction {
 
 const top: Conjunction = { pos: [], neg: [] };
 
-/** The pool of values each base's literals are enumerated from. */
-const pool = new Map<string, readonly (LiteralValue | 'value')[]>([
-  ['Int', [0n, 1n, 424242n]],
-  ['String', ['', 'a', 'b', 'never written']],
-  ['Bool', [true, false]],
+/** A value of each base with literal types that no literal of a question names. */
+const unnamed = new Map<string, (named: ReadonlySet<LiteralValue>) => LiteralValue>([
+  [
+    'Int',
+    (named) =>
+      1n +
+      [...named].reduce<bigint>(
+        (most, value) => (typeof value === 'bigint' && value > most ? value : most),
+        0n,
+      ),
+  ],
+  ['String', (named) => `${[...named].join('')}!`],
 ]);
 
 function both(first: readonly Conjunction[], second: readonly Conjunction[]): Conjunction[] {
@@ -340,12 +347,22 @@ export class NaiveTwin {
 /** Whether no pool value of one base is of every atom of `pos` and of no atom of `neg`. */
 function basicEmpty(pos: readonly Type[], neg: readonly Type[]): boolean {
   const base = baseName(pos[0] as Type);
-  const values = pool.get(base) ?? ['value'];
+  const values = poolOf(base, [...pos, ...neg]);
   const holds = (atom: Type, value: LiteralValue | 'value') =>
     atom.kind === 'literal' ? atom.value === value : true;
   return !values.some(
     (value) => pos.every((atom) => holds(atom, value)) && !neg.some((atom) => holds(atom, value)),
   );
+}
+
+/** The values of `base` to try: those `atoms` name, and one none names (the banner). */
+function poolOf(base: string, atoms: readonly Type[]): readonly (LiteralValue | 'value')[] {
+  if (base === 'Bool') {
+    return [true, false];
+  }
+  const named = new Set(atoms.flatMap((atom) => (atom.kind === 'literal' ? [atom.value] : [])));
+  const fresh = unnamed.get(base);
+  return fresh === undefined ? ['value'] : [...named, fresh(named)];
 }
 
 function keyOf(type: Type): string {
