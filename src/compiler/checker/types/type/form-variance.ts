@@ -18,8 +18,10 @@
  * It sits beside the representation because the algebra (../algebra/), below `variance/`, reads it.
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AnonymousStructType, FunctionType, TupleType } from './index.ts';
 import { markOrder, type QualifierOrder, sendabilityOrder } from './mark-orders.ts';
+import { typeChildren } from './type-children.ts';
 import type { Variance } from './variance-lattice.ts';
 
 /** How a form's values relate at one position, as the banner says. */
@@ -52,6 +54,15 @@ export type StructuralForm = TupleType | AnonymousStructType | FunctionType;
  * (type-children.ts), so a caller pairs the variances with the children of forms of `form`'s arity.
  */
 export function childVariances(form: StructuralForm): readonly FormVariance[] {
+  const variances = ownVariances(form);
+  if (variances.length !== typeChildren(form).length) {
+    unreachable(`A ${form.kind} type's variances and its parts disagree on their positions.`);
+  }
+  return variances;
+}
+
+/** `childVariances`, listed by the form's own positions. */
+function ownVariances(form: StructuralForm): readonly FormVariance[] {
   switch (form.kind) {
     case 'tuple':
       return form.elements.map(() => formVariance.item);
