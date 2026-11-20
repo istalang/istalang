@@ -129,6 +129,25 @@ const layers = {
 };
 
 /**
+ * The type model's sublayers, lowest first (docs/arch/architecture.md, Layers): representation, then
+ * identity, printing and the marks of code, then construction and resolving written types, the
+ * properties of types, and conversion. `unions/` is a named interim: what is left of it, today's union
+ * constructor, until proposal 21's algebra builds unions (docs/work/type-algebra/plan.md, phase 4a).
+ */
+const typeModelLayers = [
+  'types/type',
+  'types/identity',
+  'types/text', // printing; it and marks/ import neither the other
+  'types/marks',
+  'types/unions',
+  'types/parts',
+  'types/written',
+  'types/variance',
+  'types/properties',
+  'types/fitting',
+];
+
+/**
  * The checker's folders, lowest first: each may import the folders before it, never one after, and
  * a folder not listed may import none. Its contracts (its entry, contexts/, and surface/ with the
  * models later phases read) may be imported by any folder, so they import no folder above the type
@@ -140,7 +159,7 @@ const layers = {
  */
 const checkerLayers = [
   'diagnostics',
-  'types', // the type model, written types resolved, and the rules over types alone
+  ...typeModelLayers,
   'types/inference',
   'types/traits',
   'resolution', // what a call or a name may mean, choosing among overloads, conformance
@@ -184,6 +203,8 @@ const checkerSurface = [
   'types/type/function-types.ts',
   // A function's kind (§9.1), which lowering's entries wait in.
   'types/marks/function-kinds.ts',
+  // The mark of unmarked code and a kind's persistence, which lowering's entries and tools read.
+  'types/type/mark-orders.ts',
   'types/type/field-order.ts',
   'types/identity/identity.ts',
   // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
@@ -235,7 +256,7 @@ const checkerContracts = '^src/compiler/checker/([^/]+\\.ts$|contexts/|surface/)
 const bodyContract = '^src/compiler/checker/contexts/(body-context|scopes)\\.ts$';
 
 /** The layers the checker's contracts may name: diagnostics, and the type model beneath everything. */
-const checkerModel = ['diagnostics', 'types'];
+const checkerModel = ['diagnostics', ...typeModelLayers];
 
 /** The layers the body's contract may name: the model, and inference over it. */
 const bodyModel = [...checkerModel, 'types/inference'];
