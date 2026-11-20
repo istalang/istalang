@@ -6,8 +6,8 @@
  */
 
 import type { Substitution } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import { hasBounds, type Settling, type SettlingView, settleOne } from './settle.ts';
 import { type SystemReading, tentativeSubstitution } from './system-reading.ts';
 import { type Bound, mentionedBy } from './variable-bounds.ts';
@@ -22,11 +22,11 @@ import { type Bound, mentionedBy } from './variable-bounds.ts';
  * `[2, 3]` their `Array<Int>`.
  */
 export function fixingToward(
-  waiting: readonly ParameterKey[],
+  waiting: readonly OpenKey[],
   reading: SystemReading,
   view: SettlingView,
-  settlingOf: (variable: ParameterKey) => Settling,
-): ReadonlyMap<ParameterKey, Type> {
+  settlingOf: (variable: OpenKey) => Settling,
+): ReadonlyMap<OpenKey, Type> {
   const near = new Set(waiting);
   for (const placeholder of waiting) {
     const { below, above } = reading.relatedOf(placeholder);
@@ -41,17 +41,17 @@ export function fixingToward(
     told ??= tentativeSubstitution(reading, reading.variables());
     return told;
   };
-  const isStuck = (variable: ParameterKey) =>
+  const isStuck = (variable: OpenKey) =>
     !near.has(variable) &&
     (mentionedNear.has(variable) ||
       mentionedBy(reading.boundsOf(variable)).some((key) => near.has(key))) &&
     reading.fixedOf(variable) === undefined;
-  const fixing = new Map<ParameterKey, Type>();
+  const fixing = new Map<OpenKey, Type>();
   for (const variable of reading.variables()) {
     const type = isStuck(variable)
       ? settledByFree(variable, settlingOf(variable), { near, view, told: toldSoFar })
       : undefined;
-    if (type !== undefined && !parametersIn(type).some(reading.isVariable)) {
+    if (type !== undefined && !openKeysIn(type).some(reading.isVariable)) {
       fixing.set(variable, type);
     }
   }
@@ -63,11 +63,11 @@ export function fixingToward(
  * mention tell so far in their place; undefined where none is free.
  */
 function settledByFree(
-  variable: ParameterKey,
+  variable: OpenKey,
   settling: Settling,
   { near, view, told }: Fixing,
 ): Type | undefined {
-  const isFree = ({ type }: Bound) => !parametersIn(type).some((key) => near.has(key));
+  const isFree = ({ type }: Bound) => !openKeysIn(type).some((key) => near.has(key));
   const { equal, lower, upper } = view.boundsOf(variable);
   const free = {
     equal: equal !== undefined && isFree(equal) ? equal : undefined,
@@ -79,7 +79,7 @@ function settledByFree(
   }
   const freeView = {
     ...view,
-    boundsOf: (each: ParameterKey) => (each === variable ? free : view.boundsOf(each)),
+    boundsOf: (each: OpenKey) => (each === variable ? free : view.boundsOf(each)),
   };
   return settleOne(variable, told(), freeView, settling);
 }
@@ -87,7 +87,7 @@ function settledByFree(
 /** What fixing a stuck variable reads (`fixingToward`). */
 interface Fixing {
   /** The placeholders waiting, and the variables they are related to. */
-  readonly near: ReadonlySet<ParameterKey>;
+  readonly near: ReadonlySet<OpenKey>;
   readonly view: SettlingView;
   /** What every variable tells so far. */
   readonly told: () => Substitution;

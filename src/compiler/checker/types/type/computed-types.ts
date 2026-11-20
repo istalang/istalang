@@ -20,6 +20,7 @@ import type {
   NominalType,
   Type,
   TypeParameterType,
+  VariableType,
   WrittenThrough,
 } from './index.ts';
 
@@ -120,10 +121,11 @@ export function formDecidedBy(type: ComputedType): Type {
 }
 
 /**
- * Whether `type` is known only per instantiation: a type parameter, or computed from one (§8.1).
+ * Whether `type` is known only per instantiation: a type parameter, a call's variable for one, or
+ * computed from one (§8.1).
  */
-export function isOpaque(type: Type): type is TypeParameterType | ComputedType {
-  return type.kind === 'parameter' || isComputed(type);
+export function isOpaque(type: Type): type is TypeParameterType | VariableType | ComputedType {
+  return type.kind === 'parameter' || type.kind === 'variable' || isComputed(type);
 }
 
 /**

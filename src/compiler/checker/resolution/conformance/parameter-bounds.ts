@@ -25,8 +25,8 @@ import {
   substitute,
   substituteConstraint,
 } from '../../types/parts/substitution.ts';
-import { parametersIn } from '../../types/parts/type-parts.ts';
-import type { Constraint, ParameterKey, Type } from '../../types/type/index.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
+import type { Constraint, OpenKey, Type } from '../../types/type/index.ts';
 import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 import type { ArgumentGoals } from './root-goals.ts';
 import { type Failure, isFailure } from './witness-outcomes.ts';
@@ -64,11 +64,11 @@ export function boundParameters({
   memberOf,
   structs,
   traits,
-}: ParameterBounds): readonly ParameterKey[] {
+}: ParameterBounds): readonly OpenKey[] {
   return [
-    ...(memberOf === undefined ? [] : parametersIn(memberOf)),
+    ...(memberOf === undefined ? [] : openKeysIn(memberOf)),
     ...structs.flatMap(parametersInStructConstraint),
-    ...traits.flatMap((trait) => trait.arguments.flatMap(parametersIn)),
+    ...traits.flatMap((trait) => trait.arguments.flatMap(openKeysIn)),
   ];
 }
 

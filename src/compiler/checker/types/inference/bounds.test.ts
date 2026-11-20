@@ -7,12 +7,12 @@
 import { describe, expect, it } from 'vitest';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { BoundStore } from './bounds.ts';
 
-/** A key standing for a variable, as a call's twin of a type parameter is. */
-const variable = (name: string): ParameterKey =>
+/** A key standing for a variable, as a call's variable for a type parameter is. */
+const variable = (name: string): OpenKey =>
   ({ kind: 'TypeParameter', name }) as unknown as TypeParameter;
 
 function store(): BoundStore {

@@ -7,7 +7,6 @@
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { standingFor } from '../../types/inference/variables.ts';
 import { functionKindOf } from '../../types/marks/function-kinds.ts';
 import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { qualifierParameterOf } from '../../types/properties/qualifiers.ts';
@@ -18,7 +17,7 @@ import {
   type KeptKinds,
   walkedKindsOf,
 } from '../../types/properties/value-kinds.ts';
-import type { NominalEntity, Type } from '../../types/type/index.ts';
+import { type NominalEntity, standingParameter, type Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 
 /** The checker's kind queries over `checker`'s entries. */
@@ -64,8 +63,8 @@ export function programKinds(
 
 /**
  * What each type parameter qualifies functions by (types/properties/qualifiers.ts), kept in
- * `checker`'s entries; a call's variable, a twin of the parameter it stands for
- * (types/inference/variables.ts), is asked as that parameter.
+ * `checker`'s entries; a call's variable (types/inference/variables.ts) is asked as the parameter it
+ * infers.
  */
 export function programQualifiers(checker: CheckerContext): TypeRules['qualifierOf'] {
   const qualifiers = checker.entries.table({
@@ -74,8 +73,8 @@ export function programQualifiers(checker: CheckerContext): TypeRules['qualifier
     equal: (first, second) =>
       first?.order === second?.order && first?.mayBeBottom === second?.mayBeBottom,
   });
-  return (parameter) => {
-    const standing = standingFor(parameter);
-    return standing.kind === 'TypeParameter' ? qualifiers.get(standing) : undefined;
+  return (key) => {
+    const standing = standingParameter(key);
+    return standing?.kind === 'TypeParameter' ? qualifiers.get(standing) : undefined;
   };
 }

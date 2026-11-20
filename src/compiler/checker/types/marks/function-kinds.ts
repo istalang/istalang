@@ -30,7 +30,7 @@ import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
+import { membersOf, typeParameterOf } from '../type/index.ts';
 import { markOrder, persistenceOf, simpleMark } from '../type/mark-orders.ts';
 import { markType } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -153,9 +153,7 @@ export function kindHolderName(
 export function isOneKind(lookup: QualifierLookup, kind: Type): boolean {
   return (
     persistenceOf(kind) !== undefined ||
-    (kind.kind === 'parameter' &&
-      kind.declaration.kind === 'TypeParameter' &&
-      standsForOneKind(lookup, kind.declaration)) ||
+    standsForOneKindOf(lookup, typeParameterOf(kind)) ||
     isBoundTo(lookup, kind, persistences)
   );
 }
@@ -165,12 +163,7 @@ export function isOneKind(lookup: QualifierLookup, kind: Type): boolean {
  * associated type bounded to marks, `type Mode in Persistence` (§8.2).
  */
 export function isMarkVariable(lookup: QualifierLookup, type: Type): boolean {
-  return (
-    (type.kind === 'parameter' &&
-      type.declaration.kind === 'TypeParameter' &&
-      isMarkParameter(lookup, type.declaration)) ||
-    isBoundTo(lookup, type, marks)
-  );
+  return isMarkParameterOf(lookup, typeParameterOf(type)) || isBoundTo(lookup, type, marks);
 }
 
 /** Whether `type` is an associated type bounded to one member of `members` (§8.2). */
@@ -230,6 +223,19 @@ function declaringOf(
 /** What knowing a qualifier parameter asks of the checker, which keeps each answer. */
 export interface QualifierLookup {
   readonly typeRules: Pick<TypeRules, 'qualifierOf' | 'memberUnionOf'>;
+}
+
+/** Whether `parameter`, if any, stands for a mark (`isMarkParameter`). */
+function isMarkParameterOf(lookup: QualifierLookup, parameter: TypeParameter | undefined): boolean {
+  return parameter !== undefined && isMarkParameter(lookup, parameter);
+}
+
+/** Whether `parameter`, if any, stands for one of the two kinds (`standsForOneKind`). */
+function standsForOneKindOf(
+  lookup: QualifierLookup,
+  parameter: TypeParameter | undefined,
+): boolean {
+  return parameter !== undefined && standsForOneKind(lookup, parameter);
 }
 
 /** Whether `parameter` stands for a mark: `M in Mark`, `K in Persistence`, or a subset. */

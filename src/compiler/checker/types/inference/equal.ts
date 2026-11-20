@@ -19,10 +19,10 @@
 
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { parametersIn } from '../parts/type-parts.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
 import { functionFits } from '../type/function-types.ts';
-import type { AnonymousStructType, AnyType, ParameterKey, Type, UnionType } from '../type/index.ts';
+import type { AnonymousStructType, AnyType, OpenKey, Type, UnionType } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { typeChildren } from '../type/type-children.ts';
@@ -31,9 +31,9 @@ import { unionOfNormalized } from '../type/union-members.ts';
 /** What matching for equality needs of the inference it serves. */
 interface Equating {
   readonly unfolding: UnfoldingPairs;
-  readonly isUnknown: (parameter: ParameterKey) => boolean;
+  readonly isUnknown: (parameter: OpenKey) => boolean;
   /** Binds `parameter` exactly to `type`; whether its bounds agree. */
-  readonly bind: (parameter: ParameterKey, type: Type) => boolean;
+  readonly bind: (parameter: OpenKey, type: Type) => boolean;
   /** Notes the variables `declared` mentions, the error type given where it stands. */
   readonly meetError: (declared: Type) => void;
 }
@@ -47,7 +47,7 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): boo
   if (givesNothing(declared)) {
     return true;
   }
-  const mentionsUnknown = (type: Type) => parametersIn(type).some(equating.isUnknown);
+  const mentionsUnknown = (type: Type) => openKeysIn(type).some(equating.isUnknown);
   if (!mentionsUnknown(declared) && mentionsUnknown(given)) {
     // Equality is symmetric: the side holding the variables is matched as the declared one, as the
     // expected type matches a result's (infer.ts `expect`).
@@ -58,15 +58,15 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): boo
       equalTypes(unfoldedDeclared, unfoldedGiven, equating),
     );
   }
-  if (declared.kind === 'parameter' && equating.isUnknown(declared.declaration)) {
+  if (declared.kind === 'variable' && equating.isUnknown(declared.variable)) {
     // A variable is equal to itself, which bounds it by nothing.
     return (
-      (given.kind === 'parameter' && given.declaration === declared.declaration) ||
-      equating.bind(declared.declaration, given)
+      (given.kind === 'variable' && given.variable === declared.variable) ||
+      equating.bind(declared.variable, given)
     );
   }
-  if (given.kind === 'parameter' && equating.isUnknown(given.declaration)) {
-    return equating.bind(given.declaration, declared);
+  if (given.kind === 'variable' && equating.isUnknown(given.variable)) {
+    return equating.bind(given.variable, declared);
   }
   if (isComputed(declared)) {
     return mentionsUnknown(declared) || sameNormalForm(declared, given);
@@ -119,7 +119,7 @@ function equalParts(declared: Type, given: Type, equating: Equating): boolean {
 
 /** A union matched against a type it must equal, as the banner says. */
 function equalUnion(declared: UnionType, given: Type, equating: Equating): boolean {
-  const mentionsUnknown = (member: Type) => parametersIn(member).some(equating.isUnknown);
+  const mentionsUnknown = (member: Type) => openKeysIn(member).some(equating.isUnknown);
   const open = declared.members.filter(mentionsUnknown);
   const fixed = declared.members.filter((member) => !mentionsUnknown(member));
   const givenMembers = membersOf(given);

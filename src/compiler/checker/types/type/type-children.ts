@@ -49,6 +49,7 @@ const childrenOf: Handlers<undefined, Type, [], readonly Type[]> = {
   match: (_, type) => type.arguments,
   recursive: (_, type) => graphParts(type.graph),
   parameter: (_, type) => (type.within === undefined ? noChildren : [type.within]),
+  variable: (_, type) => (type.within === undefined ? noChildren : [type.within]),
   literal: () => noChildren,
   primitive: () => noChildren,
   error: () => noChildren,
@@ -96,7 +97,10 @@ const partsTaken: Handlers<() => Type, Type, [], Type> = {
     const result = child();
     const mark = child();
     const send = child();
-    return pack === undefined || pack.kind === 'parameter' || pack.kind === 'error'
+    return pack === undefined ||
+      pack.kind === 'parameter' ||
+      pack.kind === 'variable' ||
+      pack.kind === 'error'
       ? functionType({ ...type, parameters, pack, result, mark, send })
       : unreachable('A function type pack was rebuilt as no pack.');
   },
@@ -122,6 +126,7 @@ const partsTaken: Handlers<() => Type, Type, [], Type> = {
   keys: (child, type) => ({ ...type, of: child() }),
   field: (child, type) => ({ ...type, of: child(), key: child() }),
   parameter: (child, type) => (type.within === undefined ? type : { ...type, within: child() }),
+  variable: (child, type) => (type.within === undefined ? type : { ...type, within: child() }),
   literal: (_, type) => type,
   primitive: (_, type) => type,
   error: (_, type) => type,

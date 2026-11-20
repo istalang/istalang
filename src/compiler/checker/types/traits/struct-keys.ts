@@ -36,7 +36,7 @@ import { isOpaque, type MappedParts } from '../type/computed-types.ts';
 import {
   membersOf,
   namesOneType,
-  type ParameterKey,
+  type OpenKey,
   type StructValueType,
   shapeType,
   type Type,
@@ -275,7 +275,7 @@ function mappedFieldType(
   checker: CheckerContext,
   of: MappedParts,
   key: Type,
-  outer: ReadonlyMap<ParameterKey, Type> = new Map(),
+  outer: ReadonlyMap<OpenKey, Type> = new Map(),
 ): Type {
   return substitute(of.value, new Map([...outer, [of.parameter, key]]), checker.typeRules);
 }
@@ -290,7 +290,7 @@ function mappedFieldType(
 export function mappedTypeOf(
   checker: CheckerContext,
   parts: MappedParts,
-  outer: ReadonlyMap<ParameterKey, Type> = new Map(),
+  outer: ReadonlyMap<OpenKey, Type> = new Map(),
 ): Type {
   const keys = membersOf(parts.keys);
   if (keys.some((key) => key.kind === 'error')) {

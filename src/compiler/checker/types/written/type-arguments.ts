@@ -21,7 +21,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import type { OpenKey, ParameterKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { reportWritten, type Written } from './written.ts';
 
@@ -74,7 +74,7 @@ export function defaultArgument(
   checker: CheckerContext,
   declaration: GenericDeclaration,
   parameter: TypeParameter,
-  earlier: ReadonlyMap<ParameterKey, Type>,
+  earlier: ReadonlyMap<OpenKey, Type>,
 ): Type {
   if (parameter.defaultType === undefined) {
     return errorType;

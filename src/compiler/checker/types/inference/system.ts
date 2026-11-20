@@ -27,8 +27,8 @@ import type { Joining } from '../fitting/join.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import type { Substitution } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
 import { VariableBinding } from './binding.ts';
 import { type BoundRules, BoundStore } from './bounds.ts';
@@ -64,23 +64,23 @@ import type { CallVariables } from './variables.ts';
 
 export class CallSystem {
   /** Each variable's call: the variables it is one of. */
-  readonly #calls = new Map<ParameterKey, CallVariables>();
+  readonly #calls = new Map<OpenKey, CallVariables>();
   readonly #fitting: Fitting;
   readonly #joining: Joining;
   readonly #store: BoundStore;
   readonly #binding: VariableBinding;
   /** The types given, by variable: written type arguments, and what a receiver gave. */
-  readonly #given = new Map<ParameterKey, Type>();
+  readonly #given = new Map<OpenKey, Type>();
   /** What every variable settled to, once the system is solved (`solve`). */
-  #solved: ReadonlyMap<ParameterKey, Type> | undefined;
+  #solved: ReadonlyMap<OpenKey, Type> | undefined;
   /**
    * The variables standing at the top of their own construct's result (`yields`), where rule 2
    * doesn't choose (settle.ts).
    */
-  readonly #atTop = new Set<ParameterKey>();
+  readonly #atTop = new Set<OpenKey>();
   readonly #notes = new MatchNotes();
   /** The variable whose bounds disagreed last inside the match being made. */
-  #lastConflict: ParameterKey | undefined;
+  #lastConflict: OpenKey | undefined;
   /** The pairs of recursive types being related as they unfold (§4.6). */
   readonly #unfolding = new UnfoldingPairs();
   #matching: Matching = { kind: 'argument', by: undefined, written: undefined };
@@ -90,7 +90,7 @@ export class CallSystem {
    * only grow, so their sum names the system's state, which `fixedOf` is memoized by.
    */
   #changes = 0;
-  readonly #fixed = new RevisionMemo<ParameterKey, Type | undefined>();
+  readonly #fixed = new RevisionMemo<OpenKey, Type | undefined>();
   /** What reading the variables needs of this system (system-reading.ts). */
   readonly reading: SystemReading;
   /** What settling reads of this system. */
@@ -165,18 +165,18 @@ export class CallSystem {
   }
 
   /** Takes `type` as given for `variable` from here on, as a method's receiver gives it. */
-  give(variable: ParameterKey, type: Type): void {
+  give(variable: OpenKey, type: Type): void {
     this.#given.set(variable, type);
     this.#changes += 1;
   }
 
   /** Lets `variable` stand only under what `admits` takes, as a placeholder does. */
-  admit(variable: ParameterKey, admits: Admits): void {
+  admit(variable: OpenKey, admits: Admits): void {
     this.#store.admit(variable, admits);
   }
 
   /** The type given for `variable`, if any. */
-  givenOf(variable: ParameterKey): Type | undefined {
+  givenOf(variable: OpenKey): Type | undefined {
     return this.#given.get(variable);
   }
 
@@ -187,7 +187,7 @@ export class CallSystem {
   match(declared: Type, given: Type, matching: Matching): boolean {
     return this.#as(matching, () => {
       this.#meetError(declared, given);
-      if (isPrimitive(given, 'Never') && declared.kind === 'parameter') {
+      if (isPrimitive(given, 'Never') && declared.kind === 'variable') {
         this.#noteNeverAt(declared);
       }
       return this.#made(() => this.#constrain(given, declared));
@@ -217,12 +217,12 @@ export class CallSystem {
   }
 
   /** What `variable` is bound by so far. */
-  boundsOf(variable: ParameterKey): VariableBounds {
+  boundsOf(variable: OpenKey): VariableBounds {
     return this.#store.of(variable);
   }
 
   /** Rule 2 alone for `variable` (settle.ts): what the expected type chooses for it, if anything. */
-  expectedChoiceFor(variable: ParameterKey, settling: Settling): Type | undefined {
+  expectedChoiceFor(variable: OpenKey, settling: Settling): Type | undefined {
     const told = tentativeSubstitution(this.reading, mentionedBy(this.boundsOf(variable)));
     return expectedChoiceOf(variable, told, this.#view, settling);
   }
@@ -231,7 +231,7 @@ export class CallSystem {
    * Settles `variable` now and takes it as found from here on, after what it waits on, in the order
    * settling all of them would (design.md §4, `settledBefore`); each as `settlingOf` says.
    */
-  fix(variable: ParameterKey, settlingOf: SettlingOf, fixing = new Set<ParameterKey>()): void {
+  fix(variable: OpenKey, settlingOf: SettlingOf, fixing = new Set<OpenKey>()): void {
     fixing.add(variable);
     for (const other of settledBefore(variable, this.reading)) {
       if (!fixing.has(other)) {
@@ -247,7 +247,7 @@ export class CallSystem {
   }
 
   /** Takes `variable` as `type` from here on, as an equality its own call requires. */
-  fixAs(variable: ParameterKey, type: Type): void {
+  fixAs(variable: OpenKey, type: Type): void {
     this.#store.addEqual(variable, { type, advice: false, by: this.#calls.get(variable) });
   }
 
@@ -264,14 +264,14 @@ export class CallSystem {
   }
 
   /** What `variable` is taken as found as, given or fixed (system-reading.ts). */
-  fixedOf(variable: ParameterKey): Type | undefined {
+  fixedOf(variable: OpenKey): Type | undefined {
     // Met again while its own is found, a variable is on a cycle of equalities: none is fixed.
     const fixed = () => fixedByBounds(variable, this.reading);
     return this.#fixed.get(this.#changes + this.#store.revision, variable, fixed, undefined);
   }
 
   /** `variables` settled, one left out can't be inferred; once the system is solved, as it is. */
-  settle(variables: readonly ParameterKey[], settling: Settling): ReadonlyMap<ParameterKey, Type> {
+  settle(variables: readonly OpenKey[], settling: Settling): ReadonlyMap<OpenKey, Type> {
     const solved = this.#solved;
     if (solved === undefined) {
       return settleAll(variables, this.#given, this.#view, settling);
@@ -293,12 +293,12 @@ export class CallSystem {
   }
 
   /** The variables whose bounds disagreed. */
-  get conflicts(): ReadonlySet<ParameterKey> {
+  get conflicts(): ReadonlySet<OpenKey> {
     return this.#notes.conflicts;
   }
 
   /** The member variables given a value of several members of their union, by what was given. */
-  get severalMembers(): ReadonlyMap<ParameterKey, Type> {
+  get severalMembers(): ReadonlyMap<OpenKey, Type> {
     return this.#notes.severalMembers;
   }
 
@@ -414,14 +414,14 @@ export class CallSystem {
 
   /** Notes `Never` given as `type`, when it is a variable. */
   #noteNeverAt(type: Type): void {
-    if (type.kind === 'parameter' && this.#calls.has(type.declaration)) {
-      this.#notes.metNever(type.declaration);
+    if (type.kind === 'variable' && this.#calls.has(type.variable)) {
+      this.#notes.metNever(type.variable);
     }
   }
 
   /** Notes the variables `declared` mentions when `given` is the error type. */
   #meetError(declared: Type, given: Type): void {
-    const met = given.kind === 'error' ? parametersIn(declared) : [];
+    const met = given.kind === 'error' ? openKeysIn(declared) : [];
     for (const key of met.filter((each) => this.#calls.has(each))) {
       this.#notes.metError(key);
     }
@@ -439,6 +439,6 @@ export class CallSystem {
 
   /** Whether `type` mentions one of the variables this system holds. */
   mentionsVariable(type: Type): boolean {
-    return parametersIn(type).some((key) => this.#calls.has(key));
+    return openKeysIn(type).some((key) => this.#calls.has(key));
   }
 }

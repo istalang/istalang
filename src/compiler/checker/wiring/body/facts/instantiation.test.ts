@@ -23,7 +23,7 @@ import { checkProgram } from '../../../check.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';
 import { namesBound, type PartStep } from '../../../surface/checked-pattern.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
-import { parametersIn } from '../../../types/parts/type-parts.ts';
+import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
 
@@ -60,9 +60,7 @@ describe('an instantiated body', () => {
       .bodyOf(first)
       ?.instantiated(substitutionFor(first.typeParameters, [intType]), checker);
     const flow = written === undefined ? undefined : instance?.flowOf(written, checker);
-    const named = flow?.values.flatMap(({ type }) =>
-      type === undefined ? [] : parametersIn(type),
-    );
+    const named = flow?.values.flatMap(({ type }) => (type === undefined ? [] : openKeysIn(type)));
     expect(named).toEqual([]);
   });
 
@@ -230,7 +228,7 @@ describe('a generic function instantiated as lowering reads it', () => {
         call.kind !== 'function' ||
         body === undefined ||
         parameters.length === 0 ||
-        call.typeArguments.some((type) => parametersIn(type).length > 0)
+        call.typeArguments.some((type) => openKeysIn(type).length > 0)
       ) {
         return [];
       }

@@ -24,8 +24,8 @@
 
 import { sameNormalForm } from '../identity/identity.ts';
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import type { QualifierParameter } from '../type/mark-orders.ts';
 import { errorType } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -45,9 +45,9 @@ import type { CallVariables } from './variables.ts';
 /** What settling asks of the program for a parameter. */
 export interface Settling {
   /** Whether `type` may stand for `parameter`: its constraints met (§8.1). */
-  readonly admits: (parameter: ParameterKey, type: Type) => boolean;
+  readonly admits: (parameter: OpenKey, type: Type) => boolean;
   /** `parameter`'s default, with what is settled so far, if it has one. */
-  readonly defaultOf: (parameter: ParameterKey, settled: Substitution) => Type | undefined;
+  readonly defaultOf: (parameter: OpenKey, settled: Substitution) => Type | undefined;
 }
 
 /**
@@ -58,29 +58,29 @@ export const settlesFreely: Settling = { admits: () => true, defaultOf: () => un
 /** What settling reads of an inference. */
 export interface SettlingView {
   readonly rules: TypeRules;
-  readonly boundsOf: (parameter: ParameterKey) => VariableBounds;
+  readonly boundsOf: (parameter: OpenKey) => VariableBounds;
   /** Whether `parameter` stands at the top of the result: the result itself, or a member of it. */
-  readonly isAtTop: (parameter: ParameterKey) => boolean;
+  readonly isAtTop: (parameter: OpenKey) => boolean;
   /** The call `parameter` is one of the variables of, which its bounds are read against. */
-  readonly callOf: (parameter: ParameterKey) => CallVariables | undefined;
+  readonly callOf: (parameter: OpenKey) => CallVariables | undefined;
   readonly fits: (found: Type, expected: Type) => boolean;
   /**
    * What a variable standing for a mark or a sendability qualifies by: the order its bounds fit by
    * instead (types/type/mark-orders.ts), which `join` joins them by too, and whether it may be the
    * order's bottom.
    */
-  readonly qualifierOf: (parameter: ParameterKey) => QualifierParameter | undefined;
+  readonly qualifierOf: (parameter: OpenKey) => QualifierParameter | undefined;
   /** Whether `target`, a struct its fields give, takes a struct literal of shape `shape` (§5.2). */
   readonly takesShape: (target: Type, shape: Type) => boolean;
   readonly join: (
-    parameter: ParameterKey,
+    parameter: OpenKey,
     lower: readonly LowerBound[],
     upper: readonly Bound[],
   ) => Type | undefined;
   /** What a parameter no bound settles falls back to: the error type or `Never` it met. */
-  readonly fallbackOf: (parameter: ParameterKey) => Type | undefined;
+  readonly fallbackOf: (parameter: OpenKey) => Type | undefined;
   /** The parameters `parameter` is bounded below by, and those it bounds above (bounds.ts). */
-  readonly relatedOf: (parameter: ParameterKey) => Related;
+  readonly relatedOf: (parameter: OpenKey) => Related;
 }
 
 /**
@@ -89,14 +89,14 @@ export interface SettlingView {
  * once they are settled, with what they settled to.
  */
 export function settleAll(
-  parameters: readonly ParameterKey[],
+  parameters: readonly OpenKey[],
   given: Substitution,
   view: SettlingView,
   settling: Settling,
-): Map<ParameterKey, Type> {
-  const settled = new Map<ParameterKey, Type>();
+): Map<OpenKey, Type> {
+  const settled = new Map<OpenKey, Type>();
   const inSystem = new Set(parameters);
-  const mentionsOthers = (type: Type) => parametersIn(type).some((other) => inSystem.has(other));
+  const mentionsOthers = (type: Type) => openKeysIn(type).some((other) => inSystem.has(other));
   for (const parameter of parameters) {
     const type = given.get(parameter);
     if (type !== undefined && !mentionsOthers(type)) {
@@ -131,21 +131,21 @@ export function settleAll(
  * through it thus settles after it, so `outer(empty(), 1)` settles `T` by `1` and then `U` by `T`.
  */
 function nextToSettle(
-  pending: ReadonlySet<ParameterKey>,
+  pending: ReadonlySet<OpenKey>,
   view: SettlingView,
   given: Substitution,
-): ParameterKey | undefined {
-  const isPending = (other: ParameterKey, candidate: ParameterKey) =>
+): OpenKey | undefined {
+  const isPending = (other: OpenKey, candidate: OpenKey) =>
     other !== candidate && pending.has(other);
-  const waitsOn = (candidate: ParameterKey) => {
+  const waitsOn = (candidate: OpenKey) => {
     const taken = given.get(candidate);
-    return taken === undefined ? mentionedBy(view.boundsOf(candidate)) : parametersIn(taken);
+    return taken === undefined ? mentionedBy(view.boundsOf(candidate)) : openKeysIn(taken);
   };
-  const closed = (candidate: ParameterKey) =>
+  const closed = (candidate: OpenKey) =>
     !waitsOn(candidate).some((other) => isPending(other, candidate));
   // A variable settles after those below it with bounds of their own (`ownBoundedBelow`); one with
   // none settles from what those it is related to settled to.
-  const ready = (candidate: ParameterKey) =>
+  const ready = (candidate: OpenKey) =>
     closed(candidate) &&
     (given.has(candidate) ||
       ((hasOwnBounds(view.boundsOf(candidate)) ||
@@ -183,9 +183,9 @@ function hasOwnBounds(bounds: VariableBounds): boolean {
  * what they settle to.
  */
 function ownBoundedBelow(
-  parameter: ParameterKey,
+  parameter: OpenKey,
   view: Pick<SettlingView, 'boundsOf' | 'relatedOf'>,
-): readonly ParameterKey[] {
+): readonly OpenKey[] {
   return view.relatedOf(parameter).below.filter((other) => hasOwnBounds(view.boundsOf(other)));
 }
 
@@ -194,15 +194,15 @@ function ownBoundedBelow(
  * below it with bounds of their own (`ownBoundedBelow`).
  */
 export function waitedOn(
-  parameter: ParameterKey,
+  parameter: OpenKey,
   view: Pick<SettlingView, 'boundsOf' | 'relatedOf'>,
-): readonly ParameterKey[] {
+): readonly OpenKey[] {
   return [...mentionedBy(view.boundsOf(parameter)), ...ownBoundedBelow(parameter, view)];
 }
 
 /** The type `parameter` settles to, its bounds read with `settled`; undefined when none. */
 export function settleOne(
-  parameter: ParameterKey,
+  parameter: OpenKey,
   settled: Substitution,
   general: SettlingView,
   settling: Settling,
@@ -247,7 +247,7 @@ export function settleOne(
  * result variable its producers', `[(k1, 1), (k2, 2)]`'s items' agreeing on `(String, Int)`.
  */
 function settledBelow(
-  parameter: ParameterKey,
+  parameter: OpenKey,
   bounds: VariableBounds,
   view: SettlingView,
   settled: Substitution,
@@ -273,7 +273,7 @@ function settledBelow(
  * is expected to be (constructs/expressions/postponed.ts); undefined at the result's top.
  */
 export function expectedChoiceOf(
-  parameter: ParameterKey,
+  parameter: OpenKey,
   settled: Substitution,
   view: SettlingView,
   settling: Settling,
@@ -286,7 +286,7 @@ export function expectedChoiceOf(
 }
 
 /** `view` as `parameter`'s bounds are read: fitting by its order where it has one. */
-function viewFor(parameter: ParameterKey, view: SettlingView): SettlingView {
+function viewFor(parameter: OpenKey, view: SettlingView): SettlingView {
   const order = view.qualifierOf(parameter)?.order;
   return order === undefined
     ? view
@@ -318,7 +318,7 @@ function leastAllowed(
  * enclosing construct's, where it agrees with every other bound.
  */
 function expectedChoice(
-  parameter: ParameterKey,
+  parameter: OpenKey,
   bounds: VariableBounds,
   view: SettlingView,
   settling: Settling,
@@ -336,7 +336,7 @@ function expectedChoice(
 
 /** Rule 3: the lower bounds' common type, where every upper bound takes it. */
 function lowerJoin(
-  parameter: ParameterKey,
+  parameter: OpenKey,
   { lower, upper }: VariableBounds,
   view: SettlingView,
 ): Type | undefined {
@@ -401,7 +401,7 @@ function withRelatives(
   { settled, callOf }: Pick<SettlingView, 'callOf'> & { readonly settled: Substitution },
 ): VariableBounds {
   // One that couldn't be settled hands nothing on: the error type would silence what disagrees.
-  const settledOf = (keys: readonly ParameterKey[]) =>
+  const settledOf = (keys: readonly OpenKey[]) =>
     keys.flatMap((key) => {
       const type = settled.get(key);
       return type === undefined || type.kind === 'error'
@@ -419,9 +419,9 @@ function withRelatives(
 }
 
 /** The parameters `related` names. */
-function relatives({ below, above }: Related): readonly ParameterKey[] {
+function relatives({ below, above }: Related): readonly OpenKey[] {
   return [...below, ...above];
 }
 
 /** How each variable settles: as its call's parameter does, or freely (`settlesFreely`). */
-export type SettlingOf = (variable: ParameterKey) => Settling;
+export type SettlingOf = (variable: OpenKey) => Settling;

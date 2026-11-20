@@ -28,12 +28,14 @@ import {
   type FunctionQualifiers,
   type Modifiers,
 } from '../../../syntax/tokens/modifiers.ts';
-import type {
-  FunctionType,
-  ParameterSlot,
-  Type,
-  TypeParameterType,
-  WrittenThrough,
+import {
+  type FunctionType,
+  type ParameterSlot,
+  type Type,
+  type TypeParameterType,
+  typeParameterOf,
+  type VariableType,
+  type WrittenThrough,
 } from './index.ts';
 import { persistenceOf, sendabilityOrder } from './mark-orders.ts';
 import { errorType, sendType, tupleElements, tupleType } from './primitives.ts';
@@ -144,13 +146,12 @@ export type RestSlot = { readonly kind: 'array'; readonly item: Type } | { reado
 /** The rest slot of a parameter or function type ending in a pack (§8.1). */
 export const packRestSlot: RestSlot = { kind: 'pack' };
 
-/** Whether `type` is a pack, a type parameter standing for a tuple of types (§8.1). */
-export function isPack(type: Type): type is TypeParameterType {
-  return (
-    type.kind === 'parameter' &&
-    type.declaration.kind === 'TypeParameter' &&
-    type.declaration.isPack
-  );
+/**
+ * Whether `type` is a pack, a type parameter standing for a tuple of types (§8.1), or a call's
+ * variable inferring one.
+ */
+export function isPack(type: Type): type is TypeParameterType | VariableType {
+  return typeParameterOf(type)?.isPack === true;
 }
 
 /** Whether `type` can stand for a pack: a tuple, `Unit` (the empty tuple), or a pack (§8.1). */

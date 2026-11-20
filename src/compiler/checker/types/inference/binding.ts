@@ -12,10 +12,10 @@ import type { Fitting } from '../fitting/fit/index.ts';
 import type { Joining } from '../fitting/join.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { fillsPack, isPack } from '../type/function-types.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
-import { parameterType } from '../type/index.ts';
+import type { OpenKey, Type } from '../type/index.ts';
+import { openKeyType } from '../type/index.ts';
 import { baseOf, isPrimitive } from '../type/primitives.ts';
 import type { BoundStore } from './bounds.ts';
 import { fillingOf, joinedLower } from './fillings.ts';
@@ -31,13 +31,13 @@ interface BindingTarget {
   readonly fitting: Fitting;
   readonly joining: Joining;
   /** The call `variable` is one of the variables of, if it is one of the system's. */
-  readonly callOf: (variable: ParameterKey) => CallVariables | undefined;
+  readonly callOf: (variable: OpenKey) => CallVariables | undefined;
   /** What has been found so far for `variables`, as a substitution of them. */
-  readonly tentative: (variables: Iterable<ParameterKey>) => Substitution;
+  readonly tentative: (variables: Iterable<OpenKey>) => Substitution;
   /** The match being made. */
   readonly match: () => Matching;
   /** Notes `variable` as the last whose bounds disagreed. */
-  readonly disagreed: (variable: ParameterKey) => void;
+  readonly disagreed: (variable: OpenKey) => void;
 }
 
 /** Bounds variables by what matches find, as the banner says. */
@@ -49,7 +49,7 @@ export class VariableBinding {
   }
 
   /** Bounds `variable` below by `given`; whether its bounds agree. */
-  lower(variable: ParameterKey, given: Type): boolean {
+  lower(variable: OpenKey, given: Type): boolean {
     const filling = this.#filling(variable, given);
     if (filling === undefined) {
       return false;
@@ -72,8 +72,8 @@ export class VariableBinding {
   }
 
   /** Bounds `variable` above by `expected`; whether its bounds agree. */
-  upper(variable: ParameterKey, expected: Type): boolean {
-    if (isPack(parameterType(variable)) && !fillsPack(expected)) {
+  upper(variable: OpenKey, expected: Type): boolean {
+    if (isPack(openKeyType(variable)) && !fillsPack(expected)) {
       return false;
     }
     const { store } = this.#target;
@@ -87,8 +87,8 @@ export class VariableBinding {
   }
 
   /** Bounds `variable` exactly by `given`; `Never` bounds nothing but is noted. */
-  equal(variable: ParameterKey, given: Type): boolean {
-    if (isPrimitive(given, 'Never') && !isPack(parameterType(variable))) {
+  equal(variable: OpenKey, given: Type): boolean {
+    if (isPrimitive(given, 'Never') && !isPack(openKeyType(variable))) {
       this.#target.notes.metNever(variable);
       return true;
     }
@@ -103,11 +103,7 @@ export class VariableBinding {
    * The type `lower` bounds of `variable` join to (fillings.ts), by its order where it stands for a
    * mark or a sendability (types/type/mark-orders.ts).
    */
-  join(
-    variable: ParameterKey,
-    lower: readonly LowerBound[],
-    upper: readonly Bound[],
-  ): Type | undefined {
+  join(variable: OpenKey, lower: readonly LowerBound[], upper: readonly Bound[]): Type | undefined {
     const order = this.#target.fitting.qualifierOf(variable)?.order;
     if (order !== undefined) {
       return order.join(
@@ -126,7 +122,7 @@ export class VariableBinding {
   }
 
   /** `added`, noting `variable` as the last whose bounds disagreed when it is false. */
-  #added(variable: ParameterKey, added: boolean): boolean {
+  #added(variable: OpenKey, added: boolean): boolean {
     if (!added) {
       this.#target.disagreed(variable);
     }
@@ -134,7 +130,7 @@ export class VariableBinding {
   }
 
   /** What `given` fills `variable` with (fillings.ts), several members noted as such. */
-  #filling(variable: ParameterKey, given: Type): Type | undefined {
+  #filling(variable: OpenKey, given: Type): Type | undefined {
     const { fitting, notes } = this.#target;
     const union = this.#memberUnionOf(variable);
     const filling = fillingOf(
@@ -142,7 +138,7 @@ export class VariableBinding {
       given,
       union === undefined
         ? undefined
-        : substitute(union, this.#target.tentative(parametersIn(union)), fitting),
+        : substitute(union, this.#target.tentative(openKeysIn(union)), fitting),
       fitting,
     );
     if (filling.kind === 'severalMembers') {
@@ -152,7 +148,7 @@ export class VariableBinding {
   }
 
   /** The union a member parameter's variable stands for one member of, as the variable carries it. */
-  #memberUnionOf(variable: ParameterKey): Type | undefined {
+  #memberUnionOf(variable: OpenKey): Type | undefined {
     const call = this.#target.callOf(variable);
     const parameter = call?.parameterOf(variable);
     const type = parameter === undefined ? undefined : call?.typeOf(parameter);

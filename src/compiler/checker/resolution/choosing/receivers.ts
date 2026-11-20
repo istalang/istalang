@@ -13,7 +13,7 @@ import { isMethod } from '../../../syntax/declarations/methods.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { Inference } from '../../types/inference/infer.ts';
-import type { ParameterKey, Type } from '../../types/type/index.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import {
   boundParameters,
   boundWitnesses,
@@ -110,7 +110,7 @@ function meetsWhereFound(
 ): boolean {
   const site = searchSite(checker);
   const substitution = inference.substitution();
-  const isOpen = (parameter: ParameterKey) =>
+  const isOpen = (parameter: OpenKey) =>
     inference.isUnknown(parameter) && inference.boundOf(parameter) === undefined;
   return parameters.every((parameter) => {
     const found = inference.boundOf(parameter);

@@ -43,7 +43,7 @@ import { isMethod } from '../../../syntax/declarations/methods.ts';
 import type { MemberAccess } from '../../../syntax/expressions/index.ts';
 import { isPlace } from '../../../syntax/expressions/places.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { anyTypesIn, computedTypesIn, parametersIn } from '../../types/parts/type-parts.ts';
+import { anyTypesIn, computedTypesIn, openKeysIn } from '../../types/parts/type-parts.ts';
 import type { Requirement } from '../../types/traits/constraints.ts';
 import { requirementsOn } from '../../types/traits/known-constraints.ts';
 import { type ComputedType, isComputed } from '../../types/type/computed-types.ts';
@@ -389,7 +389,7 @@ type RequirementHolder = TypeParameter | AnyType | ComputedType;
 /** The type parameters, `any` types and computed types `type` mentions. */
 function requirementHoldersIn(type: Type): readonly RequirementHolder[] {
   return [
-    ...parametersIn(type).filter((parameter) => parameter.kind === 'TypeParameter'),
+    ...openKeysIn(type).filter((parameter) => parameter.kind === 'TypeParameter'),
     ...anyTypesIn(type),
     ...computedTypesIn(type),
   ];

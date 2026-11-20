@@ -87,6 +87,7 @@ const heldParts: Handlers<HeldReader, Type, [], readonly Type[]> = {
   literal: holdsNone,
   function: holdsNone,
   parameter: holdsNone,
+  variable: holdsNone,
   associated: holdsNone,
   field: holdsNone,
   keys: holdsNone,

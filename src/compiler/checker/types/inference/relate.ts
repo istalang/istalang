@@ -31,9 +31,9 @@ import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { constraintOn } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
-import type { AnyType, ParameterKey, Type, UnionType } from '../type/index.ts';
+import type { AnyType, OpenKey, Type, UnionType } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { unionOfNormalized } from '../type/union-members.ts';
@@ -43,11 +43,11 @@ import { givesNothing } from './equal.ts';
 export interface Relating {
   readonly fitting: Fitting;
   readonly unfolding: UnfoldingPairs;
-  readonly isUnknown: (parameter: ParameterKey) => boolean;
-  readonly bindLower: (parameter: ParameterKey, type: Type) => boolean;
-  readonly bindUpper: (parameter: ParameterKey, type: Type) => boolean;
+  readonly isUnknown: (parameter: OpenKey) => boolean;
+  readonly bindLower: (parameter: OpenKey, type: Type) => boolean;
+  readonly bindUpper: (parameter: OpenKey, type: Type) => boolean;
   /** Bounds `lower` by `upper`, both variables: each takes the other's bounds (bounds.ts). */
-  readonly bindBetween: (lower: ParameterKey, upper: ParameterKey) => boolean;
+  readonly bindBetween: (lower: OpenKey, upper: OpenKey) => boolean;
   /** Whether `declared` and `given` are the very same type, bounding variables equal. */
   readonly equal: (declared: Type, given: Type) => boolean;
   /** Whether a value of `found` fits `expected`, as any value fits, undoing what a failure bound. */
@@ -56,7 +56,7 @@ export interface Relating {
   readonly trial: (probe: () => boolean) => boolean;
   /** Notes the variables `declared` mentions, the error type given where it stands. */
   readonly meetError: (declared: Type) => void;
-  readonly noteNever: (parameter: ParameterKey) => void;
+  readonly noteNever: (parameter: OpenKey) => void;
 }
 
 /** Whether a value of `found` fits `expected` as it is, as the banner says. */
@@ -124,7 +124,7 @@ export function orderedAsIs(
   upper: Type,
   relating: Relating,
 ): boolean {
-  const cannotBeBottom = (variable: ParameterKey | undefined) =>
+  const cannotBeBottom = (variable: OpenKey | undefined) =>
     variable !== undefined && relating.fitting.qualifierOf(variable)?.mayBeBottom === false;
   if (sameNormalForm(lower, order.bottom) && cannotBeBottom(variableOf(upper, relating))) {
     return true;
@@ -139,14 +139,12 @@ export function orderedAsIs(
 
 /** Whether `type` mentions a variable of the call's. */
 function mentionsVariable(type: Type, relating: Relating): boolean {
-  return parametersIn(type).some(relating.isUnknown);
+  return openKeysIn(type).some(relating.isUnknown);
 }
 
 /** The variable `type` is, if it is one of the call's. */
-function variableOf(type: Type, relating: Relating): ParameterKey | undefined {
-  return type.kind === 'parameter' && relating.isUnknown(type.declaration)
-    ? type.declaration
-    : undefined;
+function variableOf(type: Type, relating: Relating): OpenKey | undefined {
+  return type.kind === 'variable' && relating.isUnknown(type.variable) ? type.variable : undefined;
 }
 
 /**
@@ -256,8 +254,8 @@ function partsRelation(relating: Relating): PartsRelation {
         return true;
       }
       if (isPrimitive(found, 'Never')) {
-        if (expected.kind === 'parameter' && relating.isUnknown(expected.declaration)) {
-          relating.noteNever(expected.declaration);
+        if (expected.kind === 'variable' && relating.isUnknown(expected.variable)) {
+          relating.noteNever(expected.variable);
         }
         return true;
       }

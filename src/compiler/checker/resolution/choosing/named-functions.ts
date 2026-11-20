@@ -42,11 +42,11 @@ import type { FunctionNaming } from '../../surface/resolved-call.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction, plainResultExpected } from '../../types/fitting/expected.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import { parametersIn } from '../../types/parts/type-parts.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { functionType, resolvedInto, sendableSend } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
-import { parameterType } from '../../types/type/index.ts';
+import { openKeyType } from '../../types/type/index.ts';
 import { tupleElements } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { enumsExpected, namedType } from '../../types/written/named-types.ts';
@@ -188,7 +188,7 @@ type OpenParts = (part: Type) => boolean;
 
 /** Whether `type` mentions a part `isOpen` says a call is still finding. */
 function mentionsOpen(type: Type, isOpen: OpenParts): boolean {
-  return parametersIn(type).some((parameter) => isOpen(parameterType(parameter)));
+  return openKeysIn(type).some((parameter) => isOpen(openKeyType(parameter)));
 }
 
 /**

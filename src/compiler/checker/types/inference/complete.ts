@@ -7,7 +7,7 @@
 import type { GenericDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { defaultArgument } from '../written/type-arguments.ts';
 import type { Inference } from './infer.ts';
@@ -36,7 +36,7 @@ export function settlingOf(
   parameters: readonly TypeParameter[],
   admits: Admits = admitsAll,
 ): Settling {
-  const byKey = new Map<ParameterKey, TypeParameter>(
+  const byKey = new Map<OpenKey, TypeParameter>(
     parameters.map((parameter) => [parameter, parameter]),
   );
   return {

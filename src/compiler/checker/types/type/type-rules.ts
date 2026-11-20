@@ -17,7 +17,7 @@
 
 import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { MappedParts } from './computed-types.ts';
-import type { AnyType, ParameterKey, Type, VariedDeclaration } from './index.ts';
+import type { AnyType, OpenKey, Type, VariedDeclaration } from './index.ts';
 import type { QualifierParameter } from './mark-orders.ts';
 import type { Variance } from './variance-lattice.ts';
 
@@ -50,7 +50,7 @@ export interface TypeRules {
    * are String literals, the shape of its named fields and one per key, the key and `outer`
    * replaced in the value together; else the opaque `MappedType`.
    */
-  readonly mappedType: (parts: MappedParts, outer?: ReadonlyMap<ParameterKey, Type>) => Type;
+  readonly mappedType: (parts: MappedParts, outer?: ReadonlyMap<OpenKey, Type>) => Type;
   /**
    * The use of `declaration`, an alias or associated type whose body is a type `match`, with
    * `typeArguments` (§4.6): the type of the first case matching its subject, unions distributed;
@@ -67,10 +67,11 @@ export interface TypeRules {
    */
   readonly memberUnionOf: (type: Type) => Type | undefined;
   /**
-   * What a variable standing for a mark or a sendability qualifies functions by
-   * (../properties/qualifiers.ts): the order its bounds agree and join by; undefined for any other.
+   * What a type parameter, or a call's variable inferring one, standing for a mark or a sendability
+   * qualifies functions by (../properties/qualifiers.ts): the order its bounds agree and join by;
+   * undefined for any other.
    */
-  readonly qualifierOf: (parameter: ParameterKey) => QualifierParameter | undefined;
+  readonly qualifierOf: (key: OpenKey) => QualifierParameter | undefined;
   /** How each of a declaration's type parameters relates its instantiations (§8.1). */
   readonly varianceOf: (declaration: VariedDeclaration) => readonly Variance[];
 }

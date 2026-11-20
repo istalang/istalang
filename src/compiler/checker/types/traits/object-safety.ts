@@ -19,7 +19,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts'
 import type { CheckerContext } from '../../contexts/context.ts';
 import { kindOfFunction } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
-import { parametersIn } from '../parts/type-parts.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
 import {
@@ -39,7 +39,7 @@ export function objectUnsafety(
 ): string | undefined {
   const { trait } = constraint;
   const self = parameterType(trait);
-  const mentionsSelf = (type: Type) => parametersIn(type).includes(trait);
+  const mentionsSelf = (type: Type) => openKeysIn(type).includes(trait);
   for (const field of requiredFields(trait)) {
     if (mentionsSelf(requiredFieldType(checker, constraint, field, self))) {
       return `its field '${field.name.text}' has a type built from Self`;

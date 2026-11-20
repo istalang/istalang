@@ -10,9 +10,9 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
-import { parametersIn } from '../../../types/parts/type-parts.ts';
-import type { ParameterKey, Type } from '../../../types/type/index.ts';
-import { parameterType } from '../../../types/type/index.ts';
+import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
+import { openKeyType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/primitives.ts';
 import type { SignatureSlot } from '../../choosing/call-arguments.ts';
 import { type Candidate, witnessCandidates } from '../../choosing/candidates.ts';
@@ -59,7 +59,7 @@ export function bindingsOf(
   const found = reported.flatMap((parameter) => {
     const type = inference.boundOf(parameter);
     const unsettled =
-      type === undefined || parametersIn(type).some((each) => leftOpen?.has(each) === true);
+      type === undefined || openKeysIn(type).some((each) => leftOpen?.has(each) === true);
     return unsettled ? [] : [[parameter, type] as const];
   });
   return [new Map(found)];
@@ -86,12 +86,12 @@ interface Requirement {
   readonly required: RequiredSignature;
   readonly called: RequiredSignature;
   readonly open: readonly TypeParameter[];
-  readonly unsought: readonly ParameterKey[];
-  readonly free: readonly ParameterKey[];
+  readonly unsought: readonly OpenKey[];
+  readonly free: readonly OpenKey[];
 }
 
 /** What the trait's parameters, and the type's own where a witness says, were found to be. */
-export type Binding = ReadonlyMap<ParameterKey, Type>;
+export type Binding = ReadonlyMap<OpenKey, Type>;
 
 /**
  * What `candidate`, a witness candidate of a requirement, finds the trait's open parameters to be;
@@ -124,7 +124,7 @@ function bindingAs(
   checker: CheckerContext,
   candidate: Candidate,
   { required, called, open, unsought }: Requirement,
-  found: readonly ParameterKey[],
+  found: readonly OpenKey[],
 ): Binding | undefined {
   const own = candidateSignature(checker, candidate);
   const taken = required.parameters;
@@ -141,11 +141,11 @@ function bindingAs(
   // What is passed holds the type's parameters `found`, open there as inference's variables; the
   // candidate's own stay rigid where passed, as a call's do (types/inference/variables.ts).
   const openFound = new Map(
-    found.map((key) => [key, instantiating.open(parameterType(key))] as const),
+    found.map((key) => [key, instantiating.open(openKeyType(key))] as const),
   );
   const passes = called.parameters.every((slot, index) => {
     const given = own.parameters[index];
-    if (given === undefined || parametersIn(slot.type).some((each) => unsought.includes(each))) {
+    if (given === undefined || openKeysIn(slot.type).some((each) => unsought.includes(each))) {
       return true;
     }
     const passed = substitute(byValue(slot), openFound, checker.typeRules);
@@ -157,7 +157,7 @@ function bindingAs(
   if (!passes) {
     return undefined;
   }
-  const leftOpen = new Set<ParameterKey>(
+  const leftOpen = new Set<OpenKey>(
     own.typeParameters.filter((parameter) => instantiating.boundOf(parameter) === undefined),
   );
   const pairs = [
@@ -180,8 +180,8 @@ function byValue(slot: SignatureSlot): Type {
 
 /** What a match finds: the parameters `reported`, among all `unknown` to it. */
 interface Finding {
-  readonly reported: readonly ParameterKey[];
-  readonly unknown: readonly ParameterKey[];
+  readonly reported: readonly OpenKey[];
+  readonly unknown: readonly OpenKey[];
   /** The type parameters a generic candidate left open, which no finding mentions. */
-  readonly leftOpen?: ReadonlySet<ParameterKey>;
+  readonly leftOpen?: ReadonlySet<OpenKey>;
 }

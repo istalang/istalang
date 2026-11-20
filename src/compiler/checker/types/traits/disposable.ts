@@ -26,6 +26,7 @@ const neverDisposable = (): boolean => false;
 const disposability: Handlers<CheckerContext, Type, [], boolean> = {
   nominal: (checker, type) => checker.disposalOf(type).kind !== 'none',
   parameter: requiresDispose,
+  variable: requiresDispose,
   associated: requiresDispose,
   field: requiresDispose,
   any: requiresDispose,

@@ -211,6 +211,8 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   primitive: (_, type) => type.name,
   error: () => '?',
   parameter: ({ spelling, key }, type) => spelling.parameter(type, key),
+  variable: ({ key }, type) =>
+    `'${identityOf(type.variable)}${type.within === undefined ? '' : `in ${key(type.within)}`}`,
   mapped: ({ spelling, key }, type) => spelling.unreduced(type, key),
   match: ({ spelling, key }, type) => spelling.unreduced(type, key),
   nominal: ({ spelling, key }, type) =>
@@ -383,6 +385,7 @@ const spelledKindKeys: Handlers<(part: Type) => string, Type, [], string> = {
   tuple: structurally,
   function: structurally,
   parameter: structurally,
+  variable: structurally,
   associated: structurally,
   field: structurally,
   keys: structurally,

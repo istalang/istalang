@@ -17,7 +17,7 @@
 
 import type { UseSite } from '../../contexts/use-site.ts';
 import type { Settling } from '../../types/inference/settle.ts';
-import type { ParameterKey, Type } from '../../types/type/index.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { markOrder, simpleMark } from '../../types/type/mark-orders.ts';
 import type { Signature } from '../choosing/choice.ts';
 
@@ -31,8 +31,8 @@ export function kindsSettledAt(
   settling: Settling,
 ): Settling {
   const head = signature.kind();
-  const least = new Map<ParameterKey, Type | undefined>(
-    signature.typeParameters.flatMap((parameter): [ParameterKey, Type | undefined][] => {
+  const least = new Map<OpenKey, Type | undefined>(
+    signature.typeParameters.flatMap((parameter): [OpenKey, Type | undefined][] => {
       const qualifier = site.checker.fitting.qualifierOf(parameter);
       if (qualifier === undefined) {
         return [];
