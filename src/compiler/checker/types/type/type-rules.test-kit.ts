@@ -1,9 +1,12 @@
 /**
  * Rules of no program, for unit tests of types/ built without a checker: no `any` member takes
  * another, no type has an associated type, a field or keys a computed type could reduce to, and
- * no type parameter stands for a member, qualifies functions or varies.
+ * no type parameter stands for a member, qualifies functions or varies. No type meets a trait, so
+ * no value is one of an `any` type; no nominal value is built of anything the algebra looks into;
+ * and no trait implies another.
  */
 
+import { noAnswer } from './answers.ts';
 import { errorType } from './primitives.ts';
 import type { TypeRules } from './type-rules.ts';
 
@@ -19,4 +22,9 @@ export const noProgramRules: TypeRules = {
   memberUnionOf: () => undefined,
   qualifierOf: () => undefined,
   varianceOf: () => [],
+  meets: () => noAnswer,
+  partsOf: () => ({ kind: 'opaque' }),
+  constraintsOf: () => [],
+  boundOf: () => undefined,
+  traitImplies: () => false,
 };

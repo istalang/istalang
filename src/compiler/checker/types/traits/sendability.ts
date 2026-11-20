@@ -33,6 +33,7 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { isConfined } from '../properties/handles.ts';
 import { heldType, heldTypes } from '../properties/held.ts';
 import { isOpaque } from '../type/computed-types.ts';
+import { foldedPart } from '../type/folded-part.ts';
 import { inertSend, plainSend, sendableSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { sendabilityOrder } from '../type/mark-orders.ts';
@@ -120,6 +121,8 @@ const ownSendabilities: Handlers<CheckerContext, Type, [], Type> = {
   anonymous: alwaysSendable,
   tuple: alwaysSendable,
   union: alwaysSendable,
+  meet: (checker, part) => ownSendability(checker, foldedPart(part)),
+  difference: (checker, part) => ownSendability(checker, foldedPart(part)),
   keys: alwaysSendable,
   mapped: alwaysSendable,
   recursive: alwaysSendable,

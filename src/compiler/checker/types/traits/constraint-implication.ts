@@ -13,6 +13,7 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { inertSend, plainSend, sendableSend } from '../type/function-types.ts';
 import type { Constraint, Type } from '../type/index.ts';
@@ -42,6 +43,39 @@ export function constraintsImply(
   }
   const allowed = marksAllowedBy(checker, given);
   return allowed?.every((mark) => wanted.some((each) => sameNormalForm(each, mark))) ?? false;
+}
+
+/**
+ * Whether a type meeting every one of `given` meets `needed` too (`TypeRules.traitImplies`): as
+ * `constraintsImply` says, or by meeting one of `given` of `needed`'s trait whose instantiation the
+ * trait's variance puts inside `needed`'s, as `any(Source<Int>)` is inside `any(Source<Int?>)`
+ * (proposal 21, Rule 6).
+ */
+export function traitsImply(
+  checker: CheckerContext,
+  given: readonly Constraint[],
+  needed: Constraint,
+): boolean {
+  if (constraintsImply(checker, given, needed)) {
+    return true;
+  }
+  const { typeRules } = checker;
+  const variances = typeRules.varianceOf(needed.trait);
+  return given.some(
+    (each) =>
+      each.trait === needed.trait &&
+      each.arguments.every((argument, index) => {
+        const target = needed.arguments[index] ?? argument;
+        switch (variances[index]) {
+          case 'covariant':
+            return isBelow(argument, target, typeRules).kind === 'yes';
+          case 'contravariant':
+            return isBelow(target, argument, typeRules).kind === 'yes';
+          default:
+            return equivalent(argument, target, typeRules).kind === 'yes';
+        }
+      }),
+  );
 }
 
 /** The least `Send` a type meeting `given` lets a function capturing it be, by them alone. */

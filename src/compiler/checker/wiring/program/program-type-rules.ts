@@ -29,9 +29,10 @@ import {
   proposedInstantiations,
   searchMetInstantiation,
 } from '../../resolution/conformance/met-instantiations/index.ts';
-import { absorbs, meetsAny } from '../../resolution/conformance/trait-objects.ts';
+import { absorbs, meetsAny, membership } from '../../resolution/conformance/trait-objects.ts';
 import { goalKey } from '../../resolution/conformance/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
+import { algebraTables } from '../../types/algebra/questions.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import type {
   MetInstantiation,
@@ -41,6 +42,7 @@ import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { traitsImply } from '../../types/traits/constraint-implication.ts';
 import {
   declaredFieldType,
   requiredFields,
@@ -56,12 +58,13 @@ import {
   type AnonymousStructType,
   type AnyType,
   type Constraint,
+  type NominalType,
   type Type,
   typeParameterOf,
   type VariedDeclaration,
 } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
-import type { TypeRules } from '../../types/type/type-rules.ts';
+import { errorType, stringType } from '../../types/type/primitives.ts';
+import type { NominalParts, TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
 import { futuresOf } from '../../types/type/well-known.ts';
 import {
@@ -157,7 +160,9 @@ export function programTypeRules(
     memberUnionOf: (type) => memberUnionOf(checker, type),
     qualifierOf: programQualifiers(checker),
     varianceOf: (declaration) => variances.get(declaration),
+    ...algebraSeams(checker),
   };
+  algebraTables(typeRules, (options) => checker.entries.table(options));
   const fitting: Fitting = {
     ...typeRules,
     meetsAny: (type, target) => meetsAny(checker, type, target),
@@ -225,6 +230,43 @@ function memberUnionOf(checker: CheckerContext, type: Type): Type | undefined {
     }
     default:
       return undefined;
+  }
+}
+
+/** What the algebra reads of `checker`'s declarations (types/type/type-rules.ts). */
+function algebraSeams(
+  checker: CheckerContext,
+): Pick<TypeRules, 'meets' | 'partsOf' | 'constraintsOf' | 'boundOf' | 'traitImplies'> {
+  return {
+    meets: (type, target) => membership(checker, type, target),
+    partsOf: (type) => nominalPartsOf(checker, type),
+    constraintsOf: (type) => {
+      const parameter = typeParameterOf(type);
+      return parameter === undefined ? [] : checker.constraintsOf(parameter);
+    },
+    // A struct's keys are its field names; no other computed type's bound is known yet.
+    boundOf: (type) => (type.kind === 'keys' ? stringType : undefined),
+    traitImplies: (given, needed) => traitsImply(checker, given, needed),
+  };
+}
+
+/** What a value of the nominal `type` is built from (`TypeRules.partsOf`), substituted. */
+function nominalPartsOf(checker: CheckerContext, type: NominalType): NominalParts {
+  const typesOf = (fields: readonly { readonly type: Type }[] | undefined) =>
+    (fields ?? []).map((field) => field.type);
+  switch (type.entity.declaration.kind) {
+    case 'ExternStructDeclaration':
+      return { kind: 'opaque' };
+    case 'EnumDeclaration':
+      return {
+        kind: 'variants',
+        variants: (checker.variantsOf(type) ?? []).map(({ name, fields }) => ({
+          name,
+          fields: typesOf(fields),
+        })),
+      };
+    default:
+      return { kind: 'fields', fields: typesOf(checker.fieldsOf(type)) };
   }
 }
 

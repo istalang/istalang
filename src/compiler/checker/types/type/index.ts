@@ -16,7 +16,10 @@
  * - A literal type (§4.3) is the one value of a `String`, `Int` or `Bool` literal: `"draft"`, `-1`,
  *   `true`. Its base is derived from its value, never stored beside it.
  * - `A | B` (§4.2) is a value of one of its members, a set: unions/unions.ts normalizes it, so no
- *   value sits in two members and no union holds another. Its members keep the order they were
+ *   value sits in two members and no union holds another. `A & B` is a value of every part, and
+ *   `A - P` a value of `A` that isn't one of `P` (proposal 21, Rule 6): only the algebra's
+ *   constructors build them (../algebra/index.ts), and only where they can't reduce, so a meet of
+ *   concrete types is never one. Its members keep the order they were
  *   first written in, which only its text reads; identity sorts them (identity/type-keys.ts). `T?`
  *   is `T | None`, `None` being the primitive whose one value is `none`.
  * - `error` stands for a type a diagnostic has already explained. It is compatible with everything,
@@ -388,6 +391,27 @@ export interface UnionType extends WrittenThrough {
   readonly members: readonly Type[];
 }
 
+/**
+ * `A & B` (proposal 21, Rule 6): a value of every part, two or more, none a meet. Built by the
+ * algebra's `meetOf` only, where a part can't reduce: a type parameter, a variable or a computed
+ * type not reduced yet (`T & Int`), its parts in their keys' order.
+ */
+export interface MeetType extends WrittenThrough {
+  readonly kind: 'meet';
+  readonly parts: readonly Type[];
+}
+
+/**
+ * `A - P` (proposal 21, Rule 6): a value of `of` that isn't a value of `minus`, a union of types a
+ * test can tell apart, each overlapping `of`. Built by the algebra's `differenceOf` only, where the
+ * rest names no type: `Int - 0`, `any(Stringable) - Int`, `T - None`.
+ */
+export interface DifferenceType extends WrittenThrough {
+  readonly kind: 'difference';
+  readonly of: Type;
+  readonly minus: Type;
+}
+
 /** A type a struct value can have: a declared struct or an anonymous one. */
 export type StructValueType = NominalType | AnonymousStructType;
 
@@ -402,6 +426,8 @@ export type Type =
   | AnyType
   | LiteralType
   | UnionType
+  | MeetType
+  | DifferenceType
   | AssociatedOfType
   | FieldOfType
   | KeysType

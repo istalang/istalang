@@ -9,6 +9,7 @@
 import { disposeFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { foldedPart } from '../type/folded-part.ts';
 import type { Type } from '../type/index.ts';
 import { requiredFunctions } from './constraints.ts';
 import { knownConstraints } from './known-constraints.ts';
@@ -33,6 +34,8 @@ const disposability: Handlers<CheckerContext, Type, [], boolean> = {
   primitive: neverDisposable,
   literal: neverDisposable,
   union: neverDisposable,
+  meet: (checker, type) => isDisposable(checker, foldedPart(type)),
+  difference: (checker, type) => isDisposable(checker, foldedPart(type)),
   keys: neverDisposable,
   mapped: neverDisposable,
   match: neverDisposable,

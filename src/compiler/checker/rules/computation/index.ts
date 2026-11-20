@@ -289,19 +289,20 @@ class Computation {
       typeParametersOf(declaration.typeParameters),
       typeArguments,
     );
+    // The fields earlier read as the instance computing reads its facts: laid out (design 8).
+    const instance = checked.instantiated(substitution, checker);
     const fields = new Map<VariableOwner, CheckedConstant>(
-      parameters.slice(0, earlier.length).map((parameter, index) => [
-        parameter.node,
-        {
-          type: substitute(parameter.type, substitution, checker.typeRules),
-          form: earlier[index],
-        },
-      ]),
+      parameters
+        .slice(0, earlier.length)
+        .map((parameter, index) => [
+          parameter.node,
+          { type: instance.concrete(parameter.type), form: earlier[index] },
+        ]),
     );
     const scope: ComputationScope = {
       checker,
       constant: undefined,
-      checked: checked.instantiated(substitution, checker),
+      checked: instance,
       valueNamed: (name) => {
         const entity = checker.bindings.entityOf(module, name);
         const field = entity?.kind === 'variable' ? fields.get(entity.owner) : undefined;

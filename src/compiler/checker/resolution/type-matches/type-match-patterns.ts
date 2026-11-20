@@ -100,15 +100,29 @@ function matchPattern(matching: Matching, pattern: CasePatternForm, type: Type):
 }
 
 /**
- * Whether `pattern` matches `type`, the type matched whole: a literal by its base too, once it
+ * Whether `pattern` matches `type`, the type matched whole: a type refining another by its values,
+ * a literal its base and a difference its left side (proposal 21, Rule 9), by that one too, once it
  * fails exactly, what the failed try bound undone (the banner).
  */
 function matchWhole(matching: Matching, pattern: Type, type: Type): Outcome {
   const outcome = tried(matching, () => matchType(matching, pattern, type));
-  if (outcome !== 'fail' || type.kind !== 'literal') {
+  const refined = refinedOf(type);
+  if (outcome !== 'fail' || refined === undefined) {
     return outcome;
   }
-  return matchType(matching, pattern, baseOf(type));
+  return matchType(matching, pattern, refined);
+}
+
+/** The type `type` refines, matched whole: a literal's base, a difference's left side. */
+function refinedOf(type: Type): Type | undefined {
+  switch (type.kind) {
+    case 'literal':
+      return baseOf(type);
+    case 'difference':
+      return type.of;
+    default:
+      return undefined;
+  }
 }
 
 /** What `attempt` gives, what it bound undone unless it matched: a failed try binds nothing. */
@@ -195,6 +209,8 @@ const partsMatches: Handlers<PartsMatch, Type, [], Outcome> = {
   primitive: matchesItself,
   literal: matchesItself,
   union: matchesItself,
+  meet: matchesItself,
+  difference: matchesItself,
   parameter: matchesItself,
   variable: matchesItself,
   associated: matchesItself,

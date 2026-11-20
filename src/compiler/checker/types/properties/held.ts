@@ -10,6 +10,7 @@
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unfolded } from '../type/computed-types.ts';
+import { foldedPart } from '../type/folded-part.ts';
 import type { Type } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
 import { TypeCycle } from './type-cycle.ts';
@@ -64,6 +65,8 @@ const heldParts: Handlers<HeldReader, Type, [], readonly Type[]> = {
   tuple: (_, type) => typeChildren(type),
   anonymous: (_, type) => typeChildren(type),
   union: (_, type) => typeChildren(type),
+  meet: (checker, type) => heldPartsOf(checker, foldedPart(type)),
+  difference: (checker, type) => heldPartsOf(checker, foldedPart(type)),
   nominal: (checker, type) => {
     switch (type.entity.declaration.kind) {
       case 'ExternStructDeclaration':

@@ -15,7 +15,6 @@ import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
 import type { BodyFacts, CheckedBody, FieldPass } from '../../../surface/checked-body.ts';
 import { exactFit } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import type { Substitution } from '../../../types/parts/substitution.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import {
   type AcrossPasses,
@@ -328,17 +327,20 @@ const joins: Joins = bodyFacts;
 /** The CheckedBody of what was checked as `pass` sees it. */
 export function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
   const bodyAt = (inner: Pass) => checkedAt(recorded, inner);
-  return bodyOf((name) => bodyFacts[name].at(recorded, pass, bodyAt), recorded.flows, new Map());
+  return bodyOf((name) => bodyFacts[name].at(recorded, pass, bodyAt), recorded.flows, {
+    substitution: new Map(),
+    concrete: (type) => type,
+  });
 }
 
 /**
- * The body whose every fact `factOf` answers, read through `substitution`, its views read through
- * the same table, its flows built from `flows`.
+ * The body whose every fact `factOf` answers, read through `view`'s substitution, a declared type
+ * made concrete as `view` says, its views read through the same table, its flows built from `flows`.
  */
 function bodyOf(
   factOf: <Name extends FactName>(name: Name) => BodyFacts[Name],
   flows: FlowSource,
-  substitution: Substitution,
+  { substitution, concrete }: Pick<CheckedBody, 'substitution' | 'concrete'>,
 ): CheckedBody {
   const answered: Partial<Record<FactName, unknown>> = {};
   for (const name of factNames) {
@@ -349,12 +351,13 @@ function bodyOf(
   const body: CheckedBody = {
     ...facts,
     substitution,
+    concrete,
     instantiated: (by, checker) => {
       const instantiation = instantiationBy(by, checker);
       return bodyOf(
         (name) => bodyFacts[name].instantiated(facts[name], instantiation),
         instantiation.flows(flows),
-        by,
+        { substitution: by, concrete: (type) => instantiation.concrete(concrete(type)) },
       );
     },
     joinedWith: (others, rules) => joinedOf([body, ...others], rules, joins),

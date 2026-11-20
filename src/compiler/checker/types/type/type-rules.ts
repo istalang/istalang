@@ -13,11 +13,25 @@
  * - A rule may need types built by the same rules (conformance substitutes signatures, which may
  *   hold the very union being normalized), so the checker answers each question once per key and a
  *   question reached again while it is answered takes a stand-in (foundation/structures/entries/).
+ * - The algebra (../algebra/) reads declarations only through it: membership in an `any` type,
+ *   what a nominal value is built from, what bounds a type parameter or a computed type not reduced
+ *   yet, and what traits imply of each other. It holds no state: the algebra's own tables are
+ *   registered where the checker is built.
  */
 
 import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
-import type { MappedParts } from './computed-types.ts';
-import type { AnyType, OpenKey, Type, VariedDeclaration } from './index.ts';
+import type { Answer } from './answers.ts';
+import type { ComputedType, MappedParts } from './computed-types.ts';
+import type {
+  AnyType,
+  Constraint,
+  NominalType,
+  OpenKey,
+  Type,
+  TypeParameterType,
+  VariableType,
+  VariedDeclaration,
+} from './index.ts';
 import type { QualifierParameter } from './mark-orders.ts';
 import type { Variance } from './variance-lattice.ts';
 
@@ -74,4 +88,36 @@ export interface TypeRules {
   readonly qualifierOf: (key: OpenKey) => QualifierParameter | undefined;
   /** How each of a declaration's type parameters relates its instantiations (§8.1). */
   readonly varianceOf: (declaration: VariedDeclaration) => readonly Variance[];
+  /**
+   * Whether every value of `type`, no union, is a value of `target` (proposal 21, Rule 1): some
+   * instantiation of each of its constraints is met, through the trait's variance, a literal's as
+   * its base's; not yet while `type` holds a variable.
+   */
+  readonly meets: (type: Type, target: AnyType) => Answer;
+  /** What a value of `type` is built from, its type arguments substituted (Rule 8). */
+  readonly partsOf: (type: NominalType) => NominalParts;
+  /** The constraints after `is` on the type parameter `type` stands for, `Self` it; none for any other. */
+  readonly constraintsOf: (type: TypeParameterType | VariableType) => readonly Constraint[];
+  /**
+   * The type every reduction of `type`, a computed type not reduced yet, is below (Rule 1):
+   * `String` for a struct's keys; undefined where none is known.
+   */
+  readonly boundOf: (type: ComputedType) => Type | undefined;
+  /** Whether a type meeting every one of `given` meets `needed` too, whatever the type (§8.2). */
+  readonly traitImplies: (given: readonly Constraint[], needed: Constraint) => boolean;
+}
+
+/**
+ * What a nominal type's values are built from (Rule 8): a struct's fields, an enum's variants with
+ * their fields, or nothing the algebra may look into, an extern type's, which no part empties.
+ */
+export type NominalParts =
+  | { readonly kind: 'fields'; readonly fields: readonly Type[] }
+  | { readonly kind: 'variants'; readonly variants: readonly NominalVariant[] }
+  | { readonly kind: 'opaque' };
+
+/** A variant of an enum type, by name, with its fields' types. */
+export interface NominalVariant {
+  readonly name: string;
+  readonly fields: readonly Type[];
 }

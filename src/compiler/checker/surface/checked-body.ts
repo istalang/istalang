@@ -413,6 +413,11 @@ export interface CheckedBody extends BodyFacts {
     checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
   ) => CheckedBody;
   /**
+   * A type its declaration names (a parameter's), as this view reads its facts: as written in the
+   * body as checked; substituted and laid out by an instantiation, as its facts are.
+   */
+  readonly concrete: (type: Type) => Type;
+  /**
    * The body read as one with `others`, the other passes of the field loops around a node (§11.2),
    * as tools read the node (contexts/pass-views.ts); with none, the body alone, as tools read it.
    */

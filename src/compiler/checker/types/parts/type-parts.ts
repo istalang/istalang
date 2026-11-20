@@ -12,6 +12,7 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
+import { differenceOf, meetOf } from '../algebra/index.ts';
 import { mapRecursive } from '../identity/recursive-types.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
@@ -20,7 +21,9 @@ import { type ComputedType, isComputed, type RecursiveType } from '../type/compu
 import type {
   AnyType,
   Constraint,
+  DifferenceType,
   ErrorType,
+  MeetType,
   NominalType,
   OpenKey,
   Type,
@@ -179,10 +182,11 @@ export function mapChildren(type: Type, map: (child: Type) => Type, rules: TypeR
 }
 
 /**
- * The types a program's rules build: a union, normalized, a recursive type, whose graph closes
- * again normalizing its unions alike, and the types computed from others.
+ * The types a program's rules build: a union, normalized, a meet and a difference, reduced, a
+ * recursive type, whose graph closes again normalizing its unions alike, and the types computed
+ * from others.
  */
-type Rebuilt = UnionType | RecursiveType | ComputedType;
+type Rebuilt = UnionType | MeetType | DifferenceType | RecursiveType | ComputedType;
 
 /**
  * `type` rebuilt by `rules` from its parts as `map` gives them, written through its alias, when
@@ -197,6 +201,12 @@ function rebuiltBy(type: Type, map: (child: Type) => Type, rules: TypeRules): Ty
         const members = type.members.map(map);
         return sameItems<Type>()(members, type.members) ? type : unionOf(members, rules);
       }
+      case 'meet': {
+        const [first, ...others] = type.parts.map(map);
+        return others.reduce((met, part) => meetOf(met, part, rules), first ?? type);
+      }
+      case 'difference':
+        return differenceOf(map(type.of), map(type.minus), rules);
       case 'recursive':
         return mapRecursive(type, map, rules);
       default:

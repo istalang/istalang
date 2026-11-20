@@ -163,6 +163,9 @@ export class TypeTable {
     mapped: unreachableInLowering,
     match: unreachableInLowering,
     error: unreachableInLowering,
+    // A concrete meet reduces, and lowering's types are stripped of differences (design 8).
+    meet: unreachableInLowering,
+    difference: unreachableInLowering,
     any: (_, type) => ({ kind: 'named', type: this.anyIndex(type) }),
     union: (_, type) => ({ kind: 'named', type: this.index(type) }),
     literal: (_, type) => this.reference(baseOf(type)),

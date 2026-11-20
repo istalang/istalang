@@ -230,6 +230,8 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   },
   literal: (_, type) => `=${literalText(type.value)}`,
   union: ({ key }, type) => unionKeyOf(type.members.map(key).sort()),
+  meet: ({ key }, type) => `meet{${type.parts.map(key).sort().join('&')}}`,
+  difference: ({ key }, type) => `minus{${key(type.of)},${key(type.minus)}}`,
   associated: ({ key }, type) => `${key(type.of)}.${type.name}`,
   field: ({ key }, type) => `${key(type.of)}[${key(type.key)}]`,
   keys: ({ key }, type) => `keyof(${key(type.of)})-${JSON.stringify(type.without)}`,
@@ -374,6 +376,8 @@ const spelledKindKeys: Handlers<(part: Type) => string, Type, [], string> = {
     return `any{${constraints.join('&')}}`;
   },
   union: (key, type) => unionKeyOf(type.members.map(key)),
+  meet: (key, type) => `meet{${type.parts.map(key).join('&')}}`,
+  difference: (key, type) => `minus{${key(type.of)},${key(type.minus)}}`,
   mapped: (key, type) => {
     const named = type.named.map((field) => spelledFieldKey(field, key)).join(',');
     const written = `@${identityOf(type.origin)}'${identityOf(type.parameter)}`;
