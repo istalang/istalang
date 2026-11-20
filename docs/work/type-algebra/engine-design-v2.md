@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-21
 tags: [type-algebra, design, proposal-21, proposal-19]
 ---
 
@@ -96,8 +96,11 @@ The algebra reads no declaration. What it needs comes through `TypeRules`
 - **Inside the checker:** layers 5–7 call the algebra's functions directly. So do inference,
   traits, resolution, rules and constructs, with the `TypeRules` they already hold
   (`context.typeRules`).
-- **Outside the checker:** the surface gains `types/algebra/index.ts` alone, the algebra's whole
-  surface, with nothing re-exported (AGENTS). It loses `unions/unions.ts` and
+- **Outside the checker:** the surface gains `types/algebra/index.ts` alone (the constructors,
+  `mayBeNone` and `withoutDifferences`, what lowering reads), with nothing re-exported (AGENTS).
+  Inside the checker the algebra's modules are its surface too: the 400-line limit puts the
+  queries and the tables in `questions.ts`, `recursiveOf` in `recursion.ts` and `constructorsOf`
+  in `constructors-of.ts`. It loses `unions/unions.ts` and
   `unions/union-members.ts` (census §5). Their structural helpers reach callers through modules
   already on the surface: `hasOneValue`, `literalBase` and `baseOf` through `type/primitives.ts`,
   and `hasMember` and `literalsBase` through `identity/identity.ts`.
@@ -123,8 +126,12 @@ The algebra reads no declaration. What it needs comes through `TypeRules`
   where a narrowed value can reach them.
 - **The error type means an error again.** It means at least 11 things today (forms-deep). "Not
   yet" becomes an `Answer` (3.1), never a type, and an unknown is a `variable`.
-- **`AnyType.traits` is a set,** sorted by qualified name and deduplicated by `anyOf` (3.2), so
-  `any(X & Y)` and `any(Y & X)` are one key.
+- **`AnyType.traits` is a set,** sorted as it reads and deduplicated by `anyOf` (3.2), so
+  `any(X & Y)` and `any(Y & X)` are one key. It may hold one trait twice, as no written `any`
+  may: the meet of `any(Conv<Int>)` and `any(Conv<String>)`, neither holding the other, reduces to
+  one `AnyType` holding both instantiations (the tech-lead's decision, 2026-11-21), so a meet of
+  concrete types stays none and lowering lays it out as any `any` type. It prints as the meet,
+  `any(Conv<Int>) & any(Conv<String>)`.
 - **Names (proposal 20)** add nothing yet: function types have no names (§6.4), and tuples have
   none until proposal 20. Rule 1's rule is fixed now: names decorate the written type and stay out
   of its key.
@@ -215,19 +222,21 @@ export interface NotYet { readonly kind: 'notYet'; readonly cause: 'pending' | '
 
 ### 3.2 Public API
 
-`algebra/index.ts` is the algebra's one surface module: the queries and the constructors. Each
-function takes the `Pick<TypeRules, …>` it reads (1.2), shown here as `rules`.
+The queries are in `algebra/questions.ts`, the constructors in `algebra/index.ts`, `recursiveOf`
+in `recursion.ts` and `constructorsOf` in `constructors-of.ts` (1.3). Each function takes the
+`Pick<TypeRules, …>` it reads (1.2), shown here as `rules`; `withoutDifferences` takes the whole
+seam, since re-closing a recursive type does.
 
 | Function | Answers | Replaces (4) |
 | --- | --- | --- |
 | `unionOf(members, rules): Type` | the normal-form union: the rules-free core (2.3), then members below another merged (Rule 4), members ordered deterministically | `unions/unions.ts` `unionOf`, `unionOfNormalized`; `absorbingMember` |
-| `recursiveOf(graph, rules): Type` | a recursive type closed, merged by inclusion, closed again (2.3) | construction's direct calls to `closeRecursive` |
+| `recursiveOf(group): readonly Type[]` (a `RecursiveGroup`, as `closeRecursive` takes) | a recursive type closed, merged by inclusion, closed again (2.3) | construction's direct calls to `closeRecursive` |
 | `optionalOf(type, rules): Type` | `type \| None` | `unions/unions.ts` `optionalOf` |
 | `meetOf(a, b, rules): Type` | the meet: reduced where possible (3.3), else a `meet` node | new; today's partial meets (`literalPart`, `downcastOf`, `memberTaken`) |
 | `differenceOf(a, p, rules): Type` | the difference: reduced where possible, else a `difference` node | `withoutMembers`, `remainingType`, `leftOf`, `presentType` |
 | `anyOf(constraints, rules): AnyType` | `any(…)`: its constraints (`AnyType.constraints`, design 2.1's "traits") as a set, implied ones dropped (`traitImplies`) | the raw `any` constructions (census §1.6) |
 | `isEmpty(type, rules): Answer` | the primitive. No witness: the hot path, normalization included, needs none | Rule 8's emptiness; the test inside `cantMatch` (`constructs/expressions/control/match.ts:47`), which reports 5422 `heldNoValue` |
-| `sampleOf(type, rules): Sample \| undefined` | a value of the type, for a message | new: exhaustiveness' `witnessText` asks it for an open leaf (7) |
+| `sampleOf(type, rules): Type \| undefined` | a value of the type, as the one-value type naming it (a literal, `None`, `Unit`, a tuple of these), for a message | new: exhaustiveness' `witnessText` asks it for an open leaf (7) |
 | `isBelow(a, b, rules): Answer` | every value of `a` is a value of `b`: `isEmpty(a - b)` under one coinductive guard (3.4) | `isAssignable`, `isAssignableInvariantly`, `assignableWith`, `neverFutureFits`, `resultAssignable`, `functionFits`, `sendFits`, `holds` where it means inclusion |
 | `equivalent(a, b, rules): Answer` | same set, the key comparison first | the semantic uses of `sameType` (2.2), and `equalTypes` on concrete types |
 | `areDisjoint(a, b, rules): Answer` | no shared value | `comparable`, `comparableAsMembers`, `isLiteralLike`, `decidedEquality`, `literalsOf` |
@@ -311,9 +320,9 @@ keep their memos. It is the CDuce and Elixir representation, one component per k
   emptiness check's own coinductive guard, a set of descriptor pairs passed as an argument, which
   assumes "empty" on re-entry. `UnfoldingPairs` is never nested inside an algebra question; it keeps
   serving lowering and lifetimes.
-- **The order of atoms is deterministic:** by qualified name, shapes by structure, type parameters
-  and variables by their site's qualified name and position, never a counter (note 3). Type keys
-  already order this way, and the descriptor reuses that order.
+- **The order of listed types is deterministic:** as they read, then by key (`algebra/keys.ts`).
+  A key alone isn't: identity keys number declarations by when their modules were first keyed, a
+  global counter, so they order only types reading alike (note 3).
 - **The representation stays private** to `types/algebra/` (note 2), so it can move from
   disjunctive normal forms to lazy BDDs, as Elixir did, without touching a caller.
 
