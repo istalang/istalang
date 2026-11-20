@@ -48,7 +48,7 @@ import type { CheckedBody } from '../../surface/checked-body.ts';
 import { functionCallsWithin } from '../../surface/resolved-call.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
-import { isKnown, sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { isKnown, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { spellingText, typeText } from '../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../types/type/computed-types.ts';
 import type { RecursiveUse, Type, UnreducedUse } from '../../types/type/index.ts';
@@ -91,7 +91,7 @@ export class ReductionRequirements {
     this.#requirements = checker.entries.table({
       name: 'reduction requirements',
       compute: (declaration) => this.#found(declaration),
-      equal: sameItems(sameTypeSpelled),
+      equal: sameItems(sameNormalFormSpelled),
       cyclic: { standIn: () => [] },
     });
   }

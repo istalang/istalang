@@ -2,7 +2,8 @@
  * The built-in types every program has (§4.1), as values of the type model (type/index.ts): each
  * primitive by its name, and tuples. A tuple is built through `tupleType`, which makes the empty
  * one the primitive `Unit` (§4.5), so `()` and `Unit` are one type wherever either is written, and
- * `tupleElements` reads `Unit` back as no elements.
+ * `tupleElements` reads `Unit` back as no elements. A literal's base is a primitive too
+ * (`literalBase`, `baseOf`): mapping a literal to its primitive is representation, not a rule.
  */
 
 import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';

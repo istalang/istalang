@@ -12,7 +12,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { sameType } from '../../src/compiler/checker/types/identity/identity.ts';
+import { sameNormalForm } from '../../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
 import { memo } from '../../src/foundation/structures/memo.ts';
 import { compareWrittenTypes, resolveWrittenTypes, runMain } from '../written-types.test-kit.ts';
@@ -123,7 +123,9 @@ describe('commutation: instantiating a generic union then normalizing (test/AGEN
             [instantiated, written],
             [nestedInstantiated, nestedWritten],
           ] as const) {
-            expect(one !== undefined && other !== undefined && sameType(one, other)).toBe(true);
+            expect(one !== undefined && other !== undefined && sameNormalForm(one, other)).toBe(
+              true,
+            );
             expect(
               one !== undefined &&
                 other !== undefined &&

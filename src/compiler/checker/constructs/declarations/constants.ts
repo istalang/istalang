@@ -29,7 +29,7 @@ import { computeConstant, refusalOf } from '../../rules/computation/index.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import type { TargetBinding } from '../../surface/checked-pattern.ts';
 import { formAt, sameForm } from '../../surface/constant-form.ts';
-import { sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 
@@ -64,7 +64,7 @@ const unchecked: CheckedDeclaration = { whole: uncomputed, bindings: [] };
 function sameDeclaration(first: CheckedDeclaration, second: CheckedDeclaration): boolean {
   const [one, other] = [first.whole, second.whole];
   const sameWhole =
-    sameTypeSpelled(one.type, other.type) &&
+    sameNormalFormSpelled(one.type, other.type) &&
     (one.form === other.form ||
       (one.form !== undefined && other.form !== undefined && sameForm(one.form, other.form)));
   return sameWhole && sameBindings(first.bindings, second.bindings);
@@ -73,7 +73,7 @@ function sameDeclaration(first: CheckedDeclaration, second: CheckedDeclaration):
 const sameBindings = sameItems<TargetBinding>(
   (first, second) =>
     first.name === second.name &&
-    sameTypeSpelled(first.type, second.type) &&
+    sameNormalFormSpelled(first.type, second.type) &&
     sameItems()(first.path, second.path),
 );
 

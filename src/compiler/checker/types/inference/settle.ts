@@ -22,7 +22,7 @@
  * read with what is settled; those mentioning each other are settled in the order declared.
  */
 
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import type { ParameterKey, Type } from '../type/index.ts';
@@ -290,7 +290,7 @@ function viewFor(parameter: ParameterKey, view: SettlingView): SettlingView {
   const order = view.qualifierOf(parameter)?.order;
   return order === undefined
     ? view
-    : { ...view, fits: (found, expected) => order.below(found, expected, sameType) };
+    : { ...view, fits: (found, expected) => order.below(found, expected, sameNormalForm) };
 }
 
 /**
@@ -308,7 +308,7 @@ function leastAllowed(
   const candidates = [
     ...(mayBeBottom ? [order.bottom] : []),
     ...(bounds.equal === undefined ? [] : [bounds.equal.type]),
-    ...bounds.upper.map(({ type }) => type).filter((type) => !sameType(type, order.bottom)),
+    ...bounds.upper.map(({ type }) => type).filter((type) => !sameNormalForm(type, order.bottom)),
   ];
   return candidates.find((candidate) => agreesWith(candidate, bounds, view) && admits(candidate));
 }

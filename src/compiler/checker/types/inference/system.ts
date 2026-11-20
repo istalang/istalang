@@ -24,7 +24,7 @@ import type { Admits } from '../fitting/expected.ts';
 import type { ConversionRules, Fitting } from '../fitting/fit/index.ts';
 import { fitOf, matchConversion } from '../fitting/fit/index.ts';
 import type { Joining } from '../fitting/join.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
@@ -336,7 +336,7 @@ export class CallSystem {
       fits: (found, expected) => fitOf(found, expected, fitting) !== undefined,
       orderOf: (parameter) => fitting.qualifierOf(parameter)?.order,
       takesShape: (target, shape) => takesShape(target, shape, fitting),
-      same: sameType,
+      same: sameNormalForm,
       isOpen: (type) => this.mentionsVariable(type),
       constrain: (found, expected, relating) =>
         this.#as(relatingMatch(relating), () => this.#constrain(found, expected)),

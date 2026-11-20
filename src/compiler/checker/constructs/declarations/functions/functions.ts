@@ -17,7 +17,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';
 import { kindOfFunction } from '../../../types/marks/function-kinds.ts';
-import { sameTypeSpelled } from '../../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import { headResult } from '../../../types/type/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';
@@ -41,7 +41,7 @@ interface FunctionSeams {
 function sameOptionalType(first: Type | undefined, second: Type | undefined): boolean {
   return (
     first === second ||
-    (first !== undefined && second !== undefined && sameTypeSpelled(first, second))
+    (first !== undefined && second !== undefined && sameNormalFormSpelled(first, second))
   );
 }
 
@@ -75,7 +75,7 @@ export class FunctionChecks {
           declared ?? inferred ?? unitType,
         );
       },
-      equal: sameTypeSpelled,
+      equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
         reportMember: (member) =>

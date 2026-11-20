@@ -28,7 +28,7 @@ import {
   type ResolvedCall,
 } from '../../surface/resolved-call.ts';
 import { callSubstitution } from '../../surface/witness-closing.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { isSimpleMark, kindAdmits, kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
@@ -107,7 +107,7 @@ export function markMaking(
     kind: Type,
     refusal: (at: AnchoredSpan, mark: string) => Diagnostic<AnchoredSpan>,
   ) => {
-    const joined = markOrder.join([least, kind], sameType);
+    const joined = markOrder.join([least, kind], sameNormalForm);
     if (joined === undefined) {
       const refused = kindText(least);
       made.report((at) => refusal(at, refused));
@@ -176,7 +176,7 @@ export function checkCallKind(context: Pick<BodyContext, 'report'>, call: CallOf
   if (!isSimpleMark(calleeKind)) {
     frame.relyOnKind();
   }
-  if (kindAdmits(caller, calleeKind, sameType)) {
+  if (kindAdmits(caller, calleeKind, sameNormalForm)) {
     return;
   }
   context.report(

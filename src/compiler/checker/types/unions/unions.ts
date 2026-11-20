@@ -1,5 +1,7 @@
 /**
- * Union and literal types (§4.2): building a union, which normalizes it, and taking one apart.
+ * Union types (§4.2): building a union, which normalizes it, and taking one apart. A named interim
+ * of the types layer's order (docs/arch/architecture.md): what is left of `unions/` until proposal
+ * 21's algebra builds unions by inclusion.
  *
  * - A union is a set of members, normalized by the rules every union follows
  *   (../type/union-members.ts): a member that is a union contributes its members, duplicates merge
@@ -11,8 +13,6 @@
  * - `unionOf` is the one constructor of a union from types, written, substituted
  *   (parts/type-parts.ts: `T | Int` with `T = Int` collapses, `T | any Stringable` with `T =
  *   String` too), joined or made optional, so normalization holds however a union was reached.
- * - Leaving members of a union out keeps the rest normalized against each other, so what remains
- *   (`unionOfNormalized`), what a `case` leaves to the cases after it, takes no rules.
  */
 
 import { folded } from '../identity/folding.ts';

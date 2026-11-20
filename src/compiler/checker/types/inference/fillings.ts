@@ -9,7 +9,7 @@
 import type { Fitting } from '../fitting/fit/index.ts';
 import { commonType, type Joining } from '../fitting/join.ts';
 import { isOneMember } from '../fitting/member-arguments.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { literalOrBase } from '../parts/literal-types.ts';
 import { fillsPack, isPack } from '../type/function-types.ts';
 import type { ParameterKey, Type } from '../type/index.ts';
@@ -80,5 +80,7 @@ export function joinedLower(
     return commonType(types, joining);
   }
   const [first] = types;
-  return first !== undefined && types.every((type) => sameType(type, first)) ? first : undefined;
+  return first !== undefined && types.every((type) => sameNormalForm(type, first))
+    ? first
+    : undefined;
 }

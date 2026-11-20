@@ -14,7 +14,7 @@ import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import { comparable } from '../../../../types/fitting/equality.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
-import { sameType } from '../../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../../types/identity/identity.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
 import { namesOwnType, patternTypeOf } from '../../../../types/written/pattern-types.ts';
 import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
@@ -77,7 +77,7 @@ function typeLeaf(context: BodyContext, node: NamePattern, entity: Entity, part:
  * `Unit` ones, as `Ok` of a `Result<Unit>`, so its name alone matches it fully.
  */
 function holdsNothing(variant: VariantPart): boolean {
-  return variant.fields.every((field) => sameType(field.type, unitType));
+  return variant.fields.every((field) => sameNormalForm(field.type, unitType));
 }
 
 /** A variant named alone: its test, and whatever its fields hold. */

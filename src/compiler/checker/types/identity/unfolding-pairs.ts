@@ -8,7 +8,7 @@
 
 import { unfolded } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
-import { sameType } from './identity.ts';
+import { sameNormalForm } from './identity.ts';
 import { typeKeys } from './type-keys.ts';
 
 /** The pairs of types being related as they unfold, by key; each holds when met again. */
@@ -25,7 +25,7 @@ export class UnfoldingPairs {
     holds: Result,
     relate: (first: Type, second: Type) => Result,
   ): Result {
-    if (sameType(first, second)) {
+    if (sameNormalForm(first, second)) {
       return holds;
     }
     const pair = `${typeKeys.typeKey(first)} ~ ${typeKeys.typeKey(second)}`;

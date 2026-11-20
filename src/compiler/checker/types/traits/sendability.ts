@@ -27,8 +27,9 @@
  * a `dispose` makes disposable has one, yet isn't sendable: its values have an identity.
  */
 
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { isConfined } from '../properties/handles.ts';
 import { heldType, heldTypes } from '../properties/held.ts';
 import { isOpaque } from '../type/computed-types.ts';
@@ -59,7 +60,7 @@ export function capturedSend(checker: CheckerContext, types: readonly Type[]): T
   const levels = types.flatMap((type) =>
     heldTypes(checker, type).map((part) => ownSendability(checker, part)),
   );
-  return sendabilityOrder.join(levels, sameType) ?? plainSend;
+  return sendabilityOrder.join(levels, sameNormalForm) ?? plainSend;
 }
 
 /** Whether values of a type may reach a disposable: never, always, or as instantiation decides. */
@@ -94,26 +95,40 @@ export function ownRelevance(checker: CheckerContext, part: Type): Relevance {
 }
 
 function isAtMostItself(checker: CheckerContext, part: Type, level: Type): boolean {
-  return sendabilityOrder.below(ownSendability(checker, part), level, sameType);
+  return sendabilityOrder.below(ownSendability(checker, part), level, sameNormalForm);
 }
+
+/** A part whose constraints say what a value of it lets a capturing function be. */
+const constrainedSendability = (checker: CheckerContext, part: Type): Type =>
+  impliedSendability(checker, knownConstraints(checker, part));
+
+/** A part a function capturing it may be sendable for, whatever it holds. */
+const alwaysSendable = (): Type => sendableSend;
+
+/** The least `Send` a value of each kind of part lets a function capturing it be (`ownSendability`). */
+const ownSendabilities: Handlers<CheckerContext, Type, [], Type> = {
+  function: (_, part) => part.send,
+  parameter: constrainedSendability,
+  associated: constrainedSendability,
+  field: constrainedSendability,
+  match: constrainedSendability,
+  any: constrainedSendability,
+  nominal: (_, part) => (isConfined(part.entity.declaration) ? inertSend : sendableSend),
+  primitive: alwaysSendable,
+  literal: alwaysSendable,
+  anonymous: alwaysSendable,
+  tuple: alwaysSendable,
+  union: alwaysSendable,
+  keys: alwaysSendable,
+  mapped: alwaysSendable,
+  recursive: alwaysSendable,
+  error: alwaysSendable,
+};
 
 /** The least `Send` a value of `part` lets a function capturing it be, apart from what it holds. */
 function ownSendability(checker: CheckerContext, part: Type): Type {
   if (isDisposable(checker, part)) {
     return plainSend;
   }
-  switch (part.kind) {
-    case 'function':
-      return part.send;
-    case 'parameter':
-    case 'associated':
-    case 'field':
-    case 'match':
-    case 'any':
-      return impliedSendability(checker, knownConstraints(checker, part));
-    case 'nominal':
-      return isConfined(part.entity.declaration) ? inertSend : sendableSend;
-    default:
-      return sendableSend;
-  }
+  return handlerOf(ownSendabilities, part)(checker, part);
 }

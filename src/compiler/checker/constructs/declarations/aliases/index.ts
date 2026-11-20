@@ -29,7 +29,7 @@ import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { TypeMatchExpansion } from '../../../rules/expansion/type-matches.ts';
-import { sameTypeSpelled } from '../../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import { resolveConstraintSet } from '../../../types/traits/struct-constraints.ts';
 import type { MatchType } from '../../../types/type/computed-types.ts';
 import { isNominalEntity, type Type } from '../../../types/type/index.ts';
@@ -62,7 +62,7 @@ export class Aliases implements TypeMatchQueries {
     this.#types = checker.entries.table({
       name: 'aliased types',
       compute: (alias) => this.#aliasedType(alias),
-      equal: sameTypeSpelled,
+      equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
         reportMember: (member) =>
@@ -79,7 +79,7 @@ export class Aliases implements TypeMatchQueries {
     this.#caseTypes = checker.entries.table({
       name: 'type match cases',
       compute: (node, module) => checker.resolveType(module, node.type),
-      equal: sameTypeSpelled,
+      equal: sameNormalFormSpelled,
       cyclic: { standIn: () => errorType },
     });
     this.#expansion = new TypeMatchExpansion(checker, this, moduleOf);

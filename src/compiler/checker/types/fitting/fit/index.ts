@@ -37,7 +37,12 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { TraitDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { hasMember, literalsBase, sameConstraint, sameType } from '../../identity/identity.ts';
+import {
+  hasMember,
+  literalsBase,
+  sameConstraint,
+  sameNormalForm,
+} from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { parametersIn } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
@@ -181,7 +186,7 @@ function matchingWith(rules: ConversionRules): Matching {
   const matching: Matching = {
     ...rules,
     same: rules.same ?? rules.exact,
-    ordered: rules.ordered ?? ((order, lower, upper) => order.below(lower, upper, sameType)),
+    ordered: rules.ordered ?? ((order, lower, upper) => order.below(lower, upper, sameNormalForm)),
     attempt: rules.attempt ?? ((probe) => probe()),
     trial: rules.trial ?? ((probe) => probe()),
     relating: new UnfoldingPairs(),

@@ -1,13 +1,11 @@
 /**
- * One home for type identity (§4.2, §5.2): two types are the same type exactly when their keys are
- * equal (type-keys.ts), so no second, structural notion of sameness can drift from the key every
- * map keyed by type uses. A shape is the same type wherever and in whatever order it is written,
- * and an alias is the type it names, because the key says so.
+ * One home for type identity (§4.2, §5.2): two types are one normal form exactly when their keys
+ * are equal (type-keys.ts), so no second, structural notion of sameness can drift from the key
+ * every map keyed by type uses. A shape is the same normal form wherever and in whatever order it
+ * is written, and an alias is the type it names, because the key says so.
  *
- * The exact relations built on it live here too: assignability, which only `Never`, a future of
- * it, the error type and a function's looser header (`functionFits`) widen, and constraints
- * compared one by one. A future of `Never` never gives a value, so it is a future of any type
- * (§6.4), as `Never` is a value of any type (§4.1).
+ * What compares by key lives here too: constraints compared one by one, a union's member found by
+ * key, the one base of a union of literals, and members read as the types they are.
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
@@ -17,13 +15,15 @@ import type { MemberReading } from '../type/union-members.ts';
 import { typeKeys } from './type-keys.ts';
 
 /** Whether two types are the same type: their keys are equal. */
-export function sameType(first: Type, second: Type): boolean {
+export function sameNormalForm(first: Type, second: Type): boolean {
   return first === second || typeKeys.typeKey(first) === typeKeys.typeKey(second);
 }
 
 /** Whether two constraints are one trait with the same arguments. */
 export function sameConstraint(first: Constraint, second: Constraint): boolean {
-  return first.trait === second.trait && sameItems(sameType)(first.arguments, second.arguments);
+  return (
+    first.trait === second.trait && sameItems(sameNormalForm)(first.arguments, second.arguments)
+  );
 }
 
 /** Whether `member` is one of `type`'s members. */

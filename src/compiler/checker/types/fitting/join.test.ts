@@ -5,7 +5,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from '../type/index.ts';
 import { intType, literalType, neverType, noneType, stringType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
@@ -77,7 +77,7 @@ describe('commonType', () => {
         expect(
           forward === undefined
             ? backward === undefined
-            : backward !== undefined && sameType(forward, backward),
+            : backward !== undefined && sameNormalForm(forward, backward),
         ).toBe(true);
       }),
     );

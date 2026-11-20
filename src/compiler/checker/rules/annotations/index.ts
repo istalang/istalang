@@ -49,7 +49,7 @@ import {
 } from '../../surface/checked-annotation.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { sameForm, typesIn } from '../../surface/constant-form.ts';
-import { parametersIn, sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { parametersIn, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -81,7 +81,7 @@ export class Annotations implements AnnotationChecks {
       equal: sameItems(
         (first, second) =>
           first.node === second.node &&
-          sameTypeSpelled(first.type, second.type) &&
+          sameNormalFormSpelled(first.type, second.type) &&
           sameForm(first.form, second.form),
       ),
     });

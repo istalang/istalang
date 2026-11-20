@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import type { ParameterKey, Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { BoundStore } from './bounds.ts';
@@ -17,13 +17,13 @@ const variable = (name: string): ParameterKey =>
 
 function store(): BoundStore {
   return new BoundStore({
-    fits: (found, expected) => sameType(found, expected),
+    fits: (found, expected) => sameNormalForm(found, expected),
     orderOf: () => undefined,
-    same: sameType,
+    same: sameNormalForm,
     isOpen: () => false,
     takesShape: () => false,
-    constrain: (found, expected) => sameType(found, expected),
-    equate: sameType,
+    constrain: (found, expected) => sameNormalForm(found, expected),
+    equate: sameNormalForm,
     constrainShape: () => false,
   });
 }
@@ -100,7 +100,7 @@ describe('an equality', () => {
 describe('a variable refusing a bound', () => {
   it('takes it neither as an upper bound nor as an equality, directly or through a relation', () => {
     const [below, above, bounds] = [variable('T'), variable('U'), store()];
-    bounds.admit(below, (bound) => !sameType(bound, stringType));
+    bounds.admit(below, (bound) => !sameNormalForm(bound, stringType));
     expect(bounds.addUpper(below, argument(stringType))).toBe(false);
     expect(bounds.addEqual(below, argument(stringType))).toBe(false);
     expect(bounds.relate(below, above)).toBe(true);

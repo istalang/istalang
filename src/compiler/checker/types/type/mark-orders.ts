@@ -10,6 +10,10 @@
  * from every other but the bottom, which is below it; `Sendability`'s top is above it. So a
  * sendability variable and `"inert"` join only at `"plain"`, no member naming the greater of the
  * two: conservative, as joining captures needs (traits/sendability.ts).
+ *
+ * `"simple"`, `Mark`'s bottom, is the mark of unmarked code (`simpleMark`), and which of the two
+ * kinds a mark is (`persistenceOf`) is read here too, beneath function types and the marks of code
+ * (../marks/function-kinds.ts) that both need them.
  */
 
 import {

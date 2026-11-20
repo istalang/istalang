@@ -24,7 +24,7 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { reported } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 
@@ -397,7 +397,7 @@ describe('commutation property: indented values vs brace and bracket literals (Â
         expect(reported(source)).toEqual(reportedNothing);
         const typeA = constantTypeOf(source, 'firstVal');
         const typeB = constantTypeOf(source, 'secondVal');
-        expect(typeA !== undefined && typeB !== undefined && sameType(typeA, typeB)).toBe(true);
+        expect(typeA && typeB && sameNormalForm(typeA, typeB)).toBe(true);
         expect(await mainGives('Bool', 'firstVal == secondVal', source)).toBe(true);
       }),
       { numRuns: 35 },

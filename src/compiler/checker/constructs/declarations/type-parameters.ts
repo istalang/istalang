@@ -36,7 +36,7 @@ import {
   failureDiagnostic,
   ReductionRequirements,
 } from '../../resolution/type-matches/reduction-requirements.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { sameStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { sameConstraintSpelled } from '../../types/parts/type-parts.ts';
@@ -246,7 +246,7 @@ function sameAssociatedBounds(first: AssociatedBounds, second: AssociatedBounds)
   const sameMembers =
     first.memberOf === undefined || second.memberOf === undefined
       ? first.memberOf === second.memberOf
-      : sameType(first.memberOf, second.memberOf);
+      : sameNormalForm(first.memberOf, second.memberOf);
   return (
     sameMembers &&
     sameItems(sameConstraintSpelled)(first.traits, second.traits) &&

@@ -17,7 +17,7 @@
  * on `String`.
  */
 
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { baseOf } from '../type/primitives.ts';
@@ -38,5 +38,5 @@ export function plainFunctionsWidened(type: Type, rules: TypeRules): Type {
   const children = mapChildren(type, (child) => plainFunctionsWidened(child, rules), rules);
   const wider =
     children.kind === 'function' ? functionType({ ...children, send: plainSend }) : children;
-  return sameType(wider, type) ? type : { ...wider, alias: undefined };
+  return sameNormalForm(wider, type) ? type : { ...wider, alias: undefined };
 }

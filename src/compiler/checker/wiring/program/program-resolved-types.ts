@@ -7,7 +7,7 @@ import type { EntryTable } from '../../../../foundation/structures/entries/index
 import type { ModuleId } from '../../../program/program.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
 import { resolveTypeNode } from '../../types/written/resolve-type.ts';
 
@@ -19,6 +19,6 @@ export function resolvedTypesOf(checker: CheckerContext): ResolvedTypes {
   return checker.entries.table({
     name: 'resolved types',
     compute: (node, module) => resolveTypeNode(checker, module, node),
-    equal: sameTypeSpelled,
+    equal: sameNormalFormSpelled,
   });
 }

@@ -28,7 +28,7 @@ import type { FunctionQualifiers } from '../../../syntax/tokens/modifiers.ts';
 import { parentOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { markOrder, persistenceOf, simpleMark } from '../type/mark-orders.ts';
@@ -74,7 +74,9 @@ function fieldsKindOf(names: KindNames, declaration: FunctionDeclaration): Type 
       : [],
   );
   const [first] = kinds;
-  return first !== undefined && kinds.every((kind) => sameType(kind, first)) ? first : simpleMark;
+  return first !== undefined && kinds.every((kind) => sameNormalForm(kind, first))
+    ? first
+    : simpleMark;
 }
 
 /** The kind a head writes; undefined where it writes none. */

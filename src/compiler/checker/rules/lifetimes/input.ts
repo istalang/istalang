@@ -9,7 +9,7 @@
 import type { VariableEntity } from '../../../binder/entities.ts';
 import type { Part } from '../../surface/flow-ir.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
-import { sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** What a call gives a body, by position. */
@@ -41,12 +41,12 @@ export function sameInput(first: Input, second: Input): boolean {
   if (first.kind === 'path' && second.kind === 'path') {
     return (
       first.read === second.read &&
-      sameTypeSpelled(first.type, second.type) &&
+      sameNormalFormSpelled(first.type, second.type) &&
       sameInput(first.of, second.of)
     );
   }
   return first.kind === 'global' && second.kind === 'global'
-    ? sameTypeSpelled(first.type, second.type)
+    ? sameNormalFormSpelled(first.type, second.type)
     : true;
 }
 

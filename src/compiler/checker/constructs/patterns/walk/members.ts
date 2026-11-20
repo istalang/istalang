@@ -30,7 +30,7 @@ import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';
-import { hasMember, sameType } from '../../../types/identity/identity.ts';
+import { hasMember, sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
@@ -153,13 +153,13 @@ export function selectsMember(
  */
 function namesOwn(context: BodyContext, node: NamePattern, part: ValuePart): boolean {
   const named = namedType(context, node);
-  return named?.kind === 'union' && sameType(named, part.type);
+  return named?.kind === 'union' && sameNormalForm(named, part.type);
 }
 
 /** `type`, as the type `node` names where it is that type, so what binds it keeps its alias. */
 function asNamed(context: BodyContext, node: Pattern | PatternPart, type: Type): Type {
   const named = node.kind === 'NamePattern' ? namedType(context, node) : undefined;
-  return named !== undefined && sameType(named, type) ? named : type;
+  return named !== undefined && sameNormalForm(named, type) ? named : type;
 }
 
 /** The one type a name pattern names, as patternTypeOf says; undefined when it names none. */

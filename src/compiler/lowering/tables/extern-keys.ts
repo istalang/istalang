@@ -22,6 +22,7 @@ import {
   keyTypeText,
 } from '../../../definition/extern-key.ts';
 import { qualifiedName, wellKnown } from '../../../foundation/language/well-known/index.ts';
+import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../checker/check.ts';
 import { folded } from '../../checker/types/identity/folding.ts';
@@ -145,49 +146,47 @@ function structureKeyType(
   }
 }
 
+/** What spelling one type's own structure reads: the checker, and how its parts are spelled. */
+interface KeySpelling {
+  readonly checker: Checker;
+  readonly part: PartKeyType;
+}
+
+/** A computed type, which instantiation has reduced before lowering spells it. */
+const computedAlready = (): never => unreachable('An instantiated type is computed already.');
+
+/** The structure of a type of each kind as keys spell it (`ownKeyType`). */
+const ownKeyTypes: Handlers<KeySpelling, Type, [], KeyType> = {
+  primitive: (_, type) => ({ kind: 'primitive', name: type.name }),
+  parameter: (_, type) => ({ kind: 'parameter', name: parameterText(type) }),
+  any: ({ checker, part }, type) => ({
+    kind: 'any',
+    traits: type.constraints.map(({ trait, arguments: typeArguments }) => ({
+      kind: 'named',
+      name: qualifiedNameOf(checker, trait),
+      arguments: typeArguments.map(part),
+    })),
+  }),
+  nominal: ({ checker, part }, type) => ({
+    kind: 'named',
+    name: qualifiedNameOf(checker, type.entity.declaration),
+    arguments: type.arguments.map(part),
+  }),
+  tuple: ({ part }, type) => structureKeyType(type, part),
+  anonymous: ({ part }, type) => structureKeyType(type, part),
+  function: ({ part }, type) => structureKeyType(type, part),
+  literal: (_, type) => ({ kind: 'literal', text: literalText(type.value) }),
+  union: ({ part }, type) => unionKeyType(type, part),
+  recursive: () => unreachable('A recursive type is spelled whole or as what it unfolds to.'),
+  associated: computedAlready,
+  field: computedAlready,
+  keys: computedAlready,
+  mapped: computedAlready,
+  match: computedAlready,
+  error: () => unreachable('An extern with an unresolved type reached lowering.'),
+};
+
 /** `type`'s own structure as keys spell it, each type it is built from spelled by `part`. */
 function ownKeyType(checker: Checker, type: Type, part: PartKeyType): KeyType {
-  switch (type.kind) {
-    case 'primitive':
-      return { kind: 'primitive', name: type.name };
-    case 'parameter':
-      return { kind: 'parameter', name: parameterText(type) };
-    case 'any':
-      return {
-        kind: 'any',
-        traits: type.constraints.map(({ trait, arguments: typeArguments }) => ({
-          kind: 'named',
-          name: qualifiedNameOf(checker, trait),
-          arguments: typeArguments.map(part),
-        })),
-      };
-    case 'nominal':
-      return {
-        kind: 'named',
-        name: qualifiedNameOf(checker, type.entity.declaration),
-        arguments: type.arguments.map(part),
-      };
-    case 'tuple':
-    case 'anonymous':
-    case 'function':
-      return structureKeyType(type, part);
-    case 'literal':
-      return { kind: 'literal', text: literalText(type.value) };
-    case 'union':
-      return unionKeyType(type, part);
-    case 'recursive':
-      return unreachable('A recursive type is spelled whole or as what it unfolds to.');
-    case 'associated':
-    case 'field':
-    case 'keys':
-    case 'mapped':
-    case 'match':
-      return unreachable('An instantiated type is computed already.');
-    case 'error':
-      return unreachable('An extern with an unresolved type reached lowering.');
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
-  }
+  return handlerOf(ownKeyTypes, type)({ checker, part }, type);
 }

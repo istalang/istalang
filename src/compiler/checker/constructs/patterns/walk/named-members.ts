@@ -11,7 +11,7 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/primitives.ts';
@@ -47,7 +47,9 @@ export function namedMembers(
   const { members } = union;
   if (entity.kind === 'variable') {
     const type = context.checker.constantNamed(context.module, name)?.type;
-    return type === undefined ? [] : members.filter((member) => sameType(member, baseOf(type)));
+    return type === undefined
+      ? []
+      : members.filter((member) => sameNormalForm(member, baseOf(type)));
   }
   const named = membersNamed(context.checker, entity, members);
   const owners = entity.kind === 'type' ? variantOwners(context.checker, members, name.text) : [];

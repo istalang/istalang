@@ -30,7 +30,7 @@
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { type TypeParameter, typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { isMarkVariable, isOneKind } from '../marks/function-kinds.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
@@ -99,7 +99,7 @@ function dependentAmong(parts: readonly Type[], decided: (part: Type) => boolean
   const adds = (part: Type) => part.kind === 'parameter' || isComputed(part) || mayOwnKind(part);
   return distinctItems(
     parts.filter((part) => decided(part) && adds(part)),
-    sameType,
+    sameNormalForm,
   );
 }
 
@@ -302,7 +302,7 @@ function caseTypesOf(checker: CheckerContext, type: MatchType): readonly Type[] 
 
 /** `kinds` but simple ones, each once. */
 function distinctKinds(kinds: readonly Type[]): readonly Type[] {
-  return aboveBottom(kinds, markOrder.bottom, sameType);
+  return aboveBottom(kinds, markOrder.bottom, sameNormalForm);
 }
 
 /**

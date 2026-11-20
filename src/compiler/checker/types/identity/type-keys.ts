@@ -43,12 +43,13 @@
  *   written at, an `any`'s constraints and a union's members in written order, and the type
  *   `match` use an error type carries. A recursive type spells its graph by its nodes' spellings
  *   and labels, `~i` where a node is reached again, so one spelling closed twice, by one checker or
- *   two, spells alike. Two types are alike in every part (`sameTypeSpelled`)
+ *   two, spells alike. Two types are alike in every part (`sameNormalFormSpelled`)
  *   exactly when their spelled keys are equal. A result computed from a type's spelling, such as a
  *   type `match`'s reduction, is kept by this key, never by the type's, so it never answers one
  *   spelling with another's: a later revision would otherwise keep nodes an earlier tree made.
  */
 
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/index.ts';
@@ -199,6 +200,39 @@ function preKeyOf(type: Type): { readonly preKey: string; readonly graph?: Recur
   return graph === undefined ? { preKey } : { preKey, graph };
 }
 
+/** How one walk keys a type's parts and spells the identities it names. */
+interface KeyWalk {
+  readonly spelling: IdentitySpelling;
+  readonly key: (each: Type) => string;
+}
+
+/** A type of each kind keyed by its parts (`structureKeyOf`). */
+const structureKeys: Handlers<KeyWalk, Type, [], string> = {
+  primitive: (_, type) => type.name,
+  error: () => '?',
+  parameter: ({ spelling, key }, type) => spelling.parameter(type, key),
+  mapped: ({ spelling, key }, type) => spelling.unreduced(type, key),
+  match: ({ spelling, key }, type) => spelling.unreduced(type, key),
+  nominal: ({ spelling, key }, type) =>
+    `#${spelling.entity(type.entity)}<${type.arguments.map(key).join(',')}>`,
+  anonymous: ({ key }, type) => shapeKeyOf(type, key),
+  recursive: () => unreachable('A recursive type is keyed by its graph.'),
+  tuple: ({ key }, type) => `(${type.elements.map(key).join(',')})`,
+  function: ({ key }, type) => functionKeyOf(type, key),
+  any: ({ spelling, key }, type) => {
+    const constraints = type.constraints.map(
+      ({ trait, arguments: typeArguments }) =>
+        `${spelling.trait(trait)}<${typeArguments.map(key).join(',')}>`,
+    );
+    return `any{${constraints.sort().join('&')}}`;
+  },
+  literal: (_, type) => `=${literalText(type.value)}`,
+  union: ({ key }, type) => unionKeyOf(type.members.map(key).sort()),
+  associated: ({ key }, type) => `${key(type.of)}.${type.name}`,
+  field: ({ key }, type) => `${key(type.of)}[${key(type.key)}]`,
+  keys: ({ key }, type) => `keyof(${key(type.of)})-${JSON.stringify(type.without)}`,
+};
+
 /**
  * `type`'s key by its kind and parts, each part keyed by `key`, each identity it names spelled by
  * `spelling`: the one structural walk of a type every key is spelled by.
@@ -208,48 +242,7 @@ function structureKeyOf(
   spelling: IdentitySpelling,
   key: (each: Type) => string,
 ): string {
-  switch (type.kind) {
-    case 'primitive':
-      return type.name;
-    case 'error':
-      return '?';
-    case 'parameter':
-      return spelling.parameter(type, key);
-    case 'mapped':
-    case 'match':
-      return spelling.unreduced(type, key);
-    case 'nominal':
-      return `#${spelling.entity(type.entity)}<${type.arguments.map(key).join(',')}>`;
-    case 'anonymous':
-      return shapeKeyOf(type, key);
-    case 'recursive':
-      return unreachable('A recursive type is keyed by its graph.');
-    case 'tuple':
-      return `(${type.elements.map(key).join(',')})`;
-    case 'function':
-      return functionKeyOf(type, key);
-    case 'any': {
-      const constraints = type.constraints.map(
-        ({ trait, arguments: typeArguments }) =>
-          `${spelling.trait(trait)}<${typeArguments.map(key).join(',')}>`,
-      );
-      return `any{${constraints.sort().join('&')}}`;
-    }
-    case 'literal':
-      return `=${literalText(type.value)}`;
-    case 'union':
-      return unionKeyOf(type.members.map(key).sort());
-    case 'associated':
-      return `${key(type.of)}.${type.name}`;
-    case 'field':
-      return `${key(type.of)}[${key(type.key)}]`;
-    case 'keys':
-      return `keyof(${key(type.of)})-${JSON.stringify(type.without)}`;
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
-  }
+  return handlerOf(structureKeys, type)({ spelling, key }, type);
 }
 
 /** Identities by the module's numbers, type parameters in `positions` by their position there. */
@@ -360,35 +353,48 @@ function spelledGraph(graph: RecursiveGraph): string {
   });
 }
 
+/** A type of a kind spelled as its key is, its identities by the module's numbers. */
+const structurally = (key: (part: Type) => string, type: Type): string =>
+  structureKeyOf(type, numberedIdentities, key);
+
+/** A type of each kind spelled without its alias (`spelledKindKey`). */
+const spelledKindKeys: Handlers<(part: Type) => string, Type, [], string> = {
+  recursive: (_, type) => `${spelledGraph(type.graph)}#${type.node}`,
+  error: (key, type) =>
+    type.unreduced === undefined ? '?' : `?${unreducedKeyOf(type.unreduced, key)}`,
+  anonymous: (key, type) =>
+    `{@${identityOf(type.origin)}:${type.fields.map((field) => spelledFieldKey(field, key)).join(',')}}`,
+  any: (key, type) => {
+    const constraints = type.constraints.map(
+      ({ trait, arguments: typeArguments }) =>
+        `${identityOf(trait)}<${typeArguments.map(key).join(',')}>`,
+    );
+    return `any{${constraints.join('&')}}`;
+  },
+  union: (key, type) => unionKeyOf(type.members.map(key)),
+  mapped: (key, type) => {
+    const named = type.named.map((field) => spelledFieldKey(field, key)).join(',');
+    const written = `@${identityOf(type.origin)}'${identityOf(type.parameter)}`;
+    return `*{${written}:${named}[${key(type.keys)}]:${key(type.value)}}`;
+  },
+  primitive: structurally,
+  literal: structurally,
+  nominal: structurally,
+  tuple: structurally,
+  function: structurally,
+  parameter: structurally,
+  associated: structurally,
+  field: structurally,
+  keys: structurally,
+  match: structurally,
+};
+
 /**
  * `type`'s spelled key without the alias it was written through, its parts spelled by `key`: its
  * key, but for what it is spelled with besides (the banner).
  */
 function spelledKindKey(type: Type, key: (part: Type) => string): string {
-  switch (type.kind) {
-    case 'recursive':
-      return `${spelledGraph(type.graph)}#${type.node}`;
-    case 'error':
-      return type.unreduced === undefined ? '?' : `?${unreducedKeyOf(type.unreduced, key)}`;
-    case 'anonymous':
-      return `{@${identityOf(type.origin)}:${type.fields.map((field) => spelledFieldKey(field, key)).join(',')}}`;
-    case 'any': {
-      const constraints = type.constraints.map(
-        ({ trait, arguments: typeArguments }) =>
-          `${identityOf(trait)}<${typeArguments.map(key).join(',')}>`,
-      );
-      return `any{${constraints.join('&')}}`;
-    }
-    case 'union':
-      return unionKeyOf(type.members.map(key));
-    case 'mapped': {
-      const named = type.named.map((field) => spelledFieldKey(field, key)).join(',');
-      const written = `@${identityOf(type.origin)}'${identityOf(type.parameter)}`;
-      return `*{${written}:${named}[${key(type.keys)}]:${key(type.value)}}`;
-    }
-    default:
-      return structureKeyOf(type, numberedIdentities, key);
-  }
+  return handlerOf(spelledKindKeys, type)(key, type);
 }
 
 /** A field's spelled key: its name and type, and where it is declared, with its type there. */

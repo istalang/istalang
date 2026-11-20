@@ -12,6 +12,7 @@
  *   no recursive type: closing a graph copies in the nodes of every graph it reaches.
  */
 
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { RecursiveGraph } from './computed-types.ts';
@@ -27,50 +28,35 @@ const recursionHeld = new WeakMap<Type, boolean>();
 /** What a type built from no other is built from: one array, never written to. */
 const noChildren: readonly Type[] = Object.freeze([]);
 
+/** The types a type of each kind is built from, one level down. */
+const childrenOf: Handlers<undefined, Type, [], readonly Type[]> = {
+  nominal: (_, type) => type.arguments,
+  anonymous: (_, type) => type.fields.map((field) => field.type),
+  tuple: (_, type) => type.elements,
+  function: (_, type) => [
+    ...type.parameters.map((parameter) => parameter.type),
+    ...(type.pack === undefined ? [] : [type.pack]),
+    type.result,
+    type.mark,
+    type.send,
+  ],
+  any: (_, type) => type.constraints.flatMap((constraint) => constraint.arguments),
+  union: (_, type) => type.members,
+  associated: (_, type) => [type.of],
+  field: (_, type) => [type.of, type.key],
+  keys: (_, type) => [type.of],
+  mapped: (_, type) => [...type.named.map((field) => field.type), type.keys, type.value],
+  match: (_, type) => type.arguments,
+  recursive: (_, type) => graphParts(type.graph),
+  parameter: (_, type) => (type.within === undefined ? noChildren : [type.within]),
+  literal: () => noChildren,
+  primitive: () => noChildren,
+  error: () => noChildren,
+};
+
 /** The types `type` is built from, one level down. */
 export function typeChildren(type: Type): readonly Type[] {
-  switch (type.kind) {
-    case 'nominal':
-      return type.arguments;
-    case 'anonymous':
-      return type.fields.map((field) => field.type);
-    case 'tuple':
-      return type.elements;
-    case 'function':
-      return [
-        ...type.parameters.map((parameter) => parameter.type),
-        ...(type.pack === undefined ? [] : [type.pack]),
-        type.result,
-        type.mark,
-        type.send,
-      ];
-    case 'any':
-      return type.constraints.flatMap((constraint) => constraint.arguments);
-    case 'union':
-      return type.members;
-    case 'associated':
-      return [type.of];
-    case 'field':
-      return [type.of, type.key];
-    case 'keys':
-      return [type.of];
-    case 'mapped':
-      return [...type.named.map((field) => field.type), type.keys, type.value];
-    case 'match':
-      return type.arguments;
-    case 'recursive':
-      return graphParts(type.graph);
-    case 'parameter':
-      return type.within === undefined ? noChildren : [type.within];
-    case 'literal':
-    case 'primitive':
-    case 'error':
-      return noChildren;
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
-  }
+  return handlerOf(childrenOf, type)(undefined, type);
 }
 
 /**
@@ -85,77 +71,61 @@ export function withTypeChildren(type: Type, children: readonly Type[]): Type {
     next += 1;
     return children[next - 1] ?? unreachable('A type was rebuilt from fewer parts.');
   };
-  const rebuilt = withPartsTaken(type, child);
+  const rebuilt = handlerOf(partsTaken, type)(child, type);
   return rebuilt.alias === undefined ? rebuilt : { ...rebuilt, alias: undefined };
 }
 
-/** `type` rebuilt by `withTypeChildren`, each part taken from `child` in `typeChildren`'s order. */
-function withPartsTaken(type: Type, child: () => Type): Type {
-  switch (type.kind) {
-    case 'anonymous':
-      return {
-        ...type,
-        fields: type.fields.map((field) => {
-          const fieldType = child();
-          const { declared } = field;
-          return declared === undefined
-            ? { ...field, type: fieldType }
-            : { ...field, type: fieldType, declared: { ...declared, type: fieldType } };
-        }),
-      };
-    case 'function': {
-      const parameters = type.parameters.map((parameter) => ({ ...parameter, type: child() }));
-      const pack = type.pack === undefined ? undefined : child();
-      const result = child();
-      const mark = child();
-      const send = child();
-      return pack === undefined || pack.kind === 'parameter' || pack.kind === 'error'
-        ? functionType({ ...type, parameters, pack, result, mark, send })
-        : unreachable('A function type pack was rebuilt as no pack.');
-    }
-    case 'any':
-      return {
-        ...type,
-        constraints: type.constraints.map((constraint) => ({
-          ...constraint,
-          arguments: constraint.arguments.map(child),
-        })),
-      };
-    case 'mapped':
-      return {
-        ...type,
-        named: type.named.map((field) => ({ ...field, type: child() })),
-        keys: child(),
-        value: child(),
-      };
-    case 'recursive':
-      return unreachable('A recursive type is rebuilt by closing its graph.');
-    default:
-      return withListedParts(type, child);
-  }
-}
-
-/** `type`, of a kind whose parts are a list or a few named ones, rebuilt from `child`. */
-function withListedParts(type: Type, child: () => Type): Type {
-  switch (type.kind) {
-    case 'nominal':
-    case 'match':
-      return { ...type, arguments: type.arguments.map(child) };
-    case 'tuple':
-      return { ...type, elements: type.elements.map(child) };
-    case 'union':
-      return unreachable('A union is rebuilt by its constructor, which normalizes it.');
-    case 'associated':
-    case 'keys':
-      return { ...type, of: child() };
-    case 'field':
-      return { ...type, of: child(), key: child() };
-    case 'parameter':
-      return type.within === undefined ? type : { ...type, within: child() };
-    default:
-      return type;
-  }
-}
+/**
+ * A type of each kind rebuilt by `withTypeChildren`, each part taken from `child` in
+ * `typeChildren`'s order.
+ */
+const partsTaken: Handlers<() => Type, Type, [], Type> = {
+  anonymous: (child, type) => ({
+    ...type,
+    fields: type.fields.map((field) => {
+      const fieldType = child();
+      const { declared } = field;
+      return declared === undefined
+        ? { ...field, type: fieldType }
+        : { ...field, type: fieldType, declared: { ...declared, type: fieldType } };
+    }),
+  }),
+  function: (child, type) => {
+    const parameters = type.parameters.map((parameter) => ({ ...parameter, type: child() }));
+    const pack = type.pack === undefined ? undefined : child();
+    const result = child();
+    const mark = child();
+    const send = child();
+    return pack === undefined || pack.kind === 'parameter' || pack.kind === 'error'
+      ? functionType({ ...type, parameters, pack, result, mark, send })
+      : unreachable('A function type pack was rebuilt as no pack.');
+  },
+  any: (child, type) => ({
+    ...type,
+    constraints: type.constraints.map((constraint) => ({
+      ...constraint,
+      arguments: constraint.arguments.map(child),
+    })),
+  }),
+  mapped: (child, type) => ({
+    ...type,
+    named: type.named.map((field) => ({ ...field, type: child() })),
+    keys: child(),
+    value: child(),
+  }),
+  recursive: () => unreachable('A recursive type is rebuilt by closing its graph.'),
+  nominal: (child, type) => ({ ...type, arguments: type.arguments.map(child) }),
+  match: (child, type) => ({ ...type, arguments: type.arguments.map(child) }),
+  tuple: (child, type) => ({ ...type, elements: type.elements.map(child) }),
+  union: () => unreachable('A union is rebuilt by its constructor, which normalizes it.'),
+  associated: (child, type) => ({ ...type, of: child() }),
+  keys: (child, type) => ({ ...type, of: child() }),
+  field: (child, type) => ({ ...type, of: child(), key: child() }),
+  parameter: (child, type) => (type.within === undefined ? type : { ...type, within: child() }),
+  literal: (_, type) => type,
+  primitive: (_, type) => type,
+  error: (_, type) => type,
+};
 
 /** The parts of `graph` (the banner), in the order its nodes' bodies hold them. */
 export function graphParts(graph: RecursiveGraph): readonly Type[] {

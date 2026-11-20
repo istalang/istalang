@@ -27,7 +27,7 @@ import {
 } from '../../../resolution/applying/implicit.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { isSimpleMark } from '../../../types/marks/function-kinds.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { AwaitedType } from '../../../types/type/function-types.ts';
@@ -78,7 +78,7 @@ export function awaitedThrough(
   if (type.kind === 'error') {
     return undefined;
   }
-  if (sameType(type, neverType)) {
+  if (sameNormalForm(type, neverType)) {
     context.report(failure());
     return undefined;
   }
@@ -99,7 +99,7 @@ export function awaitedThrough(
   }
   const [, done] = applied.filled;
   const awaited = done === undefined ? undefined : resolvedThrough(context.checker, done);
-  if (awaited === undefined || !sameType(applied.result, unitType)) {
+  if (awaited === undefined || !sameNormalForm(applied.result, unitType)) {
     context.report(failure());
     return undefined;
   }
@@ -117,7 +117,7 @@ export function awaitedThrough(
 function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, mode: Type): boolean {
   context.functions.current.relyOnKind();
   const { codeKind } = context;
-  if (sameType(mode, codeKind)) {
+  if (sameNormalForm(mode, codeKind)) {
     return true;
   }
   context.report(

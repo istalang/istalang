@@ -39,7 +39,7 @@ import { selfInference } from '../../resolution/choosing/receivers.ts';
 import { checkedChildrenOf } from '../../surface/checked-body.ts';
 import { isHostExtern, isHostType } from '../../surface/host-externs.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { isSimpleMark, kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { isConfined } from '../../types/properties/handles.ts';
@@ -178,7 +178,7 @@ export function checkDisposeDeclaration(
   const at = declaration.name.span;
   const parameters = checker.parametersOf(declaration);
   const [self] = parameters;
-  const returnsUnit = sameType(checker.resultOf(declaration), unitType);
+  const returnsUnit = sameNormalForm(checker.resultOf(declaration), unitType);
   if (declaration.isGetter) {
     checker.report(module, checkerDiagnostics.disposeGetter(at));
   }

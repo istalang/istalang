@@ -14,7 +14,7 @@ import { binderDiagnostics } from './binder/diagnostics.ts';
 import { reported } from './checker/check.test-kit.ts';
 import { checkProgram } from './checker/check.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
-import { sameType } from './checker/types/identity/identity.ts';
+import { sameNormalForm } from './checker/types/identity/identity.ts';
 import type { Type } from './checker/types/type/index.ts';
 import { parserDiagnostics } from './parser/diagnostics.ts';
 import { dumpClean, lines } from './parser/parse.test-kit.ts';
@@ -143,7 +143,9 @@ describe('proposal 5 behaviour table: row by row', () => {
   it('row 12: "Json?" is "Json"', () => {
     const { types } = parameterTypesOf("import Json from 'json'\nfn check(a: Json, b: Json?): ()");
     const [plain, optional] = types;
-    expect(plain !== undefined && optional !== undefined && sameType(plain, optional)).toBe(true);
+    expect(plain !== undefined && optional !== undefined && sameNormalForm(plain, optional)).toBe(
+      true,
+    );
   });
 
   it('row 13: "[]" where "Array<Int> | Map<String, Int>" is expected builds the empty array', async () => {

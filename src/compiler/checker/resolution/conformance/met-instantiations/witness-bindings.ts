@@ -7,7 +7,7 @@
 
 import type { TypeParameter } from '../../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { parametersIn } from '../../../types/parts/type-parts.ts';
@@ -69,7 +69,7 @@ export function bindingsOf(
 export function agreed(first: Binding, second: Binding): Binding | undefined {
   for (const [parameter, type] of second) {
     const other = first.get(parameter);
-    if (other !== undefined && !sameType(other, type)) {
+    if (other !== undefined && !sameNormalForm(other, type)) {
       return undefined;
     }
   }

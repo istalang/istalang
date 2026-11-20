@@ -1,14 +1,16 @@
 /**
  * The rules that normalize a union's members (§4.2), in one home for every union built: `unionOf`
- * (../unions/unions.ts) over types, and the term graph of recursive types
- * (identity/recursive-terms.ts) over its slots, whose members only flattening brings together. Each
- * reads its members through a `MemberReading`, so the rules never depend on how a member is held.
+ * (../unions/unions.ts) over types, and recursive types (../identity/) over their slots and their
+ * rebuilt unions, whose members only flattening brings together. Each reads its members through a
+ * `MemberReading`, so the rules never depend on how a member is held.
  *
  * - The error type makes the whole union the error type: a diagnostic already explained it.
  * - A union is a set of members: duplicates merge by key, `Never` drops out.
  * - No value sits in two members: a literal merges into its base where the base is a member,
  *   `true | false` is `Bool`, and an `any` member takes whole every member meeting its traits, or
  *   whose literals' base does, as the program's rules say (type-rules.ts).
+ * - Leaving members of a union out keeps the rest normalized against each other, so what remains
+ *   (`unionOfNormalized`), what a `case` leaves to the cases after it, takes no rules.
  */
 
 import type { AnyType, Type } from './index.ts';

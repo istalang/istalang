@@ -14,7 +14,7 @@
 import type { VariantMember } from '../../../../compiler/checker/check.ts';
 import { bindValue, isBinding } from '../../../../compiler/checker/resolution/choosing/binding.ts';
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
-import { sameType } from '../../../../compiler/checker/types/identity/identity.ts';
+import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
 import { kindOfFunction } from '../../../../compiler/checker/types/marks/function-kinds.ts';
 import {
   functionType,
@@ -154,7 +154,7 @@ function givenAsValue(
   const takesExactly = binding.every(
     (bound, index) =>
       bound?.kind !== 'argument' ||
-      sameType(
+      sameNormalForm(
         shape.parameters[bound.index]?.type ?? errorType,
         parameters[index]?.type ?? errorType,
       ),

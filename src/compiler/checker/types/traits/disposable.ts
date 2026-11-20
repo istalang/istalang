@@ -7,10 +7,40 @@
  */
 
 import { disposeFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Type } from '../type/index.ts';
 import { requiredFunctions } from './constraints.ts';
 import { knownConstraints } from './known-constraints.ts';
+
+/** Whether a type known by its constraints requires a `dispose`, as `Disposable` does. */
+const requiresDispose = (checker: CheckerContext, type: Type): boolean =>
+  knownConstraints(checker, type).some(({ trait }) =>
+    requiredFunctions(trait).some(({ name }) => name.text === disposeFunction),
+  );
+
+/** A type whose values are never disposable. */
+const neverDisposable = (): boolean => false;
+
+/** Whether values of each kind of type are disposable (`isDisposable`). */
+const disposability: Handlers<CheckerContext, Type, [], boolean> = {
+  nominal: (checker, type) => checker.disposalOf(type).kind !== 'none',
+  parameter: requiresDispose,
+  associated: requiresDispose,
+  field: requiresDispose,
+  any: requiresDispose,
+  primitive: neverDisposable,
+  literal: neverDisposable,
+  union: neverDisposable,
+  keys: neverDisposable,
+  mapped: neverDisposable,
+  match: neverDisposable,
+  recursive: neverDisposable,
+  anonymous: neverDisposable,
+  tuple: neverDisposable,
+  function: neverDisposable,
+  error: neverDisposable,
+};
 
 /**
  * Whether values of `type` are disposable: a handle with a `dispose`, or a type parameter or an
@@ -18,31 +48,5 @@ import { knownConstraints } from './known-constraints.ts';
  * one (§8.4).
  */
 export function isDisposable(checker: CheckerContext, type: Type): boolean {
-  switch (type.kind) {
-    case 'nominal':
-      return checker.disposalOf(type).kind !== 'none';
-    case 'parameter':
-    case 'associated':
-    case 'field':
-    case 'any':
-      return knownConstraints(checker, type).some(({ trait }) =>
-        requiredFunctions(trait).some(({ name }) => name.text === disposeFunction),
-      );
-    case 'primitive':
-    case 'literal':
-    case 'union':
-    case 'keys':
-    case 'mapped':
-    case 'match':
-    case 'recursive':
-    case 'anonymous':
-    case 'tuple':
-    case 'function':
-    case 'error':
-      return false;
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
-  }
+  return handlerOf(disposability, type)(checker, type);
 }

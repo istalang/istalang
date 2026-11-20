@@ -31,7 +31,7 @@ import {
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequirementOrigin } from '../../surface/resolved-call.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { kindOfFunction } from '../marks/function-kinds.ts';
 import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
@@ -160,7 +160,9 @@ export function requiredAssociatedTypes(
  */
 export function traitAsAny(constraint: Constraint, on: Type): AnyType {
   const self = parameterType(constraint.trait);
-  const typeArguments = constraint.arguments.map((each) => (sameType(each, on) ? self : each));
+  const typeArguments = constraint.arguments.map((each) =>
+    sameNormalForm(each, on) ? self : each,
+  );
   return { kind: 'any', constraints: [{ trait: constraint.trait, arguments: typeArguments }] };
 }
 

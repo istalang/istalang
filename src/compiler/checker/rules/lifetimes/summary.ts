@@ -29,7 +29,7 @@
 import { distinctItems, sameItems } from '../../../../foundation/structures/equality.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { AnyType, Type } from '../../types/type/index.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
@@ -163,22 +163,22 @@ const sameRelation = (first: ResultRelation, second: ResultRelation) =>
   sameInput(first.input, second.input) && first.relation === second.relation;
 const sameCycle = (first: TypedCycle, second: TypedCycle) =>
   first.kind === second.kind &&
-  sameTypeSpelled(first.holder, second.holder) &&
-  sameTypeSpelled(first.deciding, second.deciding) &&
-  sameItems(sameTypeSpelled)(first.through, second.through) &&
-  sameItems(sameTypeSpelled)(first.sources, second.sources);
+  sameNormalFormSpelled(first.holder, second.holder) &&
+  sameNormalFormSpelled(first.deciding, second.deciding) &&
+  sameItems(sameNormalFormSpelled)(first.through, second.through) &&
+  sameItems(sameNormalFormSpelled)(first.sources, second.sources);
 const sameRequirement = (first: Requirement, second: Requirement) =>
   first.kind === second.kind &&
   first.lands === second.lands &&
   sameInput(first.holder, second.holder) &&
   sameInput(first.value, second.value) &&
-  sameTypeSpelled(first.holderType, second.holderType) &&
+  sameNormalFormSpelled(first.holderType, second.holderType) &&
   (first.valueType === undefined
     ? second.valueType === undefined
-    : second.valueType !== undefined && sameTypeSpelled(first.valueType, second.valueType));
+    : second.valueType !== undefined && sameNormalFormSpelled(first.valueType, second.valueType));
 
 const sameConversion = (first: Conversion, second: Conversion) =>
-  sameTypeSpelled(first.to, second.to) && sameTypeSpelled(first.member, second.member);
+  sameNormalFormSpelled(first.to, second.to) && sameNormalFormSpelled(first.member, second.member);
 
 const sameEffects = sameItems(sameEffect);
 const sameRelations = sameItems(sameRelation);
@@ -353,7 +353,7 @@ function holdsDirectly(
   return (
     type.kind === 'nominal' &&
     type.entity.declaration.kind === 'ExternStructDeclaration' &&
-    checker.externHeldOf(type).some((held) => sameTypeSpelled(held, value))
+    checker.externHeldOf(type).some((held) => sameNormalFormSpelled(held, value))
   );
 }
 
@@ -398,5 +398,7 @@ function watchesIn(
 
 /** Whether `type` is `part` or holds it among its parts, as spelled. */
 function mentions(type: Type, part: Type): boolean {
-  return sameTypeSpelled(type, part) || typeChildren(type).some((child) => mentions(child, part));
+  return (
+    sameNormalFormSpelled(type, part) || typeChildren(type).some((child) => mentions(child, part))
+  );
 }

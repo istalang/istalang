@@ -6,7 +6,7 @@
 
 import type { Fitting } from '../fitting/fit/index.ts';
 import { fitOf } from '../fitting/fit/index.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import { declaresDefault } from '../type/field-defaults.ts';
@@ -103,7 +103,7 @@ export function tentativeOf(variable: ParameterKey, reading: SystemReading): Typ
   const fits = (found: Type, expected: Type) =>
     order === undefined
       ? fitOf(found, expected, reading.fitting) !== undefined
-      : order.below(found, expected, sameType);
+      : order.below(found, expected, sameNormalForm);
   return upper.find((bound) => upper.every((other) => fits(bound.type, other.type)))?.type;
 }
 

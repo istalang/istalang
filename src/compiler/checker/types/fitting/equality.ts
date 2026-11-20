@@ -25,7 +25,7 @@
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { isOpaque } from '../type/computed-types.ts';
 import type { LiteralValue, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
@@ -41,8 +41,8 @@ import { writtenLiteral } from '../written/written-literals.ts';
  */
 export function comparable(first: Type, second: Type): boolean {
   const literals =
-    isLiteralLike(first) && isLiteralLike(second) && sameType(baseOf(first), baseOf(second));
-  return unchecked(first) || unchecked(second) || literals || sameType(first, second);
+    isLiteralLike(first) && isLiteralLike(second) && sameNormalForm(baseOf(first), baseOf(second));
+  return unchecked(first) || unchecked(second) || literals || sameNormalForm(first, second);
 }
 
 /** Whether `type` compares with anything, a mistake reported once or a side giving no value. */

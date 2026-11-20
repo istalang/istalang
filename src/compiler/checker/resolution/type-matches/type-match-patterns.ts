@@ -25,10 +25,11 @@
  *   again while it is matched holds, as two unfoldings equal so far stay equal, so matching ends.
  */
 
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
 import { isKnown, parametersIn, unaliased } from '../../types/parts/type-parts.ts';
@@ -135,7 +136,7 @@ function matchType(matching: Matching, pattern: Type, type: Type): Outcome {
     return bindVariable(matching, pattern.declaration as TypeParameter, type);
   }
   if (isOpaque(type) || isOpaque(pattern)) {
-    return sameType(pattern, type) ? 'match' : 'undecided';
+    return sameNormalForm(pattern, type) ? 'match' : 'undecided';
   }
   if (type.kind === 'recursive' || pattern.kind === 'recursive') {
     return matchUnfolded(matching, pattern, type);
@@ -156,45 +157,66 @@ function matchUnfolded(matching: Matching, pattern: Type, type: Type): Outcome {
   );
 }
 
+/** A match of one pattern against a type of its kind, part by part (`matchParts`). */
+interface PartsMatch {
+  readonly type: Type;
+  /** Whether `one` and `other`, the two types' parts in order, match each by each. */
+  readonly parts: (one: readonly Type[], other: readonly Type[]) => Outcome;
+}
+
+/** A pattern of a kind that matches only the very type it is. */
+const matchesItself = ({ type }: PartsMatch, pattern: Type): Outcome => sameOrFails(pattern, type);
+
+/** Whether a pattern of each kind matches a type of its kind part by part (`matchParts`). */
+const partsMatches: Handlers<PartsMatch, Type, [], Outcome> = {
+  nominal: ({ type, parts }, pattern) =>
+    type.kind === 'nominal' && pattern.entity === type.entity
+      ? parts(pattern.arguments, type.arguments)
+      : 'fail',
+  anonymous: ({ type, parts }, pattern) =>
+    type.kind === 'anonymous' &&
+    pattern.fields.map(({ name }) => name).join() === type.fields.map(({ name }) => name).join()
+      ? parts(typeChildren(pattern), typeChildren(type))
+      : 'fail',
+  function: ({ type, parts }, pattern) =>
+    type.kind === 'function' &&
+    pattern.parameters.map((each) => each.reference).join() ===
+      type.parameters.map((each) => each.reference).join() &&
+    (pattern.pack === undefined) === (type.pack === undefined)
+      ? parts(typeChildren(pattern), typeChildren(type))
+      : 'fail',
+  tuple: ({ type, parts }, pattern) => parts(typeChildren(pattern), typeChildren(type)),
+  any: ({ type, parts }, pattern) =>
+    type.kind === 'any' &&
+    pattern.constraints.length === type.constraints.length &&
+    pattern.constraints.every(({ trait }, index) => type.constraints[index]?.trait === trait)
+      ? parts(typeChildren(pattern), typeChildren(type))
+      : sameOrFails(pattern, type),
+  primitive: matchesItself,
+  literal: matchesItself,
+  union: matchesItself,
+  parameter: matchesItself,
+  associated: matchesItself,
+  field: matchesItself,
+  keys: matchesItself,
+  mapped: matchesItself,
+  match: matchesItself,
+  recursive: matchesItself,
+  error: matchesItself,
+};
+
 /** Whether two types of one kind, neither a union, match part by part. */
 function matchParts(matching: Matching, pattern: Type, type: Type): Outcome {
   const parts = (one: readonly Type[], other: readonly Type[]): Outcome =>
     one.length === other.length
       ? all(one.map((each, index) => () => matchType(matching, each, other[index] ?? each)))
       : 'fail';
-  switch (pattern.kind) {
-    case 'nominal':
-      return type.kind === 'nominal' && pattern.entity === type.entity
-        ? parts(pattern.arguments, type.arguments)
-        : 'fail';
-    case 'anonymous':
-      return type.kind === 'anonymous' &&
-        pattern.fields.map(({ name }) => name).join() === type.fields.map(({ name }) => name).join()
-        ? parts(typeChildren(pattern), typeChildren(type))
-        : 'fail';
-    case 'function':
-      return type.kind === 'function' &&
-        pattern.parameters.map((each) => each.reference).join() ===
-          type.parameters.map((each) => each.reference).join() &&
-        (pattern.pack === undefined) === (type.pack === undefined)
-        ? parts(typeChildren(pattern), typeChildren(type))
-        : 'fail';
-    case 'tuple':
-      return parts(typeChildren(pattern), typeChildren(type));
-    case 'any':
-      return type.kind === 'any' &&
-        pattern.constraints.length === type.constraints.length &&
-        pattern.constraints.every(({ trait }, index) => type.constraints[index]?.trait === trait)
-        ? parts(typeChildren(pattern), typeChildren(type))
-        : sameOrFails(pattern, type);
-    default:
-      return sameOrFails(pattern, type);
-  }
+  return handlerOf(partsMatches, pattern)({ type, parts }, pattern);
 }
 
 /** A match where two types are one; else no match, the types being known. */
 function sameOrFails(pattern: Type, type: Type): Outcome {
-  return sameType(pattern, type) ? 'match' : 'fail';
+  return sameNormalForm(pattern, type) ? 'match' : 'fail';
 }
 
 /**
@@ -208,10 +230,10 @@ function matchUnion(matching: Matching, members: readonly Type[], type: Type): O
   }
   const given = membersOf(type);
   const fixed = members.filter((member) => !binding.includes(member));
-  if (!fixed.every((member) => given.some((each) => sameType(each, member)))) {
+  if (!fixed.every((member) => given.some((each) => sameNormalForm(each, member)))) {
     return 'fail';
   }
-  let rest = given.filter((each) => !fixed.some((member) => sameType(each, member)));
+  let rest = given.filter((each) => !fixed.some((member) => sameNormalForm(each, member)));
   const whole = binding.filter((member) => isVariable(matching, member));
   for (const member of binding.filter((each) => !whole.includes(each))) {
     const taken = firstMatched(matching, member, rest);
@@ -264,7 +286,7 @@ function bindVariable(matching: Matching, variable: TypeParameter, type: Type): 
     matching.bound.set(variable, type);
     return 'match';
   }
-  if (sameType(bound, type)) {
+  if (sameNormalForm(bound, type)) {
     return 'match';
   }
   return isKnown(bound) && isKnown(type) ? 'fail' : 'undecided';

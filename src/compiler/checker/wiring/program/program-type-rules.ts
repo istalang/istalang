@@ -37,10 +37,10 @@ import type {
   MetInstantiation,
   ProposedInstantiation,
 } from '../../types/fitting/met-instantiation.ts';
-import { sameConstraint, sameType } from '../../types/identity/identity.ts';
+import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
-import { mentionsError, sameTypeSpelled } from '../../types/parts/type-parts.ts';
+import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import {
   declaredFieldType,
   requiredFields,
@@ -122,7 +122,7 @@ export function programTypeRules(
   const associatedTypes: EntryTable<CheckerNote, string, Type, Associated> = checker.entries.table({
     name: 'associated types',
     compute: (_key, { of, name }: Associated) => associatedTypeOf(checker, of, name, associating),
-    equal: sameTypeSpelled,
+    equal: sameNormalFormSpelled,
     cyclic: { standIn: () => errorType },
   });
   const futures = futuresOf(checker);
@@ -268,7 +268,9 @@ function instantiationsIn(
 
 /** Whether two instantiations proposed are one. */
 function sameProposed(first: ProposedInstantiation, second: ProposedInstantiation): boolean {
-  return sameType(first.self, second.self) && sameConstraint(first.constraint, second.constraint);
+  return (
+    sameNormalForm(first.self, second.self) && sameConstraint(first.constraint, second.constraint)
+  );
 }
 
 /** Whether two answers of the search are one. */

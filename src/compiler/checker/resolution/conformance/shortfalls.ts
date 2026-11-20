@@ -21,7 +21,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import {
   constraintSetText,
   structConstraintText,
@@ -195,7 +195,9 @@ function ruleShortfall(
 ): string | undefined {
   const field = () => `field '${name}: ${typeText(fieldType)}'`;
   if (rule.kind === 'type') {
-    return sameType(fieldType, rule.type) ? undefined : `${field()} isn't ${typeText(rule.type)}`;
+    return sameNormalForm(fieldType, rule.type)
+      ? undefined
+      : `${field()} isn't ${typeText(rule.type)}`;
   }
   const rules = checker.typeRules;
   const unmet = rule.traits.find(

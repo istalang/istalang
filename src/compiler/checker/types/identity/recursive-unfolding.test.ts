@@ -16,7 +16,7 @@ import { programModule } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import { checkProgram } from '../../check.ts';
 import { unfoldRecursive } from '../type/computed-types.ts';
-import { sameType } from './identity.ts';
+import { sameNormalForm } from './identity.ts';
 import { typeKeys } from './type-keys.ts';
 
 /**
@@ -103,7 +103,7 @@ describe('a recursive use and what it unfolds to', () => {
         throw new Error(`Expected a recursive use and an array of it for ${body}`);
       }
       const unfolding = unfoldRecursive(use);
-      expect(sameType(unfolding, use)).toBe(true);
+      expect(sameNormalForm(unfolding, use)).toBe(true);
       expect(typeKeys.typeKey(unfolding)).toBe(typeKeys.typeKey(use));
       const ofUnfolding = { ...array, arguments: [unfolding] };
       expect(typeKeys.typeKey(ofUnfolding)).toBe(typeKeys.typeKey(array));

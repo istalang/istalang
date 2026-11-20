@@ -28,7 +28,7 @@ import type { BodyContext, CheckedPasses } from '../../../contexts/body-context.
 import type { FieldPassType } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
-import { sameType } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { parametersIn } from '../../../types/parts/type-parts.ts';
@@ -257,7 +257,10 @@ function givesKeysOf(
   target: Type,
 ): boolean {
   const { typeRules: rules } = context.checker;
-  return sameType(unionOf([...named, rules.keysOf(subject, [])], rules), rules.keysOf(target, []));
+  return sameNormalForm(
+    unionOf([...named, rules.keysOf(subject, [])], rules),
+    rules.keysOf(target, []),
+  );
 }
 
 /**
@@ -277,7 +280,7 @@ export function checkOpaqueComprehended(
   comprehensionPasses(context, comprehension, (visits, pass) => {
     if (
       visits.kind === 'field' &&
-      named.keys.some((key) => sameType(key, literalType(visits.name)))
+      named.keys.some((key) => sameNormalForm(key, literalType(visits.name)))
     ) {
       context.report(checkerDiagnostics.repeatedField(comprehension.key.span, visits.name));
       fits = false;
@@ -337,7 +340,7 @@ function checkNamedItem(
   const key = literalType(item.name.text);
   const type = context.checker.typeRules.fieldType(expected, key);
   const value = itemValue(item);
-  if (type.kind === 'error' || keys.some((each) => sameType(each, key))) {
+  if (type.kind === 'error' || keys.some((each) => sameNormalForm(each, key))) {
     const report = type.kind === 'error' ? unknownNamed : checkerDiagnostics.repeatedField;
     context.report(report(item.name.span, item.name.text));
     context.expression(value);

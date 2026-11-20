@@ -25,7 +25,7 @@ import {
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { MembersRequirement } from '../../surface/resolved-call.ts';
-import { sameType } from '../../types/identity/identity.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { constraintOn, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import {
@@ -180,7 +180,7 @@ function takesSelfFirst(
     return false;
   }
   const self = parameterType(written.trait);
-  return sameType(
+  return sameNormalForm(
     substitute(receiver.type, constraintSubstitution(written, self), checker.typeRules),
     self,
   );

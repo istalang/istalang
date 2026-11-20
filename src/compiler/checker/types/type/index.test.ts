@@ -8,7 +8,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
-import { sameType } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
 import { functionFits, functionType, plainSend } from './function-types.ts';
 import type { FunctionType, Type } from './index.ts';
@@ -58,7 +58,7 @@ describe('a function type ending in a pack', () => {
           new Map([[packDeclaration, tupleType(elements)]]),
           noProgramRules,
         );
-        expect(sameType(substituted, plain([...fixed, ...elements]))).toBe(true);
+        expect(sameNormalForm(substituted, plain([...fixed, ...elements]))).toBe(true);
       }),
     );
   });
@@ -72,9 +72,9 @@ describe('a function type ending in a pack', () => {
             found.push(given);
             return true;
           }
-          return sameType(declared, given);
+          return sameNormalForm(declared, given);
         };
-        const relation = { parts, marks: sameType, sends: sameType };
+        const relation = { parts, marks: sameNormalForm, sends: sameNormalForm };
         expect(functionFits(packed(fixed), plain([...fixed, ...rest]), relation)).toBe(true);
         expect(found).toEqual([tupleType(rest)]);
       }),
@@ -82,8 +82,8 @@ describe('a function type ending in a pack', () => {
   });
 
   it('is no plain function type, nor one with more fixed parameters', () => {
-    expect(sameType(packed([]), plain([]))).toBe(false);
-    expect(sameType(packed([]), packed([intType]))).toBe(false);
-    expect(sameType(packed([intType]), packed([intType]))).toBe(true);
+    expect(sameNormalForm(packed([]), plain([]))).toBe(false);
+    expect(sameNormalForm(packed([]), packed([intType]))).toBe(false);
+    expect(sameNormalForm(packed([intType]), packed([intType]))).toBe(true);
   });
 });

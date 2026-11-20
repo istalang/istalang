@@ -25,7 +25,7 @@ import type { Register } from '../../../../definition/operands.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { sameType } from '../../../checker/types/identity/identity.ts';
+import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, LiteralType, Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf, hasOneValue, isPrimitive } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -58,7 +58,7 @@ export function intoUnion(
 ): Register {
   const { register } = value;
   const type = laidOutAs(value.type);
-  if (sameType(type, union)) {
+  if (sameNormalForm(type, union)) {
     return register;
   }
   if (type.kind !== 'union') {
@@ -86,7 +86,7 @@ export function outOfUnion(
   const { register } = value;
   const type = laidOutAs(value.type);
   const to = laidOutAs(given);
-  if (sameType(to, type)) {
+  if (sameNormalForm(to, type)) {
     return register;
   }
   if (to.kind === 'union') {
@@ -119,7 +119,7 @@ function outOfAny(
   const end = code.newLabel();
   const carriers = distinctItems(
     to.members.map((member) => (member.kind === 'literal' ? baseOf(member) : member)),
-    sameType,
+    sameNormalForm,
   );
   for (const [index, carrier] of carriers.entries()) {
     const next = code.newLabel();
@@ -134,7 +134,7 @@ function outOfAny(
       code.place(here);
     }
     const inside = () => outOfUnion(context, value, carrier, span);
-    const built = to.members.some((member) => sameType(member, carrier))
+    const built = to.members.some((member) => sameNormalForm(member, carrier))
       ? heldIn(context, { member: carrier, inside }, to, span)
       : literalIn(context, { register: inside(), type: carrier }, to, span);
     code.emit({ kind: 'move', span, dst: result, src: code.take(built, span) });
@@ -210,7 +210,8 @@ function remapped(
 /** The literal members of `union` whose base is `base`. */
 function literalsOf(union: UnionType, base: Type): readonly LiteralType[] {
   return union.members.filter(
-    (member): member is LiteralType => member.kind === 'literal' && sameType(baseOf(member), base),
+    (member): member is LiteralType =>
+      member.kind === 'literal' && sameNormalForm(baseOf(member), base),
   );
 }
 
