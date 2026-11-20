@@ -1,5 +1,5 @@
 ---
-description: raw output of the research scout for proposal 6 rules 6, 7, 8, 9, 22: `%` and `//`, slices clamping, rounding, open ranges, `none` printing — read before implementing those rules; probed on main at 4d93595d, verify against current code
+description: raw output of the research scout for proposal 6 rules 6, 7, 8, 9, 22 — `%` and `//`, slices clamping, rounding, open ranges, `none` printing — read before implementing those rules; probed on main at 4d93595d, verify against current code
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -11,7 +11,7 @@ tags: [proposal-6, research, familiar-forms, raw]
 # Research scout: rules 6, 7, 8, 9, 22: `%` and `//`, slices clamping, rounding, open ranges, `none` printing
 
 Unedited output of a research agent run while planning (model: sonnet). Its brief follows,
-then its report. The digest is `../research.md`. Where they disagree, `../decisions.md` wins.
+then its report. The digest is `../research.md`. Where they disagree, the proposal wins.
 
 ## Brief
 

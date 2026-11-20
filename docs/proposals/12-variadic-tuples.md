@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-09
-last_updated: 2026-11-10
+last_updated: 2026-11-20
 tags: [proposal, language, types, generics, tuples, packs, rests, f3, f26]
 ---
 
@@ -18,11 +18,11 @@ is keyed by name, so proposal 4's computed types serve both.
 
 ```ista
 # Mixed-type futures: Future<(Int, String)> from a Future<Int> and a Future<String>
-async fn all<A is tuple>(...fs: ( [I in keyof A]: Future<A[I]> )) -> A:
+async fn all<A is tuple>(...fs: ( [I in keyof(A)]: Future<A[I]> )) -> A:
     (for _, f in ...fs: await f)
 
 # zip of any number of arrays, each with its own type
-fn zip<A is tuple>(...cols: ( [I in keyof A]: Array<A[I]> )) -> Array<A>:
+fn zip<A is tuple>(...cols: ( [I in keyof(A)]: Array<A[I]> )) -> Array<A>:
     let n: Int? = none
     for _, c in ...cols: n = math.min(n ?? c.length(), c.length())
     [for r in 0..(n ?? 0): (for _, c in ...cols: c[r])]
@@ -32,13 +32,13 @@ fn line<A is tuple { [_] is Stringable }>(...parts: A) -> String:
     [for _, p in ...parts: p.toString()].join(" ")
 
 # A pack used twice, both times as a rest: the arguments split in half
-fn run<A is tuple>(...fs: ( [I in keyof A]: fn(A[I]) -> Unit ), ...args: A):
+fn run<A is tuple>(...fs: ( [I in keyof(A)]: fn(A[I]) -> Unit ), ...args: A):
     for i, f in ...fs: f(args[i])
 run(printInt, printStr, 1, "a")
 
 # Two packs with equal keys, paired element by element
-fn pairs<A is tuple, B is tuple>(...a: A, ...b: B) -> ( [I in keyof A]: (A[I], B[I]) )
-    where keyof A == keyof B:
+fn pairs<A is tuple, B is tuple>(...a: A, ...b: B) -> ( [I in keyof(A)]: (A[I], B[I]) )
+    where keyof(A) == keyof(B):
     (for i, x in ...a: (x, b[i]))
 pairs(1, "x", true, 2.0)                    # ((1, true), ("x", 2.0))
 
@@ -57,27 +57,30 @@ fn emit<A is tuple>(self: Signal<A>, ...args: A): for l in self->listeners: l(..
 ### 1. Tuples are products keyed by position
 
 - **Keys.** A tuple's keys are its positions as `Int` literal types, in order:
-  - `keyof (Int, String)` is `0 | 1`, and `keyof ()` is `Never`;
+  - `keyof((Int, String))` is `0 | 1`, and `keyof(())` is `Never`;
   - `T[I]` is the element's type, and `t[i]` the element, a place, as a struct's `s[k]` is;
   - `t.0` is `t[0]`, so it reads a constrained or mapped tuple's known positions too.
+  - **Item names are no keys** (proposal 20, named tuples): `keyof((q: Int, r: Int))` is `0 | 1`,
+    and `t.q` is another spelling of `t.0`. A mapped tuple type keeps each position's name from the
+    tuple it maps, as TypeScript's mapped tuples keep their labels.
 - **Every key-reading construct of proposal 4 takes a tuple,** visiting keys in position order
   where a struct's go in name order:
   - **field loops,** `for i, v in ...t:`, checked once per known position and once for the
     positions not known yet;
   - **array comprehensions,** `[for i, v in ...t: e]`;
-  - **mapped tuple types,** `( [I in keyof A]: G<A[I]> )`: a tuple, one element per key.
+  - **mapped tuple types,** `( [I in keyof(A)]: G<A[I]> )`: a tuple, one element per key.
     - The parentheses mark the product, as braces mark a mapped struct type.
     - Parentheses take a tuple's keys, which are contiguous `Int`s from `0`; braces take a
       struct's `String` keys. Anything else is an error.
   - **tuple comprehensions,** `(for i, v in ...t: e)`, building one element per pass, as a struct
     comprehension builds a field;
-  - **member parameters,** `I in keyof A`;
+  - **member parameters,** `I in keyof(A)`;
   - **type `match`** (§4.6):
     - `case tuple:` and `case tuple { 0: infer H, [_] is C }:` beside `case struct …:`;
     - `case fn(...infer A) -> infer R:` binds a function's parameters as one tuple.
 - **A comprehension over keys not all known** is the mapping of its subject's keys to its
   expression's type when nothing is expected of it. This holds for structs and tuples alike, so
-  `(for _, s in ...each: await enter(s))` is `( [I in keyof A]: Entered<A[I]> )`. Today a struct
+  `(for _, s in ...each: await enter(s))` is `( [I in keyof(A)]: Entered<A[I]> )`. Today a struct
   comprehension there reports 5167.
 - **A one-element tuple still converts** (§4.5), so a pack of one reads as its value.
 
@@ -106,8 +109,9 @@ fn emit<A is tuple>(self: Signal<A>, ...args: A): for l in self->listeners: l(..
 
 ### 3. Rests
 
-A call fills parameters as a struct literal fills fields (§6.1). Rests take what's left of the
-call, in the product their type names:
+A call builds its function's parameters, which are one tuple (proposal 20, Rule 4), filling them
+as a struct literal fills fields (§6.1). Rests take what's left of the call, in the product their
+type names:
 
 | Rest | Takes | Builds |
 |---|---|---|
@@ -163,10 +167,10 @@ call, in the product their type names:
   neither, such as an extern function or a trait's requirement:
 
   ```ista
-  fn pairs<A is tuple, B is tuple>(...a: A, ...b: B) -> ( [I in keyof A]: (A[I], B[I]) )
-      where keyof A == keyof B:
-  struct Zip<A is tuple, B is tuple> where keyof A == keyof B:
-  type Pairs<A is tuple, B is tuple> where keyof A == keyof B = ( [I in keyof A]: (A[I], B[I]) )
+  fn pairs<A is tuple, B is tuple>(...a: A, ...b: B) -> ( [I in keyof(A)]: (A[I], B[I]) )
+      where keyof(A) == keyof(B):
+  struct Zip<A is tuple, B is tuple> where keyof(A) == keyof(B):
+  type Pairs<A is tuple, B is tuple> where keyof(A) == keyof(B) = ( [I in keyof(A)]: (A[I], B[I]) )
   ```
 
 - **Its scope is the whole declaration:** parameters, result and body.
@@ -174,17 +178,17 @@ call, in the product their type names:
   - what one parameter meets stays on the parameter (`A is tuple & Sendable`), `&` joining what
     it meets;
   - a relation between parameters goes in `where`, `and` joining relations.
-- **The relation, for now: `keyof X == keyof Y`.**
+- **The relation, for now: `keyof(X) == keyof(Y)`.**
   - `X` and `Y` must be the same kind of product: both tuples or both structs.
   - It is checked wherever the parameters get arguments, as a constraint is.
-  - In the declaration it is a fact: `keyof X` and `keyof Y` are one type, so `Y[I]` is defined
-    for `I in keyof X`. A field loop's key over an `X` value reads a `Y` value, and a
+  - In the declaration it is a fact: `keyof(X)` and `keyof(Y)` are one type, so `Y[I]` is defined
+    for `I in keyof(X)`. A field loop's key over an `X` value reads a `Y` value, and a
     comprehension over an `X` value builds a `Y`.
   - A position or field one side's constraint names is known of the other's too, opaque unless
     its own constraint gives it a type.
   - There is no arithmetic on lengths.
 - **The clause is built to take more.** Candidates, each its own design:
-  - **type equality,** `(X[keyof X] | Y[keyof Y]) == U`. Checked at each instantiation. In the
+  - **type equality,** `(X[keyof(X)] | Y[keyof(Y)]) == U`. Checked at each instantiation. In the
     body each side fits the other, which needs fitting under assumptions.
   - **narrowing a call guarantees,** as TypeScript's `x is T` results and Kotlin's contracts do.
     These are the callee's promises rather than the caller's requirements, the opposite direction
@@ -194,8 +198,8 @@ call, in the product their type names:
 
 - **Inference through a mapping of a parameter's own keys.** Today a mapped type teaches
   inference nothing.
-  - Relating a known product, a tuple or a struct, to `( [I in keyof A]: G<A[I]> )` or
-    `{ [K in keyof S]: G<S[K]> }` binds `A` or `S` to a product of fresh variables, one per key,
+  - Relating a known product, a tuple or a struct, to `( [I in keyof(A)]: G<A[I]> )` or
+    `{ [K in keyof(S)]: G<S[K]> }` binds `A` or `S` to a product of fresh variables, one per key,
     each related through `G` as variance says.
   - Every parameter whose keys a `where` ties to it is bound alike, so a mapping that also reads
     `B[I]` infers `B`.
@@ -209,7 +213,7 @@ call, in the product their type names:
     while `run(printInt, printStr, "x", "a")` is reported.
   - Literals, joins and the expected type settle elements as they settle any variable.
 - **Variance per element.** A mapping of a parameter's own keys passes the parameter on as `G`'s
-  variance says, instead of making it invariant: `( [I in keyof A]: Array<A[I]> )` is covariant
+  variance says, instead of making it invariant: `( [I in keyof(A)]: Array<A[I]> )` is covariant
   in `A`. Structs and tuples alike, so `struct Columns<gives A is tuple>` checks.
 
 ### 6. Entering a bracket
@@ -250,7 +254,7 @@ async fn enter<E>(bracket: Bracket<E>) -> Entered<E>:
             await run
     }
 
-fn setups<A is tuple>(...each: ( [I in keyof A]: Setup<A[I]> )) -> Setup<A>:
+fn setups<A is tuple>(...each: ( [I in keyof(A)]: Setup<A[I]> )) -> Setup<A>:
     async fn(test: async fn(A) -> Unit):
         const entered = (for _, setup in ...each: await enter(setup))   # in order, first outermost
         await test((for _, e in ...entered: e.value))
@@ -281,7 +285,7 @@ so a body can recurse over a product and still be checked once. `setups` keeps `
 fold, written by recursion, shows what this checks:
 
 ```ista
-fn nested<A is tuple>(...each: ( [I in keyof A]: Setup<A[I]> )) -> Setup<A>:
+fn nested<A is tuple>(...each: ( [I in keyof(A)]: Setup<A[I]> )) -> Setup<A>:
     match each:
         case (): async fn(test): await test(())                # A is () here
         case (first, ...rest): async fn(test):                 # A is (A[0], ...T) here
@@ -290,10 +294,11 @@ fn nested<A is tuple>(...each: ( [I in keyof A]: Setup<A[I]> )) -> Setup<A>:
 ```
 
 - **The pattern walk is the one home.** Facts come wherever a pattern succeeds: a `match` case
-  and its guard, and `x is P` in an `if`, a `while` or the right side of `and`. They hold exactly
-  where its bindings do. So `if s is struct{meta, ...rest}: log(meta)` refines as a case does.
+  and its guard, and `x is P` in an `if`, a `while` or the right side of `and`. They hold where the
+  test holds, the one region proposal 19 defines (its Rule 2): where its bindings do, and after an
+  early exit. So `if s is struct{meta, ...rest}: log(meta)` refines as a case does.
 - **Shape facts refine the type parameter itself.**
-  - `()` teaches that `keyof A` is `Never`. `(h, ...t)` teaches that `0` is a key, `h: A[0]`.
+  - `()` teaches that `keyof(A)` is `Never`. `(h, ...t)` teaches that `0` is a key, `h: A[0]`.
     `struct{meta, ...rest}` teaches that `"meta"` is a key of `S`; on an opaque `S` this is a
     test that can fail, where today it's refused.
   - Sound because a tuple or struct constraint stands for one product, never a union or `Never`,
@@ -304,18 +309,21 @@ fn nested<A is tuple>(...each: ( [I in keyof A]: Setup<A[I]> )) -> Setup<A>:
     `match`'s `case struct` already does for its case's type.
   - A mapping of `T`'s keys relates to a mapping of `A`'s through the same `G`, binding `A` to
     `T` (§5), so `nested(...rest)` infers.
-- **Element tests narrow only binders.** In `case (h, ...t) if h is Awaitable`, `A[0]` may
+- **Element tests narrow only binders.** In `case (h, ...t) if h is any(Awaitable)`, `A[0]` may
   become a union, so the test picks members per value.
-  - `h` gets the part of `A[0]` the pattern matches: a computed type that an instantiation reduces
-    by today's member selection, the remaining type of §11.3 made lazy.
+  - `h` gets the part of `A[0]` the pattern matches: the meet `A[0] & any(Awaitable)`, and a later
+    case the difference `A[0] - any(Awaitable)` (proposal 21), unreduced until an instantiation
+    gives `A[0]`.
   - `A[0]` itself stays as it was. A result type that follows an element's type needs a test on
-    types, a type `match`.
-- **Trait names are patterns.** `h is Awaitable` matches a value whose type, or member, meets the
-  trait, binding it with the trait known. Type `match`'s `infer T is C` is the same test on types.
+    types, a type `match`. A name the test reads still narrows, as proposal 19 says; what stays is
+    the type parameter.
+- **`any(X)` is a pattern** (proposal 21). `h is any(Awaitable)` matches a value whose type, or
+  member, meets the trait, binding it as its own type `&` `any(Awaitable)`, the trait known. Type `match`'s `infer T is C` is the same test on types.
 - **A failed test teaches its complement.** Later cases and `else` learn "no key `meta`", "not
-  empty" or "not `Awaitable`", as exhaustiveness already works out.
-- **Facts end with their bindings.** An early exit, `if not (s is P): return`, teaches nothing
-  after it, as today.
+  empty" or "not `any(Awaitable)`", as exhaustiveness already works out.
+- **An early exit teaches the rest of the block,** as proposal 19's narrowing does: after
+  `if not (s is P): return`, what `s is P` teaches holds to the block's end. One test teaches one
+  thing wherever it stands.
 - **Spreads inside tuple types and values,** `(X, ...T)` and `(x, ...xs)`, are typed by segments,
   not arithmetic on keys:
   - a tuple type is a list of single elements and opaque spreads, normalized at construction: a
@@ -372,7 +380,7 @@ fn nested<A is tuple>(...each: ( [I in keyof A]: Setup<A[I]> )) -> Setup<A>:
 - A struct-constrained parameter's derived traits imply its fields' and back.
 - `testing.setups` is one declaration over `enter`, replacing five overloads.
 - With §7: recursion over a tuple checks; `struct{meta, ...}` on an opaque struct tests the field,
-  where it's refused today; trait names are patterns; `(x, ...xs)` and `(X, ...A)` check, and a
+  where it's refused today; `any(X)` is a pattern; `(x, ...xs)` and `(X, ...A)` check, and a
   rest takes single values beside a spread.
 - Programs that check today keep their meaning.
 
@@ -388,8 +396,8 @@ fn nested<A is tuple>(...each: ( [I in keyof A]: Setup<A[I]> )) -> Setup<A>:
 | Python 646 | ✓ | ✗ | ✗ | ✗ | ✓ | one per tuple | ✗ | ✓ |
 
 Only Ista has these:
-- the union of the elements, `A[keyof A]`, such as a `race` over mixed futures;
-- key-typed members, `I in keyof A`;
+- the union of the elements, `A[keyof(A)]`, such as a `race` over mixed futures;
+- key-typed members, `I in keyof(A)`;
 - variance per element;
 - one set of tools for structs and tuples.
 
@@ -410,7 +418,7 @@ instantiation, and TypeScript falls back to overloads.
 - §6.4: function types' trailing spreads; a named rest as one parameter.
 - §4.5: tuples as products; `t[i]`, `t.0` through keys.
 - §4.6: `case tuple`, `case fn(...infer A) -> infer R`.
-- §11.3, §11.4 (§7): facts from patterns, trait patterns, complements, opaque tuples' lengths in
+- §11.3, §11.4 (§7): facts from patterns, `any(X)` patterns, complements, opaque tuples' lengths in
   exhaustiveness; §4.5: spreads inside tuples by segments; §6.1: the split into equal runs.
 - §11.2, §10.5: field loops and comprehensions over tuples.
 - §18: `setups` over `enter`, and `enter` itself.
@@ -459,10 +467,13 @@ instantiation, and TypeScript falls back to overloads.
 6. **Refinement (§7, behavioural), a second stage after 1–5.**
    - Tuple types hold segments (`type/index.ts`), normalized at construction; keys, mappings and
      field passes go per segment.
+   - Where a test holds or fails is one region, specified by proposal 19 (Rule 2) and computed
+     once: whichever of the two lands first builds it, and the other reuses it.
    - The pattern walk (`constructs/patterns/walk/`) records facts beside bindings, into one store
      scoped to a branch in the body context. Key reasoning, decided conditions and type `match`
      reduction read it; `where`'s key equality moves into it.
-   - A computed type for a binder's matched part on an opaque type, reduced by member selection.
+   - A binder's matched part on an opaque type is the meet `A[0] & P`, or the difference
+     `A[0] - P` in a later case (proposal 21), unreduced until an instantiation gives `A[0]`.
    - Exhaustiveness (`exhaustiveness.ts`) reads an opaque tuple's lengths as an `Array`'s.
    - The expansion rule (`rules/expansion/functions.ts`) accepts recursion on a strict tail.
 
@@ -471,13 +482,14 @@ unroll.
 
 **Order:** after variance-inference's C3 and C4, which change the same computed types and
 inference. Independent of proposal 8; before F28, since change 3 removes `relate.ts`'s pack case.
+§7 shares its region with proposal 19 (implementation note 6), and §1 reads proposal 20's item
+names when it lands.
 
 ## Left for later
 
 - **Chains** such as `pipe`: a chain type written as a recursive type `match`, and inference
   through one.
-- Relations in `where` beyond key equality, narrowing guarantees (§11.1), and facts that outlive
-  their bindings, after an early exit.
+- Relations in `where` beyond key equality, and narrowing guarantees (§11.1).
 - A struct's first field by name order, for recursion over structs; field loops cover per-field
   work.
 - Two named rests, even with disjoint fields.
@@ -499,10 +511,16 @@ inference. Independent of proposal 8; before F28, since change 3 removes `relate
    and equality is the only relation: no length expressions.
 4. **A variadic type parameter may be used several times,** even as two rests, which split
    evenly.
-5. **Spellings:** a mapped tuple type is `( [I in keyof A]: G<A[I]> )`, and a tuple
+5. **Spellings:** a mapped tuple type is `( [I in keyof(A)]: G<A[I]> )`, and a tuple
    comprehension is `(for i, v in ...t: e)`.
 6. **A `where` clause before the body's `:`** holds relations between type parameters, open to
    more relations later, such as type equality and narrowing after a call.
 7. **Refinement by patterns** (§7), wherever a pattern succeeds, `x is P` being the `if` form:
    shape facts refine the type parameter, element tests only binders; failed tests teach
-   complements; facts end with their bindings; spreads inside tuples are typed by segments.
+   complements; facts end with their bindings (superseded by decision 8); spreads inside tuples
+   are typed by segments.
+8. **An early exit teaches the rest of the block** (2026-11-20, with proposal 19's decision 3):
+   one test teaches one thing wherever it stands, so §7's facts hold in proposal 19's region.
+   Supersedes decision 7's "facts end with their bindings".
+9. **Tuple items may be named** (2026-11-20, proposal 20): names are spelling, never keys; keys
+   stay positions, and a mapped tuple keeps the names of the tuple it maps.
