@@ -123,7 +123,7 @@ Design 9, less the resolution of `&` and `-`. It runs beside phase 2 and needs n
   - the type levels: the difference and the meet;
   - the call-like `any(…)` and `keyof(…)`, each taking one operand;
   - the bare `any` node, recording its form;
-  - constraints as one type;
+  - constraints after `is` and inside `any(…)` through one reader;
   - §8.1's widened type-argument rule.
 - **Words:** `keyof` becomes a keyword. `typeWords`, completion's word lists and semantic tokens
   follow.
@@ -159,8 +159,9 @@ Design 9, less the resolution of `&` and `-`. It runs beside phase 2 and needs n
 After 4a, since every relation fitting `Int - 0` must understand a difference.
 
 - **Resolution:** written meets and differences through `meetOf` and `differenceOf`, at plan.md's
-  pinned signatures. A `-` whose right side isn't testable is refused (Rule 6). A bare `any`'s split
-  becomes `any(X) & T`.
+  pinned signatures. A `-` whose right side isn't testable is refused (Rule 6). A bare `any`'s split,
+  read through 3a's `anyGroupingOf` so that `ista fmt` and the checker never disagree, becomes
+  `any(X) & T`. 5108 is deleted.
 - **Rows:**
   - `b: Int - 0`, `fn f(x: any(Stringable) - Int)`;
   - `x: any Stringable & T`;
@@ -168,8 +169,9 @@ After 4a, since every relation fitting `Int - 0` must understand a difference.
   - a struct field and an enum payload of a difference type (`code: Int - 0`), compiled and run;
   - a generic parameter `T - None` instantiated at an optional (`f<Int?>`), compiled and run, the
     frame and the body agreeing on `Int`.
-- **Spec:** none of its own. 3a writes the operators' syntax and 4a their meaning (§4.2), what `-`
-  takes included.
+- **Spec:** §8.3 states that a parenthesized trait list (`T is (A & B)`, `any((A & B))`) is refused:
+  parentheses make a type, and a trait is not one. 3a writes the operators' syntax and 4a their
+  meaning (§4.2), what `-` takes included.
 
 ## 4a. Relations
 
@@ -285,8 +287,10 @@ Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
   - `x is none`, `x == none` with `x: (None,)` (B131), run as a program;
   - `case 1..=3` and `case 0..9` (B130);
   - `case rest` after `case Int` on an `any(Stringable)`;
-  - `Tag<String - "">`.
-- **Spec:** §4.1 (`Bool` everywhere), §4.5, §4.6, §11.3 (tests as membership), §11.4.
+  - `Tag<String - "">`;
+  - `x is any(X)` and `case any(X) as v`, a pattern no phase had owned.
+- **Spec:** §4.1 (`Bool` everywhere), §4.5, §4.6, §11.3 (tests as membership, and the `case any(X)`
+  bullet 3a held), §11.4.
 - **Docs:** docs/reuse, for the pattern units and the `remainingType` line.
 - **Tracker:** B130, B131, B136.
 

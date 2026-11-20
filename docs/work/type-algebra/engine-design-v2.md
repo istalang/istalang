@@ -724,9 +724,9 @@ engine-inference-syntax §5 has today's code.
   - **The bare `any`** stays one node. `AnyType.traits` is already the whole run `parseAnyType`
     takes, with `?` covering the unit. The node records its form, so the printer and the formatter
     know it was bare.
-  - **Constraints:** `parseConstraints` (`grammar/parts/constraints.ts:20`) reads one type, since
-    `&` is now a type operator. A meet of traits after `is` means both constraints, which is what a
-    meet of traits means anywhere (open point 5).
+  - **Constraints** stay a list of constraint nodes, read by one reader in `grammar/parts/constraints.ts`
+    for both `is` and `any(…)`: a struct constraint is no type node, and `T is HasSize & struct {…}`
+    keeps working. A trait list after `is` means both constraints (open point 5).
 - **The grouping function** splits a bare `any`'s names at the first that isn't a trait. It needs
   resolution, so it lives in `written/` and resolution calls it. The formatter can't import the
   checker (`.dependency-cruiser.mjs:77`), so it receives the split as data (open point 4):
@@ -871,8 +871,7 @@ written. Those marked **proposal** change what proposal 21 says. The human appro
 4. **The formatter gets the bare-`any` grouping as data** through `compiler/compile`, since it may
    not import the checker (9). Rule 6's "one grouping function shared by the checker and the
    formatter" is one function in the checker, with its result handed over.
-5. **`&` after `is` is the meet,** and constraints parse as one type (9). It still means "meets
-   both".
+5. **`&` after `is` joins constraints,** read as a list (9). It still means "meets both".
 6. **Lowering sees neither meets nor differences.** Differences are stripped once at its edge (8).
 7. **Exhaustiveness keeps Maranget,** fed by `constructorsOf`, with two owners of "can't run": the
    algebra against the subject, Maranget against earlier cases (7).

@@ -61,13 +61,13 @@ parameter is fitted by the relations.
    one-element tuples left out until phase 6. A question past its budget answers `budgetAnswer`.
    No verdict reads the algebra yet.
 3. **3a. Syntax.** The syntax rows `phases.md` lists for 3a hold. `keyof` is reserved. `ista fmt`
-   writes `any X & T?` as `(any(X) & T)?`, and leaves a module that fails to check as written. The VS
+   writes `any X & T?` as `(any(X) & T)?`, and leaves a bare `any` whose names don't resolve as written. The VS
    Code grammar test passes. No `any X` or `keyof S` is left in `.ista` sources, tests or the spec.
    **3b. Written operators.** `b: Int - 0`, `fn f(x: any(Stringable) - Int)`,
    `x: any Stringable & T` and `(fn(Int) -> Int?) & (fn(String) -> Int)` hold end to end, a
    non-testable `-` operand is refused, and the function meet gives `fn(Int | String) -> Int`. A
    struct field and an enum payload of a difference type (`code: Int - 0`), and a generic parameter
-   `T - None` instantiated at an optional, compile and run.
+   `T - None` instantiated at an optional, compile and run. No 5108 remains.
 4. **4a. Relations.** Rows B123, B125–B129, B132, B135 and the equivalent-tuples row hold. None of
    the units design 4.1–4.4 marks "delete" remains, and variance is encoded only in its two tables.
    Every existing test passes, or changes only where a row says so. Checking the golden corpus takes
@@ -81,7 +81,7 @@ parameter is fitted by the relations.
    `reachesDisposable` aside).
 6. **Patterns.** Rows B130, B131 (run as a program, not only warned), B136, `b: false` after
    `case true`, `Result<Int, Never>` needing no `Err`, `any(T)` needing `_`,
-   `rest: any(Stringable) - Int` and `Tag<String - "">` hold. "Can't run" reports exactly one of
+   `rest: any(Stringable) - Int`, `Tag<String - "">`, `x is any(X)` and `case any(X) as v` hold. "Can't run" reports exactly one of
    5401, 5421 or 5422 per case, as design 7 assigns them. The oracle covers one-element tuples.
 7. **Inference.** Rule 3's rows hold. A failed probe leaves `BoundStore` and the notes unchanged, a
    property test. The four deferred `true`s answer `NotYet`. A sweep over the corpus finds no fact
@@ -120,7 +120,8 @@ Each phase also updates the spec sections and docs `phases.md` gives it, in its 
 - **Bounded interims:**
   - two `unionOf`s, from phase 2 (the algebra's, read by nothing) to 4a (the old one deleted);
   - `absorbs` beside `meets`, from phase 2 to 4a;
-  - the raw `any` sites on today's constructor, until 4a moves them to `anyOf`.
+  - the raw `any` sites on today's constructor, until 4a moves them to `anyOf`;
+  - 5108 `uncheckedTypeOperator` on a written meet or difference, from 3a to 3b.
 - **Shared files** and their owners:
 
 | File | Owner | What the others may do |
