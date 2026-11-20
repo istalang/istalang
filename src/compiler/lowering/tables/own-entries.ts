@@ -22,7 +22,9 @@ import type { Checker } from '../../checker/check.ts';
 import { isHostExtern } from '../../checker/surface/host-externs.ts';
 import type { JsonDirection } from '../../checker/surface/json-form.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
+import { noSubstitution } from '../../checker/types/parts/substitution.ts';
 import { constructedVariant, isFieldsFunction } from '../../syntax/declarations/field-defaults.ts';
+import { concreteParametersOf } from '../declared-types.ts';
 import { keyOf } from './extern-keys.ts';
 
 /**
@@ -63,7 +65,8 @@ function primitiveOf(checker: Checker, { declaration }: FunctionInstance): Primi
   if (!checker.isStd(checker.moduleOf(declaration))) {
     return undefined;
   }
-  return primitiveOfExtern[keyOf(checker, declaration, checker.parametersOf(declaration))];
+  const parameters = concreteParametersOf(checker, declaration, noSubstitution);
+  return primitiveOfExtern[keyOf(checker, declaration, parameters)];
 }
 
 /**

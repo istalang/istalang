@@ -35,8 +35,8 @@ import {
 } from '../../types/traits/constraints.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
 import type { AnyType, Constraint, ParameterKey, Type, UnionType } from '../../types/type/index.ts';
+import { parameterType } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { parameterType } from '../../types/written/resolve-type.ts';
 import { defaultArgument } from '../../types/written/type-arguments.ts';
 
 /** A call through a union's trait, as a candidate: the required function, and how it is reached. */

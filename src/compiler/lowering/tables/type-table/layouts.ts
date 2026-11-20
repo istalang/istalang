@@ -38,6 +38,11 @@ import type {
 } from '../../../checker/types/type/index.ts';
 import { hasOneValue } from '../../../checker/types/type/primitives.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
+import {
+  concreteFieldsOf,
+  concreteSharedValueOf,
+  concreteVariantsOf,
+} from '../../declared-types.ts';
 import { foundCodecCall } from '../../synthesized/boundary/codec-calls.ts';
 import { enumRoles, externRoles, roleOf } from '../entry-roles.ts';
 import { qualifiedNameOf, tableKey } from '../names.ts';
@@ -137,14 +142,18 @@ function declaredLayout(
   });
   switch (declaration.kind) {
     case 'SharedStructDeclaration': {
-      const value = checker.sharedValueOf(type);
+      const value = concreteSharedValueOf(checker, type);
       const role = roleOf(checker, externRoles, declaration);
       return value === undefined || role !== undefined
         ? extern(role)
         : { kind: 'shared', ...head, value: context.index(value as EntryType), ...disposing };
     }
     case 'StructDeclaration':
-      return { kind: 'struct', ...head, fields: fieldsOf(context, checker.fieldsOf(type) ?? []) };
+      return {
+        kind: 'struct',
+        ...head,
+        fields: fieldsOf(context, concreteFieldsOf(checker, type) ?? []),
+      };
     case 'EnumDeclaration':
       return enumLayout(context, type, head, roleOf(checker, enumRoles, declaration));
     case 'ExternStructDeclaration': {
@@ -165,7 +174,7 @@ function enumLayout(
   head: EntryHead,
   role: EnumRole | undefined,
 ): TypeDefinition {
-  const variants = (context.checker.variantsOf(type) ?? []).map((variant) => ({
+  const variants = (concreteVariantsOf(context.checker, type) ?? []).map((variant) => ({
     name: variant.name,
     fields: fieldsOf(context, variant.fields),
   }));

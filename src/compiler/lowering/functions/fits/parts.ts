@@ -45,6 +45,7 @@ import { awaitedOf, wellKnownArguments } from '../../../checker/types/type/well-
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
+import { concreteFieldsOf, concreteVariantsOf } from '../../declared-types.ts';
 import { rootInstance } from '../../tables/instances.ts';
 import { eachMember } from '../../values/members/index.ts';
 import { construct, tupleOf } from '../../values/struct-values.ts';
@@ -191,8 +192,9 @@ function rebuiltStruct(
   how: Rebuilding,
 ): Register {
   const { checker } = context;
-  const fields = checker.fieldsOf(type) ?? unreachable('Only a struct converts field by field.');
-  const targets = checker.fieldsOf(to) ?? [];
+  const fields =
+    concreteFieldsOf(checker, type) ?? unreachable('Only a struct converts field by field.');
+  const targets = concreteFieldsOf(checker, to) ?? [];
   const named = new Map(
     fields.map((field, index) => {
       const target = targets[index]?.type ?? field.type;
@@ -220,10 +222,10 @@ function rebuiltNominal(
   if (entries !== undefined) {
     return mappedWith(context, value, { from: entries, to }, how);
   }
-  if (checker.fieldsOf(value.type) !== undefined) {
+  if (concreteFieldsOf(checker, value.type) !== undefined) {
     return rebuiltStruct(context, value, to, how);
   }
-  if (checker.variantsOf(value.type) !== undefined) {
+  if (concreteVariantsOf(checker, value.type) !== undefined) {
     return rebuiltVariant(context, value, to, how);
   }
   // A host's value: its payload's JSON reads alike as a value of the wider type.
@@ -312,8 +314,8 @@ function rebuiltVariant(
 ): Register {
   const { checker, code } = context;
   const { span } = how;
-  const variants = checker.variantsOf(type) ?? [];
-  const targets = checker.variantsOf(to) ?? [];
+  const variants = concreteVariantsOf(checker, type) ?? [];
+  const targets = concreteVariantsOf(checker, to) ?? [];
   const result = code.allocate(context.tables.types.reference(to));
   const labels = variants.map(() => code.newLabel());
   const end = code.newLabel();

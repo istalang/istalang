@@ -99,6 +99,7 @@ import {
   type FieldMember,
   isNominalEntity,
   type NominalType,
+  nominalType,
   type Type,
 } from '../../types/type/index.ts';
 import type {
@@ -427,7 +428,7 @@ export class ProgramChecker implements CheckerContext {
   ): NominalType | undefined {
     const entity = this.wellKnownEntity(declaration);
     return entity?.kind === 'type' && isNominalEntity(entity)
-      ? { kind: 'nominal', entity, arguments: typeArguments }
+      ? nominalType(entity, typeArguments)
       : undefined;
   }
 }

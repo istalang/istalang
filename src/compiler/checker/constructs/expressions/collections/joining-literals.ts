@@ -26,9 +26,9 @@ import { completeInference, settlingOf } from '../../../types/inference/complete
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settle.ts';
 import type { LiteralType, ParameterKey, Type } from '../../../types/type/index.ts';
+import { parameterType } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { arrayOf, wellKnownOf } from '../../../types/type/well-known.ts';
-import { parameterType } from '../../../types/written/resolve-type.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { agreeOn } from './collections.ts';
 import {

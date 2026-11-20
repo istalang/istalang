@@ -35,7 +35,13 @@ import { isMarkVariable, isOneKind } from '../marks/function-kinds.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { parametersIn } from '../parts/type-parts.ts';
 import { isComputed, type MatchType, unfolded } from '../type/computed-types.ts';
-import { type NominalEntity, type NominalType, nominalType, type Type } from '../type/index.ts';
+import {
+  type NominalEntity,
+  type NominalType,
+  nominalType,
+  parameterType,
+  type Type,
+} from '../type/index.ts';
 import { aboveBottom, markOrder } from '../type/mark-orders.ts';
 import { markType } from '../type/primitives.ts';
 import { isConfined, staysInProcess } from './handles.ts';
@@ -57,10 +63,7 @@ interface DeclaredKinds {
 /** What the values of `entity`'s declaration hold of kinds (`DeclaredKinds`). */
 export function declaredKindsOf(checker: CheckerContext, entity: NominalEntity): DeclaredKinds {
   const parameters = typeParametersOf(entity.declaration.typeParameters);
-  const own = nominalType(
-    entity,
-    parameters.map((declaration): Type => ({ kind: 'parameter', declaration })),
-  );
+  const own = nominalType(entity, parameters.map(parameterType));
   const parts = writtenTypesOf(checker, own);
   const decided = decidedBy(parameters);
   return {

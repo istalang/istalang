@@ -60,7 +60,7 @@ import {
   type NominalDeclaration,
   nominalType,
   type PackType,
-  type ParameterKey,
+  parameterType,
   type Type,
 } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
@@ -157,11 +157,6 @@ export function resolveClosing(
   group: ClosingGroup,
 ): Type {
   return handlerOf(typeHandlers, node)({ checker, module, closing: group }, node);
-}
-
-/** The type a type parameter (or a trait's `Self`) stands for inside its declaration. */
-export function parameterType(declaration: ParameterKey): Type {
-  return { kind: 'parameter', declaration };
 }
 
 function resolve(resolution: Resolution, node: TypeNode): Type {

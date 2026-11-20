@@ -33,6 +33,7 @@ import {
   type FieldMember,
   type NominalEntity,
   type NominalType,
+  nominalType,
   shapeType,
   type Type,
   type UnionType,
@@ -218,11 +219,8 @@ function declaredShape(
 ): LiteralShape {
   const { declaration } = entity;
   const struct = isDeclaredStruct(declaration) ? declaration : undefined;
-  const typeOf = (typeArguments: readonly Type[]): NominalType => ({
-    kind: 'nominal',
-    entity,
-    arguments: typeArguments,
-  });
+  const typeOf = (typeArguments: readonly Type[]): NominalType =>
+    nominalType(entity, typeArguments);
   return {
     owner: struct,
     defaults: struct === undefined ? undefined : fieldsFunctionOf(struct),

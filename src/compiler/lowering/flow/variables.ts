@@ -24,11 +24,11 @@ import type {
   ValueId,
 } from '../../checker/surface/flow-ir.ts';
 import { successorsOf } from '../../checker/surface/flow-ir.ts';
-import { substitute } from '../../checker/types/parts/substitution.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
+import { concreteIn } from '../declared-types.ts';
 import type { CodeWriter } from '../functions/code-writer.ts';
 
 /** The register each variable of one entry lives in, by its declaring name and type. */
@@ -68,7 +68,7 @@ export function variableType(
 
 /** `type` as the entry reads it now: its type parameters and field loops' keys substituted. */
 export function concreteType(context: FunctionContext, type: Type): Type {
-  return substitute(type, context.substitution(), context.checker.typeRules);
+  return concreteIn(context.checker, context.substitution(), type);
 }
 
 /** The register the variable `value` of `type` lives in, allocated on its first use. */

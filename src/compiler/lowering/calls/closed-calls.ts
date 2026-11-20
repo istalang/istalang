@@ -30,10 +30,15 @@ import {
   instanceOf,
   substitutionOf,
 } from '../../checker/surface/witness-closing.ts';
-import { type Substitution, substitute } from '../../checker/types/parts/substitution.ts';
+import { noSubstitution, type Substitution } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import {
+  concreteParametersOf,
+  concreteResultOf,
+  type DeclarationReader,
+} from '../declared-types.ts';
 import { type BodyOwner, ownerInstance } from '../tables/instances.ts';
 
 /**
@@ -57,11 +62,8 @@ export function closeCallWithin(
  * fewer than the function takes, the rest left to their defaults and an array's rest empty, which
  * its entry computes from nothing passed.
  */
-export function leavesOut(
-  checker: Pick<Checker, 'parametersOf'>,
-  call: ClosedFunctionCall,
-): boolean {
-  const parameters = checker.parametersOf(call.instance.declaration);
+export function leavesOut(checker: DeclarationReader, call: ClosedFunctionCall): boolean {
+  const parameters = concreteParametersOf(checker, call.instance.declaration, noSubstitution);
   return call.binding.some(
     (source, index) =>
       source.kind === 'default' ||
@@ -80,27 +82,26 @@ export type ClosedCall =
   | ClosedFunctionCall
   | { readonly kind: 'dispatch'; readonly dispatch: Dispatch; readonly binding: Binding };
 
-/** The parameters of the function `called` runs, or of the required one a dispatch runs. */
+/**
+ * The parameters of the function `called` runs, or of the required one a dispatch runs, of the
+ * types they take in its instance.
+ */
 export function calledParameters(
-  checker: Pick<Checker, 'parametersOf'>,
+  checker: DeclarationReader & Pick<Checker, 'traitObjects'>,
   called: ClosedCall,
 ): readonly SignatureParameter[] {
   const declaration =
     called.kind === 'dispatch' ? called.dispatch.required : called.instance.declaration;
-  return checker.parametersOf(declaration);
+  return concreteParametersOf(checker, declaration, substitutionOfCall(checker, called));
 }
 
 /** What `call` gives, of the type its function's result is in its instance, or its dispatch. */
 export function resultOfCall(
-  checker: Pick<Checker, 'resultOf' | 'typeRules' | 'traitObjects'>,
+  checker: DeclarationReader & Pick<Checker, 'traitObjects'>,
   call: ClosedCall,
 ): Type {
   const declaration = call.kind === 'dispatch' ? call.dispatch.required : call.instance.declaration;
-  return substitute(
-    checker.resultOf(declaration),
-    substitutionOfCall(checker, call),
-    checker.typeRules,
-  );
+  return concreteResultOf(checker, declaration, substitutionOfCall(checker, call));
 }
 
 /** How `call`'s function maps its type parameters: its instance's, or its dispatch's. */

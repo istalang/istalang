@@ -13,9 +13,9 @@ import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { DerivedForm, JsonDirection } from '../../../checker/surface/json-form.ts';
 import { type FunctionInstance, substitutionOf } from '../../../checker/surface/witness-closing.ts';
-import { substitute } from '../../../checker/types/parts/substitution.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { Lowering } from '../../context.ts';
+import { concreteParametersOf, concreteResultOf } from '../../declared-types.ts';
 import { SynthesizedCode } from '../index.ts';
 import { Decoder } from './decoder.ts';
 import { Encoder } from './encoder.ts';
@@ -47,12 +47,11 @@ export function derivedCodecEntry(lowering: CodecLowering, direction: JsonDirect
   }
   const { declaration } = instance;
   const substitution = substitutionOf(instance);
-  const concrete = (each: Type) => substitute(each, substitution, checker.typeRules);
-  const result = concrete(checker.resultOf(declaration));
+  const result = concreteResultOf(checker, declaration, substitution);
   const code = new SynthesizedCode(lowering, declaration.name.span, {
-    parameters: checker
-      .parametersOf(declaration)
-      .map((parameter) => tables.types.reference(concrete(parameter.type))),
+    parameters: concreteParametersOf(checker, declaration, substitution).map((parameter) =>
+      tables.types.reference(parameter.type),
+    ),
     result: tables.types.reference(result),
     mode: 'simple',
   });

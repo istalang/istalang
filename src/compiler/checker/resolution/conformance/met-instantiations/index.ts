@@ -59,10 +59,10 @@ import {
   type Constraint,
   nominalType,
   type ParameterKey,
+  parameterType,
   type Type,
 } from '../../../types/type/index.ts';
 import type { Variance } from '../../../types/type/variance-lattice.ts';
-import { parameterType } from '../../../types/written/resolve-type.ts';
 import { defaultArgument } from '../../../types/written/type-arguments.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
 import { signatureOf } from '../../choosing/choice.ts';

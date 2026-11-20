@@ -15,11 +15,11 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../checker/check.ts';
 import { variantNamedIn } from '../../checker/surface/named-variants.ts';
 import { type FunctionInstance, substitutionOf } from '../../checker/surface/witness-closing.ts';
-import { substitute } from '../../checker/types/parts/substitution.ts';
 import type { AnyType, NominalType, UnionType } from '../../checker/types/type/index.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
+import { concreteResultOf, concreteVariantsOf } from '../declared-types.ts';
 import type { Branch } from '../functions/code-writer.ts';
 
 /** A value of an enum to build: its type, its variant's name, and the variant's fields. */
@@ -92,11 +92,7 @@ export function buildConstructed(
   const { declaration } = instance;
   const constructed = constructedVariant(declaration);
   const { checker } = context;
-  const type = substitute(
-    checker.resultOf(declaration),
-    substitutionOf(instance),
-    checker.typeRules,
-  );
+  const type = concreteResultOf(checker, declaration, substitutionOf(instance));
   if (constructed === undefined || type.kind !== 'nominal') {
     return unreachable(`'${declaration.name.text}' is no variant's constructor.`);
   }
@@ -125,7 +121,8 @@ export function payloadOf(
   const { checker, tables, code } = context;
   const variant = variantIndexOf(checker, type, name);
   const field =
-    checker.variantsOf(type)?.[variant]?.fields[0] ?? unreachable(`'${name}' holds no field.`);
+    concreteVariantsOf(checker, type)?.[variant]?.fields[0] ??
+    unreachable(`'${name}' holds no field.`);
   return code.variantField(
     register,
     { variant, field: 0 },

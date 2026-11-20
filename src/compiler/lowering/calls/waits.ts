@@ -29,12 +29,12 @@ import { type Persistence, wellKnown } from '../../../foundation/language/well-k
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { type WaitFunction, waitArguments } from '../../checker/surface/wait-calls.ts';
 import { substitutionOf } from '../../checker/surface/witness-closing.ts';
-import { substitute } from '../../checker/types/parts/substitution.ts';
 import type { NominalType, Type } from '../../checker/types/type/index.ts';
 import { intType, literalType } from '../../checker/types/type/primitives.ts';
 import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
+import { concreteResultOf } from '../declared-types.ts';
 import { rootInstance } from '../tables/instances.ts';
 import { emitCall } from './emit-call.ts';
 
@@ -214,11 +214,7 @@ function callPrelude(context: CodeContext, call: PreludeCall, span: AnchoredSpan
     return unreachable(`The prelude declares no '${call.name}'.`);
   }
   const instance = rootInstance(checker, declaration, call.typeArguments);
-  const result = substitute(
-    checker.resultOf(declaration),
-    substitutionOf(instance),
-    checker.typeRules,
-  );
+  const result = concreteResultOf(checker, declaration, substitutionOf(instance));
   return emitCall(
     context,
     {

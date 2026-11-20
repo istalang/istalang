@@ -19,12 +19,12 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { inFieldOrder } from '../type/field-order.ts';
 import type { Constraint } from '../type/index.ts';
+import { parameterType } from '../type/index.ts';
 import type {
   ConstraintSet,
   EntryRule,
   StructConstraintModel,
 } from '../type/struct-constraint-model.ts';
-import { parameterType } from '../written/resolve-type.ts';
 import { type ConstraintSite, resolveConstraint } from './constraints.ts';
 
 /**
