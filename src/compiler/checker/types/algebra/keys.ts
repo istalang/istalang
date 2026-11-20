@@ -7,8 +7,10 @@
  * - Types list as they read, then by key. A key numbers declarations by when their modules were
  *   first keyed, which differs between runs, so it orders only types reading alike, and a printed
  *   meet or `any` type reads the same in every run.
- * - A question reads its types in that order (`listed`), so one question walks its parts alike,
- *   and spends its budget alike, however it was asked (Rule 2).
+ * - A question walks its types in identity-key order (`canonical`) wherever it lists them: its
+ *   positives and negatives, a union's members, a meet's parts. A question's key is its types'
+ *   keys, so one question walks its parts alike, and spends its budget alike, however it was asked
+ *   or spelled (Rule 2).
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
@@ -42,17 +44,19 @@ export function byKey(first: Type, second: Type): number {
   return ordinal(listingKeyOf(first), listingKeyOf(second));
 }
 
-/** `types` in the listing order, each type once by key. */
-export function listed(types: readonly Type[]): readonly Type[] {
+/** `types` in identity-key order, each type once (the banner). */
+export function canonical(types: readonly Type[]): readonly Type[] {
   const keys = new Set<string>();
-  return [...types].sort(byKey).filter((type) => {
-    const key = keyOf(type);
-    if (keys.has(key)) {
-      return false;
-    }
-    keys.add(key);
-    return true;
-  });
+  return [...types]
+    .sort((first, second) => ordinal(keyOf(first), keyOf(second)))
+    .filter((type) => {
+      const key = keyOf(type);
+      if (keys.has(key)) {
+        return false;
+      }
+      keys.add(key);
+      return true;
+    });
 }
 
 /** Two strings in UTF-16 code unit order. */
