@@ -271,6 +271,11 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: (suggestion: string) =>
       `A type operator written call-like takes exactly one operand: write '${suggestion}' (§4.2).`,
   },
+  unionAfterIs: {
+    code: 2058,
+    message: () =>
+      "A constraint is a trait or a struct constraint, several joined by '&': a union of them is none (§8.1).",
+  },
   unionInsideAny: {
     code: 2057,
     message: (suggestion: string) =>
