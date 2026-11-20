@@ -130,6 +130,67 @@ describe('Rule 2: a question past its budget', () => {
     expect(areDisjoint(first, respelled, noProgramRules)).toBe(verdict);
     expect(areDisjoint(respelled, first, noProgramRules)).toBe(verdict);
   });
+
+  it('gives one verdict whatever order a union was written in', () => {
+    // One type, one key: five Bools against every one-value tuple of them but one.
+    const width = 5;
+    const bools = tupleType(Array.from({ length: width }, () => named('Bool')));
+    const others = Array.from({ length: 2 ** width }, (_, bits) =>
+      tupleType(
+        Array.from({ length: width }, (__, at) =>
+          literalType(Math.floor(bits / 2 ** at) % 2 === 1),
+        ),
+      ),
+    ).filter((_, bits) => bits !== 2 ** (width - 1));
+    const written = unionOf(others, noProgramRules);
+    const reversed = unionOf([...others].reverse(), noProgramRules);
+    expect(keyOf(reversed)).toBe(keyOf(written));
+    expect(isBelow(bools, reversed, noProgramRules)).toBe(isBelow(bools, written, noProgramRules));
+  });
+
+  it('gives one verdict whatever declaration was keyed first', () => {
+    // The same program checked twice, its structs first keyed in either order, as two checking
+    // orders (or two files opened first) would key them: one question, one verdict.
+    const verdictKeyingFirst = (first: 'A' | 'B') => {
+      // Numbers of one width, so keying first means ordering first.
+      while (
+        String(typeKeys.identityOf({})).length !== String(typeKeys.identityOf({}) + 9).length
+      ) {
+        // Burn numbers up to the next run of one width.
+      }
+      const checked = stdProgramOf({
+        'main.ista': 'struct A { n: Int }\nstruct B { n: Int }\ntype TA = A\ntype TB = B\n',
+      });
+      const program = checkProgram(checked);
+      const alias = (name: string) =>
+        program.aliasedType(
+          checked.modules
+            .get(idOf('main.ista'))
+            ?.tree.root.items.find(
+              (item): item is TypeAliasDeclaration =>
+                item.kind === 'TypeAliasDeclaration' && item.name.text === name,
+            ) as TypeAliasDeclaration,
+        );
+      const [a, b] = first === 'A' ? [alias('TA'), alias('TB')] : [alias('TB'), alias('TA')];
+      keyOf(a);
+      keyOf(b);
+      const [tagA, tagB] = first === 'A' ? [a, b] : [b, a];
+      const width = 5;
+      const rest = (bits: number) =>
+        Array.from({ length: width - 1 }, (_, at) =>
+          literalType(Math.floor(bits / 2 ** (at + 1)) % 2 === 1),
+        );
+      const others = Array.from({ length: 2 ** width }, (_, bits) =>
+        tupleType([bits % 2 === 0 ? tagA : tagB, ...rest(bits)]),
+      ).slice(1);
+      const all = tupleType([
+        unionOf([tagA, tagB], noProgramRules),
+        ...Array.from({ length: width - 1 }, () => named('Bool')),
+      ]);
+      return isBelow(all, unionOf(others, noProgramRules), noProgramRules);
+    };
+    expect(verdictKeyingFirst('B')).toBe(verdictKeyingFirst('A'));
+  });
 });
 
 describe('Rule 4: unions merge by inclusion', () => {
