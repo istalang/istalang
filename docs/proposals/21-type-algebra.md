@@ -65,7 +65,7 @@ fn collect() -> Array<Int?>:
   | a tuple, struct, or enum variant | values built from values of its parts; empty only as Rule 8 says |
   | a nominal type's arguments | by variance (§8.1, Rule 11): a covariant argument orders instances by inclusion, a contravariant one reversed, an invariant one exactly, an ordered one by its union's order (Rule 14.1) |
   | `Array<T>` | arrays whose items are `T`s; `Array<Never>` holds `[]` |
-  | a function type | opaque values, below by structure: parameters reversed, the result, then the mark and the sendability by their orders (Rule 14.1) |
+  | a function type | the functions whose own type is below it, by structure: parameters reversed, the result, then the mark and the sendability by their orders (Rule 14.1). A function value has one type, so two function types meet in their greatest lower bound: parameters unioned, results met, the lower mark and sendability. `(fn(Int) -> Int?) & (fn(String) -> Int)` is `fn(Int \| String) -> Int`. Positions that don't order make the meet empty: `&T` against `T`, a pack against fixed parameters, two arities, async against not |
   | `any(T)` | the values whose types meet `T`, through `T`'s variance too: a type meeting `Source<Int>` is inside `any(Source<Int?>)` (§8.3); a set left open (Rule 13) |
   | a type parameter in its generic body | whatever it becomes, `Never` included unless its constraint rules it out (§4.6). It is below only what every instantiation is below: itself, its constraints' `any(…)`s, and unions holding it. Its meet with a type it isn't known to be below stays `T & X`, neither empty nor `T`, while `T & any(C)` for `T is C` is `T`; and it is known not empty only where its constraint guarantees a product or a member |
   | `keyof(S)`, `S[K]`, a mapped type, a type `match` | what it reduces to, or unreduced while it depends on a type not known yet (Rule 2) |
@@ -178,7 +178,7 @@ hold.it work()             # work is ista: the holder is at least ista
 
   ```ista
   type A = Box<"s"> | Box<String>             # Box<String>
-  type B = sendable fn() -> Int | fn() -> Int  # fn() -> Int
+  type B = (sendable fn() -> Int) | (fn() -> Int)  # fn() -> Int
   type C = Array<Int> | Array<Int?>           # Array<Int?>
   type D = any(Stringable & Encodable) | any(Stringable)  # any(Stringable) (B135)
   type E = Int | any(Stringable)              # any(Stringable), as §4.2 says today
@@ -186,8 +186,11 @@ hold.it work()             # work is ista: the holder is at least ista
 
 - **Members that only convert stay apart,** since a test tells their values apart: `Int | (Int,)`,
   and a struct and its shape, `Pixel | { x: Int, y: Int }`.
-- **Two unions with the same values are one type,** and no value's member depends on the order the
-  members were written in.
+- **Unions with the same members are one type** whatever their order, and no value's member
+  depends on the order the members were written in. Unions with the same values that only
+  factoring would join stay two forms of one set, related by "equivalent" (each below the other):
+  `(Int, String) | (Int, Bool)` and `(Int, String | Bool)`. Factoring would change lowering's
+  layouts and keys (note 3).
 - **Members holding a type not known yet** merge once it is known (Rule 3), as substitution already
   merges them again (§4.2, **Collapse**).
 - **Overloads don't merge:** `f(xs: Array<Int>)` and `f(xs: Array<Int?>)` still coexist (§6.3).
@@ -339,9 +342,12 @@ hold.it work()             # work is ista: the holder is at least ista
   fn h(x: "a" | Int) -> Bool: x is String  # true for "a"
   ```
 
-- **Type `match` stays exact** (§4.6): `Box<"a">` doesn't meet `case Box<String>:`. The one case it
-  shares with tests is a literal type matched whole, which meets a case naming its base, so
-  `Tag<"a">` for `type Tag<T> = match T: case String: "str" case _: "other"` is `"str"`, as today.
+- **Type `match` stays exact** (§4.6): `Box<"a">` doesn't meet `case Box<String>:`. What it shares
+  with tests is a type matched whole that refines another: a literal type meets a case naming its
+  base, and a difference meets a case its left side meets. For
+  `type Tag<T> = match T: case String: "str" case _: "other"`, `Tag<"a">` is `"str"`, as today, and
+  so is `Tag<String - "">`, since `String - ""` refines `String` as `"a"` does. Inside another type
+  both stay exact: `Box<Int - 0>` doesn't meet `case Box<Int>:`.
 - **A test never sees through a conversion.** A one-element tuple is a real tuple at run time, so a
   `(None,)` is never `none`: `x is none` and `x == none` are always false, and `x ?? 1` treats `x`
   as no optional (error 5406 today, a warning under proposal 19). Code writes `x.0 is none` and
@@ -445,7 +451,7 @@ hold.it work()             # work is ista: the holder is at least ista
 | Code | Today | Proposed |
 | --- | --- | --- |
 | `type A = Box<"s"> \| Box<String>` | two members | `Box<String>` |
-| `sendable fn() -> Int \| fn() -> Int` | two members | `fn() -> Int` |
+| `(sendable fn() -> Int) \| (fn() -> Int)` | two members | `fn() -> Int` |
 | `any(A & B) \| any(A)` | two members (B135) | `any(A)` |
 | `String \| keyof(S)` (`S is struct`) where a `String` is expected | refused (B129) | accepted: `keyof(S)` merges into `String` |
 | `if c: x else: y`, then with the branches swapped (`x: Int`, `y: (Int,)`) | `Int`, then `(Int,)` (B125) | `Int` both times |
@@ -474,6 +480,9 @@ hold.it work()             # work is ista: the holder is at least ista
 | `let xs = []`, `xs.includes("a")`, then `xs.push(1)` | error 5300 | error at `push`, naming the `includes` |
 | `const hold = holder()`, then `hold.it work()` with an ista `work`, in ista code | error 5616 | the holder is ista |
 | `b: Int - 0`, `fn f(x: any(Stringable) - Int)` | syntax error | nonzero `Int`s; a `Stringable` that isn't an `Int` |
+| `(fn(Int) -> Int?) & (fn(String) -> Int)` | syntax error | `fn(Int \| String) -> Int` |
+| `Tag<String - "">` for `type Tag<T> = match T: case String: "str" case _: "other"` | syntax error | `"str"` |
+| `(Int, String \| Bool)` where `(Int, String) \| (Int, Bool)` is expected | error 5001 | accepted: two forms of one set, equivalent |
 | `x: any Stringable`, `keyof S` | the written forms | the same; `ista fmt` writes `any(Stringable)`, `keyof(S)` |
 | `x: any Stringable & T` (`T` a type parameter) | error 5102: only a trait can follow `any` | `any(Stringable) & T` |
 
@@ -484,7 +493,8 @@ hold.it work()             # work is ista: the holder is at least ista
   (proposal 6) ask one engine instead of adding rules of their own.
 - Writable meet and difference, so every type a message shows can be written.
 - A local's type arguments decided by its uses: empty literals and `holder()` need no annotation.
-- Unions with one normal form, matches that skip impossible variants, and sound widening.
+- Unions merged by inclusion whatever their order, matches that skip impossible variants, and sound
+  widening.
 
 **Not gained.**
 - A join building a new union, beyond §4.2's `None`: `if c: 1 else: "a"` still needs a written
@@ -519,7 +529,8 @@ writes them call-like.
   Rule 11.
 - **§4.5.** A test never sees through the one-element tuple conversion (Rule 9).
 - **§4.6.** Type `match` stays exact. It tries members without type variables first, its result
-  doesn't depend on order, and a type variable binds one type (Rule 14.5).
+  doesn't depend on order, and a type variable binds one type (Rule 14.5). A difference matched
+  whole meets a case its left side meets, as a literal type meets its base's (Rule 9).
 - **§6.4.** A `Future<Never>` fits any `Future<T>` of its kind; `Fn`'s `Kind` and `Send` are
   ordered (Rules 11, 14.1).
 - **§7.1.** Widening is Rule 11's; a local's open type arguments are decided by its uses (Rule 3).
@@ -588,7 +599,8 @@ writes them call-like.
      keys. Emptiness is decided by required fields after substitution, never by arguments, and an
      extern type's arguments never empty it (Rule 8).
    - A tuple as a product with an optional opaque rest (proposal 12's packs); a function as an
-     opaque atom ordered by structure; `any(T)` as an open tag; the error type absorbing.
+     atom ordered by structure, two of which meet in their greatest lower bound (Rule 1); `any(T)`
+     as an open tag; the error type absorbing.
    - A type parameter as Rule 1 defines it: below only itself, its constraints' `any(…)`s and unions
      holding it, with meets kept as `T & X`. Plain atoms, disjoint from everything else, would be
      unsound here (Castagna and Xu, 2011, treat polymorphic set-theoretic types).
@@ -599,12 +611,14 @@ writes them call-like.
 3. **Normal form at construction.** One constructor per kind enforces the whole normal form, and
    every path that makes a type (resolution, substitution, deserialization) builds through it.
    Today nominal types, `any(T)`, type parameters and the computed kinds are built raw at several
-   sites. Interning keys a type by its normal form and its names, so `(q: Int, r: Int)` and
-   `(Int, Int)` are two nodes for one set. Each node points to its name-free node, and every
-   question compares those, so set equality stays one pointer comparison. The order of atoms is
-   the same in every run: by qualified name; shapes by their structure; local type parameters and
-   inference variables by their declaring site's qualified name and position. Never a creation
-   counter.
+   sites. Identity is one key comparison, exact up to the normal form. A type's key is a function of
+   its built normal form, names apart, so `(q: Int, r: Int)` and `(Int, Int)` share one key and keep
+   their written names (Rule 1). Unions that only factoring would join, `(Int, String) | (Int, Bool)`
+   and `(Int, String | Bool)`, keep two keys: factoring products would change lowering's layouts
+   and the keys its tables persist. Set equality between them is "equivalent", with the key
+   comparison as its fast path. The order of atoms is the same in every run: by qualified name;
+   shapes by their structure; local type parameters and inference variables by their declaring
+   site's qualified name and position. Never a creation counter.
 4. **Performance from the first commit.** A cheap check first (identical: yes; different heads:
    no), interned forms, lazy unions inside products, members grouped by head when a union is built,
    and recursive types through a `seen` set passed as an argument (no answer cached under an
@@ -655,7 +669,6 @@ writes them call-like.
 - A sealed trait, closing one trait's conforming types for exhaustiveness.
 - A difference by a function type or by a generic argument.
 - A join building a union.
-- The full semantic rule for function types, which no engine implements efficiently in general.
 
 ## Open questions
 
@@ -714,3 +727,11 @@ From `docs/work/type-algebra/decisions.md` and the review of this proposal
     (Rule 14.6), as decided. Widening other futures was never decided.
 28. **An open argument held by several locals settles where the last of their scopes ends**
     (Rule 3).
+29. **Identity is one key comparison, exact up to the normal form** (note 3, Rule 4). Unions with
+    the same values that only factoring would join stay two forms, related by "equivalent", since
+    factoring would change layouts and keys (engine design, 2026-11-20).
+30. **Two function types meet in their greatest lower bound** (Rule 1): parameters unioned, results
+    met, the lower mark and sendability; empty where a position doesn't order. A function value has
+    one type, so the full semantic rule for function types isn't needed (engine design).
+31. **A difference matched whole in a type `match` meets a case its left side meets** (Rule 9,
+    §4.6), as a literal type meets its base's: `Int - 0` meets `case Int:` (engine design).

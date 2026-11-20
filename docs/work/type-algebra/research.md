@@ -257,7 +257,8 @@ Scala 3, MLstruct, Typed Racket, Pyright, Kotlin, Rust and Dart.
   variant facts become plain meets.
 - **Functions are opaque.** They are ordered structurally (parameters, result, mark,
   sendability), never negated, and kept out of the costly function rule. Overloads stay
-  declarations.
+  declarations. (Proposal 21 later gave two function types a meet, their greatest lower bound,
+  since a function value has one type: `decisions.md`, "Settled with the engine design".)
 - **Open types.**
   - A type parameter inside its generic body is an atom that is never empty. An answer about it
     must hold for every type it could become.

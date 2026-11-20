@@ -136,7 +136,7 @@ and a type into an `any` member. So today these stay two members, and a value ca
 
 ```ista
 type A = Box<"s"> | Box<String>
-type B = sendable fn() -> Int | fn() -> Int
+type B = (sendable fn() -> Int) | (fn() -> Int)
 type C = Array<Int> | Array<Int?>
 ```
 
@@ -145,8 +145,9 @@ type C = Array<Int> | Array<Int?>
   since their values differ: `Int | (Int,)` and `Pixel | { x: Int, y: Int }` (an `is` test tells
   a struct's value from a shape's).
 
-  Two unions with the same values are then one type, and no value depends on which member was
-  written first. Overloads such as `f(xs: Array<Int>)` and `f(xs: Array<Int?>)` still coexist,
+  Two unions with the same members are then one type whatever their order, and no value depends
+  on which member was written first. Unions that only factoring would join stay two forms of one
+  set (settled with the engine design, below). Overloads such as `f(xs: Array<Int>)` and `f(xs: Array<Int?>)` still coexist,
   since overloads never merge.
 - ~~B. Only the three listed merges, and §4.2's sentence is narrowed to them. One set of values then
   has several normal forms, and which member a value goes into depends on written order.~~
@@ -463,7 +464,8 @@ The review of proposal 21 (`proposal-review.md`) raised these; the human took th
 answer to each design question, and the rest follow from it.
 
 - **Type `match` stays exact** (§4.6): `Box<"a">` doesn't meet `case Box<String>:`. Only a literal
-  type matched whole meets a case naming its base.
+  type matched whole meets a case naming its base, and a difference matched whole a case its left
+  side meets (settled with the engine design, below).
 - **Names belong to the written type, not its set:** `(q: Int, r: Int)` and `(Int, Int)` answer
   every question alike, and where union members or join branches disagree on names, the names
   drop.
@@ -473,3 +475,22 @@ answer to each design question, and the rest follow from it.
 - **`Future`'s `T` stays invariant.** Spec fix 6 is kept as decided: only a `Future<Never>` fits any
   `Future<T>` of its kind. Widening other futures would rebuild a handle, a conversion nobody
   decided.
+
+## Settled with the engine design
+
+The engine design (`engine-design-v2.md`, open points 1, 11 and 12) found three places where
+proposal 21 was silent or couldn't be followed as written. The human approved each, 2026-11-20.
+
+- **Identity is one key comparison, exact up to the normal form.** Unions with the same values that
+  only factoring would join stay two forms, related by "equivalent" (set equality):
+  `(Int, String) | (Int, Bool)` and `(Int, String | Bool)`. Factoring products would change
+  lowering's layouts and the keys its tables persist, and no affordable normal form joins every
+  such pair.
+- **Two function types meet in their greatest lower bound:** parameters unioned, results met, the
+  lower mark and sendability. `(fn(Int) -> Int?) & (fn(String) -> Int)` is
+  `fn(Int | String) -> Int`. Positions that don't order make the meet empty: `&T` against `T`, a
+  pack against fixed parameters, two arities, async against not. A function value has one type,
+  its own, so this is exact, and the full semantic rule for function types isn't needed.
+- **A difference matched whole in a type `match` meets a case its left side meets,** as a literal
+  type matched whole meets its base's: `Int - 0` meets `case Int:`, since it refines `Int` as `5`
+  does. Inside another type it stays exact: `Box<Int - 0>` doesn't meet `case Box<Int>:`.
