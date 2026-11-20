@@ -19,6 +19,7 @@ import { sameNormalForm } from '../identity/identity.ts';
 import {
   type Answer,
   answerFor,
+  budgetAnswer,
   everyAnswer,
   everyAsked,
   negatedAnswer,
@@ -70,6 +71,9 @@ function productSplit(
   items: readonly Item[],
   negatives: readonly (readonly Type[])[],
 ): Answer {
+  if (question.spent()) {
+    return budgetAnswer;
+  }
   const [negative, ...rest] = negatives;
   const misses = (each: readonly Type[]) =>
     someAnswer(items.entries(), ([index, item]) =>

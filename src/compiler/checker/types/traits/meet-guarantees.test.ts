@@ -11,10 +11,10 @@ import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { differenceOf, meetOf } from '../algebra/index.ts';
-import { isDisposable } from '../traits/disposable.ts';
-import { isSendable } from '../traits/sendability.ts';
-import type { Type } from './index.ts';
-import { noneType } from './primitives.ts';
+import type { Type } from '../type/index.ts';
+import { noneType } from '../type/primitives.ts';
+import { isDisposable } from './disposable.ts';
+import { isSendable } from './sendability.ts';
 
 const program = stdProgramOf({
   'main.ista': [
