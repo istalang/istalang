@@ -14,7 +14,10 @@ import { baseOf } from '../type/primitives.ts';
 import type { MemberReading } from '../type/union-members.ts';
 import { typeKeys } from './type-keys.ts';
 
-/** Whether two types are the same type: their keys are equal. */
+/**
+ * Whether two types are one normal form: their keys are equal. A table or cache key, or lowering,
+ * reads identity so; a verdict a user sees asks set equality instead.
+ */
 export function sameNormalForm(first: Type, second: Type): boolean {
   return first === second || typeKeys.typeKey(first) === typeKeys.typeKey(second);
 }
