@@ -70,7 +70,12 @@ class EmptinessQuestion implements Question {
     this.rules = rules;
   }
 
+  readonly spent = (): boolean => this.#left < 0;
+
   readonly nested = (pos: readonly Type[], neg: readonly Type[]): Answer => {
+    if (this.spent()) {
+      return budgetAnswer;
+    }
     const key = clauseKey(pos, neg);
     if (this.#assumed.has(key)) {
       return yesAnswer;

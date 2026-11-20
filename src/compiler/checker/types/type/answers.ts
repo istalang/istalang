@@ -9,8 +9,6 @@
  * - Answers combine as Kleene's three-valued logic: a "no" decides a conjunction and a "yes" a
  *   disjunction whatever else is not yet known. Where two "not yet"s meet, `budget` wins, so a
  *   question that ran out says so rather than asking for a type already written.
- * - A combination stops at `budget`: past it, every part asked after would answer `budget` too, so
- *   asking them only spends the time the budget is there to bound.
  */
 
 /** A question decided to hold. */
@@ -59,8 +57,8 @@ export function everyAnswer<Item>(items: Iterable<Item>, answerOf: (item: Item) 
   let open: NotYet | undefined;
   for (const item of items) {
     const answer = answerOf(item);
-    if (answer.kind === 'no' || answer === budgetAnswer) {
-      return answer;
+    if (answer.kind === 'no') {
+      return noAnswer;
     }
     if (answer.kind === 'notYet') {
       open = moreTelling(open, answer);
@@ -74,8 +72,8 @@ export function someAnswer<Item>(items: Iterable<Item>, answerOf: (item: Item) =
   let open: NotYet | undefined;
   for (const item of items) {
     const answer = answerOf(item);
-    if (answer.kind === 'yes' || answer === budgetAnswer) {
-      return answer;
+    if (answer.kind === 'yes') {
+      return yesAnswer;
     }
     if (answer.kind === 'notYet') {
       open = moreTelling(open, answer);

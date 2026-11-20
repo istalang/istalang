@@ -55,7 +55,7 @@ export function mayBeNone(type: Type, rules: AlgebraRules): Answer {
 /**
  * The union of `members` in its normal form: flattened, then the rules-free core
  * (../type/union-members.ts), then every member below another merged into it (Rule 4), an
- * equivalent one into the first written; never a union of fewer than two members.
+ * equivalent one into the first listed (inclusion.ts); never a union of fewer than two members.
  */
 export function unionOf(members: readonly Type[], rules: AlgebraRules): Type {
   const core = normalizedMembers(members.flatMap(unionMembers), typeReading, noAbsorbing);

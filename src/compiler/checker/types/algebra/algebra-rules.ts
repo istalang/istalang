@@ -33,4 +33,9 @@ export interface Question {
    * instantiation of the type parameters they hold; asked inside this question.
    */
   readonly nested: (pos: readonly Type[], neg: readonly Type[]) => Answer;
+  /**
+   * Whether this question is past its budget, so every part it asks now answers `budgetAnswer`:
+   * a split asking many stops instead of asking each.
+   */
+  readonly spent: () => boolean;
 }
