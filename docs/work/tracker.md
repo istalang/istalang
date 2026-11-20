@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-20
+last_updated: 2026-11-21
 tags: [tracker]
 ---
 
@@ -42,7 +42,7 @@ tags: [tracker]
 
 ## Filed
 
-Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P59, Q90, B137. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
+Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P59, Q90, B140. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
 
 Size: easy (one short, local change), medium (several files or a design choice inside one layer), big (cross-layer, or a decision first). Depends on: what must happen first, or "none" when it can be done now.
 
@@ -249,3 +249,5 @@ Crashes, spec gaps, wrong or missing diagnostics, host-visible behaviour.
 | B135 | `any(A & B) \| any(A)` stays two members: `absorbingMember` never lets an `any` member take another `any`. §4.2 and §8.3 merge them. | easy | none | type-algebra research 2026-11-20 (`spec-and-proposals-deep.md` K5) |
 | B136 | A literal against a type pattern of its base gets three answers: `x is String` is "always false" for `x: "a"`, selects `"a"` for `x: "a" \| Int`, and a type `match` puts `Tag<"a">` under `case String`. §11.3 contradicts itself. | medium | your spec decision | type-algebra research 2026-11-20 (`consumers-deep.md` D1, D2) |
 | B137 | A name cut short inside a written tuple type reports a checker error besides the parser's: in `-> (\n  String\n  Int.\n  Array<Int>\n …)` the cut `Int.` reads on as `Int.Array<Int>`, which reports 5020 "'Array' takes 0 type arguments, found 1". `src/compiler/checker/cut-names.test.ts` "is reported by the parser alone" fails when it samples it (seed -1249580919, path 179); it fails at the type-algebra base 72851af7 too. | small | none | type-algebra phase 1 2026-11-21 |
+| B138 | A recursive graph rebuilds a meet or a difference raw: `withChildrenAsWritten`'s spread (`types/type/type-children.ts`) is what `rebuiltFrom` (`identity/recursive-types.ts`, so every `mapRecursive`, every substitution into a recursive alias) and `algebra/recursion.ts` take for a node holding the recursion, so nothing reduces it again. With written `&` (phase 3b), `type L<T> = T & (Int, L<T>)?` at `T = Int` keeps a meet of concrete types, which lowering treats as unreachable. A union's entry is `unreachable` for this reason; a respelling (`unaliased`) needs the raw path, so the graph rebuilders must build through `meetOf`/`differenceOf`. | medium | proposal 21 phase 3b (written `&`), with 4a's `recursiveOf` | proposal 21 phase 2 review 2026-11-21 |
+| B139 | `TypeRules.boundOf` answers only `keyof(S)` (`wiring/program/program-type-rules.ts`): design 1.2 also bounds `S[K]` by its entry and a type `match` by the union of its cases. Without them such a type reads as unbounded, so the algebra answers "no" for `S[K]` below its entry's type. No phase of proposal 21 owns it. | easy | proposal 21 phase 4a | proposal 21 phase 2 review 2026-11-21 |
