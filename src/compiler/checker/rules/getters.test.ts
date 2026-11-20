@@ -183,7 +183,7 @@ describe('a getter is never stored', () => {
   });
 
   it('is no key and fits no shape', () => {
-    const body = `const k: keyof Person = "full"\nconst s: { first: String, last: String, full: String } = ${ada}`;
+    const body = `const k: keyof(Person) = "full"\nconst s: { first: String, last: String, full: String } = ${ada}`;
     expect(reportedIn(person, body)).toEqual({
       codes: [checkerDiagnostics.typeMismatch.code, checkerDiagnostics.typeMismatch.code],
       spanTexts: ['"full"', ada],

@@ -1,12 +1,12 @@
 /**
  * A field loop's header (§11.2), which a field loop, an array comprehension and a struct
  * comprehension share: over a value's fields, `for key, value in ...x`, or over a type's keys,
- * `for K in keyof S`. What follows `in` tells them from iterating an `Iterable`: the `...`, or the
+ * `for K in keyof(S)`. What follows `in` tells them from iterating an `Iterable`: the `...`, or the
  * word `keyof`, which no expression starts with. So each reads its targets and `in` as `for` does,
  * then this the rest.
  *
  * A loop over a type's keys declares its key as a member parameter (§8.1), so its header is that
- * parameter, `K in keyof S`, as a mapped entry's is: its one target is its name.
+ * parameter, `K in keyof(S)`, as a mapped entry's is: its one target is its name.
  */
 
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
@@ -18,7 +18,7 @@ import type { Parser } from '../../parser.ts';
 
 /** Whether a field loop's header goes on after `in`: at its `...` or its `keyof`. */
 export function atFieldLoopSource(parser: Parser): boolean {
-  return parser.cursor.at('...') || parser.atWord('keyof');
+  return parser.cursor.at('...') || parser.cursor.at('keyof');
 }
 
 /** A field loop's header from what follows `in`, the targets before it parsed. */
@@ -27,7 +27,7 @@ export function parseFieldLoopHeaderAfter(
   start: number,
   targets: readonly Pattern[],
 ): FieldLoopHeader {
-  return parser.atWord('keyof')
+  return parser.cursor.at('keyof')
     ? parseKeysHeader(parser, targets)
     : parseFieldsHeader(parser, start, targets);
 }
@@ -85,7 +85,7 @@ function parseFieldsHeader(
 }
 
 /**
- * `keyof S`, after one target, its key's name: the member parameter `K in keyof S`. Any other
+ * `keyof(S)`, after one target, its key's name: the member parameter `K in keyof(S)`. Any other
  * targets are reported, a missing one already was, and the key then has no name, so nothing after
  * the parser reports it again.
  */

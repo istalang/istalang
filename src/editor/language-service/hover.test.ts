@@ -125,7 +125,7 @@ describe('hover', () => {
   });
 
   it("shows a type pattern's binding with the type it names", () => {
-    const matched = ['fn f(x: any Stringable) -> Int:', '  match x:', '    case Int as ‸n: n'];
+    const matched = ['fn f(x: any(Stringable)) -> Int:', '  match x:', '    case Int as ‸n: n'];
     expect(hover(...matched, '    case _: 0')?.code).toEqual(['(variable) n: Int']);
   });
 

@@ -6,8 +6,8 @@ import * as runtime from 'runtime'
 
 type Status = "draft" | "sent"
 
-fn isString(x: any Stringable) -> Bool: x is String
-fn text(x: any Stringable) -> String:
+fn isString(x: any(Stringable)) -> Bool: x is String
+fn text(x: any(Stringable)) -> String:
   match x:
     case String as s: s
     case _: "?"

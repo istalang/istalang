@@ -12,7 +12,7 @@
  * - `a ?? b` is the value inside `a`, else `b`, evaluated only then. `b` may be a `T`, giving a
  *   `T`, or a `T?`, giving a `T?`, so `a ?? b ?? c` reads left to right.
  * - Both take a type that may hold `none` (`presentType`): an optional, or a type whose `any`
- *   member took `None` whole, such as `any Sendable`; anything else is reported.
+ *   member took `None` whole, such as `any(Sendable)`; anything else is reported.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';

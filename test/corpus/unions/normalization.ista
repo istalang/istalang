@@ -18,7 +18,7 @@ fn asInt(x: 42 | -1 | 0 | Int) -> Int: x
 
 fn asBool(x: true | false) -> Bool: x
 
-fn asAnyStringable(x: Int | "a" | any Stringable) -> any Stringable:
+fn asAnyStringable(x: Int | "a" | any(Stringable)) -> any(Stringable):
   x
 
 fn collapseGeneric<T>(x: T | Int) -> T | Int: x

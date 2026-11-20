@@ -59,6 +59,7 @@ export const keywords = [
   'false',
   'none',
   'as',
+  'keyof',
 ] as const;
 
 export const punctuators = [
@@ -133,7 +134,6 @@ const contextualWords = [
   'get',
   'by',
   'any',
-  'keyof',
   'infer',
 ] as const;
 

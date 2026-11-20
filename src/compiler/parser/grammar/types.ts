@@ -1,22 +1,30 @@
 /**
  * Type grammar (§4.1, §5.1): named and generic types, `T?`, tuples, function types (whose parameters
- * may end in a rest, `...A`), anonymous structs (mapped ones too, grammar/parts/structs.ts), `any
- * T`, `&T`, unions, literal types, associated types (`Field<Int>.Data`), key types (`keyof S`,
- * `S[K]`) and a type `match` case's type variables (`infer T`). What follows `is` is
- * grammar/parts/constraints.ts's.
+ * may end in a rest, `...A`), anonymous structs (mapped ones too, grammar/parts/structs.ts),
+ * `any(X)`, `&T`, unions, meets and differences, literal types, associated types
+ * (`Field<Int>.Data`), key types (`keyof(S)`, `S[K]`) and a type `match` case's type variables
+ * (`infer T`). What follows `is` is grammar/parts/constraints.ts's.
  *
- * Operators bind at two levels, as patterns' do (grammar/parts/levels.ts): `|` between a union's
- * members, then the postfix `?`, `.Name` and `[K]`. `keyof` takes a type of the postfix level, so
- * `keyof S[K]` is `keyof (S[K])` and `keyof S | T` is `(keyof S) | T` (§5.2). A function type's
- * return type is a whole type, so `fn() -> A | B` returns the union, while `any`'s traits are
- * names, so `any A & B | C` is `(any A & B) | C`. A literal type is a string, an integer, maybe
- * negative, or a bool (§4.3), so another literal is no type.
+ * Operators bind at four levels, as patterns' do (grammar/parts/levels.ts), loosest first: `|`
+ * between a union's members, `&` between a meet's parts, `-`, grouping to the left, then the
+ * postfix `?`, `.Name` and `[K]` (§4.2). A `-` starting a type is an integer literal's sign; after
+ * a type it is the difference. A function type's return type is a whole type, so `fn() -> A | B`
+ * returns the union. A literal type is a string, an integer, maybe negative, or a bool (§4.3), so
+ * another literal is no type.
+ *
+ * `any` and `keyof` are written call-like, around one operand, or bare, binding tighter than every
+ * type operator and looser than the postfix ones (§4.2). A bare `keyof` takes a type of the postfix
+ * level, so `keyof S[K]` is `keyof(S[K])` and `keyof S | T` is `keyof(S) | T`. A bare `any` takes
+ * the `&`-joined names after it as one unit, its `?` applying to the whole, since only resolution
+ * tells a trait from a type: the checker's grouping function splits the unit. A `&` before
+ * anything but a name ends the unit, and is the meet's.
  *
  * Only a parameter's type may be a reference (§7.3), and `parseParameterType` is the one entry that
  * allows it: a function type's parameters, and a tuple type's items, which `Fn<(&T,), R>` writes a
  * function type's parameters as (§6.4); the checker reports a tuple's anywhere else, since only
- * what the tuple is given to tells. A `&` met anywhere else is still parsed, so the tree shows what
- * was written, but it is reported. Expressions follow the same rule for `&x` in call arguments.
+ * what the tuple is given to tells. A `&` starting a type anywhere else is still parsed, so the
+ * tree shows what was written, but it is reported. Expressions follow the same rule for `&x` in
+ * call arguments.
  *
  * `T??` arrives as one `??` token and means `T?` twice. Fields of an anonymous struct, as the items
  * of every list in a type, are separated by `,` or line breaks (§2.1). A function type without `->`
@@ -26,17 +34,20 @@
 import type { TypeParameter } from '../../syntax/declarations/index.ts';
 import type { TypeWord } from '../../syntax/tokens/grammar-words.ts';
 import { headForms, qualifiersOf } from '../../syntax/tokens/modifiers.ts';
-import type {
-  FunctionType,
-  LiteralType,
-  ReferenceType,
-  RestType,
-  TypeNode,
+import {
+  type FunctionType,
+  type LiteralType,
+  type ReferenceType,
+  type RestType,
+  type TypeLevel,
+  type TypeNode,
+  typeLevels,
+  unparenthesizedType,
 } from '../../syntax/types/index.ts';
 import type { CursorKind } from '../cursor/index.ts';
 import { parseDelimited, parseEnclosed, parseGroup } from '../cursor/recovery.ts';
 import { parserDiagnostics } from '../diagnostics.ts';
-import { atPostfix, eatContinuing } from '../layout/item-breaks.ts';
+import { atPostfix, continues } from '../layout/item-breaks.ts';
 import type { Parser } from '../parser.ts';
 import { parseConstraints, parseStructConstraint } from './parts/constraints.ts';
 import { headAhead, parseHead } from './parts/heads.ts';
@@ -49,11 +60,6 @@ import { type StartParselets, type WordParselets, wordParseletAt } from './word-
 
 /** How a type starting at a token of some kind is parsed. */
 type TypeParselet = (parser: Parser) => TypeNode;
-
-/** The levels type operators bind at, loosest first. */
-const typeLevels = ['union', 'postfix'] as const;
-
-type TypeLevel = (typeof typeLevels)[number];
 
 /** Of the numbers, only an `Int` literal is a type, so a minus negates only an integer. */
 const negatableIntegers: Negatable = {
@@ -69,6 +75,7 @@ const typeParselets: Partial<Record<CursorKind, TypeParselet>> = {
   '{': parseStructType,
   struct: parseStructType,
   '&': parseMisplacedReferenceType,
+  keyof: parseKeyofType,
   string: parseLiteralType,
   integer: parseLiteralType,
   true: parseLiteralType,
@@ -85,18 +92,21 @@ const wordParselets = {
   inert: parseModifiedFunctionType,
   live: parseModifiedFunctionType,
   ista: parseModifiedFunctionType,
-  any: (parser) =>
-    parser.cursor.kindAt(1) === 'identifier' || parser.cursor.kindAt(1) === 'struct'
-      ? parseAnyType(parser)
-      : undefined,
-  keyof: (parser) =>
-    typeParselets[parser.cursor.kindAt(1)] === undefined ? undefined : parseKeyofType(parser),
+  any: (parser) => {
+    const next = parser.cursor.kindAt(1);
+    if (next === '(') {
+      return parseCalledAnyType(parser);
+    }
+    return next === 'identifier' || next === 'struct' ? parseBareAnyType(parser) : undefined;
+  },
   infer: (parser) =>
     parser.cursor.kindAt(1) === 'identifier' ? parseInferType(parser) : undefined,
 } satisfies WordParselets<TypeWord, (parser: Parser) => TypeNode | undefined>;
 
 const typeOperators: Partial<Record<CursorKind, LeveledParselet<TypeLevel, TypeNode>>> = {
   '|': { level: 'union', parse: parseUnionType },
+  '&': { level: 'meet', parse: parseMeetType },
+  '-': { level: 'difference', parse: parseDifferenceType },
   '?': { level: 'postfix', parse: parseOptionalType },
   '??': { level: 'postfix', parse: parseOptionalType },
   '.': { level: 'postfix', parse: parseMemberType },
@@ -106,8 +116,9 @@ const typeOperators: Partial<Record<CursorKind, LeveledParselet<TypeLevel, TypeN
 /** A type whose operators all bind at least as tightly as a level. */
 const parseTypeAt = leveledGrammar(typeLevels, parsePrimaryType, typeOperators);
 
-export function parseType(parser: Parser): TypeNode {
-  return parseTypeAt(parser, 'union');
+/** A type whose operators outside parentheses all bind at least as tightly as `minLevel`. */
+export function parseType(parser: Parser, minLevel: TypeLevel = 'union'): TypeNode {
+  return parseTypeAt(parser, minLevel);
 }
 
 function parsePrimaryType(parser: Parser): TypeNode {
@@ -121,9 +132,25 @@ function parsePrimaryType(parser: Parser): TypeNode {
 function parseUnionType(parser: Parser, first: TypeNode): TypeNode {
   const members = [first];
   while (parser.cursor.eat('|') !== undefined) {
-    members.push(parseTypeAt(parser, 'postfix'));
+    members.push(parseTypeAt(parser, 'meet'));
   }
   return { kind: 'UnionType', span: parser.spanFrom(parser.startOf(first)), members };
+}
+
+/** `A & B & C`, at the first `&`: one node for every part. */
+function parseMeetType(parser: Parser, first: TypeNode): TypeNode {
+  const parts = [first];
+  while (parser.cursor.eat('&') !== undefined) {
+    parts.push(parseTypeAt(parser, 'difference'));
+  }
+  return { kind: 'MeetType', span: parser.spanFrom(parser.startOf(first)), parts };
+}
+
+/** `A - P`, at the `-`; the loop at its level reads `A - B - C` as `(A - B) - C`. */
+function parseDifferenceType(parser: Parser, of: TypeNode): TypeNode {
+  parser.cursor.advance();
+  const minus = parseTypeAt(parser, 'postfix');
+  return { kind: 'DifferenceType', span: parser.spanFrom(parser.startOf(of)), of, minus };
 }
 
 function parseLiteralType(parser: Parser): TypeNode {
@@ -182,11 +209,40 @@ function parseIndexedType(parser: Parser, owner: TypeNode): TypeNode {
   return { kind: 'IndexedType', span: parser.spanFrom(parser.startOf(owner)), owner, key };
 }
 
-/** `keyof S`, at `keyof`: the type after it binds tighter than `|` (the banner). */
+/**
+ * `keyof(S)`, or bare `keyof S`, at `keyof`: a bare one's type binds tighter than every type
+ * operator (the banner). `keyof(A, B)` is reported, and a placeholder, which nothing reports again,
+ * stands for its operands.
+ */
 function parseKeyofType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
-  const owner = parseTypeAt(parser, 'postfix');
-  return { kind: 'KeyofType', span: parser.spanFrom(start), owner };
+  if (!parser.cursor.at('(')) {
+    const owner = parseTypeAt(parser, 'postfix');
+    return { kind: 'KeyofType', span: parser.spanFrom(start), form: 'bare', owner };
+  }
+  const operands = parseOperands(parser, start, (written) =>
+    written.length === 0 ? 'keyof(S)' : `keyof((${written.join(', ')}))`,
+  );
+  const [only] = operands;
+  const owner = operands.length === 1 && only !== undefined ? only : parser.placeholder();
+  return { kind: 'KeyofType', span: parser.spanFrom(start), form: 'call', owner };
+}
+
+/**
+ * The operands between a call-like type operator's parentheses, at the `(`. Other than one is
+ * reported from `start`, its word, suggesting what `suggest` makes of the operands as written.
+ */
+function parseOperands(
+  parser: Parser,
+  start: number,
+  suggest: (written: readonly string[]) => string,
+): readonly TypeNode[] {
+  const operands = parseDelimited(parser, '(', () => parser.type()).items;
+  if (operands.length !== 1) {
+    const written = operands.map((operand) => parser.textOfNode(operand));
+    parser.report(parserDiagnostics.operatorOperands(parser.textSpanFrom(start), suggest(written)));
+  }
+  return operands;
 }
 
 /**
@@ -263,15 +319,66 @@ function parseRestType(parser: Parser): RestType {
 }
 
 /**
- * `any T` or `any A & B`, at `any`; `?` after it applies to the whole, so `any T?` is `(any T)?`.
+ * `any(X)` or `any(A & B)`, at `any`: the traits its one operand joins by `&`. `any(A, B)` is
+ * reported, and read as `any(A & B)`.
  */
-function parseAnyType(parser: Parser): TypeNode {
+function parseCalledAnyType(parser: Parser): TypeNode {
+  const { start } = parser.cursor.advance().span;
+  const operands = parseOperands(parser, start, (written) =>
+    written.length === 0 ? 'any(X)' : `any(${written.join(' & ')})`,
+  );
+  const traits = operands.flatMap((operand) => joinedTraitsOf(parser, operand));
+  return {
+    kind: 'AnyType',
+    span: parser.spanFrom(start),
+    form: 'call',
+    traits: traits.length === 0 ? [parser.placeholder()] : traits,
+  };
+}
+
+/**
+ * The traits `operand` joins by `&`, inside `any(…)`. A union there is reported, suggesting a union
+ * of `any`s, and a placeholder, which nothing reports again, stands for it (§8.3).
+ */
+function joinedTraitsOf(parser: Parser, operand: TypeNode): readonly TypeNode[] {
+  const inner = unparenthesizedType(operand);
+  if (inner.kind === 'MeetType') {
+    return inner.parts.flatMap((part) => joinedTraitsOf(parser, part));
+  }
+  if (inner.kind !== 'UnionType') {
+    return [operand];
+  }
+  const suggestion = inner.members.map((member) => `any(${parser.textOfNode(member)})`).join(' | ');
+  parser.report(parserDiagnostics.unionInsideAny(parser.textSpanOf(inner.span), suggestion));
+  return [parser.placeholder()];
+}
+
+/**
+ * Bare `any X` or `any A & B`, at `any`: the unit, its first trait and each `&`-joined name after
+ * it (the banner). `?` after it applies to the whole, so `any X?` is `any(X)?`.
+ */
+function parseBareAnyType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
   const traits = [parseAnyTrait(parser)];
-  while (eatContinuing(parser, '&') !== undefined) {
-    traits.push(parseAnyTrait(parser));
+  for (let name = joinedName(parser); name !== undefined; name = joinedName(parser)) {
+    traits.push(name);
   }
-  return { kind: 'AnyType', span: parser.spanFrom(start), traits };
+  return { kind: 'AnyType', span: parser.spanFrom(start), form: 'bare', traits };
+}
+
+/**
+ * `& Name` going on with a bare `any`'s unit, at the `&`: the name; undefined, reading nothing,
+ * where the `&` is the meet's, before anything else or on an item's next line.
+ */
+function joinedName(parser: Parser): TypeNode | undefined {
+  if (!(continues(parser) && parser.cursor.at('&') && parser.cursor.kindAt(1) === 'identifier')) {
+    return undefined;
+  }
+  return parser.speculate(() => {
+    parser.cursor.advance();
+    const type = parseWordType(parser);
+    return type.kind === 'NamedType' ? type : undefined;
+  });
 }
 
 /**

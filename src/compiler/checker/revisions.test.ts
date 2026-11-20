@@ -215,7 +215,7 @@ describe('a checker made after an earlier one', () => {
         'type DataOf<D> = match D:',
         '  case Int: Int',
         '  case Array<infer R>: Array<DataOf<R>>',
-        '  case struct: { [F in keyof D]: DataOf<D[F]> }',
+        '  case struct: { [F in keyof(D)]: DataOf<D[F]> }',
         'fn first(x: DataOf<Tree>) -> DataOf<Tree>: x',
         'fn second(x: DataOf<Tree>) -> { next: { items: Int }, value: Int }: x',
         '',

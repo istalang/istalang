@@ -6,7 +6,7 @@
  * - A struct's or an enum's is derived from where each parameter occurs in what its values hold:
  *   a field is covariant, a function type's parameter flips the direction, an `any` type's
  *   constraints compose by their traits' variance, and a handle's type arguments, a `&` and a
- *   computed type (`T.Data`, `S[K]`, `keyof S`, a mapped type, a type `match`, which may map `Int`
+ *   computed type (`T.Data`, `S[K]`, `keyof(S)`, a mapped type, a type `match`, which may map `Int`
  *   and `Int?` to unrelated types) make it invariant. A member parameter (`K in U`) is invariant,
  *   since each member is its own instantiation and `U` is none.
  * - A trait's is derived alike, by C#'s rule for interfaces, from its requirements, each the

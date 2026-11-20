@@ -1,11 +1,11 @@
-# error: 5154 at 23:40
-# error: 5155 at 25:38
+# error: 5154 at 23:41
+# error: 5155 at 25:39
 # error: 5212 at 27:33
 # error: 5416 at 33:10
-# error: 5154 at 36:51
-# error: 5155 at 40:41
+# error: 5154 at 36:52
+# error: 5155 at 40:42
 # error: 4000 at 42:15
-# error: 5155 at 48:39
+# error: 5155 at 48:40
 # error: 5416 at 54:10
 # A type pattern names a type to test (§8.3, §11.3): never a generic one against an `any` value,
 # which a pattern can't give type arguments. Never, holding no value, and an alias of an `any`
@@ -20,9 +20,9 @@ struct Box<T> { value: T }
 fn name(self: Email) -> String: self.to
 fn name<T>(self: Box<T>) -> String: "box"
 
-fn generic(x: any Named) -> Bool: x is Box
+fn generic(x: any(Named)) -> Bool: x is Box
 
-fn never(x: any Named) -> Bool: x is Never
+fn never(x: any(Named)) -> Bool: x is Never
 
 fn braces(x: Int) -> Bool: x is Int{}
 
@@ -33,11 +33,11 @@ fn genericAlias(xs: List<Int>) -> Bool:
     case List: true
     case _: false
 
-fn genericAliasInside(x: any Named) -> Bool: x is List
+fn genericAliasInside(x: any(Named)) -> Bool: x is List
 
-type NamedText = any Named & Stringable
+type NamedText = any(Named & Stringable)
 
-fn anyAlias(x: any Named) -> Bool: x is NamedText
+fn anyAlias(x: any(Named)) -> Bool: x is NamedText
 
 type Broken = Undeclared
 
@@ -45,7 +45,7 @@ fn broken(n: Int) -> Bool: n is Broken
 
 type Bottom = Never
 
-fn bottom(x: any Named) -> Bool: x is Bottom
+fn bottom(x: any(Named)) -> Bool: x is Bottom
 
 type BoxOf<T> = Box<T>
 

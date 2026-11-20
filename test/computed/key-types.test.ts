@@ -1,5 +1,5 @@
 /**
- * Key types (docs/proposals/4-computed-types.md §8): `keyof S`, `S[K]`, `keyof {}` as `Never`, the
+ * Key types (docs/proposals/4-computed-types.md §8): `keyof(S)`, `S[K]`, `keyof({})` as `Never`, the
  * precedence of `.Name`, `[K]` and `?` over `keyof` and `|`, `a < b[c] > (d)` read as a call, `s[k]`
  * read before any `index`, a single key as a place (written, compound-assigned, passed by `&`, the
  * receiver of a method taking `&self`), writes through several keys converting into each field,
@@ -10,25 +10,25 @@ import { describe, expect, it } from 'vitest';
 import { codesOf, compareWrittenTypes, runMain } from '../written-types.test-kit.ts';
 import { sameComputedType } from './computed.test-kit.ts';
 
-describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)', () => {
+describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)', () => {
   const keyDecls = [
     'struct Empty',
     'struct Settings { retries: Int, region: String }',
     'struct Nested { inner: Settings }',
   ];
 
-  it('computes `keyof S`, `S[K]`, `keyof {}` as `Never`, and binds `.Name`, `[K]` and `?` tighter than `keyof` and `|`', () => {
-    expect(compareWrittenTypes('keyof Settings', '"retries" | "region"', keyDecls)).toEqual(
+  it('computes `keyof(S)`, `S[K]`, `keyof({})` as `Never`, and binds `.Name`, `[K]` and `?` tighter than `keyof` and `|`', () => {
+    expect(compareWrittenTypes('keyof(Settings)', '"retries" | "region"', keyDecls)).toEqual(
       sameComputedType,
     );
-    expect(compareWrittenTypes('keyof Empty', 'Never', keyDecls)).toEqual(sameComputedType);
-    expect(compareWrittenTypes('keyof {}', 'Never', keyDecls)).toEqual(sameComputedType);
+    expect(compareWrittenTypes('keyof(Empty)', 'Never', keyDecls)).toEqual(sameComputedType);
+    expect(compareWrittenTypes('keyof({})', 'Never', keyDecls)).toEqual(sameComputedType);
     expect(compareWrittenTypes('Settings["retries"]', 'Int', keyDecls)).toEqual(sameComputedType);
-    expect(compareWrittenTypes('Settings[keyof Settings]', 'Int | String', keyDecls)).toEqual(
+    expect(compareWrittenTypes('Settings[keyof(Settings)]', 'Int | String', keyDecls)).toEqual(
       sameComputedType,
     );
-    // Precedence: `keyof Nested["inner"]` is `keyof (Nested["inner"])`
-    expect(compareWrittenTypes('keyof Nested["inner"]', '"retries" | "region"', keyDecls)).toEqual(
+    // Precedence: `keyof(Nested["inner"])` is `keyof(Nested["inner"])`
+    expect(compareWrittenTypes('keyof(Nested["inner"])', '"retries" | "region"', keyDecls)).toEqual(
       sameComputedType,
     );
     expect(compareWrittenTypes('Settings["retries"]?', 'Int | None', keyDecls)).toEqual(
@@ -42,12 +42,12 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
     ).toBe(42);
   });
 
-  it('reads `s[k]` before any `index` when `K` is within `keyof S`, and calls `index` on `s["field"]` when `S` declares `index`', async () => {
+  it('reads `s[k]` before any `index` when `K` is within `keyof(S)`, and calls `index` on `s["field"]` when `S` declares `index`', async () => {
     const decls = [
       ...keyDecls,
       'struct WithIndex { region: String }',
       'fn index(self: WithIndex, k: String) -> String: `indexed:${k}`',
-      'fn readKey(s: Settings, k: keyof Settings) -> Int | String: s[k]',
+      'fn readKey(s: Settings, k: keyof(Settings)) -> Int | String: s[k]',
     ];
     expect(
       await runMain(
@@ -61,7 +61,7 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
           'const w = WithIndex{region: "us"}',
           // `w` has `index(WithIndex, String)`, so `"region"` infers as `String` and calls `index`
           'const viaIndex = w["region"]',
-          // `k` has literal type `"region"` (within `keyof WithIndex`), so `w[k]` reads the field!
+          // `k` has literal type `"region"` (within `keyof(WithIndex)`), so `w[k]` reads the field!
           'const k: "region" = "region"',
           'const viaField = w[k]',
           '`${r1}|${r2}|${viaIndex}|${viaField}`',
@@ -79,7 +79,7 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
       'ista async fn bumpAsync(target: &Int):',
       '  await runtime.commit()',
       '  target += 10',
-      'fn mutateKey<S is struct, K in keyof S>(s: &S, k: K, v: S[K]):',
+      'fn mutateKey<S is struct, K in keyof(S)>(s: &S, k: K, v: S[K]):',
       '  s[k] = v',
     ];
     expect(
@@ -88,13 +88,13 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
         [
           'let counts = Counts{x: 1, y: 2}',
           'await bumpAsync(&counts["x"])',
-          'const kAll: keyof Counts = "y"',
+          'const kAll: keyof(Counts) = "y"',
           'counts[kAll] += 5',
           'let lists = Lists{a: [1], b: []}',
           'lists["a"].push(2)',
           'mutateKey(&lists, "b", [9])',
           'let w = Widened{a: none, b: "init"}',
-          'const kw: keyof Widened = "a"',
+          'const kw: keyof(Widened) = "a"',
           'w[kw] = 42',
           '`${counts.x}:${counts.y}|${lists.a.length()}:${lists.b[0]}|${w.a ?? 0}`',
         ].join('\n  '),
@@ -108,7 +108,7 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
       codesOf(
         ...keyDecls,
         'fn takeRef(r: &(Int | String)): ()',
-        'fn badRef(s: Settings, k: keyof Settings):',
+        'fn badRef(s: Settings, k: keyof(Settings)):',
         '  let m = s',
         '  takeRef(&m[k])',
       ).length,
@@ -117,7 +117,7 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
     expect(
       codesOf(
         'struct Lists { a: Array<Int>, b: Array<Int> }',
-        'fn badMethodRef(s: Lists, k: keyof Lists):',
+        'fn badMethodRef(s: Lists, k: keyof(Lists)):',
         '  let m = s',
         '  m[k].push(1)',
       ).length,
@@ -126,7 +126,7 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
     expect(
       codesOf(
         ...keyDecls,
-        'fn badMultiWrite(s: Settings, k: keyof Settings):',
+        'fn badMultiWrite(s: Settings, k: keyof(Settings)):',
         '  let m = s',
         '  m[k] = 10',
       ).length,
@@ -135,7 +135,7 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
     expect(
       codesOf(
         ...keyDecls,
-        'fn badCompound(s: Settings, k: keyof Settings):',
+        'fn badCompound(s: Settings, k: keyof(Settings)):',
         '  let m = s',
         '  m[k] += 1',
       ).length,
@@ -146,10 +146,10 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
     const declarations = [
       'trait Shown:',
       '  fn show(self: Self) -> String',
-      'fn member<T is struct { a: Int, [_]: Int }, K in keyof T>(t: &T, k: K) -> Int:',
+      'fn member<T is struct { a: Int, [_]: Int }, K in keyof(T)>(t: &T, k: K) -> Int:',
       '  t[k] += 1',
       '  t[k]',
-      'fn union<T is struct { a: Int, [_]: Int }>(t: T, k: keyof T) -> Int:',
+      'fn union<T is struct { a: Int, [_]: Int }>(t: T, k: keyof(T)) -> Int:',
       '  t[k]',
     ];
     expect(codesOf(...declarations)).toEqual([]);
@@ -165,7 +165,7 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
     expect(
       codesOf(
         ...declarations,
-        'fn opaque<T is struct { a: Int, [_] is Shown }, K in keyof T>(t: T, k: K) -> Int:',
+        'fn opaque<T is struct { a: Int, [_] is Shown }, K in keyof(T)>(t: T, k: K) -> Int:',
         '  t[k]',
       ),
     ).toEqual([5001]);
@@ -175,8 +175,8 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
     expect(
       codesOf(
         'struct Settings { retries: Int, region: String }',
-        'struct Entry<S is struct, K in keyof S> { key: K, value: S[K] }',
-        'type AnyEntry<S is struct> = { [K in keyof S]: Entry<S, K> }[keyof S]',
+        'struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }',
+        'type AnyEntry<S is struct> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
         'fn f() -> Int:',
         '  const c: AnyEntry<Settings> = Entry{key: "region", value: 3}',
         '  1',
@@ -198,11 +198,11 @@ describe('key types: `keyof S`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)',
         ].join('\n  '),
         [
           ...keyDecls,
-          'struct Entry<S is struct, K in keyof S> { key: K, value: S[K] }',
-          'type AnyEntry<S is struct> = { [K in keyof S]: Entry<S, K> }[keyof S]',
+          'struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }',
+          'type AnyEntry<S is struct> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
           'trait Applies<S>:',
           '  fn apply(self: Self, target: &S)',
-          'fn apply<S is struct, K in keyof S>(self: Entry<S, K>, target: &S):',
+          'fn apply<S is struct, K in keyof(S)>(self: Entry<S, K>, target: &S):',
           '  target[self.key] = self.value',
         ],
       ),

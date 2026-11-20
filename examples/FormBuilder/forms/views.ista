@@ -305,10 +305,10 @@ struct VariantView<C is struct { [_] is FormNode & Inert }>:
   hide: Shown? = none
   widget: inert fn() -> VariantWidget
   label: Label? = none
-  checks: Array<Check<keyof C>> = [] # on the tag: answered() where its picker is the variant's
-  default: (inert fn() -> (keyof C)?)? = none # the initial case
-  tag: (inert fn() -> (keyof C)?)? = none # a computed tag
-  cases: { [K in keyof C]: CaseView }
+  checks: Array<Check<keyof(C)>> = [] # on the tag: answered() where its picker is the variant's
+  default: (inert fn() -> (keyof(C))?)? = none # the initial case
+  tag: (inert fn() -> (keyof(C))?)? = none # a computed tag
+  cases: { [K in keyof(C)]: CaseView }
 
 type Label = String | inert fn() -> String
 fn toFn(self: Label):
@@ -338,7 +338,7 @@ fn build<C is struct { [_] is FormNode & Inert }>(self: VariantView<C>, at: Plac
   _bind(tag, _derivation(computedTag, self.default))
   fn active() -> String?: tag.seen()
   let cases: Array<_CaseBuilt> = []
-  let ids: Array<(String, keyof C)> = []
+  let ids: Array<(String, keyof(C))> = []
   for k, c in ...self.cases: {
     const id: String = k
     ids.push((id, k))

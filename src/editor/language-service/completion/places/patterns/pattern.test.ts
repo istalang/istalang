@@ -330,7 +330,7 @@ describe('a pattern place', () => {
       'fn name(self: Marker) -> String: "marker"',
       'fn name<T>(self: Box<T>) -> String: "box"',
       '',
-      'fn f(x: any Named) -> Int:',
+      'fn f(x: any(Named)) -> Int:',
       '  match x:',
       '    case ‸',
     );
@@ -349,7 +349,7 @@ describe('a pattern place', () => {
       'fn name(self: Int) -> String: "int"',
       '',
     ];
-    const onAny = labelsAt(...named, 'fn f(x: any Named) -> Int:', '  match x:', '    case ‸');
+    const onAny = labelsAt(...named, 'fn f(x: any(Named)) -> Int:', '  match x:', '    case ‸');
     expect(onAny).toEqual(expect.arrayContaining(['Int', 'Count']));
     expect(onAny).not.toContain('String');
     const onInt = labelsAt(...named, 'fn f(x: Int) -> Int:', '  match x:', '    case ‸');
@@ -366,7 +366,7 @@ describe('a pattern place', () => {
     ];
     const onItem = ['fn f(x: Item) -> Int:', '  match x:', '    case MyItem{‸'];
     expect(labelsAt(...aliased, ...onItem)).toEqual(['n']);
-    const onAny = ['fn f(x: any Stringable) -> Int:', '  match x:', '    case MyItem{‸'];
+    const onAny = ['fn f(x: any(Stringable)) -> Int:', '  match x:', '    case MyItem{‸'];
     expect(labelsAt(...aliased, ...onAny)).toEqual(['n']);
   });
 });

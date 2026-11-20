@@ -1,5 +1,5 @@
 /**
- * Field loops over a type (docs/proposals/done/17-type-field-loops.md, spec §11.2): `for K in keyof S` runs
+ * Field loops over a type (docs/proposals/done/17-type-field-loops.md, spec §11.2): `for K in keyof(S)` runs
  * once per field of `S` with no value to read, `K` a member parameter the loop declares, read as
  * its key's value; static functions are called through `S[K]`; and every member parameter over
  * literal types reads as its value (§8.1).
@@ -25,7 +25,7 @@ describe('a loop over a type', () => {
   it("runs once per field, in name order, its key the field's name", async () => {
     const lines = [
       'let names: Array<String> = []',
-      'for K in keyof OrderLike:',
+      'for K in keyof(OrderLike):',
       '  names.push(K)',
       'names.join(",")',
     ];
@@ -42,7 +42,7 @@ const nodes = [
   'struct Group<S is struct { [_] is Node }>:',
   '  fields: S',
   'fn Group.make<S is struct { [_] is Node }>(seed: Int) -> Group<S>:',
-  '  Group{fields: struct{for K in keyof S: [K]: S[K].make(seed)}}',
+  '  Group{fields: struct{for K in keyof(S): [K]: S[K].make(seed)}}',
   'struct Inner { x: Leaf, y: Leaf }',
   'struct Model { a: Leaf, inner: Group<Inner> }',
 ];
@@ -62,8 +62,8 @@ describe('a loop over a type is a field loop', () => {
     const declarations = ['struct Point { y: Int, x: Int }'];
     const lines = [
       'const p = Point{y: 2, x: 1}',
-      'const bumped: Point = struct{for K in keyof Point: [K]: p[K] + 10}',
-      '[for K in keyof Point: `${K}=${bumped[K]}`].join(",")',
+      'const bumped: Point = struct{for K in keyof(Point): [K]: p[K] + 10}',
+      '[for K in keyof(Point): `${K}=${bumped[K]}`].join(",")',
     ];
     expect(await runText(lines, declarations)).toBe('x=11,y=12');
   });
@@ -74,7 +74,7 @@ describe('a loop over a type is a field loop', () => {
       'struct Tag { text: String }',
       'fn Tag.make(seed: Int) -> Tag: Tag{text: `tag${seed}`}',
       'fn kinds<S is struct { id: Tag, [_] is Node }>(seed: Int) -> S:',
-      '  struct{for K in keyof S: [K]: S[K].make(seed)}',
+      '  struct{for K in keyof(S): [K]: S[K].make(seed)}',
       'struct Tagged { id: Tag, leaf: Leaf }',
     ];
     const lines = ['const made: Tagged = kinds(3)', '`${made.id.text},${made.leaf.value}`'];
@@ -84,7 +84,7 @@ describe('a loop over a type is a field loop', () => {
   it('runs a generic body once per field of what it is instantiated with, in name order', async () => {
     const declarations = [
       ...nodes,
-      'fn names<S is struct { [_] is Node }>() -> String: [for K in keyof S: K].join(",")',
+      'fn names<S is struct { [_] is Node }>() -> String: [for K in keyof(S): K].join(",")',
     ];
     expect(await runText(['`${names<Model>()};${names<Inner>()}`'], declarations)).toBe(
       'a,inner;x,y',
@@ -94,9 +94,9 @@ describe('a loop over a type is a field loop', () => {
   it('is a loop: break, continue, labels and await', async () => {
     const lines = [
       'let seen: Array<String> = []',
-      'outer: for K in keyof OrderLike:',
+      'outer: for K in keyof(OrderLike):',
       '  await runtime.commit()',
-      '  for J in keyof OrderLike:',
+      '  for J in keyof(OrderLike):',
       '    if K == "city": continue outer',
       '    if K == "qty": break outer',
       '    seen.push(`${K}:${J}`)',
@@ -109,7 +109,7 @@ describe('a loop over a type is a field loop', () => {
   it('makes a lambda per pass, capturing that pass key', async () => {
     const lines = [
       'let made: Array<fn() -> String> = []',
-      'for K in keyof OrderLike:',
+      'for K in keyof(OrderLike):',
       '  made.push(fn(): K)',
       '[for each in made: each()].join(",")',
     ];
@@ -121,7 +121,7 @@ describe('a loop over a type is a field loop', () => {
       codesOf(
         ...nodes,
         'fn blank<S is struct { [_] is Node }>() -> S:',
-        '  S{for K in keyof S: [K]: 0}',
+        '  S{for K in keyof(S): [K]: 0}',
       ),
     ).toEqual([5012]);
   });
@@ -136,8 +136,8 @@ describe('a loop over a type, nested and degenerate', () => {
     ];
     const lines = [
       'let names: Array<String> = []',
-      'for K in keyof Outer:',
-      '  for J in keyof Outer[K]:',
+      'for K in keyof(Outer):',
+      '  for J in keyof(Outer[K]):',
       '    names.push(`${K}.${J}`)',
       'names.join(",")',
     ];
@@ -150,7 +150,7 @@ describe('a loop over a type, nested and degenerate', () => {
         ...nodes,
         'struct Empty {}',
         'fn f(seed: Int):',
-        '  for K in keyof Empty:',
+        '  for K in keyof(Empty):',
         '    const key: String = K',
         '    _ = (key, Empty[K].make(seed))',
       ),
@@ -165,7 +165,7 @@ describe('a loop over a type, nested and degenerate', () => {
         'struct P { s: Socket }',
         'fn f() -> Int:',
         '  let port = 0',
-        '  for K in keyof P:',
+        '  for K in keyof(P):',
         '    port = P[K].defaultPort()',
         '  port',
       ),
@@ -183,7 +183,7 @@ describe('a loop over a type, nested and degenerate', () => {
         ...nodes,
         'struct Empty {}',
         'fn f():',
-        '  for K in keyof Empty:',
+        '  for K in keyof(Empty):',
         '    _ = Empty[K].make',
       ),
     ).toEqual([]);
@@ -196,7 +196,7 @@ describe('a loop over a type, nested and degenerate', () => {
         'struct Wrap<N is Node> { n: N }',
         'struct Mixed { a: Leaf, b: Int }',
         'fn f():',
-        '  for K in keyof Mixed:',
+        '  for K in keyof(Mixed):',
         '    const w: Wrap<Mixed[K]>? = none',
         '    _ = w',
       ),
@@ -206,7 +206,7 @@ describe('a loop over a type, nested and degenerate', () => {
         'struct OnlyA<A in "a"> {}',
         'struct Pair { a: Int, b: Int }',
         'fn f():',
-        '  for K in keyof Pair:',
+        '  for K in keyof(Pair):',
         '    const x: OnlyA<K>? = none',
         '    _ = x',
       ),
@@ -222,12 +222,12 @@ describe('a loop over a type, nested and degenerate', () => {
     const lines = [
       'const p = Pair{b: "hi", a: 3}',
       'let out: Array<String> = []',
-      'for K in keyof Pair:',
+      'for K in keyof(Pair):',
       '  fn keep(x: Pair[K]) -> Pair[K]: x',
       '  const id = fn(x: Pair[K]) -> Pair[K]: keep(x)',
       '  out.push(`${id(p[K])}`)',
-      'for K in keyof Outer:',
-      '  const m: { [F in keyof Outer[K]]: Int } = struct{x: 1}',
+      'for K in keyof(Outer):',
+      '  const m: { [F in keyof(Outer[K])]: Int } = struct{x: 1}',
       '  out.push(`${m.x}`)',
       'out.join(",")',
     ];
@@ -236,8 +236,8 @@ describe('a loop over a type, nested and degenerate', () => {
 
   it("parses one key before 'keyof' and 'keyof' alone, and a value's header as before", () => {
     const loop = (header: string) => [...orderLike, 'fn f():', `  for ${header}: _ = 1`];
-    expect(codesOf(...loop('K, V in keyof OrderLike'))).toEqual([2054]);
-    expect(codesOf(...loop('K in keyof OrderLike | "x"'))).toEqual([2055]);
+    expect(codesOf(...loop('K, V in keyof(OrderLike)'))).toEqual([2054]);
+    expect(codesOf(...loop('K in keyof(OrderLike) | "x"'))).toEqual([2055]);
     expect(codesOf('fn f(s: { a: Int }) -> { a: Int }: struct{for k, v in s: [k]: v}')).toEqual([
       2001,
     ]);
@@ -259,9 +259,9 @@ describe('the commute law of a loop over a type', () => {
         const declarations = [
           `struct Generated { ${declared} }`,
           'fn generic<S is struct { [_] is Stringable }>(s: S) -> String:',
-          '  [for K in keyof S: `${K}=${s[K]}`].join(";")',
+          '  [for K in keyof(S): `${K}=${s[K]}`].join(";")',
           'fn concrete(s: Generated) -> String:',
-          '  [for K in keyof Generated: `${K}=${s[K]}`].join(";")',
+          '  [for K in keyof(Generated): `${K}=${s[K]}`].join(";")',
           `fn written(s: Generated) -> String: [${byHand.join(', ')}].join(";")`,
         ];
         const lines = [`const s = ${value}`, '`${generic(s)}|${concrete(s)}|${written(s)}`'];
@@ -279,7 +279,7 @@ describe('a loop over a type in an editor', () => {
     const loop = (cursor: string) => [
       'struct P { b: String, a: Int }',
       'fn f():',
-      '  for K in keyof P:',
+      '  for K in keyof(P):',
       `    const x: ${cursor} = P{b: "", a: 0}[K]`,
       '    _ = x',
     ];
@@ -288,7 +288,7 @@ describe('a loop over a type in an editor', () => {
     const narrowed = [
       'struct P { b: String, a: Int }',
       'fn f():',
-      '  for K in keyof P:',
+      '  for K in keyof(P):',
       '    if K == "a": _ = ‸K',
     ];
     expect(hoverCodeAt(...narrowed)).toEqual(['(type) "a"']);
@@ -299,21 +299,21 @@ describe('a loop over a type in an editor', () => {
       'fn Tag.count() -> Int: 2',
       'struct P { a: Leaf, b: Tag }',
       'fn f() -> { a: Int, b: Int }:',
-      '  struct{for K in keyof P: [K]: P[K].count()}',
+      '  struct{for K in keyof(P): [K]: P[K].count()}',
     ];
     expect(
-      hoverCodeAt(...staticCall.slice(0, -1), '  struct{for K in keyof P: [‸K]: P[K].count()}'),
+      hoverCodeAt(...staticCall.slice(0, -1), '  struct{for K in keyof(P): [‸K]: P[K].count()}'),
     ).toEqual(['(type) "a" | "b"']);
     expect(
-      hoverCodeAt(...staticCall.slice(0, -1), '  struct{for K in keyof P: [K]: P[‸K].count()}'),
+      hoverCodeAt(...staticCall.slice(0, -1), '  struct{for K in keyof(P): [K]: P[‸K].count()}'),
     ).toEqual(['(type) "a" | "b"']);
     expect(
-      hoverCodeAt(...staticCall.slice(0, -1), '  struct{for K in keyof P: [K]: P‸[K].count()}'),
+      hoverCodeAt(...staticCall.slice(0, -1), '  struct{for K in keyof(P): [K]: P‸[K].count()}'),
     ).toEqual(['Leaf | Tag']);
     const constrained = [
       'trait Shown { fn shown(self: Self) -> String }',
       'fn f<S is struct { id: Int, [_] is Shown }>(s: S):',
-      '  for ‸K in keyof S:',
+      '  for ‸K in keyof(S):',
       '    const x: S[K] = s[K]',
       '    _ = x',
     ];
@@ -322,7 +322,7 @@ describe('a loop over a type in an editor', () => {
       hoverCodeAt(
         'trait Shown { fn shown(self: Self) -> String }',
         'fn f<S is struct { id: Int, [_] is Shown }>(s: S):',
-        '  for K in keyof S:',
+        '  for K in keyof(S):',
         '    const x: S‸[K] = s[K]',
         '    _ = x',
       ),
@@ -338,7 +338,7 @@ describe('a loop over a type in an editor', () => {
       '  type Data = Label',
       'struct P { a: A, b: B }',
       'fn f() -> { a: Count, b: Label }:',
-      '  struct{for K in keyof P: [K]: P[K].‸Data.zero()}',
+      '  struct{for K in keyof(P): [K]: P[K].‸Data.zero()}',
     ];
     expect(hoverCodeAt(...associated)).toEqual(['(type) A.Data = Count', '(type) B.Data = Label']);
     expect(declaredPlacesAt(...associated)).toEqual(['main:145', 'main:175']);
@@ -348,7 +348,7 @@ describe('a loop over a type in an editor', () => {
       'struct A:',
       '  type Data = Int',
       'fn f<S is struct { a: A, [_] is HasData }>():',
-      '  for K in keyof S:',
+      '  for K in keyof(S):',
       `    ${cursor}`,
     ];
     expect(hoverCodeAt(...constrainedAssociated('_ = S[K].‸Data.default()'))).toEqual([
@@ -371,14 +371,14 @@ describe('a loop over a type in an editor', () => {
 });
 
 describe('a member parameter over literal types', () => {
-  it('reads as its value, including keyof S on a generic type or function', async () => {
+  it('reads as its value, including keyof(S) on a generic type or function', async () => {
     const declarations = [
       'type Status = "active" | "closed"',
       'fn describe<S in Status>() -> String: S',
       'fn code<N in 200 | 404>() -> Int: N',
       'struct Point { x: Int, y: Int }',
-      'struct Entry<S is struct, K in keyof S> { value: S[K] }',
-      'fn key<S is struct, K in keyof S>(self: Entry<S, K>) -> K: K',
+      'struct Entry<S is struct, K in keyof(S)> { value: S[K] }',
+      'fn key<S is struct, K in keyof(S)>(self: Entry<S, K>) -> K: K',
     ];
     const body = [
       'const e = Entry<Point, "x">{value: 42}',

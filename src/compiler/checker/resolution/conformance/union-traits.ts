@@ -5,7 +5,7 @@
  * could follow `any` (types/traits/object-safety.ts), its functions run the function of whichever
  * member a value is, as a value of `any` that trait would.
  *
- * - The trait is held as `any` takes it (`MembersRequirement.through`): `any Stringable`, an
+ * - The trait is held as `any` takes it (`MembersRequirement.through`): `any(Stringable)`, an
  *   argument that is the union itself its trait's own `Self`. So the union and each member read it
  *   alike, and lowering finds each member's functions as it does for an `any` value's.
  * - A call on a union that no function takes whole calls the function of that name a trait visible

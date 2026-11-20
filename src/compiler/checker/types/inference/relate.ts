@@ -18,7 +18,7 @@
  * - A value converted into an `any` type holding variables, or a value holding them converted into
  *   one, relates through the one instantiation of each trait its type may meet (`convertsIntoAny`),
  *   each argument as the trait's variance says, as fitting meets it (§8.2): a `LayoutView<Sc>`
- *   into `any View<S>` bounds `S` by `Sc` where `View` takes it, and a witness declared for one
+ *   into `any(View<S>)` bounds `S` by `Sc` where `View` takes it, and a witness declared for one
  *   instantiation (`Box<Scope>`) makes the value that one. Several relating give nothing, judged
  *   once the variables settle; none is no conversion.
  * - A type standing for what its parameters make it tells nothing while one is to be found.

@@ -25,7 +25,7 @@ const schemaDecls = [
   'fn validate<R is FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>: []',
   'struct Group<S is struct { [_] is FormNode }>:',
   '  fields: S',
-  '  type Data = { [F in keyof S]: S[F].Data }',
+  '  type Data = { [F in keyof(S)]: S[F].Data }',
   'fn validate<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>: []',
   'struct OrderForm:',
   '  country: Field<String>',
@@ -39,7 +39,7 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
     '  case Field<infer T>: T',
     '  case Repeat<infer R>: Array<DataOf<R>>',
     '  case Group<infer S>: DataOf<S>',
-    '  case struct: { [F in keyof D]: DataOf<D[F]> }',
+    '  case struct: { [F in keyof(D)]: DataOf<D[F]> }',
   ];
 
   it('computes `DataOf<OrderForm>` identically to `Group<OrderForm>.Data`, and works in associated types too', () => {
@@ -186,7 +186,7 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
       'type TreeOf<D> = match D:',
       '  case Field<infer T>: T',
       '  case Many<infer R>: Array<TreeOf<R>>',
-      '  case struct: { [F in keyof D]: TreeOf<D[F]> }',
+      '  case struct: { [F in keyof(D)]: TreeOf<D[F]> }',
       'struct Tree:',
       '  label: Field<String>',
       '  children: Many<Tree>',

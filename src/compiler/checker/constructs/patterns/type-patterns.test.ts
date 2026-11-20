@@ -43,7 +43,7 @@ describe('type patterns', () => {
         const main = [
           emailDeclarations,
           "import * as runtime from 'runtime'\nlive async fn main() -> Array<Bool>: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<Bool>:",
-          `  const value: any Stringable = ${literal}`,
+          `  const value: any(Stringable) = ${literal}`,
           `  [${testedTypes.map((tested) => `value is ${tested}`).join(', ')}]`,
         ].join('\n');
         expect(await startToEnd(testRuntime(), compiledEncoded(main))).toEqual({

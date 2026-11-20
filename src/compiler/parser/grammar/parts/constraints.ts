@@ -1,9 +1,11 @@
 /**
  * What follows `is` (§8.1, §8.2): a trait, as a type names it, or a struct constraint, several
  * joined by `&`. Type parameters, a trait's associated types and a struct constraint's entries
- * all take constraints this way. A struct constraint is read only here, so it never stands where a
- * type does; `struct { … }` in a type is the shape it spells (§5.2), and an entry only a constraint
- * has (`[_]`, `name is C`) met there is read with `parseConstraintEntry`, then reported.
+ * all take constraints this way. `is` binds loosest (§4.2), so what follows it is a meet, whose
+ * parts are the constraints, each read as a meet's part is: `T is A & B` constrains `T` by both. A
+ * struct constraint is read only here, so it never stands where a type does; `struct { … }` in a
+ * type is the shape it spells (§5.2), and an entry only a constraint has (`[_]`, `name is C`) met
+ * there is read with `parseConstraintEntry`, then reported.
  */
 
 import { isUnnamed } from '../../../../foundation/language/naming.ts';
@@ -19,7 +21,7 @@ import type { Parser } from '../../parser.ts';
 
 /** What follows `is` (§8.1): a struct constraint at `struct`, a trait's type otherwise. */
 function parseConstraint(parser: Parser): ConstraintNode {
-  return parser.cursor.at('struct') ? parseStructConstraint(parser) : parser.type();
+  return parser.cursor.at('struct') ? parseStructConstraint(parser) : parser.type('difference');
 }
 
 /** `A & B` after `is`: each constraint `&` joins, at least one. */

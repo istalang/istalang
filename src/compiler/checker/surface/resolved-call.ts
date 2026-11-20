@@ -176,7 +176,7 @@ interface ConstraintRequirement {
 /**
  * The `member`-th function of the trait of `through`, called on a value of `on`, a union whose
  * members each meet it, as a value of `through` would be (§6): the function of whichever member
- * the value is. `through` is the trait as `any` takes it, `any Stringable`, so each member reads
+ * the value is. `through` is the trait as `any` takes it, `any(Stringable)`, so each member reads
  * it alike; `on` is the union, or the one type an instantiation's substitution collapsed it into.
  */
 export interface MembersRequirement {

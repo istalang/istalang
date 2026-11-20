@@ -372,8 +372,8 @@ describe('a pattern naming nothing', () => {
   it.each([
     ['a struct pattern cut short', 'Point', 'case Point.{x}: x\ncase _: 0', '{'],
     ['a destructuring cut short', 'Point', 'const Point.{x} = value\nx', '{'],
-    ['a downcast cut short', 'any Named', 'case Point.{x}: x\ncase _: 0', '{'],
-    ['a downcast to a name cut short', 'any Named', 'case Point.: 1\ncase _: 0', ':'],
+    ['a downcast cut short', 'any(Named)', 'case Point.{x}: x\ncase _: 0', '{'],
+    ['a downcast to a name cut short', 'any(Named)', 'case Point.: 1\ncase _: 0', ':'],
   ])('reports %s at the missing name only', (_case, type, body, spanText) => {
     const cases = body.startsWith('case') ? `match value:\n${indent(body)}` : body;
     const text = [shapes, ...named, `fn f(value: ${type}) -> Int:`, indent(cases), ''].join('\n');

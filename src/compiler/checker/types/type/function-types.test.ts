@@ -142,7 +142,7 @@ import * as runtime from 'runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   let xs = [10]
-  const m: any Mutator = M
+  const m: any(Mutator) = M
   _ = await m.mutate(&xs[0])
 `),
     ).toEqual(reportedOnce(checkerDiagnostics.accessorToAsync.code, 'xs[0]'));

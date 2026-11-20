@@ -122,8 +122,8 @@
           }
         },
         {
-          "comment": "A struct's keys, `keyof S`, and a type `match` case's type variable, `infer T` (spec §5.2, §4.6).",
-          "match": "\\b(keyof|infer)\\s+(?=[A-Za-z_(])",
+          "comment": "A type `match` case's type variable, `infer T` (spec §4.6).",
+          "match": "\\b(infer)\\s+(?=[A-Za-z_(])",
           "captures": { "1": { "name": "keyword.operator.type.ista" } }
         },
         {
@@ -180,6 +180,7 @@
         { "name": "storage.type.ista", "match": "\\b(fn|let|const|struct|enum|trait)\\b" },
         { "name": "storage.modifier.ista", "match": "\\b(async|extern)\\b" },
         { "name": "keyword.operator.word.ista", "match": "\\b(and|or|not|is|as)\\b" },
+        { "name": "keyword.operator.type.ista", "match": "\\b(keyof)\\b" },
         { "name": "constant.language.ista", "match": "\\b(true|false|none)\\b" }
       ]
     },

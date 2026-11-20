@@ -1,5 +1,5 @@
 /**
- * Recursive aliases through a trait object's arguments (§8.3, §4.6): `any Trait<…>` is a type
+ * Recursive aliases through a trait object's arguments (§8.3, §4.6): `any(Trait<…>)` is a type
  * built from others, so a use of the alias inside its arguments is guarded, closes like any guarded
  * use, and two aliases alike up to the written order of their constraints are one type.
  */
@@ -14,12 +14,14 @@ const holds = lines('trait Holds<S>:', '  fn held(self: &Self) -> S');
 
 describe('a recursive alias through a trait object', () => {
   it('closes an alias naming itself in a trait object argument', () => {
-    expect(reported(lines(holds, 'type A = { f: any Holds<A>, n: Int }'))).toEqual(reportedNothing);
+    expect(reported(lines(holds, 'type A = { f: any(Holds<A>), n: Int }'))).toEqual(
+      reportedNothing,
+    );
   });
 
   it('builds and walks a tree whose children are any iterable of trees', async () => {
     const declarations = lines(
-      'type Tree = { n: Int, kids: any Iterable<Tree> }',
+      'type Tree = { n: Int, kids: any(Iterable<Tree>) }',
       'fn total(t: Tree) -> Int:',
       '  let sum = t.n',
       '  for kid in t.kids:',
@@ -39,8 +41,8 @@ describe('a recursive alias through a trait object', () => {
       holds,
       'trait Named:',
       '  fn name(self: &Self) -> String',
-      'type P = { f: any Holds<P> & Named, n: Int }',
-      'type Q = { f: any Named & Holds<Q>, n: Int }',
+      'type P = { f: any(Holds<P> & Named), n: Int }',
+      'type Q = { f: any(Named & Holds<Q>), n: Int }',
       'fn pass(p: P) -> Q: p',
     );
     expect(reported(declarations)).toEqual(reportedNothing);

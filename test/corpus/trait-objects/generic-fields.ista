@@ -13,7 +13,7 @@ fn sizeOf<T is Sized>(value: T) -> Int: value.size
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  const sized: any Sized = Pair{size: 2, first: "b"}
+  const sized: any(Sized) = Pair{size: 2, first: "b"}
   (
     sizeOf(Box{label: "a", size: 1})
     sizeOf(sized)

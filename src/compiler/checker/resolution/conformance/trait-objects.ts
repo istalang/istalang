@@ -1,5 +1,5 @@
 /**
- * How a value becomes an `any` type's (§8.3): a type converts into `any A & B` when it meets each
+ * How a value becomes an `any` type's (§8.3): a type converts into `any(A & B)` when it meets each
  * constraint, its own type standing for the constraint's `Self`, or an instantiation of its trait
  * that the trait's variance lets stand for it (met-instantiations/index.ts), and an `any` type
  * converts into another whose constraints its own stand for so. A union converts when each of its

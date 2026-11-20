@@ -371,7 +371,7 @@ describe('what takes a call’s value, choosing inside its result', () => {
       'fn makeInv<T is Comparable>(x: T) -> Inv<T>: Inv{value: x, set: fn(_: T): ()}',
       'shared struct Cell<T> { value: T }',
       'fn makeCell<T is Comparable>(x: T) -> Cell<T>: new Cell{value: x}',
-      'fn ok() -> Inv<Int?> | any Tag: makeInv(1)',
+      'fn ok() -> Inv<Int?> | any(Tag): makeInv(1)',
       'fn f() -> Cell<Int?>: makeCell(1)',
     ].join('\n');
     expect(reportedErrors(main)).toEqual([checkerDiagnostics.typeMismatch.code]);

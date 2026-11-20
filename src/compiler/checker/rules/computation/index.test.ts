@@ -160,7 +160,7 @@ describe('computed constants', () => {
   it.each([
     ['an enum variant literal', 'const x: Result<Int> = Ok(1)', 'Ok(1)'],
     ['a plain function made async', 'const f: ista async fn() -> Int = fn(): 1', 'fn(): 1'],
-    ['a value converted into an any type', 'trait Named {}\nconst a: any Named = 1', '1'],
+    ['a value converted into an any type', 'trait Named {}\nconst a: any(Named) = 1', '1'],
     [
       'a spread whose items are wrapped',
       'const xs = [1]\nconst ys: Array<Int?> = [...xs]',

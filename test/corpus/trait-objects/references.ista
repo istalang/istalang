@@ -18,15 +18,15 @@ fn count(self: Ones) -> Int: self.n
 
 fn count(self: Tens) -> Int: self.n
 
-fn bumped(counter: &any Counter): counter.bump()
+fn bumped(counter: &any(Counter)): counter.bump()
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  let counters: Array<any Counter> = [
+  let counters: Array<any(Counter)> = [
     Ones{n: 1}
     Tens{n: 1}
   ]
   for i in 0..2: bumped(&counters[i])
-  let one: any Counter = Ones{n: 0}
+  let one: any(Counter) = Ones{n: 0}
   one.bump()
   ([for counter in counters: counter.count()], one.count())

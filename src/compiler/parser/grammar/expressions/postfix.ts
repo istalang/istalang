@@ -101,12 +101,16 @@ function appliedName(
   return { kind: 'TypeApplication', span, target: left, typeArguments };
 }
 
-/** Whether every name `types` write a type by is cased as a type's, as no variable's is. */
+/**
+ * Whether every name `types` write a type by is cased as a type's, as no variable's is. A
+ * `keyof(…)` is a type whatever it names, since `keyof` is reserved (§8.1).
+ */
 function namesTypesOnly(types: readonly SyntaxNode[]): boolean {
   return types.every(
     (type) =>
-      typeNamesOf(type).every(({ text }) => casedAsType(text)) &&
-      namesTypesOnly(fieldChildrenOf(type)),
+      type.kind === 'KeyofType' ||
+      (typeNamesOf(type).every(({ text }) => casedAsType(text)) &&
+        namesTypesOnly(fieldChildrenOf(type))),
   );
 }
 

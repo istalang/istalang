@@ -14,7 +14,7 @@ fn record(log: &Array<String>, step: String, v: Int) -> Int:
 
 fn collect<S is struct { title: String, [_]: Int }>(
   form: S
-  data: { [F in keyof S]: S[F] }
+  data: { [F in keyof(S)]: S[F] }
 ) -> String:
   let out: Array<String> = []
   for k, _ in ...form: out.push(`${k}`)

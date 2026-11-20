@@ -40,7 +40,7 @@ export type KeyType =
       readonly parameters: readonly KeyType[];
       readonly result: KeyType;
     }
-  /** `any A & B` (§8.3), spelled by its traits, sorted, since they are a set. */
+  /** `any(A & B)` (§8.3), spelled by its traits, sorted, since they are a set. */
   | { readonly kind: 'any'; readonly traits: readonly KeyType[] }
   /** A literal type (§4.3), spelled as its literal: `"draft"`, `-1`, `true`. */
   | { readonly kind: 'literal'; readonly text: string }

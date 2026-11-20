@@ -51,7 +51,7 @@ describe('a type match under instantiation', () => {
       'type DataOf<D> = match D:',
       '  case Field<infer T>: T',
       '  case Repeat<infer R>: Array<DataOf<R>>',
-      '  case struct: { [F in keyof D]: DataOf<D[F]> }',
+      '  case struct: { [F in keyof(D)]: DataOf<D[F]> }',
     ];
     expect(
       compareWrittenTypes(

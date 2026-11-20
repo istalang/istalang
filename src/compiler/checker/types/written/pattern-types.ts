@@ -133,7 +133,7 @@ type MemberNaming = Pick<
  * where the union holds them all (`case Status as s` against `Status | Int`, `case Tree as t`
  * against `Tree | String`, whose members are `Tree`'s and `String`), else every literal member of
  * that base (`case String as s` against `Status | Int`), else the type itself where an `any`
- * member may hold it (`case Int` against `Plain | any Shows`), a downcast through that member;
+ * member may hold it (`case Int` against `Plain | any(Shows)`), a downcast through that member;
  * every member instantiating a generic type it names. Anything else, a constant's name among them,
  * selects none here.
  */

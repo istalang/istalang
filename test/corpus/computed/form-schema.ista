@@ -1,6 +1,6 @@
 # outcome: "ok:0|bad:missing-country,non-positive|same:true"
 # Proposal 4 opening example: FormNode trait with associated type Data, Field<T>, Repeat<Row>,
-# Group<S> with struct constraint and mapped struct type { [F in keyof S]: S[F].Data }, field loop
+# Group<S> with struct constraint and mapped struct type { [F in keyof(S)]: S[F].Data }, field loop
 # indexing data[field], and the equivalent DataOf<D> recursive type match alias.
 
 import * as runtime from 'runtime'
@@ -29,7 +29,7 @@ fn validate<R is FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String
 
 struct Group<S is struct { [_] is FormNode }>:
   fields: S
-  type Data = { [F in keyof S]: S[F].Data }
+  type Data = { [F in keyof(S)]: S[F].Data }
 
 fn validate<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>:
   let errors: Array<String> = []
@@ -47,7 +47,7 @@ type DataOf<D> = match D:
   case Field<infer T>: T
   case Repeat<infer R>: Array<DataOf<R>>
   case Group<infer S>: DataOf<S>
-  case struct: { [F in keyof D]: DataOf<D[F]> }
+  case struct: { [F in keyof(D)]: DataOf<D[F]> }
 
 type MatchedOrder = DataOf<OrderForm>
 

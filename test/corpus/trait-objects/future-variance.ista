@@ -22,6 +22,6 @@ live async fn main() -> Array<Int?>:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> Array<Int?>:
-  const counter: any Started<Int?> = Counter{n: 1}
-  const later: any Later<Int?> = Counter{n: 1}
+  const counter: any(Started<Int?>) = Counter{n: 1}
+  const later: any(Later<Int?>) = Counter{n: 1}
   [await counter.started(), await later.later()]

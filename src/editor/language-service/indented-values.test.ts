@@ -122,7 +122,7 @@ describe('an indented value reads as the literal it builds, for hover and naviga
     const at = (...value: readonly string[]) => {
       const { program, module, offset } = programAt(
         'struct Settings { ret‸ries: Int, region: Int }',
-        'fn f() -> Map<keyof Settings, Int>:',
+        'fn f() -> Map<keyof(Settings), Int>:',
         ...value,
       );
       return referencesAt(program, module, offset).length;
@@ -137,7 +137,7 @@ describe('an indented value reads as the literal it builds, for hover and naviga
     const renaming = (...value: readonly string[]) => {
       const { program, module, offset } = programAt(
         'struct Settings { ret‸ries: Int, region: Int }',
-        'fn f() -> Map<keyof Settings, Int>:',
+        'fn f() -> Map<keyof(Settings), Int>:',
         ...value,
       );
       return renameEdits(program, module, offset, 'attempts');

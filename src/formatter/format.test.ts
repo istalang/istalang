@@ -76,7 +76,7 @@ describe('unions, literal types, member parameters and generic patterns (§4.2, 
   it('keeps Acceptance 1–3 for any type made of unions, literals, optionals and function types', () => {
     fc.assert(
       fc.property(typeTree, (tree) => {
-        const { actual, expected } = roundTripOf(lines(`type T = ${printType(tree)}`));
+        const { actual, expected } = roundTripOf(lines(`type T = ${printType(tree, 'call')}`));
         expect(actual).toEqual(expected);
       }),
     );
@@ -86,9 +86,9 @@ describe('unions, literal types, member parameters and generic patterns (§4.2, 
 describe('key types and mapped struct types (§5.2)', () => {
   it('prints each as written', () => {
     const text = lines(
-      'type Keys<S is struct> = keyof S | keyof S["meta"]',
-      'type Mapped<S is struct> = { id: String, [F in keyof S]: S[F]?, tag: (keyof S)? }',
-      'fn read<S is struct, K in keyof S>(s: S, k: K) -> S[K]: s[k]',
+      'type Keys<S is struct> = keyof(S) | keyof(S["meta"])',
+      'type Mapped<S is struct> = { id: String, [F in keyof(S)]: S[F]?, tag: (keyof(S))? }',
+      'fn read<S is struct, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
     );
     expect(formatText(text)).toBe(text);
     const { actual, expected } = roundTripOf(text);
@@ -99,7 +99,7 @@ describe('key types and mapped struct types (§5.2)', () => {
     const text = lines(
       'type Long<S is struct> = {',
       '  identifier: String',
-      '  [Field in keyof S]: Array<Map<String, S[Field]>>',
+      '  [Field in keyof(S)]: Array<Map<String, S[Field]>>',
       '  annotation: String',
       '}',
     );
@@ -110,10 +110,10 @@ describe('key types and mapped struct types (§5.2)', () => {
 describe('comprehensions over fields (§5.2, §10.5)', () => {
   it('prints an array and a struct comprehension as written, and moves a long body below its header, broken inside', () => {
     const text = lines(
-      'fn f<S is struct>(s: S) -> { [F in keyof S]: S[F] }:',
+      'fn f<S is struct>(s: S) -> { [F in keyof(S)]: S[F] }:',
       '  const keys = [for k, _ in ...s: k]',
-      '  const names = [for K in keyof S: K]',
-      '  struct{for K in keyof S: [K]: S[K].make(s[K])}',
+      '  const names = [for K in keyof(S): K]',
+      '  struct{for K in keyof(S): [K]: S[K].make(s[K])}',
       '  struct{for k, v in ...s: [k]: v}',
     );
     expect(formatText(text)).toBe(text);
@@ -136,7 +136,7 @@ describe('field loops (§11.2)', () => {
       'fn f<S is struct>(s: S, shared: Box):',
       '  outer: for key, (first, _) in ...s:',
       '    for _, value in ...*shared: continue outer',
-      '  for K in keyof S: break',
+      '  for K in keyof(S): break',
     );
     expect(formatText(text)).toBe(text);
     const { actual, expected } = roundTripOf(text);
@@ -151,7 +151,7 @@ describe('type `match` (§4.6)', () => {
       '  case Field<infer T is Encodable & Sendable>: T',
       '  case Pair<infer T, T>: Array<T>',
       '  case struct { id: infer K, [_] is Sendable }: K',
-      '  case struct: { [F in keyof D]: DataOf<D[F]> }',
+      '  case struct: { [F in keyof(D)]: DataOf<D[F]> }',
       '  case _: Never',
       'struct Wrapper<D>:',
       '  value: D',

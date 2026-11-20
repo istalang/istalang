@@ -27,7 +27,7 @@ const sized = [
   '',
   'fn sizeOf<T is HasSize>(x: T) -> Int: x.size',
   '',
-  'fn anySize(x: any HasSize) -> Int: x.size',
+  'fn anySize(x: any(HasSize)) -> Int: x.size',
 ].join('\n');
 
 /** What checking `declarations` beside `sized` and a function of `body` reports. */
@@ -54,7 +54,7 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
       'fn get size<T>(self: Bag<T>) -> Int: self.items.length()',
     ].join('\n\n');
     const body = [
-      'const all: Array<any HasSize> = [Bag{items: ["a", "b", "c"]}, Box{items: []}]',
+      'const all: Array<any(HasSize)> = [Bag{items: ["a", "b", "c"]}, Box{items: []}]',
       '[sizeOf(Bag{items: [true]}), ...all.map(anySize)]',
     ].join('\n');
     expect(await mainGives('Array<Int>', body, declarations)).toEqual([1, 3, 0]);
@@ -66,7 +66,7 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
       'struct Box:\n  n: Int',
       'fn get value(self: Box) -> Int: self.n',
       'fn exact<S is Source<Int>>(s: S) -> Int: s.value',
-      'fn wide(s: any Source<Int?>) -> Int: s.value ?? 0',
+      'fn wide(s: any(Source<Int?>)) -> Int: s.value ?? 0',
     ].join('\n\n');
     const body = '[exact(Box{n: 1}), wide(Box{n: 2})]';
     expect(await mainGives('Array<Int>', body, declarations)).toEqual([1, 2]);

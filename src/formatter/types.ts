@@ -4,14 +4,25 @@
  * for the same type, so braces are the one spelling. A struct constraint (§8.1) keeps its
  * `struct`, which makes it one, and prints bare when it has no entries: `struct` and `struct {}`
  * are the same constraint. A mapped entry prints its parameter as a member type parameter does,
- * `[F in keyof S]: T` (§5.2). A type `match`'s cases stand on lines of their own, as a `match`
+ * `[F in keyof(S)]: T` (§5.2). A type `match`'s cases stand on lines of their own, as a `match`
  * expression's do; a case's type follows its colon on the same line while it fits, indented below
  * otherwise (§4.6).
+ *
+ * `any` and `keyof` print call-like, the canonical form (§4.2): a bare `keyof S` as `keyof(S)`, a
+ * bare `any` as its grouping (`Printer.anyGroupings`) tells, `any X & T` as `any(X) & T`, put in
+ * parentheses under an operator binding tighter than `&`, so `any X & T?` is `(any(X) & T)?`. A
+ * bare `any` of one name groups alone; one whose grouping wasn't told keeps its names as written.
+ * Every other parenthesis is the writer's, kept as written.
  */
 
 import { builders } from 'prettier/doc';
 import { modifiersText } from '../compiler/syntax/tokens/modifiers.ts';
-import type { ConstraintNode, TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
+import type {
+  AnyType,
+  ConstraintNode,
+  TypeNode,
+  TypePart,
+} from '../compiler/syntax/types/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
 import { angled, bracketed, enclosed, fieldList, tupleList } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
@@ -29,7 +40,7 @@ export const typePrinters: Printers<TypeKind> = {
     ),
     angled(printer, node.typeArguments),
   ],
-  OptionalType: (printer, node) => [printer.print(node.inner), '?'],
+  OptionalType: (printer, node) => [tighterThanMeet(printer, node.inner), '?'],
   TupleType: (printer, node) => tupleList(printer, node, node.elements),
   ParenthesizedType: (printer, node) => enclosed(printer, node, ['(', ')'], node.inner),
   FunctionType: (printer, node) => [
@@ -39,29 +50,29 @@ export const typePrinters: Printers<TypeKind> = {
     node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
   ],
   RestType: (printer, node) => ['...', printer.print(node.type)],
-  AnyType: (printer, node) => [
-    'any ',
-    join(
-      ' & ',
-      node.traits.map((trait) => printer.print(trait)),
-    ),
-  ],
+  AnyType: (printer, node) => anyDoc(printer, node),
   StructType: (printer, node) => fieldList(printer, node, node.fields),
   FieldDeclaration: (printer, node) =>
     annotated(printer, node, [printer.print(node.name), ': ', printer.print(node.type)]),
   ReferenceType: (printer, node) => ['&', printer.print(node.referent)],
-  UnionType: (printer, node) =>
-    join(
-      ' | ',
-      node.members.map((member) => printer.print(member)),
-    ),
+  UnionType: (printer, node) => joined(printer, ' | ', node.members),
+  MeetType: (printer, node) => joined(printer, ' & ', node.parts),
+  DifferenceType: (printer, node) => [
+    tighterThanMeet(printer, node.of),
+    ' - ',
+    tighterThanMeet(printer, node.minus),
+  ],
   LiteralType: (printer, node) => printer.print(node.value),
-  MemberType: (printer, node) => [printer.print(node.owner), '.', printer.print(node.name)],
+  MemberType: (printer, node) => [
+    tighterThanMeet(printer, node.owner),
+    '.',
+    printer.print(node.name),
+  ],
   IndexedType: (printer, node) => [
-    printer.print(node.owner),
+    tighterThanMeet(printer, node.owner),
     enclosed(printer, node, ['[', ']'], node.key),
   ],
-  KeyofType: (printer, node) => ['keyof ', printer.print(node.owner)],
+  KeyofType: (printer, node) => ['keyof(', printer.print(node.owner), ')'],
   InferType: (printer, node) => ['infer ', printer.print(node.parameter)],
   TypeMatch: (printer, node) => [
     'match ',
@@ -89,6 +100,40 @@ export const typePrinters: Printers<TypeKind> = {
   ],
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
+
+/** `types` printed apart by `separator`, as a union's members or a meet's parts. */
+function joined(printer: Printer, separator: string, types: readonly TypeNode[]): builders.Doc {
+  return join(
+    separator,
+    types.map((type) => printer.print(type)),
+  );
+}
+
+/** `any(A & B)`, or a bare `any` printed as its grouping tells (the banner). */
+function anyDoc(printer: Printer, node: AnyType): builders.Doc {
+  const taken = takenTraitsOf(printer, node);
+  if (taken === undefined) {
+    return ['any ', joined(printer, ' & ', node.traits)];
+  }
+  const any = ['any(', joined(printer, ' & ', node.traits.slice(0, taken)), ')'];
+  const rest = node.traits.slice(taken).map((trait) => printer.print(trait));
+  return rest.length === 0 ? any : join(' & ', [any, ...rest]);
+}
+
+/** How many of `node`'s names its `any` takes; undefined for a bare one whose grouping wasn't told. */
+function takenTraitsOf(printer: Printer, node: AnyType): number | undefined {
+  return node.form === 'call' || node.traits.length === 1
+    ? node.traits.length
+    : printer.anyGroupings.get(node);
+}
+
+/** `node`, in parentheses where it prints as a meet, as a bare `any` split by its grouping does. */
+function tighterThanMeet(printer: Printer, node: TypeNode): builders.Doc {
+  const splits =
+    node.kind === 'AnyType' &&
+    (takenTraitsOf(printer, node) ?? node.traits.length) < node.traits.length;
+  return splits ? ['(', printer.print(node), ')'] : printer.print(node);
+}
 
 /** ` is A & B`, the constraints after `is` (§8.1); nothing for none. */
 export function constraintsAfterIs(

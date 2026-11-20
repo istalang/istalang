@@ -21,7 +21,7 @@ fn scope<S is struct { [_] is Node }>(self: Group<S>) -> Reads<S>:
 
 struct Reads<S is struct { [_] is Node }> { m: S }
 
-fn index<S is struct { [_] is Node }, K in keyof S>(self: Reads<S>, key: K) -> S[K].Scope:
+fn index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
   self.m[key].scope()
 
 struct Company { size: Field<Int>, name: Field<String> }

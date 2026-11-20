@@ -112,15 +112,15 @@ fn setJson<T is Inert & Decodable>(self: Field<T>, value: String):
 struct Group<S is struct { [_] is FormNode }>:
   fields: S
   type Data = match S:
-    case _: { [F in keyof S]: S[F].Data }
+    case _: { [F in keyof(S)]: S[F].Data }
   type Seen = match S:
-    case _: { [F in keyof S]: S[F].Seen }
+    case _: { [F in keyof(S)]: S[F].Seen }
   type Scope = GroupScope<S>
 
 fn Group.make<S is struct { [_] is FormNode }>(graph: Graph, data: Group<S>.Seen?) -> Group<S>:
   Group{
     fields: struct{
-      for K in keyof S: [K]: S[K].make(graph, data?.[K])
+      for K in keyof(S): [K]: S[K].make(graph, data?.[K])
     }
   }
 
@@ -141,7 +141,7 @@ fn load<S is struct { [_] is FormNode }>(self: Group<S>, v: Group<S>.Seen) -> Un
 # passes or encodes one, and no whole-value read is given until an expression needs one.
 struct GroupScope<S is struct { [_] is FormNode }> { _m: S }
 
-fn index<S is struct { [_] is FormNode }, K in keyof S>(self: GroupScope<S>, key: K) -> S[K].Scope:
+fn index<S is struct { [_] is FormNode }, K in keyof(S)>(self: GroupScope<S>, key: K) -> S[K].Scope:
   self._m[key].scope()
 
 # A repeat. R is the row's node: a Group, a single Field (a multiselect's choice), or a mounted form.
@@ -303,10 +303,10 @@ fn remove<R is FormNode & Inert>(self: List<R>, key: String):
 # A variant: every case's group node, and a tag naming the active case. The tag is a Field, so the
 # variant's picker, any other field, or a computed value can write it.
 struct Variant<C is struct { [_] is FormNode }>:
-  tag: Field<keyof C> # a literal union of the case ids
+  tag: Field<keyof(C)> # a literal union of the case ids
   cases: C
-  type Data = { tag: keyof C, value: { [K in keyof C]: C[K].Data? } }
-  type Seen = { tag: (keyof C)?, value: { [K in keyof C]: C[K].Seen? } }
+  type Data = { tag: keyof(C), value: { [K in keyof(C)]: C[K].Data? } }
+  type Seen = { tag: (keyof(C))?, value: { [K in keyof(C)]: C[K].Seen? } }
   type Scope = Variant<C>.Seen # read whole
 
 fn Variant.make<C is struct { [_] is FormNode }>(
@@ -316,7 +316,7 @@ fn Variant.make<C is struct { [_] is FormNode }>(
   Variant{
     tag: Field.make(graph, data?.tag)
     cases: struct{
-      for K in keyof C: [K]: C[K].make(graph, data?.value[K])
+      for K in keyof(C): [K]: C[K].make(graph, data?.value[K])
     }
   }
 

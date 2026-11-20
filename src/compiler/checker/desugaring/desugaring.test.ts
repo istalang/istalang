@@ -37,7 +37,7 @@ describe('a sugar checked as its core', () => {
   });
 
   it('converts once to the type expected of it', () => {
-    const flow = subjectFlow('const r: any Sendable = 1..5');
+    const flow = subjectFlow('const r: any(Sendable) = 1..5');
     const converting = flow.blocks.flatMap(({ operations }) =>
       operations.flatMap((operation) =>
         operation.op === 'copy' && operation.fit !== undefined ? [operation.site.kind] : [],

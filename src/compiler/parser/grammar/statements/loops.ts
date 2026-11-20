@@ -1,6 +1,6 @@
 /**
  * Loops (§11.1): `for x in xs: …`, whose targets destructure as a declaration's do, a field loop
- * `for key, value in ...x: …` or `for K in keyof S: …`, which what follows `in` tells apart
+ * `for key, value in ...x: …` or `for K in keyof(S): …`, which what follows `in` tells apart
  * (parts/field-headers.ts), and `while c: …`,
  * each maybe after a label, `outer: for …`, which `break outer` and `continue outer` name. All
  * are statements of type unit, so they are not expressions.

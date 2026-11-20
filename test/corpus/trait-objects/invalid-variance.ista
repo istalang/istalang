@@ -1,8 +1,8 @@
-# error: 5001 at 27:54
+# error: 5001 at 27:56
 # error: 5001 at 29:3
-# error: 5001 at 31:54
-# error: 5370 at 32:32
-# error: 5101 at 33:47
+# error: 5001 at 31:56
+# error: 5370 at 32:33
+# error: 5101 at 33:48
 # A trait's variance lets an `any` type stand for another only one way (§8.3): a trait taking what
 # its argument names for a narrower one, giving it for a wider one, and one doing both for none. A
 # value meeting two instantiations that fit, neither closer, goes into neither. A type meets a trait
@@ -24,10 +24,10 @@ fn put(self: Either, x: Int?) -> Int: 1
 fn put(self: Either, x: Int | String) -> Int: 2
 fn shown(self: Array<Int?>) -> String: "array"
 
-fn widenSink(sink: any Sink<Int>) -> any Sink<Int?>: sink
-fn narrowSource(source: any Source<Int?>) -> any Source<Int>:
+fn widenSink(sink: any(Sink<Int>)) -> any(Sink<Int?>): sink
+fn narrowSource(source: any(Source<Int?>)) -> any(Source<Int>):
   source
 
-fn widenCell(cell: any Cell<Int>) -> any Cell<Int?>: cell
-fn closest() -> any Sink<Int>: Either{k: 0}
-fn throughWider(xs: Array<Int>) -> any Shown: xs
+fn widenCell(cell: any(Cell<Int>)) -> any(Cell<Int?>): cell
+fn closest() -> any(Sink<Int>): Either{k: 0}
+fn throughWider(xs: Array<Int>) -> any(Shown): xs

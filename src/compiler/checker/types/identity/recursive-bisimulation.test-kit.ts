@@ -34,7 +34,7 @@ function flatMembersOf(side: Side): readonly Side[] {
 }
 
 /**
- * The members `side` holds as values (§4.2): `Never` holds none; `any Shows` holds every primitive
+ * The members `side` holds as values (§4.2): `Never` holds none; `any(Shows)` holds every primitive
  * and literal; a primitive holds its literals, and `true` and `false` together are `Bool`.
  */
 function membersOf(side: Side): readonly Side[] {

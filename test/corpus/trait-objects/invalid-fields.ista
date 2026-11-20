@@ -10,6 +10,6 @@ struct Box { size: Int }
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  let item: any Sized = Box{size: 1}
+  let item: any(Sized) = Box{size: 1}
   item.size = 2
   item.size += 1

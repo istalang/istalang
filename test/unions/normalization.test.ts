@@ -50,8 +50,8 @@ describe('union type syntax and precedence (§1)', () => {
     ).toEqual(sameNormalized);
     expect(
       compareWrittenTypes(
-        'any Stringable & Sendable | Int',
-        '(any Stringable & Sendable) | Int',
+        'any(Stringable & Sendable) | Int',
+        '(any(Stringable & Sendable)) | Int',
         sharedDecls,
       ),
     ).toEqual(sameNormalized);
@@ -87,9 +87,9 @@ describe('union normalization (§1, §3, §4)', () => {
     ['true | Bool collapses to Bool', 'true | Bool', 'Bool'],
     ['false | Bool collapses to Bool', 'false | Bool', 'Bool'],
     ['true | false | Int collapses to Bool | Int', 'true | false | Int', 'Bool | Int'],
-    ['type meeting an any member merges into it', 'Int | any Stringable', 'any Stringable'],
-    ['user struct meeting any member merges into it', 'Email | any Notifier', 'any Notifier'],
-    ['literal whose base meets any merges into it', '"hi" | any Stringable', 'any Stringable'],
+    ['type meeting an any member merges into it', 'Int | any(Stringable)', 'any(Stringable)'],
+    ['user struct meeting any member merges into it', 'Email | any(Notifier)', 'any(Notifier)'],
+    ['literal whose base meets any merges into it', '"hi" | any(Stringable)', 'any(Stringable)'],
     ['T? is T | None', 'Int?', 'Int | None'],
     ['Optional<T> alias is T | None', 'Optional<Int>', 'Int | None'],
     ['T?? collapses to T?', 'Int??', 'Int?'],
@@ -106,7 +106,7 @@ describe('union normalization (§1, §3, §4)', () => {
   });
 
   it('keeps a type that does not meet an `any` member separate from it', () => {
-    const compared = compareWrittenTypes('Plain | any Notifier', 'any Notifier', sharedDecls);
+    const compared = compareWrittenTypes('Plain | any(Notifier)', 'any(Notifier)', sharedDecls);
     expect(compared.syntaxErrors).toEqual([]);
     expect(compared.same).toBe(false);
     expect(compared.sameKey).toBe(false);

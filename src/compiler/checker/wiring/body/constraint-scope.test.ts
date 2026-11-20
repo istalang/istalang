@@ -248,7 +248,7 @@ describe('a placeholder', () => {
       reportedAfter(
         'struct Case<Sc> { body: fn(Sc) -> Int }',
         'shared struct Cell<C> { c: C }',
-        'struct Pick<Sc, C is struct {}> { sel: Cell<C>, cases: { [K in keyof C]: Case<Sc> } }',
+        'struct Pick<Sc, C is struct {}> { sel: Cell<C>, cases: { [K in keyof(C)]: Case<Sc> } }',
         'type S = { a: Int }',
         'fn f(c: Cell<{ x: Int }>) -> Pick<S, { x: Int }>:',
         '  Pick{sel: c, cases: struct{x: Case{body: fn(sc): sc.a}}}',
@@ -260,8 +260,8 @@ describe('a placeholder', () => {
     expect(
       reportedAfter(
         'struct Case<Sc> { body: fn(Sc) -> Int }',
-        'struct Lam<Sc, C is struct {}> { sel: C, cases: { [K in keyof C]: fn(Sc) -> Int } }',
-        'struct Pick<Sc, C is struct {}> { sel: C, cases: { [K in keyof C]: Case<Sc> } }',
+        'struct Lam<Sc, C is struct {}> { sel: C, cases: { [K in keyof(C)]: fn(Sc) -> Int } }',
+        'struct Pick<Sc, C is struct {}> { sel: C, cases: { [K in keyof(C)]: Case<Sc> } }',
         'type S = { a: Int }',
         'fn f() -> Lam<S, { x: Int }>: Lam{sel: struct{x: 1}, cases: struct{x: fn(sc): sc.a}}',
         'fn g() -> Pick<S, { x: Int }>:',
@@ -280,7 +280,7 @@ describe('a placeholder', () => {
         '  fn show(self: Self, sc: Sc) -> Int',
         'struct Leaf<Sc> { f: fn(Sc) -> Int }',
         'fn show<Sc>(self: Leaf<Sc>, sc: Sc) -> Int: self.f(sc)',
-        'struct Scoped<Sc, Sc2> { scope: fn(Sc) -> Sc2, view: any View<{ inner: Sc2 }> }',
+        'struct Scoped<Sc, Sc2> { scope: fn(Sc) -> Sc2, view: any(View<{ inner: Sc2 }>) }',
         'fn run<Sc2>(v: Scoped<{ a: Int }, Sc2>) -> Int: 0',
         'fn h() -> Int: run(Scoped{view: Leaf{f: fn(x): x.inner.b}, scope: fn(sc): struct{a: sc.a, b: 1}})',
       ),
@@ -292,7 +292,7 @@ describe('a placeholder', () => {
     expect(
       reportedAfter(
         'struct Case<Sc> { body: fn(Sc) -> Int }',
-        'struct Pick<Sc, C is struct {}> { sel: C, cases: { [K in keyof C]: Case<Sc> } }',
+        'struct Pick<Sc, C is struct {}> { sel: C, cases: { [K in keyof(C)]: Case<Sc> } }',
         'type S = { a: Int }',
         'fn runPick<C is struct {}>(p: Pick<S, C>) -> Int: 0',
         `fn f() -> Pick<S, { x: fn(Int) -> Int }>: ${pick}`,
@@ -306,10 +306,10 @@ describe('a placeholder', () => {
       'trait View<Sc> { fn run(self: Self, sc: Sc) -> Int }',
       'struct Leaf<Sc> { body: fn(Sc) -> Int }',
       'fn run<Sc>(self: Leaf<Sc>, sc: Sc) -> Int: (self.body)(sc)',
-      'struct Scoped<Sc, Sc2> { scope: fn(Sc) -> Sc2, view: any View<Sc2> }',
+      'struct Scoped<Sc, Sc2> { scope: fn(Sc) -> Sc2, view: any(View<Sc2>) }',
       'fn run<Sc, Sc2>(self: Scoped<Sc, Sc2>, sc: Sc) -> Int: self.view.run((self.scope)(sc))',
-      'struct CaseView<Sc> { label: fn(Sc) -> Int, body: any View<Sc> }',
-      'struct VariantView<Sc, C is struct {}> { sel: C, cases: { [K in keyof C]: CaseView<Sc> } }',
+      'struct CaseView<Sc> { label: fn(Sc) -> Int, body: any(View<Sc>) }',
+      'struct VariantView<Sc, C is struct {}> { sel: C, cases: { [K in keyof(C)]: CaseView<Sc> } }',
       'fn run<Sc, C is struct {}>(self: VariantView<Sc, C>, sc: Sc) -> Int: 0',
       'fn pickX<Sc>(v: VariantView<Sc, { x: Int }>, sc: Sc) -> Int:',
       '  v.cases.x.label(sc) + v.cases.x.body.run(sc)',

@@ -229,7 +229,7 @@ describe('meaning by type: maps, arrays, unions, untyped blocks and constants (Â
   it('builds the one member of an expected union that the indented value fits', async () => {
     const decls = lines(
       'struct Settings { retries: Int, region: String }',
-      'struct Entry<S is struct, K in keyof S> { key: K, value: S[K] }',
+      'struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }',
       'type AnyEntry = Entry<Settings, "retries"> | Entry<Settings, "region">',
     );
     const body = lines(

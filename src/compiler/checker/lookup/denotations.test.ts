@@ -226,7 +226,7 @@ describe('what a struct without fields given type arguments denotes', () => {
   const { checker, module, named, first } = checkedMain(
     `struct Tag<T>
 struct Settings { retries: Int, region: String }
-struct Keyed<S is struct, K in keyof S>
+struct Keyed<S is struct, K in keyof(S)>
 @Tag<Int>
 fn main() -> Tag<Int>:
   const keyed = Keyed<Settings, "region">

@@ -1,5 +1,5 @@
 /**
- * Struct keys (§5.2, §8.1, §10.2): `keyof S`, the type of the field a key names, `S[K]`, and mapped
+ * Struct keys (§5.2, §8.1, §10.2): `keyof(S)`, the type of the field a key names, `S[K]`, and mapped
  * struct types, each reduced once what it is built from is known (types/type/type-rules.ts). One
  * home, so `keyof`, mapped types, field loops, struct comprehensions, rest patterns and `s[k]` read
  * keys alike.
@@ -8,7 +8,7 @@
  *   its fields' names as String literals, in the name order every struct's fields are in (§5.2).
  * - A struct type not known yet, a type parameter with a struct constraint or a type computed from
  *   one, has the literals its constraints name beside one opaque type for every other key (a
- *   `KeysType`), so a written key fits `keyof S` as a union member does, and the keys a field
+ *   `KeysType`), so a written key fits `keyof(S)` as a union member does, and the keys a field
  *   loop's other pass, a rest or a mapped entry leaves are the same type with more names left out.
  * - A key is one literal, a union of them, a member type parameter of keys (one key per
  *   instantiation), or the opaque other keys. Several keys name the union of their fields' types;
@@ -310,7 +310,7 @@ export function mappedTypeOf(
 /**
  * The struct the value of `value` is a key of, as checked: its type a struct's keys, or a member
  * parameter within them, or a field loop's key, a name of the struct it runs over (§11.2), or a
- * member parameter `K in keyof S` named as a value, a loop's over a type's keys among them; else
+ * member parameter `K in keyof(S)` named as a value, a loop's over a type's keys among them; else
  * undefined. A String literal compared with it is a key of that struct too (§5.2).
  */
 export function keyOwnerOfValue(

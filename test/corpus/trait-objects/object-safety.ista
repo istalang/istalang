@@ -21,20 +21,20 @@ trait Linked { next: Self? }
 
 trait Named { fn name(self: Self) -> String }
 
-fn same(x: any Same): ()
+fn same(x: any(Same)): ()
 
-fn zero(x: any Zero): ()
+fn zero(x: any(Zero)): ()
 
-fn copied(x: any Copied): ()
+fn copied(x: any(Copied)): ()
 
-fn counted(x: any Counted): ()
+fn counted(x: any(Counted)): ()
 
-fn linked(x: any Linked): ()
+fn linked(x: any(Linked)): ()
 
-fn twice(x: any Named & Named): ()
+fn twice(x: any(Named & Named)): ()
 
-fn number(x: any Int): ()
+fn number(x: any(Int)): ()
 
-fn comparable(x: any Comparable): ()
+fn comparable(x: any(Comparable)): ()
 
-fn iterable(x: any Iterable<Int>): ()
+fn iterable(x: any(Iterable<Int>)): ()

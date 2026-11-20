@@ -42,7 +42,7 @@ fn inferAssoc<T>(x: Field<T>.Data) -> T: x
 fn inferMatch<D>(x: OnlyField<D>) -> Int: 0
 fn takeRef(r: &(Int | String)): ()
 
-fn badObjectSafety(x: any FormNode): ()
+fn badObjectSafety(x: any(FormNode)): ()
 
 fn badNoCase(x: OnlyField<Int>): ()
 
@@ -52,7 +52,7 @@ fn badComprehension<S is struct { [_] is FormNode }>(s: S):
   const out = struct{for k, v in ...s: [k]: v}
   _ = out
 
-fn badUses(s: Settings, k: keyof Settings):
+fn badUses(s: Settings, k: keyof(Settings)):
   needStruct(123)
   _ = inferAssoc(1)
   _ = inferMatch(1)

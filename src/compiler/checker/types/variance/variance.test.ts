@@ -102,12 +102,12 @@ describe('a declaration’s variance (§8.1)', () => {
     ['trait Each<T> { fn each(self: Self, f: fn(T) -> Unit) }', 'Each', ['covariant']],
     ['trait Tag<T> { fn tag(self: Self) -> Int }', 'Tag', ['covariant']],
     [
-      'trait Source<T> { fn next(self: Self) -> T }\nstruct Wrapped<T> { s: any Source<T> }',
+      'trait Source<T> { fn next(self: Self) -> T }\nstruct Wrapped<T> { s: any(Source<T>) }',
       'Wrapped',
       ['covariant'],
     ],
     [
-      'trait Feed<T> { fn next(self: Self) -> Bag<T> }\nstruct Bag<T> { take: fn(T) -> Unit, feed: (any Feed<T>)? }',
+      'trait Feed<T> { fn next(self: Self) -> Bag<T> }\nstruct Bag<T> { take: fn(T) -> Unit, feed: (any(Feed<T>))? }',
       'Feed',
       ['contravariant'],
     ],

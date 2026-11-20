@@ -13,12 +13,12 @@ struct Other { k: Int }
 fn next(self: Counter) -> Int: self.n
 fn next(self: Other) -> Int: self.k
 
-fn found(source: any Source<Int?> | None) -> Int:
+fn found(source: any(Source<Int?>) | None) -> Int:
   match source:
     case Counter as counter: counter.n
     case _: 0
 
-fn isCounter(source: any Source<Int?>) -> Bool: source is Counter
+fn isCounter(source: any(Source<Int?>)) -> Bool: source is Counter
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():

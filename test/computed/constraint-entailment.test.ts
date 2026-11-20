@@ -163,7 +163,7 @@ describe('a mapped struct type whose keys are not known yet', () => {
     const lines = [
       ...traits,
       'fn needs<S is struct { [_] is Show }>(s: S): ()',
-      'fn gives<S is struct { [_]: Int }>(s: { zeta: Bool, [F in "alpha" | keyof S]: Bool }): needs(s)',
+      'fn gives<S is struct { [_]: Int }>(s: { zeta: Bool, [F in "alpha" | keyof(S)]: Bool }): needs(s)',
     ];
     const { diagnostics } = diagnosedAt(
       stdProgramOf({ 'main.ista': lines.join('\n') }),

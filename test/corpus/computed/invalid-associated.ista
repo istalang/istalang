@@ -26,7 +26,7 @@ fn needStruct<S is struct { [_] is FormNode }>(s: S): ()
 
 fn inferAssoc<T>(x: Field<T>.Data) -> T: x
 
-fn badObjectSafety(x: any FormNode): ()
+fn badObjectSafety(x: any(FormNode)): ()
 
 fn noSuch(x: Field<Int>.Missing): ()
 

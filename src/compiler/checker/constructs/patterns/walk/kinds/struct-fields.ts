@@ -7,7 +7,7 @@
  *   say, and reached by its name, as every struct's field is (`StructStep`). Any other field is
  *   unknown to the pattern, as to a field read.
  * - A rest is the mapped struct type of the keys the pattern leaves, each to its field's type:
- *   `{ [F in keyof S except "title"]: S[F] }`. Built through the program's type rules, it is the
+ *   `{ [F in keyof(S) - "title"]: S[F] }`. Built through the program's type rules, it is the
  *   shape of those fields for a struct whose fields are known, and opaque until an instantiation
  *   makes them known otherwise, so field loops, comprehensions and keys take it as any other.
  */

@@ -49,7 +49,7 @@ type Standing =
 /**
  * What the protocol reads of the scopes: whether a type is open in the current one, and whether a
  * collection literal expected to be `expected` has its items' types decided by it, as a type that
- * builds collections (types/fitting/expected.ts `collectionTarget`) does, where `any Sendable`
+ * builds collections (types/fitting/expected.ts `collectionTarget`) does, where `any(Sendable)`
  * doesn't.
  */
 interface ScopeHolding {

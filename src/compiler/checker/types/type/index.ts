@@ -27,9 +27,9 @@
  * - A type parameter is keyed by its declaration. A trait's `Self` is the trait's own implicit
  *   parameter, keyed by the trait declaration, so substituting the constrained type for it is the
  *   same operation as for any other parameter.
- * - `any A & B` (§8.3) is a value of any type meeting each of its constraints, a set: their order
+ * - `any(A & B)` (§8.3) is a value of any type meeting each of its constraints, a set: their order
  *   and the way they were written don't make two types. A constraint's arguments may name its
- *   trait's `Self` (`any Iterable<Int>` is `Iterable<Int, Self>`), which stands for each value's
+ *   trait's `Self` (`any(Iterable<Int>)` is `Iterable<Int, Self>`), which stands for each value's
  *   own type. The `any` type binds it, so substituting from outside never replaces it, and no type
  *   mentioning it is open.
  * - An alias names no type of its own (§4.6): every type carries the alias it was written through,
@@ -91,7 +91,7 @@ export interface Constraint {
   readonly arguments: readonly Type[];
 }
 
-/** `any A & B`: a value of any type meeting every constraint, a set (§8.3). */
+/** `any(A & B)`: a value of any type meeting every constraint, a set (§8.3). */
 export interface AnyType extends WrittenThrough {
   readonly kind: 'any';
   readonly constraints: readonly Constraint[];

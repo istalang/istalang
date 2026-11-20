@@ -28,37 +28,40 @@ describe('the instantiation a type meets in an `any` type’s place (§8.3)', ()
     [
       'what a requirement gives, for a trait giving it',
       ['struct Counter { n: Int }', 'fn next(self: Counter) -> Int: self.n'],
-      'fn f() -> any Source<Int?>: Counter{n: 1}',
+      'fn f() -> any(Source<Int?>): Counter{n: 1}',
     ],
     [
       'what a requirement takes, for a trait taking it',
       ['struct Loose { k: Int }', 'fn put(self: Loose, x: Int?) -> Int: 1'],
-      'fn f() -> any Sink<Int>: Loose{k: 1}',
+      'fn f() -> any(Sink<Int>): Loose{k: 1}',
     ],
-    ['a required field', ['struct Box { size: Int }'], 'fn f() -> any Sized<Int?>: Box{size: 1}'],
+    ['a required field', ['struct Box { size: Int }'], 'fn f() -> any(Sized<Int?>): Box{size: 1}'],
     [
       'a generic witness, its own type parameters from the receiver',
       ['struct Wrap<U> { value: U }', 'fn next<U>(self: Wrap<U>) -> U: self.value'],
-      'fn f() -> any Source<Int?>: Wrap{value: 1}',
+      'fn f() -> any(Source<Int?>): Wrap{value: 1}',
     ],
     [
       'a type parameter’s declared constraint',
       [],
-      'fn f<T is Source<Int>>(source: T) -> any Source<Int?>: source',
+      'fn f<T is Source<Int>>(source: T) -> any(Source<Int?>): source',
     ],
     [
       'another `any` type’s constraint',
       [],
-      'fn f(source: any Source<Int>) -> any Source<Int?>: source',
+      'fn f(source: any(Source<Int>)) -> any(Source<Int?>): source',
     ],
   ])('finds it through %s', (_, declarations, use) => {
     expect(codesAfterTraits(...declarations, use)).toEqual([]);
   });
 
   it.each([
-    ['a trait both giving and taking', 'fn f(cell: any Cell<Int>) -> any Cell<Int?>: cell'],
-    ['a wider argument for one taking', 'fn f(sink: any Sink<Int>) -> any Sink<Int?>: sink'],
-    ['a narrower one for one giving', 'fn f(source: any Source<Int?>) -> any Source<Int>: source'],
+    ['a trait both giving and taking', 'fn f(cell: any(Cell<Int>)) -> any(Cell<Int?>): cell'],
+    ['a wider argument for one taking', 'fn f(sink: any(Sink<Int>)) -> any(Sink<Int?>): sink'],
+    [
+      'a narrower one for one giving',
+      'fn f(source: any(Source<Int?>)) -> any(Source<Int>): source',
+    ],
   ])('finds none for %s', (_, use) => {
     expect(codesAfterTraits(use)).toEqual([mismatch]);
   });
@@ -69,7 +72,7 @@ describe('the instantiation a type meets in an `any` type’s place (§8.3)', ()
         'struct Either { k: Int }',
         'fn put(self: Either, x: Int?) -> Int: 1',
         'fn put(self: Either, x: Int | String) -> Int: 2',
-        'fn f() -> any Sink<Int>: Either{k: 0}',
+        'fn f() -> any(Sink<Int>): Either{k: 0}',
       ),
     ).toEqual([checkerDiagnostics.severalInstantiations.code]);
   });
@@ -84,8 +87,8 @@ describe('the instantiation a type meets in an `any` type’s place (§8.3)', ()
           'fn transform<V>(self: Gen, pair: (V, fn(V) -> Int)) -> V: pair.0',
           'fn f(x: Int?) -> Int: 7',
           'fn direct(gen: Gen) -> Int: transform(gen, (3, f))',
-          'fn wider(gen: Gen) -> any Transformer<Int?>: gen',
-          'fn widened(a: any Transformer<Int>) -> any Transformer<Int?>: a',
+          'fn wider(gen: Gen) -> any(Transformer<Int?>): gen',
+          'fn widened(a: any(Transformer<Int>)) -> any(Transformer<Int?>): a',
         ].join('\n'),
       ).codes,
     ).toEqual([]);
@@ -100,7 +103,7 @@ describe('the instantiation a type meets in an `any` type’s place (§8.3)', ()
           'struct Both { k: Int }',
           'fn each(self: Both, f: fn(Int) -> Unit): f(1)',
           'fn each(self: Both, f: fn(Int?) -> Unit): f(none)',
-          'fn f() -> any Each<Int? | String>: Both{k: 0}',
+          'fn f() -> any(Each<Int? | String>): Both{k: 0}',
         ].join('\n'),
       ).codes,
     ).toEqual([]);
@@ -111,8 +114,8 @@ describe('the instantiation a type meets in an `any` type’s place (§8.3)', ()
       codesAfterTraits(
         'struct Counter { n: Int }',
         'fn next(self: Counter) -> Int: self.n',
-        'fn f(c: Counter) -> Counter | any Source<Int?>: c',
-        'fn g(c: Counter) -> any Source<Int?>: c',
+        'fn f(c: Counter) -> Counter | any(Source<Int?>): c',
+        'fn g(c: Counter) -> any(Source<Int?>): c',
       ),
     ).toEqual([]);
   });
@@ -122,9 +125,9 @@ describe('the instantiation a type meets in an `any` type’s place (§8.3)', ()
 const pool = ['Int', 'Int?', '"a"', 'String', 'Int | String', 'Array<Int>', 'Array<Int?>'];
 
 /**
- * For each pair of the pool, whether a value of the first fits the second, and whether `any
- * Source<…>` and `any Sink<…>` of the first fit those of the second: one program, a function per
- * question, each reported or not by the line it is on.
+ * For each pair of the pool, whether a value of the first fits the second, and whether
+ * `any(Source<…>)` and `any(Sink<…>)` of the first fit those of the second: one program, a function
+ * per question, each reported or not by the line it is on.
  */
 function fitsPairwise(): readonly {
   readonly found: string;
@@ -138,8 +141,8 @@ function fitsPairwise(): readonly {
     ...traits,
     ...pairs.flatMap(({ found, expected }, index) => [
       `fn plain${index}(x: ${found}) -> ${expected}: x`,
-      `fn source${index}(x: any Source<${found}>) -> any Source<${expected}>: x`,
-      `fn sink${index}(x: any Sink<${found}>) -> any Sink<${expected}>: x`,
+      `fn source${index}(x: any(Source<${found}>)) -> any(Source<${expected}>): x`,
+      `fn sink${index}(x: any(Sink<${found}>)) -> any(Sink<${expected}>): x`,
     ]),
   ];
   const text = lines.join('\n');

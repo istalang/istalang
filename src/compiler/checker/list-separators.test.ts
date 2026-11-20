@@ -24,7 +24,7 @@ describe('comma-separated declarations, constraints and mapped types (§4)', () 
       'struct Box { w: Int, h: Int, type Measure = Int }',
       'fn area(self: Box) -> Int: self.w * self.h',
       'fn describe<S is struct { title: String, [_] is Stringable }>(s: S) -> String: s.title',
-      'type Mapped<S is struct> = { id: String, [F in keyof S]: S[F] }',
+      'type Mapped<S is struct> = { id: String, [F in keyof(S)]: S[F] }',
     );
     const body = lines(
       'const item: Item = struct{sku: "a", qty: 2}',

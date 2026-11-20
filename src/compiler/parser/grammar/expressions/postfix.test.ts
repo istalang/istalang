@@ -91,6 +91,16 @@ describe('type arguments (§8.1)', () => {
       `(Call (TypeApplication a [(UnionType [${named('B')} ${named('C')}])]) [d])`,
     ],
     [
+      'a < B & C > (d)',
+      `(Call (TypeApplication a [(MeetType [${named('B')} ${named('C')}])]) [d])`,
+    ],
+    [
+      'a < B - C > (d)',
+      `(Call (TypeApplication a [(DifferenceType ${named('B')} ${named('C')})]) [d])`,
+    ],
+    ['a < keyof(b) > (c)', `(Call (TypeApplication a [(KeyofType call ${named('b')})]) [c])`],
+    ['a < any(B) > (c)', `(Call (TypeApplication a [(AnyType call [${named('B')}])]) [c])`],
+    [
       'get<S, "region">{}',
       `(StructLiteral (NamedType [get] [${named('S')} (LiteralType "region")]) [])`,
     ],
@@ -108,6 +118,8 @@ describe('type arguments (§8.1)', () => {
     ['f() < b > (c)', '(ChainedComparison [(Call f []) b (Parenthesized c)] [< >])'],
     ['a < b > (c)', '(ChainedComparison [a b (Parenthesized c)] [< >])'],
     ['a < b | c > (d)', '(ChainedComparison [a (Binary b | c) (Parenthesized d)] [< >])'],
+    ['a < any(b) > (c)', '(ChainedComparison [a (Call any [b]) (Parenthesized c)] [< >])'],
+    ['a < B - c > (d)', '(ChainedComparison [a (Binary B - c) (Parenthesized d)] [< >])'],
     ['f(a < b, c > d)', '(Call f [(Binary a < b) (Binary c > d)])'],
     ['f(a < b, c > (d))', '(Call f [(Binary a < b) (Binary c > (Parenthesized d))])'],
     ['f(a < B, C > d)', '(Call f [(Binary a < B) (Binary C > d)])'],

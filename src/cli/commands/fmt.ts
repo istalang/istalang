@@ -6,8 +6,9 @@
  * that would change, for CI. A file with syntax errors is reported and left as it is: the parser
  * recovered from them by guessing, and printing its guesses would rewrite code the user didn't
  * write. Every named file is found before any is written, so a typo in the command line changes
- * nothing. Files are read through project/'s seam, so a path names a file for `fmt` exactly when
- * it does for `check`.
+ * nothing. The files load as one program, as `check` loads them, since respelling a bare `any`
+ * needs its names resolved (§8.3): the program's checker hands the formatter each one's grouping
+ * (compiler/compile `anyGroupingsOf`), and one whose names don't resolve stays as written.
  *
  * Exit codes: 0 when every file is formatted (with `--check`, already was), 1 when a file has
  * syntax errors or `--check` found one to change, and 2 when a named file can't be read.
@@ -15,10 +16,11 @@
 
 import { writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { formatSource } from '../../formatter/format.ts';
-import { createSourceText } from '../../foundation/text/source-text.ts';
-import { findProjectSources } from '../../project/project.ts';
-import { diskFiles } from '../../project/project-files.ts';
+import { anyGroupingsOf } from '../../compiler/compile.ts';
+import { programModule } from '../../compiler/program/program.ts';
+import { formatModule } from '../../formatter/format.ts';
+import { moduleIdOfFile } from '../../project/file-loader.ts';
+import { findProjectSources, loadProject } from '../../project/project.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -45,15 +47,21 @@ export const defineFmtCommand: CommandDefinition = (cli, { environment, exitWith
 function fmt(files: readonly string[], check: boolean, environment: CliEnvironment): ExitCode {
   const { cwd } = environment;
   const named = files.length > 0 ? files : findProjectSources(cwd);
-  const unreadable = named.filter((file) => !diskFiles.isFile(resolve(cwd, file)));
+  const { program, unreadable } = loadProject(cwd, named);
   if (unreadable.length > 0) {
     reportUnreadable(unreadable, environment.writeError);
     return exitCodes.couldNotRun;
   }
   const results = named.map((file) => {
     const path = resolve(cwd, file);
-    const original = diskFiles.read(path);
-    return { path, original, ...formatSource(createSourceText(relative(cwd, path), original)) };
+    const id = moduleIdOfFile(path);
+    const { tree } = programModule(program, id);
+    return {
+      path,
+      tree,
+      original: tree.source.text,
+      text: formatModule(tree, anyGroupingsOf(program, id)),
+    };
   });
   const refused = results.filter(({ text }) => text === undefined);
   reportDiagnostics(

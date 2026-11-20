@@ -7,7 +7,7 @@ import * as runtime from 'runtime'
 
 struct P { b: Int, a: Int }
 
-fn bump<T is struct { [_]: Int }, K in keyof T>(t: &T, k: K) -> Int:
+fn bump<T is struct { [_]: Int }, K in keyof(T)>(t: &T, k: K) -> Int:
   t[k] += 1
   t[k]
 
