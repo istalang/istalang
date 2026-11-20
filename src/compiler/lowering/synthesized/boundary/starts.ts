@@ -92,14 +92,14 @@ function functionStartable(
 ): Startable | undefined {
   const { declared } = tables;
   const shape = startShapeOf(declaration);
-  const outcome = declared.outcomeOf(declaration);
+  const outcome = declared.writtenOutcomeOf(declaration);
+  const { parameters } = declared.writtenSignatureOf(declaration);
   return !isStartable(shape) || outcome === undefined
     ? undefined
     : crossing(checker, {
         target: declaration,
-        key: keyOf(checker, declaration, declared.writtenSignatureOf(declaration).parameters),
-        // A start takes no type parameters, so the empty substitution is its one instance's.
-        parameters: declared.parametersOf(declaration, noSubstitution).map(({ type }) => type),
+        key: keyOf(checker, declaration, parameters),
+        parameters: parameters.map(({ type }) => type),
         outcome,
         awaits: awaits(declaration.qualifiers),
       });
@@ -109,7 +109,7 @@ function lambdaStartable(
   { checker, tables }: Lowering,
   declaration: ConstantDeclaration,
 ): Startable | undefined {
-  const constant = tables.declared.constantOf(declaration);
+  const constant = tables.declared.writtenConstantOf(declaration);
   const type = constant?.type;
   if (
     constant?.form?.kind !== 'function' ||
@@ -162,7 +162,11 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
   const json = jsonOf(checker);
   const header = tables.declarationHeader(target);
   const future = checker.wellKnownType(wellKnown.future, [outcome, literalType('live')]);
-  const given = startable.awaits ? (future ?? unreachable('The prelude has futures.')) : outcome;
+  // A start takes no type parameters: the empty substitution is its one instance's.
+  const given = tables.declared.concreteIn(
+    noSubstitution,
+    startable.awaits ? (future ?? unreachable('The prelude has futures.')) : outcome,
+  );
   const code = new SynthesizedCode(lowering, startSpanOf(target), {
     parameters: parameters.map(() => tables.types.reference(json)),
     result: tables.types.reference(given),
@@ -186,7 +190,7 @@ export function startEncodeEntry(lowering: Lowering, startable: Startable): Code
   const { target, outcome } = startable;
   const json = jsonOf(checker);
   const code = new SynthesizedCode(lowering, startSpanOf(target), {
-    parameters: [tables.types.reference(outcome)],
+    parameters: [tables.types.reference(tables.declared.concreteIn(noSubstitution, outcome))],
     result: tables.types.reference(json),
     mode: 'simple',
   });

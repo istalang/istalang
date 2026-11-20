@@ -25,7 +25,7 @@ import type { ContextConstantDeclaration } from '../../syntax/declarations/index
 import { awaits } from '../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Lowering } from '../context.ts';
-import type { LoweringChecker } from '../declared-types.ts';
+import type { DeclaredTypes } from '../declared-types.ts';
 import type { BodyOwner, FieldPassStep, NestedInstance } from '../tables/instances.ts';
 import type { EntryHeader } from '../tables/tables.ts';
 import { codeModeOf } from './modes.ts';
@@ -76,15 +76,15 @@ export function loweredInstance(
   lowering: Lowering,
   instance: FunctionInstance,
 ): LoweredFunction | undefined {
-  const body = ownBodyOf(lowering.checker, instance);
   const owner = { kind: 'function', instance } as const;
+  const body = lowering.tables.declared.bodyOf(owner);
   return body === undefined ? undefined : { ...lowering, owner, body };
 }
 
 /** What `instance`'s defaults are read as: by its prologue, through its substitution (§6.1). */
-export function defaultsReading(checker: LoweringChecker, instance: FunctionInstance): BodyReading {
+export function defaultsReading(declared: DeclaredTypes, instance: FunctionInstance): BodyReading {
   const owner = { kind: 'defaults', instance } as const;
-  return { owner, body: defaultsBodyOf(checker, instance) };
+  return { owner, body: declared.bodyOf(owner) };
 }
 
 /**
@@ -92,8 +92,7 @@ export function defaultsReading(checker: LoweringChecker, instance: FunctionInst
  * loops the owner is lowered in read it (§11.2).
  */
 export function loweredNested(lowering: Lowering, owner: BodyOwner): LoweredFunction {
-  const { checker } = lowering;
-  const body = bodyOfOwner(checker, owner);
+  const body = lowering.tables.declared.bodyOf(owner);
   if (body === undefined) {
     unreachable('A nested function has no checked body holding it.');
   }
@@ -114,37 +113,6 @@ function passBody(body: CheckedBody, step: FieldPassStep): CheckedBody {
     .passesOf(step.header)
     .find(({ visits }) => visits.kind === 'field' && visits.name === step.field);
   return own?.body ?? unreachable(`No pass of a field loop reads the field '${step.field}'.`);
-}
-
-/** The body `owner` is, read through its substitution; undefined for a function with none. */
-function bodyOfOwner(checker: LoweringChecker, owner: BodyOwner): CheckedBody | undefined {
-  switch (owner.kind) {
-    case 'function':
-      return ownBodyOf(checker, owner.instance);
-    case 'defaults':
-      return defaultsBodyOf(checker, owner.instance);
-    case 'constant':
-      return checker.constantBodyOf(owner.declaration);
-    case 'contextConstant':
-      return checker.contextConstants.bodyOf(owner.declaration);
-    default: {
-      const unhandled: never = owner;
-      return unhandled;
-    }
-  }
-}
-
-/** The body an instance's code reads, through its substitution; undefined for one with none. */
-function ownBodyOf(checker: LoweringChecker, instance: FunctionInstance): CheckedBody | undefined {
-  return checker.bodyOf(instance.declaration)?.instantiated(substitutionOf(instance), checker);
-}
-
-/** The body an instance's defaults are checked in, through its substitution, if it has any. */
-function defaultsBodyOf(
-  checker: LoweringChecker,
-  instance: FunctionInstance,
-): CheckedBody | undefined {
-  return checker.defaultsOf(instance.declaration)?.instantiated(substitutionOf(instance), checker);
 }
 
 /** The frame of a top-level function's instance, whose body `lowered` reads: every parameter. */

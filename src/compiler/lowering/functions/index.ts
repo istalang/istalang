@@ -115,7 +115,9 @@ export function accessorLowering(
   declaration: ContextConstantDeclaration,
 ): FunctionLowering {
   const owner = { kind: 'contextConstant', declaration } as const;
-  const body = lowering.checker.contextConstants.bodyOf(declaration);
+  const body =
+    lowering.tables.declared.bodyOf(owner) ??
+    unreachable('A context constant has a checked initializer.');
   return FunctionLowering.of(
     { ...lowering, owner, body },
     accessorFrame(lowering, declaration, body.result),
@@ -217,7 +219,7 @@ class FunctionLowering implements EntryContext {
     if (owner.kind !== 'function') {
       unreachable('Only a function instance has defaults to compute.');
     }
-    return new FunctionLowering(this.#state, defaultsReading(this.checker, owner.instance));
+    return new FunctionLowering(this.#state, defaultsReading(this.tables.declared, owner.instance));
   }
 
   /** The code entry for a function instance, whose body is `block`. */
@@ -278,7 +280,7 @@ class FunctionLowering implements EntryContext {
     const value = this.code.allocate(this.tables.types.reference(this.frame.result));
     const made = this.code.newLabel();
     this.code.contextConstant(value, name, made, span);
-    const flow = this.body.flowOf(declaration.initializer, this.tables.flowChecker);
+    const flow = this.tables.declared.flowOf(this.body, declaration.initializer);
     const end = { kind: 'contextConstant', into: value, name, span } as const;
     writeFlow(this, flow, { parameters: [], end });
     this.code.place(made);
@@ -297,8 +299,8 @@ class FunctionLowering implements EntryContext {
   #write(root: Block | Lambda | FunctionDeclaration, parameters: readonly Register[]): void {
     const flow =
       root.kind === 'Block'
-        ? this.body.flowOf(root, this.tables.flowChecker)
-        : this.body.nestedFlowOf(root, this.tables.flowChecker);
+        ? this.tables.declared.flowOf(this.body, root)
+        : this.tables.declared.nestedFlowOf(this.body, root);
     writeFlow(this, flow, { parameters, end: { kind: 'return' } });
   }
 
