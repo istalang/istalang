@@ -11,14 +11,12 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { mapRecursive } from '../identity/recursive-types.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
-import { mappedParts, reducedComputed } from '../type/computed-reduction.ts';
+import { reducedComputed } from '../type/computed-reduction.ts';
 import { type ComputedType, isComputed, type RecursiveType } from '../type/computed-types.ts';
-import { functionType } from '../type/function-types.ts';
 import type {
   AnyType,
   Constraint,
@@ -28,7 +26,12 @@ import type {
   Type,
   UnionType,
 } from '../type/index.ts';
-import { boundParameters, isLeafType, typeChildren } from '../type/type-children.ts';
+import {
+  boundParameters,
+  isLeafType,
+  typeChildren,
+  withChildrenAsWritten,
+} from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { unionOfNormalized } from '../type/union-members.ts';
 import { unionOf } from '../unions/unions.ts';
@@ -222,67 +225,7 @@ export function mapParts(
   type: Exclude<Type, UnionType | RecursiveType>,
   map: (child: Type) => Type,
 ): Type {
-  let changed = false;
-  const rebuilt = partsMapped(type, (child) => {
-    const mapped = map(child);
-    changed ||= mapped !== child;
-    return mapped;
-  });
-  return changed ? rebuilt : type;
-}
-
-/** A type of each kind but a union and a recursive type rebuilt from its parts as a map gives them. */
-const mappedPartsOf: Handlers<
-  (child: Type) => Type,
-  Exclude<Type, UnionType | RecursiveType>,
-  [],
-  Type
-> = {
-  associated: (map, type) => ({ ...type, of: map(type.of) }),
-  field: (map, type) => ({ ...type, of: map(type.of), key: map(type.key) }),
-  keys: (map, type) => ({ ...type, of: map(type.of) }),
-  mapped: (map, type) => ({ ...type, ...mappedParts(type, map) }),
-  match: (map, type) => ({ ...type, arguments: type.arguments.map(map) }),
-  parameter: (map, type) =>
-    type.within === undefined ? type : { ...type, within: map(type.within) },
-  variable: (map, type) =>
-    type.within === undefined ? type : { ...type, within: map(type.within) },
-  literal: (_, type) => type,
-  primitive: (_, type) => type,
-  error: (_, type) => type,
-  nominal: (map, type) => ({ ...type, arguments: type.arguments.map(map) }),
-  anonymous: (map, type) => ({
-    ...type,
-    fields: type.fields.map((field) => ({ ...field, type: map(field.type) })),
-  }),
-  tuple: (map, type) => ({ ...type, elements: type.elements.map(map) }),
-  function: (map, type) =>
-    functionType({
-      ...type,
-      parameters: type.parameters.map((parameter) => ({
-        ...parameter,
-        type: map(parameter.type),
-      })),
-      pack: type.pack === undefined ? undefined : map(type.pack),
-      result: map(type.result),
-      mark: map(type.mark),
-      send: map(type.send),
-    }),
-  any: (map, type) => ({
-    ...type,
-    constraints: type.constraints.map((constraint) => ({
-      ...constraint,
-      arguments: constraint.arguments.map(map),
-    })),
-  }),
-};
-
-/**
- * `type` rebuilt by `mapParts` from its parts as `map` gives them, a copy even when none changed.
- */
-function partsMapped(
-  type: Exclude<Type, UnionType | RecursiveType>,
-  map: (child: Type) => Type,
-): Type {
-  return handlerOf(mappedPartsOf, type)(map, type);
+  const children = typeChildren(type);
+  const mapped = children.map(map);
+  return sameItems<Type>()(mapped, children) ? type : withChildrenAsWritten(type, mapped);
 }
