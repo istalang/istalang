@@ -34,7 +34,7 @@ behaviour, and the risky algebra first.
 | 4 | **6. Patterns** | covers, selection as meets, remaining as differences, the one 5421/5422 producer, exhaustiveness, type `match`, lowering's test of a selection | 4a, 4b |
 | 4 | **6b. `any` patterns and equivalent tuples** | the `any(X)` pattern with its run-time trait test, the equivalent-tuples conversion with its lowering, and B150 (a bare generic name right of `-`, selected as a pattern selects) | 8 |
 | 4 | **7. Inference** | "not yet" in the relation and its callers, then use-site inference | 4a |
-| 5 | **8. Layout at instantiation** | a generic body's fit records what goes where, never a layout; lowering fits the concrete types at each instance, keeping the member the generic check chose. `Fit.mergedInto`, the `instantiated` fit kind and `substitutedFit`'s patches go (Q99) | 6, 7 |
+| 5 | **8. Layout at instantiation** | a generic body's fit records what goes where, never a layout; lowering fits the concrete types at each instance, keeping the member the generic check chose. `Fit.mergedInto`, the `instantiated` fit kind and `substitutedFit`'s patches go (Q99). Then the branch's own code-quality debt, DRY and cohesion first: Q91, Q92, Q94, Q96, Q97, B151, B139 and whatever 6 and 7 file | 6, 7 |
 | — | **Merge review** | the whole branch against main, then end-to-end QA over every behaviour row | all |
 
 **Why phase 6 waits for phase 4a** (review P9). The differences and meets phase 6 records reach fits
@@ -90,8 +90,9 @@ parameter is fitted by the relations.
 8. **Layout at instantiation.** Every existing test passes unedited. No `Fit` field or kind exists
    only for an instantiation, and no lowering module patches a fit recorded in a generic body. The
    instantiation rows of 3b, 4a and 6 run: `T - None` at an optional, Rule 4's merges reached through a
-   tuple, a shape and by parts, module constants holding a difference, FormBuilder. Q99 is closed, and
-   production code shrinks.
+   tuple, a shape and by parts, module constants holding a difference, FormBuilder. Q99, Q91, Q92,
+   Q94, Q96, Q97, B151, B139 and every code-quality item 6 and 7 file are closed, and production code
+   shrinks.
 7. **Inference.** Rule 3's rows hold. A failed probe leaves `BoundStore` and the notes unchanged, a
    property test. The four deferred `true`s answer `NotYet`. A sweep over the corpus finds no fact
    table holding a `variable` once its block has settled. The error type means only an error
