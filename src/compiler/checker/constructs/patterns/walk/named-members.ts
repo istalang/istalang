@@ -15,6 +15,7 @@ import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/primitives.ts';
+import { typeOfEntity } from '../../../types/written/entity-types.ts';
 import {
   type GenericDeclaration,
   instancesNamed,
@@ -25,7 +26,6 @@ import {
   variantEnums,
   variantOwners,
 } from '../../../types/written/pattern-types.ts';
-import { typeOfEntity } from '../../../types/written/resolve-type.ts';
 
 /**
  * The members a pattern naming a type, variant or constant selects (types/written/pattern-types.ts

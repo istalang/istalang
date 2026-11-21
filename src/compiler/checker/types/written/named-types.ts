@@ -47,7 +47,7 @@ import {
   type Type,
 } from '../type/index.ts';
 import { expectsError } from '../type/primitives.ts';
-import { typeOfEntity } from './resolve-type.ts';
+import { typeOfEntity } from './entity-types.ts';
 
 export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity'>;
 
