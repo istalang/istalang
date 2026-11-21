@@ -87,12 +87,12 @@ export function membersShortfall(
 }
 
 /**
- * The call of `declaration`, the `member`-th function of `through`'s trait, on `union`'s members;
+ * The call of `declaration`, the `member`-th function of `through`'s trait, on the members of `on`;
  * `inferred` are the trait's parameters `through` names as themselves, which the call finds.
  */
 export function membersCall(
   rules: TypeRules,
-  union: UnionType,
+  on: Type,
   through: AnyType,
   call: {
     readonly declaration: FunctionDeclaration;
@@ -101,8 +101,8 @@ export function membersCall(
   },
 ): MembersCall {
   const { declaration, member, inferred = [] } = call;
-  const origin: MembersRequirement = { kind: 'members', on: union, through, member };
-  const substitution = constraintSubstitution(traitMetBy(through, union, rules), union);
+  const origin: MembersRequirement = { kind: 'members', on, through, member };
+  const substitution = constraintSubstitution(traitMetBy(through, on, rules), on);
   return {
     declaration,
     requirement: {
