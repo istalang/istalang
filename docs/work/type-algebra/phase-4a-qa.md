@@ -331,3 +331,85 @@ one).
   today.
 - "infers one result for one union type, whatever order its members are written in (Rule 4)":
   fails today.
+
+## Round 3
+
+Diff `a2d33f34..7bbe9308` (whole phase `48bc03d4..7bbe9308`). Every earlier probe program rerun on
+HEAD's `dist`, beside `48bc03d4` and `main` (`72851af7`).
+
+### Verdict: fail
+
+### Round 2, rechecked
+
+| Round 2 | Now |
+| --- | --- |
+| 1. B126 by written order | fixed: `(A, Int) \| (String, B)` given `(String, Int) \| (Bool, Int)` in either order, the review's `A \| Box<B>` and `Box<A> \| Box<Array<B>>` in either order, all check; `Box<A> \| Box<B>` given `Box<Int> \| Box<String>` now refuses in both orders, so the inferred type no longer follows the order |
+| 2. variance by hand | unchanged: below |
+
+Every other probe gives round 2's output. The join over a long literal is linear again: 2,000
+`Int`s, 1,000 strings and 1,000 mixed `Int`/`(Int,)` items check in 2.0 s on HEAD against 2.5 s on
+main.
+
+### Violations
+
+**1. A generic union member entered by a conversion, merged once instantiated, crashes at run time
+(Rule 4, §4.2 Collapse).** The review's open question ("a member that went in by another conversion
+and then merges into a wider holder keeps its old target") happens. `substitutedFit`
+(`wiring/body/facts/instantiated-fits.ts`) moves only a member fitted as it is (`widerHolder`), so
+round 1's fix covers `Box<T> | Box<Int?>` but not a member the body reached by tupling, as a shape,
+or by parts:
+
+```sh
+cat > /tmp/collapse2.ista <<'EOF2'
+struct P<T> { x: T }
+
+fn tupled<T>(x: T) -> (T,) | (Int?,): x
+fn shaped<T>(p: P<T>) -> { x: T } | { x: Int? }: p
+
+live async fn main() -> Int:
+    (tupled<Int>(1).0 ?? -1) + (shaped<Int>(P{x: 20}).x ?? -1)
+EOF2
+node dist/cli/main.js run /tmp/collapse2.ista
+```
+
+- observed: `TypeError: Cannot read properties of undefined (reading '0')`. Each call alone crashes the
+  same way, and so does `fn boxed<T>(x: Box<T>) -> (Box<T>,) | (Box<Int?>,): x` at `T = Int`.
+- expected: `21`.
+- On the base each is refused at compile time (5200 "is not a tuple", 5013 "has no field"), so it
+  is new with this phase's merging. Q99 (fitting the substituted types again instead of patching
+  the record) would cover every conversion at once.
+
+**2. Variance is still encoded outside its two tables (criterion 4, design 4.5)**, as round 2 found:
+`fitting/fit/parts.ts` tuple items `:54`, shape fields `:124`, function parameters by argument order
+`:154`, a pack making every position `same` `:149`; `fitting/part-pairs.ts` tuples `:49`, shapes
+`:43`; `variance/usage-walk.ts` tuples and shapes `:62`, a future's kind `:118`. Q95 files the
+function positions as debt; the criterion still names `fitsByParts`. If the tech-lead reads the
+criterion as nominal arguments and function kinds only, this item closes; that reading isn't
+recorded.
+
+### Not counted
+
+- The ambiguous pairing refuses with 5001 naming the open variables
+  (`Expected Shared<Box<A> | Box<B>>, found Shared<Box<Int> | Box<String>>`), where Rule 2 asks
+  for "write the type" and `generics.ts` has "Can't infer 'A' …; give the type arguments
+  explicitly". Phase 7 owns how "can't decide" is reported; the call was accepted on main.
+- Round 2's open decisions (`VariableBinding.join`, the member relations, Rule 11 against §4.3's
+  invariant parts, Q97) are unchanged.
+
+### Measured
+
+Load 7–12. CPU time as before:
+
+| Tree | Programs | CPU ms, rounds 1–3 | Warm (2–3) mean | Against main |
+| --- | --- | --- | --- | --- |
+| main `72851af7` | 358 | 24,129 / 21,088 / 18,774 | 19,931 | — |
+| base `48bc03d4` | 359 | 22,927 / 21,310 / 19,472 | 20,391 | +2.3% |
+| HEAD `7bbe9308` | 359 | 23,919 / 20,988 / 19,710 | 20,349 | +2.1% |
+
+Within the bound; the rounds themselves vary by about 5%. `budgetAnswer`: no corpus program reads
+it (359). `npm run test:full`: 18,471 passed, 1 failed, the new test below.
+
+### Test added
+
+`test/unions/relations.test.ts`, "the relations rows, run": "runs a generic union that merges once
+instantiated, its member entered by a conversion" (tupled, shaped and by parts): fails today.
