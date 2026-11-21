@@ -25,6 +25,7 @@ import { qualifiedName, wellKnown } from '../../../foundation/language/well-know
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { folded } from '../../checker/types/identity/folding.ts';
+import { optionalInner } from '../../checker/types/identity/identity.ts';
 import { parameterText } from '../../checker/types/text/type-text.ts';
 import type { DeclaredAliasUse } from '../../checker/types/type/alias-uses.ts';
 import type {
@@ -36,7 +37,6 @@ import type {
 } from '../../checker/types/type/index.ts';
 import { persistenceOf } from '../../checker/types/type/mark-orders.ts';
 import { literalText } from '../../checker/types/type/primitives.ts';
-import { optionalInner } from '../../checker/types/unions/unions.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { Parameter } from '../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';

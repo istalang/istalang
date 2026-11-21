@@ -28,6 +28,7 @@ import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { optionalInner } from '../identity/identity.ts';
 import { unfolded } from '../type/computed-types.ts';
 import type { Futures } from '../type/function-types.ts';
 import {
@@ -40,7 +41,6 @@ import {
 } from '../type/index.ts';
 import { errorType, expectsError } from '../type/primitives.ts';
 import { arrayElement, wellKnownArguments } from '../type/well-known.ts';
-import { optionalInner } from '../unions/unions.ts';
 import { candidatesOf } from '../written/named-types.ts';
 import { constrainArguments, typeArgumentsFor } from '../written/type-arguments.ts';
 

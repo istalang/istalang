@@ -27,10 +27,13 @@ import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import type { ChainLink } from '../../../surface/checked-body.ts';
+import { mayBeNone, optionalOf, presentPart } from '../../../types/algebra/index.ts';
+import { optionalInner } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../../types/type/primitives.ts';
-import { optionalOf, presentType } from '../../../types/unions/unions.ts';
+import type { TypeRules } from '../../../types/type/type-rules.ts';
 
 /**
  * The links of optional chains in one body: what each one's step works on, and the value it
@@ -86,7 +89,7 @@ export class OptionalChains implements Chains {
     }
     this.#carried.set(node, value);
     this.#links.set(node, { base, carried: value });
-    return value.kind === 'error' || presentType(value, context.checker.typeRules) !== undefined
+    return value.kind === 'error' || presentIn(value, context.checker.typeRules) !== undefined
       ? value
       : optionalOf(value, context.checker.typeRules);
   }
@@ -100,7 +103,7 @@ export class OptionalChains implements Chains {
     if (!isOptionalStep(step) || carried.kind === 'error' || isPrimitive(carried, 'Never')) {
       return carried;
     }
-    const inner = presentType(carried, context.checker.typeRules);
+    const inner = presentIn(carried, context.checker.typeRules);
     if (inner === undefined) {
       context.report(
         checkerDiagnostics.needsOptional(step.target.span, step.operator, typeText(carried)),
@@ -109,6 +112,20 @@ export class OptionalChains implements Chains {
     }
     return inner;
   }
+}
+
+/**
+ * What a value of `type` is where it isn't `none` (§4.2, §10.4), as `??`, `?.` and `!` take it apart,
+ * a recursive type unfolded, as a value of it is taken apart (§4.6): an optional's own inner type,
+ * `T` of `T?`, which every instantiation lays out alike; else `type - None`; undefined where `type`
+ * never holds `none`.
+ */
+function presentIn(type: Type, rules: TypeRules): Type | undefined {
+  const inner = optionalInner(type);
+  if (inner !== undefined) {
+    return unfolded(inner);
+  }
+  return mayBeNone(type, rules).kind === 'no' ? undefined : unfolded(presentPart(type, rules));
 }
 
 /**
@@ -121,7 +138,7 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
     node.left,
     expected === undefined ? undefined : optionalOf(expected, checker.typeRules),
   );
-  const inner = presentType(whole, checker.typeRules);
+  const inner = presentIn(whole, checker.typeRules);
   if (inner === undefined) {
     context.expression(node.right);
     return (

@@ -35,6 +35,7 @@
  *   argument the chosen function decides) reads it as open.
  */
 
+import { unionOf } from '../algebra/index.ts';
 import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { literalOrBase } from '../parts/literal-types.ts';
@@ -42,7 +43,6 @@ import { noSubstitution, type Substitution, substitute } from '../parts/substitu
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { unionOf } from '../unions/unions.ts';
 import { fixingToward } from './fixing-toward.ts';
 import type { Matching, MatchKind, Written } from './matching.ts';
 import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settle.ts';

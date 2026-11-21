@@ -52,8 +52,8 @@ import type { BodyContext } from '../contexts/body-context.ts';
 import { synthesized } from '../contexts/synthesized.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
 import { membersNamed } from '../resolution/choosing/member-meaning.ts';
+import { presentPart } from '../types/algebra/index.ts';
 import { isPack } from '../types/type/function-types.ts';
-import { presentType } from '../types/unions/unions.ts';
 import { namedType } from '../types/written/named-types.ts';
 import { afterConstants, heldConstant } from './core-nodes.ts';
 import type { Desugar } from './index.ts';
@@ -165,9 +165,7 @@ function hoisted(building: Building, call: Call): (given: Expression | undefined
     const receiver = context.sugars.operand(context, access.target);
     // What a link of an optional chain computes now holds the chain's optional, read through later.
     const chained = access.isOptional || context.chains.chainOf(access.target) !== undefined;
-    const looked = chained
-      ? (presentType(receiver, context.checker.typeRules) ?? receiver)
-      : receiver;
+    const looked = chained ? presentPart(receiver, context.checker.typeRules) : receiver;
     const members = membersNamed(context.checker, context.module, access.member.text, looked);
     const clash = callClash(access.member, looked, members);
     if (valuedMember(members) !== undefined && clash === undefined) {

@@ -173,9 +173,16 @@ class EmptinessQuestion implements Question {
     if (pos.some((atom) => isOpen(atom) && negatedOpen.has(keyOf(atom)))) {
       return yesAnswer;
     }
-    const bounds = pos.filter(isOpen).map((atom) => this.#boundOf(atom));
+    if (this.#openWithin(pos, neg)) {
+      return yesAnswer;
+    }
     const concretePos = pos.filter((atom) => !isOpen(atom));
     const concreteNeg = neg.filter((atom) => !isOpen(atom));
+    // Traits bound an open set (Rule 13), below no concrete type: they decide only against an
+    // `any` type or met with a concrete atom. Unions merging `T | None` while `T`'s constraints are
+    // resolved never ask them.
+    const traitsDecide = concretePos.length > 0 || neg.some((atom) => atom.kind === 'any');
+    const bounds = pos.filter(isOpen).map((atom) => this.#boundOf(atom, traitsDecide));
     const answer = bounds.some((bound) => bound !== undefined)
       ? this.#decided(
           [...concretePos, ...bounds.filter((bound) => bound !== undefined)],
@@ -186,11 +193,28 @@ class EmptinessQuestion implements Question {
     return unknown && answer.kind === 'no' ? pendingAnswer : answer;
   }
 
-  /** What every instantiation of the open atom `atom` is below; undefined for no bound. */
-  #boundOf(atom: Type): Type | undefined {
+  /**
+   * Whether some open atom of `pos` has every value inside a negative `any` type, as the program
+   * says (`meets`): through a witness for every type its constraints allow, or the trait's variance,
+   * which its bounds alone don't tell.
+   */
+  #openWithin(pos: readonly Type[], neg: readonly Type[]): boolean {
+    const targets = neg.filter((atom): atom is AnyType => atom.kind === 'any');
+    return pos.some(
+      (atom) =>
+        isOpen(atom) &&
+        targets.some((target) => this.#read(1) && this.rules.meets(atom, target).kind === 'yes'),
+    );
+  }
+
+  /**
+   * What every instantiation of the open atom `atom` is below, its constraints only where `traits`
+   * decide the question; undefined for no bound.
+   */
+  #boundOf(atom: Type, traits: boolean): Type | undefined {
     const { rules } = this;
     if (atom.kind === 'parameter') {
-      const constraints = rules.constraintsOf(atom);
+      const constraints = traits ? rules.constraintsOf(atom) : [];
       const constrained: AnyType | undefined =
         constraints.length === 0 ? undefined : { kind: 'any', constraints };
       return rules.memberUnionOf(atom) ?? constrained;

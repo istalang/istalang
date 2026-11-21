@@ -10,8 +10,9 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { type Constraint, membersOf, type Type } from '../type/index.ts';
-import { baseOf } from '../type/primitives.ts';
-import type { MemberReading } from '../type/union-members.ts';
+import { baseOf, isPrimitive, neverType } from '../type/primitives.ts';
+import { type MemberReading, normalizedMembers } from '../type/union-members.ts';
+import { folded } from './folding.ts';
 import { typeKeys } from './type-keys.ts';
 
 /**
@@ -56,3 +57,25 @@ export const typeReading: MemberReading<Type> = {
   keyOf: (type) => typeKeys.typeKey(type),
   memberOf: (type) => type,
 };
+
+/**
+ * What a union holding `None` holds beside it as it is written, `T` of `T?`; undefined for any other
+ * type. It reads the members, for layouts, keys and messages; whether a value may be `none` is the
+ * algebra's question (`mayBeNone`), which sees through an `any` type or a type parameter too.
+ */
+export function optionalInner(type: Type): Type | undefined {
+  return type.kind === 'union' && type.members.some((member) => isPrimitive(member, 'None'))
+    ? folded(coreUnionOf(type.members.filter((member) => !isPrimitive(member, 'None'))))
+    : undefined;
+}
+
+/**
+ * The union of `types`, their members flattened, by the rules-free core alone
+ * (../type/union-members.ts): what closing a recursive graph builds, and the shape every union
+ * takes once the algebra has merged its members by inclusion; never a union of fewer than two.
+ */
+export function coreUnionOf(types: readonly Type[]): Type {
+  const members = normalizedMembers(types.flatMap(membersOf), typeReading);
+  const [only] = members;
+  return members.length <= 1 ? (only ?? neverType) : { kind: 'union', members };
+}

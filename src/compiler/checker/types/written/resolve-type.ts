@@ -52,6 +52,7 @@ import {
 } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { optionalOf, unionOf } from '../algebra/index.ts';
 import { isSimpleMark, writtenKindOf } from '../marks/function-kinds.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
@@ -67,7 +68,6 @@ import {
 } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
 import { errorType, primitiveType, tupleType, unitType } from '../type/primitives.ts';
-import { optionalOf, unionOf } from '../unions/unions.ts';
 import { fieldWritten, keysWritten, structWritten } from './key-types.ts';
 import { namedPathOf } from './named-paths.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';

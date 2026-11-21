@@ -28,6 +28,7 @@ import type { BodyContext, CheckedPasses } from '../../../contexts/body-context.
 import type { FieldPassType } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
+import { unionOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
@@ -35,7 +36,6 @@ import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/primitives.ts';
-import { unionOf } from '../../../types/unions/unions.ts';
 import { checkedFieldPasses, inFieldPasses, visitedType } from '../../loops/field-passes.ts';
 import type { LiteralGiven } from './literal-sources.ts';
 

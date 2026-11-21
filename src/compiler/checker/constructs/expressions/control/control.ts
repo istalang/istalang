@@ -12,7 +12,7 @@
 import type { Expression, If } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { isAssignable } from '../../../types/fitting/assignable.ts';
+import { fitsAsIs } from '../../../types/fitting/as-is.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, unitType } from '../../../types/type/primitives.ts';
@@ -43,7 +43,7 @@ export function checkIf(context: BodyContext, node: If, expected: Type | undefin
     return branches.agreedType();
   }
   for (const { type, span } of branches.produced) {
-    if (!isAssignable(type, unitType, context.checker.fitting)) {
+    if (!fitsAsIs(type, unitType, context.checker.fitting)) {
       context.report(checkerDiagnostics.ifWithoutElse(span, typeText(type)));
     }
   }

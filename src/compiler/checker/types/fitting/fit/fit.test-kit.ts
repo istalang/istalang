@@ -14,7 +14,6 @@ import type { Fitting } from './index.ts';
 export const fittingApart: Fitting = {
   ...noProgramRules,
   ...futuresOf(checkedApart(stdProgramOf({ 'main.ista': '' }))),
-  meetsAny: () => false,
   metInstantiation: () => ({ kind: 'none' }),
   proposedInstantiations: () => [],
   shapeOf: () => undefined,

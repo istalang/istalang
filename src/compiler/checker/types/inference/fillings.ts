@@ -6,6 +6,7 @@
  * base (§4.3), and for a member parameter the one member they all are.
  */
 
+import { unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { commonType, type Joining } from '../fitting/join.ts';
 import { isOneMember } from '../fitting/member-arguments.ts';
@@ -15,7 +16,6 @@ import { fillsPack, isPack } from '../type/function-types.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { membersOf, openKeyType } from '../type/index.ts';
 import { baseOf, isPrimitive } from '../type/primitives.ts';
-import { unionOf } from '../unions/unions.ts';
 import type { Bound, LowerBound } from './variable-bounds.ts';
 
 /** What `given` fills a parameter with: a type, nothing, or nothing for holding several members. */

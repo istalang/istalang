@@ -8,8 +8,8 @@
  * `case false:` of a `Bool` member) counts once they all have run.
  */
 
+import { unionOf } from '../../../types/algebra/index.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { unionOfNormalized } from '../../../types/type/union-members.ts';
 import type { ValuePart } from '../walk/parts.ts';
 import { analyze, anyShape, type CaseShape } from './exhaustiveness.ts';
 import { memberShape, type ShapeChecker, signatureOf } from './shapes.ts';
@@ -31,7 +31,7 @@ export function remainingType(
   });
   return left.length === subject.members.length || left.length === 0
     ? subject
-    : unionOfNormalized(left);
+    : unionOf(left, checker.typeRules);
 }
 
 /** The whole value of `subject` as a case whose binder has `remaining` takes it. */

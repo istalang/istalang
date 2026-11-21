@@ -14,6 +14,8 @@ import {
   sendabilities,
 } from '../../../../../foundation/language/well-known/index.ts';
 import { reported } from '../../../check.test-kit.ts';
+import { optionalOf, unionOf } from '../../algebra/index.ts';
+import { optionalInner } from '../../identity/identity.ts';
 import { functionType, plainSend } from '../../type/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { simpleMark } from '../../type/mark-orders.ts';
@@ -27,7 +29,6 @@ import {
   stringType,
   unitType,
 } from '../../type/primitives.ts';
-import { optionalInner, optionalOf, unionOf } from '../../unions/unions.ts';
 import { fittingApart } from './fit.test-kit.ts';
 import { type Fit, fitOf } from './index.ts';
 

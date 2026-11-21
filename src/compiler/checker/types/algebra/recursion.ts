@@ -2,12 +2,24 @@
  * Recursive types merged by inclusion (proposal 21, Rule 4, design 2.3): inclusion needs a closed
  * graph, so a group closes first (../identity/recursive-types.ts), its graph's unions then merge
  * every member below another, and the group closes again where any did. Construction builds a
- * recursive type through this, never by closing its group directly.
+ * recursive type through this, never by closing its group directly: a group of aliases, and a
+ * recursive type whose parts substitution replaces (`mapRecursive`).
  */
 
-import { closeRecursive, type RecursiveGroup } from '../identity/recursive-types.ts';
-import type { Type } from '../type/index.ts';
-import { graphPlaceOf, typeChildren, withChildrenAsWritten } from '../type/type-children.ts';
+import { sameItems } from '../../../../foundation/structures/equality.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { closeRecursive, type RecursiveGroup, rebuiltFrom } from '../identity/recursive-types.ts';
+import { mapAliasUse, type RecursiveLabel } from '../type/alias-uses.ts';
+import type { RecursiveType } from '../type/computed-types.ts';
+import type { ParameterKey, Type } from '../type/index.ts';
+import {
+  boundWithin,
+  graphParts,
+  graphPlaceOf,
+  typeChildren,
+  withChildrenAsWritten,
+} from '../type/type-children.ts';
+import type { TypeRules } from '../type/type-rules.ts';
 import { mergedByInclusion } from './inclusion.ts';
 
 /**
@@ -50,4 +62,54 @@ export function recursiveOf(group: RecursiveGroup): readonly Type[] {
     rules: group.rules,
   });
   return closed.map((type) => reclosed[nodeOf(type) ?? -1] ?? type);
+}
+
+/**
+ * The recursive type `type` with each of its graph's parts and the types its labels name replaced
+ * by what `map` gives, built again as the banner says; `type` itself when `map`
+ * changes none. A label is how its node is written, never one of its parts, as an alias a type is
+ * written through is (../type/index.ts), so a parameter only a label names, `T` of `Phantom<T> =
+ * Int | Array<Phantom<T>>`, is replaced in the label alone.
+ */
+export function mapRecursive(
+  type: RecursiveType,
+  map: (part: Type) => Type,
+  rules: TypeRules,
+): Type {
+  const { graph } = type;
+  const mapped = new Map(graphParts(graph).map((part) => [part, map(part)] as const));
+  const labels = graph.labels.map((label) => label && mapAliasUse(label, map));
+  if (
+    [...mapped].every(([part, replaced]) => part === replaced) &&
+    sameItems<RecursiveLabel | undefined>()(labels, graph.labels)
+  ) {
+    return type;
+  }
+  const remapped = (each: Type, bound: ReadonlySet<ParameterKey>): Type => {
+    switch (graphPlaceOf(each, graph, bound)) {
+      case 'part':
+        return mapped.get(each) ?? map(each);
+      case 'built':
+        return rebuiltWithin(each, bound);
+      default:
+        return each;
+    }
+  };
+  const rebuiltWithin = (each: Type, bound: ReadonlySet<ParameterKey>): Type => {
+    const inner = boundWithin(each, bound);
+    return rebuiltFrom(
+      each,
+      typeChildren(each).map((child) => remapped(child, inner)),
+    );
+  };
+  const bodies = graph.nodes.map((body) => rebuiltWithin(body, new Set()));
+  const closed = recursiveOf({
+    bodies,
+    placeholderOf: (each) =>
+      each.kind === 'recursive' && each.graph === graph ? each.node : undefined,
+    labels,
+    rules,
+  });
+  const result = closed[type.node] ?? unreachable('A node closed to nothing.');
+  return type.alias === undefined ? result : { ...result, alias: type.alias };
 }

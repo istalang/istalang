@@ -22,24 +22,19 @@
  *   closing and closing then substituting give one type.
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { mapAliasUse, type RecursiveLabel } from '../type/alias-uses.ts';
+import type { RecursiveLabel } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
 import { isComputed, type RecursiveGraph, type RecursiveType } from '../type/computed-types.ts';
-import { membersOf, type ParameterKey, type Type } from '../type/index.ts';
+import { membersOf, type Type } from '../type/index.ts';
 import {
-  boundWithin,
-  graphParts,
-  graphPlaceOf,
   holdsRecursion,
   namesNodeOf,
   typeChildren,
   withTypeChildren,
 } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { normalizedMembers, unionOfNormalized } from '../type/union-members.ts';
-import { typeReading } from './identity.ts';
+import { coreUnionOf } from './identity.ts';
 import { type Slot, TermGraph } from './recursive-terms.ts';
 import { typeKeys } from './type-keys.ts';
 
@@ -51,11 +46,7 @@ export interface RecursiveGroup {
   readonly placeholderOf: (type: Type) => number | undefined;
   /** How each body reads: the alias, or associated type, it is written as, if any. */
   readonly labels: readonly (RecursiveLabel | undefined)[];
-  /**
-   * The rules of the program, which normalize unions the graph flattens
-   * (../type/union-members.ts) and reduce computed types built from its nodes
-   * (../type/computed-reduction.ts).
-   */
+  /** The rules of the program, which reduce computed types built from its nodes (../type/computed-reduction.ts). */
   readonly rules: TypeRules;
 }
 
@@ -80,11 +71,10 @@ function closedOnce(group: RecursiveGroup): Closed {
     placeholderOf: group.placeholderOf,
     leafKey: (type) => typeKeys.typeKey(type),
     spell: (type, partKey) => typeKeys.structureKey(type, partKey),
-    rules: group.rules,
   });
   const roots = group.bodies.map((_, index) => terms.bodySlot(index));
   terms.minimize();
-  const nodes = new GraphNodes(terms, group.rules);
+  const nodes = new GraphNodes(terms);
   for (const [index, slot] of roots.entries()) {
     nodes.name(slot, group.labels[index]);
   }
@@ -182,7 +172,7 @@ function reducedOver(type: Type, graph: RecursiveGraph, rules: TypeRules): Type 
   const reduced = children.map((child) => reducedOver(child, graph, rules));
   const rebuilt = reduced.every((child, at) => child === children[at])
     ? type
-    : rebuiltFrom(type, reduced, rules);
+    : rebuiltFrom(type, reduced);
   return isComputed(rebuilt) && namesNodeOf(rebuilt, graph)
     ? reducedComputed(rebuilt, (child) => child, rules)
     : rebuilt;
@@ -194,11 +184,8 @@ class GraphNodes {
   readonly #nodeOfClass = new Map<number, number>();
   readonly #representatives: number[] = [];
   readonly #labels: (RecursiveLabel | undefined)[] = [];
-  readonly #rules: TypeRules;
-
-  constructor(terms: TermGraph, rules: TypeRules) {
+  constructor(terms: TermGraph) {
     this.#terms = terms;
-    this.#rules = rules;
   }
 
   /**
@@ -304,7 +291,7 @@ class GraphNodes {
         : (types[node] ?? unreachable('A node has no type.'));
     };
     const rebuilt = (term: number): Type =>
-      rebuiltFrom(terms.typeOf(term), terms.partsOf(term).map(typeOfSlot), this.#rules);
+      rebuiltFrom(terms.typeOf(term), terms.partsOf(term).map(typeOfSlot));
     for (const term of this.#representatives) {
       nodes.push(rebuilt(term));
     }
@@ -313,67 +300,16 @@ class GraphNodes {
 }
 
 /**
- * The recursive type `type` with each of its graph's parts and the types its labels name replaced
- * by what `map` gives, closed again by the program's `rules` (the banner); `type` itself when `map`
- * changes none. A label is how its node is written, never one of its parts, as an alias a type is
- * written through is (../type/index.ts), so a parameter only a label names, `T` of `Phantom<T> =
- * Int | Array<Phantom<T>>`, is replaced in the label alone.
- */
-export function mapRecursive(
-  type: RecursiveType,
-  map: (part: Type) => Type,
-  rules: TypeRules,
-): Type {
-  const { graph } = type;
-  const mapped = new Map(graphParts(graph).map((part) => [part, map(part)] as const));
-  const labels = graph.labels.map((label) => label && mapAliasUse(label, map));
-  if (
-    [...mapped].every(([part, replaced]) => part === replaced) &&
-    sameItems<RecursiveLabel | undefined>()(labels, graph.labels)
-  ) {
-    return type;
-  }
-  const remapped = (each: Type, bound: ReadonlySet<ParameterKey>): Type => {
-    switch (graphPlaceOf(each, graph, bound)) {
-      case 'part':
-        return mapped.get(each) ?? map(each);
-      case 'built':
-        return rebuiltWithin(each, bound);
-      default:
-        return each;
-    }
-  };
-  const rebuiltWithin = (each: Type, bound: ReadonlySet<ParameterKey>): Type => {
-    const inner = boundWithin(each, bound);
-    return rebuiltFrom(
-      each,
-      typeChildren(each).map((child) => remapped(child, inner)),
-      rules,
-    );
-  };
-  const bodies = graph.nodes.map((body) => rebuiltWithin(body, new Set()));
-  const closed = closeRecursive({
-    bodies,
-    placeholderOf: (each) =>
-      each.kind === 'recursive' && each.graph === graph ? each.node : undefined,
-    labels,
-    rules,
-  });
-  const result = closed[type.node] ?? unreachable('A node closed to nothing.');
-  return type.alias === undefined ? result : { ...result, alias: type.alias };
-}
-
-/**
  * `type` rebuilt from `children`: a union holding recursion as the set of them, which closing
  * normalizes, flattening the recursive members only it can; one holding none normalized here by
  * the union core (../type/union-members.ts), its members flattened, since it reaches no recursive
  * type to flatten or fold into.
  */
-function rebuiltFrom(type: Type, children: readonly Type[], rules: TypeRules): Type {
+export function rebuiltFrom(type: Type, children: readonly Type[]): Type {
   if (type.kind !== 'union') {
     return withTypeChildren(type, children);
   }
   return children.some(holdsRecursion)
     ? { kind: 'union', members: children }
-    : unionOfNormalized(normalizedMembers(children.flatMap(membersOf), typeReading, rules));
+    : coreUnionOf(children);
 }

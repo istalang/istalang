@@ -146,7 +146,7 @@ export class CallSystem {
         this.#atomic(() => orderedAsIs(order, lower, upper, relating)),
       attempt: (probe) => this.#atomic(probe),
       trial: (probe) => this.#trial(probe),
-      meetsAny: (found, target) => this.#atomic(() => convertsIntoAny(target, found, relating)),
+      entersAny: (found, target) => this.#atomic(() => convertsIntoAny(target, found, relating)),
     };
     for (const other of joining) {
       this.adopt(other);
@@ -405,6 +405,7 @@ export class CallSystem {
   /** Whether `declared` and `given` are the very same type, a variable either holds equal. */
   #equal(declared: Type, given: Type): boolean {
     return equalTypes(declared, given, {
+      fitting: this.#fitting,
       unfolding: this.#unfolding,
       isUnknown: (key) => this.#calls.has(key),
       bind: (parameter, type) => this.#binding.equal(parameter, type),

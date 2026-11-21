@@ -60,7 +60,7 @@ import {
   variantTagKey,
 } from '../../surface/json-form.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/resolved-call.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { optionalInner, sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/type-parts.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
@@ -77,7 +77,6 @@ import type {
   UnionType,
 } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
-import { optionalInner } from '../../types/unions/unions.ts';
 import type { Annotations } from '../annotations/index.ts';
 
 /**

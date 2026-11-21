@@ -7,7 +7,8 @@
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { functionFits, resultFitOf } from '../../type/function-types.ts';
+import { qualifierPairs } from '../../type/form-variance.ts';
+import { functionShapeFits, resultFitOf } from '../../type/function-types.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -15,7 +16,7 @@ import type {
   NominalType,
   Type,
 } from '../../type/index.ts';
-import { markOrder, type QualifierOrder, sendabilityOrder } from '../../type/mark-orders.ts';
+import type { QualifierOrder } from '../../type/mark-orders.ts';
 import type { Variance } from '../../type/variance-lattice.ts';
 import type { Fitting } from './index.ts';
 
@@ -119,10 +120,10 @@ function fieldsFit(
 }
 
 /**
- * Whether a function of type `found` fits where `expected` is, part by part (`functionFits`):
- * taking what `expected` takes, a `&` exactly, and giving what it gives, into the value of a
- * future expected of it too (§6.4), its mark and sendability at or below `expected`'s by their orders (`ordered`). A function
- * ending in a pack fits only as it is, but for its kind.
+ * Whether a function of type `found` fits where `expected` is, part by part: taking what `expected`
+ * takes, a `&` exactly, and giving what it gives, into the value of a future expected of it too
+ * (§6.4), its mark and sendability at or below `expected`'s by their orders (`qualifierPairs`). A
+ * function ending in a pack converts none of its parts, but for its kind.
  */
 function functionFitsByParts(
   found: FunctionType,
@@ -131,19 +132,22 @@ function functionFitsByParts(
 ): boolean {
   const { fits, same, attempt } = relation;
   // The error type fits either way: a mistake reported already.
-  const by = (order: QualifierOrder) => (declared: Type, given: Type) =>
-    given.kind === 'error' || declared.kind === 'error' || relation.ordered(order, given, declared);
-  const marks = by(markOrder);
-  const sends = by(sendabilityOrder);
-  if (expected.pack !== undefined || found.pack !== undefined) {
-    return functionFits(expected, found, { parts: same, marks, sends });
+  const qualifiersFit = qualifierPairs(expected, found).every(
+    ({ order, declared, given }) =>
+      given.kind === 'error' ||
+      declared.kind === 'error' ||
+      relation.ordered(order, given, declared),
+  );
+  // A pack takes no conversion of its own: the parameters it stands for are only known per call.
+  if (!qualifiersFit || expected.pack !== undefined || found.pack !== undefined) {
+    return qualifiersFit && functionShapeFits(expected, found, same, same);
   }
-  return functionFits(expected, found, {
-    parts: (taken, given, byReference) => (byReference ? same(taken, given) : fits(taken, given)),
-    results: (gives, given) =>
+  return functionShapeFits(
+    expected,
+    found,
+    (taken, given, byReference) => (byReference ? same(taken, given) : fits(taken, given)),
+    (gives, given) =>
       resultFitOf(given, gives, (value, place) => attempt(() => fits(value, place)), relation) !==
       undefined,
-    marks,
-    sends,
-  });
+  );
 }

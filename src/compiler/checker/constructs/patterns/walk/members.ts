@@ -30,12 +30,13 @@ import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';
+import { unionOf } from '../../../types/algebra/index.ts';
 import { hasMember, sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
 import { floatType, hasOneValue, noneType } from '../../../types/type/primitives.ts';
-import { unionOfNormalized } from '../../../types/type/union-members.ts';
+import type { TypeRules } from '../../../types/type/type-rules.ts';
 import {
   kindMembers,
   literalMembers,
@@ -86,7 +87,7 @@ export function memberTaken(
   const [only] = selected;
   if (only === undefined || selected.length > 1) {
     const alternatives = selected.map((member) => memberShape(member, anyShape));
-    const left = leftOf(part, selected);
+    const left = leftOf(part, selected, context.checker.typeRules);
     return {
       test,
       part: { type: asNamed(context, node, left), path: part.path, narrowedFrom: union },
@@ -109,7 +110,7 @@ export function memberTaken(
  * part's own type when that is all of them; all `selected` when earlier cases took every one.
  * Alternatives may select one member twice, so the members are the union's own, each once.
  */
-export function leftOf(part: ValuePart, selected: readonly Type[]): Type {
+export function leftOf(part: ValuePart, selected: readonly Type[], rules: TypeRules): Type {
   const selecting = (members: readonly Type[]) =>
     members.filter((member) => selected.some((each) => hasMember(each, member)));
   const own = membersOf(part.type);
@@ -118,7 +119,7 @@ export function leftOf(part: ValuePart, selected: readonly Type[]): Type {
     return part.type;
   }
   const union = unionPart(part) ?? part.type;
-  return unionOfNormalized(left.length > 0 ? left : selecting(membersOf(union)));
+  return unionOf(left.length > 0 ? left : selecting(membersOf(union)), rules);
 }
 
 /**

@@ -19,13 +19,14 @@ import type {
   TypeAliasDeclaration,
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
+import { unionOf } from '../algebra/index.ts';
+import { answerFor } from '../type/answers.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
-import { boolType, intType, neverType, stringType } from '../type/primitives.ts';
+import { baseOf, boolType, intType, neverType, stringType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { unionOf } from '../unions/unions.ts';
 import { closeRecursive } from './recursive-types.ts';
 
 /** A body as generated: a union of leaves and parts, or a part. */
@@ -87,10 +88,14 @@ export function selfOf(name: keyof typeof traits): Type {
 /** The rules of a program where `any(Shows)` takes every primitive whole, and so every literal. */
 export const showingRules: TypeRules = {
   ...noProgramRules,
-  absorbs: (target, member) =>
-    target.constraints.some((constraint) => constraint.trait === shows) &&
-    member.kind === 'primitive' &&
-    ['Int', 'String', 'Bool'].includes(member.name),
+  meets: (member, target) => {
+    const base = baseOf(member);
+    return answerFor(
+      target.constraints.some((constraint) => constraint.trait === shows) &&
+        base.kind === 'primitive' &&
+        ['Int', 'String', 'Bool'].includes(base.name),
+    );
+  },
 };
 
 function slotArbitrary(size: number): fc.Arbitrary<Slot> {

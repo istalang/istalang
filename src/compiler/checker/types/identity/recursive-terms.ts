@@ -10,8 +10,8 @@
  *   either. A type holding none is a leaf, keyed as any type is.
  * - A union's members are a set: a member that is a union term, or a leaf union, gives its members
  *   (flattening, which equi-recursion makes a recursive alias in a union do), and they are then
- *   normalized as every union's are (../type/union-members.ts), by the rules the source gives; a
- *   union of one member is that member.
+ *   normalized by the rules-free core every union's are (../type/union-members.ts); a union of
+ *   one member is that member.
  * - Minimizing is partition refinement (term-signatures.ts): terms start in classes by their own
  *   structure (kind, field names, entity, arity), then split by their parts' classes, a union being
  *   the set of its members', until no class splits; a union left with one member's class is that
@@ -20,8 +20,8 @@
  *   canonical key: two roots have one key exactly when their unfoldings are equal.
  * - Keys are passed in (`TermSource`): this unit sits below type-keys.ts, which keys leaves and
  *   spells a term's own structure around its parts' spellings.
- * - Keying a type (`canonicalKey`) takes no program's rules: every union it reaches was normalized
- *   where it was built, recursive members flattened, so none takes another member whole again.
+ * - Keying a type (`canonicalKey`) takes no program's rules, and neither does minimizing: the core
+ *   reads none, and merging by inclusion needs a closed graph (../algebra/recursion.ts).
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -29,7 +29,7 @@ import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
-import { type MemberReading, type MemberRules, normalizedMembers } from '../type/union-members.ts';
+import { type MemberReading, normalizedMembers } from '../type/union-members.ts';
 import { compareSignatures, refinedRanks, type Signature } from './term-signatures.ts';
 
 /** Where a part of a term leads: a type holding no recursion, with its key, or a term. */
@@ -47,8 +47,6 @@ interface TermSource {
   readonly leafKey: (type: Type) => string;
   /** The key of `type`'s own structure, each of its parts spelled by `partKey`. */
   readonly spell: (type: Type, partKey: (part: Type) => string) => string;
-  /** The rules a union's members are normalized by. */
-  readonly rules: MemberRules;
 }
 
 /** A term: the type it stands for, and where its parts lead, a union's members flattened. */
@@ -340,7 +338,7 @@ export class TermGraph {
       if (members === undefined) {
         return;
       }
-      const parts = normalizedMembers(members, reading, this.#source.rules);
+      const parts = normalizedMembers(members, reading);
       this.#termAt(index).parts = parts;
       const [only, ...more] = parts;
       if (only === undefined) {
@@ -420,7 +418,6 @@ export function canonicalKey(
     placeholderOf: () => undefined,
     leafKey,
     spell,
-    rules: { absorbs: () => false },
   });
   const root = graph.slotOf(type);
   graph.minimize();

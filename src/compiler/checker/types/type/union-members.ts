@@ -1,24 +1,19 @@
 /**
- * The rules that normalize a union's members (§4.2), in one home for every union built: `unionOf`
- * (../unions/unions.ts) over types, and recursive types (../identity/) over their slots and their
- * rebuilt unions, whose members only flattening brings together. Each reads its members through a
- * `MemberReading`, so the rules never depend on how a member is held.
+ * The rules-free core of normalizing a union's members (§4.2, proposal 21 design 2.3), in one home
+ * for every union built: the algebra's `unionOf` (../algebra/) over types, then merging by
+ * inclusion, and recursive types (../identity/) over their slots and their rebuilt unions, whose
+ * members only flattening brings together. Each reads its members through a `MemberReading`, so the
+ * rules never depend on how a member is held.
  *
  * - The error type makes the whole union the error type: a diagnostic already explained it.
  * - A union is a set of members: duplicates merge by key, `Never` drops out.
- * - No value sits in two members: a literal merges into its base where the base is a member,
- *   `true | false` is `Bool`, and an `any` member takes whole every member meeting its traits, or
- *   whose literals' base does, as the program's rules say (type-rules.ts).
- * - Leaving members of a union out keeps the rest normalized against each other, so what remains
- *   (`unionOfNormalized`), what a `case` leaves to the cases after it, takes no rules.
+ * - A literal merges into its base where the base is a member, and `true | false` is `Bool`.
+ * - It reads no program's rules: a member held by another, an `any` member's among them, merges in
+ *   the algebra's `unionOf` and `recursiveOf`, which need the graph closed (Rule 4).
  */
 
-import type { AnyType, Type } from './index.ts';
-import { baseOf, isPrimitive, literalBase, neverType, primitiveType } from './primitives.ts';
-import type { TypeRules } from './type-rules.ts';
-
-/** What the rules of a program say about members of a union (type-rules.ts). */
-export type MemberRules = Pick<TypeRules, 'absorbs'>;
+import type { Type } from './index.ts';
+import { isPrimitive, literalBase, primitiveType } from './primitives.ts';
 
 /** How members of a union are read: each one's type and key, and the member a type merges to. */
 export interface MemberReading<Member> {
@@ -29,26 +24,15 @@ export interface MemberReading<Member> {
 }
 
 /**
- * `members`, flattened already, normalized as a union's (the banner): the first error member alone,
- * else every member distinct, with no value in two of them, in the order given.
+ * `members`, flattened already, normalized as the banner says: the first error member alone, else
+ * every member distinct, literals merged into their bases, in the order given.
  */
 export function normalizedMembers<Member>(
   members: readonly Member[],
   reading: MemberReading<Member>,
-  rules: MemberRules,
 ): readonly Member[] {
   const error = members.find((member) => reading.typeOf(member).kind === 'error');
-  if (error !== undefined) {
-    return [error];
-  }
-  const merged = mergedLiterals(distinctMembers(members, reading), reading);
-  if (!merged.some((member) => reading.typeOf(member).kind === 'any')) {
-    return merged;
-  }
-  const types = merged.map(reading.typeOf);
-  return merged.filter(
-    (member) => absorbingMember(types, reading.typeOf(member), rules) === undefined,
-  );
+  return error === undefined ? mergedLiterals(distinctMembers(members, reading), reading) : [error];
 }
 
 /** `members` without `Never` and without a member another one is, by key. */
@@ -93,33 +77,4 @@ function mergedLiterals<Member>(
     }
     return [member];
   });
-}
-
-/**
- * The `any` type among `members` that takes `member` whole (§4.2), as `rules` say: one whose every
- * constraint `member` meets, or its literal's base does; undefined for an `any` type itself, which
- * stays a member of its own, and for a type none takes.
- */
-export function absorbingMember(
-  members: readonly Type[],
-  member: Type,
-  rules: MemberRules,
-): AnyType | undefined {
-  if (member.kind === 'any') {
-    return undefined;
-  }
-  return members.find(
-    (target): target is AnyType =>
-      target.kind === 'any' &&
-      (rules.absorbs(target, member) || rules.absorbs(target, baseOf(member))),
-  );
-}
-
-/**
- * The union of `members`, already normalized against each other: some members of one union, or
- * each of them spelled again as the same type, as leaving members out or dropping aliases gives.
- */
-export function unionOfNormalized(members: readonly Type[]): Type {
-  const [only] = members;
-  return members.length <= 1 ? (only ?? neverType) : { kind: 'union', members };
 }

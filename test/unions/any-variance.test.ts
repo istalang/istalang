@@ -220,16 +220,14 @@ describe('trait variance derivation and composition (§8.3, §8.2)', () => {
     ).toEqual([27, 12, 5, 13]);
   });
 
-  it('absorbs a union member into an `any` member only when it meets the written constraint exactly (§4.2, §8.3)', () => {
+  it('absorbs a union member into an `any` member it meets, through the trait variance too (§4.2, §8.3)', () => {
     const decls = [
       ...baseTraits,
       'struct IntSource { n: Int }',
       'fn next(self: IntSource) -> Int: self.n',
     ];
     expect(spelledTypeOf('IntSource | any(Source<Int>)', decls)).toBe('any(Source<Int>)');
-    expect(spelledTypeOf('IntSource | any(Source<Int?>)', decls)).toBe(
-      'IntSource | any(Source<Int?>)',
-    );
+    expect(spelledTypeOf('IntSource | any(Source<Int?>)', decls)).toBe('any(Source<Int?>)');
   });
 });
 

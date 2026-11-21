@@ -12,8 +12,9 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
-import { differenceOf, meetOf } from '../algebra/index.ts';
-import { mapRecursive } from '../identity/recursive-types.ts';
+import { differenceOf, meetOf, unionOf } from '../algebra/index.ts';
+import { mapRecursive } from '../algebra/recursion.ts';
+import { coreUnionOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
@@ -36,8 +37,6 @@ import {
   withChildrenAsWritten,
 } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { unionOfNormalized } from '../type/union-members.ts';
-import { unionOf } from '../unions/unions.ts';
 
 /** Each type written through no alias at any level (`unaliased`). */
 const unaliasedTypes = new WeakMap<Type, Type>();
@@ -87,7 +86,7 @@ export function unaliased(type: Type): Type {
     switch (bare.kind) {
       case 'union': {
         const members = bare.members.map(unaliased);
-        return sameItems<Type>()(members, bare.members) ? bare : unionOfNormalized(members);
+        return sameItems<Type>()(members, bare.members) ? bare : coreUnionOf(members);
       }
       case 'recursive':
         return bare;

@@ -42,7 +42,8 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
 import { type StructType, unparenthesizedType } from '../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { closeRecursive } from '../../types/identity/recursive-types.ts';
+import { unionOf } from '../../types/algebra/index.ts';
+import { recursiveOf } from '../../types/algebra/recursion.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
@@ -51,7 +52,6 @@ import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import { isOpaque, type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
-import { unionOf } from '../../types/unions/unions.ts';
 import {
   type CaseForm,
   type CasePatternForm,
@@ -187,7 +187,7 @@ export class TypeMatchReductions {
         reducingWith(scope, each, eachUse, () => this.#reduced(eachUse)),
       ),
     );
-    const closed = closeRecursive({
+    const closed = recursiveOf({
       bodies,
       placeholderOf: (type) =>
         type.kind === 'match' ? closing.get(typeKeys.typeKey(type)) : undefined,

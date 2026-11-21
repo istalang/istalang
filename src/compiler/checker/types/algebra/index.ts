@@ -23,12 +23,16 @@ import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../identity/folding.ts';
-import { sameConstraint, sameNormalForm, typeReading } from '../identity/identity.ts';
-import { mapRecursive } from '../identity/recursive-types.ts';
+import { coreUnionOf, sameConstraint, sameNormalForm, typeReading } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';
 import { type Answer, negatedAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
-import { argumentVariance, childVariances, type FormVariance } from '../type/form-variance.ts';
+import {
+  argumentVariance,
+  argumentVariances,
+  childVariances,
+  type FormVariance,
+} from '../type/form-variance.ts';
 import { type AnyType, type Constraint, membersOf, type Type } from '../type/index.ts';
 import { qualifierMeet } from '../type/mark-orders.ts';
 import { isPrimitive, literalType, neverType, noneType } from '../type/primitives.ts';
@@ -39,12 +43,13 @@ import {
   withTypeChildren,
 } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { normalizedMembers, unionOfNormalized } from '../type/union-members.ts';
+import { normalizedMembers } from '../type/union-members.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { componentOf } from './descriptors.ts';
 import { mergedByInclusion, withoutWithin } from './inclusion.ts';
 import { byKey } from './keys.ts';
 import { areDisjoint, emptyTogether, equivalent, isBelow, isEmpty } from './questions.ts';
+import { mapRecursive } from './recursion.ts';
 import { sampleIn } from './samples.ts';
 
 /** Whether `type` may hold `none`: `type & None` isn't empty. */
@@ -58,12 +63,9 @@ export function mayBeNone(type: Type, rules: AlgebraRules): Answer {
  * equivalent one into the first listed (inclusion.ts); never a union of fewer than two members.
  */
 export function unionOf(members: readonly Type[], rules: AlgebraRules): Type {
-  const core = normalizedMembers(members.flatMap(unionMembers), typeReading, noAbsorbing);
-  return folded(unionOfNormalized(mergedByInclusion(core, rules)));
+  const core = normalizedMembers(members.flatMap(unionMembers), typeReading);
+  return folded(coreUnionOf(mergedByInclusion(core, rules)));
 }
-
-/** The core's rules: inclusion, not the core, merges into an `any` member here. */
-const noAbsorbing = { absorbs: () => false };
 
 /** The members `type` gives a union: a union's own, those of the union a recursive type is. */
 function unionMembers(type: Type): readonly Type[] {
@@ -145,15 +147,13 @@ function reducedMeet(first: Type, second: Type, rules: AlgebraRules): Type | und
     return undefined;
   }
   switch (first.kind) {
-    case 'nominal': {
-      const declared = rules.varianceOf(first.entity.declaration);
+    case 'nominal':
       return metChildren(
         first,
         second,
-        first.arguments.map((_, index) => argumentVariance(declared[index])),
+        argumentVariances(first, rules.varianceOf(first.entity.declaration)),
         rules,
       );
-    }
     case 'function':
       // Two packs are type parameters: their meet is one only where they are one.
       return second.kind === 'function' &&
@@ -200,6 +200,11 @@ function metAt(
       return unionOf(types, rules);
     case 'ordered':
       return qualifierMeet(variance.order, types, sameNormalForm);
+    case 'futureValue':
+      // A future of `Never` is one of every future of its kind (Rule 14.6).
+      return (
+        types.find((each) => isPrimitive(each, 'Never')) ?? metAt({ kind: 'same' }, types, rules)
+      );
     default:
       return types.every((each) => equivalent(each, first, rules).kind === 'yes')
         ? first
