@@ -85,11 +85,11 @@ export function presentPart(type: Type, rules: AlgebraRules): Type {
 
 /** The values of both `first` and `second` (the banner); `Never` for none. */
 export function meetOf(first: Type, second: Type, rules: AlgebraRules): Type {
-  return meetAll([first, second], rules);
+  return meetOfAll([first, second], rules);
 }
 
-/** The values of every one of `parts`, reduced as the banner says. */
-function meetAll(parts: readonly Type[], rules: AlgebraRules): Type {
+/** The values of every one of `parts`, at least one, reduced as the banner says. */
+export function meetOfAll(parts: readonly Type[], rules: AlgebraRules): Type {
   const flat = distinctItems(
     parts.flatMap((part) => (part.kind === 'meet' ? part.parts : [part])),
     sameNormalForm,
@@ -102,13 +102,13 @@ function meetAll(parts: readonly Type[], rules: AlgebraRules): Type {
   const others = (part: Type) => flat.filter((each) => each !== part);
   const union = flat.find((part) => unionMembers(part).length > 1);
   if (union !== undefined) {
-    const each = unionMembers(union).map((member) => meetAll([member, ...others(union)], rules));
+    const each = unionMembers(union).map((member) => meetOfAll([member, ...others(union)], rules));
     return unionOf(each, rules);
   }
   const difference = flat.find((part) => part.kind === 'difference');
   if (difference?.kind === 'difference') {
     return differenceOf(
-      meetAll([difference.of, ...others(difference)], rules),
+      meetOfAll([difference.of, ...others(difference)], rules),
       difference.minus,
       rules,
     );
@@ -124,7 +124,10 @@ function meetAll(parts: readonly Type[], rules: AlgebraRules): Type {
     for (const other of kept.slice(index + 1)) {
       const reduced = reducedMeet(part, other, rules);
       if (reduced !== undefined) {
-        return meetAll([reduced, ...kept.filter((each) => each !== part && each !== other)], rules);
+        return meetOfAll(
+          [reduced, ...kept.filter((each) => each !== part && each !== other)],
+          rules,
+        );
       }
     }
   }
@@ -190,7 +193,7 @@ function metAt(
   const [first = neverType] = types;
   switch (variance.kind) {
     case 'covariant':
-      return meetAll(types, rules);
+      return meetOfAll(types, rules);
     case 'contravariant':
       return unionOf(types, rules);
     case 'ordered':
@@ -325,7 +328,7 @@ export function withoutDifferences(type: Type, rules: TypeRules): Type {
     case 'union':
       return unionOf(type.members.map(strip), rules);
     case 'meet':
-      return meetAll(type.parts.map(strip), rules);
+      return meetOfAll(type.parts.map(strip), rules);
     case 'recursive':
       return mapRecursive(type, strip, rules);
     default:

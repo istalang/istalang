@@ -12,7 +12,7 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
-import { differenceOf, meetOf, unionOf } from '../algebra/index.ts';
+import { differenceOf, meetOfAll, unionOf } from '../algebra/index.ts';
 import { mapRecursive } from '../algebra/recursion.ts';
 import { coreUnionOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
@@ -213,10 +213,8 @@ function rebuiltBy(type: Type, map: (child: Type) => Type, rules: TypeRules): Ty
         const members = type.members.map(map);
         return sameItems<Type>()(members, type.members) ? type : unionOf(members, rules);
       }
-      case 'meet': {
-        const [first, ...others] = type.parts.map(map);
-        return others.reduce((met, part) => meetOf(met, part, rules), first ?? type);
-      }
+      case 'meet':
+        return meetOfAll(type.parts.map(map), rules);
       case 'difference':
         return differenceOf(map(type.of), map(type.minus), rules);
       case 'recursive':
