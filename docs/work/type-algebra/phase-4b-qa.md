@@ -1,6 +1,8 @@
 # Phase 4b QA: conformance and equality
 
-Diff `20657f23..HEAD`, judged against proposal 21 Rules 12, 14.2 and 14.3, spec §8.1, §8.2 and §10.2, and plan criterion 4b.
+## Round 1
+
+Diff `20657f23..c1adcf11`, judged against proposal 21 Rules 12, 14.2 and 14.3, spec §8.1, §8.2 and §10.2, and plan criterion 4b.
 
 ```
 VERDICT: fail
@@ -66,4 +68,34 @@ UNCOVERED
 - Rule 12's "a trait the compiler derives asks nothing more" was verified for Sendable, Inert,
   DataKind and Encodable only, as the existing tests cover them. No other derived traits were
   tried.
+```
+
+## Round 2
+
+Fixes `c1adcf11..36f14aa9`, judged against the same criteria.
+
+```
+VERDICT: pass
+
+VIOLATIONS
+none. Round 1's violation 1 (chains) is fixed. With each link as written alone:
+- `t == 5 == w`, `5 == t == 5` and `w == 5 == t` are taken;
+- `w == none == s` and `"a" == w` in a chain give 5421 warnings, not 5016 errors;
+- `t == w == 5` is still refused at `t == w`.
+At run time, through type parameters, links reading a literal, a negative literal or `none` in
+two links give the values per instantiation.
+
+AMBIGUITY A (forwarded to the tech-lead) — one addition: a side's type now counts when it has one
+value, so a value of type `None` (`n: None`) counts as `none`: `t == n` is taken and runs
+per instantiation. A value of a lone literal type counted already.
+
+E2E TESTS ADDED
+- src/compiler/checker/resolution/calls/equality.test.ts: chains run per instantiation
+  (`t == 5 == w`, `t == -5 == w`, `t == none == u`, `u == 5 == t`), the literal read in two links
+
+REGRESSION
+- Full suite: only `linearity.sweep.test.ts` and `hover.sweep.test.ts` failed, both on timing
+  (machine load average 51–67). The hover sweep passes alone. The linearity sweep fails a
+  different case each run and passes on a rerun; phase 4b touches no `stdlib/strings` code.
+- Round 1's behavior probes (Rule 12, 14.2, 14.3) rerun on the rebuilt `dist`: unchanged.
 ```
