@@ -17,6 +17,7 @@ export type AlgebraRules = Pick<
   TypeRules,
   | 'meets'
   | 'varianceOf'
+  | 'awaitedOf'
   | 'memberUnionOf'
   | 'qualifierOf'
   | 'partsOf'

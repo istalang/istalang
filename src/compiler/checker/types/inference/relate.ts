@@ -26,7 +26,8 @@
 
 import { unionOf } from '../algebra/index.ts';
 import { fitsAsIs } from '../fitting/as-is.ts';
-import { entersAny, type Fitting } from '../fitting/fit/index.ts';
+import { entersAny } from '../fitting/fit/any-entry.ts';
+import type { Fitting } from '../fitting/fit/index.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from '../fitting/fit/parts.ts';
 import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../identity/identity.ts';
@@ -34,6 +35,7 @@ import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { constraintOn } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
+import { argumentVariance } from '../type/form-variance.ts';
 import type { AnyType, OpenKey, Type, UnionType } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
 import { isPrimitive } from '../type/primitives.ts';
@@ -289,7 +291,7 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
   }
   const { fitting } = relating;
   return target.constraints.every((constraint) => {
-    const variances = fitting.varianceOf(constraint.trait);
+    const variances = fitting.varianceOf(constraint.trait).map(argumentVariance);
     const sought = constraintOn(constraint, found, fitting).arguments;
     const relates = ({ self, constraint: met }: ProposedInstantiation) =>
       (sameNormalForm(self, found) || relating.equal(self, found)) &&

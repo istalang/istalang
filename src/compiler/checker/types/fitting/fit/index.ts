@@ -45,11 +45,11 @@ import {
   sameNormalForm,
 } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { constraintOn } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { isYes } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
+import { argumentVariance } from '../../type/form-variance.ts';
 import { type Futures, madeAsync } from '../../type/function-types.ts';
 import type {
   AnonymousStructType,
@@ -64,6 +64,7 @@ import { baseOf, isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { fitsAsIs, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
+import { entersAny } from './any-entry.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
 
 /**
@@ -164,21 +165,6 @@ interface Matching
 /** How `found` fits `expected`; undefined when nothing makes it fit. */
 export function fitOf(found: Type, expected: Type, fitting: Fitting): Fit | undefined {
   return matchConversion(found, expected, fitting);
-}
-
-/**
- * Whether a value of `found` enters the `any` type `target` (§8.2, proposal 21 design 4.2): each
- * member of it meets each constraint by one instantiation, the witness lowering builds the `any`
- * value from, so every value of it is one of `target`'s (Rule 1); meeting several is no fit. The
- * search answers both, so no question of the algebra is asked first: one would ask the search back.
- */
-export function entersAny(found: Type, target: AnyType, fitting: Fitting): boolean {
-  return membersOf(found).every((member) =>
-    target.constraints.every(
-      (constraint) =>
-        fitting.metInstantiation(member, constraintOn(constraint, member, fitting)).kind === 'met',
-    ),
-  );
 }
 
 /**
@@ -494,7 +480,12 @@ export function constraintFits(found: Constraint, expected: Constraint, fitting:
   return (
     sameConstraint(found, expected) ||
     (found.trait === expected.trait &&
-      argumentsFitAs(fitting.varianceOf(found.trait), found.arguments, expected.arguments, rules))
+      argumentsFitAs(
+        fitting.varianceOf(found.trait).map(argumentVariance),
+        found.arguments,
+        expected.arguments,
+        rules,
+      ))
   );
 }
 

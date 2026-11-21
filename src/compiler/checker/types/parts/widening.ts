@@ -60,9 +60,7 @@ function widenedParts(type: Type, rules: TypeRules): Type {
     case 'function':
     case 'nominal': {
       const variances =
-        type.kind === 'nominal'
-          ? argumentVariances(type, rules.varianceOf(type.entity.declaration))
-          : childVariances(type);
+        type.kind === 'nominal' ? argumentVariances(type, rules) : childVariances(type);
       return withTypeChildren(
         type,
         typeChildren(type).map((child, index) =>

@@ -119,8 +119,7 @@ export function nominalEmpty(question: Question, pos: readonly Type[], neg: read
   }
   // Read only where instances are compared: one instance alone is empty by its parts, which a
   // union built while its declaration's variance is derived asks.
-  const variances = () =>
-    argumentVariances(first, question.rules.varianceOf(first.entity.declaration));
+  const variances = () => argumentVariances(first, question.rules);
   return someAsked([
     () =>
       instances.length > 1 ? negatedAnswer(alike(question, variances(), instances)) : noAnswer,

@@ -7,7 +7,7 @@
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { qualifierPairs } from '../../type/form-variance.ts';
+import { argumentVariances, type FormVariance, qualifierPairs } from '../../type/form-variance.ts';
 import { functionShapeFits, resultFitOf } from '../../type/function-types.ts';
 import type {
   AnonymousStructType,
@@ -17,7 +17,6 @@ import type {
   Type,
 } from '../../type/index.ts';
 import type { QualifierOrder } from '../../type/mark-orders.ts';
-import type { Variance } from '../../type/variance-lattice.ts';
 import type { Fitting } from './index.ts';
 
 /** What relating two types part by part reads: the match it belongs to. */
@@ -68,19 +67,23 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
 
 /** Whether a value of `found` fits `expected`, both of one declaration, argument by argument. */
 function argumentsFit(found: NominalType, expected: NominalType, relation: PartsRelation): boolean {
-  const { declaration } = found.entity;
   return (
-    declaration === expected.entity.declaration &&
-    argumentsFitAs(relation.varianceOf(declaration), found.arguments, expected.arguments, relation)
+    found.entity.declaration === expected.entity.declaration &&
+    argumentsFitAs(
+      argumentVariances(found, relation),
+      found.arguments,
+      expected.arguments,
+      relation,
+    )
   );
 }
 
 /**
- * Whether the type arguments `found` fit `expected`, given to one declaration whose parameters have
- * `variances`, each as its variance says.
+ * Whether the type arguments `found` fit `expected`, given to one declaration or trait relating
+ * them at each position as `variances` says (../../type/form-variance.ts).
  */
 export function argumentsFitAs(
-  variances: readonly Variance[],
+  variances: readonly FormVariance[],
   found: readonly Type[],
   expected: readonly Type[],
   relation: PartsRelation,
@@ -89,16 +92,19 @@ export function argumentsFitAs(
     found.length === expected.length &&
     found.every((argument, index) => {
       const other = expected[index];
-      return (
-        other !== undefined && fitsAs(variances[index] ?? 'invariant', argument, other, relation)
-      );
+      return other !== undefined && fitsAs(variances[index], argument, other, relation);
     })
   );
 }
 
 /** Whether `found` fits `expected` where a parameter of `variance` stands (§8.1). */
-function fitsAs(variance: Variance, found: Type, expected: Type, relation: PartsRelation): boolean {
-  switch (variance) {
+function fitsAs(
+  variance: FormVariance | undefined,
+  found: Type,
+  expected: Type,
+  relation: PartsRelation,
+): boolean {
+  switch (variance?.kind) {
     case 'covariant':
       return relation.fits(found, expected);
     case 'contravariant':
