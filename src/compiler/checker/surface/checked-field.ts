@@ -63,12 +63,7 @@ export interface FoundField {
   readonly write: PartWrite;
 }
 
-/**
- * Whether a field or tuple item read may be written (§4.2, §7.1): refused through a meet's parts, an
- * instance narrowing what a part holds; through a difference whose right side holds a tuple, a
- * write making the value one it takes out; or as a trait requires it, its value's own type known
- * only when the program runs (§6.4).
- */
+/** Whether a field or tuple item read may be written, and why not (types/traits/fields/writes.ts). */
 export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 'required' };
 
 /**

@@ -176,18 +176,11 @@ export function unfolded(type: Type): Type {
  * algebra's `withoutDifferences`, it reads the outermost level only, so the parts keep theirs.
  */
 export function outerLayoutOf(type: Type): LaidOutType {
-  switch (type.kind) {
-    case 'difference':
-      return outerLayoutOf(type.of);
-    case 'recursive': {
-      const body = unfoldRecursive(type);
-      return body.kind === 'recursive'
-        ? unreachable('A recursive node of itself.')
-        : outerLayoutOf(body);
-    }
-    default:
-      return type;
+  const value = unfolded(type);
+  if (value.kind === 'difference') {
+    return outerLayoutOf(value.of);
   }
+  return value.kind === 'recursive' ? unreachable('A recursive node of itself.') : value;
 }
 
 /** A type as `outerLayoutOf` reads it: no recursive type, no difference, at its outer level. */
