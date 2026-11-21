@@ -402,3 +402,62 @@ Nothing new. B148, where two pairings of a union's members give 5001 instead of 
 ### ARCHITECTURE DOC
 
 Still accurate.
+
+## Round 5
+
+```
+REVIEW: phase 4a, round 5 (diff f940380d..2f96ade5, after 4a merged into type-algebra)
+VERDICT: approve
+```
+
+As before, this is a second witness. Check each item yourself.
+
+### What changed
+
+`efa48b22` closes Q95:
+- **One positions reader.** `form-variance.ts` `formPositions` gives each position's type, role and variance.
+- **No hand-computed result index.** `usage-walk.ts` and `part-pairs.ts` find a function's result by `role === 'result'`.
+- **Direction from the table.** `fit/parts.ts` `functionFitsByParts` takes each parameter's direction from `parameterVariance` and `roleVariance`, not from argument order. Tuples and shapes go through `positionsFit` too.
+- **Behaviour kept:**
+  - Shape fields still pair by index, as the old `paired` did.
+  - `argumentsFitAs` keeps the arity check that `sameItems` made.
+  - A function result's future now relates its kind "as the future's declaration relates it" rather than by a hard-coded `invariant`. That is the same today, since `Future<T, K in Persistence>` is an extern with no marker, so both arguments are invariant. Now the table decides.
+
+`0d537306` corrects the design and documentation:
+- the design records the widening origins, the `let` simplification and `Fit.mergedInto`;
+- `VariableBinding.join` stays, with a reason I checked: its caller is `inference/system.ts:325`, so it doesn't count against the "no deleted unit remains" criterion;
+- the architecture doc names `mergedInto` and Q99;
+- the reuse index lists the four accessors.
+
+At `0d537306`, typecheck, Biome, dependency-cruiser and knip are clean. `test/unions`, `checker/types/**` and lowering's `functions/` pass: 49 files, 605 tests.
+
+### QUALITY — must fix
+
+None.
+
+### QUALITY — filed as debt
+
+None new. Q94, Q96–Q99 and B147–B148 stand.
+
+### Nits (cheap; not filed)
+
+1. **One reader per table.** In `part-pairs.ts`, the shape branch pairs fields by index inline, with a hard-coded `roleVariance('item')`. `formPositions(to)` with `directed` would do the same through the reader the banner names.
+2. **The banner is incomplete.** `form-variance.ts`' banner lists `formPositions`, `childVariances` and `parameterVariance`, but `roleVariance` is exported and used as well.
+3. **DRY.** The choice between `reference` and `parameter` is written twice, in `ownRoles` and in `parameterVariance`. One `parameterRole(byReference)` would serve both.
+
+### CORRECTNESS
+
+Nothing new.
+
+### ARCHITECTURE DOC
+
+Accurate, updated in this range.
+
+### Addendum: `2f96ade5`
+
+`2f96ade5` (0d537306..2f96ade5) resolves all three nits, with no behaviour change:
+- **Nit 1:** the shape branch now iterates `formPositions(to)` and reads `fields[index]`. That gives the same pairs as before, over the shorter of the two lists.
+- **Nit 2:** the banner names `roleVariance`.
+- **Nit 3:** one `parameterRole` serves both `ownRoles` and `parameterVariance`.
+
+At `2f96ade5`, typecheck, Biome, dependency-cruiser and knip are clean. `test/unions`, fitting, variance and lowering's `functions/` pass: 16 files, 221 tests. The verdict stands: approve.
