@@ -21,6 +21,7 @@
  */
 
 import {
+  isTakingApart,
   type LiteralPattern,
   type NamePattern,
   type Pattern,
@@ -34,13 +35,12 @@ import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
-import { typeText } from '../../../types/text/type-text.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { coverJudged, literalMembers, namesOwnType } from '../../../types/written/pattern-types.ts';
 import { coverOf, literalCover } from './covers.ts';
 import { downcastOf } from './kinds/downcasts.ts';
 import { memberTaken, selectsMember } from './members.ts';
-import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
+import { narrowedTo, otherTypeNamed, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
 import { ruledOutSelection, type Selection } from './pattern-tests.ts';
 
 /**
@@ -51,12 +51,12 @@ export function selectionOf(
   context: BodyContext,
   node: Pattern | PatternPart,
   part: ValuePart,
-): Selection | 'refused' | 'undecided' | undefined {
-  const own = ownTypeOf(part);
-  const judged = judgedCover(context, node, own);
+): Selection | 'refused' | undefined {
+  const judged = judgedCover(context, node, part);
   if (judged !== undefined) {
-    return judged === 'ruledOut' ? ruledOutSelection(part) : judged;
+    return judged;
   }
+  const own = ownTypeOf(part);
   // The rest of an `any` type is laid out as the `any` type, which a downcast tests (Rule 6).
   const laidOut = withoutDifferences(own, context.checker.typeRules);
   if (laidOut.kind === 'any' && node.kind === 'LiteralPattern') {
@@ -76,36 +76,78 @@ export function selectionOf(
 }
 
 /**
- * What the one judge (covers.ts) says of `node` against a part whose own type is `own`, where it
- * decides the selection: `ruledOut` where it covers none of its values; `refused`, after a report,
- * where a question it asks runs past its budget (Rule 2); `undecided`, after a report, where only
- * an instantiation could tell and a type is tested, not a value compared (B157). Undefined where
- * it covers some, or no type is covered.
+ * What the one judge (covers.ts) says of `node` against `part`, where it decides the selection:
+ * ruled out where it covers none of its values; `refused`, after a report, where a question it
+ * asks runs past its budget (Rule 2); where only an instantiation could tell and a type is tested,
+ * not a value compared, the test of its meet, which each instantiation decides (`undecidedTest`),
+ * but `refused`, after a report, where the pattern takes the value apart, a value an instantiation
+ * may rule out having no parts. Undefined where it covers some, or no type is covered.
  */
 function judgedCover(
   context: BodyContext,
   node: Pattern | PatternPart,
-  own: Type,
-): 'ruledOut' | 'refused' | 'undecided' | undefined {
+  part: ValuePart,
+): Selection | 'refused' | undefined {
+  const own = ownTypeOf(part);
   const cover = coverOf(context, node, own);
   if (cover === undefined) {
     return undefined;
   }
   const judged = coverJudged(own, cover.covers, context.checker.typeRules);
-  if (judged.kind === 'none') {
-    return 'ruledOut';
+  switch (judged.kind) {
+    case 'none':
+      return ruledOutSelection(part);
+    case 'budget':
+      context.report(
+        checkerDiagnostics.questionTooLarge(node.span, 'Whether this pattern matches'),
+      );
+      return 'refused';
+    case 'undecided':
+      if (node.kind === 'LiteralPattern') {
+        return undefined;
+      }
+      return isTakingApart(node)
+        ? refusedApart(context, node, own)
+        : undecidedTest(context, part, judged.type);
+    default:
+      return undefined;
   }
-  if (judged.kind === 'budget') {
-    context.report(checkerDiagnostics.questionTooLarge(node.span, 'Whether this pattern matches'));
-    return 'refused';
+}
+
+/**
+ * The test of `part` against a pattern whose meet `met` with the part's own type only an
+ * instantiation decides (§11.3): `x is String` with `x: T` tests for `T & String`, a member test
+ * each instantiation makes concrete, as it does a union's it collapses (§8.1), so `T = String`
+ * passes it, `T = Int` fails it, and `T = Int | String` tests the member. It says all there is to
+ * match, and covers nothing for exhaustiveness, a guard.
+ */
+function undecidedTest(context: BodyContext, part: ValuePart, met: Type): Selection {
+  const own = ownTypeOf(part);
+  const step = { kind: 'member', union: own, member: met } as const;
+  return {
+    test: { kind: 'member', path: part.path, union: own, members: [met] },
+    part: partWithin(part, met, [...part.path, step], context.checker.typeRules),
+    decided: true,
+    shapeOf: () => undefined,
+  };
+}
+
+/**
+ * `refused`, after reporting that `node`, taking apart a value of `own`, names a type `own` isn't
+ * (parts.ts `otherTypeNamed`), as a pattern naming another type is.
+ */
+function refusedApart(
+  context: BodyContext,
+  node: StructPattern | VariantCallPattern,
+  own: Type,
+): 'refused' {
+  const named = patternHead(node);
+  const name = named === undefined ? undefined : lastName(named.path);
+  const entity = name === undefined ? undefined : context.entityOf(name);
+  if (named !== undefined && name !== undefined && entity !== undefined) {
+    context.report(otherTypeNamed(context.checker, entity, { span: named.span, name }, own));
   }
-  if (judged.kind === 'undecided' && node.kind !== 'LiteralPattern') {
-    context.report(
-      checkerDiagnostics.undecidedTest(node.span, typeText(own), typeText(cover.covers)),
-    );
-    return 'undecided';
-  }
-  return undefined;
+  return 'refused';
 }
 
 /**

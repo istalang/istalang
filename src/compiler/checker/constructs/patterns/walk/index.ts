@@ -269,13 +269,11 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
     return { shape: anyShape, part, surely: neverType };
   }
   const selection = walk.refutable ? selectionOf(walk.context, node, part) : undefined;
-  if (selection === 'refused' || selection === 'undecided') {
+  if (selection === 'refused') {
     bindAt(walk, node, asTested, errorType);
-    // A refused selection was a mistake, taken as anything so it is reported once; a test only an
-    // instantiation decides covers nothing, a guard, as a downcast is however it goes, the types
-    // inside an `any` type being an open set.
-    const guard = selection === 'undecided' || asTested.type.kind === 'any';
-    const shape = guard ? undefined : anyShape;
+    // A refused selection was a mistake, taken as anything so it is reported once, but a downcast,
+    // a guard however it goes, the types inside an `any` type being an open set.
+    const shape = asTested.type.kind === 'any' ? undefined : anyShape;
     return { shape, part: { type: errorType, path: part.path }, surely: neverType, anything: true };
   }
 

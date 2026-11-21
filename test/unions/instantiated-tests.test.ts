@@ -1,0 +1,68 @@
+/**
+ * Proposal 21's tests only an instantiation decides (phase 6b, §11.3, §8.1): a type pattern whose
+ * meet with a value's type stays unreduced in a generic body tests that meet, which each
+ * instantiation decides as it collapses a union, and a literal is compared once it runs.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { codesOf, runMain } from '../written-types.test-kit.ts';
+
+describe('a test only an instantiation decides', () => {
+  it("tests a type parameter's value per instantiation, as its meet (B157)", async () => {
+    const declarations = [
+      'fn isText<T>(x: T) -> Bool: x is String',
+      'fn hasText<T>(x: T?) -> Bool: x is String',
+      'fn textOf<T>(x: T) -> String:',
+      '  match x:',
+      '    case String as s: s',
+      '    case _: "other"',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls = [
+      'isText("a")',
+      'isText(1)',
+      'isText<Int | String>("b")',
+      'isText<Int | String>(2)',
+      'hasText<String>(none)',
+      'hasText("c")',
+      'textOf("d")',
+      'textOf(3)',
+      'textOf<any(Stringable)>("e")',
+      'textOf<any(Stringable)>(4)',
+    ];
+    const joined = `\`${calls.map((call) => `\${${call}}`).join('|')}\``;
+    expect(await runMain('String', joined, declarations)).toBe(
+      'true|false|true|false|false|true|d|other|e|other',
+    );
+  });
+
+  it('leaves the cases after a type test only an instantiation decides reachable (§11.4)', () => {
+    for (const type of ['T', 'T?']) {
+      expect(
+        codesOf(`fn f<T>(x: ${type}) -> Int:`, '  match x:', '    case String: 1', '    case _: 2'),
+      ).toEqual([]);
+    }
+  });
+
+  it('compares a literal with a value only an instantiation decides, as it runs', async () => {
+    const declarations = ['fn f<T>(x: T?) -> Bool: x is "a"'];
+    expect(codesOf(...declarations)).toEqual([]);
+    expect(await runMain('String', '`${f("a")}|${f("b")}|${f(1)}`', declarations)).toBe(
+      'true|false|false',
+    );
+  });
+
+  it('compares none with a union only an instantiation decides, as it runs', async () => {
+    const declarations = [
+      'fn tested<T>(x: T | Int) -> Bool: x is none',
+      'fn cased<T>(x: T | Int) -> String:',
+      '  match x:',
+      '    case none: "none"',
+      '    case _: "other"',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls =
+      '`${tested<None>(none)}|${tested<String>("a")}|${cased<None>(none)}|${cased<String>(1)}`';
+    expect(await runMain('String', calls, declarations)).toBe('true|false|none|other');
+  });
+});

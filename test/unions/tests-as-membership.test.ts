@@ -355,43 +355,6 @@ describe('a type match binds a variable to one type, in any order of members (Ru
 });
 
 describe('one judge of what a pattern covers (design 7)', () => {
-  it('refuses a type test only an instantiation decides, on a union and off one (B157)', () => {
-    const { undecidedTest } = checkerDiagnostics;
-    expect(codesOf('fn f<T>(x: T?) -> Bool: x is String')).toEqual([undecidedTest.code]);
-    expect(codesOf('fn f<T>(x: T) -> Bool: x is String')).toEqual([undecidedTest.code]);
-  });
-
-  it('leaves the cases after a refused type test reachable: it covers nothing (§11.4)', () => {
-    const { undecidedTest } = checkerDiagnostics;
-    for (const type of ['T', 'T?']) {
-      expect(
-        codesOf(`fn f<T>(x: ${type}) -> Int:`, '  match x:', '    case String: 1', '    case _: 2'),
-      ).toEqual([undecidedTest.code]);
-    }
-  });
-
-  it('compares a literal with a value only an instantiation decides, as it runs', async () => {
-    const declarations = ['fn f<T>(x: T?) -> Bool: x is "a"'];
-    expect(codesOf(...declarations)).toEqual([]);
-    expect(await runMain('String', '`${f("a")}|${f("b")}|${f(1)}`', declarations)).toBe(
-      'true|false|false',
-    );
-  });
-
-  it('compares none with a union only an instantiation decides, as it runs', async () => {
-    const declarations = [
-      'fn tested<T>(x: T | Int) -> Bool: x is none',
-      'fn cased<T>(x: T | Int) -> String:',
-      '  match x:',
-      '    case none: "none"',
-      '    case _: "other"',
-    ];
-    expect(codesOf(...declarations)).toEqual([]);
-    const calls =
-      '`${tested<None>(none)}|${tested<String>("a")}|${cased<None>(none)}|${cased<String>(1)}`';
-    expect(await runMain('String', calls, declarations)).toBe('true|false|none|other');
-  });
-
   it('is always true for alternatives covering every variant', () => {
     const declarations = ['enum Color { Red, Green }', 'fn f(c: Color) -> Bool: c is Red | Green'];
     expect(codesOf(...declarations)).toEqual([decidedCondition.code]);
