@@ -28,8 +28,7 @@ import type { BodyContext } from '../contexts/body-context.ts';
 import type { ValueSite } from '../surface/checked-body.ts';
 import { optionalOf } from '../types/algebra/index.ts';
 import { type Fit, isExact } from '../types/fitting/fit/index.ts';
-import { holdsEach, type Joining, joinOf } from '../types/fitting/join.ts';
-import { heldBesideNone } from '../types/fitting/unwrapped.ts';
+import { besideNone, holdsEach, type Joining, joinOf } from '../types/fitting/join.ts';
 import { heldWidened, widened } from '../types/parts/widening.ts';
 import type { Type } from '../types/type/index.ts';
 import { isPrimitive } from '../types/type/primitives.ts';
@@ -118,9 +117,11 @@ function joinedAgreement(produced: readonly Produced[], checker: Joining): Type 
  */
 function firstPresent(types: readonly Type[], checker: Joining): Type | undefined {
   const { typeRules } = checker;
-  const [first] = types.flatMap((type) => heldBesideNone(type, typeRules) ?? []);
-  const mayBeNone = types.some((type) => heldBesideNone(type, typeRules) !== type);
-  return first !== undefined && mayBeNone ? optionalOf(first, typeRules) : first;
+  const {
+    present: [first],
+    withNone,
+  } = besideNone(types, typeRules);
+  return first !== undefined && withNone ? optionalOf(first, typeRules) : first;
 }
 
 /**

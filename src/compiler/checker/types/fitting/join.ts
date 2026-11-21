@@ -16,11 +16,15 @@
  * `Never`, the type of a producer that leaves, joins anything.
  */
 
+import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { optionalOf } from '../algebra/index.ts';
+import { sameNormalForm } from '../identity/identity.ts';
+import { typeKeys } from '../identity/type-keys.ts';
 import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
+import type { TypeRules } from '../type/type-rules.ts';
 import { fitOf, singleElement } from './fit/index.ts';
 import { heldBesideNone } from './unwrapped.ts';
 
@@ -29,7 +33,7 @@ export type Joining = Pick<CheckerContext, 'fitOf' | 'typeRules' | 'fitting'>;
 
 /** The type `types` join to (the banner); undefined when they have none. */
 export function joinOf(types: readonly Type[], joining: Joining): Type | undefined {
-  const valued = types.filter((type) => !isPrimitive(type, 'Never'));
+  const valued = distinctForms(types.filter((type) => !isPrimitive(type, 'Never')));
   return valued.length === 0
     ? undefined
     : (presentJoin(valued, joining) ?? optionalJoin(valued, joining));
@@ -45,7 +49,7 @@ export function holdsEach(holder: Type, types: readonly Type[], joining: Joining
  * undefined when none does.
  */
 function presentJoin(types: readonly Type[], joining: Joining): Type | undefined {
-  const widenings = types.map((type) => widened(type, 'joined', joining.typeRules));
+  const widenings = distinctForms(types.map((type) => widened(type, 'joined', joining.typeRules)));
   return leastWrappedHolder(types, joining) ?? leastWrappedHolder(widenings, joining);
 }
 
@@ -59,6 +63,14 @@ function leastWrappedHolder(types: readonly Type[], joining: Joining): Type | un
   return holders.find((holder) => wrapping(holder) === least);
 }
 
+/**
+ * `types`, the first of each normal form, as it is spelled: a type holds what another of its form
+ * holds, so a long literal of items of one type asks one question, not one per pair of items.
+ */
+function distinctForms(types: readonly Type[]): readonly Type[] {
+  return distinctItems(types, sameNormalForm, typeKeys.typeKey);
+}
+
 /** How many one-element tuples `type` is wrapped in. */
 function wrapping(type: Type): number {
   const element = singleElement(type);
@@ -70,11 +82,18 @@ function wrapping(type: Type): number {
  * undefined when none may be, or what they hold has no join.
  */
 function optionalJoin(types: readonly Type[], joining: Joining): Type | undefined {
-  const { typeRules } = joining;
-  if (types.every((type) => heldBesideNone(type, typeRules) === type)) {
-    return undefined;
-  }
-  const present = types.flatMap((type) => heldBesideNone(type, typeRules) ?? []);
-  const base = presentJoin(present, joining);
-  return base === undefined ? undefined : optionalOf(base, typeRules);
+  const { present, withNone } = besideNone(types, joining.typeRules);
+  const base = withNone ? presentJoin(present, joining) : undefined;
+  return base === undefined ? undefined : optionalOf(base, joining.typeRules);
+}
+
+/** What each of `types` holds beside `none`, and whether any of them may be `none`. */
+export function besideNone(
+  types: readonly Type[],
+  rules: TypeRules,
+): { readonly present: readonly Type[]; readonly withNone: boolean } {
+  return {
+    present: types.flatMap((type) => heldBesideNone(type, rules) ?? []),
+    withNone: types.some((type) => heldBesideNone(type, rules) !== type),
+  };
 }
