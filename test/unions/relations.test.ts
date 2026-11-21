@@ -73,6 +73,31 @@ describe('an invariant position', () => {
       expect(codesOf(tuples, `fn f(s: Shared<${written}>) -> Int: pair(s)`)).toEqual([]);
     }
   });
+
+  it('pairs members one of which could equal either declared member, in any order (B126)', () => {
+    // `(String, Int)` could equal `(A, Int)` or `(String, B)`, `(Bool, Int)` only `(A, Int)`: one
+    // pairing fits, whichever member is written first.
+    const tuples = 'fn pair<A, B>(s: Shared<(A, Int) | (String, B)>) -> Int: 0';
+    for (const written of ['(Bool, Int) | (String, Int)', '(String, Int) | (Bool, Int)']) {
+      expect(codesOf(tuples, `fn f(s: Shared<${written}>) -> Int: pair(s)`)).toEqual([]);
+    }
+  });
+
+  it('infers one result for one union type, whatever order its members are written in (Rule 4)', () => {
+    const declarations = [
+      'struct Box<T> { v: T }',
+      'fn first<A, B>(s: Shared<Box<A> | Box<B>>) -> Array<A>: []',
+    ];
+    const inferred = ['Box<Int> | Box<String>', 'Box<String> | Box<Int>'].map((written) =>
+      hoverCodeAt(
+        ...declarations,
+        `fn f(s: Shared<${written}>):`,
+        '  const ‸a = first(s)',
+        '  _ = a',
+      ),
+    );
+    expect(inferred[0]).toEqual(inferred[1]);
+  });
 });
 
 describe('widening (Rule 11)', () => {
