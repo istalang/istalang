@@ -314,15 +314,20 @@ export interface TraitObjects {
    */
   readonly fieldMeeting: (type: Type, constraint: Constraint, field: FieldDeclaration) => MetField;
   /**
-   * Whether a value of `type` may be inside `target`, which every type test through an `any` type
-   * asks, alone or as a union's member: it converts into it, through variance too, or meets its
-   * traits at instantiations none closer, as a value another `any` type took may.
+   * Whether a value of `type` may be inside `target` as one variant, which every type test through
+   * an `any` type asks, alone or as a union's member: it converts into it, through variance too, or
+   * meets its traits at instantiations none closer, as a value another `any` type took may. An
+   * `any` type is never one variant.
    */
   readonly mayHold: (type: Type, target: AnyType) => boolean;
   /**
+   * Whether `target` holds every value of `type`: a type it may hold (`mayHold`), or an `any` type
+   * whose values it holds all of, in the variants it may hold (`any(A & B)` in `any(A)`).
+   */
+  readonly holds: (type: Type, target: AnyType) => boolean;
+  /**
    * The `any` member of `members` a value of `type` is inside: the one that took it whole (§4.2),
-   * where its values land, else the first that may hold it (`mayHold`); for an `any` type, the
-   * first whose values hold all of its, a test of which picks out the variants it holds.
+   * where its values land, else the first that holds it (`holds`).
    */
   readonly holdingMember: (members: readonly Type[], type: Type) => AnyType | undefined;
 }
