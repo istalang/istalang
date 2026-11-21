@@ -11,6 +11,7 @@
  *   stays unreduced, opaque, and an instantiation reduces it.
  * - A use matching no case is the error type, carrying the use: the check of the instantiation
  *   reaching it reports it there (reduction-requirements.ts), so nothing else reports it again. So
+ *   is one whose matching runs past its budget (proposal 21, Rule 2), reported as too large. So
  *   is one whose reduction reaches the use itself with no struct type holding it on the way
  *   (`case _: A<T>`, `case _: A<T> | Int`): it would be itself, as an alias can't be (§4.6).
  * - An alias reducing to itself with a type built from its own parameter never ends (§8.1); its
@@ -49,7 +50,7 @@ import { substituteStructConstraint } from '../../types/parts/struct-constraint.
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
-import { isYes, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
+import { budgetAnswer, isYes, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { isOpaque, type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
@@ -306,6 +307,9 @@ export class TypeMatchReductions {
     const reduced: Type[] = [];
     for (const member of members) {
       const each = this.#memberReduced(declaration, form, substitution, member);
+      if (each === budgetAnswer) {
+        return unreducedUse({ declaration, typeArguments }, 'budget');
+      }
       if (each.kind === 'notYet') {
         return this.#useOf(declaration, typeArguments);
       }
@@ -386,7 +390,7 @@ function sameRecursion(first: Recursion, second: Recursion): boolean {
 /** The error type carrying `use`, which names no type for `cause`. */
 function unreducedUse(
   { declaration, typeArguments }: MatchUse,
-  cause: 'unmatched' | 'itself',
+  cause: 'unmatched' | 'itself' | 'budget',
 ): Type {
   return { kind: 'error', unreduced: { use: { declaration, arguments: typeArguments }, cause } };
 }

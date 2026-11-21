@@ -10,7 +10,7 @@
 
 import { differenceOf, isTestable, unionOf } from '../../../types/algebra/index.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
-import { isYes } from '../../../types/type/answers.ts';
+import { holdsNow } from '../../../types/type/answers.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { anyShape, type CaseShape } from './exhaustiveness.ts';
@@ -42,12 +42,12 @@ export function remainingOf(
   const left = unionOf(
     members.filter(
       (member) =>
-        !isYes(isBelow(member, taken, rules)) &&
+        !holdsNow(isBelow(member, taken, rules), rules) &&
         (taking.length === 0 || !isTakenWhole(checker, subject, taking, member)),
     ),
     rules,
   );
-  if (isYes(isBelow(left, taken, rules))) {
+  if (holdsNow(isBelow(left, taken, rules), rules)) {
     return neverType;
   }
   return differenceOf(left, unionOf(membersOf(taken).filter(isTestable), rules), rules);

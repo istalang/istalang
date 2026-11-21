@@ -378,14 +378,15 @@ interface StructCaseConstraint {
 }
 
 /**
- * A use that names no type: one of a type `match` (§4.6), when no case matches its subject, its
- * reduction reaches the use itself before any struct type holds it, so it would be itself, or it is
- * recursive and its values would hold themselves through `field` (§5.2); or an associated type
+ * A use that names no type: one of a type `match` (§4.6), when no case matches its subject, which
+ * case does runs past its budget (proposal 21, Rule 2), its reduction reaches the use itself
+ * before any struct type holds it, so it would be itself, or it is recursive and its values would
+ * hold themselves through `field` (§5.2); or an associated type
  * whose body is no type `match`, when expanding it reaches an associated type being expanded
  * again (§5.2), which only a type `match` closes into a recursive type.
  */
 export type UnreducedUse =
-  | { readonly use: RecursiveUse; readonly cause: 'unmatched' | 'itself' }
+  | { readonly use: RecursiveUse; readonly cause: 'unmatched' | 'itself' | 'budget' }
   | { readonly use: RecursiveUse; readonly cause: 'holdsItself'; readonly field: string }
   | { readonly use: AssociatedUse; readonly cause: 'expandsItself' };
 
