@@ -25,7 +25,7 @@ import { isPrimitive, tupleElements } from '../../checker/types/type/primitives.
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/emit-call.ts';
-import type { TypedValue } from '../context.ts';
+import type { CodeContext, TypedValue } from '../context.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { readKeyed } from '../values/keyed-fields.ts';
@@ -167,9 +167,7 @@ function stepRead(
 
 /**
  * The item at `index` of the tuple `value`, a recursive alias's as the tuple it unfolds to (§4.6),
- * as the `result` it gives: a meet's item is typed by its parts laid out as tuples (§4.2), which an
- * instance may narrow, so `x.1` of `(Int, Int?) & T` at `T = (Int, Int)` holds an `Int`, read as
- * the `Int?` it gives.
+ * as the `result` it gives (`readAs`).
  */
 function itemRead(
   writer: FlowWriter,
@@ -187,9 +185,22 @@ function itemRead(
   );
   const reference = context.tables.types.reference(element);
   const item = context.code.tupleItem(value.register, index, reference, span);
-  return result === undefined
-    ? item
-    : fittedIn(context, { register: item, type: element }, result, span);
+  return readAs(context, { register: item, type: element }, result, span);
+}
+
+/**
+ * `read`, an item or field as its container is laid out, as the `result` the read gives where
+ * checking recorded it: a meet's item or field is typed by its parts (§4.2), which an instance may
+ * narrow, so `x.1` of `(Int, Int?) & T` at `T = (Int, Int)` holds an `Int`, read as the `Int?` it
+ * gives.
+ */
+function readAs(
+  context: CodeContext,
+  read: TypedValue,
+  result: Type | undefined,
+  span: AnchoredSpan,
+): Register {
+  return result === undefined ? read.register : fittedIn(context, read, result, span);
 }
 
 /** The field `name` of the struct `type`, at its position in the layout the instantiation made. */
