@@ -123,7 +123,8 @@ function instantiateAt(
   const { checker } = site;
   const { signature, inference } = application;
   const { declaration, typeParameters } = signature;
-  const settling = settlingAt(site, signature, search);
+  // A constraint chooses witnesses now, so what a local's uses still decide settles first (Rule 2).
+  const settling = { ...settlingAt(site, signature, search), chosenNow: site.settled };
   const completion = completeInference(checker, typeParameters, inference, settling);
   if (completion.kind === 'open') {
     const parameter = completion.parameter.name.text;

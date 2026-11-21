@@ -48,6 +48,11 @@ export interface Settling {
   readonly admits: (parameter: OpenKey, type: Type) => boolean;
   /** `parameter`'s default, with what is settled so far, if it has one. */
   readonly defaultOf: (parameter: OpenKey, settled: Substitution) => Type | undefined;
+  /**
+   * A type argument a constraint chooses witnesses for now, settled first where a local's uses
+   * still decide it (proposal 21, Rule 2); as it is where not given.
+   */
+  readonly chosenNow?: ((type: Type) => Type) | undefined;
 }
 
 /**

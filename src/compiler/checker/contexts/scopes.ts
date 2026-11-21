@@ -150,6 +150,12 @@ export interface Scopes {
    */
   readonly settledNow: (type: Type) => Type;
   /**
+   * `type`, a value's read to choose by it now (a member, a pattern, `??`): settled first where it
+   * is itself what a local's uses still decide (`settledNow`), as `xs[0]` of an open `xs` is; a type
+   * holding one further in, as `xs` itself, stays open for its uses.
+   */
+  readonly choosing: (type: Type) => Type;
+  /**
    * A value of `found` written into `place`: what a local's uses still decide in either bounded by
    * it, a value flowing in (Rule 3), then settled now, as the write is laid out now; both as settled.
    */

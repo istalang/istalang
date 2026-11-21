@@ -82,9 +82,16 @@ export interface BodyContext extends CheckedModule {
   readonly expression: (node: Expression, expected?: Type) => Type;
   /**
    * Checks `node` as `expression` does where no scope is current, as a part read at once is (a
-   * callee, a condition, a subject): its type, settled.
+   * callee, a condition, a subject): its type, settled. A part whose type a local's uses still
+   * decide is read to choose by it now, so its type settles by the uses so far (proposal 21, Rule
+   * 2; `Scopes.settledNow`).
    */
   readonly settled: (node: Expression, expected?: Type) => Type;
+  /**
+   * Checks `node`, a place about to change, as `settled` does, but for what a local's uses still
+   * decide of its type, which the value written bounds instead (Rule 3).
+   */
+  readonly placeType: (node: Expression) => Type;
   /** Checks `node` as `expect` does where no scope is current, as a condition is: its type, settled. */
   readonly expectSettled: (node: Expression, expected: Type) => Type;
   /** The body's constraint scopes, and the one current (scopes.ts). */

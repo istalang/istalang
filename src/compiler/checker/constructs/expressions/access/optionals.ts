@@ -68,13 +68,7 @@ export class OptionalChains implements Chains {
     if (step === undefined) {
       unreachable(`A ${link.kind} is no link; the checker asked the wrong node.`);
     }
-    const read = context.settled(step.target);
-    // A member of a value whose type a local's uses still decide is chosen now, so its type
-    // settles first (proposal 21, Rule 2).
-    const targetType =
-      read.kind === 'variable' && context.scopes.holdsOpen(read)
-        ? context.scopes.settledNow(read)
-        : read;
+    const targetType = context.settled(step.target);
     if (!this.continues(link)) {
       return targetType;
     }
@@ -125,10 +119,12 @@ export class OptionalChains implements Chains {
  */
 export function checkNullish(context: BodyContext, node: Binary, expected: Type | undefined): Type {
   const { checker } = context;
-  const whole = context.expression(
+  const read = context.expression(
     node.left,
     expected === undefined ? undefined : optionalOf(expected, checker.typeRules),
   );
+  // Whether the left side is an optional decides what `??` does: chosen now (Rule 2).
+  const whole = context.scopes.choosing(read);
   const inner = unwrapped(whole, checker.typeRules);
   if (inner === undefined) {
     context.expression(node.right);
