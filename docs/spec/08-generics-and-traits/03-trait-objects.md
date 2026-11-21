@@ -10,7 +10,7 @@ tags: [language, spec]
 
 # 8.3 Trait objects
 
-**Trait objects.** `any(X)` is the type of a value of any type meeting the trait `X`, and `any(A & B)` of one meeting each of its traits, joined by `&` as after `is` (§8.1); its optional is `any(X)?`. A union inside is a compile error: `any(X | Y)` is written `any(X) | any(Y)`. It is how values of different types share a collection, a field or a parameter:
+**Trait objects.** `any(X)` is the type of a value of any type meeting the trait `X`, and `any(A & B)` of one meeting each of its traits, joined by `&` as after `is` (§8.1); its optional is `any(X)?`. A union inside is a compile error: `any(X | Y)` is written `any(X) | any(Y)`. So is a parenthesized list of traits, there or after `is`: `any((A & B))` and `T is (A & B)` are errors, since parentheses group types and a trait is no type. It is how values of different types share a collection, a field or a parameter:
 
 ```ista fragment
 trait Notifier:
