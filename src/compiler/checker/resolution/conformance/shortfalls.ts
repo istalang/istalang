@@ -20,8 +20,8 @@ import type { RequiredAssociatedType } from '../../../syntax/declarations/index.
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { equivalent } from '../../types/algebra/questions.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import {
   constraintSetText,
   structConstraintText,
@@ -195,7 +195,7 @@ function ruleShortfall(
 ): string | undefined {
   const field = () => `field '${name}: ${typeText(fieldType)}'`;
   if (rule.kind === 'type') {
-    return equivalent(fieldType, rule.type, checker.typeRules).kind === 'yes'
+    return sameNormalForm(fieldType, rule.type)
       ? undefined
       : `${field()} isn't ${typeText(rule.type)}`;
   }

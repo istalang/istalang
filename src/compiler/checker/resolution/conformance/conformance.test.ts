@@ -358,3 +358,30 @@ describe('coinductive struct-constraint and union-member conformance', () => {
     );
   });
 });
+
+describe('a type a requirement names exactly', () => {
+  // Equivalent types may be laid out apart, and a met requirement's value is used as it is.
+  const pairs = '(Int, Bool) | (String, Bool)';
+  const box = 'struct Box { held: (Int | String, Bool) }';
+
+  it.each([
+    [
+      "a witness's result",
+      `trait Pairs { fn pair(self: Self) -> ${pairs} }\n${box}\nfn pair(self: Box) -> (Int | String, Bool): self.held\nfn via<T is Pairs>(t: T) -> ${pairs}: t.pair()`,
+      notConforming.code,
+    ],
+    [
+      'a stored field meeting a required one',
+      `trait Held { held: ${pairs} }\n${box}\nfn via<T is Held>(t: T) -> ${pairs}: t.held`,
+      notConforming.code,
+    ],
+    [
+      "a struct constraint's field",
+      `${box}\nfn via<S is struct { held: ${pairs} }>(s: S) -> ${pairs}: s.held`,
+      unmetStructConstraint.code,
+    ],
+  ])('is no equivalent one laid out apart: %s', (_, declarations, code) => {
+    const source = `${declarations}\nfn main() -> Int:\n  _ = via(Box{held: ("x", true)})\n  1`;
+    expect(reported(source).codes).toEqual([code]);
+  });
+});
