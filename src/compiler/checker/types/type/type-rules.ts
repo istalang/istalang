@@ -22,6 +22,7 @@
 import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Answer } from './answers.ts';
 import type { ComputedType, MappedParts } from './computed-types.ts';
+import type { AwaitedType } from './function-types.ts';
 import type {
   AnyType,
   Constraint,
@@ -89,6 +90,11 @@ export interface TypeRules {
    * its base's; not yet while `type` holds a variable.
    */
   readonly meets: (type: Type, target: AnyType) => Answer;
+  /**
+   * What awaiting a value of `type` gives, where it is a future (§6.4), the program's `Future` known
+   * by its entity; undefined for any other type. A future of `Never` is one of every value (Rule 14.6).
+   */
+  readonly awaitedOf: (type: Type) => AwaitedType | undefined;
   /** What a value of `type` is built from, its type arguments substituted (Rule 8). */
   readonly partsOf: (type: NominalType) => NominalParts;
   /** The constraints after `is` on the type parameter `type` stands for, `Self` it; none for any other. */

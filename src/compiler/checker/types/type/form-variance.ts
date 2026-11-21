@@ -19,19 +19,11 @@
  * It sits beside the representation because the algebra (../algebra/), below `variance/`, reads it.
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { stdModuleIdOf } from '../../../program/program.ts';
-import type {
-  AnonymousStructType,
-  FunctionType,
-  NominalEntity,
-  NominalType,
-  TupleType,
-  Type,
-} from './index.ts';
+import type { AnonymousStructType, FunctionType, NominalType, TupleType, Type } from './index.ts';
 import { markOrder, type QualifierOrder, sendabilityOrder } from './mark-orders.ts';
 import { typeChildren } from './type-children.ts';
+import type { TypeRules } from './type-rules.ts';
 import type { Variance } from './variance-lattice.ts';
 
 /** How a form's values relate at one position, as the banner says. */
@@ -132,25 +124,19 @@ export function sameArity(first: FunctionType, second: FunctionType): boolean {
 }
 
 /**
- * How instances of `type`'s declaration relate at each argument, its declaration's variances
- * `declared` (§8.1) read as `argumentVariance` says, but for the one addition to them: a `Future`'s
- * value is invariant, yet a future of `Never`, which never gives one, is a future of any value of
- * its kind (proposal 21, Rule 14.6).
+ * How instances of `type`'s declaration relate at each argument, its declaration's variances read as
+ * `argumentVariance` says, but for the one addition to them: a future's value (`awaitedOf`, which
+ * knows the program's `Future` by entity) is invariant, yet a future of `Never`, which never gives
+ * one, is a future of any value of its kind (proposal 21, Rule 14.6).
  */
 export function argumentVariances(
   type: NominalType,
-  declared: readonly (Variance | undefined)[],
+  rules: Pick<TypeRules, 'varianceOf' | 'awaitedOf'>,
 ): readonly FormVariance[] {
-  return type.arguments.map((_, index) =>
-    index === 0 && isFuture(type.entity) ? futureValue : argumentVariance(declared[index]),
-  );
-}
-
-/** Whether `entity` is the prelude's `Future` (§6.4). */
-function isFuture(entity: NominalEntity): boolean {
-  return (
-    entity.declaration.name.text === wellKnown.future.name &&
-    entity.module === stdModuleIdOf(wellKnown.future.module)
+  const declared = rules.varianceOf(type.entity.declaration);
+  const awaited = rules.awaitedOf(type);
+  return type.arguments.map((argument, index) =>
+    awaited?.value === argument && index === 0 ? futureValue : argumentVariance(declared[index]),
   );
 }
 

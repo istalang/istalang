@@ -148,12 +148,7 @@ function reducedMeet(first: Type, second: Type, rules: AlgebraRules): Type | und
   }
   switch (first.kind) {
     case 'nominal':
-      return metChildren(
-        first,
-        second,
-        argumentVariances(first, rules.varianceOf(first.entity.declaration)),
-        rules,
-      );
+      return metChildren(first, second, argumentVariances(first, rules), rules);
     case 'function':
       // Two packs are type parameters: their meet is one only where they are one.
       return second.kind === 'function' &&

@@ -1,0 +1,23 @@
+/**
+ * Entering an `any` type (§8.2, proposal 21 design 4.2): fitting's one check beyond the algebra's
+ * membership, a unique witness per member and constraint, which lowering builds the `any` value from.
+ */
+
+import { constraintOn } from '../../parts/substitution.ts';
+import { type AnyType, membersOf, type Type } from '../../type/index.ts';
+import type { Fitting } from './index.ts';
+
+/**
+ * Whether a value of `found` enters the `any` type `target` (§8.2, proposal 21 design 4.2): each
+ * member of it meets each constraint by one instantiation, the witness lowering builds the `any`
+ * value from, so every value of it is one of `target`'s (Rule 1); meeting several is no fit. The
+ * search answers both, so no question of the algebra is asked first: one would ask the search back.
+ */
+export function entersAny(found: Type, target: AnyType, fitting: Fitting): boolean {
+  return membersOf(found).every((member) =>
+    target.constraints.every(
+      (constraint) =>
+        fitting.metInstantiation(member, constraintOn(constraint, member, fitting)).kind === 'met',
+    ),
+  );
+}

@@ -16,6 +16,7 @@ import { withoutDifferences } from '../algebra/index.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { isYes } from '../type/answers.ts';
+import { argumentVariances } from '../type/form-variance.ts';
 import { type Futures, functionShapeFits } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
@@ -69,22 +70,23 @@ function laidOutAlike(found: Type, expected: Type, rules: AsIsRules): boolean {
 }
 
 /**
- * Whether `source` is a future of `Never`, which never gives a value, and `target` a future of its
- * kind, which the kinds never leave (proposal 8, Rule 4).
+ * Whether `source` and `target` are instances of one declaration that differ only where a future's
+ * value is `Never` in `source` (../type/form-variance.ts `futureValue`): a future that never gives a
+ * value is laid out as one of every value of its kind (Rule 14.6).
  */
-function neverFutureInto(
-  source: Type,
-  target: Type,
-  { awaitedOf }: Pick<Futures, 'awaitedOf'>,
-): boolean {
-  const never = awaitedOf(source);
-  const into = awaitedOf(target);
-  return (
-    never !== undefined &&
-    into !== undefined &&
-    isPrimitive(never.value, 'Never') &&
-    sameNormalForm(never.mode, into.mode)
-  );
+function neverFutureInto(source: Type, target: Type, rules: AsIsRules): boolean {
+  if (source.kind !== 'nominal' || target.kind !== 'nominal' || source.entity !== target.entity) {
+    return false;
+  }
+  const variances = argumentVariances(source, rules);
+  return source.arguments.every((argument, index) => {
+    const other = target.arguments[index];
+    return (
+      other !== undefined &&
+      (sameNormalForm(argument, other) ||
+        (variances[index]?.kind === 'futureValue' && isPrimitive(argument, 'Never')))
+    );
+  });
 }
 
 /**

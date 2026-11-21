@@ -142,6 +142,7 @@ export function programTypeRules(
     isKeyOf: (key, of) => isKeyWithin(checker, key, checker.typeRules.keysOf(of, [])),
     memberUnionOf: (type) => memberUnionOf(checker, type),
     qualifierOf: programQualifiers(checker),
+    awaitedOf: futures.awaitedOf,
     // Reached again while derived, through a union its own types build (a trait's `any` member),
     // a variance reads as invariant: what meeting exactly decides, as before it is known.
     varianceOf: (declaration) =>

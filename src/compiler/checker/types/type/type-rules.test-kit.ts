@@ -21,6 +21,7 @@ export const noProgramRules: TypeRules = {
   memberUnionOf: () => undefined,
   qualifierOf: () => undefined,
   varianceOf: () => [],
+  awaitedOf: () => undefined,
   meets: () => noAnswer,
   partsOf: () => ({ kind: 'opaque' }),
   constraintsOf: () => [],
