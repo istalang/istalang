@@ -49,17 +49,6 @@ const spellings: readonly Spelling[] = [
     second: '{ x: Int }',
   },
   {
-    name: "with an any's traits in another order",
-    declarations: [
-      'trait P:',
-      '  fn p(self: Self) -> Int',
-      'trait Q:',
-      '  fn q(self: Self) -> Int',
-    ],
-    first: 'any(P & Q)',
-    second: 'any(Q & P)',
-  },
-  {
     name: "with a union's members in another order",
     declarations: [],
     first: 'Int | String',

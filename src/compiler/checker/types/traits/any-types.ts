@@ -2,13 +2,15 @@
  * `any(A & B)` written as a type (§8.3): a set of constraints, each trait's `Self` its own,
  * standing for the type of the value inside. A value of an `any` type is used through its traits
  * with its own type known only when it runs, so every trait must be object safe
- * (object-safety.ts), and none may be named twice.
+ * (object-safety.ts), and none may be named twice. It is built as every `any` type is
+ * (../algebra/index.ts `anyOf`): a set, a constraint the others imply dropped (§8.3).
  */
 
 import type { ModuleId } from '../../../program/program.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { anyOf } from '../algebra/index.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { resolveAnyConstraints } from './constraints.ts';
@@ -43,5 +45,5 @@ export function resolveAnyType(
     }
     constraints.push(constraint);
   }
-  return { kind: 'any', constraints };
+  return anyOf(constraints, checker.typeRules);
 }
