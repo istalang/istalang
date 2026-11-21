@@ -20,6 +20,7 @@
  * - A descriptor over `mostClauses` clauses is none: its question is past the budget (Rule 2).
  */
 
+import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { unfoldRecursive } from '../type/computed-types.ts';
 import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../type/index.ts';
@@ -141,5 +142,24 @@ export function componentOf(atom: Type): Component | undefined {
       return 'function';
     default:
       return undefined;
+  }
+}
+
+const oneValued = new WeakMap<Type, boolean>();
+
+/**
+ * Whether `type` holds exactly one value, named by its type: a literal, `None`, `Unit`, or a tuple
+ * of these. Two such types of different keys share no value and hold no other's.
+ */
+export function isOneValue(type: Type): boolean {
+  switch (type.kind) {
+    case 'literal':
+      return true;
+    case 'primitive':
+      return type.name === 'None' || type.name === 'Unit';
+    case 'tuple':
+      return memo(oneValued, type, () => type.elements.every(isOneValue));
+    default:
+      return false;
   }
 }

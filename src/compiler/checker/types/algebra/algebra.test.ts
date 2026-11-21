@@ -232,6 +232,21 @@ describe('a sample', () => {
   });
 });
 
+describe('a large union', () => {
+  // Quadratic merging took minutes here (P59); grouping members by component keeps it linear.
+  it('merges only members that can hold one another', () => {
+    const strings = Array.from({ length: 1000 }, (_, index) => literalType(`s${index}`));
+    const tuples = Array.from({ length: 4096 }, (_, index) =>
+      tupleType([...index.toString(2).padStart(12, '0')].map((bit) => literalType(bit === '1'))),
+    );
+    const union = unionOf(
+      [...strings, ...tuples, tupleType([named('Bool'), named('Bool')])],
+      rules,
+    );
+    expect(union.kind === 'union' ? union.members.length : 0).toBe(5097);
+  });
+});
+
 describe('a type laid out', () => {
   it('drops its differences, merging what they kept apart', () => {
     const code = named('Int - 0');
