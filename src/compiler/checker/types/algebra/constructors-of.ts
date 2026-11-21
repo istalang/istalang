@@ -17,7 +17,7 @@ import type { Type } from '../type/index.ts';
 import { literalType, tupleElements } from '../type/primitives.ts';
 import type { NominalVariant } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
-import { membersSharing } from './index.ts';
+import { isTestable, membersSharing } from './index.ts';
 import { isBelow, isEmpty } from './questions.ts';
 
 /**
@@ -99,7 +99,8 @@ const takesNone: Taken = { kind: 'none' };
 
 /**
  * What `taking` takes of `part`, by the constructors `part` splits into: all of it, the members it
- * holds wholly, the literals it names of an open part, or the tuples of the part's size it holds, which each position
+ * holds wholly, the values a test tells apart it names of an open part (a literal, `None`, a type
+ * by its name, an `any` type), or the tuples of the part's size it holds, which each position
  * takes apart again; none where it takes nothing so (the banner).
  */
 export function constructorsTaken(part: Type, taking: Type, rules: AlgebraRules): Taken {
@@ -113,9 +114,7 @@ export function constructorsTaken(part: Type, taking: Type, rules: AlgebraRules)
         split.members.filter((member) => mustHold(isBelow(member, taking, rules), 'fails')),
       );
     case 'open':
-      return takenMembers(
-        membersSharing(part, taking, rules).filter((member) => member.kind === 'literal'),
-      );
+      return takenMembers(membersSharing(part, taking, rules).filter(isTestable));
     case 'tuple': {
       const rows = membersSharing(part, taking, rules).flatMap((member) => {
         const items = tupleElements(member);

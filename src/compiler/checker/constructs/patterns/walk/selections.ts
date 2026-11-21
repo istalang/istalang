@@ -15,9 +15,10 @@
  *   downcast does its type.
  * - A literal leaves its literal type to what binds it, and type arguments are written only where a
  *   union's member is selected (§11.3).
- * - The types inside an `any` type are an open set, so a downcast acts as a guard for
- *   exhaustiveness; a union's members are a closed set, each a constructor
- *   (exhaustiveness/shapes.ts).
+ * - What is selected is a constructor of the part for exhaustiveness (walk/takes.ts), a union's
+ *   member and a type inside an `any` value alike, so a case selecting what an earlier one took is
+ *   never reached; the types inside an `any` type are an open set, so only a case taking anything
+ *   covers it.
  */
 
 import {
@@ -119,7 +120,7 @@ function judgedSelection(
       }
       return isTakingApart(node)
         ? refusedApart(walk, node, { own: ownTypeOf(part), covered: cover.covers })
-        : undecidedTest(context, part, judged.type);
+        : undecidedTest(context, part, { met: judged.type, tested: cover.covers });
     default:
       return undefined;
   }
@@ -130,16 +131,20 @@ function judgedSelection(
  * instantiation decides (§11.3): `x is String` with `x: T` tests for `T & String`, a member test
  * each instantiation makes concrete, as it does a union's it collapses (§8.1), so `T = String`
  * passes it, `T = Int` fails it, and `T = Int | String` tests the member. It says all there is to
- * match, and covers nothing for exhaustiveness, a guard.
+ * match, and selects the `tested` type, as a difference of the part leaves it out.
  */
-function undecidedTest(context: BodyContext, part: ValuePart, met: Type): Selection {
+function undecidedTest(
+  context: BodyContext,
+  part: ValuePart,
+  { met, tested }: { readonly met: Type; readonly tested: Type },
+): Selection {
   const own = ownTypeOf(part);
   const step = { kind: 'member', union: own, member: met } as const;
   return {
     test: { kind: 'member', path: part.path, union: own, members: [met] },
     part: partWithin(part, met, [...part.path, step], context.checker.typeRules),
+    selects: tested,
     decided: true,
-    shapeOf: () => undefined,
   };
 }
 
@@ -174,8 +179,7 @@ function isDowncasting(
 
 /**
  * A downcast of `part`, whose own type is the `any` type `from`, then the rest of the pattern
- * against the value of the type it names; a guard for exhaustiveness, since the types inside an
- * `any` type are an open set.
+ * against the value of the type it names.
  */
 function downcastSelection(
   walk: Reporting,
@@ -197,7 +201,7 @@ function downcastSelection(
     [...part.path, { kind: 'downcast', to }],
     walk.context.checker.typeRules,
   );
-  return { test, part: inside, decided: false, shapeOf: () => undefined };
+  return { test, part: inside, selects: to, decided: false };
 }
 
 /** What the one judge says of a pattern covering some of its part's values. */
@@ -207,8 +211,7 @@ type MetCover = Extract<CoverJudged, { readonly kind: 'met' }>;
  * An `any(X)` pattern against `part`, whose own type is laid out as the `any` type `from` (§11.3),
  * as the one judge `met` it: nothing to test where every value of the part meets `X`, else a
  * downcast to the values that do, their meet laid out as the `any` type a downcast tests
- * (`any(A) & any(X)` is `any(A & X)`), which picks out the variants of a type meeting `X`; a guard
- * for exhaustiveness, since the types inside an `any` type are an open set.
+ * (`any(A) & any(X)` is `any(A & X)`), which picks out the variants of a type meeting `X`.
  */
 function traitsWithin(
   part: ValuePart,
@@ -223,16 +226,16 @@ function traitsWithin(
   return {
     test: { kind: 'downcast', path: part.path, from, to },
     part: partWithin(part, to, [...part.path, { kind: 'downcast', to }], rules),
+    selects: to,
     decided: true,
-    shapeOf: () => undefined,
   };
 }
 
 /**
  * A literal against `part`, whose own type is the `any` type `from` that took the literal whole
  * (§4.2): the literal selected through it as a union's member is (`literalMembers`), the value
- * inside being the literal's own; a guard for exhaustiveness, since the types inside are an open
- * set. Undefined where the `any` type holds no such value, so the literal is compared as written.
+ * inside being the literal's own. Undefined where the `any` type holds no such value, so the
+ * literal is compared as written.
  */
 function literalThroughAny(
   context: BodyContext,
@@ -248,8 +251,8 @@ function literalThroughAny(
     : {
         test: { kind: 'member', path: part.path, union: from, members: [member] },
         part: narrowedTo(part, member, rules),
+        selects: member,
         decided: true,
-        shapeOf: () => undefined,
       };
 }
 

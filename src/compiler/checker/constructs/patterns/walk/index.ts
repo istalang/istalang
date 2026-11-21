@@ -22,8 +22,10 @@
  *   value, or the members of a union's. Type arguments are written only there, on a union's
  *   members, and in a parameter's own pattern, whose head names the parameter's type (§6.1,
  *   `typed`).
- * - A shape is undefined when the pattern acts as a guard for exhaustiveness: it compares by more
- *   than `==` against a literal or variant, tests one field twice, or is a range (§11.3).
+ * - Each pattern and part walks to what it takes (takes.ts), from which what it surely matches and
+ *   its shape for exhaustiveness are both read. It acts as a guard for exhaustiveness where it
+ *   compares by more than `==` against a literal or variant, tests one field twice, or is a range
+ *   (§11.3).
  * - What tools read of a pattern being written is recorded as the walk takes it (../matching.ts):
  *   the type each pattern and part is matched against, and the fields a struct or call pattern
  *   names, so no tool walks a pattern again.
@@ -52,7 +54,6 @@ import {
   type PatternTest,
   type TargetBinding,
 } from '../../../surface/checked-pattern.ts';
-import { meetOf, unionOf } from '../../../types/algebra/index.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { anyShape, nothingShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
@@ -68,6 +69,7 @@ import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
 import type { Leaf, Selection } from './pattern-tests.ts';
 import { bindAt, type Refusing, refused, refusedBraces, refusedCall } from './refusals.ts';
 import { refuseTypeArguments, selectionOf } from './selections.ts';
+import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
 import { takeApart, takeTargets } from './taking.ts';
 
 /**
@@ -102,12 +104,14 @@ export function walkPattern(
   const walk = newWalk(context, true, { site: pattern, typed: undefined });
   // Which values a pattern takes is chosen by its subject's type now (Rule 2).
   const subject = { ...part, type: context.scopes.choosing(part.type, pattern) };
-  const { shape, surely, anything } = takeMatched(walk, pattern, subject);
+  const { take, anything } = takeMatched(walk, pattern, subject);
+  const rules = context.checker.typeRules;
+  const own = ownTypeOf(subject);
   return {
     tests: walk.found,
     bindings: walk.bindings,
-    shape,
-    surely,
+    shape: rowOf(rules, own, take),
+    surely: surelyOf(rules, take, { own, left: subject.type }),
     takesAnything: anything === true,
     refused: walk.refused,
   };
@@ -151,14 +155,12 @@ interface Walk extends Refusing {
 }
 
 /**
- * A pattern or part as walked: its shape for exhaustiveness, the part it matched at, what of the
- * part it surely matches (`WalkedPattern`), and the test selecting it, if it selected what its
- * part is.
+ * A pattern or part as walked: what it takes (takes.ts), the part it matched at, and the test
+ * selecting it, if it selected what its part is.
  */
 interface Matched {
-  readonly shape: Shape | undefined;
+  readonly take: Take;
   readonly part: ValuePart;
-  readonly surely: Type;
   readonly selected?: PatternTest | undefined;
   /** Whether it takes any value of any type (`WalkedPattern.takesAnything`). */
   readonly anything?: true;
@@ -177,7 +179,8 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
       walk.refused ||= isError(diagnostic);
       context.report(diagnostic);
     },
-    take: (node, part) => takeMatched(walk, node, part).shape,
+    take: (node, part) =>
+      rowOf(context.checker.typeRules, ownTypeOf(part), takeMatched(walk, node, part).take),
   };
   return walk;
 }
@@ -192,7 +195,7 @@ const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], Shape 
   },
   Missing: () => anyShape,
   Invalid: () => anyShape,
-  OrPattern: (walk, node, part) => takeAlternatives(walk, node, part).shape,
+  OrPattern: (walk, node, part) => walk.take(node, part),
   ArrayPattern: (walk, node, part) =>
     walk.refutable
       ? takeArray(walk, { site: node, elements: node.elements }, part)
@@ -257,7 +260,7 @@ function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart
       if (binds(walk, node)) {
         const [name] = node.path;
         walk.bindings.push({ name, ...part });
-        return { shape: anyShape, part, surely: part.type, anything: true };
+        return { take: typedTake(ownTypeOf(part)), part, anything: true };
       }
       break;
     case 'WildcardPattern':
@@ -269,7 +272,7 @@ function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart
   const refusal = refusedCall(walk, node, asTested) ?? refusedBraces(walk, node, asTested);
   return refusal === undefined
     ? takeSelecting(walk, node, part)
-    : { ...refusal, surely: neverType };
+    : { take: shapedTake(refusal.shape), part: refusal.part };
 }
 
 /**
@@ -284,7 +287,7 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
   const asTested = testedPart(part);
   if (isPrimitive(asTested.type, 'Never')) {
     bindAt(walk, node, asTested, neverType);
-    return { shape: anyShape, part, surely: neverType };
+    return { take: shapedTake(anyShape), part };
   }
   const selection = walk.refutable ? selectionOf(walk, node, part) : undefined;
   if (selection === 'refused') {
@@ -292,13 +295,12 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
     // A refused selection was a mistake, reported once: it takes anything, covering nothing.
     walk.refused = true;
     const none = { type: errorType, path: part.path };
-    return { shape: undefined, part: none, surely: neverType, anything: true };
+    return { take: shapedTake(undefined), part: none, anything: true };
   }
 
   if (selection === undefined) {
     refuseUnwritten(walk, node);
-    const taken = takeRest(walk, node, part);
-    return asTested.type.kind === 'error' ? { ...taken, shape: anyShape } : taken;
+    return takeRest(walk, node, part);
   }
   return selection.test.kind === 'never'
     ? takeRuledOut(walk, node, part)
@@ -313,40 +315,49 @@ function refuseUnwritten(walk: Walk, node: Pattern | PatternPart): void {
 }
 
 /**
- * `node` past what it selected: the selection's test, then the rest of it against the selection.
+ * `node` past what it selected: the selection's test, then the rest of it against the selection,
+ * unless the selection says all there is to match, taking the type it selects.
  */
 function takeSelected(walk: Walk, node: Pattern | PatternPart, selection: Selection): Matched {
   if (selection.test.kind !== 'member') {
     refuseTypeArguments(walk, node);
   }
   walk.found.push(selection.test);
-  const { part } = selection;
-  const taken = selection.decided
-    ? { shape: anyShape, part, surely: part.type }
-    : takeRest(walk, node, part);
-  return { ...taken, shape: selection.shapeOf(taken.shape), selected: selection.test };
+  const { part, selects } = selection;
+  if (selection.decided) {
+    return { take: typedTake(selects), part, selected: selection.test };
+  }
+  const rest = takeRest(walk, node, part);
+  return {
+    take: { kind: 'selected', type: selects, inner: rest.take },
+    part: rest.part,
+    selected: selection.test,
+  };
 }
 
 /**
  * `node` taken apart at `part`, as tested against its own type, by its kind's handler: what it
- * leaves to what binds it (`partLeft`), and what it surely matches: all of the part where it made
- * no test, a literal's value where it compared with one, else nothing known.
+ * leaves to what binds it, and what it takes: all of the part where it made no test, a literal's
+ * value where it compared with one, else what its shape says.
  */
 function takeRest(walk: Walk, node: Pattern | PatternPart, part: ValuePart): Matched {
   const rules = walk.context.checker.typeRules;
   const before = walk.found.length;
   const shape = handlerOf(patternHandlers, node)(walk, node, testedPart(part));
-  const cover = coverOf(walk.context, node, ownTypeOf(part));
+  const own = ownTypeOf(part);
+  const cover = coverOf(walk.context, node, own);
   const left = cover === undefined ? part : narrowedTo(part, cover.covers, rules);
-  // Past its head's own test, a pattern that tests nothing more matches what its head surely does.
+  // Past its head's own test, a pattern that tests nothing more takes what its head surely does.
   const beyond = walk.found
     .slice(before)
     .filter((test) => !(cover?.tests === true && isHeadTest(test, part)));
-  if (shape === undefined || beyond.length > 0) {
-    return { shape, part: left, surely: neverType };
-  }
-  const surely = cover === undefined ? left.type : meetOf(left.type, cover.surely, rules);
-  return { shape, part: left, surely };
+  // A type says what it takes unless it tests more, names nothing, or is no type's values (§11.3).
+  const typed = cover?.surely ?? (shape === undefined ? undefined : own);
+  const take =
+    beyond.length === 0 && typed !== undefined && !isPrimitive(typed, 'Never')
+      ? typedTake(typed)
+      : shapedTake(shape);
+  return { take, part: left };
 }
 
 /**
@@ -366,7 +377,7 @@ function takeRuledOut(walk: Walk, node: Pattern | PatternPart, part: ValuePart):
   walk.found.push(neverTest);
   const none = { type: neverType, path: part.path };
   bindAt(walk, node, none, neverType);
-  return { shape: nothingShape, part: none, surely: neverType };
+  return { take: shapedTake(nothingShape), part: none };
 }
 
 /**
@@ -385,17 +396,17 @@ function binds(walk: Walk, node: NamePattern): boolean {
  */
 function takeAlternatives(walk: Walk, node: OrPattern, part: ValuePart): Matched {
   if (!walk.refutable) {
-    return { shape: refused(walk, node, part), part, surely: neverType };
+    return { take: shapedTake(refused(walk, node, part)), part };
   }
   const alternatives = node.alternatives.map((alternative) => {
     const own = newWalk(walk.context, true, { site: walk.site, typed: undefined });
-    const { shape, selected, surely } = takeMatched(own, alternative, part);
+    const { take, selected } = takeMatched(own, alternative, part);
     walk.refused ||= own.refused;
     const bindings = own.bindings.map((binding) => ({
       ...binding,
       name: declaringName(walk, binding.name),
     }));
-    return { span: alternative.span, shape, selected, surely, tests: own.found, bindings };
+    return { span: alternative.span, take, selected, tests: own.found, bindings };
   });
   // An alternative its part's type rules out never runs, so it neither binds nor covers anything.
   const live = alternatives.filter((alternative) => !cantMatch(alternative.tests));
@@ -413,16 +424,11 @@ function takeAlternatives(walk: Walk, node: OrPattern, part: ValuePart): Matched
     kind: 'or',
     alternatives: live.map(({ tests: own, bindings }) => ({ tests: own, bindings })),
   });
-  const shapes = live.flatMap(({ shape }) => (shape === undefined ? [] : [shape]));
   return {
-    shape: shapes.length === live.length ? { kind: 'or', alternatives: shapes } : undefined,
+    take: { kind: 'alternatives', takes: live.map(({ take }) => take) },
     part: partSelected(
       part,
       live.map(({ selected }) => selected),
-      rules,
-    ),
-    surely: unionOf(
-      live.map(({ surely }) => surely),
       rules,
     ),
   };

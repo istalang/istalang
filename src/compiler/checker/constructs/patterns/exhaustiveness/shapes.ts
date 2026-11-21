@@ -28,6 +28,7 @@ import {
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { FieldMember, LiteralValue, Type } from '../../../types/type/index.ts';
 import { isLiteralOrNone, literalType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
@@ -52,12 +53,13 @@ export const structKey = 'struct';
 export const tupleKey = 'tuple';
 
 /**
- * The constructors of the checker's types: an array's lengths, else what the algebra splits a type
- * into (types/algebra/constructors-of.ts); undefined for an open type.
+ * The constructors of the checker's types: an array's lengths, its layout read through a recursive
+ * type's, else what the algebra splits a type into (types/algebra/constructors-of.ts); undefined
+ * for an open type.
  */
 export function signatureOf(checker: ShapeChecker): Signature<Type> {
   return (type) => {
-    const items = arrayElement(checker, type);
+    const items = arrayElement(checker, outerLayoutOf(type));
     return items === undefined ? keyedConstructorsOf(checker.typeRules, type) : { items };
   };
 }

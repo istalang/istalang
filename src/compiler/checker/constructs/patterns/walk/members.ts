@@ -41,8 +41,6 @@ import {
   patternTypeOf,
   undecidedMeets,
 } from '../../../types/written/pattern-types.ts';
-import { anyShape } from '../exhaustiveness/exhaustiveness.ts';
-import { memberShape } from '../exhaustiveness/shapes.ts';
 import { coverOf, literalCover } from './covers.ts';
 import { rangeHolds } from './kinds/ranges.ts';
 import { namedMembers } from './named-members.ts';
@@ -84,13 +82,13 @@ export function memberTaken(
   const test: PatternTest = { kind: 'member', path: part.path, union, members: selected };
   const [only] = selected;
   if (only === undefined || selected.length > 1) {
-    const alternatives = selected.map((member) => memberShape(member, anyShape));
-    const left = narrowedTo(part, unionOf(selected, rules), rules);
+    const selects = unionOf(selected, rules);
+    const left = narrowedTo(part, selects, rules);
     return {
       test,
       part: { ...left, type: asNamed(context, node, left.type) },
+      selects,
       decided: true,
-      shapeOf: () => ({ kind: 'or', alternatives }),
     };
   }
   return {
@@ -98,8 +96,8 @@ export function memberTaken(
     part: isLiteralOrNone(only)
       ? narrowedTo(part, only, rules)
       : partWithin(part, only, [...part.path, { kind: 'member', union, member: only }], rules),
+    selects: only,
     decided: isTypePattern || isLiteralOrNone(only),
-    shapeOf: (inside) => (inside === undefined ? undefined : memberShape(only, inside)),
   };
 }
 

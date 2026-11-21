@@ -6,6 +6,7 @@
  */
 
 import { neverTest, type PatternTest } from '../../../surface/checked-pattern.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { nothingShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
 import type { ValuePart } from './parts.ts';
@@ -21,14 +22,14 @@ export const ruledOutLeaf: Leaf = { tests: [neverTest], shape: nothingShape };
 
 /**
  * What a pattern selects of its part before taking it apart (selections.ts): its test, the part the
- * rest of the pattern takes, whether the selection says all there is to match, and the pattern's
- * shape given the rest's.
+ * rest of the pattern takes, the type it selects, of the part's own type (walk/takes.ts), and
+ * whether the selection says all there is to match, so the rest is not taken apart.
  */
 export interface Selection {
   readonly test: PatternTest;
   readonly part: ValuePart;
+  readonly selects: Type;
   readonly decided: boolean;
-  readonly shapeOf: (inside: Shape | undefined) => Shape | undefined;
 }
 
 /**
@@ -39,7 +40,7 @@ export function ruledOutSelection(part: ValuePart): Selection {
   return {
     test: neverTest,
     part: { type: neverType, path: part.path },
+    selects: neverType,
     decided: true,
-    shapeOf: () => nothingShape,
   };
 }

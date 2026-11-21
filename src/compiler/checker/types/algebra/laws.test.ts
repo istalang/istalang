@@ -1,8 +1,9 @@
 /**
  * The algebra's laws over a finite universe (proposal 21 design 11): set identities, the order
  * agreeing with meet and union, differences partitioning their subject, function meets as greatest
- * lower bounds, every answer agreeing with the naive twin, caches changing no verdict, and a
- * normal form's key not depending on the order its parts came in (Rule 4, note 3).
+ * lower bounds, every answer agreeing with the naive twin, caches changing no verdict, a normal
+ * form's key not depending on the order its parts came in (Rule 4, note 3), and what a type takes
+ * of a part by its constructors being what the part holds of it.
  */
 
 import fc from 'fast-check';
@@ -11,7 +12,8 @@ import { typeKeys } from '../identity/type-keys.ts';
 import { typeText } from '../text/type-text.ts';
 import { type Answer, mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
-import { neverType } from '../type/primitives.ts';
+import { neverType, tupleType } from '../type/primitives.ts';
+import { constructorsOf, constructorsTaken, type Taken } from './constructors-of.ts';
 import { differenceOf, isTestable, meetOf, unionOf } from './index.ts';
 import { NaiveTwin } from './naive.test-kit.ts';
 import { areDisjoint, equivalent, isBelow, isEmpty } from './questions.ts';
@@ -162,5 +164,48 @@ describe('a normal form', () => {
       ]),
     );
     expect(apart).toEqual([]);
+  });
+});
+
+describe('what a type takes of a part', () => {
+  /** What `taken` takes of `part`, as the type of those values. */
+  const asType = (part: Type, taken: Taken): Type => {
+    switch (taken.kind) {
+      case 'none':
+        return neverType;
+      case 'all':
+        return part;
+      case 'members':
+        return unionOf(
+          taken.members.map((member) => meetOf(part, member, rules)),
+          rules,
+        );
+      case 'rows':
+        return unionOf(
+          taken.rows.map((row) => meetOf(part, tupleType(row), rules)),
+          rules,
+        );
+      default: {
+        const unhandled: never = taken;
+        return unhandled;
+      }
+    }
+  };
+  // A part of one member split into its members, an open part or a tuple's, which a type a test
+  // tells apart takes by them; a struct's or an enum's split takes it only whole.
+  const parts = types.filter(
+    (each) => each.kind !== 'union' && constructorsOf(each, rules).kind !== 'fields',
+  );
+
+  it('is what the naive twin says the part holds of it, for a part of one member', () => {
+    const twin = new NaiveTwin(rules);
+    fc.assert(
+      fc.property(fc.constantFrom(...parts), testable, (part, taking) => {
+        const taken = asType(part, constructorsTaken(part, taking, rules));
+        const held = meetOf(part, taking, rules);
+        expect(twin.below(taken, held) && twin.below(held, taken), shown(part, taking)).toBe(true);
+      }),
+      { numRuns: 600 },
+    );
   });
 });

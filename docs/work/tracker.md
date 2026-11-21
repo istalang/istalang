@@ -42,7 +42,7 @@ tags: [tracker]
 
 ## Filed
 
-Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P60, Q110, B166. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
+Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P60, Q110, B167. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
 
 Size: easy (one short, local change), medium (several files or a design choice inside one layer), big (cross-layer, or a decision first). Depends on: what must happen first, or "none" when it can be done now.
 
@@ -250,3 +250,4 @@ Crashes, spec gaps, wrong or missing diagnostics, host-visible behaviour.
 | B162 | Patterns read a meet laid out as a tuple, such as `(Int, Int) & T`, as no tuple: `types/written/pattern-types.ts` and `pattern-forms.ts` call `tupleElements(outerLayoutOf(…))`, which sees the meet, so a tuple pattern on such a value takes nothing apart while `x.0` reads an `Int` (type-consumers research, `docs/work/type-consumers/research-raw/predicates-retry-accessors.md` §3). | small | none | type-consumers plan 2026-11-21 |
 | B164 | Substituting into a closed recursive group and closing the substituted group disagree when a union holds a primitive beside an `any` that the substitution makes hold it: `recursive-types.test.ts` "substitutes then closes as it closes then substitutes" fails at seed 842141962 (`\|<Int,any{…<Int>},any{…}>` after, `\|<any{…<Int>},any{…}>` before), on `type-algebra` since before the type-consumers plan. | small | none | type-consumers A1 verify 2026-11-22 |
 | B165 | Completion at an indented struct literal's start in the `TreeData` corpus program offers only field names, never `for`: `completion/places/grammar/index.test.ts` "declared values of the corpus" hits it at random seeds; same before type-consumers. | small | none | type-consumers B 2026-11-22 |
+| B166 | On an open part (`Int`, a type parameter, an `any` type) exhaustiveness keys a value by what a case names, a type or a literal, so a literal and its base are told apart: on `any(Shows)`, `case 0` after `case Int` is not warned of as unreachable, nor `case 0` after `case Int` on a `T`. Sound (nothing false is reported), imprecise; `walk/takes.test.ts` checks its law only on parts of finitely many constructors for it. | small | none | type-consumers C 2026-11-22 |
