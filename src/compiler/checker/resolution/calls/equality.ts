@@ -11,8 +11,10 @@
  *   map key. A side with no expression of its own, such as the field a pattern compares (§11.3),
  *   is never converted.
  * - A member parameter (§8.1) on either side compares as each member would.
- * - Unrelated sides are taken where their types decide them unequal (types/fitting/equality.ts),
- *   so `u == true` is always false on an `Int | String`.
+ * - Unrelated sides are taken where one is a literal or `none` (proposal 21 Rule 14.3): what the
+ *   types say of the literals decides it where they can (types/fitting/equality.ts), so `u == true`
+ *   is always false on an `Int | String`; elsewhere, as `t == 5` on a type parameter, each
+ *   instantiation runs it.
  * - The error type compares with anything, so one mistake is reported once, and so does `Never`,
  *   which a side that doesn't produce a value has.
  */
@@ -24,6 +26,7 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import { baseOf, isPrimitive } from '../../types/type/primitives.ts';
+import { writtenLiteral } from '../../types/written/written-literals.ts';
 
 /** A side of `==`: its type, and the expression giving it, if one does. */
 export interface EqualitySide {
@@ -54,7 +57,7 @@ export function equalityOf(
 ): Equality {
   const fits = fitEqualSides(context, left, right);
   const decided = decidedEquality(left, right, fits, context.checker.fitting.memberUnionOf);
-  return { taken: fits || decided !== undefined, decided };
+  return { taken: fits || isLiteralSide(left) || isLiteralSide(right), decided };
 }
 
 /**
@@ -79,6 +82,13 @@ function unchecked(type: Type): boolean {
  */
 function isLiteralLike(type: Type): boolean {
   return type.kind === 'literal' || type.kind === 'keys';
+}
+
+/** Whether `side` is a literal or `none`: written as one, or of a literal type (§4.3). */
+function isLiteralSide({ type, node }: EqualitySide): boolean {
+  const written =
+    node !== undefined && (node.kind === 'NoneLiteral' || writtenLiteral(node) !== undefined);
+  return written || type.kind === 'literal';
 }
 
 /**

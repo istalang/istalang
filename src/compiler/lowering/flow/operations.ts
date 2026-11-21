@@ -3,7 +3,8 @@
  *
  * - `compute` and `make` build their value with the helpers synthesized code builds with; a
  *   `none` is the constant `null` put in the optional (or union, or `any`) it is made for. What a
- *   construction is built of is moved in, or copied where read again (`CodeWriter.take`).
+ *   construction is built of is moved in, or copied where read again (`CodeWriter.take`). `==`
+ *   compares its sides as values of one type (`comparedAlike`).
  * - A struct is built by its fields' names, whatever order its literal gives them in; its
  *   comprehension's parts are the fields its passes visit.
  * - A `copy` out of a variable at a name is the variable's value, read in place, and a `read`
@@ -26,6 +27,7 @@ import type { Argument, Operation, ValueId } from '../../checker/surface/flow-ir
 import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
+import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
 import { packElementsOf } from '../calls/packs.ts';
@@ -100,12 +102,12 @@ function computed(
 ): Register {
   const { context } = writer;
   const { span } = site;
-  const [first, second] = operands.map((operand) => writer.registerOf(operand));
+  const [first] = operands.map((operand) => writer.registerOf(operand));
   switch (computation.kind) {
     case 'constant':
       return constantOf(writer, computation.form, writer.typeOf(into), span);
     case 'equal':
-      return equal(context, span, [first as Register, second as Register], computation.negated);
+      return equal(context, span, comparedAlike(writer, operands, site), computation.negated);
     case 'not':
       return negated(context, first as Register, span);
     case 'order':
@@ -294,6 +296,37 @@ function copied(writer: FlowWriter, operation: Of<'copy'>): void {
     );
     writer.define(into, converted, span, operation);
   }
+}
+
+/**
+ * The two sides `==` compares, as values of one type (§10.2): where an instance gives them different
+ * types, the one fitting the other's converts into it, a conversion checking records nowhere for a
+ * side it knew only per instantiation, as `t == 5` on a `T` (checker/resolution/calls/equality.ts);
+ * sides neither fits compare as they are, never equal.
+ */
+function comparedAlike(
+  writer: FlowWriter,
+  operands: readonly ValueId[],
+  site: NodeOf<string>,
+): readonly [Register, Register] {
+  const [left, right] = operands.map((operand) => ({
+    register: writer.registerOf(operand),
+    type: writer.typeOf(operand),
+  }));
+  if (left === undefined || right === undefined) {
+    return unreachable('`==` compares two values.');
+  }
+  const { context } = writer;
+  const intoRight = context.checker.fitOf(left.type, right.type);
+  if (intoRight !== undefined) {
+    return [context.fitted(left.register, left.type, intoRight, site), right.register];
+  }
+  const intoLeft = context.checker.fitOf(right.type, left.type);
+  const converted =
+    intoLeft === undefined
+      ? right.register
+      : context.fitted(right.register, right.type, intoLeft, site);
+  return [left.register, converted];
 }
 
 function called(writer: FlowWriter, operation: Of<'call'>): void {
