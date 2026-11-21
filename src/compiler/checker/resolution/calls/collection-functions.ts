@@ -39,10 +39,7 @@ interface ElementWrite {
  */
 export function writeElement(context: BodyContext, write: ElementWrite): boolean {
   const { container, key, element } = write;
-  if (![container, key, element].some((type) => context.scopes.holdsOpen(type))) {
-    return madeElementWrite(context, write);
-  }
-  context.scopes.whenLocalsSettle((solved) =>
+  const made = context.scopes.settledFor([container, key, element], (solved) =>
     madeElementWrite(context, {
       ...write,
       container: solved(container),
@@ -50,7 +47,7 @@ export function writeElement(context: BodyContext, write: ElementWrite): boolean
       element: solved(element),
     }),
   );
-  return true;
+  return made ?? true;
 }
 
 /** Makes the `setIndex` call writing an element as it now stands; false after a report. */

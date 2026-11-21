@@ -184,21 +184,14 @@ function recordWritten(
       node,
       parts.map((part) => fittedPart(context, part, solved)),
     );
-  const { scopes } = context;
-  const open = parts.filter(
-    (part) =>
-      part.kind === 'place' && (scopes.holdsOpen(part.type) || scopes.holdsOpen(part.place)),
+  const places = parts.filter((part) => part.kind === 'place');
+  for (const part of places) {
+    context.scopes.writtenInto(part.type, part.place, part.target);
+  }
+  context.scopes.settledFor(
+    places.flatMap(({ type, place }) => [type, place]),
+    record,
   );
-  if (open.length === 0) {
-    record((type) => type);
-    return;
-  }
-  for (const part of open) {
-    if (part.kind === 'place') {
-      scopes.writtenInto(part.type, part.place, part.target);
-    }
-  }
-  scopes.whenLocalsSettle(record);
 }
 
 /** `part` with its types as `solved` gives them, a place's fitted to it. */

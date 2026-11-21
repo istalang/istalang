@@ -171,6 +171,12 @@ export interface Scopes {
   readonly exactly: (type: Type, as: Type) => Type;
   /** Notes that `type` flows out of its function, as an inferred result does (Rule 3). */
   readonly escapes: (type: Type) => void;
-  /** Runs `work` once what the locals' uses decide has settled, with types as they settled. */
-  readonly whenLocalsSettle: (work: (solved: (type: Type) => Type) => void) => void;
+  /**
+   * Runs `work` with `types` as what the locals' uses decide settles them: at once, as they stand,
+   * where none holds one, giving what it gives; else once they have, giving undefined (Rule 3).
+   */
+  readonly settledFor: <Result>(
+    types: readonly Type[],
+    work: (solved: (type: Type) => Type) => Result,
+  ) => Result | undefined;
 }

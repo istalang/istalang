@@ -183,13 +183,25 @@ export class BodyScopes implements Scopes {
     }
     if (this.holdsOpen(found) || this.holdsOpen(expected)) {
       this.#openLocals().bound(found, expected, site);
-      this.whenLocalsSettle(later);
+      this.#whenLocalsSettle(later);
       return true;
     }
     return false;
   }
 
-  whenLocalsSettle(work: (solved: (type: Type) => Type) => void): void {
+  settledFor<Result>(
+    types: readonly Type[],
+    work: (solved: (type: Type) => Type) => Result,
+  ): Result | undefined {
+    if (!types.some((type) => this.holdsOpen(type))) {
+      return work((type) => type);
+    }
+    this.#whenLocalsSettle(work);
+    return undefined;
+  }
+
+  /** Runs `work` once what the locals' uses decide has settled, with types as they settled. */
+  #whenLocalsSettle(work: (solved: (type: Type) => Type) => void): void {
     const here = this.#seams.here();
     this.#openLocals().whenSettled((solved) => here(() => work(solved)));
   }
