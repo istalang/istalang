@@ -18,7 +18,6 @@ import {
   type JsonField,
   variantTagKey,
 } from '../../../checker/surface/json-form.ts';
-import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf, isPrimitive, stringType } from '../../../checker/types/type/primitives.ts';
@@ -108,7 +107,7 @@ export class Encoder {
    * out.
    */
   #laidOut(type: Type): Type {
-    return this.#code.tables.declared.concreteIn(noSubstitution, type);
+    return this.#code.tables.declared.concrete(type);
   }
 
   /** One branch per variant, each writing its tag and fields. */

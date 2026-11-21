@@ -23,7 +23,6 @@ import { hostFutureFunction } from '../../../../foundation/language/well-known/i
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type FunctionInstance, substitutionOf } from '../../../checker/surface/witness-closing.ts';
-import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import type { AwaitedType } from '../../../checker/types/type/function-types.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { awaitedOf, futureOf } from '../../../checker/types/type/well-known.ts';
@@ -88,7 +87,7 @@ export function hostConstantEntry(
 ): CodeFunction {
   const { checker, tables } = lowering;
   // `type` is as declared, the host's identity and the codec's choice; it lays out concrete.
-  const laidOut = tables.types.reference(tables.declared.concreteIn(noSubstitution, type));
+  const laidOut = tables.types.reference(tables.declared.concrete(type));
   const code = new SynthesizedCode(lowering, declaration.name.span, {
     parameters: [],
     result: laidOut,

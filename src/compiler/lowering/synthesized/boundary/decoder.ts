@@ -21,7 +21,6 @@ import {
   type JsonField,
   variantTagKey,
 } from '../../../checker/surface/json-form.ts';
-import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
 import {
   type LiteralType,
@@ -177,7 +176,7 @@ export class Decoder {
     const code = this.#code;
     const { of, minus } = form.type;
     // Lowering lays a difference out as its left side's concrete type, which the value read is.
-    const laidOut = code.tables.declared.concreteIn(noSubstitution, form.type);
+    const laidOut = code.tables.declared.concrete(form.type);
     const value = this.#passed(code.call(this.#codec(of), [json, path]));
     const refused = code.code.newLabel();
     const kept = code.code.newLabel();
