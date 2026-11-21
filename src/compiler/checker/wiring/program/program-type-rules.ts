@@ -32,7 +32,7 @@ import {
 import { membership } from '../../resolution/conformance/trait-objects.ts';
 import { goalKey } from '../../resolution/conformance/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
-import { differenceOf, unionOf } from '../../types/algebra/index.ts';
+import { anyOf, differenceOf, meetOfAll, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import type {
@@ -45,10 +45,20 @@ import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
 import { requiredAssociatedTypes, requiredTypes } from '../../types/traits/constraints.ts';
-import { associatedTypeOf, type Expansion } from '../../types/traits/known-constraints.ts';
+import {
+  associatedTypeOf,
+  type Expansion,
+  entryRules,
+  keyMembers,
+} from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { fieldTypeOf, isKeyWithin, keysOf, mappedTypeOf } from '../../types/traits/struct-keys.ts';
-import { isOpaque, type KeysType, unfolded } from '../../types/type/computed-types.ts';
+import {
+  type FieldOfType,
+  isOpaque,
+  type KeysType,
+  unfolded,
+} from '../../types/type/computed-types.ts';
 import { functionType } from '../../types/type/function-types.ts';
 import {
   type AnonymousStructType,
@@ -219,8 +229,18 @@ function algebraSeams(
       const parameter = typeParameterOf(type);
       return parameter === undefined ? [] : checker.constraintsOf(parameter);
     },
-    // A struct's keys are its field names; no other computed type's bound is known yet.
-    boundOf: (type) => (type.kind === 'keys' ? keysBound(checker, type) : undefined),
+    // A struct's keys are its field names, its field what its entries say; no other computed
+    // type's bound is known yet.
+    boundOf: (type) => {
+      switch (type.kind) {
+        case 'keys':
+          return keysBound(checker, type);
+        case 'field':
+          return fieldBound(checker, type);
+        default:
+          return;
+      }
+    },
     traitImplies: (given, needed) => traitsImply(checker, given, needed),
   };
 }
@@ -232,6 +252,29 @@ function algebraSeams(
 function keysBound(checker: CheckerContext, type: KeysType): Type {
   const rules = checker.typeRules;
   return differenceOf(stringType, unionOf(type.without.map(literalType), rules), rules);
+}
+
+/**
+ * What the field of a struct not known yet, `S[K]`, may be (proposal 21 design 1.2): for each key
+ * `K` may be, what the struct constraints' entries say of that field, its exact type or the `any`
+ * type of the traits it meets; undefined where they say neither of some key's field.
+ */
+function fieldBound(checker: CheckerContext, type: FieldOfType): Type | undefined {
+  const rules = checker.typeRules;
+  const bounds: Type[] = [];
+  for (const key of keyMembers(checker, type.key)) {
+    const each = entryRules(checker, { ...type, key }).flatMap((rule): readonly Type[] => {
+      if (rule.kind === 'type') {
+        return [rule.type];
+      }
+      return rule.traits.length === 0 ? [] : [anyOf(rule.traits, rules)];
+    });
+    if (each.length === 0) {
+      return undefined;
+    }
+    bounds.push(meetOfAll(each, rules));
+  }
+  return unionOf(bounds, rules);
 }
 
 /** What a value of the nominal `type` is built from (`TypeRules.partsOf`), substituted. */
