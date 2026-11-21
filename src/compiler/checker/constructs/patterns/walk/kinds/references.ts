@@ -13,8 +13,11 @@ import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { comparable } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
+import { isBelow } from '../../../../types/algebra/questions.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
+import { isYes } from '../../../../types/type/answers.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
 import { namesOwnType, patternTypeOf } from '../../../../types/written/pattern-types.ts';
 import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
@@ -57,14 +60,18 @@ export function reference(context: BodyContext, node: NamePattern, part: ValuePa
 
 /**
  * A type pattern, the type `entity` named at `node`: it matches every value of its part, which
- * must be of that type, so nothing is tested and it covers the type (§11.4). A generic type takes
- * its type arguments from the part; a generic alias stands for no one type, so it names none.
+ * must be of that type, or of a type below it (proposal 21, Rule 9: `"a"` is a `String`), so
+ * nothing is tested and it covers the type (§11.4). A generic type takes its type arguments from
+ * the part; a generic alias stands for no one type, so it names none.
  */
 function typeLeaf(context: BodyContext, node: NamePattern, entity: Entity, part: ValuePart): Leaf {
   if (part.type.kind === 'error') {
     return failed;
   }
-  if (namesOwnType(context.checker, entity, part.type)) {
+  if (
+    namesOwnType(context.checker, entity, part.type) ||
+    isNamedBelow(context, entity, part.type)
+  ) {
     return { tests: [], shape: anyShape };
   }
   const named = { span: node.span, name: lastName(node.path) };
@@ -89,4 +96,11 @@ function variantLeaf({ test, key, fields }: VariantPart): Leaf {
       fields.map(() => anyShape),
     ),
   };
+}
+
+/** Whether every value of `type` is a value of the one type `entity` names. */
+function isNamedBelow(context: BodyContext, entity: Entity, type: Type): boolean {
+  const named = patternTypeOf(context.checker, entity);
+  const rules = context.checker.typeRules;
+  return named.kind === 'type' && isYes(isBelow(type, named.type, rules));
 }

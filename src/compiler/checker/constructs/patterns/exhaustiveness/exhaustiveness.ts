@@ -26,8 +26,17 @@ type LaidOutShape =
   | ConstructorShape<LaidOutShape, ConstructorKey>
   | OrShape<LaidOutShape>;
 
-/** A missing-value witness: anything, or a constructor of witnesses. */
-export type WitnessShape = AnyShape | ConstructorShape<WitnessShape, ConstructorKey>;
+/**
+ * A missing-value witness: anything, a constructor of witnesses, or a value of a type with no
+ * finite set of constructors that is none of the `listed` ones the cases name (`OtherShape`).
+ */
+export type WitnessShape = AnyShape | ConstructorShape<WitnessShape, ConstructorKey> | OtherShape;
+
+/** A value of an open type that no case names by its constructor, the ones they do `listed`. */
+interface OtherShape {
+  readonly kind: 'other';
+  readonly listed: readonly ConstructorKey[];
+}
 
 interface AnyShape {
   readonly kind: 'any';
@@ -329,11 +338,18 @@ class Matrix<T> {
     return all.length > 0 && all.every(({ key }) => rowsMention(rows, key)) ? all : undefined;
   }
 
-  /** A shape of a value of `type` that no row lists by its constructor. */
+  /**
+   * A shape of a value of `type` that no row lists by its constructor: of an open type, one other
+   * than those the rows name, if they name any.
+   */
   #unlistedConstructor(rows: readonly SpecializedRow[], type: T): WitnessShape {
     const all = this.#constructors(type);
-    const unlisted = all?.find(({ key }) => !rowsMention(rows, key));
-    return unlisted === undefined || !all?.some(({ key }) => rowsMention(rows, key))
+    if (all === undefined) {
+      const listed = rows.flatMap(({ head }) => (head.kind === 'constructor' ? [head.key] : []));
+      return listed.length === 0 ? anyShape : { kind: 'other', listed };
+    }
+    const unlisted = all.find(({ key }) => !rowsMention(rows, key));
+    return unlisted === undefined || !all.some(({ key }) => rowsMention(rows, key))
       ? anyShape
       : {
           kind: 'constructor',

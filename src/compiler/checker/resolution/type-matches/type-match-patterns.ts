@@ -35,6 +35,15 @@ import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
 import { isKnown, openKeysIn, unaliased } from '../../types/parts/type-parts.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
+import {
+  type Answer,
+  everyAsked,
+  isNo,
+  isYes,
+  noAnswer,
+  pendingAnswer,
+  yesAnswer,
+} from '../../types/type/answers.ts';
 import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
@@ -46,7 +55,7 @@ import { silentMeets } from '../conformance/conformance.ts';
 import { type Meets, structShortfall } from '../conformance/shortfalls.ts';
 
 /** What matching found: a match, none whatever is substituted, or none decided yet (the banner). */
-type Outcome = 'match' | 'fail' | 'undecided';
+type Outcome = Answer;
 
 /** A case's variables, and what they have bound so far. */
 interface Matching {
@@ -75,7 +84,7 @@ export function matchCase(
     meets: silentMeets(searchSite(checker)),
     unfolding: new UnfoldingPairs(),
   };
-  const outcome = all([
+  const outcome = everyAsked([
     () => matchPattern(matching, pattern, type),
     ...variables.map(
       (variable) => () => variableMeets(matching, variable, matching.bound.get(variable.parameter)),
@@ -87,7 +96,7 @@ export function matchCase(
 function matchPattern(matching: Matching, pattern: CasePatternForm, type: Type): Outcome {
   switch (pattern.kind) {
     case 'any':
-      return 'match';
+      return yesAnswer;
     case 'type':
       return matchWhole(matching, unaliased(pattern.type), unaliased(type));
     case 'struct':
@@ -107,7 +116,7 @@ function matchPattern(matching: Matching, pattern: CasePatternForm, type: Type):
 function matchWhole(matching: Matching, pattern: Type, type: Type): Outcome {
   const outcome = tried(matching, () => matchType(matching, pattern, type));
   const refined = refinedOf(type);
-  if (outcome !== 'fail' || refined === undefined) {
+  if (!isNo(outcome) || refined === undefined) {
     return outcome;
   }
   return matchType(matching, pattern, refined);
@@ -129,7 +138,7 @@ function refinedOf(type: Type): Type | undefined {
 function tried(matching: Matching, attempt: () => Outcome): Outcome {
   const before = new Map(matching.bound);
   const outcome = attempt();
-  if (outcome !== 'match') {
+  if (!isYes(outcome)) {
     matching.bound.clear();
     for (const [variable, bound] of before) {
       matching.bound.set(variable, bound);
@@ -141,7 +150,7 @@ function tried(matching: Matching, attempt: () => Outcome): Outcome {
 /** Whether the type `pattern` matches `type`, both written through no alias (the banner). */
 function matchType(matching: Matching, pattern: Type, type: Type): Outcome {
   if (type.kind === 'error' || pattern.kind === 'error') {
-    return 'match';
+    return yesAnswer;
   }
   if (
     pattern.kind === 'parameter' &&
@@ -150,7 +159,7 @@ function matchType(matching: Matching, pattern: Type, type: Type): Outcome {
     return bindVariable(matching, pattern.declaration as TypeParameter, type);
   }
   if (isOpaque(type) || isOpaque(pattern)) {
-    return sameNormalForm(pattern, type) ? 'match' : 'undecided';
+    return sameNormalForm(pattern, type) ? yesAnswer : pendingAnswer;
   }
   if (type.kind === 'recursive' || pattern.kind === 'recursive') {
     return matchUnfolded(matching, pattern, type);
@@ -159,14 +168,14 @@ function matchType(matching: Matching, pattern: Type, type: Type): Outcome {
     return matchUnion(matching, pattern.members, type);
   }
   if (pattern.kind !== type.kind) {
-    return 'fail';
+    return noAnswer;
   }
   return matchParts(matching, pattern, type);
 }
 
 /** Whether `pattern` matches `type`, one of them recursive, as they unfold (the banner). */
 function matchUnfolded(matching: Matching, pattern: Type, type: Type): Outcome {
-  return matching.unfolding.relate(pattern, type, 'match', (unfoldedPattern, unfoldedType) =>
+  return matching.unfolding.relate(pattern, type, yesAnswer, (unfoldedPattern, unfoldedType) =>
     matchType(matching, unfoldedPattern, unfoldedType),
   );
 }
@@ -186,19 +195,19 @@ const partsMatches: Handlers<PartsMatch, Type, [], Outcome> = {
   nominal: ({ type, parts }, pattern) =>
     type.kind === 'nominal' && pattern.entity === type.entity
       ? parts(pattern.arguments, type.arguments)
-      : 'fail',
+      : noAnswer,
   anonymous: ({ type, parts }, pattern) =>
     type.kind === 'anonymous' &&
     pattern.fields.map(({ name }) => name).join() === type.fields.map(({ name }) => name).join()
       ? parts(typeChildren(pattern), typeChildren(type))
-      : 'fail',
+      : noAnswer,
   function: ({ type, parts }, pattern) =>
     type.kind === 'function' &&
     pattern.parameters.map((each) => each.reference).join() ===
       type.parameters.map((each) => each.reference).join() &&
     (pattern.pack === undefined) === (type.pack === undefined)
       ? parts(typeChildren(pattern), typeChildren(type))
-      : 'fail',
+      : noAnswer,
   tuple: ({ type, parts }, pattern) => parts(typeChildren(pattern), typeChildren(type)),
   any: ({ type, parts }, pattern) =>
     type.kind === 'any' &&
@@ -226,14 +235,14 @@ const partsMatches: Handlers<PartsMatch, Type, [], Outcome> = {
 function matchParts(matching: Matching, pattern: Type, type: Type): Outcome {
   const parts = (one: readonly Type[], other: readonly Type[]): Outcome =>
     one.length === other.length
-      ? all(one.map((each, index) => () => matchType(matching, each, other[index] ?? each)))
-      : 'fail';
+      ? everyAsked(one.map((each, index) => () => matchType(matching, each, other[index] ?? each)))
+      : noAnswer;
   return handlerOf(partsMatches, pattern)({ type, parts }, pattern);
 }
 
 /** A match where two types are one; else no match, the types being known. */
 function sameOrFails(pattern: Type, type: Type): Outcome {
-  return sameNormalForm(pattern, type) ? 'match' : 'fail';
+  return sameNormalForm(pattern, type) ? yesAnswer : noAnswer;
 }
 
 /**
@@ -248,7 +257,7 @@ function matchUnion(matching: Matching, members: readonly Type[], type: Type): O
   const given = membersOf(type);
   const fixed = members.filter((member) => !binding.includes(member));
   if (!fixed.every((member) => given.some((each) => sameNormalForm(each, member)))) {
-    return 'fail';
+    return noAnswer;
   }
   let rest = given.filter((each) => !fixed.some((member) => sameNormalForm(each, member)));
   const whole = binding.filter((member) => isVariable(matching, member));
@@ -261,12 +270,12 @@ function matchUnion(matching: Matching, members: readonly Type[], type: Type): O
   }
   const [variable, ...others] = whole;
   if (variable === undefined) {
-    return rest.length === 0 ? 'match' : 'fail';
+    return rest.length === 0 ? yesAnswer : noAnswer;
   }
   if (others.length > 0) {
-    return isKnown(type) ? 'fail' : 'undecided';
+    return isKnown(type) ? noAnswer : pendingAnswer;
   }
-  return rest.length === 0 ? 'fail' : matchType(matching, variable, unionOf(rest, typeRules));
+  return rest.length === 0 ? noAnswer : matchType(matching, variable, unionOf(rest, typeRules));
 }
 
 /**
@@ -278,13 +287,13 @@ function firstMatched(
   pattern: Type,
   candidates: readonly Type[],
 ): { readonly outcome: Outcome; readonly index?: number } {
-  let outcome: Outcome = 'fail';
+  let outcome: Outcome = noAnswer;
   for (const [index, candidate] of candidates.entries()) {
     const each = tried(matching, () => matchType(matching, pattern, candidate));
-    if (each === 'match') {
+    if (isYes(each)) {
       return { outcome: each, index };
     }
-    if (each === 'undecided') {
+    if (each.kind === 'notYet') {
       outcome = each;
     }
   }
@@ -301,12 +310,12 @@ function bindVariable(matching: Matching, variable: TypeParameter, type: Type): 
   const bound = matching.bound.get(variable);
   if (bound === undefined) {
     matching.bound.set(variable, type);
-    return 'match';
+    return yesAnswer;
   }
   if (sameNormalForm(bound, type)) {
-    return 'match';
+    return yesAnswer;
   }
-  return isKnown(bound) && isKnown(type) ? 'fail' : 'undecided';
+  return isKnown(bound) && isKnown(type) ? noAnswer : pendingAnswer;
 }
 
 /**
@@ -326,22 +335,22 @@ function matchStruct(matching: Matching, constraint: StructConstraintModel, type
   if (isOpaque(type)) {
     const free = binding.length === 0 && plain.others === constraint.others;
     return free && structShortfall(checker, type, plain, matching.meets) === undefined
-      ? 'match'
-      : 'undecided';
+      ? yesAnswer
+      : pendingAnswer;
   }
   if (!isStructType(type) || structShortfall(checker, type, plain, matching.meets) !== undefined) {
-    return 'fail';
+    return noAnswer;
   }
   const fields = checker.fieldsOf(type) ?? [];
   const named = new Set(constraint.named.map(({ name }) => name));
   const fieldType = (name: string) => fields.find((field) => field.name === name)?.type;
   const { others } = constraint;
   const bindsOthers = others !== undefined && plain.others === undefined;
-  return all([
+  return everyAsked([
     ...binding.map((entry) => () => {
       const found = fieldType(entry.name);
       return found === undefined || entry.rule.kind !== 'type'
-        ? 'fail'
+        ? noAnswer
         : matchType(matching, unaliased(entry.rule.type), unaliased(found));
     }),
     ...(bindsOthers && others.kind === 'type'
@@ -360,7 +369,7 @@ function variableMeets(
 ): Outcome {
   if (type === undefined) {
     // Bound nothing: its pattern is undecided, which decides the case.
-    return 'undecided';
+    return pendingAnswer;
   }
   const { checker } = matching;
   const traitsMet = constraints.traits.every((trait) =>
@@ -370,9 +379,9 @@ function variableMeets(
     (model) => structShortfall(checker, type, model, matching.meets) === undefined,
   );
   if (traitsMet && structsMet) {
-    return 'match';
+    return yesAnswer;
   }
-  return isOpaque(type) ? 'undecided' : 'fail';
+  return isOpaque(type) ? pendingAnswer : noAnswer;
 }
 
 function mentionsVariable(matching: Matching, type: Type): boolean {
@@ -384,19 +393,4 @@ function ruleMentionsVariable(
   rule: StructConstraintModel['named'][number]['rule'],
 ): boolean {
   return rule.kind === 'type' && mentionsVariable(matching, rule.type);
-}
-
-/** Every outcome, in order, short of the first failure: a match only when each matches. */
-function all(outcomes: readonly (() => Outcome)[]): Outcome {
-  let result: Outcome = 'match';
-  for (const outcome of outcomes) {
-    const each = outcome();
-    if (each === 'fail') {
-      return 'fail';
-    }
-    if (each === 'undecided') {
-      result = 'undecided';
-    }
-  }
-  return result;
 }

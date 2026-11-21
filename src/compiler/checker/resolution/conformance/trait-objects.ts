@@ -23,7 +23,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type FunctionDeclaration, typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { MemberConversion, TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { searchSite, type UseSite } from '../../contexts/use-site.ts';
+import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
@@ -94,11 +94,13 @@ export function reportUnmet(site: UseSite, found: Type, target: AnyType): boolea
 /** How `checker`'s program calls, reads and takes apart values of `any` types (`TraitObjects`). */
 export function traitObjectsOf(checker: CheckerContext): TraitObjects {
   const memberWitnesses: TraitObjects['memberWitnesses'] = (type, constraint, member) => {
-    if (!meetsMember(checker, { type, constraint, member })) {
-      return;
+    const asked = { type, constraint, member };
+    if (meetsMember(checker, asked)) {
+      return witnessesFor(searchSite(checker), member, memberConstraints(checker, asked).met);
     }
-    const { met } = memberConstraints(checker, { type, constraint, member });
-    return witnessesFor(searchSite(checker), member, met);
+    // A disposable host type meets a codec trait only where it crosses to its host, as every
+    // instance closed with one was made.
+    return witnessesFor(hostSite(searchSite(checker)), member, calledConstraint(checker, asked));
   };
   const memberFieldTypes: TraitObjects['memberFieldTypes'] = (type, constraint, member, field) =>
     converting(memberConstraints(checker, { type, constraint, member }), (each) =>
@@ -197,14 +199,19 @@ interface Member {
  * The constraint a call through `type` on a value of `member` is made at (`called`), its
  * `constraint`-th with `member` as its `Self`, and the instantiation `member` meets in its place.
  */
-function memberConstraints(
+function memberConstraints(checker: CheckerContext, asked: Member): MemberConversion<Constraint> {
+  const called = calledConstraint(checker, asked);
+  return { called, met: memberConstraint(checker, asked.member, called) };
+}
+
+/** The constraint a call through `type` on a value of `member` is made at (`memberConstraints`). */
+function calledConstraint(
   checker: CheckerContext,
   { type, constraint, member }: Member,
-): MemberConversion<Constraint> {
+): Constraint {
   const own =
     type.constraints[constraint] ?? unreachable(`${typeText(type)} has no such constraint.`);
-  const called = constraintOn(own, member, checker.typeRules);
-  return { called, met: memberConstraint(checker, member, called) };
+  return constraintOn(own, member, checker.typeRules);
 }
 
 /** Whether `member` meets `type`'s `constraint`-th constraint: not where a mistake put it in. */

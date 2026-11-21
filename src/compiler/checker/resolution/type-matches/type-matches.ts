@@ -49,6 +49,7 @@ import { substituteStructConstraint } from '../../types/parts/struct-constraint.
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
+import { isYes, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { isOpaque, type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
@@ -68,7 +69,7 @@ interface MatchUse {
 }
 
 /** What reducing one member of a subject found: its type, or why there is none yet. */
-type MemberReduction = Type | 'undecided' | 'unmatched';
+type MemberReduction = Type | NotYet | 'unmatched';
 
 /** How deep reductions may nest before one is taken as endless, which declarations report. */
 const deepestReduction = 256;
@@ -275,7 +276,7 @@ export class TypeMatchReductions {
           instantiatedPattern(checker, each, substitution),
           each.variables,
           subject,
-        ).outcome === 'match',
+        ).outcome.kind === 'yes',
     );
     const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
     return subject.kind !== 'union' && written?.kind === 'StructType' ? written : undefined;
@@ -299,7 +300,7 @@ export class TypeMatchReductions {
     const reduced: Type[] = [];
     for (const member of members) {
       const each = this.#memberReduced(declaration, form, substitution, member);
-      if (each === 'undecided') {
+      if (typeof each !== 'string' && each.kind === 'notYet') {
         return this.#useOf(declaration, typeArguments);
       }
       reduced.push(
@@ -318,7 +319,7 @@ export class TypeMatchReductions {
   ): MemberReduction {
     const checker = this.#checker;
     if (isOpaque(member) && mayBecomeUnion(checker, member)) {
-      return 'undecided';
+      return pendingAnswer;
     }
     if (checker.typeMatches.isEndless(declaration)) {
       return errorType;
@@ -334,10 +335,10 @@ export class TypeMatchReductions {
         each.variables,
         member,
       );
-      if (outcome === 'undecided') {
-        return 'undecided';
+      if (outcome.kind === 'notYet') {
+        return outcome;
       }
-      if (outcome === 'match') {
+      if (isYes(outcome)) {
         const caseType = checker.typeMatches.caseTypeOf(declaration, each.node);
         return instantiated(checker, caseType, new Map([...inCase, ...bound]));
       }

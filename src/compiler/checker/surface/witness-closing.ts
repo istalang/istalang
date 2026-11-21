@@ -7,8 +7,9 @@
  *
  * - Type arguments naming the instance's own parameters are substituted, and a call to a
  *   requirement becomes the witness the instance was given for it, closed inside the requirement's
- *   own instance, its binding composed with the call's; a requirement on a computed type an
- *   instantiation made known takes that type's witness, which the program gives (`Closer`).
+ *   own instance, its binding composed with the call's; a requirement on a type only an
+ *   instantiation decides, a computed type or a difference over a type not known yet, takes the
+ *   witness of the type the instantiation makes it, which the program gives (`Closer`).
  * - A requirement on an `any` value, on a union's trait (§8.2), or on another function's type
  *   parameters stays open: the value's own type, or that function's call, decides it later.
  * - Instances are keyed by their types alone: witnesses are coherent, the same for the same types
@@ -24,8 +25,8 @@ import {
   substituteAny,
   substitutionFor,
 } from '../types/parts/substitution.ts';
+import { awaitsInstantiation } from '../types/parts/type-parts.ts';
 import { typeText } from '../types/text/type-text.ts';
-import { isOpaque } from '../types/type/computed-types.ts';
 import type { Type } from '../types/type/index.ts';
 import type { Binding, FunctionCall, ResolvedCall, RestItem, Witnesses } from './resolved-call.ts';
 
@@ -123,7 +124,7 @@ export function closedInside(
   if (origin.kind === 'computed') {
     const on = substitute(origin.on, substitution, program.typeRules);
     const through = substituteAny(origin.through, substitution, program.typeRules);
-    if (isOpaque(on)) {
+    if (awaitsInstantiation(on)) {
       return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
     }
     const witness =

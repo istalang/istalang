@@ -94,7 +94,7 @@ interface LiteralGroup {
 
 /** What later phases ask of codecs: a derived form, a type's codec, a json-module helper call. */
 export interface JsonFormQueries {
-  /** The form `type`'s derived codecs are written from, asked only of a type that has them. */
+  /** The form `type`'s derived codecs are written from, which a type with derived codecs has. */
   readonly formOf: (type: Type) => DerivedForm;
   /**
    * The call writing or reading `type`, which may name type parameters, then met by their

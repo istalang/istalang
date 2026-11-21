@@ -17,16 +17,20 @@
 
 import type { Is, Match } from '../../../../syntax/expressions/index.ts';
 import { casesOf } from '../../../../syntax/expressions/readings.ts';
+import { type Pattern, unparenthesizedPattern } from '../../../../syntax/patterns.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { cantMatch } from '../../../surface/checked-pattern.ts';
+import { isBelow } from '../../../types/algebra/questions.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/struct-keys.ts';
+import { isYes } from '../../../types/type/answers.ts';
+import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { boolType } from '../../../types/type/primitives.ts';
-import { analyze, anyShape, type CaseShape } from '../../patterns/exhaustiveness/exhaustiveness.ts';
-import { remainingType } from '../../patterns/exhaustiveness/remaining.ts';
+import { boolType, neverType } from '../../../types/type/primitives.ts';
+import { analyze, anyShape } from '../../patterns/exhaustiveness/exhaustiveness.ts';
+import { remainingOf, type TakingCase } from '../../patterns/exhaustiveness/remaining.ts';
 import { signatureOf, witnessText } from '../../patterns/exhaustiveness/shapes.ts';
 import { checkPattern } from '../../patterns/matching.ts';
 import { decideComparison } from '../operators/decided-conditions.ts';
@@ -37,8 +41,9 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   const branches = new Branches(context, node, expected);
   const cases: CoveringCase[] = [];
   for (const matchCase of casesOf(node)) {
-    const remaining = remainingType(context.checker, subject, cases);
-    const { shape, tests } = checkPattern(context, matchCase.pattern, subject, remaining);
+    const remaining = remainingOf(context.checker, unfolded(subject), cases);
+    const walked = checkPattern(context, matchCase.pattern, subject, remaining);
+    const { shape, tests, surely } = walked;
     recordPatternKeys(context, matchCase.pattern, keyOwnerOfValue(context, node.subject));
     const ruledOut = cantMatch(tests);
     const { guard } = matchCase;
@@ -53,6 +58,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
       cases.push({
         shape: shape ?? anyShape,
         guarded: matchCase.guard !== undefined || shape === undefined,
+        surely: matchCase.guard === undefined ? surely : neverType,
         at: matchCase.pattern.span,
       });
       branches.add(matchCase.body);
@@ -69,23 +75,33 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   return branches.agreedType();
 }
 
-/** `x is P`: a pattern the subject's type rules out decides it false, warned of there (§11.1). */
+/**
+ * `x is P`: decided where the subject's type fixes it, warned of there (§11.1, proposal 21 Rule 9):
+ * false where it rules the pattern out, true where the pattern surely matches all of it, unless
+ * it takes anything whatever the type (`x is _`), which no type decides.
+ */
 export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
-  const { tests } = checkPattern(context, node.pattern, subject);
+  const { tests, surely } = checkPattern(context, node.pattern, subject);
   recordPatternKeys(context, node.pattern, keyOwnerOfValue(context, node.subject));
   const stopped = stoppedOperation(context, node, [{ node: node.subject, type: subject }]);
   if (stopped !== undefined) {
     return stopped;
   }
+  const rules = context.checker.typeRules;
   if (cantMatch(tests)) {
     decideComparison(context, node, false);
+  } else if (
+    !takesAnything(context, node.pattern) &&
+    isYes(isBelow(unfolded(subject), surely, rules))
+  ) {
+    decideComparison(context, node, true);
   }
   return boolType;
 }
 
-/** A case as exhaustiveness sees it, and where its pattern is written. */
-interface CoveringCase extends CaseShape {
+/** A case as exhaustiveness and later cases see it, and where its pattern is written. */
+interface CoveringCase extends TakingCase {
   readonly at: AnchoredSpan;
 }
 
@@ -106,5 +122,22 @@ function reportCoverage(
     if (at !== undefined) {
       context.report(checkerDiagnostics.unreachableCase(at));
     }
+  }
+}
+
+/** Whether `pattern` takes any value of any type: `_`, or a name it binds, maybe through `as`. */
+function takesAnything(context: BodyContext, pattern: Pattern): boolean {
+  const node = unparenthesizedPattern(pattern);
+  switch (node.kind) {
+    case 'WildcardPattern':
+      return true;
+    case 'AsPattern':
+      return takesAnything(context, node.pattern);
+    case 'NamePattern': {
+      const [name, ...rest] = node.path;
+      return rest.length === 0 && context.entityOf(name)?.kind === 'variable';
+    }
+    default:
+      return false;
   }
 }

@@ -95,7 +95,12 @@ describe('exhaustiveness', () => {
       'case Lit(true, _): "on"\ncase Off: "off"',
       'Lit(on: false, ...)',
     ],
-    ['a struct', 'Point', 'case Point{x == 0}: "axis"', 'Point{…}'],
+    [
+      'a struct, a field by a value no case names',
+      'Point',
+      'case Point{x == 0}: "axis"',
+      'Point{x is 1}',
+    ],
   ])(
     'writes the value it misses as a pattern would, a variant as its call (§5.3): %s',
     (_case, type, cases, missing) => {

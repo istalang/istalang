@@ -274,7 +274,8 @@ export interface TraitObjects {
    * The calls a value of `member` inside `type` is called through for its `constraint`-th
    * constraint: what meets each function its trait requires, in the trait's order, then the
    * getters meeting the fields it stores none of; undefined where `member` doesn't meet it, a
-   * mistake checking reports where the value goes in.
+   * mistake checking reports where the value goes in. A disposable host type meets a codec trait
+   * where it crosses to its host, the only place an instance closed with one is made.
    */
   readonly memberWitnesses: (
     type: AnyType,

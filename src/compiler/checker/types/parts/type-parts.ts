@@ -18,7 +18,12 @@ import { coreUnionOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
-import { type ComputedType, isComputed, type RecursiveType } from '../type/computed-types.ts';
+import {
+  type ComputedType,
+  isComputed,
+  isOpaque,
+  type RecursiveType,
+} from '../type/computed-types.ts';
 import type {
   AnyType,
   Constraint,
@@ -160,6 +165,15 @@ export function meetsIn(type: Type): readonly MeetType[] {
 /** Whether `type` holds no type that isn't known yet: no type parameter, nothing computed. */
 export function isKnown(type: Type): boolean {
   return openKeysIn(type).length === 0 && computedTypesIn(type).length === 0;
+}
+
+/**
+ * Whether only an instantiation decides which type `type` is, and so the witnesses it meets traits
+ * with: a type not known yet, or a difference over one, which the algebra may reduce once it is
+ * (`T - None` at `T = Int` is `Int`).
+ */
+export function awaitsInstantiation(type: Type): boolean {
+  return isOpaque(type) || (type.kind === 'difference' && !isKnown(type));
 }
 
 /** Whether `type` is, or is built from, the error type. */

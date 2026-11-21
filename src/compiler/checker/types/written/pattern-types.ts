@@ -17,19 +17,24 @@
  *   tested for the variant; a bare variant name is chosen by the expected enum, so it names none.
  * - Against a union's value, a pattern selects members (§11.3,
  *   constructs/patterns/walk/members.ts): a name the members it names (`membersNamed`), a generic
- *   type's instances or the one its type arguments give (`instancesWith`), a literal its own member
- *   or its base's (`literalMembers`), and a tuple, array or `struct{…}` pattern the members of its
- *   kind (`kindMembers`).
+ *   type's instances or the one its type arguments give (`instancesWith`), a type or a literal the
+ *   members it meets (`membersOfType`, `literalMembers`: a test is membership, proposal 21 Rule 9),
+ *   and a tuple, array or `struct{…}` pattern the members of its kind (`kindMembers`).
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
+import { distinctItems, sameItems } from '../../../../foundation/structures/equality.ts';
 import { boundTypeEntity, type Entity } from '../../../binder/entities.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Checker } from '../../check.ts';
-import { hasMember, sameNormalForm } from '../identity/identity.ts';
+import type { AlgebraRules } from '../algebra/algebra-rules.ts';
+import { meetOf } from '../algebra/index.ts';
+import { isBelow, isEmpty } from '../algebra/questions.ts';
+import { sameNormalForm } from '../identity/identity.ts';
+import { isYes } from '../type/answers.ts';
 import { unfolded, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
-import { baseOf, isPrimitive, tupleElements } from '../type/primitives.ts';
+import { membersOf } from '../type/index.ts';
+import { isPrimitive, tupleElements } from '../type/primitives.ts';
 import { arrayElement } from '../type/well-known.ts';
 import { type Aliases, entityType } from './named-types.ts';
 
@@ -122,19 +127,13 @@ export function namesOwnType(checker: Aliases, entity: Entity, type: Type): bool
 }
 
 /** What a pattern naming a type selects of a union's members reads of the program. */
-type MemberNaming = Pick<
-  Checker,
-  'aliasedType' | 'traitObjects' | 'typeRules' | 'variantsOf' | 'wellKnownEntity'
->;
+type MemberNaming = Pick<Checker, 'aliasedType' | 'typeRules' | 'variantsOf' | 'wellKnownEntity'>;
 
 /**
  * The members of a union a pattern naming `entity` selects (§11.3): the enums declaring a variant
- * it names, bare or qualified; the member of a type it names, else the members of a union it names
- * where the union holds them all (`case Status as s` against `Status | Int`, `case Tree as t`
- * against `Tree | String`, whose members are `Tree`'s and `String`), else every literal member of
- * that base (`case String as s` against `Status | Int`), else the type itself where an `any`
- * member may hold it (`case Int` against `Plain | any(Shows)`), a downcast through that member;
- * every member instantiating a generic type it names. Anything else, a constant's name among them,
+ * it names, bare or qualified; the members a type it names meets (`membersOfType`: `case Status as
+ * s` against `Status | Int` selects `Status`'s members, `case String as s` its literals); every
+ * member instantiating a generic type it names. Anything else, a constant's name among them,
  * selects none here.
  */
 export function membersNamed(
@@ -175,7 +174,7 @@ function typeMembers(
   const named = patternTypeOf(checker, entity);
   switch (named.kind) {
     case 'type':
-      return membersOfType(checker, named.type, members);
+      return membersOfType(checker.typeRules, named.type, members);
     case 'generic':
       return members.filter((member) => instanceOf(member, named.declaration) !== undefined);
     default:
@@ -184,31 +183,34 @@ function typeMembers(
 }
 
 /**
- * The members of a union a pattern naming `type` selects (`membersNamed`): its own member, else
- * the members of the union it is where the union holds them all, else every literal member of its
- * base, else `type` itself where an `any` member may hold it (`heldByAnyMember`).
+ * The members of a union a pattern naming `type` selects (`membersNamed`, proposal 21 Rule 9): each
+ * member all of whose values are `type`'s; else what of a member meeting it a value of `type` is,
+ * a test looking inside: the literals of a base (`case Status` against `String | Int`) or a type
+ * inside an `any` member (`case Int` against `Plain | any(Shows)`), the downcast through it.
  */
 export function membersOfType(
-  checker: Pick<Checker, 'traitObjects'>,
+  rules: AlgebraRules,
   type: Type,
   members: readonly Type[],
 ): readonly Type[] {
-  const own = members.filter((member) => sameNormalForm(member, type));
-  if (own.length > 0) {
-    return own;
-  }
-  const union = unfolded(type);
-  const inside = members.filter((member) => hasMember(union, member));
-  if (union.kind === 'union' && inside.length === union.members.length) {
-    return inside;
-  }
-  const literals = members.filter(
-    (member) => member.kind === 'literal' && sameNormalForm(baseOf(member), type),
-  );
-  if (literals.length > 0) {
-    return literals;
-  }
-  return heldByAnyMember(members, type, checker) ? [type] : [];
+  const selected = members.flatMap((member) => {
+    const met = coveredOf(member, type, rules);
+    if (met === undefined) {
+      return [];
+    }
+    return isYes(isBelow(member, type, rules)) ? [member] : membersOf(met);
+  });
+  return distinctItems(selected, sameNormalForm);
+}
+
+/**
+ * The values of `member` a pattern covering `covered` selects, their meet; undefined where it
+ * holds none, or where only an instantiation tells, the meet staying unreduced (a type parameter's,
+ * `T & Int`): the instantiation collapses the union (§8.1), and the test with it.
+ */
+function coveredOf(member: Type, covered: Type, rules: AlgebraRules): Type | undefined {
+  const met = meetOf(member, covered, rules);
+  return met.kind === 'meet' || isYes(isEmpty(met, rules)) ? undefined : met;
 }
 
 /**
@@ -286,34 +288,18 @@ function instanceOf(type: Type, declaration: GenericDeclaration): readonly Type[
 }
 
 /**
- * The members a literal of type `literal` selects: its own literal type's, else its base's, else
- * the literal itself through an `any` member that may hold it (`heldByAnyMember`): the value
- * inside that member is the literal's own.
+ * The members a literal of type `literal` selects (Rule 9): each member it may be a value of, a
+ * literal's own or its base, else the literal itself where an `any` member may hold it, the value
+ * inside that member being the literal's own.
  */
 export function literalMembers(
   members: readonly Type[],
   literal: Type,
-  checker: Pick<Checker, 'traitObjects'>,
+  rules: AlgebraRules,
 ): readonly Type[] {
-  const own = members.find((member) => sameNormalForm(member, literal));
-  if (own !== undefined) {
-    return [own];
-  }
-  const base = baseOf(literal);
-  const based = members.filter((member) => sameNormalForm(member, base));
-  return based.length === 0 && heldByAnyMember(members, literal, checker) ? [literal] : based;
-}
-
-/**
- * Whether an `any` member among `members` may hold a value of `type`, one that took it whole (§4.2)
- * or one it converted into, so a test of it looks inside.
- */
-function heldByAnyMember(
-  members: readonly Type[],
-  type: Type,
-  checker: Pick<Checker, 'traitObjects'>,
-): boolean {
-  return checker.traitObjects.holdingMember(members, type) !== undefined;
+  const meeting = members.filter((member) => coveredOf(member, literal, rules) !== undefined);
+  const own = meeting.filter((member) => member.kind !== 'any');
+  return own.length === 0 && meeting.length > 0 ? [literal] : own;
 }
 
 /**

@@ -3,8 +3,9 @@
  *
  * - A literal is compared with `==`, so it has the part's own type. On a union's value it first
  *   selects its member (../members.ts), so `case 1` against an `Int?` compares the `Int` held, and
- *   `case none` selects `None`. One the part's type can't hold is ruled out (§11.3), a `never` test
- *   (surface/checked-pattern.ts), and so is a field's `==` its type fixes to fail.
+ *   `case none` selects `None`. One the part's type can't hold is ruled out where it selects
+ *   (../selections.ts), and a field's `==` its type fixes to fail here (§11.3), each a `never` test
+ *   (surface/checked-pattern.ts).
  * - A field compared with `==` or `!=` follows `==`'s rule (resolution/calls/equality.ts); any other
  *   comparison calls `compare`. Compared with `==` with a value fitting the field's type, it
  *   counts as a pattern for exhaustiveness (`opt == none` takes an optional's `None`).
@@ -21,7 +22,6 @@ import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../../resolution/applying/implicit.ts';
 import { equalityOf } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
-import { isKnown } from '../../../../types/fitting/equality.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { optionalInner } from '../../../../types/identity/identity.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
@@ -33,23 +33,17 @@ import type { ValuePart } from '../parts.ts';
 import { failed, type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
 
 /**
- * A literal compared with its part by `==`; ruled out where the part's type can't hold it
- * (resolution/calls/equality.ts): `none` where no value of a known type is `none`.
+ * A literal compared with its part by `==`, which the part's type may hold: one it can't was ruled
+ * out where the pattern selected (../selections.ts, proposal 21 Rule 9).
  */
 export function literal(context: BodyContext, node: LiteralPattern, part: ValuePart): Leaf {
   const { value } = node;
   if (value.kind === 'NoneLiteral') {
-    if (isKnown(part.type) && context.checker.fitOf(noneType, part.type) === undefined) {
-      return ruledOutLeaf;
-    }
     context.expect(value, part.type);
     return isPrimitive(part.type, 'None') ? { tests: [], shape: anyShape } : failed;
   }
   const compared = { type: context.expression(value, part.type), node: value };
-  const { taken, decided } = equalityOf(context, { type: part.type, node: undefined }, compared);
-  if (decided === false) {
-    return ruledOutLeaf;
-  }
+  const { taken } = equalityOf(context, { type: part.type, node: undefined }, compared);
   if (!taken) {
     context.report(typeMismatchOf(node.span, part.type, compared.type));
   }

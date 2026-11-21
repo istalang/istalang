@@ -14,8 +14,8 @@
  *   `case Ok<Int, String>(v)`, named-members.ts), and several shapes having the fields are named
  *   through their aliases (`case Point as p`). A type's name a member enum's variant shares is
  *   qualified too.
- * - What binds the selection has the members selected that earlier cases left (`leftOf`), through
- *   the alias the pattern names when that is all of them.
+ * - What binds the selection is what earlier cases left of the part, met with the members selected
+ *   (Rule 14.4), through the alias the pattern names when that is all of them.
  */
 
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -31,43 +31,29 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
-import { hasMember, sameNormalForm } from '../../../types/identity/identity.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
-import { membersOf } from '../../../types/type/index.ts';
-import { floatType, hasOneValue, noneType } from '../../../types/type/primitives.ts';
-import type { TypeRules } from '../../../types/type/type-rules.ts';
+import { floatType, hasOneValue, intType, noneType } from '../../../types/type/primitives.ts';
 import {
   kindMembers,
   literalMembers,
+  membersOfType,
   patternTypeOf,
 } from '../../../types/written/pattern-types.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { anyShape } from '../exhaustiveness/exhaustiveness.ts';
 import { memberShape } from '../exhaustiveness/shapes.ts';
+import { rangeHolds } from './kinds/ranges.ts';
 import { namedMembers } from './named-members.ts';
-import type { ValuePart } from './parts.ts';
+import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
 import { ruledOutSelection, type Selection } from './pattern-tests.ts';
 
 /**
- * The union a part's value is of, whose members a pattern selects among; undefined for a part of no
- * union. What earlier cases took (exhaustiveness/remaining.ts) narrows only what binds the part: a
- * later case still selects among all the members, and one selecting only those taken is
- * unreachable.
- */
-export function unionPart(part: ValuePart): UnionType | undefined {
-  const from = part.narrowedFrom;
-  if (from?.kind === 'union') {
-    return from;
-  }
-  return from === undefined && part.type.kind === 'union' ? part.type : undefined;
-}
-
-/**
- * The member `node` selects of `part`, a part of `union`; undefined after a report. A type
- * pattern, or a literal selecting its own literal member or `None`, says all there is to match; a
- * type pattern naming a literals' base selects every such member, and binds their union, as far
- * as earlier cases left them.
+ * The member `node` selects of `part`, a part whose own type is `union`; undefined after a report.
+ * A type pattern, or a literal selecting its own literal member or `None`, says all there is to
+ * match; a type pattern naming a literals' base selects every such member, and binds their union,
+ * as far as earlier cases left them.
  */
 export function memberTaken(
   context: BodyContext,
@@ -75,8 +61,11 @@ export function memberTaken(
   part: ValuePart,
   union: UnionType,
 ): Selection | undefined {
+  const rules = context.checker.typeRules;
   const isTypePattern = node.kind === 'NamePattern' && namesType(context, node);
-  const selected = selectedMembers(context, node, union, !isTypePattern);
+  // A range takes whole the literals it holds, as a type pattern does those of its base.
+  const takesWhole = isTypePattern || node.kind === 'RangePattern';
+  const selected = selectedMembers(context, node, union, !takesWhole);
   if (selected === undefined) {
     return undefined;
   }
@@ -87,10 +76,10 @@ export function memberTaken(
   const [only] = selected;
   if (only === undefined || selected.length > 1) {
     const alternatives = selected.map((member) => memberShape(member, anyShape));
-    const left = leftOf(part, selected, context.checker.typeRules);
+    const left = narrowedTo(part, unionOf(selected, rules), rules);
     return {
       test,
-      part: { type: asNamed(context, node, left), path: part.path, narrowedFrom: union },
+      part: { ...left, type: asNamed(context, node, left.type) },
       decided: true,
       shapeOf: () => ({ kind: 'or', alternatives }),
     };
@@ -98,28 +87,11 @@ export function memberTaken(
   return {
     test,
     part: hasOneValue(only)
-      ? { type: only, path: part.path, narrowedFrom: union }
-      : { type: only, path: [...part.path, { kind: 'member', union, member: only }] },
+      ? narrowedTo(part, only, rules)
+      : partWithin(part, only, [...part.path, { kind: 'member', union, member: only }], rules),
     decided: isTypePattern || hasOneValue(only),
     shapeOf: (inside) => (inside === undefined ? undefined : memberShape(only, inside)),
   };
-}
-
-/**
- * What a name bound to `selected` members of `part`'s union has: those earlier cases left, the
- * part's own type when that is all of them; all `selected` when earlier cases took every one.
- * Alternatives may select one member twice, so the members are the union's own, each once.
- */
-export function leftOf(part: ValuePart, selected: readonly Type[], rules: TypeRules): Type {
-  const selecting = (members: readonly Type[]) =>
-    members.filter((member) => selected.some((each) => hasMember(each, member)));
-  const own = membersOf(part.type);
-  const left = selecting(own);
-  if (left.length === own.length) {
-    return part.type;
-  }
-  const union = unionPart(part) ?? part.type;
-  return unionOf(left.length > 0 ? left : selecting(membersOf(union)), rules);
 }
 
 /**
@@ -154,7 +126,7 @@ export function selectsMember(
  */
 function namesOwn(context: BodyContext, node: NamePattern, part: ValuePart): boolean {
   const named = namedType(context, node);
-  return named?.kind === 'union' && sameNormalForm(named, part.type);
+  return named?.kind === 'union' && sameNormalForm(named, ownTypeOf(part));
 }
 
 /** `type`, as the type `node` names where it is that type, so what binds it keeps its alias. */
@@ -220,6 +192,9 @@ function telling(node: Pattern | PatternPart, texts: readonly string[]): string 
       return node.type === undefined
         ? "name the member through its alias, as in 'case Point as p'"
         : `give its type arguments, as in 'case ${first}{…}'`;
+    case 'TuplePattern':
+      // A tuple pattern selects every tuple member of its size, a written tuple type too (B146).
+      return "name the member through its alias, as in 'case Pair as p'";
     default:
       return `name the one it takes apart, as in 'case ${first} as x'`;
   }
@@ -263,10 +238,12 @@ function candidates(
   switch (node.kind) {
     case 'LiteralPattern':
       return literalSelected(context, members, node.value);
-    case 'RangePattern': {
-      const bound = node.start ?? node.end;
-      return bound === undefined ? [] : literalSelected(context, members, bound.value);
-    }
+    case 'RangePattern':
+      return membersOfType(context.checker.typeRules, intType, members).filter(
+        (member) =>
+          member.kind !== 'literal' ||
+          (typeof member.value === 'bigint' && rangeHolds(node, member.value)),
+      );
     case 'TuplePattern':
       return kindMembers(context.checker, { kind: 'tuple', count: node.elements.length }, members);
     case 'ArrayPattern':
@@ -298,7 +275,7 @@ function literalSelected(
   value: Expression,
 ): readonly Type[] {
   const type = literalTypeOf(value);
-  return type === undefined ? [] : literalMembers(members, type, context.checker);
+  return type === undefined ? [] : literalMembers(members, type, context.checker.typeRules);
 }
 
 /**

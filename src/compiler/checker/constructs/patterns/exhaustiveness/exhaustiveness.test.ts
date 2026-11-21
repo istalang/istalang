@@ -166,6 +166,12 @@ function matches(pattern: Shape | WitnessShape, value: WitnessShape): boolean {
   switch (pattern.kind) {
     case 'any':
       return true;
+    case 'other':
+      return (
+        value.kind === 'other' ||
+        (value.kind === 'constructor' &&
+          !pattern.listed.some((key) => sameConstructorKey(key, value.key)))
+      );
     case 'or':
       return pattern.alternatives.some((alternative) => matches(alternative, value));
     case 'array':
@@ -258,9 +264,9 @@ describe('analyze', () => {
     expect(analyze(signature, color, cases).missing).toEqual([constructed('v1', [])]);
   });
 
-  it('takes literals of a type without a finite signature as never covering it', () => {
+  it('takes literals of a type without a finite signature as never covering it, missing another', () => {
     const int: TestType = { kind: 'int' };
     const cases = literals.map((key) => ({ shape: constructed(key, []), guarded: false }));
-    expect(analyze(signature, int, cases).missing).toEqual([anyShape]);
+    expect(analyze(signature, int, cases).missing).toEqual([{ kind: 'other', listed: literals }]);
   });
 });

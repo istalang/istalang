@@ -10,14 +10,18 @@ struct Box<T> { value: T }
 fn coalesce<T>(x: T?, y: T?) -> T?: x ?? y
 fn get<T>(b: Box<T>?) -> T?: b?.value
 
+# Whether `x` is `none`, asked where its type is known only per instantiation, so it runs: a `None`
+# compared with `none` where its type is known is decided (§11.1).
+fn absent<T>(x: T) -> Bool: x == none
+
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
   let xs: Array<None> = [none, none]
   const m: Map<String, None> = ["k": none]
-  const p1 = `${coalesce<None>(none, none) == none}|${get<None>(Box{value: none}) == none}`
-  const p2 = `${coalesce<Int?>(none, 5) ?? 0}|${get<None>(none) == none}`
-  const p3 = `${xs.at(0) == none}|${xs.pop() == none}|${m.get("k") == none}`
-  const p4 = `${get<Int?>(Box<Int?>{value: none}) == none}|${get<Int?>(Box<Int?>{value: 1}) ?? 0}`
+  const p1 = `${absent(coalesce<None>(none, none))}|${absent(get<None>(Box{value: none}))}`
+  const p2 = `${coalesce<Int?>(none, 5) ?? 0}|${absent(get<None>(none))}`
+  const p3 = `${absent(xs.at(0))}|${absent(xs.pop())}|${absent(m.get("k"))}`
+  const p4 = `${absent(get<Int?>(Box<Int?>{value: none}))}|${get<Int?>(Box<Int?>{value: 1}) ?? 0}`
   `${p1}|${p2}|${p3}|${p4}`

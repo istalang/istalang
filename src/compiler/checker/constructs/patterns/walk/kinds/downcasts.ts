@@ -25,10 +25,10 @@ import type { AnyType, Type } from '../../../../types/type/index.ts';
 import { downcastTargetOf } from '../../../../types/written/pattern-types.ts';
 import type { ValuePart } from '../parts.ts';
 
-/** A downcast: its test, and the part it matches the rest of the pattern against. */
+/** A downcast: its test, and the type of the value inside it matches the rest of the pattern against. */
 interface Downcast {
   readonly test: PatternTest;
-  readonly part: ValuePart;
+  readonly to: Type;
 }
 
 /**
@@ -43,10 +43,7 @@ export function downcastOf(
   const to = namedTypeOf(context, node, from);
   return to === undefined || to === 'ruledOut'
     ? to
-    : {
-        test: { kind: 'downcast', path, from, to },
-        part: { type: to, path: [...path, { kind: 'downcast', to }] },
-      };
+    : { test: { kind: 'downcast', path, from, to }, to };
 }
 
 /**

@@ -64,7 +64,7 @@ fn defaulted(
     1
   }
   b: Bool = (
-    new Lease{name: "b's temporary", log} is Lease as lease
+    new Lease{name: "b's temporary", log} is lease
   ) and
     lease->name != ""
   c: Int = { note(log, "default c"); a + 1 }
@@ -85,7 +85,7 @@ struct Defaulted:
     note(log, "default a")
     1
   }
-  b: Bool = (new Lease{name: "b's temporary", log} is Lease as lease) and lease->name != ""
+  b: Bool = (new Lease{name: "b's temporary", log} is lease) and lease->name != ""
   c: Int = { note(log, "default c"); a + 1 }
 
 fn fieldDefaultsLiveAsTheirStruct() -> Array<String>:
