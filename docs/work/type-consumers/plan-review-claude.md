@@ -389,3 +389,92 @@ past its budget under the retry, giving the same binder type and the same missin
 - The `Taken` comment says `members` are "members of part taken wholly". For an open part they are
   members of `minus`, the literals, `None`, nominals and `any` types it holds. Say "the constructors
   taken".
+
+---
+
+# Round 4 (revised plan at a64df5a4)
+
+REVIEW: plan
+VERDICT: approve with changes. R4-1 and R4-2 are contract edits to B and must be made before B
+forks. A1, A2 and C may fork now.
+
+## Round 3, resolved
+
+- **R3-1 (unnarrowed `laidOut`):** resolved by redesign. `Decomposed` is gone, and the tables key on
+  `Exclude<Kind, 'meet' | 'difference'>` plus one combinator call. The narrowing problem comes back
+  in the combinator's own `ask` parameter (R4-1).
+- **R3-2 (a typed take's row):** resolved. The row is the same `Taken`-to-shape map over
+  `constructorsTaken(part, take.type)`, the parameter is renamed `taking`, and `walk/members.ts`
+  keeps no copy. `alternatives` and `test.inner` close the composition gaps, and the `surely ≤ row`
+  law pins "agree by construction".
+- **R3-3 (budget reading):** resolved. Coverage reads `'fails'`, and the evidence holds:
+  `checker.typeRules` never has `budgetHolds`, so `remaining.ts`'s `holdsNow(…, rules)` already reads
+  `'fails'`. That makes it no behavior change, and the existing budget test pins it.
+- **Nits:** resolved. `AlgebraRules` is used, the `members` comment is fixed, and the opt-in trade-off
+  of the boundary list is recorded as a shared decision.
+
+## New
+
+**R4-1. `askGuaranteed` stops one step down, but its callers recurse today.** (must fix)
+`guaranteedTypesOf` is one step: a meet's parts, a difference's `of`. Each answer is then laid out
+by `outerLayoutOf`, whose stated return type `Exclude<Type, RecursiveType | DifferenceType>` still
+admits `MeetType`. So for `(A & T) - None`, `ask` receives `A & T`.
+
+Today `guaranteedConstraints` (`known-constraints.ts:95-102`) re-enters its own table for each
+guaranteed type, so a nested meet or difference is handled. After the change the tables have no
+`meet` key. A nested meet then reaches a table that can't index it. That is either a cast or a
+silent wrong answer: for a struct field, a missing field instead of the part's.
+
+Fix both parts of the contract:
+- `askGuaranteed` recurses until neither a meet nor a difference is left.
+- `ask` takes `Exclude<Type, MeetType | DifferenceType | RecursiveType>`, so the
+  `Exclude<Kind, …>` tables index it without a cast.
+
+Also state that laying out is part of the contract, not an accident. Research §4 lists the
+constraint and disposal rows as asking each guaranteed type *not laid out*. Under the combinator a
+recursive part reaches `known-constraints.ts` and `disposable.ts` as its unfolding, not as
+`recursive: meetsNothing`/`neverDisposable`. Add a row to the structure step, green throughout,
+with a recursive alias as one part of a meet, so that a change in those answers is caught.
+
+**R4-2. Double standard: typing `fieldsOf`/`fieldNamed` contradicts the reason `tupleElements` stays
+a probe, and it crosses into C.** (must fix)
+- **The plan's own reasoning cuts against it.** `tupleElements` stays a probe because "a guard can
+  compile back to a silent no". `research-raw/predicates-retry-accessors.md` §3 says the same of
+  `fieldsOf`/`fieldNamed`. About 41 sites change, about 20 of them get narrowing guards
+  (`isStructType(t) ? checker.fieldsOf(t) : undefined`) that "compile back to the silent no".
+  Research's own verdict is "the compiler forces a decision at each site, but not the right one".
+- **The cost:** the same guard repeated across about 20 callers (Contain complexity), against
+  "production lines fall".
+- **It is a high-fan-in root, and it crosses into C.** `Checker.fieldsOf` is on the checker's
+  surface (`check.ts:140`) and is read by lowering, `runtime/snapshot/write.ts` and the editor.
+  Four of its probe sites are C's files: `exhaustiveness/shapes.ts:252`,
+  `walk/kinds/struct-fields.ts:36`, `walk/parts.ts:149` and `completion/places/patterns/matched-type.ts:81`.
+  The ownership line promises only that `outerLayoutOf`'s narrowing compiles at C's sites.
+- **Fix:** keep `fieldsOf`/`fieldNamed` probes, by the same rule as `tupleElements`, and let the
+  migrated consumers read the field folder, which the boundary test guards. Narrowing
+  `outerLayoutOf`'s return is free (no caller breaks) and can stay. If the narrowing is still
+  wanted, give it its own step after C merges, with every caller re-checked (Stable dependencies).
+
+**R4-3. DRY across a phase boundary: the "reduces once its unknowns are known" rule gets two homes.**
+(plan change)
+The two fixes come from the same rule. A2 extends inference's pending rule
+(`relate.ts:242`/`equal.ts:105`, today `isComputed(…)`) to a meet or difference. Bug 6 extends
+`awaitsInstantiation` (`types/parts`) with a meet. In both, a meet or difference over something
+unknown is not decided yet. Written in parallel, they become two hand-listed kind tests. Have A2
+name that rule once, in `types/type` beside `isComputed`. B's `awaitsInstantiation` reads it, and B
+rebases on A2 for that line. Otherwise the merge review will find the copy.
+
+**R4-4. Process sizing: B is now much the largest phase.** (plan change)
+B holds the combinator and 8 sites, the field folder (7 decisions from 4 files plus the write
+rule), 3 predicates across 3 layers, the typed accessors (about 50 sites by research), the boundary
+test, 5 bugs, laws and the reuse table. With R4-2 applied it loses about 41 sites. If the typing
+stays, split B into B1 (combinator, predicates, `outerLayoutOf`'s narrowing, bugs 1 and 6–7) and B2
+(the field folder, write rule and bugs 2 and 4). The two have one seam: B2's folder calls
+`askGuaranteed`.
+
+## Nits
+
+- C's text still says `minus` where the parameter is now `taking`: the `Taken` comments on `none`,
+  `all` and `rows` ("for a tuple part it returns the rows `minus` holds").
+- `knownByConstraints`'s callers list includes `checked-field.ts`, which B leaves without decisions.
+  The caller is the field folder.
