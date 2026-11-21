@@ -157,8 +157,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly checkItem: (module: ModuleId, item: Declaration) => void;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
   readonly report: (module: ModuleId, diagnostic: Diagnostic<AnchoredSpan, ModuleId>) => void;
-  /** How many diagnostics the entry computing now has reported itself, so far. */
-  readonly reportCount: () => number;
+  /**
+   * How many errors the entry computing now has reported itself, so far, which a check compares
+   * before and after a part to tell whether it reported one.
+   */
+  readonly errorCount: () => number;
   /** The type `node` denotes in `module`. */
   readonly resolveType: (module: ModuleId, node: TypeNode) => Type;
   /**

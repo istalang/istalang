@@ -22,7 +22,7 @@
  *   answers rests on a read no entry recorded.
  */
 
-import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { type Diagnostic, isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type {
   LanguageModule,
   WellKnownDeclaration,
@@ -280,8 +280,10 @@ export class ProgramChecker implements CheckerContext {
     this.entries.note({ kind: 'diagnostic', module, diagnostic });
   }
 
-  reportCount(): number {
-    return this.entries.notesMade().filter((note) => note.kind === 'diagnostic').length;
+  errorCount(): number {
+    return this.entries
+      .notesMade()
+      .filter((note) => note.kind === 'diagnostic' && isError(note.diagnostic)).length;
   }
 
   /** Each type node resolves once: in its own module, it always denotes the same type. */
