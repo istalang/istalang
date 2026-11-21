@@ -257,6 +257,25 @@ describe('the relations rows, run', () => {
       ),
     ).toBe(24);
   });
+
+  it('runs a generic union that merges once instantiated, its member entered by a conversion', async () => {
+    // The body puts `x` into `(T,)` by tupling it and `p` into `{ x: T }` as its shape; at `T = Int`
+    // each member merges into the `Int?` one, so the value must reach the caller laid out as that.
+    const declarations = [
+      'struct Box<T> { v: T }',
+      'struct P<T> { x: T }',
+      'fn tupled<T>(x: T) -> (T,) | (Int?,): x',
+      'fn shaped<T>(p: P<T>) -> { x: T } | { x: Int? }: p',
+      'fn boxed<T>(x: Box<T>) -> (Box<T>,) | (Box<Int?>,): x',
+    ];
+    expect(
+      await mainGives(
+        'Int',
+        '(tupled<Int>(1).0 ?? -1) + (shaped<Int>(P{x: 20}).x ?? -1) + (boxed<Int>(Box{v: 300}).0.v ?? -1)',
+        declarations.join('\n'),
+      ),
+    ).toBe(321);
+  });
 });
 
 describe('the one join (Rule 5), its type', () => {
