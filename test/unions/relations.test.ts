@@ -58,6 +58,10 @@ describe('an invariant position', () => {
         'fn f(c: Cell<Never>) -> Int: take(c)',
       ),
     ).toEqual([checkerDiagnostics.noMatchingOverload.code]);
+    // The row as written: a handle's argument is invariant too.
+    expect(codesOf('ista fn widen(s: Slot<Never>) -> Slot<Int>: s')).toEqual([
+      checkerDiagnostics.typeMismatch.code,
+    ]);
   });
 
   it('matches union members as a set, in any order (B126)', () => {
