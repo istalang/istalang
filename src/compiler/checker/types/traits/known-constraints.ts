@@ -181,7 +181,7 @@ export function requirementsOn(
   on: TypeParameter | AnyType | ComputedType | MeetType,
 ): readonly Requirement[] {
   const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
-  return knownConstraints(checker, type).flatMap((constraint, constraintIndex) => {
+  return knownConstraints(checker, type).flatMap((constraint) => {
     if (on.kind !== 'TypeParameter' && on.kind !== 'any' && on.kind !== 'meet') {
       return requiredFunctions(constraint.trait).map((declaration, member) =>
         computedRequirement(constraint, on, { declaration, member }),
@@ -194,7 +194,7 @@ export function requirementsOn(
           ? // A meet's instance may meet the trait only through its variance, as a union's
             // member may, so its call converts as theirs does (§8.2, §8.3).
             { kind: 'members', on, through: traitAsAny(constraint, type), member }
-          : { kind: 'constraint', on, constraint: constraintIndex, member };
+          : { kind: 'constraint', on, constraint, member };
       return { declaration, substitution, origin };
     });
   });

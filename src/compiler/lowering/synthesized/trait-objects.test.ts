@@ -83,6 +83,48 @@ async function outcomeOf(lines: readonly string[]): Promise<unknown> {
   return ended.kind === 'finished' ? ended.outcome : ended;
 }
 
+/**
+ * `any(Base & Sub<T>)`, which `T = Int` makes `any(Sub<Int>)`: `Sub<Int>` implies `Base` through a
+ * generic witness, so the instance's `any` type holds `Base` no more.
+ */
+const impliedBase = [
+  'trait Base:',
+  '  fn base(self: Self) -> String',
+  '  label: String',
+  'trait Sub<X>:',
+  '  fn sub(self: Self, x: X) -> String',
+  'struct A',
+  'fn sub(self: A, x: Int) -> String: "sub"',
+  'fn base<T is Sub<Int>>(self: T) -> String: "base"',
+  'fn get label<T is Sub<Int>>(self: T) -> String: "label"',
+];
+
+describe('lowering a use through a constraint an instantiation drops from its `any` type (§8.3)', () => {
+  it('calls the function the constraint requires', async () => {
+    expect(
+      await outcomeOf([
+        ...impliedBase,
+        'fn based<T>(v: any(Base & Sub<T>)) -> String: v.base()',
+        "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+        '  const v: any(Sub<Int>) = A',
+        '  based(v)',
+      ]),
+    ).toBe('"base"');
+  });
+
+  it('reads the field the constraint requires', async () => {
+    expect(
+      await outcomeOf([
+        ...impliedBase,
+        'fn labeled<T>(v: any(Base & Sub<T>)) -> String: v.label',
+        "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+        '  const v: any(Sub<Int>) = A',
+        '  labeled(v)',
+      ]),
+    ).toBe('"label"');
+  });
+});
+
 describe('lowering a call through an instantiation standing for another (§8.2)', () => {
   it('converts what it gives into what the call through `any` gives, a tagged optional', async () => {
     expect(

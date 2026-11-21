@@ -10,7 +10,7 @@ import type { Call, TypeApplication } from '../../syntax/expressions/calls.ts';
 import type { Expression, MemberAccess } from '../../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
-import type { AnyType, Type } from '../types/type/index.ts';
+import type { AnyType, Constraint, Type } from '../types/type/index.ts';
 
 /**
  * What a call resolved to (§8.1, §6.2, §8.2). Generics are compiled per instantiation, so a call
@@ -163,13 +163,14 @@ export interface RequirementCall extends WrittenAs {
 export type RequirementOrigin = ConstraintRequirement | MembersRequirement | ComputedRequirement;
 
 /**
- * The `member`-th function of the trait of the `constraint`-th constraint on `on`, a type parameter
- * or an `any` type.
+ * The `member`-th function of the trait of `constraint`, a constraint on `on`, a type parameter or
+ * an `any` type, as `on` meets it: named by itself, never by its position among `on`'s, since an
+ * instantiation of an `any` type drops a constraint the others now imply.
  */
-interface ConstraintRequirement {
+export interface ConstraintRequirement {
   readonly kind: 'constraint';
   readonly on: TypeParameter | AnyType;
-  readonly constraint: number;
+  readonly constraint: Constraint;
   readonly member: number;
 }
 
