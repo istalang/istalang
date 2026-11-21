@@ -66,16 +66,21 @@ value consumers):
 
 ```ts
 type Decomposed =
-  | { kind: 'laidOut'; type: Type }                         // concrete: struct, shape, tuple, nominal…
+  | { kind: 'laidOut'; type: LaidOutType }                  // concrete: struct, shape, tuple, nominal…
   | { kind: 'parts'; parts: readonly Type[] }                // a meet: read each, met; read only
   | { kind: 'without'; of: Type; minus: Type }               // a difference: read `of`; writes as below
   | { kind: 'members'; members: readonly Type[] }            // a union
-  | { kind: 'parameter'; type: TypeParameter | TypeVariable }
+  | { kind: 'parameter'; type: TypeParameterType | VariableType }
   | { kind: 'any'; type: AnyType }
   | { kind: 'computed'; type: ComputedType }
   | { kind: 'error' };
 decomposed(type: Type): Decomposed;                          // unfolds recursion first
+type LaidOutType = Exclude<Type, MeetType | DifferenceType | UnionType | RecursiveType |
+  TypeParameterType | VariableType | AnyType | ComputedType | ErrorType>;
 ```
+
+The five tables below are keyed on `LaidOutType` for the `laidOut` arm, so they carry no entry for
+a kind the decomposition already split.
 
 Each arm carries the narrowed input its fold consumes (`known-constraints.ts` needs different
 evidence for an `any`, a parameter and a computed type). `guaranteedTypesOf` and `outerLayoutOf`
@@ -86,9 +91,11 @@ become views of `decomposed` (one level each), not rules of their own.
   `struct-keys.ts`). `FieldRead`, `FoundField` and their builders stay in `surface/checked-field.ts`,
   which the fold imports (today's direction); surface code that needs a lookup asks through a
   `CheckerContext` operation wired to the fold, never by importing it. `fieldOf` stays lazy per name
-  and adds `write: 'allowed' | { refused: 'meet' | 'difference' }` (the reason 5153 reports): refused
-  through `parts`, and through `without` where `minus` holds a tuple, unless a struct constraint names
-  the field. `TypeRules.fieldType(of, key: Type)` and `keysOf(of, without)` keep their signatures and
+  and adds `write: 'allowed' | { refused: 'meet' | 'difference' | 'required' }`: `'meet'` and
+  `'difference'` are 5153's reasons (refused through `parts`, and through `without` where `minus`
+  holds a tuple, unless a struct constraint names the field); `'required'` is 5152, derived from the
+  `required` `FieldRead` (a field a trait requires, written through `&any(Has)` or `&T` with
+  `T is Has`). `TypeRules.fieldType(of, key: Type)` and `keysOf(of, without)` keep their signatures and
   read the fold, including the unnamed remainder a constrained parameter's keys keep (§8.1). A
   `members` decomposition reads no field (§4.2: 5013). `storedFieldOf`, `namedFieldRead`'s decision,
   `structFieldOf`'s callers and `lookup`'s field listing read the fold; `resolution/calls/places.ts`
@@ -127,7 +134,8 @@ patterns) are outside it.
   each, `a` not offered (5013 stays);
 - bug 4: in the flow IR, both reads `const (a, b) = t` makes for `t: (Int, Int) - (0, 0)` have type
   `Int` (undefined today); `t.0` there and on `type List = (Int, List?)` stays `Int` (green control);
-- preserved: every write `readOnlyPart` refuses today is still 5153 with its reason; a field a struct
+- preserved: every write `readOnlyPart` refuses today is still 5153 with its reason; writing a
+  trait-required field through `&any(Has)` or `&T` (`T is Has`) is still 5152; a field a struct
   constraint names is still writable.
 
 ## C. What a case takes
@@ -145,34 +153,47 @@ open part). An unguarded downcast and an explicit guard both enter the matrix as
 type Taken =
   | { kind: 'none' }                                            // minus takes nothing of part
   | { kind: 'all' }                                             // minus takes all of part
-  | { kind: 'members'; members: readonly Type[] }               // members of part taken wholly
-  | { kind: 'rows'; rows: readonly (readonly Type[])[] };       // tuple rows minus holds, by position
-constructorsTaken(part: Type, minus: Type, rules: TypeRules): Taken;
+  | { kind: 'members'; members: readonly Type[] }  // members of part taking holds wholly; of an open
+                                                    // part (`T`), the testable values taking names
+  | { kind: 'rows'; rows: readonly (readonly Type[])[] };       // tuple rows taking holds, by position
+constructorsTaken(part: Type, taking: Type, rules: AlgebraRules): Taken;
 ```
 
 It moves `typeShape`'s rule (per-member containment, literals, `None`, nominals and `any` types of an
-open part) beside `differenceOf`; for a tuple part it returns the rows `minus` holds and patterns map
+open part) beside `differenceOf`; on an open part it returns the testable values `taking` names, so
+`constructorsTaken(T, None)` is `members: [None]`, and the pattern side keys that member as it keys
+`case none`, on any part, not only an optional; for a tuple part it returns the rows `minus` holds and patterns map
 each position, so a partial exclusion survives: `(Bool, Bool) - (true, true)` gives
 `rows: [[true, true]]`, which keeps today's 5422 on `case (true, true)` and leaves `(true, false)`
 reachable. It is an entry in the checker's dependency-tracked table, keyed by both `part`'s and
-`minus`'s spelled keys.
+`taking`'s spelled keys. Its answers are read with the `'fails'` budget reading and never depend on
+the retry policy, so the cached entry is the same in ordinary checking and in a retry.
 
 **Patterns** (`constructs/patterns/`):
 
 ```ts
 type Take =
-  | { kind: 'typed'; type: Type }                    // a take a type expresses: surely = type, shape from it
+  | { kind: 'typed'; type: Type }                    // a take a type expresses: surely = type
   | { kind: 'shaped'; shape: Shape }                 // a variant or a tested item: surely Never (§11.3)
-  | { kind: 'test'; type: Type; test: 'downcast' | 'throughAny' | 'undecided' }; // narrows, a test to coverage
+  | { kind: 'test'; type: Type; test: 'downcast' | 'throughAny' | 'undecided'; inner?: Take }
+  | { kind: 'alternatives'; takes: readonly Take[] };  // `p | q`: each projection combines its children
 ```
+
+A `typed` take's matrix row is the same `Taken`-to-shape map over `constructorsTaken(part,
+take.type)`, so no second copy of that rule stays in the walk (`walk/members.ts`). A `test` take's
+`inner` is what it then tests inside (`case P{x == 0}` on an `any`): duplicates are judged on the
+whole take, never on the downcast's type alone. `alternatives` keeps each child: `surely` is the
+union of the children's, and the row is the children's or-row.
 
 Each head yields one `Take`; `surely` and the matrix row are both derived from it, so they agree by
 construction, and the `test` variant is distinct from an explicit guard (`if`), so two identical
 unguarded downcasts are seen as duplicates. `outsideShape` maps `constructorsTaken` to shapes,
 memoized per `longer` within one match only. The array signature reads `outerLayoutOf` (as today's
 other sites do) before `arrayElement`. `Shape`, witnesses, array lengths, guards, or-rows and the
-Maranget matrix stay in patterns. One budget reading (A1's) across `remaining.ts`,
-`outside-values.ts` and `constructors-of.ts`.
+Maranget matrix stay in patterns. Coverage reads every answer `'fails'`: `remaining.ts`,
+`outside-values.ts` and `constructors-of.ts` agree, and the retry never changes what a match covers.
+Where A1 left `remainingOf` on `reading(rules)` and a retry reaches it, that divergence gets a row,
+red first; otherwise `question-budget.test.ts`'s member-past-budget row pins it.
 
 **Rows**, red first:
 - bug 3 (editor, `completion/places/patterns/pattern.ts`): downcast completion on an `any(Shows) - Int`
@@ -180,6 +201,9 @@ Maranget matrix stay in patterns. One budget reading (A1's) across `remaining.ts
 - `fn f<T>(d: (T, Int) - (None, 0))` with `case (none, 0)`: ruled out (5422);
 - `match x: case Int: 1; case Int: 2; case _: 3` on `any(Shows)`: the second case 5401; with
   `case Int if c: 1` first, the second stays reachable;
+- preserved, composition: with `enum E { A, B }` and subject `Int | E`, after `case 0 | A` a later
+  `case A` is 5401 and the fallback binder is `(Int - 0) | E`; on `any(Shows)` with a conforming
+  struct `P`, `case P{x == 0}`, `case P{x == 1}`, `case P` are all reachable in order;
 - preserved: `(Bool, Bool) - (true, true)` with `case (true, true)` is 5422 and `case (true, false)`
   reachable; after `case (false, _)`, a fallback binder keeps the whole difference (§11.3: a pattern
   testing an item surely matches nothing) while coverage knows only `(true, false)` is left;

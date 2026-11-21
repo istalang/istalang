@@ -89,7 +89,9 @@ than at `6a51a055`, measured as merge QA measured proposal 21 (CPU time, interle
 - The decomposition lives in `types/type`; each fold lives at the layer its question needs, never
   in a layer above its callers. No new `types/queries` layer.
 - Raw kinds stay legitimate in: printing, identity keys, rebuilding and substitution, codecs,
-  variance, the algebra, `answers.ts`, and the folds; the allow-list test keeps them there.
+  variance, fitting, inference, lowering's concrete types, pattern space, the algebra, `answers.ts`,
+  and the folds. The boundary test names the value consumers it guards, opt-in: a new consumer is
+  guarded once added to it, the price of not failing on the legitimate raw-kind sites.
 - Lowering keeps its `concreteIn` edge. Pattern space (`Shape`, witnesses, array lengths, guards)
   stays in `constructs/patterns`; the algebra answers in types only.
 
