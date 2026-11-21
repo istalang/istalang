@@ -22,6 +22,16 @@ describe('a difference (Rule 6)', () => {
     expect(await mainGives('String', 'describe("a") + describe(true)', declaration)).toBe('atrue');
   });
 
+  // Merge QA ambiguity 2, ruled: a difference's items and fields read through its left side (§4.2).
+  it("reads an item through its left side's tuple", async () => {
+    const declarations = [
+      'fn first(t: (Int, Int) - (0, 0)) -> Int: t.0',
+      'fn second(t: ((Int, Int) - (0, 0))?) -> Int: t?.1 ?? 0',
+    ].join('\n');
+    const body = 'const p: (Int, 2) = (1, 2)\nfirst(p) * 10 + second(p)';
+    expect(await mainGives('Int', body, declarations)).toBe(12);
+  });
+
   it('lays out a field and a payload as its left side', async () => {
     const declarations = [
       'struct Failure { code: Int - 0 }',

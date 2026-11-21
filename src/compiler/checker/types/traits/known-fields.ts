@@ -8,14 +8,15 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { type FoundField, namedFieldRead, structFieldOf } from '../../surface/checked-field.ts';
 import { meetOfAll } from '../algebra/index.ts';
 import { sameConstraint } from '../identity/identity.ts';
-import { unfolded } from '../type/computed-types.ts';
+import { outerLayoutOf } from '../type/computed-types.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { literalType } from '../type/primitives.ts';
 import { requiredFields, requiredFieldType } from './constraints.ts';
 import { knownConstraints, structConstraintsOn } from './known-constraints.ts';
 
 /**
- * The field `name` of `type`: a struct's, or, on a type known only per instantiation, one its
+ * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
+ * (proposal 21, Rule 6; §4.2): a struct's, or, on a type known only per instantiation, one its
  * struct constraints name, stored, else one a trait of its constraints requires (§8.1, §8.2). Where
  * several require it, a value of the type holds a value of each one's field type, so it reads as
  * their meet, through the first (`take` on `any(Takes<Int>) & any(Takes<String>)` is a
@@ -27,7 +28,7 @@ export function fieldOf(
   name: string,
   through?: Constraint,
 ): FoundField | undefined {
-  const type = unfolded(given);
+  const type = outerLayoutOf(given);
   if (type.kind === 'nominal' || type.kind === 'anonymous') {
     return structFieldOf(checker, type, name);
   }
