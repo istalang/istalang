@@ -13,7 +13,7 @@ import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
 import type { FieldMember } from '../../../types/type/index.ts';
 import { anyShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
 import { structKey, tupleKey } from '../exhaustiveness/shapes.ts';
-import { elementParts, fieldPart, structParts, type ValuePart } from './parts.ts';
+import { elementParts, fieldPart, structParts, takenApart, type ValuePart } from './parts.ts';
 
 /**
  * How a walk takes the targets a value is taken apart into: where it reports, and each target.
@@ -49,14 +49,18 @@ export function takeTargets<Target, Step extends PartStep>(
  * Takes a value of `part` apart as `destructuring` says, each of its targets taking its part: a
  * tuple of exactly as many elements, or a struct value's fields (parts.ts). A struct whose fields
  * are unknown, after a report or for an error value, has no shape: it acts as a guard. Which parts
- * the value has is chosen by its type now (proposal 21, Rule 2).
+ * the value has is chosen by its type now (proposal 21, Rule 2), a difference's by its left side
+ * (`takenApart`).
  */
 export function takeApart<Target, Step extends PartStep>(
   taking: Taking<Target, Step | number | FieldStep>,
   destructuring: Destructuring<Target>,
   whole: ValuePart<Step | number | FieldStep>,
 ): Shape | undefined {
-  const part = { ...whole, type: taking.context.scopes.choosing(whole.type, taking.site) };
+  const part = takenApart({
+    ...whole,
+    type: taking.context.scopes.choosing(whole.type, taking.site),
+  });
   if (destructuring.kind === 'tuple') {
     const { elements, span } = destructuring;
     const parts = elementParts(taking.context, part, elements.length, span);

@@ -4,7 +4,7 @@
  */
 
 import { isYes } from '../type/answers.ts';
-import { unfolded } from '../type/computed-types.ts';
+import { takenApartAs } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { literalType } from '../type/primitives.ts';
 import type { NominalVariant } from '../type/type-rules.ts';
@@ -14,9 +14,9 @@ import { isEmpty } from './questions.ts';
 /**
  * What exhaustiveness splits a type into: a union's members, `Bool`'s two literals, a literal's one
  * value, an enum's variants holding a value (Rule 8), a struct's, a shape's or a tuple's one constructor, a
- * member parameter's union's (§8.1), each instantiation making its value one member's; else it is
- * open (`Int`, `String`, a difference, an `any` type, a type parameter), and only a pattern taking
- * anything covers it.
+ * member parameter's union's (§8.1), each instantiation making its value one member's, a
+ * difference's left side's, which its value is laid out as (Rule 6); else it is open (`Int`,
+ * `String`, an `any` type, a type parameter), and only a pattern taking anything covers it.
  */
 export function constructorsOf(type: Type, rules: AlgebraRules): Constructors {
   const ranged = rules.memberUnionOf(type);
@@ -27,7 +27,8 @@ export function constructorsOf(type: Type, rules: AlgebraRules): Constructors {
     case 'union':
       return { kind: 'members', members: type.members };
     case 'recursive':
-      return constructorsOf(unfolded(type), rules);
+    case 'difference':
+      return constructorsOf(takenApartAs(type), rules);
     case 'literal':
       return { kind: 'members', members: [type] };
     case 'tuple':

@@ -23,7 +23,7 @@ import { type FieldMember, keyParameter, type Type } from '../../../../types/typ
 import { literalType } from '../../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
 import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
-import { structFieldStep, structParts, type ValuePart } from '../parts.ts';
+import { structFieldStep, structParts, takenApart, type ValuePart } from '../parts.ts';
 import type { Refusing } from '../refusals.ts';
 import { type Taking, takeStructFields } from '../taking.ts';
 
@@ -107,14 +107,15 @@ function restType(rules: TypeRules, of: Type, named: readonly string[], rest: Re
 }
 
 /**
- * A struct pattern: a struct value's, which always matches; one naming a variant never reaches it
- * (`refusedBraces`).
+ * A struct pattern: a struct value's, which always matches, taken apart as `takenApart` says; one
+ * naming a variant never reaches it (`refusedBraces`).
  */
 export function takeStruct(
   walk: Refusing,
   node: StructPattern,
-  part: ValuePart,
+  whole: ValuePart,
 ): Shape | undefined {
+  const part = takenApart(whole);
   const items = node.fields.flatMap((item) =>
     item.kind === 'Invalid' ? [] : [{ name: item.field, span: item.span, target: item }],
   );

@@ -75,11 +75,15 @@ describe('a choice a question past its budget fails', () => {
     expect(reported(text)).toEqual({ codes: [typeMismatch.code], spanTexts: [at] });
   });
 
-  // B158: a pattern takes no unreduced difference apart yet, whatever the budget.
-  it.fails("is too large to decide: a pattern's choice", () => {
-    const text = `type Deep = ${nested(120)}\nfn f(d: Deep - (Int, Int)) -> Int:\n  match d:\n    case (a, b): a`;
-    expect(reported(text).codes).toEqual([questionTooLarge.code]);
+  it("is too large to decide: a pattern's choice", () => {
+    const text = `type Deep = ${nested(120)}\nfn f(d: Deep - (Int, Int)) -> Int:\n  match d:\n    case Deep as e: e.0`;
+    expect(reported(text)).toEqual({ codes: [questionTooLarge.code], spanTexts: ['Deep'] });
     expect(reported(text.replace(nested(120), nested(3))).codes).toEqual([]);
+  });
+
+  it('takes a difference apart by its left side, which asks nothing (B158)', () => {
+    const text = `type Deep = ${nested(120)}\nfn f(d: Deep - (Int, Int)) -> Int:\n  match d:\n    case (a, b): a`;
+    expect(reported(text).codes).toEqual([]);
   });
 
   it('is decided where the types are within the budget', () => {
