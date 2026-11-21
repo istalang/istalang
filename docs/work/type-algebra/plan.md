@@ -32,7 +32,7 @@ behaviour, and the risky algebra first.
 | 3 | **5. Properties** | one walker and its four folds | 2, 3a |
 | 4 | **3b. Written operators** | written `&` and `-`, and a bare `any`'s split into a meet, through the algebra | 4a |
 | 4 | **6. Patterns** | covers, selection as meets, remaining as differences, the one 5421/5422 producer, exhaustiveness, type `match`, lowering's test of a selection | 4a, 4b |
-| 4 | **6b. `any` patterns and equivalent tuples** | the `any(X)` pattern with its run-time trait test, and the equivalent-tuples conversion with its lowering | 6 |
+| 4 | **6b. `any` patterns and equivalent tuples** | the `any(X)` pattern with its run-time trait test, the equivalent-tuples conversion with its lowering, and B150 (a bare generic name right of `-`, selected as a pattern selects) | 6 |
 | 4 | **7. Inference** | "not yet" in the relation and its callers, then use-site inference | 4a |
 | — | **Merge review** | the whole branch against main, then end-to-end QA over every behaviour row | all |
 
@@ -84,7 +84,8 @@ parameter is fitted by the relations.
    `case true`, `Result<Int, Never>` needing no `Err`, `any(T)` needing `_`,
    `rest: any(Stringable) - Int` and `Tag<String - "">` hold. "Can't run" reports exactly one of
    5401, 5421 or 5422 per case, as design 7 assigns them. The oracle covers one-element tuples.
-   **6b.** `x is any(X)`, `case any(X) as v` and the equivalent-tuples row hold, run as programs.
+   **6b.** `x is any(X)`, `case any(X) as v` and the equivalent-tuples row hold, run as programs, and
+   `(Box<Int> | Int) - Box` means `Int` (B150).
 7. **Inference.** Rule 3's rows hold. A failed probe leaves `BoundStore` and the notes unchanged, a
    property test. The four deferred `true`s answer `NotYet`. A sweep over the corpus finds no fact
    table holding a `variable` once its block has settled. The error type means only an error
