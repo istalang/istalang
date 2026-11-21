@@ -6,8 +6,9 @@
  *   (syntax `isPlace`, by which the parser reports a target or `&` argument that is none). A field
  *   a trait requires, read through an `any` value or a type parameter, which may be an `any` type,
  *   is no place: its value's own type, which holds the field, is known only when the program runs
- *   (§6.4); nor is a getter, whose value is computed on each read (§5.2), nor a keyed read, a call
- *   of `index` (§10.2). Its root decides: a
+ *   (§6.4); nor is a field or item read through a meet's parts, unless a struct constraint names
+ *   the field, since an instance may narrow what a part holds (§4.2); nor a getter, whose value is
+ *   computed on each read (§5.2), nor a keyed read, a call of `index` (§10.2). Its root decides: a
  *   `let` may change, and so may a reference parameter, which changes the caller's place. A
  *   by-value parameter is as if declared `const` (§6.1), and a `const`, top-level or local, is
  *   deeply immutable, so no part of either may change; neither may a pattern's or loop's binding
@@ -37,17 +38,21 @@
  *   may not be passed to one call at all, since two handles may be one.
  */
 
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { VariableEntity, VariableOwner } from '../../../binder/entities.ts';
 import type { Dereference, Expression, Index } from '../../../syntax/expressions/index.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/places.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/checked-body.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { keyMembers, structConstraintsOn } from '../../types/traits/known-constraints.ts';
-import { isOpaque } from '../../types/type/computed-types.ts';
+import { keyMembers } from '../../types/traits/known-constraints.ts';
+import { storedFieldOf } from '../../types/traits/known-fields.ts';
+import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Passing } from '../choosing/call-arguments.ts';
@@ -100,6 +105,11 @@ function changePlace(context: BodyContext, node: Expression, use: PlaceUse): boo
     context.report(
       checkerDiagnostics.requiredFieldChanged(throughTrait.member.span, throughTrait.member.text),
     );
+    return false;
+  }
+  const throughMeet = steps.find((step) => meetReadOnly(context, step) !== undefined);
+  if (throughMeet !== undefined) {
+    context.report(meetReadOnly(context, throughMeet) ?? unreachable('A step through a meet.'));
     return false;
   }
   if (root.kind === 'Dereference') {
@@ -190,12 +200,30 @@ function holdsFieldByTrait(context: BodyContext, type: Type, name: string): bool
   if (type.kind === 'any') {
     return true;
   }
-  if (!isOpaque(type)) {
-    return false;
+  return isOpaque(type) && storedFieldOf(context.checker, type, name) !== 'named';
+}
+
+/**
+ * Why `step`, a field or item read through a meet's parts, is no place, unless a struct constraint
+ * names the field (§4.2, proposal 21 Rule 6): an instance may narrow what a part says it holds, so
+ * `y.a = none` on `{ a: Int? } & T` would store `none` where `T = { a: Int }` holds an `Int`.
+ * Undefined for any other step.
+ */
+function meetReadOnly(context: BodyContext, step: PlaceStep): Diagnostic<AnchoredSpan> | undefined {
+  if (step.kind !== 'MemberAccess' && step.kind !== 'TupleElement') {
+    return undefined;
   }
-  return !structConstraintsOn(context.checker, type).some((model) =>
-    model.named.some((entry) => entry.name === name),
-  );
+  const meet = outerLayoutOf(context.typeOf(step.target));
+  if (meet.kind !== 'meet') {
+    return undefined;
+  }
+  if (step.kind === 'TupleElement') {
+    return checkerDiagnostics.meetPartChanged(step.span, String(step.element), typeText(meet));
+  }
+  const { member } = step;
+  return storedFieldOf(context.checker, meet, member.text) === 'named'
+    ? undefined
+    : checkerDiagnostics.meetPartChanged(member.span, member.text, typeText(meet));
 }
 
 /** What the places a call passes by `&` are checked against: the callee's parameters and kind. */

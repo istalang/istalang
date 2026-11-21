@@ -280,6 +280,11 @@ export const genericTemplates = {
     message: (field: string) =>
       `'${field}' is a field a trait requires, read through an 'any' value or a type parameter, so it can't change: only the value's own type has the field.`,
   },
+  meetPartChanged: {
+    code: 5153,
+    message: (part: string, meet: string) =>
+      `'${part}' is read through a part of ${meet}, so it can't change: an instance may narrow it, and only a struct constraint names a field the value's own type has (§4.2).`,
+  },
 
   // Struct keys, 5160–5169 (§5.2, §7.3, §10.2, §11.2): `keyof`, `S[K]`, mapped struct types, a
   // field read or written through a key, what a field loop runs over, and the fields a struct

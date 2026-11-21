@@ -317,6 +317,20 @@ describe('a meet (Rule 6)', () => {
     expect(codesOf('fn c<T>(x: { a: Int? } & T) -> Int: x.b')).toEqual([5013]);
   });
 
+  // Merge review R6-1: at `T = { a: Int }` or `(Int, Int)` the write would store `none` in an `Int`.
+  it.each([
+    ['a field', '{ a: Int? } & T', 'y.a = none'],
+    ['an item', '(Int, Int?) & T', 'y.1 = none'],
+  ])('refuses writing %s read through a part, which an instance may narrow', (_, type, write) => {
+    const text = `fn clear<T>(x: ${type}) -> ${type}:\n  let y = x\n  ${write}\n  y`;
+    expect(codesOf(...text.split('\n'))).toContain(5153);
+  });
+
+  it("writes a field a struct constraint names, the value's own type having it", () => {
+    const named = 'fn set<T is struct { a: Int? }>(x: { a: Int? } & T) -> { a: Int? } & T:';
+    expect(codesOf(named, '  let y = x', '  y.a = none', '  y')).toEqual([]);
+  });
+
   // §4.2 and §8.3: at `T = Either`, which meets `Takes<String>` only through the trait's variance
   // (as `Takes<Int | String>`), the field read through the meet's any side converts what it takes.
   it('reads its any side through variance at an instance that meets it so', async () => {
