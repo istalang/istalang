@@ -172,7 +172,8 @@ After 4a, since every relation fitting `Int - 0` must understand a difference.
   - `(fn(Int) -> Int?) & (fn(String) -> Int)`;
   - a struct field and an enum payload of a difference type (`code: Int - 0`), compiled and run;
   - a generic parameter `T - None` instantiated at an optional (`f<Int?>`), compiled and run, the
-    frame and the body agreeing on `Int`.
+    frame and the body agreeing on `Int`. `laidOutAlike` strips differences, so a fit recorded as-is in the
+    generic body over `T - None` changes layout at the instance; the row checks lowering converts it.
 - **Spec:** §8.3 states that a parenthesized trait list (`T is (A & B)`, `any((A & B))`) is refused:
   parentheses make a type, and a trait is not one. 3a writes the operators' syntax and 4a their
   meaning (§4.2), what `-` takes included.
