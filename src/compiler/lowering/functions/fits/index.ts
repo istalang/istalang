@@ -48,14 +48,21 @@ export function fittedValue(
   return appliedFit(context, typed, fit, site.span);
 }
 
-/** `typed`, made to fit as `fit` says: converted, then put into a union. */
+/**
+ * `typed`, made to fit as `fit` says: converted, then part by part into what an instantiation
+ * merged its type into, then put into a union.
+ */
 function appliedFit(
   context: CodeContext,
   typed: TypedValue,
   fit: Fit,
   span: AnchoredSpan,
 ): Register {
-  const converted = convertedValue(context, typed, fit.conversion, span);
+  const reached = convertedValue(context, typed, fit.conversion, span);
+  const converted =
+    fit.mergedInto === undefined
+      ? reached
+      : convertedValue(context, reached, { kind: 'parts', to: fit.mergedInto }, span);
   return fit.into === undefined
     ? converted.register
     : intoUnion(

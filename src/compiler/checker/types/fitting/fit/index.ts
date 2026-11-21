@@ -87,11 +87,18 @@ type Conversion =
   | { readonly kind: 'parts'; readonly to: Type };
 
 /**
- * How a value fits: converted first, then, where `into` is given, put into that union, as its
- * `member` the converted value is a value of, or member by member from the union it is.
+ * How a value fits: converted first, then, where `mergedInto` is given, converted part by part into
+ * that type, then, where `into` is given, put into that union, as its `member` the converted value
+ * is a value of, or member by member from the union it is.
  */
 export interface Fit {
   readonly conversion: Conversion;
+  /**
+   * The wider type an instantiation merged the converted value's type into (proposal 21, Rule 4),
+   * which the value then converts into part by part: `Box<Int>` into `Box<Int?>`, or `(Int,)` into
+   * `(Int?,)`. Only an instantiation of a generic body records one (instantiated-fits.ts).
+   */
+  readonly mergedInto?: Type | undefined;
   readonly into?: IntoUnion | undefined;
 }
 
@@ -444,7 +451,7 @@ export function singleElement(type: Type): Type | undefined {
  * converted (§8.1).
  */
 export function reshapes(fit: Fit): boolean {
-  return reshapingKinds.has(fit.conversion.kind);
+  return reshapingKinds.has(fit.conversion.kind) || fit.mergedInto !== undefined;
 }
 
 const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
@@ -491,7 +498,7 @@ export function constraintFits(found: Constraint, expected: Constraint, fitting:
 
 /** Whether `fit` converts nothing: the value has the expected type. */
 export function isExact(fit: Fit): boolean {
-  return fit.conversion.kind === 'none' && fit.into === undefined;
+  return fit.conversion.kind === 'none' && fit.mergedInto === undefined && fit.into === undefined;
 }
 
 /** The diagnostic for a value of `found` at `at` that doesn't fit `expected`. */

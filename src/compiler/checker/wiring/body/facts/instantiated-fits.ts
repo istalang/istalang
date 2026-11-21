@@ -20,7 +20,8 @@ import type { Substituted } from './instantiation.ts';
  * a value of that type already, its own or a literal of it, which is its base's value; one that
  * went in member by member was a union of that type's literals, or that type, taken as its base.
  * A union collapsing into an `any` type took the value's type whole (§4.2), so the value still goes
- * into it, as lowering derives.
+ * into it, as lowering derives. A member the instantiation merged into a wider one, whatever
+ * conversion reached it, is recorded as merged into that one, which lowering converts it into.
  */
 export function substitutedFit({ conversion, into }: Fit, substituted: Substituted): Fit {
   const converted = substitutedConversion(conversion, substituted);
@@ -31,22 +32,21 @@ export function substitutedFit({ conversion, into }: Fit, substituted: Substitut
   const union = unfolded(substituted.type(into.union));
   const member = into.member === undefined ? undefined : substituted.type(into.member);
   const holder = member === undefined ? undefined : widerHolder(member, union, substituted.rules);
-  const widened = converted.kind === 'none' && holder !== undefined;
+  const merged = holder === undefined ? {} : { mergedInto: holder };
   if (union.kind === 'union' || union.kind === 'any') {
-    return widened
-      ? { conversion: { kind: 'parts', to: holder }, into: { union, member: holder } }
-      : { conversion: converted, into: { union, member } };
+    return { conversion: converted, ...merged, into: { union, member: holder ?? member } };
   }
   if (member === undefined) {
     return { conversion: { kind: 'base' } };
   }
-  return { conversion: widened ? { kind: 'parts', to: holder } : converted };
+  return { conversion: converted, ...merged };
 }
 
 /**
  * The type `union`, substituted, merged `member` into by inclusion (Rule 4), which a value of it
- * converts into part by part: an instance into a wider one, `Box<Int>` into `Box<Int?>`. Undefined
- * where `member` stands in it as it is, or as a literal of a base it holds, or inside an `any` type.
+ * converts into part by part: an instance into a wider one, `Box<Int>` into `Box<Int?>`, a tuple
+ * into one of wider items, `(Int,)` into `(Int?,)`. Undefined where `member` stands in it as it is,
+ * or as a literal of a base it holds, or inside an `any` type.
  */
 function widerHolder(member: Type, union: Type, rules: TypeRules): Type | undefined {
   if (union.kind === 'any' || hasMember(union, member) || literalsBase(member) !== undefined) {
