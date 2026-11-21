@@ -1,5 +1,5 @@
 ---
-description: review of proposal 21's phase 2 (the algebra), five rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
+description: review of proposal 21's phase 2 (the algebra), six rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,56 @@ tags: [review, proposal-21, type-algebra, phase-2]
 ---
 
 # Phase 2 review
+
+## Round 6 (298da10c..6b53014e)
+
+```
+REVIEW: phase 2, budget measured before the search (f87e96ba; QA's test dd8045d3)
+VERDICT: changes required (QA 5c, my B142, holds only below the far cap)
+```
+
+**The approach is right.** `measures.ts` decides the budget from the question's types alone:
+distinct types by key, and depth. It is order-independent and run-independent, and it is what
+design 3.5 asks for.
+
+**The far cap isn't far.** `emptiness.ts` keeps a cap "for a pathological walk only, far past what
+any question within the budget reads". The emptiness search is exponential in a product's items
+against its negatives, so small questions reach it. Every probe below runs on this head:
+
+| Question | Distinct types | Answer |
+| --- | --- | --- |
+| `(Bool × 8)` below every one-value tuple but one | ≈260 | `budget` by the cap, after ~0.9 s |
+| `(A \| B, Bool × 6)` below every one-value tuple but `(A, false, …)`, `A` keyed first | ≈140 | **`budget`** |
+| the same, `B` keyed first | ≈140 | **`no`** |
+| `(A \| B, Bool × 7)` below every one-value tuple but the last, `A` / `B` keyed first | ≈270 | `no` / `budget` |
+
+At the cap, the step count decides again. The walk is in identity-key order, which numbers
+declarations by when they were first keyed. So QA's violation 5c holds two widths past QA's
+test, which stops at four `Bool`s.
+
+### QUALITY — must fix
+
+**1. Rule 2, design 3.5 and note 3: no question within the measure may reach the step cap, or the
+cap's walk must not depend on the run.** Two ways, the tech-lead's choice:
+- make the measure bound the search's worst case: a product's items against its negative
+  products, the split's real cost, measured from the types. Every question within it then
+  finishes under the cap, and the cap becomes `unreachable(…)`;
+- or order the walk by a run-independent key: declarations by qualified name, as note 3 says.
+  The cap's verdict is then the same in every run, though it is still decided by steps.
+
+The first is what design 3.5 means. Either way, QA's test should take the width up until the cap
+is reached. B142 stays open, updated with these probes.
+
+### QUALITY — filed as debt
+
+1. **The union constructor is quadratic, and each pair is a full question (P59).**
+   - Measured: `unionOf` over 100, 300 and 1,000 string literals takes 22 ms, 186 ms and 2.1 s.
+   - The cause: `withoutWithin` compares every pair with `isBelow`, and two literals of one base
+     share a component, so they reach the emptiness search.
+   - Design 3.5 asks for members grouped by head, and "different heads mean no" first. A literal
+     is below only itself and its base.
+   - Owner 4a, which makes this the constructor of every union, against its 10% corpus-time
+     criterion.
 
 ## Round 5 (654283c1..298da10c)
 

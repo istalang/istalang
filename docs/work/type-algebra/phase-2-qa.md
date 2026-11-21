@@ -274,3 +274,47 @@ VERDICT: fail
 The full suite at 298da10c, with the round-3 branch: 18,324 passed. The one test above fails, and
 so did `cut-names.test.ts` › "is reported by the parser alone", which passes run alone, twice: a
 timeout under load, as in round 1. Typecheck and Biome are clean.
+
+## Round 4
+
+Verified at **6b53014e**, cold: the fix is in f87e96ba, and the diff since my round-3 verdict is
+dd8045d3..6b53014e. The test is on branch **`qa/type-algebra-p2-r4`** (c38ad19b, one commit on
+6b53014e).
+
+```
+VERDICT: fail
+```
+
+### Round 3's violation (5c): fixed only near the old line
+
+The budget is now a measure taken before the search: at most 20,000 distinct types, nested at
+most 100 deep (`measures.ts`). The round-3 test, at 5 wide, passes. But the search keeps a step
+cap, 2,000,000 reads, at 100 levels deep. The banner says only a pathological walk reaches that
+cap, yet small questions do. `Bool^8` below its 256 one-value tuples is about 260 distinct types,
+and it answers `budgetAnswer` from the cap, in about 0.7 s. So for every question between the
+measure and the cap, the verdict is still a count of steps along a walk. That walk's order
+follows identity keys, so it still depends on which declaration was keyed first.
+
+### Violation
+
+5d. **Rule 2 ("measured on the size and depth of the types it reads, never on steps taken … every
+   checking order gives the same verdict") and note 3.** This is round 3's question at 7 wide:
+   about 140 distinct types, far inside the measure.
+   - repro: `git checkout qa/type-algebra-p2-r4 && npx vitest run src/compiler/checker/types/algebra/spec-rules.test.ts -t "keyed first, 7 wide"`
+   - observed: missing tuple 0 gives `budgetAnswer` when `A` is keyed first and `no` when `B` is.
+     Missing tuples 1, 32, 37 and 64 split too, at 7 wide, and missing tuples 127 and 255 at 8
+     wide. Only a union's written order no longer matters: forward, reversed and shuffled agree,
+     within one keying.
+   - expected: one verdict whatever was keyed first. Either a question within the measure is
+     always decided, so the step cap can't be reached below the measure, or the walk order is
+     independent of the run (note 3: qualified names, structure and sites, never a creation
+     counter).
+
+### Tests added (`qa/type-algebra-p2-r4`)
+
+`algebra/spec-rules.test.ts`, Rule 2: the keyed-first test now runs at 5 and 7 wide. The 7-wide
+case fails; it is the one failing test, and takes about 2.4 s.
+
+The full suite at 6b53014e, with the round-4 branch: 18,325 passed. The one test above fails;
+under the full run's load it took 5 s. The completion-grammar sweep ("at the declared values of
+the corpus") failed too, and passes run alone, as in round 2. Typecheck and Biome are clean.
