@@ -26,7 +26,7 @@
  *   be a value of every type (i2-scope.md §3), as a lambda of one parameter can't be a function of
  *   two.
  * - Matching probes: every change is undone past a mark when a probe fails (`rollback`), so a probe
- *   that fails leaves no bound behind.
+ *   that fails leaves no bound behind, nor a note matching made beside them (`logged`).
  */
 
 import type { Admits } from '../fitting/expected.ts';
@@ -373,6 +373,14 @@ export class BoundStore {
         this.#bounds.set(parameter, before);
       }
     });
+  }
+
+  /**
+   * Records a change made beside the bounds, by how to undo it, so a rollback undoes it with them
+   * (notes.ts).
+   */
+  logged(undo: () => void): void {
+    this.#changed(undo);
   }
 
   /** Records a change made, by how to undo it. */

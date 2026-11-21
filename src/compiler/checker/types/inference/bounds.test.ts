@@ -5,28 +5,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import type { OpenKey, Type } from '../type/index.ts';
+import type { Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
-import { BoundStore } from './bounds.ts';
-
-/** A key standing for a variable, as a call's variable for a type parameter is. */
-const variable = (name: string): OpenKey =>
-  ({ kind: 'TypeParameter', name }) as unknown as TypeParameter;
-
-function store(): BoundStore {
-  return new BoundStore({
-    fits: (found, expected) => sameNormalForm(found, expected),
-    orderOf: () => undefined,
-    same: sameNormalForm,
-    isOpen: () => false,
-    takesShape: () => false,
-    constrain: (found, expected) => sameNormalForm(found, expected),
-    equate: sameNormalForm,
-    constrainShape: () => false,
-  });
-}
+import { store, variable } from './bounds.test-kit.ts';
 
 const argument = (type: Type) => ({ type, advice: false, by: undefined }) as const;
 
