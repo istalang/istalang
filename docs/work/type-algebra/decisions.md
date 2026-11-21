@@ -164,6 +164,18 @@ Settled while building it (phase 7, by the tech-lead, 2026-11-21):
 
   The other way, settling on trial and keeping it only where the choice succeeds, would need a
   commit step at every choice site, for messages about code that is wrong already.
+- **A local's uses leave it one type exactly when settling would settle it** (§8.1). With nothing
+  flowing in, settling takes one written upper bound, never a type below them all, so two places
+  it is read into that no written type serves are an error, naming the pair:
+
+  ```ista
+  const xs = []
+  const a: Int? = xs[0]
+  const b: String? = xs[0]   # 5310: None fits both, but no use wrote None
+  ```
+
+  A type with no values (`Never`) is no type the uses allow. An element type no use wrote, only
+  their meet, would surprise more than being asked to write the type.
 
 ## Language rules the engine needs settled
 
