@@ -43,7 +43,12 @@ path):
   (`checker/resolution/conformance/derived-traits.ts`): a call to the `json` module's
   `_toJson<T>` or `_fromJson<T>`, externs whose bodies lowering writes per type
   (`foundation/language/well-known/index.ts`, `derivedCodecs`). A recursive type counts as meeting the trait while
-  its own parts are decided.
+  its own parts are decided. The derived codec of a difference over a type not known yet
+  (`T - None`, a match binder's in generic code) is recorded as a requirement on it, whose witness
+  each instantiation chooses from the type it makes (`types/parts/type-parts.ts`,
+  `awaitsInstantiation`): at `T = Int` it is `Int`'s own codec, never a derived `_toJson<Int>`, so
+  one type crosses by one codec however it is reached. Closing one toward the host finds a
+  disposable host type's codec as its crossing did (`TraitObjects.memberWitnesses`).
 - `Encodable` and `Decodable` imply Sendable, except where values cross to the host
   (`checker/contexts/use-site.ts`, `toHost`): an extern's parameters and results, an extern constant,
   `main`'s outcome, a start entry. There only codecs count, so a disposable host type, which isn't
