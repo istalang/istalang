@@ -17,7 +17,11 @@ import type { AnyGroupings, AnyType } from '../../../syntax/types/index.ts';
  * How many of bare `node`'s names its `any` takes, the rest meeting it; undefined where a name
  * before the first that isn't a trait names nothing, so the grouping isn't known.
  */
-function anyGroupingOf(bindings: Bindings, module: ModuleId, node: AnyType): number | undefined {
+export function anyGroupingOf(
+  bindings: Bindings,
+  module: ModuleId,
+  node: AnyType,
+): number | undefined {
   for (const [index, name] of node.traits.entries()) {
     if (index > 0) {
       if (name.kind !== 'NamedType') {

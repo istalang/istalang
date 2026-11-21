@@ -15,11 +15,13 @@
 import { withoutDifferences } from '../algebra/index.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { isYes } from '../type/answers.ts';
 import { argumentVariances } from '../type/form-variance.ts';
 import { type Futures, functionShapeFits } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
+import { typeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /** What fitting a value as it is reads of the program. */
@@ -51,10 +53,42 @@ function explained(found: Type, expected: Type): boolean {
   return found.kind === 'error' || expected.kind === 'error';
 }
 
-/** Whether a value of `found` keeps its layout where `expected` is (the banner). */
+/** Whether each type's layout is decided already (`layoutDecided`). */
+const decidedLayouts = new WeakMap<Type, boolean>();
+
+/**
+ * Whether every instantiation lays `type` out as its differences dropped say: not where a meet or a
+ * difference holds a type not known yet, which an instantiation reduces to a type laid out its own
+ * way, so `T - None` is laid out as `Int` at `T = Int?`, not as `T` is.
+ */
+export function layoutDecided(type: Type): boolean {
+  if (openKeysIn(type).length === 0) {
+    return true;
+  }
+  if (type.kind === 'difference' || type.kind === 'meet') {
+    return false;
+  }
+  const known = decidedLayouts.get(type);
+  if (known !== undefined) {
+    return known;
+  }
+  // A recursive type reached again is assumed decided while its parts are read.
+  decidedLayouts.set(type, true);
+  const decided = typeChildren(type).every(layoutDecided);
+  decidedLayouts.set(type, decided);
+  return decided;
+}
+
+/**
+ * Whether a value of `found` keeps its layout where `expected` is (the banner); where either's
+ * layout an instantiation decides, only the very type does.
+ */
 function laidOutAlike(found: Type, expected: Type, rules: AsIsRules): boolean {
   if (explained(found, expected) || isPrimitive(found, 'Never')) {
     return true;
+  }
+  if (!(layoutDecided(found) && layoutDecided(expected))) {
+    return sameNormalForm(found, expected);
   }
   const value = withoutDifferences(found, rules);
   const place = withoutDifferences(expected, rules);

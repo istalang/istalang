@@ -38,6 +38,7 @@ import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import { parentOf } from '../../../syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import {
+  type AnyType as AnyTypeNode,
   type DifferenceType,
   type FunctionType as FunctionTypeNode,
   type MeetType,
@@ -50,7 +51,7 @@ import {
 } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { optionalOf, unionOf } from '../algebra/index.ts';
+import { differenceOf, isTestable, meetOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { isSimpleMark, writtenKindOf } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
@@ -59,9 +60,11 @@ import { functionType, headResult, isPack, sendOf } from '../type/function-types
 import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
 import { errorType, tupleType, unitType } from '../type/primitives.ts';
+import { anyGroupingOf } from './any-grouping.ts';
 import { isFnType, typeOfEntity } from './entity-types.ts';
 import { fieldWritten, keysWritten, structWritten } from './key-types.ts';
 import { namedPathOf } from './named-paths.ts';
+import { patternTypeOf } from './pattern-types.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
 import { writtenLiteral } from './written-literals.ts';
@@ -100,13 +103,10 @@ const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
   FunctionType: (resolution, node) => writtenFunctionType(resolution, node),
   StructType: (resolution, node) =>
     structWritten(resolution, node, (each) => resolve(resolution, each)),
-  AnyType: (resolution, node) =>
-    resolution.checker.anyTypeOf(resolution.module, node.traits, (argument) =>
-      resolve(resolution, argument),
-    ),
+  AnyType: (resolution, node) => writtenAny(resolution, node),
   UnionType: (resolution, node) => unionTypeOf(resolution, node),
-  MeetType: uncheckedOperator,
-  DifferenceType: uncheckedOperator,
+  MeetType: (resolution, node) => meetTypeOf(resolution, node),
+  DifferenceType: (resolution, node) => differenceTypeOf(resolution, node),
   LiteralType: (_resolution, node) => writtenLiteral(node.value) ?? errorType,
   MemberType: (resolution, node) =>
     associatedAt(resolution, resolve(resolution, node.owner), node.name),
@@ -316,14 +316,84 @@ function unionTypeOf(resolution: Resolution, node: UnionType): Type {
   return unionOf(members, resolution.checker.typeRules);
 }
 
+/** The meet of `first` and `others`, in the order written (§4.2). */
+function metWith(resolution: Resolution, first: Type, others: readonly Type[]): Type {
+  const rules = resolution.checker.typeRules;
+  return others.reduce((met, type) => meetOf(met, type, rules), first);
+}
+
+/** The meet `node` writes (§4.2): the values of every part, reduced by the algebra. */
+function meetTypeOf(resolution: Resolution, node: MeetType): Type {
+  const [first, ...others] = node.parts.map((part) => resolve(resolution, part));
+  return first === undefined ? errorType : metWith(resolution, first, others);
+}
+
 /**
- * The error type, reported, for a written meet or difference, which waits for the algebra's
- * `meetOf` and `differenceOf`; the binder has checked the names it writes.
+ * The type an `any` node writes (§8.3): `any` of its traits. A bare one's names after the first
+ * that isn't a trait meet it, `any X & T` being `any(X) & T`, split as `ista fmt` groups it; where
+ * the grouping isn't known, a name not resolving, every name is the `any`'s, as written.
  */
-function uncheckedOperator(resolution: Resolution, node: MeetType | DifferenceType): Type {
-  const operator = node.kind === 'MeetType' ? '&' : '-';
-  reportWritten(resolution, checkerDiagnostics.uncheckedTypeOperator(node.span, operator));
-  return errorType;
+function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
+  const { checker, module } = resolution;
+  const taken =
+    node.form === 'bare' ? anyGroupingOf(checker.bindings, module, node) : node.traits.length;
+  const traits = node.traits.slice(0, taken);
+  const any = checker.anyTypeOf(module, traits, (argument) => resolve(resolution, argument));
+  const met = node.traits.slice(traits.length).map((part) => resolve(resolution, part));
+  return metWith(resolution, any, met);
+}
+
+/**
+ * The difference `node` writes (§4.2): the values of its left side a test of its right side
+ * refuses. The right side is what a type pattern writes (Rule 6), so its names give no type
+ * arguments, and the type it names is one a test tells apart; the error type, reported, else.
+ */
+function differenceTypeOf(resolution: Resolution, node: DifferenceType): Type {
+  const of = resolve(resolution, node.of);
+  const minus = resolve(resolution, node.minus);
+  if (minus.kind !== 'error' && !(writesTest(resolution, node.minus) && isTestable(minus))) {
+    reportWritten(
+      resolution,
+      checkerDiagnostics.untestedDifference(node.minus.span, typeText(minus)),
+    );
+    return errorType;
+  }
+  return differenceOf(of, minus, resolution.checker.typeRules);
+}
+
+/**
+ * Whether `node` is written as a type pattern writes a type (§11.3): built of literals, `any(…)`,
+ * tuples, unions, `?`, and names giving no type arguments that name a type as a pattern does
+ * (`patternTypeOf`), never a generic one by its bare name. A name that doesn't resolve was reported.
+ */
+function writesTest(resolution: Resolution, node: TypeNode): boolean {
+  const each = (inner: TypeNode) => writesTest(resolution, inner);
+  switch (node.kind) {
+    case 'NamedType': {
+      const { checker, module } = resolution;
+      const { entity, members } = namedPathOf(checker.bindings, module, node);
+      return (
+        entity === undefined ||
+        (node.typeArguments.length === 0 &&
+          members.length === 0 &&
+          patternTypeOf(checker, entity).kind === 'type')
+      );
+    }
+    case 'LiteralType':
+    case 'AnyType':
+    case 'Missing':
+    case 'Invalid':
+      return true;
+    case 'ParenthesizedType':
+    case 'OptionalType':
+      return each(node.inner);
+    case 'TupleType':
+      return node.elements.every(each);
+    case 'UnionType':
+      return node.members.every(each);
+    default:
+      return false;
+  }
 }
 
 /** Reports the `Args` the `Fn` written `node` names its `type` by where it is no tuple or pack. */

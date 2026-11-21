@@ -69,9 +69,10 @@ export const genericTemplates = {
     code: 5102,
     message: (keyword: string) => `Only a trait can follow '${keyword}'.`,
   },
-  uncheckedTypeOperator: {
-    code: 5108,
-    message: (operator: string) => `'${operator}' between types isn't checked yet (§4.2).`,
+  untestedDifference: {
+    code: 5140,
+    message: (type: string) =>
+      `A test can't tell ${type} apart when the program runs, so it can't follow '-': write literals, None, types named without type arguments, any(…), or tuples and unions of these (§4.2).`,
   },
   noFunctionNamed: {
     code: 5103,

@@ -48,7 +48,11 @@ export type KeyType =
    * `A | B` (§4.2), spelled by its members, sorted, since they are a set; `T | None` is spelled
    * `prelude.Optional<T>` instead, as keys spelled it before unions, so no host table changes.
    */
-  | { readonly kind: 'union'; readonly members: readonly KeyType[] };
+  | { readonly kind: 'union'; readonly members: readonly KeyType[] }
+  /** `A & B` (§4.2), spelled by its parts, sorted, since they are a set. */
+  | { readonly kind: 'meet'; readonly parts: readonly KeyType[] }
+  /** `A - P` (§4.2): the values of `of` that aren't of `minus`. */
+  | { readonly kind: 'difference'; readonly of: KeyType; readonly minus: KeyType };
 
 export interface ExternSignature {
   /** The declaring module's canonical name, such as `prelude` or `purchase/approve`. */
@@ -188,11 +192,29 @@ export function keyTypeText(type: KeyType): string {
       return type.text;
     case 'union':
       return type.members.map(keyTypeText).sort().join(' | ');
+    case 'meet':
+      return type.parts.map(operandText).sort().join(' & ');
+    case 'difference':
+      return `${operandText(type.of)} - ${operandText(type.minus)}`;
     default: {
       const unhandled: never = type;
       return unhandled;
     }
   }
+}
+
+/**
+ * A type beside `&` or `-` as a key spells it: in parentheses where its own operator or arrow would
+ * read as part of the whole, so two types never share a key.
+ */
+function operandText(type: KeyType): string {
+  const text = keyTypeText(type);
+  return type.kind === 'union' ||
+    type.kind === 'meet' ||
+    type.kind === 'difference' ||
+    type.kind === 'function'
+    ? `(${text})`
+    : text;
 }
 
 /** The keys of one std module's natives, each built from the module's name. */
