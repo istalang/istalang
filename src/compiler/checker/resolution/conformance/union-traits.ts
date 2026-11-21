@@ -25,6 +25,7 @@ import {
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { MembersRequirement } from '../../surface/resolved-call.ts';
+import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { constraintOn, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
@@ -134,7 +135,7 @@ export function traitCallsOn(
   named: (name: string) => boolean,
 ): readonly MembersCall[] {
   const { written, inferred } = traitAsCalled(checker, trait);
-  const through: AnyType = { kind: 'any', constraints: [written] };
+  const through = anyOf([written], checker.typeRules);
   return requiredFunctions(trait).flatMap((declaration, member) =>
     named(declaration.name.text) && takesSelfFirst(checker, written, declaration)
       ? [membersCall(checker.typeRules, union, through, { declaration, member, inferred })]

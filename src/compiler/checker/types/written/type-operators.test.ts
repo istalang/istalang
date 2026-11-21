@@ -38,7 +38,8 @@ describe('the call-like forms', () => {
 
   it.each([
     ['any Shows & Sized', 'any(Shows & Sized)'],
-    ['any(Sized & Shows)?', 'any(Sized & Shows)?'],
+    // An `any` type's traits are a set, listed in one order however they were written (§8.3).
+    ['any(Sized & Shows)?', 'any(Shows & Sized)?'],
     ['keyof Point', 'keyof(Point)'],
   ])('%s reads call-like, as %s', (written, spelled) => {
     expect(spelledTypeOf(written, traits)).toBe(spelled);
