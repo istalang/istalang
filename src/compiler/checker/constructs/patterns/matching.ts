@@ -14,8 +14,8 @@ import {
 } from '../../surface/checked-pattern.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
-import { subjectPart } from './exhaustiveness/remaining.ts';
 import { type WalkedPattern, walkPattern } from './walk/index.ts';
+import { knownAs } from './walk/parts.ts';
 
 /**
  * The patterns of one body as checked: for lowering, and what tools read of a pattern being
@@ -60,8 +60,9 @@ export class CheckedPatterns implements PatternRecord {
 
 /**
  * Checks `pattern` against a value of `subject`, declaring the names it binds, which a `match` case
- * binds of what earlier cases left of it (`remaining`, exhaustiveness/remaining.ts); its shape is
- * undefined when it acts as a guard for exhaustiveness.
+ * binds of what earlier cases left of it (`remaining`, exhaustiveness/remaining.ts), its tests
+ * still judged against `subject`; its shape is undefined when it acts as a guard for
+ * exhaustiveness.
  */
 export function checkPattern(
   context: BodyContext,
@@ -69,7 +70,7 @@ export function checkPattern(
   subject: Type,
   remaining: Type = subject,
 ): WalkedPattern {
-  const whole = subjectPart(unfolded(subject), unfolded(remaining));
+  const whole = knownAs([], unfolded(remaining), unfolded(subject));
   const walked = walkPattern(context, pattern, whole);
   for (const { name, type } of namesBound(walked)) {
     context.variables.declare(name, type);

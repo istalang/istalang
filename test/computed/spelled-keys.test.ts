@@ -118,9 +118,12 @@ describe('a result kept for a type, computed from it as spelled', () => {
     ]);
     const [, one, other] = types;
     for (const type of [one, other]) {
-      expect(type && sameNormalFormSpelled(checker.json.formOf(type).type, unaliased(type))).toBe(
-        true,
-      );
+      const form = type === undefined ? undefined : checker.json.formOf(type);
+      expect(
+        type !== undefined &&
+          form !== undefined &&
+          sameNormalFormSpelled(form.type, unaliased(type)),
+      ).toBe(true);
     }
   });
 });

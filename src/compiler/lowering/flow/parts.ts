@@ -133,8 +133,11 @@ function stepRead(
     }
     case 'downcast':
       return readHeld(context, value, concreteType(context, step.to), span);
-    case 'member':
-      return outOfUnion(context, { register: value.register, type: step.union }, step.member, span);
+    case 'member': {
+      const union = concreteType(context, step.union);
+      const member = concreteType(context, step.member);
+      return outOfUnion(context, { register: value.register, type: union }, member, span);
+    }
     case 'fieldRest':
       return step.to.kind === 'nominal' || step.to.kind === 'anonymous'
         ? rebuiltAs(context, value.register, { from: step.from, to: step.to }, span)

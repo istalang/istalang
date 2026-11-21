@@ -189,14 +189,15 @@ export interface MembersRequirement {
 }
 
 /**
- * The `member`-th function of the trait of `through`, called on `on`, a type computed from types
- * not known yet (`T.Data`, §5.2; `S["meta"]`, §8.1), which meets the trait as its bound or its
- * struct constraint's entry says. `through` is the trait as `any` takes it. Each instantiation
- * makes `on` known, and the witness is that type's own, chosen then (coherent, §8.2).
+ * The `member`-th function of the trait of `through`, called on `on`, a type only an instantiation
+ * decides: one computed from types not known yet (`T.Data`, §5.2; `S["meta"]`, §8.1), which meets
+ * the trait as its bound or its struct constraint's entry says, or a difference over one, which
+ * meets a derived trait by its form (`T - None`). `through` is the trait as `any` takes it. Each
+ * instantiation makes `on` known, and the witness is that type's own, chosen then (coherent, §8.2).
  */
 interface ComputedRequirement {
   readonly kind: 'computed';
-  /** A computed type, or, closed inside an instance that makes it known in part, what it became. */
+  /** Such a type, or, closed inside an instance that makes it known in part, what it became. */
   readonly on: Type;
   readonly through: AnyType;
   readonly member: number;

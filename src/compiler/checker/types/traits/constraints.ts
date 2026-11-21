@@ -220,6 +220,23 @@ export function traitAsAny(constraint: Constraint, on: Type): AnyType {
   return { kind: 'any', constraints: [{ trait: constraint.trait, arguments: typeArguments }] };
 }
 
+/**
+ * The `member`-th function of `constraint`'s trait, `declaration`, required on `on`, a type only an
+ * instantiation decides (`awaitsInstantiation`): its witness is the one that type meets the trait
+ * with, chosen then.
+ */
+export function computedRequirement(
+  constraint: Constraint,
+  on: Type,
+  { declaration, member }: { readonly declaration: FunctionDeclaration; readonly member: number },
+): Requirement {
+  return {
+    declaration,
+    substitution: constraintSubstitution(constraint, on),
+    origin: { kind: 'computed', on, through: traitAsAny(constraint, on), member },
+  };
+}
+
 /** How a constraint maps its trait's parameters, and `Self` to `constrained`. */
 export function constraintSubstitution(constraint: Constraint, constrained: Type): Substitution {
   return new Map<OpenKey, Type>([

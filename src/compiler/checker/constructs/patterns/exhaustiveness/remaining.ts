@@ -1,42 +1,67 @@
 /**
- * The remaining type of a `match` case (§11.3): the subject's type without the members of a union
- * that earlier cases without a guard took whole, which a case's binder (`case v:`, `as`) has. The
- * subject keeps its own type; only what a case binds is narrowed.
- *
- * A member is taken whole when a value of it can reach no later case, which is the usefulness
- * question exhaustiveness answers, so a member split over several cases (`case true:` and then
- * `case false:` of a `Bool` member) counts once they all have run.
+ * What earlier cases of a `match` leave of its subject (§11.3, proposal 21 Rule 14.4), which a
+ * case's binder (`case v:`, `as`) has: the subject less what each case without a guard surely
+ * matched, and less each member of a union no value of which reaches a later case. Several cases
+ * may take a member between them (`case Ok(v)` and then `case Err(e)` of a `Result` member), which
+ * is the usefulness question exhaustiveness answers. A difference takes only what a test can tell
+ * apart (Rule 6), so a type no test tells apart, as a shape, is taken only with all the subject.
+ * The subject keeps its own type: later cases are still judged against it.
  */
 
-import { unionOf } from '../../../types/algebra/index.ts';
-import type { Type } from '../../../types/type/index.ts';
-import type { ValuePart } from '../walk/parts.ts';
+import { differenceOf, isTestable, unionOf } from '../../../types/algebra/index.ts';
+import { isBelow } from '../../../types/algebra/questions.ts';
+import { isYes } from '../../../types/type/answers.ts';
+import { membersOf, type Type, type UnionType } from '../../../types/type/index.ts';
+import { neverType } from '../../../types/type/primitives.ts';
 import { analyze, anyShape, type CaseShape } from './exhaustiveness.ts';
 import { memberShape, type ShapeChecker, signatureOf } from './shapes.ts';
 
-/** What remains of `subject` for the case after `cases`, those of them without a guard counting. */
-export function remainingType(
-  checker: ShapeChecker,
-  subject: Type,
-  cases: readonly CaseShape[],
-): Type {
-  const taking = cases.filter(({ guarded }) => !guarded);
-  if (subject.kind !== 'union' || taking.length === 0) {
-    return subject;
-  }
-  const left = subject.members.filter((member) => {
-    const probe = { shape: memberShape(member, anyShape), guarded: false };
-    const { unreachable } = analyze(signatureOf(checker), subject, [...taking, probe]);
-    return !unreachable.includes(taking.length);
-  });
-  return left.length === subject.members.length || left.length === 0
-    ? subject
-    : unionOf(left, checker.typeRules);
+/**
+ * A case as a later case's remaining type reads it: beside its shape, what it surely matches,
+ * nothing where a guard may refuse it; a case whose shape acts as a guard still surely matches
+ * what its pattern does (`case Int` on an `any` value).
+ */
+export interface TakingCase extends CaseShape {
+  readonly surely: Type;
 }
 
-/** The whole value of `subject` as a case whose binder has `remaining` takes it. */
-export function subjectPart(subject: Type, remaining: Type): ValuePart {
-  return remaining === subject || subject.kind !== 'union'
-    ? { type: subject, path: [] }
-    : { type: remaining, path: [], narrowedFrom: subject };
+/** What remains of `subject` for the case after `cases`, those of them without a guard counting. */
+export function remainingOf(
+  checker: ShapeChecker,
+  subject: Type,
+  cases: readonly TakingCase[],
+): Type {
+  const taking = cases.filter(({ guarded }) => !guarded);
+  const rules = checker.typeRules;
+  const taken = unionOf(
+    cases.map(({ surely }) => surely),
+    rules,
+  );
+  const left =
+    subject.kind === 'union'
+      ? unionOf(
+          subject.members.filter(
+            (member) =>
+              !isYes(isBelow(member, taken, rules)) &&
+              (taking.length === 0 || !isTakenWhole(checker, subject, taking, member)),
+          ),
+          rules,
+        )
+      : subject;
+  if (isYes(isBelow(left, taken, rules))) {
+    return neverType;
+  }
+  return differenceOf(left, unionOf(membersOf(taken).filter(isTestable), rules), rules);
+}
+
+/** Whether no value of `member` of `subject` reaches a case after `taking`. */
+function isTakenWhole(
+  checker: ShapeChecker,
+  subject: UnionType,
+  taking: readonly CaseShape[],
+  member: Type,
+): boolean {
+  const probe = { shape: memberShape(member, anyShape), guarded: false };
+  const { unreachable } = analyze(signatureOf(checker), subject, [...taking, probe]);
+  return unreachable.includes(taking.length);
 }

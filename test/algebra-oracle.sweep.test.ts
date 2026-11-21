@@ -8,7 +8,7 @@
  *   type's) is decided by its declaration's rules: a value has one type, its own, below every type
  *   above it, and a pattern naming a generic type by its bare name tests for the instance its
  *   values are built at.
- * - One-element tuples stay out: today's matcher sees through them (B131), which phase 6 fixes.
+ * - A one-element tuple is a tuple, never its element (B131): `(none,)` is no `none`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -41,6 +41,8 @@ const values: readonly (readonly [string, string])[] = [
   ['(1, "")', '(1, "")'],
   ['(none, true)', '(None, true)'],
   ['(3, false)', '(3, false)'],
+  ['tupled(1)', '(1,)'],
+  ['tupled(none)', '(None,)'],
   ['Box{v: 1}', 'Box<1>'],
   ['Box{v: 7}', 'Box<7>'],
   ['[1]', 'Array<1>'],
@@ -63,13 +65,17 @@ const patterns: readonly (readonly [string, string])[] = [
   ['(0, String)', '(0, String)'],
   ['(None, Bool)', '(None, Bool)'],
   ['(Int, Bool)', '(Int, Bool)'],
+  ['(Int,)', '(Int,)'],
+  ['(None,)', '(None,)'],
   ['Box', 'Box<Int>'],
   ['Array', 'Array<Int>'],
 ];
 
 const declarations = [
   'struct Box<T> { v: T }',
-  'type Value = Int | String | Bool | None | Unit | (Int?, Bool | String) | Box<Int> | Array<Int>',
+  // A one-element tuple built at its member's own type, which no other member converts from.
+  'fn tupled(x: Int?) -> (Int?,): (x,)',
+  'type Value = Int | String | Bool | None | Unit | (Int?, Bool | String) | (Int?,) | Box<Int> | Array<Int>',
 ];
 
 /** The program testing every value against every pattern, its answers row by row. */

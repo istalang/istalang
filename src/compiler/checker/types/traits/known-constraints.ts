@@ -49,6 +49,7 @@ import type { EntryRule, StructConstraintModel } from '../type/struct-constraint
 import { aliasInstance } from '../written/type-match.ts';
 import { constraintsImply } from './constraint-implication.ts';
 import {
+  computedRequirement,
   constraintSubstitution,
   type Requirement,
   requiredAssociatedTypes,
@@ -182,15 +183,19 @@ export function requirementsOn(
 ): readonly Requirement[] {
   const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
   return knownConstraints(checker, type).flatMap((constraint, constraintIndex) => {
+    if (on.kind !== 'TypeParameter' && on.kind !== 'any' && on.kind !== 'meet') {
+      return requiredFunctions(constraint.trait).map((declaration, member) =>
+        computedRequirement(constraint, on, { declaration, member }),
+      );
+    }
     const substitution = constraintSubstitution(constraint, type);
     return requiredFunctions(constraint.trait).map((declaration, member) => {
-      const through = traitAsAny(constraint, type);
       const origin: RequirementOrigin =
-        on.kind === 'TypeParameter' || on.kind === 'any'
-          ? { kind: 'constraint', on, constraint: constraintIndex, member }
-          : // A meet's instance may meet the trait only through its variance, as a union's
+        on.kind === 'meet'
+          ? // A meet's instance may meet the trait only through its variance, as a union's
             // member may, so its call converts as theirs does (§8.2, §8.3).
-            { kind: on.kind === 'meet' ? 'members' : 'computed', on, through, member };
+            { kind: 'members', on, through: traitAsAny(constraint, type), member }
+          : { kind: 'constraint', on, constraint: constraintIndex, member };
       return { declaration, substitution, origin };
     });
   });

@@ -86,7 +86,7 @@ function instanceNamed(
     const type = typeOfEntity(context.checker, entity, () => given);
     return type === undefined || type.kind === 'error'
       ? undefined
-      : membersOfType(context.checker, type, members);
+      : membersOfType(context.checker.typeRules, type, members);
   }
   if (given.some((type) => type.kind === 'error')) {
     return undefined;

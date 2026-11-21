@@ -11,22 +11,27 @@
  *   map key. A side with no expression of its own, such as the field a pattern compares (§11.3),
  *   is never converted.
  * - A member parameter (§8.1) on either side compares as each member would.
- * - Unrelated sides are taken where one is a literal or `none` (proposal 21 Rule 14.3): what the
- *   types say of the literals decides it where they can (types/fitting/equality.ts), so `u == true`
- *   is always false on an `Int | String`; elsewhere, as `t == 5` on a type parameter, each
- *   instantiation runs it.
+ * - Unrelated sides are taken where one is a literal or `none` (proposal 21 Rule 14.3).
+ * - The types decide it where no value of one side is a value of the other, always false, as
+ *   `u == true` on an `Int | String`, and where both are one and the same value, always true
+ *   (Rule 9, `decidedEquality`); elsewhere, as `t == 5` on a type parameter, each instantiation runs
+ *   it. A side goes into the other's type by a fit that keeps its values, never by the conversion
+ *   to or from a one-element tuple, which no test sees through: a `(None,)` is never `none`.
  * - The error type compares with anything, so one mistake is reported once, and so does `Never`,
  *   which a side that doesn't produce a value has.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { decidedEquality } from '../../types/fitting/equality.ts';
+import { areDisjoint, equivalent } from '../../types/algebra/questions.ts';
+import { testedFit } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
+import { isYes } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import { baseOf, hasOneValue, isPrimitive } from '../../types/type/primitives.ts';
-import { isWrittenLiteralOrNone } from '../../types/written/written-literals.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
+import { isWrittenLiteralOrNone, writtenLiteral } from '../../types/written/written-literals.ts';
 
 /** A side of `==`: its type, and the expression giving it, if one does. */
 export interface EqualitySide {
@@ -56,8 +61,41 @@ export function equalityOf(
   right: EqualitySide,
 ): Equality {
   const fits = fitEqualSides(context, left, right);
-  const decided = decidedEquality(left, right, fits, context.checker.fitting.memberUnionOf);
-  return { taken: fits || isLiteralSide(left) || isLiteralSide(right), decided };
+  const taken = fits !== undefined || isLiteralSide(left) || isLiteralSide(right);
+  // A side converted compares as the other's type, which its own type's values don't decide.
+  const decides = taken && fits !== 'converted';
+  return {
+    taken,
+    decided: decides ? decidedEquality(context.checker.typeRules, left, right) : undefined,
+  };
+}
+
+/**
+ * The value `==` of `left` and `right` always has by their types (the banner): false where they
+ * share no value, true where each is one and the same value; undefined where only running tells, and
+ * for a side that compares with anything (`unchecked`). A side written as a literal is its literal's
+ * type.
+ */
+function decidedEquality(
+  rules: TypeRules,
+  left: EqualitySide,
+  right: EqualitySide,
+): boolean | undefined {
+  const [one, other] = [sideType(left), sideType(right)];
+  if (unchecked(one) || unchecked(other)) {
+    return undefined;
+  }
+  if (isYes(areDisjoint(one, other, rules))) {
+    return false;
+  }
+  return hasOneValue(one) && hasOneValue(other) && isYes(equivalent(one, other, rules))
+    ? true
+    : undefined;
+}
+
+/** The type a side's value has: a literal's own where it is written as one, else its type's. */
+function sideType({ type, node }: EqualitySide): Type {
+  return (node === undefined ? undefined : writtenLiteral(node)) ?? type;
 }
 
 /**
@@ -110,21 +148,28 @@ function comparableAsMembers(context: SidesFitting, first: Type, second: Type): 
 }
 
 /**
- * Whether `left` and `right` compare as they are or by one fitting the other's type; a side that
- * goes into the other's type has its conversion recorded.
+ * How `left` and `right` compare: as they are, or by one fitting the other's type keeping its
+ * values (`kept`, into a union of it), or `converted` into it; undefined when neither fits. A side
+ * that goes into the other's type has its conversion recorded.
  */
-function fitEqualSides(context: SidesFitting, left: EqualitySide, right: EqualitySide): boolean {
+function fitEqualSides(
+  context: SidesFitting,
+  left: EqualitySide,
+  right: EqualitySide,
+): 'kept' | 'converted' | undefined {
   if (comparable(left.type, right.type) || comparableAsMembers(context, left.type, right.type)) {
-    return true;
+    return 'kept';
   }
   for (const [side, other] of [
     [right, left],
     [left, right],
   ] as const) {
-    if (side.node !== undefined && context.checker.fitOf(side.type, other.type) !== undefined) {
+    const fit =
+      side.node === undefined ? undefined : testedFit(context.checker.fitOf(side.type, other.type));
+    if (side.node !== undefined && fit !== undefined) {
       context.fit(side.type, other.type, side.node);
-      return true;
+      return fit.conversion.kind === 'none' ? 'kept' : 'converted';
     }
   }
-  return false;
+  return undefined;
 }

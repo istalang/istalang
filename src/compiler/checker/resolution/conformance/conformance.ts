@@ -52,13 +52,15 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settle.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import { mentionsError } from '../../types/parts/type-parts.ts';
+import { awaitsInstantiation, mentionsError } from '../../types/parts/type-parts.ts';
 import {
+  computedRequirement,
   constraintSubstitution,
+  type Requirement,
   requiredFunctions,
   traitAsAny,
 } from '../../types/traits/constraints.ts';
-import type { AnyType, Constraint, Type } from '../../types/type/index.ts';
+import type { Constraint, Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
@@ -80,7 +82,6 @@ import { associatedShortfall, type Meets, meetsStructModel } from './shortfalls.
 import { type MembersMeeting, membersCall, membersShortfall } from './union-traits.ts';
 import {
   boundReached,
-  type ConformanceOutcome,
   deeper,
   endlessAt,
   type Failure,
@@ -228,33 +229,14 @@ export function callWitnessesFor(
 }
 
 /**
- * The witnesses of `constraint` for `type`: `undeclared` without reporting when a required
- * function has no declared candidate, or `failed` after reporting at `site` why `type` doesn't
- * meet `constraint`.
- */
-export function conformWitnesses(
-  site: UseSite,
-  type: Type,
-  constraint: Constraint,
-): ConformanceOutcome {
-  let undeclared = false;
-  const witnesses = conform({ site, type, constraint }, startSearch(), () => {
-    undeclared = true;
-    return 'failed';
-  });
-  if (!isFailure(witnesses)) {
-    return { kind: 'met', witnesses };
-  }
-  return undeclared ? { kind: 'undeclared' } : { kind: 'failed' };
-}
-
-/**
  * The witness of every function `constraint` requires of `type`, in the trait's order, then the
  * getter meeting each field it requires that the type stores none of; a function none is declared
  * for is `unmet`'s, by default the one a derived trait derives, else reported missing. `Never`
- * meets it by never-traits.ts's rule alone.
+ * meets it by never-traits.ts's rule alone. A value of `A - P` has `A`'s guarantees (proposal 21,
+ * Rule 6), so it meets a trait no derivation writes for it as `A` does, through `A`'s witnesses:
+ * the value is laid out as `A`'s. A derived one, a codec checking its values, is derived for it.
  */
-function conform(
+export function conform(
   meeting: Meeting,
   search: Search,
   unmet?: (declaration: FunctionDeclaration) => ResolvedCall | Failure,
@@ -266,6 +248,9 @@ function conform(
   const { checker } = site;
   const never = isPrimitive(type, 'Never');
   const derivation = never ? undefined : derivationOf(checker, constraint.trait);
+  if (derivation === undefined && type.kind === 'difference') {
+    return conform({ ...meeting, type: type.of }, search, unmet);
+  }
   const missing =
     derivation?.lacking(site, type, constraint) ??
     (meeting.onValues === true
@@ -318,9 +303,8 @@ function undeclaredWitness(
   const { site, type, constraint } = meeting;
   return (declaration) => {
     if (isPrimitive(type, 'Never')) {
-      const through = traitAsAny(constraint, type);
       return neverWitness(meeting, declaration, () =>
-        calledThroughMembers(meeting, { on: type, through, declaration }, search),
+        calledThroughMembers(meeting, declaration, search),
       );
     }
     if (type.kind === 'union' && derivation?.derive === undefined) {
@@ -331,7 +315,12 @@ function undeclaredWitness(
     // the type or reached again, where the codec, decided coinductively, ends the search.
     const derived = derivation?.derive?.(site, type, meetsWithin(site, search, search));
     if (derived?.kind === 'derived') {
-      return derived.call;
+      // An instantiation may reduce the type to one meeting the trait otherwise (`T - None` at
+      // `T = Int`), so the witness is chosen then.
+      const required = requiredOf(meeting, declaration);
+      return awaitsInstantiation(type)
+        ? calledThrough(meeting, computedRequirement(constraint, type, required), search)
+        : derived.call;
     }
     const required = `'${declaration.name.text}' as ${constraint.trait.name.text} declares it`;
     return lacks(meeting, derived?.missing ?? required);
@@ -354,32 +343,41 @@ function throughMembers(
   if (shortfall !== undefined) {
     return search.endless === undefined ? lacks(meeting, shortfall) : 'endless';
   }
-  const { union, through, declaration } = members;
-  return calledThroughMembers(meeting, { on: union, through, declaration }, search);
-}
-
-/** A required function called on the members of `on`, through its trait as `any` takes it. */
-interface ThroughMembers {
-  readonly on: Type;
-  readonly through: AnyType;
-  readonly declaration: FunctionDeclaration;
+  return calledThroughMembers(meeting, members.declaration, search);
 }
 
 /**
- * The witness calling `declaration` on the members of `on`, a union or `Never`, the union of none:
- * the function of whichever member a value is, called through the trait as `any` takes it.
+ * The witness calling `declaration` on the members of the type met, a union or `Never`, the union
+ * of none: the function of whichever member a value is, called through the trait as `any` takes it.
  */
 function calledThroughMembers(
   meeting: Meeting,
-  { on, through, declaration }: ThroughMembers,
+  declaration: FunctionDeclaration,
+  search: Search,
+): ResolvedCall | Failure {
+  const { site, type, constraint } = meeting;
+  const through = traitAsAny(constraint, type);
+  const required = requiredOf(meeting, declaration);
+  const { requirement } = membersCall(site.checker.typeRules, type, through, required);
+  return calledThrough(meeting, requirement, search);
+}
+
+/** `declaration`, a function `meeting`'s trait requires, with its position among them. */
+function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
+  return { declaration, member: requiredFunctions(meeting.constraint.trait).indexOf(declaration) };
+}
+
+/** The witness calling the function `requirement` names through it, chosen as one would be. */
+function calledThrough(
+  meeting: Meeting,
+  requirement: Requirement,
   search: Search,
 ): ResolvedCall | Failure {
   const { site, type, constraint } = meeting;
   const { checker } = site;
-  const index = requiredFunctions(constraint.trait).indexOf(declaration);
+  const { declaration } = requirement;
   const signature = signatureOf(checker, declaration, constraintSubstitution(constraint, type));
-  const candidate = membersCall(checker.typeRules, on, through, { declaration, member: index });
-  const choice = chooseWitnessAmong(checker, type, [candidate], signature);
+  const choice = chooseWitnessAmong(checker, type, [{ declaration, requirement }], signature);
   const witness = witnessChosen(site, choice, { type, signature }, search);
   if (witness.kind === 'call') {
     return witness.call;

@@ -57,7 +57,7 @@ describe('== between unrelated types', () => {
     ['t == w', [operatorTypes.code]],
     ['name == w', [operatorTypes.code]],
     ['t == 1.5', [operatorTypes.code]],
-    ['w == z', []],
+    ['w == z', [decidedCondition.code]],
     ['z != t', []],
   ])('%s reports %j', (comparison, codes) => {
     expect(comparing(comparison)).toEqual(codes);

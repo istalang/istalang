@@ -32,6 +32,7 @@ import {
 import { membership } from '../../resolution/conformance/trait-objects.ts';
 import { goalKey } from '../../resolution/conformance/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
+import { differenceOf, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import type {
@@ -52,7 +53,7 @@ import {
 import { associatedTypeOf, type Expansion } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { fieldTypeOf, isKeyWithin, keysOf, mappedTypeOf } from '../../types/traits/struct-keys.ts';
-import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
+import { isOpaque, type KeysType, unfolded } from '../../types/type/computed-types.ts';
 import { functionType } from '../../types/type/function-types.ts';
 import {
   type AnonymousStructType,
@@ -62,7 +63,7 @@ import {
   typeParameterOf,
   type VariedDeclaration,
 } from '../../types/type/index.ts';
-import { errorType, stringType } from '../../types/type/primitives.ts';
+import { errorType, literalType, stringType } from '../../types/type/primitives.ts';
 import type { NominalParts, TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
 import { futuresOf } from '../../types/type/well-known.ts';
@@ -233,9 +234,18 @@ function algebraSeams(
       return parameter === undefined ? [] : checker.constraintsOf(parameter);
     },
     // A struct's keys are its field names; no other computed type's bound is known yet.
-    boundOf: (type) => (type.kind === 'keys' ? stringType : undefined),
+    boundOf: (type) => (type.kind === 'keys' ? keysBound(checker, type) : undefined),
     traitImplies: (given, needed) => traitsImply(checker, given, needed),
   };
+}
+
+/**
+ * What the keys of a struct not known yet may be (§5.2): any `String` but the names taken apart
+ * from them, such as a field loop's earlier passes' (§11.2).
+ */
+function keysBound(checker: CheckerContext, type: KeysType): Type {
+  const rules = checker.typeRules;
+  return differenceOf(stringType, unionOf(type.without.map(literalType), rules), rules);
 }
 
 /** What a value of the nominal `type` is built from (`TypeRules.partsOf`), substituted. */

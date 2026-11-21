@@ -10,8 +10,8 @@ import type { UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { wellKnownConstraint } from '../../types/traits/constraints.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
-import { conformWitnesses, witnessesFor } from './conformance.ts';
-import type { ConformanceOutcome } from './witness-outcomes.ts';
+import { conform, witnessesFor } from './conformance.ts';
+import { type ConformanceOutcome, isFailure, startSearch } from './witness-outcomes.ts';
 
 /** The call giving `type`'s default, Default's witness; undefined after `site` reports why not. */
 export function defaultWitness(site: UseSite, type: Type): ResolvedCall | undefined {
@@ -28,4 +28,21 @@ export function resolveDefault(site: UseSite, type: Type): ConformanceOutcome {
 
 function defaultConstraint(checker: CheckerContext): Constraint {
   return wellKnownConstraint(checker, wellKnown.default);
+}
+
+/**
+ * The witnesses of `constraint` for `type`: `undeclared` without reporting when a required
+ * function has no declared candidate, or `failed` after reporting at `site` why `type` doesn't
+ * meet `constraint`.
+ */
+function conformWitnesses(site: UseSite, type: Type, constraint: Constraint): ConformanceOutcome {
+  let undeclared = false;
+  const witnesses = conform({ site, type, constraint }, startSearch(), () => {
+    undeclared = true;
+    return 'failed';
+  });
+  if (!isFailure(witnesses)) {
+    return { kind: 'met', witnesses };
+  }
+  return undeclared ? { kind: 'undeclared' } : { kind: 'failed' };
 }

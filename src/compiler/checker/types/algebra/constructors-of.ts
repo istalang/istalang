@@ -13,11 +13,16 @@ import { isEmpty } from './questions.ts';
 
 /**
  * What exhaustiveness splits a type into: a union's members, `Bool`'s two literals, a literal's one
- * value, an enum's variants holding a value (Rule 8), a struct's or a tuple's one constructor;
- * else it is open (`Int`, `String`, a difference, an `any` type, a type parameter), and only a
- * pattern taking anything covers it.
+ * value, an enum's variants holding a value (Rule 8), a struct's, a shape's or a tuple's one constructor, a
+ * member parameter's union's (§8.1), each instantiation making its value one member's; else it is
+ * open (`Int`, `String`, a difference, an `any` type, a type parameter), and only a pattern taking
+ * anything covers it.
  */
 export function constructorsOf(type: Type, rules: AlgebraRules): Constructors {
+  const ranged = rules.memberUnionOf(type);
+  if (ranged !== undefined) {
+    return constructorsOf(ranged, rules);
+  }
   switch (type.kind) {
     case 'union':
       return { kind: 'members', members: type.members };
@@ -34,6 +39,8 @@ export function constructorsOf(type: Type, rules: AlgebraRules): Constructors {
       return type.name === 'Unit' ? { kind: 'tuple', items: [] } : { kind: 'open' };
     case 'nominal':
       return declaredConstructors(type, rules);
+    case 'anonymous':
+      return { kind: 'fields', fields: type.fields.map((field) => field.type) };
     default:
       return { kind: 'open' };
   }

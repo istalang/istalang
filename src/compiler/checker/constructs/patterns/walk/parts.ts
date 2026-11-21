@@ -20,9 +20,12 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
 import { itemField } from '../../../surface/struct-items.ts';
+import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
+import { meetOf } from '../../../types/algebra/index.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import type { AnyType, FieldMember, Type, UnionType } from '../../../types/type/index.ts';
+import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { namesOwnType, patternTypeOf } from '../../../types/written/pattern-types.ts';
 
@@ -31,15 +34,56 @@ import { namesOwnType, patternTypeOf } from '../../../types/written/pattern-type
  * narrows them where nothing reads an array's items or tests a member (taking.ts).
  */
 export interface ValuePart<Step extends PartStep = PartStep> {
+  /** What the value at `path` may be: its own type, less what earlier cases or a selection took. */
   readonly type: Type;
   readonly path: readonly Step[];
   /**
-   * The union the value at `path` is of, when `type` is only some of its members, which earlier
-   * cases or a pattern left (§11.3), or the `any` type it is of, when `type` is only some of the
-   * types it holds, which a pattern selected through it: what tests a member and what a name binds
-   * read it.
+   * The value's own type at `path`, when `type` holds only some of its values (`ownTypeOf`): what
+   * tests are judged against and what lowering reads the value as, while what binds has `type`.
    */
-  readonly narrowedFrom?: UnionType | AnyType | undefined;
+  readonly narrowedFrom?: Type | undefined;
+}
+
+/** The type of the value at `part`'s path, as tested and laid out (`ValuePart.narrowedFrom`). */
+export function ownTypeOf(part: ValuePart): Type {
+  return part.narrowedFrom ?? part.type;
+}
+
+/** `part` as tests take it: of its own type, whatever earlier cases left of it. */
+export function testedPart(part: ValuePart): ValuePart {
+  return { type: ownTypeOf(part), path: part.path };
+}
+
+/**
+ * `part` known to hold only values of `covered` too (Rule 14.4): what it may be met with `covered`,
+ * its own type kept, so later tests are still judged against it.
+ */
+export function narrowedTo(part: ValuePart, covered: Type, rules: AlgebraRules): ValuePart {
+  return knownAs(part.path, meetOf(part.type, covered, rules), ownTypeOf(part));
+}
+
+/**
+ * The part at `path` whose own type is `own`, a selection's member or downcast of `part`: what
+ * `part` may be, met with it.
+ */
+export function partWithin(
+  part: ValuePart,
+  own: Type,
+  path: readonly PartStep[],
+  rules: AlgebraRules,
+): ValuePart {
+  return knownAs(path, meetOf(part.type, own, rules), own);
+}
+
+/** The part at `path` that may be `type`, of the type `own`. */
+export function knownAs<Step extends PartStep>(
+  path: readonly Step[],
+  type: Type,
+  own: Type,
+): ValuePart<Step> {
+  return type === own || sameNormalForm(type, own)
+    ? { type: own, path }
+    : { type, path, narrowedFrom: own };
 }
 
 /**

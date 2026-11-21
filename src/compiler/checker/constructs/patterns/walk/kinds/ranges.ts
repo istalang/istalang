@@ -56,6 +56,17 @@ export function rangeLeaf(context: BodyContext, node: RangePattern, part: ValueP
 }
 
 /**
+ * Whether `value` is inside the range `node` writes (proposal 21, B130): from its start, to its end
+ * included or not, an end it leaves out unbounded.
+ */
+export function rangeHolds(node: RangePattern, value: bigint): boolean {
+  const [start, end] = [node.start, node.end].map((bound) => bound && intValueOf(bound));
+  const above = start === undefined || value >= start;
+  const below = end === undefined || (node.isInclusive ? value <= end : value < end);
+  return above && below;
+}
+
+/**
  * The int a range pattern's bound writes: a literal, negated or not (the parser allows no other).
  */
 function intValueOf(bound: LiteralPattern): bigint | undefined {
