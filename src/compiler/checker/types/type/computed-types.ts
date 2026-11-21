@@ -176,13 +176,26 @@ export function unfolded(type: Type): Type {
  * algebra's `withoutDifferences`, it reads the outermost level only, so the parts keep theirs.
  */
 export function outerLayoutOf(type: Type): LaidOutType {
+  return laidOutThrough(type).laidOut;
+}
+
+/**
+ * `outerLayoutOf`'s one walk, with the right side of every difference it passed through, outermost
+ * first: what a value laid out so is known not to be.
+ */
+export function laidOutThrough(type: Type): {
+  readonly laidOut: LaidOutType;
+  readonly takenOut: readonly Type[];
+} {
   switch (type.kind) {
-    case 'difference':
-      return outerLayoutOf(type.of);
+    case 'difference': {
+      const inner = laidOutThrough(type.of);
+      return { laidOut: inner.laidOut, takenOut: [type.minus, ...inner.takenOut] };
+    }
     case 'recursive':
-      return outerLayoutOf(unfoldRecursive(type));
+      return laidOutThrough(unfoldRecursive(type));
     default:
-      return type;
+      return { laidOut: type, takenOut: [] };
   }
 }
 

@@ -11,7 +11,7 @@
  * - Through a meet's parts: an instance may narrow what a part holds, so `y.a = none` on
  *   `{ a: Int? } & T` would store `none` where `T = { a: Int }` holds an `Int`.
  *
- * The rule reads the value's exact type (`exactLayoutOf`), as a struct constraint does
+ * The rule reads how the value is laid out (`valueLayoutOf`), as a struct constraint does
  * (resolution/conformance/shortfalls.ts). One bound is read too: a field a struct constraint names
  * may be written through a meet, since the naming part fixes its type in every instance (§8.1) and
  * a direct write has the meet's field type, the narrowest of the parts', so it stays within each.
@@ -20,9 +20,9 @@
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { structFieldOf } from '../../../surface/checked-field.ts';
-import { isOpaque, outerLayoutOf, unfolded } from '../../type/computed-types.ts';
+import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
-import { askLaidOut, exactLayoutOf } from '../../type/value-guarantees.ts';
+import { askLaidOut, type ValueLayout, valueLayoutOf } from '../../type/value-guarantees.ts';
 import { structConstraintsOn } from '../known-constraints.ts';
 import { isStructType } from '../struct-keys.ts';
 
@@ -31,40 +31,41 @@ export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 
 
 /** Whether the field `name` of a value of `given` may be written (the banner). */
 export function fieldWriteOf(checker: CheckerContext, given: Type, name: string): PartWrite {
-  if (takesOutTuples(given)) {
+  const layout = valueLayoutOf(given);
+  if (takesOutTuples(layout)) {
     return { refused: 'difference' };
   }
-  const exact = exactLayoutOf(given);
-  if (exact?.kind === 'any') {
+  if (layout.kind === 'bounded') {
+    return namedByConstraint(checker, layout.meet, name) ? 'allowed' : { refused: 'meet' };
+  }
+  const { type } = layout;
+  if (type.kind === 'any') {
     return { refused: 'required' };
   }
-  if (exact !== undefined && !isOpaque(exact)) {
-    return 'allowed';
-  }
-  if (storedFieldOf(checker, exact ?? outerLayoutOf(given), name) === 'named') {
-    return 'allowed';
-  }
-  return { refused: exact === undefined ? 'meet' : 'required' };
+  return !isOpaque(type) || namedByConstraint(checker, type, name)
+    ? 'allowed'
+    : { refused: 'required' };
 }
 
 /** Whether an item of the tuple a value of `given` is laid out as may be written (the banner). */
 export function itemWriteOf(given: Type): PartWrite {
-  if (takesOutTuples(given)) {
+  const layout = valueLayoutOf(given);
+  if (takesOutTuples(layout)) {
     return { refused: 'difference' };
   }
-  return exactLayoutOf(given) === undefined ? { refused: 'meet' } : 'allowed';
+  return layout.kind === 'bounded' ? { refused: 'meet' } : 'allowed';
 }
 
-/** Whether a difference `given` is laid out through takes out a value a tuple's write may make. */
-function takesOutTuples(given: Type): boolean {
-  let type = unfolded(given);
-  while (type.kind === 'difference') {
-    if (membersOf(type.minus).some((member) => outerLayoutOf(member).kind === 'tuple')) {
-      return true;
-    }
-    type = unfolded(type.of);
-  }
-  return false;
+/** Whether a struct constraint on `type` names the field `name`, the value's own type's. */
+function namedByConstraint(checker: CheckerContext, type: Type, name: string): boolean {
+  return storedFieldOf(checker, type, name) === 'named';
+}
+
+/** Whether a difference a value is laid out through takes out a value a tuple's write may make. */
+function takesOutTuples({ takenOut }: ValueLayout): boolean {
+  return takenOut.some((minus) =>
+    membersOf(minus).some((member) => outerLayoutOf(member).kind === 'tuple'),
+  );
 }
 
 /**

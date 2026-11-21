@@ -45,7 +45,7 @@ export function knownConstraints(checker: CheckerContext, type: Type): readonly 
 
 /**
  * The struct constraints `type` meets by what it is (`structConstraintsByKind`); a meet's are its
- * parts', bounds, never its own exact type (types/type/value-guarantees.ts `exactLayoutOf`).
+ * parts', bounds, never its own exact type (types/type/value-guarantees.ts `valueLayoutOf`).
  */
 export function structConstraintsOn(
   checker: CheckerContext,
