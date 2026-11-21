@@ -33,6 +33,14 @@ import { completionsAt } from '../index.ts';
 const undecided = new Set([5003, 5100, 5101, 5131]);
 
 /**
+ * What a call taking a local whose type its uses still decide reports where nothing decides it
+ * yet, as a probe replacing its first use leaves it: its type asked for at its literal (5300,
+ * proposal 21 decision A1), away from the probe, so the probed program reporting more of them is
+ * the probes' undecided answer.
+ */
+const askedForType = 5300;
+
+/**
  * A member read or called after `.` or `?.`, in `main`: a probe takes the place of the access, or
  * of the call it is the callee of.
  */
@@ -76,6 +84,11 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
     `${head}${probes.map((probe) => probe.text).join(', ')})${text.slice(replaced.end)}`,
   );
   const checker = checkProgram(probed.program);
+  const typesAskedFor = (reported: readonly { readonly code: number }[]) =>
+    reported.filter(({ code }) => code === askedForType).length;
+  const asksForType =
+    typesAskedFor(checker.diagnosticsOf(probed.module)) >
+    typesAskedFor(checkProgram(program).diagnosticsOf(module));
   const resolves = ({ name, text: written }: (typeof probes)[number], start: number) => {
     const probedName = nodesAt(probed.tree, start + written.indexOf(name, before.length)).at(-1);
     if (probedName?.kind !== 'Identifier') {
@@ -88,7 +101,8 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
       .map(({ code }) => code);
     return (
       denoted.some(({ declared }) => declared.kind === 'field' || declared.kind === 'function') ||
-      (reported.length > 0 && reported.every((code) => undecided.has(code)))
+      (reported.length > 0 && reported.every((code) => undecided.has(code))) ||
+      (reported.length === 0 && asksForType)
     );
   };
   const resolved = new Set(
