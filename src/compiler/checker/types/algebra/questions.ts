@@ -8,6 +8,8 @@
  *   only where every read still answers alike; a question reached again while it runs, through the
  *   seam, answers `pendingAnswer`. Asked with rules no checker registered (a unit test's), a
  *   question is asked afresh each time.
+ * - Every question goes through `emptyTogether`, so it is where a budget answer is counted, kept or
+ *   not, for a choice to tell why it failed (`watchingBudget`).
  * - Cheap checks come first (design 3.5): one key is one type; atoms of two components share no
  *   value, and one never empty is below none of the other's; two types of one value each
  *   (`isOneValue`) of two keys share none.
@@ -15,7 +17,14 @@
 
 import type { TableOptions } from '../../../../foundation/structures/entries/entry.ts';
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
-import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
+import {
+  type Answer,
+  budgetAnswer,
+  everyAnswer,
+  noAnswer,
+  pendingAnswer,
+  yesAnswer,
+} from '../type/answers.ts';
 import type { FormVariance } from '../type/form-variance.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
@@ -49,6 +58,9 @@ export function algebraTables(rules: AlgebraRules, table: TableFactory): void {
   );
 }
 
+/** How many questions answered `budgetAnswer`, kept or asked afresh: what `watchingBudget` reads. */
+let budgetsSpent = 0;
+
 /** Whether no value is of every type of `pos` and of no type of `neg`, kept where registered. */
 export function emptyTogether(
   pos: readonly Type[],
@@ -56,9 +68,27 @@ export function emptyTogether(
   rules: AlgebraRules,
 ): Answer {
   const table = registered.get(rules);
-  return table === undefined
-    ? emptinessQuestion(pos, neg, rules)
-    : table.get(clauseKey(pos, neg), { pos, neg });
+  const answer =
+    table === undefined
+      ? emptinessQuestion(pos, neg, rules)
+      : table.get(clauseKey(pos, neg), { pos, neg });
+  if (answer === budgetAnswer) {
+    budgetsSpent += 1;
+  }
+  return answer;
+}
+
+/**
+ * What `decide` gives, and whether a question it asked ran past its budget: one that counted as no
+ * there, so a choice `decide` then fails is reported as too large, not as a mismatch (Rule 2).
+ */
+export function watchingBudget<Result>(decide: () => Result): {
+  readonly result: Result;
+  readonly ranOut: boolean;
+} {
+  const before = budgetsSpent;
+  const result = decide();
+  return { result, ranOut: budgetsSpent !== before };
 }
 
 /** Whether `type` holds no value, for every instantiation of its type parameters (Rule 1). */

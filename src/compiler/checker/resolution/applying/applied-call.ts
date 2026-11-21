@@ -16,6 +16,8 @@
  *   and closed with them, or made through the function declared for the union whole instead.
  * - A call several candidates take alike is ambiguous, named as `name` says; several traits a
  *   union meets requiring the function called on it are reported as such.
+ * - A choice no candidate is left for, where a question past its budget counted as no, is reported
+ *   as too large to decide, not as a mismatch (proposal 21, Rule 2).
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -26,6 +28,7 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { watchingBudget } from '../../types/algebra/questions.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
@@ -33,7 +36,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { CallArgument, Inapplicability } from '../choosing/call-arguments.ts';
 import type { Candidate } from '../choosing/candidates.ts';
-import { type Application, choose } from '../choosing/choice.ts';
+import { type Application, type Choice, choose } from '../choosing/choice.ts';
 import { type Instantiation, instantiate } from '../conformance/conformance.ts';
 import { closedThroughMembers, metThroughTraits } from '../conformance/trait-calls.ts';
 import { membersRequirementOf, traitMetBy } from '../conformance/union-traits.ts';
@@ -95,11 +98,13 @@ export function chooseCall(
 ): Application | undefined {
   const { checker } = context;
   const candidates = metThroughTraits(checker, request.candidates);
-  const choice = choose(checker, candidates, request.arguments, {
-    written: request.typeArguments,
-    site: request.site,
-    scope: request.scope,
-  });
+  const { result: choice, ranOut } = watchingBudget(() =>
+    choose(checker, candidates, request.arguments, {
+      written: request.typeArguments,
+      site: request.site,
+      scope: request.scope,
+    }),
+  );
   if (choice.kind !== 'chosen' && request.arguments.some(({ type }) => holdsOpen(context, type))) {
     // A choice made now first settles what a local's uses still decide of its arguments (Rule 2).
     const settled = request.arguments.map((argument) =>
@@ -113,26 +118,37 @@ export function chooseCall(
     }
     return chooseCall(context, { ...request, arguments: settled }, { reports });
   }
-  // An argument of the error type was reported already; it fits anything, so a call it leaves no
-  // single function for reports nothing more, and one it leaves one still judges the others.
-  if (choice.kind !== 'chosen' && request.arguments.some(({ type }) => type?.kind === 'error')) {
-    return undefined;
-  }
-  if (choice.kind === 'several') {
-    if (reports) {
-      context.report(ambiguity(checker, request, choice.tied));
-    }
-    return undefined;
-  }
-  if (choice.kind === 'none') {
-    if (reports) {
-      request.none(choice.reasons);
+  if (choice.kind !== 'chosen') {
+    // An argument of the error type was reported already; it fits anything, so a call it leaves no
+    // single function for reports nothing more, and one it leaves one still judges the others.
+    if (reports && !request.arguments.some(({ type }) => type?.kind === 'error')) {
+      reportUnchosen(context, request, choice, ranOut);
     }
     return undefined;
   }
   const { application } = choice;
   application.inference.expect(application.signature.result(), request.expected);
   return application;
+}
+
+/**
+ * Reports why `request` chose no function: a question past its budget (`ranOut`), which counted as
+ * no, as too large to decide; else several taking it alike, or none.
+ */
+function reportUnchosen(
+  context: BodyContext,
+  request: CallApplication,
+  choice: Exclude<Choice, { readonly kind: 'chosen' }>,
+  ranOut: boolean,
+): void {
+  if (ranOut) {
+    const question = `Which '${request.name}' this calls`;
+    context.report(checkerDiagnostics.questionTooLarge(request.span, question));
+  } else if (choice.kind === 'several') {
+    context.report(ambiguity(context.checker, request, choice.tied));
+  } else {
+    request.none(choice.reasons);
+  }
 }
 
 /**

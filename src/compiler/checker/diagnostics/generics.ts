@@ -241,12 +241,17 @@ export const genericTemplates = {
       `'${parameter}' stands for one member of ${union}, and a value of ${found} may be several; narrow it first, with a literal or a pattern (§8.1).`,
   },
 
-  // Choosing in a constraint scope, 5380–5389 (§8.1): a call chosen only once what it is given
-  // settled, which what the scope settled read as no call.
+  // Choosing, 5380–5389 (§8.1): a call chosen only once what it is given settled, which what the
+  // scope settled read as no call; a choice a question past its budget failed (proposal 21, Rule 2).
   undecidedCall: {
     code: 5380,
     message: (name: string) =>
       `Which '${name}' this calls can't be chosen while what it is given is still inferred; write the types it is given (§8.1).`,
+  },
+  questionTooLarge: {
+    code: 5381,
+    message: (question: string) =>
+      `${question} can't be decided: the types it compares are too large to work out; write a simpler type here.`,
   },
 
   // Trait objects, 5150–5159 (§8.2): `any` types, the traits they take, and values converted

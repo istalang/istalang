@@ -28,9 +28,9 @@ import {
   type Answer,
   answerFor,
   everyAnswer,
-  isNo,
   noAnswer,
   pendingAnswer,
+  rulesOut,
   someAnswer,
   yesAnswer,
 } from '../type/answers.ts';
@@ -88,7 +88,7 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
         given,
         true,
         (unfoldedDeclared, unfoldedGiven) =>
-          !isNo(equalTypes(unfoldedDeclared, unfoldedGiven, equating)),
+          !rulesOut(equalTypes(unfoldedDeclared, unfoldedGiven, equating)),
       ),
     );
   }
@@ -144,13 +144,13 @@ function equalFunctions(declared: FunctionType, given: FunctionType, equating: E
   const qualifiers = everyAnswer(qualifierPairs(declared, given), (pair) =>
     equalTypes(pair.declared, pair.given, equating),
   );
-  if (isNo(qualifiers)) {
+  if (rulesOut(qualifiers)) {
     return noAnswer;
   }
   const shape = functionShapeFits(
     declared,
     given,
-    (part, other) => !isNo(equalTypes(part, other, equating)),
+    (part, other) => !rulesOut(equalTypes(part, other, equating)),
   );
   return shape ? qualifiers : noAnswer;
 }
