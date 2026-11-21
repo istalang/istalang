@@ -23,6 +23,7 @@ import {
   requiredFieldType,
   requiredFunctions,
 } from '../../types/traits/constraints.ts';
+import { isYes } from '../../types/type/answers.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
 import { baseOf } from '../../types/type/primitives.ts';
@@ -171,7 +172,7 @@ function meetsRequirementKind(
     return true;
   }
   const kind = required.kind();
-  const same = (one: Type, other: Type) => equivalent(one, other, checker.typeRules).kind === 'yes';
+  const same = (one: Type, other: Type) => isYes(equivalent(one, other, checker.typeRules));
   return (
     same(given, kind) ||
     (isSimpleMark(kind) && checker.valueKindsOf(self).some((each) => same(each, given)))
