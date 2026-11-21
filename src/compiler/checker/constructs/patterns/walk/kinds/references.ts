@@ -19,7 +19,12 @@ import { sameNormalForm } from '../../../../types/identity/identity.ts';
 import { isYes } from '../../../../types/type/answers.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
-import { namesOwnType, patternTypeOf } from '../../../../types/written/pattern-types.ts';
+import {
+  namedSelection,
+  namesOwnType,
+  patternTypeOf,
+  selectionRefused,
+} from '../../../../types/written/pattern-types.ts';
 import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';
 import { failed, type Leaf } from '../pattern-tests.ts';
@@ -66,6 +71,13 @@ export function reference(context: BodyContext, node: NamePattern, part: ValuePa
  */
 function typeLeaf(context: BodyContext, node: NamePattern, entity: Entity, part: ValuePart): Leaf {
   if (part.type.kind === 'error') {
+    return failed;
+  }
+  // A generic type named bare names none a type parameter's value is of, as on a union (§11.3).
+  const selection = namedSelection(context.checker, entity, undefined, part.type);
+  if (selection !== undefined && selection.kind !== 'members') {
+    const at = { span: node.span, name: lastName(node.path).text, given: 0 };
+    context.report(selectionRefused(selection, at));
     return failed;
   }
   if (

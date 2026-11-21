@@ -97,6 +97,12 @@ describe('a test only an instantiation decides', () => {
     expect(codes).not.toContain(checkerDiagnostics.unreachableCase.code);
   });
 
+  it("reports a tuple of another size than a type parameter's value once, deciding nothing", () => {
+    expect(codesOf('fn f<T>(x: T) -> Bool: x is (_, _)')).toEqual([
+      checkerDiagnostics.tupleArity.code,
+    ]);
+  });
+
   it('never answers false for an instance a bare generic name selects beside a type parameter', async () => {
     // Either reading holds: refused, as `(T | Box<Int>) - Box` is, or tested at the instance.
     const declarations = ['struct Box<V> { v: V }', 'fn f<T>(x: T | Box<Int>) -> Bool: x is Box'];

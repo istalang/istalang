@@ -184,7 +184,6 @@ export function takeVariantCall(
     walk.take(argument, { type: errorType, path: part.path });
   }
   if (variant === undefined) {
-    walk.refused = true;
     return anyShape;
   }
   walk.context.patterns.recordFields(node, variant.fields);

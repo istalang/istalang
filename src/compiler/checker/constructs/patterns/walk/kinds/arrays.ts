@@ -27,13 +27,9 @@ import { takenApart, type ValuePart } from '../parts.ts';
 import type { Taking } from '../taking.ts';
 import { compareFunction } from './ranges.ts';
 
-/**
- * A walk taking an array's items: each takes its part, its tests are found, and whether a part was
- * refused after a report (walk/index.ts `WalkedPattern.refused`).
- */
+/** A walk taking an array's items: each takes its part, and its tests are found. */
 export interface ItemTaking extends Taking<Pattern | PatternPart> {
   readonly found: PatternTest[];
-  refused: boolean;
 }
 
 /** `items` over `part`: its length test, then its items and rest; its shape. */

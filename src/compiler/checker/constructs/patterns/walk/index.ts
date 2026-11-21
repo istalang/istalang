@@ -64,7 +64,7 @@ import { reference } from './kinds/references.ts';
 import { takeStruct } from './kinds/struct-fields.ts';
 import { takeVariantCall } from './kinds/variant-calls.ts';
 import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
-import { failed, type Leaf, type Selection } from './pattern-tests.ts';
+import type { Leaf, Selection } from './pattern-tests.ts';
 import { bindAt, type Refusing, refused, refusedBraces, refusedCall } from './refusals.ts';
 import { refuseTypeArguments, selectionOf } from './selections.ts';
 import { takeApart, takeTargets } from './taking.ts';
@@ -84,9 +84,10 @@ export interface WalkedPattern {
    */
   readonly takesAnything: boolean;
   /**
-   * Whether a part of it was refused after a report, a selection or a construct that could fail:
-   * its case covers nothing, and neither the `match` reports what its cases leave nor an `is` its
-   * decided value, so the one mistake is reported once.
+   * Whether a part of it was refused after a report: an error reported while it was walked, or a
+   * selection refused for one reported where its name is written. Its case covers nothing, and
+   * neither the `match` reports what its cases leave nor an `is` its decided value, so the one
+   * mistake is reported once.
    */
   readonly refused: boolean;
 }
@@ -98,6 +99,7 @@ export function walkPattern(
   part: ValuePart,
 ): WalkedPattern {
   const walk = newWalk(context, true, { site: pattern, typed: undefined });
+  const errors = context.checker.errorCount();
   // Which values a pattern takes is chosen by its subject's type now (Rule 2).
   const subject = { ...part, type: context.scopes.choosing(part.type, pattern) };
   const { shape, surely, anything } = takeMatched(walk, pattern, subject);
@@ -107,7 +109,7 @@ export function walkPattern(
     shape,
     surely,
     takesAnything: anything === true,
-    refused: walk.refused,
+    refused: walk.refused || context.checker.errorCount() > errors,
   };
 }
 
@@ -138,6 +140,8 @@ export function walkTargets(
 
 /** A pattern's walk: what it found so far. */
 interface Walk extends Refusing {
+  /** Whether a selection was refused for an error reported where its name is written. */
+  refused: boolean;
   /** The struct pattern whose written type arguments are its value's type's (`walkTargets`). */
   readonly typed: StructPattern | undefined;
   readonly found: PatternTest[];
@@ -384,7 +388,6 @@ function takeAlternatives(walk: Walk, node: OrPattern, part: ValuePart): Matched
   const alternatives = node.alternatives.map((alternative) => {
     const own = newWalk(walk.context, true, { site: walk.site, typed: undefined });
     const { shape, selected, surely } = takeMatched(own, alternative, part);
-    walk.refused ||= own.refused;
     const bindings = own.bindings.map((binding) => ({
       ...binding,
       name: declaringName(walk, binding.name),
@@ -440,7 +443,6 @@ function tested(
   }
   const leaf = check();
   walk.found.push(...leaf.tests);
-  walk.refused ||= leaf === failed;
   return leaf.shape;
 }
 

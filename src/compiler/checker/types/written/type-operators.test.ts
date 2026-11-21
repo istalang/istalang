@@ -120,6 +120,7 @@ describe('written meets and differences (§4.2)', () => {
       expect(codesOf(...box, `fn f<T>(x: (${left}) - Box): ()`)).toEqual([5154]);
     }
     expect(codesOf(...box, 'fn f<T>(x: T | Box<Int>) -> Bool: x is Box')).toEqual([5154]);
+    expect(codesOf(...box, 'fn f<T>(x: T) -> Bool: x is Box')).toEqual([5154]);
   });
 
   it('refuses a generic type by its bare name against an `any`, where it names no type', () => {
