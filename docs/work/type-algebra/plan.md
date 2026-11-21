@@ -89,12 +89,14 @@ parameter is fitted by the relations.
    `(Box<Int> | Int) - Box` means `Int` (B150). `x is String` with `x: T` compiles and, run at `T = String`
    and `T = Int`, gives true and false (B157); no 5434 remains. A tuple pattern on `(Int, Int) - (0, 0)`
    selects, and a pattern reports the budget's 5381 (B158).
-8. **Layout at instantiation.** Every existing test passes unedited. No `Fit` field or kind exists
-   only for an instantiation, and no lowering module patches a fit recorded in a generic body. The
+8. **Layout at instantiation.** Every existing test passes, edited only where Q94, Q97 or Q99 change
+   what it asserts. No `Fit` field or kind exists only for an instantiation (the generic body's
+   payload-free `undecided` kind, refit at every instance, is a generic meaning), and no lowering
+   module patches a fit recorded in a generic body. The
    instantiation rows of 3b, 4a and 6 run: `T - None` at an optional, Rule 4's merges reached through a
    tuple, a shape and by parts, module constants holding a difference, FormBuilder. Q99, Q91, Q92,
-   Q94, Q96, Q97, B151, B139 and every code-quality item 6 and 7 file are closed, and production code
-   shrinks. Q94's one predicate is the algebra's: a type holds one value where it is not empty and its
+   Q94, Q96, Q97, B151, B139 (its type-match half refiled) and every code-quality item 6 and 7 file
+   are closed; production code grows only by the behaviour these items own. Q94's one predicate is the algebra's: a type holds one value where it is not empty and its
    values are all equal (a literal, `None`, `Unit`, a fieldless struct, and products of these), and
    `==`'s decided-true reads it.
 7. **Inference.** Rule 3's rows hold. A failed probe leaves `BoundStore` and the notes unchanged, a
