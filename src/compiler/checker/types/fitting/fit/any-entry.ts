@@ -5,7 +5,26 @@
 
 import { constraintOn } from '../../parts/substitution.ts';
 import { type AnyType, membersOf, type Type } from '../../type/index.ts';
+import type { MetInstantiation } from '../met-instantiation.ts';
 import type { Fitting } from './index.ts';
+
+/**
+ * Whether each member of `found` meets every constraint of `target` by the instantiation the
+ * program's one search finds (`Fitting.metInstantiation`), as `accepts` takes it: entering the
+ * `any` type takes one instantiation met, and whether it may hold the value (`TraitObjects.mayHold`)
+ * any found at all.
+ */
+export function meetsEach(
+  { found, target }: { readonly found: Type; readonly target: AnyType },
+  fitting: Fitting,
+  accepts: (met: MetInstantiation) => boolean,
+): boolean {
+  return membersOf(found).every((member) =>
+    target.constraints.every((constraint) =>
+      accepts(fitting.metInstantiation(member, constraintOn(constraint, member, fitting))),
+    ),
+  );
+}
 
 /**
  * Whether a value of `found` enters the `any` type `target` (§8.2, proposal 21 design 4.2): each
@@ -14,10 +33,5 @@ import type { Fitting } from './index.ts';
  * search answers both, so no question of the algebra is asked first: one would ask the search back.
  */
 export function entersAny(found: Type, target: AnyType, fitting: Fitting): boolean {
-  return membersOf(found).every((member) =>
-    target.constraints.every(
-      (constraint) =>
-        fitting.metInstantiation(member, constraintOn(constraint, member, fitting)).kind === 'met',
-    ),
-  );
+  return meetsEach({ found, target }, fitting, (met) => met.kind === 'met');
 }
