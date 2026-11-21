@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { codesOf, liveResource, reportedMessages } from './kinds.test-kit.ts';
+import { codesOf, liveResource, reportedMessages, socket } from './kinds.test-kit.ts';
 
 const codes = checkerDiagnostics;
 
@@ -53,6 +53,41 @@ describe('an associated type of a type not known yet', () => {
     expect(codesOf(...liveData(' & DataKind<"live" | "simple">'), ...holdingData('fn'))).toEqual([
       codes.unmarkedHolds.code,
     ]);
+  });
+
+  it('takes the kind a struct constraint bounding it implies, never refused for it', () => {
+    const source = [
+      socket,
+      'struct Inner { j: Socket }',
+      'trait HasInner { type Data is struct { j: Socket } }',
+      'struct Holder { type Data = Inner }',
+      'fn need<T is HasInner>() -> Int: 0',
+    ];
+    expect(codesOf(...source, 'live fn main() -> Int: need<Holder>()')).toEqual([]);
+  });
+
+  it('holds the fields a struct constraint bounding it leaves unnamed to its kinds', () => {
+    // A struct may have fields the constraint doesn't name (§8.1), and the kinds the constraint
+    // implies bound them too, so `H` fails the trait for `Y`'s live `sock` (§9.1).
+    const source = [
+      socket,
+      'struct Y { n: Int, sock: Socket }',
+      'trait HasY { type Data is struct { n: Int } }',
+      'struct H { type Data = Y }',
+      'fn use<T is HasY>(d: T.Data) -> Int:',
+      '  const x = d',
+      '  0',
+      'live fn main(y: Y) -> Int: use<H>(y)',
+    ];
+    expect(codesOf(...source)).toEqual([codes.notConforming.code]);
+  });
+
+  it('keeps the kind its written DataKind says beside an open struct constraint', () => {
+    const source = [
+      'trait HasLive { type Data is DataKind<"live"> & struct { n: Int } }',
+      'fn use<T is HasLive>(d: T.Data) -> Int: 0',
+    ];
+    expect(codesOf(...source)).toEqual([codes.unmarkedHolds.code]);
   });
 
   it('is simple when bounded Sendable', () => {

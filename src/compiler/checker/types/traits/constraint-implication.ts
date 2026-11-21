@@ -121,7 +121,7 @@ export function marksAllowedBy(
 }
 
 /** The marks every one of `bounds` allows, each bound a list of marks; undefined for no bound. */
-export function marksInEvery(bounds: readonly (readonly Type[])[]): readonly Type[] | undefined {
+function marksInEvery(bounds: readonly (readonly Type[])[]): readonly Type[] | undefined {
   const [first, ...rest] = bounds;
   const inEvery = (mark: Type) =>
     rest.every((marks) => marks.some((each) => sameNormalForm(each, mark)));

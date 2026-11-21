@@ -7,10 +7,11 @@
  * - An entry's rule is exact (`title: String`, after aliases) or the constraints a field's type
  *   meets (`meta is struct { tag: String } & Sendable`). Its traits are resolved as `any` takes
  *   them, `Self` the trait's own, since each field it constrains is its own type: they are applied
- *   to a field's type where one is checked (`constraintOn`). They hold `DataKind<"simple">` where
- *   no `DataKind` is written, as an associated type's bounds do (§9.2): no caller names the field's
- *   type in generic code, so a field holding data of a kind fails where its struct meets the
- *   constraint, naming the bound to widen.
+ *   to a field's type where one is checked (`constraintOn`). Where no trait says its kind, they
+ *   hold a `DataKind` of the kinds its own struct constraints imply, else `"simple"`, as an
+ *   associated type's bounds do (§9.2): no caller names the field's type in generic code, so a
+ *   field holding data of another kind fails where its struct meets the constraint, naming the
+ *   bound to widen.
  * - A struct constraint is a constraint, never a type, so the parser reads one only after `is`.
  *   One `[_]` entry at most is reported here, where the constraint is resolved.
  */
@@ -80,6 +81,6 @@ function entryRule(checker: CheckerContext, module: ModuleId, entry: FieldEntry)
   if (entry.kind === 'FieldTypeEntry') {
     return { kind: 'type', type: checker.resolveType(module, entry.type) };
   }
-  const { traits, structs } = resolveConstraintSet(checker, module, entry.constraints);
-  return { kind: 'meets', traits: withKindBound(checker, traits), structs };
+  const bounds = resolveConstraintSet(checker, module, entry.constraints);
+  return { kind: 'meets', ...bounds, traits: withKindBound(checker, bounds) };
 }

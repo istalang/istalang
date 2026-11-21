@@ -4,8 +4,9 @@
  * give the same answer, and an entry whose struct holds kinded data at any depth is of that kind
  * (§9.1), as the concrete type behind it is. An entry some of whose values are simple is live or
  * simple, however it is written: `DataKind<"live">` is met only by a type all of whose values are
- * live (§8.4). An entry writing no `DataKind` is `DataKind<"simple">`, as an associated type's
- * bounds are (§9.2), so a struct whose field holds data of a kind fails the constraint.
+ * live (§8.4). An entry no trait gives a kind is of the kinds its own struct constraints imply,
+ * `DataKind<"simple">` where there are none, as an associated type's bounds are (§9.2), every field
+ * held to them, those the open constraint doesn't name too.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -31,7 +32,17 @@ const entries: readonly (readonly [string, Kinds])[] = [
   ['DataKind<"live" | "simple"> & struct { j is DataKind<"live" | "simple"> }', 'live or simple'],
   // A struct with no field but those the constraint names meets the entry with simple data.
   ['DataKind<"live" | "simple"> & struct { [_] is DataKind<"live"> }', 'live or simple'],
-  ['struct { j is DataKind<"live" | "simple"> }', 'simple'],
+  // An open struct constraint narrows no kind a written DataKind says: its unnamed fields may
+  // hold any.
+  ['DataKind<"live"> & struct { n: Int }', 'live'],
+  ['DataKind<"live" | "simple"> & struct { n: Int }', 'live or simple'],
+  // A struct constraint implies the kinds its fields' entries say, as a written DataKind would.
+  ['struct { j is DataKind<"live"> }', 'live'],
+  ['struct { j: Socket }', 'live'],
+  ['struct { j: Socket, n: Int }', 'live'],
+  ['struct { j is DataKind<"live" | "simple"> }', 'live or simple'],
+  ['struct { [_] is DataKind<"live"> }', 'live or simple'],
+  ['struct { j is Tag }', 'simple'],
 ];
 
 /** The declarations every source here holds: a live host type, and a trait saying no kind. */
@@ -78,7 +89,7 @@ describe('a field a struct constraint names (B134)', () => {
   );
 });
 
-describe('a struct constraint entry writing no DataKind', () => {
+describe('a struct constraint entry where nothing written implies a kind', () => {
   /** The codes a live caller gives `S` as a struct whose field `k` is `type`. */
   const callingWith = (entry: string, type: string) =>
     codesOf(
@@ -91,15 +102,44 @@ describe('a struct constraint entry writing no DataKind', () => {
       'live fn main(x: X) -> Int: f(x)',
     );
 
-  it.each([
-    ['Tag', 'Socket'],
-    ['struct { j: Socket }', 'Inner'],
-  ])('is simple, refusing a field of %s holding live data (%s)', (entry, type) => {
-    expect(callingWith(entry, type)).toEqual([codes.unmetStructConstraint.code]);
+  it('is simple, refusing a field holding live data', () => {
+    expect(callingWith('Tag', 'Socket')).toEqual([codes.unmetStructConstraint.code]);
+    expect(callingWith('struct { j is Tag }', 'Inner')).toEqual([codes.unmetStructConstraint.code]);
+  });
+
+  it('takes the kind its own struct constraint implies, met by a field holding it', () => {
+    expect(callingWith('struct { j: Socket }', 'Inner')).toEqual([codes.unmarkedHolds.code]);
   });
 
   it('is met by a field of simple data, and widened by a written DataKind', () => {
     expect(callingWith('Tag', 'Int')).toEqual([]);
     expect(callingWith('DataKind<"live"> & Tag', 'Socket')).toEqual([codes.unmarkedHolds.code]);
   });
+});
+
+describe('a struct constraint leaving fields unnamed', () => {
+  /**
+   * The codes a live caller gives unmarked `f`, holding `s.k` under `entry`, with `k` a struct whose
+   * named field is simple and whose unnamed one is live (§8.1: a struct may have fields a
+   * constraint doesn't name).
+   */
+  const callingWith = (entry: string) =>
+    codesOf(
+      ...declarations,
+      'struct Y { n: Int, sock: Socket }',
+      'struct X { k: Y }',
+      `fn f<${bounded(entry)}>(s: S) -> Int:`,
+      '  const x = s.k',
+      '  0',
+      'live fn main(x: X) -> Int: f(x)',
+    );
+
+  // The kinds the constraint implies bound every field, so `Y` fails it (5134): accepting it
+  // would let unmarked `f` hold a live value (§9.1).
+  it.each(['struct { n: Int }', 'struct', 'struct { n is Tag }'])(
+    'holds them to the kinds it implies: %s refuses a struct holding live data in one',
+    (entry) => {
+      expect(callingWith(entry)).toEqual([codes.unmetStructConstraint.code]);
+    },
+  );
 });
