@@ -131,8 +131,7 @@ const layers = {
 /**
  * The type model's sublayers, lowest first (docs/arch/architecture.md, Layers): representation, then
  * identity, printing and the marks of code, then the algebra (types as sets of values), then
- * construction and resolving written types, the properties of types, and conversion. `unions/` is a named interim: what is left of it, today's union
- * constructor, until proposal 21's algebra builds unions (docs/work/type-algebra/plan.md, phase 4a).
+ * construction and resolving written types, the properties of types, and conversion.
  */
 const typeModelLayers = [
   'types/type',
@@ -140,7 +139,6 @@ const typeModelLayers = [
   'types/text', // printing; it and marks/ import neither the other
   'types/marks',
   'types/algebra',
-  'types/unions',
   'types/parts',
   'types/written',
   'types/variance',
