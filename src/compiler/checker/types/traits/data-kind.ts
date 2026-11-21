@@ -101,7 +101,10 @@ function entryMarks(checker: CheckerContext, rule: EntryRule): readonly Type[] {
   return marks === undefined || marks.length === 0 ? [simpleMark] : marks;
 }
 
-/** An associated type's written bounds, `DataKind<"simple">` among them where none is written. */
+/**
+ * An associated type's or a struct constraint entry's written bounds, `DataKind<"simple">` among
+ * them where none is written.
+ */
 export function withKindBound(
   checker: CheckerContext,
   bounds: readonly Constraint[],
@@ -117,7 +120,8 @@ export function withKindBound(
 }
 
 /**
- * Whether `constraint` is `DataKind<"simple">`, an associated type's bound where none is written.
+ * Whether `constraint` is `DataKind<"simple">`, an associated type's or a struct constraint entry's
+ * bound where none is written.
  */
 export function isSimpleKindBound(checker: CheckerContext, constraint: Constraint): boolean {
   const [marks] = constraint.arguments;
