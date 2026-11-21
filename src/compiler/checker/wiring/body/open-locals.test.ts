@@ -279,6 +279,16 @@ describe("an open local's uses, as written", () => {
       ['ts(xs[0])', 'ti(xs[0])'],
     ],
     [
+      'two places read into that settling takes no one type of, before a value flowing in',
+      ['let xs = []', 'const a: Int? = xs[0]', 'const b: String? = xs[0]', 'xs.push(1)', '0'],
+      ['xs[0]', 'xs[0]'],
+    ],
+    [
+      'two places read into that settling takes no one type of, nothing flowing in',
+      ['const xs = []', 'const a: Int? = xs[0]', 'const b: String? = xs[0]', 'xs.length()'],
+      ['xs[0]', 'xs[0]'],
+    ],
+    [
       'a constrained type argument a call chose now',
       ['let xs = []', 'xs.push(1)', 'st(xs[0])', 'xs.push(none)', '0'],
       ['xs.push(none)', 'st(xs[0])'],
