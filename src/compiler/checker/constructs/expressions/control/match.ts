@@ -27,8 +27,9 @@ import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { anyShape } from '../../patterns/exhaustiveness/exhaustiveness.ts';
+import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
 import { remainingOf, type TakingCase } from '../../patterns/exhaustiveness/remaining.ts';
-import { analyzedCases, witnessText } from '../../patterns/exhaustiveness/shapes.ts';
+import { witnessText } from '../../patterns/exhaustiveness/shapes.ts';
 import { checkPattern } from '../../patterns/matching.ts';
 import { decideComparison } from '../operators/decided-conditions.ts';
 import { Branches } from './branches.ts';
@@ -115,8 +116,9 @@ interface CoveringCase extends TakingCase {
 }
 
 /**
- * Reports what the cases of `node` leave of `subject`, and those no value reaches; not what they
- * leave where a case was `refused` after a report, since that depends on what it meant.
+ * Reports what the cases of `node` leave of `subject`, those no value reaches, and those only values
+ * outside its type would; not what they leave where a case was `refused` after a report, since
+ * that depends on what it meant.
  */
 function reportCoverage(
   context: BodyContext,
@@ -128,7 +130,7 @@ function reportCoverage(
   cases: readonly CoveringCase[],
 ): void {
   const { checker } = context;
-  const { missing, unreachable } = analyzedCases(checker, subject, cases);
+  const { missing, unreachable, ruledOut } = analyzedCases(checker, subject, cases);
   if (missing.length > 0 && !refused) {
     const text = missing.map((shape) => witnessText(checker, shape, subject)).join(', ');
     context.report(checkerDiagnostics.nonExhaustiveMatch(node.subject.span, text));
@@ -137,6 +139,13 @@ function reportCoverage(
     const at = cases[index]?.at;
     if (at !== undefined) {
       context.report(checkerDiagnostics.unreachableCase(at));
+    }
+  }
+  // A case only values outside the subject's type reach holds none of its values (§11.3).
+  for (const index of ruledOut) {
+    const at = cases[index]?.at;
+    if (at !== undefined) {
+      context.report(checkerDiagnostics.heldNoValue(at));
     }
   }
 }

@@ -14,7 +14,8 @@ import { isYes } from '../../../types/type/answers.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { anyShape, type CaseShape } from './exhaustiveness.ts';
-import { analyzedCases, memberShape, type ShapeChecker } from './shapes.ts';
+import { analyzedCases } from './outside-values.ts';
+import { memberShape, type ShapeChecker } from './shapes.ts';
 
 /**
  * A case as a later case's remaining type reads it: beside its shape, what it surely matches,
