@@ -256,14 +256,19 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
       rules,
     );
   }
-  const left = unionOf(
-    membersOf(minus).filter((member) => !mustHold(areDisjoint(of, member, rules), 'fails')),
-    rules,
-  );
+  const left = unionOf(membersSharing(of, minus, rules), rules);
   if (!isTestable(left)) {
     unreachable(`A test can't tell ${typeText(left)} apart, so nothing is left without it.`);
   }
   return { kind: 'difference', of, minus: left };
+}
+
+/**
+ * The members of `taking` sharing a value with `part`: what a difference of `part` leaves out, and
+ * what a pattern or a difference takes of it (constructors-of.ts `constructorsTaken`).
+ */
+export function membersSharing(part: Type, taking: Type, rules: AlgebraRules): readonly Type[] {
+  return membersOf(taking).filter((member) => !mustHold(areDisjoint(part, member, rules), 'fails'));
 }
 
 /**

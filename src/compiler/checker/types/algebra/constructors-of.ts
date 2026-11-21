@@ -1,15 +1,24 @@
 /**
  * What exhaustiveness splits a type into (proposal 21 design 7), in place of its patterns' own
- * reading of each kind: an enum's variants that hold no value (Rule 8) are none of them.
+ * reading of each kind: an enum's variants that hold no value (Rule 8) are none of them. And what
+ * a type takes of a part by those constructors, which a difference's right side and a pattern's
+ * type both are, so exhaustiveness reads one rule for either (`constructorsTaken`).
+ *
+ * - What is taken is decided now (`'fails'`, proposal 21 Rule 2): a question past its budget takes
+ *   nothing, so coverage never counts on it, and the diagnostic retry never changes what a match
+ *   covers.
+ * - It shares `differenceOf`'s split of the taking type's members against the part
+ *   (`membersSharing`), so which members a difference leaves out is decided once.
  */
 
 import { mustHold } from '../type/answers.ts';
 import { outerLayoutOf } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
-import { literalType } from '../type/primitives.ts';
+import { literalType, tupleElements } from '../type/primitives.ts';
 import type { NominalVariant } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
-import { isEmpty } from './questions.ts';
+import { membersSharing } from './index.ts';
+import { isBelow, isEmpty } from './questions.ts';
 
 /**
  * What exhaustiveness splits a type into: a union's members, `Bool`'s two literals, a literal's one
@@ -75,4 +84,50 @@ function declaredConstructors(
     default:
       return { kind: 'open' };
   }
+}
+
+/** What a type takes of a part, by the part's constructors (`constructorsTaken`). */
+export type Taken =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'all' }
+  /** The part's members, or the values of an open part, the type holds wholly. */
+  | { readonly kind: 'members'; readonly members: readonly Type[] }
+  /** The tuples of the part's size the type holds, each by its items, position by position. */
+  | { readonly kind: 'rows'; readonly rows: readonly (readonly Type[])[] };
+
+const takesNone: Taken = { kind: 'none' };
+
+/**
+ * What `taking` takes of `part`, by the constructors `part` splits into: all of it, the members it
+ * holds wholly, the literals it names of an open part, or the tuples of the part's size it holds, which each position
+ * takes apart again; none where it takes nothing so (the banner).
+ */
+export function constructorsTaken(part: Type, taking: Type, rules: AlgebraRules): Taken {
+  if (mustHold(isBelow(part, taking, rules), 'fails')) {
+    return { kind: 'all' };
+  }
+  const split = constructorsOf(part, rules);
+  switch (split.kind) {
+    case 'members':
+      return takenMembers(
+        split.members.filter((member) => mustHold(isBelow(member, taking, rules), 'fails')),
+      );
+    case 'open':
+      return takenMembers(
+        membersSharing(part, taking, rules).filter((member) => member.kind === 'literal'),
+      );
+    case 'tuple': {
+      const rows = membersSharing(part, taking, rules).flatMap((member) => {
+        const items = tupleElements(member);
+        return items?.length === split.items.length ? [items] : [];
+      });
+      return rows.length === 0 ? takesNone : { kind: 'rows', rows };
+    }
+    default:
+      return takesNone;
+  }
+}
+
+function takenMembers(members: readonly Type[]): Taken {
+  return members.length === 0 ? takesNone : { kind: 'members', members };
 }
