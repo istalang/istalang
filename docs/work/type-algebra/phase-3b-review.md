@@ -1,5 +1,5 @@
 ---
-description: review of phase 3b (written operators) of proposal 21, rounds 1 to 3 (round 3 over 42c02cca..d6f89f17) — read before fixing phase 3b or re-reviewing it
+description: review of phase 3b (written operators) of proposal 21, rounds 1 to 3 and the follow-up's two rounds (to d1facb99) — read before fixing phase 3b or re-reviewing it
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,88 @@ tags: [review, proposal-21, type-algebra, phase-3b]
 ---
 
 # Phase 3b review
+
+## Follow-up, round 2 (9397e121..d1facb99)
+
+REVIEW: phase 3b follow-up, round 2
+VERDICT: approve
+
+| Follow-up finding | Status |
+| --- | --- |
+| F-1: crash on a constant of a union holding a difference | **Resolved** (ba112c33). `constantValue` lays out every type a `ConstantForm` names through `tables.declared.concrete`. A union whose differences strip into one type gives that type's value. The form stays semantic. Rows cover `none`, a value, `Int? - 0`, a constant passed as an argument, and a recursive alias `(Int - 0, L)?`. |
+| F-2: B138 closed unfixed | **Reopened** with the confirmed repro (`L<Int>` unfolds to `meet(Int, (Int, …))`). Accepted as debt. Its owner reads only "proposal 21", so the tech-lead should name a phase before the merge review. |
+| F-3: three copies of "the meet of several types" | **Resolved** (a770b7fa). The algebra's `meetOfAll` is the one n-ary meet, exported beside `meetOf`. Written meets, the bare-`any` split, substitution's rebuild and `fieldOf` all call it, and `metWith` is gone. |
+| F-4: the stale `fieldOf` line in the reuse index | **Resolved.** |
+
+Nit, optional: `constantValue` casts `concrete(form.type) as typeof form.type`.
+`DeclaredTypes.concrete` could keep its argument's kind in its signature, as instantiation's
+`laidOut<Laid extends Type>` does, so callers need no cast.
+
+The phase's end-to-end file passes (27).
+
+## Follow-up (a59b375d..9397e121, on type-algebra a59b375d)
+
+REVIEW: phase 3b follow-up
+VERDICT: changes required. The field meet itself is sound, but this review found a crash in
+phase 3b's scope, and B138 was closed without a fix.
+
+**The field meet (b062ba94, 9397e121) is sound.** It answers round 1's question 5:
+- A field several constraints require reads as the meet of their field types, through the first
+  constraint. Conformance's `through` still reads one alone. The spec (§4.2) says so, with the
+  `Takes` example.
+- Lowering converts from the member's met type into the read's own result type. That is the
+  same as `called` for one constraint, and the meet for several.
+- It is sound in practice: a member meeting every constraint has a field below the meet. One
+  that meets `Takes<Int>` exactly holds `fn(Int) -> Int`, so it can't also meet `Takes<String>`;
+  a wider field meets it through variance, so a met instantiation exists to convert from.
+
+### CORRECTNESS — must fix
+
+F-1. **Lowering crashes on a top-level constant whose type is a union holding a difference**
+(CONFIRMED on HEAD).
+- **Repro:** each of these hits `unreachable` in lowering's type table (`A difference type can't
+  reach lowering`):
+  - `const c: (Int - 0)? = none` with main `c ?? 1`;
+  - `const c: Int? - 0 = 2` with main `c ?? 1`;
+  - `const c: (Int - 0)? = 2` passed to `fn f(x: (Int - 0)?)`.
+- **What still works:** a local `const` of the same type, a top-level `const c: Int - 0`,
+  a tuple `(Int - 0, Int)`, and a struct field.
+- **Cause:** `lowering/tables/constants.ts` `constantValue` indexes the types a `ConstantForm`
+  names (`form.union` of a `member`, `form.type` of a `struct`) as the checker computed them,
+  differences included. This is round 4's PR4-1 class: a type reaching lowering past the one
+  strip.
+- **Fix:** lay those types out in `constantValue`, through the declared-types strip, as
+  `Stencils` now does. Keep the `ConstantForm` semantic: the contract records meaning, and
+  lowering derives layout. Add the three rows above.
+- The implementer's untracked scratch file (`test/unions/zz-probe.test.ts`) shows the same
+  failure. Don't commit that file.
+
+F-2. **B138 was closed, but its defect is still in the code** (CONFIRMED).
+- In `algebra/recursion.ts` `recursiveOf`, `merged` still rebuilds a meet or difference node
+  holding the recursion through `withChildrenAsWritten`'s raw spread. It never goes through
+  `meetOf` or `differenceOf`.
+- **Repro:** for `type L<T> = T & (Int, L<T>)?`, the resolved `L<Int>` unfolds to
+  `meet(Int, (Int, …))`. That is a meet of known types the algebra would reduce. It breaks
+  normalize-at-construction, which B138's row describes word for word.
+- Lowering doesn't crash on my probes, but a raw meet of known types is still the defect.
+- **Fix:** reopen B138, or fix it: the graph rebuilders build a meet or difference node through
+  the algebra.
+
+### QUALITY — should fix
+
+F-3. **DRY: a third copy of "the meet of several types".**
+- `types.reduce((met, each) => meetOf(met, each, …))` in `known-fields.ts` joins
+  `resolve-type.ts` `metWith` and `parts/type-parts.ts:218`.
+- `unionOf` already takes a list. Give the algebra one n-ary meet, and make all three callers
+  use it.
+
+F-4. **The reuse index is stale.** Line 87 of `docs/reuse/types-and-fitting.md` still says
+`fieldOf` reads "through a given constraint first where an `any` type holds one trait twice".
+Say it reads the meet of every requiring constraint's field type, and a given constraint alone.
+
+### ARCHITECTURE DOC
+
+Still accurate.
 
 ## Round 3, docs (953a09b9..d6f89f17)
 
