@@ -103,7 +103,7 @@ export function answersAt(
     answers.push(
       body?.fieldReadOf(node),
       body?.chainOf(node),
-      target === undefined ? undefined : lookup.membersOf(module, target),
+      target === undefined ? undefined : lookup.accessibleMembersOf(module, target),
     );
   }
   if (typeKinds.has(node.kind)) {

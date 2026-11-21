@@ -167,7 +167,7 @@ function typeMembers(
   type: Type,
   names: MemberPlace['names'],
 ): readonly Candidate[] {
-  const { statics, variants, associatedTypes } = checker.lookup.membersOf(module, type);
+  const { statics, variants, associatedTypes } = checker.lookup.accessibleMembersOf(module, type);
   const associated = associatedTypes.map(
     (declaration): Candidate => ({
       name: declaration.name.text,
@@ -205,7 +205,11 @@ function valueMembers(
   if (value === undefined) {
     return [];
   }
-  const { fields, getters, keys, methods } = checker.lookup.membersOf(module, value, access);
+  const { fields, getters, keys, methods } = checker.lookup.accessibleMembersOf(
+    module,
+    value,
+    access,
+  );
   return [
     ...fields.map((field): Candidate => ({ name: field.name, subject: { kind: 'field', field } })),
     ...[...new Map([...getters, ...keys].map((read) => [read.name, read])).values()].map(

@@ -84,12 +84,12 @@ function patternStarts(
   const members = known ? membersOf(type) : [];
   const fieldsOfVariant: FieldsOfVariant = (name) =>
     members
-      .flatMap((member) => checker.lookup.membersOf(module, member).variants)
+      .flatMap((member) => checker.lookup.accessibleMembersOf(module, member).variants)
       .find((variant) => variant.name === name)?.fields ?? [];
   const covered = variantsCovered(place.parsed, pattern, fieldsOfVariant);
   const variants = members.flatMap((member) =>
     checker.lookup
-      .membersOf(module, member)
+      .accessibleMembersOf(module, member)
       .variants.filter(({ name }) => variantOwners(checker, members, name).length === 1)
       .map(
         (variant): Candidate => ({

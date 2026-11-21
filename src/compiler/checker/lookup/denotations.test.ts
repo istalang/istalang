@@ -93,14 +93,14 @@ describe('what an identifier denotes', () => {
 
   it('lists the fields, methods and static functions of a type', () => {
     const pair = checker.lookup.denotationsOf(module, named('Pair', 0))[0]?.type;
-    const members = pair && checker.lookup.membersOf(module, pair);
+    const members = pair && checker.lookup.accessibleMembersOf(module, pair);
     expect(members?.fields.map(({ name }) => name)).toEqual(['first', 'second']);
     expect(members?.methods.map(({ name }) => name.text)).toEqual(['total']);
     expect(members?.statics.map(({ name }) => name.text)).toEqual(['zero', 'from']);
   });
 
   it("lists a tuple's elements by position as its fields", () => {
-    const members = checker.lookup.membersOf(module, tupleType([intType, stringType]));
+    const members = checker.lookup.accessibleMembersOf(module, tupleType([intType, stringType]));
     expect(members.fields.map(({ name, type }) => `${name}: ${typeText(type)}`)).toEqual([
       '0: Int',
       '1: String',
@@ -127,7 +127,7 @@ describe('what an identifier denotes', () => {
 
   it('lists what the constraints on a type parameter require', () => {
     const t = checker.lookup.denotationsOf(module, named('t', 1))[0]?.type;
-    const members = t && checker.lookup.membersOf(module, t);
+    const members = t && checker.lookup.accessibleMembersOf(module, t);
     expect(members?.fields.map(({ name }) => name)).toEqual(['size']);
     expect(members?.methods.map(({ name }) => name.text)).toEqual(['measure']);
     expect(members?.statics.map(({ name }) => name.text)).toEqual(['unit']);

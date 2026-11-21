@@ -48,7 +48,7 @@ export class Lookup implements LookupQueries {
     );
   }
 
-  membersOf(module: ModuleId, type: Type, access?: MemberAccess): TypeMembers {
+  accessibleMembersOf(module: ModuleId, type: Type, access?: MemberAccess): TypeMembers {
     return accessibleMembersOf(this.#checker, module, type, access);
   }
 
