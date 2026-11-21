@@ -24,6 +24,7 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { holdsOneValue } from '../../types/algebra/descriptors.ts';
 import { areDisjoint, equivalent } from '../../types/algebra/questions.ts';
 import { testedFit } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
@@ -94,7 +95,9 @@ function decidedEquality(
   if (isYes(areDisjoint(one, other, rules))) {
     return false;
   }
-  return isLiteralOrNone(one) && isLiteralOrNone(other) && isYes(equivalent(one, other, rules))
+  return holdsOneValue(one, rules) &&
+    holdsOneValue(other, rules) &&
+    isYes(equivalent(one, other, rules))
     ? true
     : undefined;
 }

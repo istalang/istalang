@@ -236,3 +236,17 @@ describe('a member parameter compared with a literal no member is', () => {
     );
   });
 });
+
+describe('== between two types of one value each, the same one (Q94)', () => {
+  it('is always true for a struct with no field, Unit and a tuple of literals, never a shared struct', () => {
+    const declarations = [
+      'struct Marker',
+      'shared struct Cell',
+      'fn markers(a: Marker, b: Marker) -> Bool: a == b',
+      'fn units(a: Unit, b: Unit) -> Bool: a == b',
+      'fn pairs(a: (1, "x"), b: (1, "x")) -> Bool: a == b',
+      'fn cells(a: Cell, b: Cell) -> Bool: a == b',
+    ];
+    expect(codesOf(...declarations)).toEqual([5421, 5421, 5421]);
+  });
+});
