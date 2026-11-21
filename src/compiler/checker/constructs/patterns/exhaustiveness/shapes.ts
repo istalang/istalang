@@ -19,12 +19,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Checker } from '../../../check.ts';
-import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
-import {
-  constructorsOf,
-  constructorsTaken,
-  type Taken,
-} from '../../../types/algebra/constructors-of.ts';
+import { constructorsOf, type Taken } from '../../../types/algebra/constructors-of.ts';
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -111,38 +106,40 @@ export function memberShape(member: Type, inside: Shape): Shape {
 }
 
 /**
- * The shape of what a type takes of a value of `part`, as the algebra splits it
- * (`constructorsTaken`): anything, its members as their constructors, each tuple row position by
- * position; undefined where it takes nothing so.
+ * The shape of what a type takes of a value (`constructorsTaken`): anything, its members as their
+ * constructors, each tuple row position by position; undefined where it takes nothing so.
  */
-export function takenShape(rules: AlgebraRules, part: Type, taken: Taken): Shape | undefined {
+export function takenShape(taken: Taken): Shape | undefined {
   switch (taken.kind) {
     case 'none':
       return undefined;
     case 'all':
       return anyShape;
     case 'members':
-      return eitherOf(taken.members.map((member) => memberShape(member, anyShape)));
-    case 'rows': {
-      const split = constructorsOf(part, rules);
-      const items = split.kind === 'tuple' ? split.items : [];
       return eitherOf(
-        taken.rows.flatMap((row) => {
-          const shapes = row.flatMap((taking, at) => {
-            const item = items[at] ?? taking;
-            return takenShape(rules, item, constructorsTaken(item, taking, rules)) ?? [];
-          });
-          return shapes.length === row.length
-            ? [{ kind: 'constructor', key: tupleKey, arguments: shapes }]
-            : [];
-        }),
+        taken.members.map(({ member, taken: inside }) => memberShape(member, takenSome(inside))),
       );
-    }
+    case 'rows':
+      return eitherOf(
+        taken.rows.map((row) => ({
+          kind: 'constructor',
+          key: tupleKey,
+          arguments: row.map(takenSome),
+        })),
+      );
     default: {
       const unhandled: never = taken;
       return unhandled;
     }
   }
+}
+
+/** The shape of what a type takes of a member or an item, which the algebra says is some. */
+function takenSome(taken: Taken): Shape {
+  return (
+    takenShape(taken) ??
+    unreachable('The algebra keeps a member or a row only where it takes some.')
+  );
 }
 
 /** One of `shapes`, or undefined for none. */

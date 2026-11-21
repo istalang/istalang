@@ -177,14 +177,21 @@ describe('what a type takes of a part', () => {
         return part;
       case 'members':
         return unionOf(
-          taken.members.map((member) => meetOf(part, member, rules)),
+          taken.members.map(({ member, taken: inside }) =>
+            meetOf(part, asType(member, inside), rules),
+          ),
           rules,
         );
-      case 'rows':
+      case 'rows': {
+        const split = constructorsOf(part, rules);
+        const items = split.kind === 'tuple' ? split.items : [];
+        const rowType = (row: readonly Taken[]) =>
+          tupleType(row.map((each, at) => asType(items[at] ?? neverType, each)));
         return unionOf(
-          taken.rows.map((row) => meetOf(part, tupleType(row), rules)),
+          taken.rows.map((row) => meetOf(part, rowType(row), rules)),
           rules,
         );
+      }
       default: {
         const unhandled: never = taken;
         return unhandled;
