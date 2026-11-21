@@ -81,6 +81,17 @@ describe('a choice a question past its budget fails', () => {
     expect(reported(text.replace(nested(120), nested(3))).codes).toEqual([]);
   });
 
+  it.each([
+    ['a later case', 'match d:\n    case (a, b, c): 1\n    case _: 2'],
+    ["a later case's binder", 'match d:\n    case (a, b, c): 1\n    case x: x.0'],
+    ['an `is`', 'if d is (a, b, c): 1 else: 2'],
+  ])('leaves a member past the budget among what %s is left, reporting nothing', (_, body) => {
+    // Whether `Deep` is below `(Int, Int, Int)` is past the budget: it stays among what is left,
+    // which only narrows a binder and decides an `is`, so the wider answer is sound as it is.
+    const text = `type Deep = ${nested(120)}\nfn f(d: Deep | (Int, Int, Int)) -> Int:\n  ${body}`;
+    expect(reported(text).codes).toEqual([]);
+  });
+
   it('takes a difference apart by its left side, which asks nothing (B158)', () => {
     const text = `type Deep = ${nested(120)}\nfn f(d: Deep - (Int, Int)) -> Int:\n  match d:\n    case (a, b): a`;
     expect(reported(text).codes).toEqual([]);
