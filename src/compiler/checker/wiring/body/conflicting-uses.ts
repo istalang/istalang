@@ -14,6 +14,7 @@
 
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
+import type { Settling } from '../../types/inference/settle.ts';
 import type { BoundUse } from '../../types/inference/variable-bounds.ts';
 import type { OpenKey } from '../../types/type/index.ts';
 import { budgetHolding } from '../../types/type/type-rules.ts';
@@ -23,19 +24,25 @@ import { budgetHolding } from '../../types/type/type-rules.ts';
  * bounds no use wrote, which disagree with them.
  */
 export interface ConflictingUses {
-  readonly variable: OpenKey;
+  readonly local: JudgedLocal;
   readonly earlier: BoundUse;
   readonly later: BoundUse;
   readonly unwritten: readonly BoundUse[];
 }
 
+/** A body local's variable, how it settles, and what values fit by, as its uses are judged. */
+export interface JudgedLocal {
+  readonly variable: OpenKey;
+  readonly settling: Settling;
+  readonly fitting: Fitting;
+}
+
 /** The uses of `uses` a report of their disagreeing names (the banner); undefined where none do. */
 export function conflictingUses(
-  variable: OpenKey,
+  local: JudgedLocal,
   uses: readonly BoundUse[],
-  fitting: Fitting,
 ): ConflictingUses | undefined {
-  const haveOneType = (judged: readonly BoundUse[]) => settles(variable, judged, fitting);
+  const haveOneType = (judged: readonly BoundUse[]) => settles(local, judged, local.fitting);
   const unwritten = uses.filter(({ bound }) => bound.site === undefined && !bound.advice);
   const written = outermostInOrder(uses);
   for (const [index, later] of written.entries()) {
@@ -43,7 +50,7 @@ export function conflictingUses(
     if (index > 0 && !haveOneType([...unwritten, ...before, later])) {
       const apart = (use: BoundUse) => !haveOneType([...unwritten, use, later]);
       const earlier = before.find(apart) ?? before[0];
-      return earlier === undefined ? undefined : { variable, earlier, later, unwritten };
+      return earlier === undefined ? undefined : { local, earlier, later, unwritten };
     }
   }
   return undefined;
@@ -53,21 +60,21 @@ export function conflictingUses(
  * Whether `uses` disagree only as a question past its budget, counted as no, makes them: with it
  * holding, they and the bounds no use wrote have one type (Rule 2), so the question is too large.
  */
-export function apartOnlyPastBudget(uses: ConflictingUses, fitting: Fitting): boolean {
-  const { variable, earlier, later, unwritten } = uses;
-  return settles(variable, [...unwritten, earlier, later], budgetHolding(fitting));
+export function apartOnlyPastBudget(uses: ConflictingUses): boolean {
+  const { local, earlier, later, unwritten } = uses;
+  return settles(local, [...unwritten, earlier, later], budgetHolding(local.fitting));
 }
 
 /**
- * Whether `uses` leave `variable` one type (the banner), judged on a system of its own as `fitting`
- * fits, for the parameter it stands for.
+ * Whether `uses` leave `local` one type (the banner), judged on a system of its own as `fitting`
+ * fits, its variable settled as the local's own settling says.
  */
-function settles(variable: OpenKey, uses: readonly BoundUse[], fitting: Fitting): boolean {
-  const parameter =
-    variable.kind === 'Variable' && variable.origin.of === 'parameter'
-      ? variable.origin.standing
-      : variable;
-  return new Inference([parameter], fitting).settlesOn(parameter, uses);
+function settles(
+  { variable, settling }: JudgedLocal,
+  uses: readonly BoundUse[],
+  fitting: Fitting,
+): boolean {
+  return new Inference([variable], fitting).settlesOn(variable, uses, settling);
 }
 
 /** The uses of `uses` written in the code, one inside another dropped, in code order. */
