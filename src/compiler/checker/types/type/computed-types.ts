@@ -159,7 +159,7 @@ export interface RecursiveGraph {
 
 /** What the recursive type `type` stands for (§4.6): its node's body. */
 export function unfoldRecursive(type: RecursiveType): Type {
-  return type.graph.nodes[type.node] ?? type;
+  return type.graph.nodes[type.node] ?? unreachable('A recursive type outside its graph.');
 }
 
 /**
@@ -176,11 +176,14 @@ export function unfolded(type: Type): Type {
  * algebra's `withoutDifferences`, it reads the outermost level only, so the parts keep theirs.
  */
 export function outerLayoutOf(type: Type): LaidOutType {
-  const value = unfolded(type);
-  if (value.kind === 'difference') {
-    return outerLayoutOf(value.of);
+  switch (type.kind) {
+    case 'difference':
+      return outerLayoutOf(type.of);
+    case 'recursive':
+      return outerLayoutOf(unfoldRecursive(type));
+    default:
+      return type;
   }
-  return value.kind === 'recursive' ? unreachable('A recursive node of itself.') : value;
 }
 
 /** A type as `outerLayoutOf` reads it: no recursive type, no difference, at its outer level. */

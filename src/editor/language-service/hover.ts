@@ -174,7 +174,7 @@ function argumentHover(
  */
 function shownText(checker: Checker, type: Type): string {
   const text = writtenAndNamedText(type);
-  const bounds = checker.lookup.boundsOf(type);
+  const bounds = checker.lookup.shownConstraintsOf(type);
   return bounds.length === 0 ? text : `${text} is ${bounds.map(constraintText).join(' & ')}`;
 }
 

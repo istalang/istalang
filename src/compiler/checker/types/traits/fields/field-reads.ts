@@ -1,21 +1,16 @@
 /**
  * A value's fields and tuple items by what its type is (§4.2, §4.5, §8.1, §8.2; proposal 21, Rule 6):
  * a struct's field, or, on a type known only per instantiation or a meet, one it stores, else one a
- * trait of its constraints requires; how a read reaches it (surface/checked-field.ts `FieldRead`) and
- * whether it may be written (writes.ts); the items of the tuple it is laid out as, a meet's parts'
- * met. One rule for a read, a call, conformance, a flow and what tools list. A union has no field
+ * trait of its constraints requires, and how a read reaches it (surface/checked-field.ts
+ * `FieldRead`); the tuple it is laid out as, a meet's parts' met. Whether one may be written is
+ * writes.ts'. One rule for a read, a call, conformance, a flow and what tools list. A union has no field
  * (§4.2): a value of it is a value of one member.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import {
-  type FieldRead,
-  type FoundField,
-  type PartWrite,
-  structFieldOf,
-} from '../../../surface/checked-field.ts';
+import { type FieldRead, type FoundField, structFieldOf } from '../../../surface/checked-field.ts';
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { meetOfAll } from '../../algebra/index.ts';
 import { sameConstraint } from '../../identity/identity.ts';
@@ -25,7 +20,7 @@ import { isPrimitive, literalType } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { requiredFields, requiredFieldType } from '../constraints.ts';
 import { knownConstraints, structConstraintsOn } from '../known-constraints.ts';
-import { fieldWriteOf, itemWriteOf, storedFieldOf } from './writes.ts';
+import { storedFieldOf } from './writes.ts';
 
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
@@ -41,17 +36,7 @@ export function fieldOf(
   name: string,
   through?: Constraint,
 ): FoundField | undefined {
-  const found = laidOutFieldOf(checker, outerLayoutOf(given), name, through);
-  return found && { ...found, write: fieldWriteOf(checker, given, name) };
-}
-
-/** The field `name` of `type`, as laid out, as `fieldOf` finds it, before its write is read. */
-function laidOutFieldOf(
-  checker: CheckerContext,
-  type: Type,
-  name: string,
-  through: Constraint | undefined,
-): Omit<FoundField, 'write'> | undefined {
+  const type = outerLayoutOf(given);
   if (type.kind === 'nominal' || type.kind === 'anonymous') {
     return structFieldOf(checker, type, name);
   }
@@ -134,9 +119,9 @@ export function keyedFieldRead(
  * require or its struct constraints name, each read as `fieldOf` reads it. A union has none (§4.2).
  */
 export function fieldMembersOf(checker: CheckerContext, type: Type): readonly FieldMember[] {
-  const tuple = tupleItemsOf(type, checker.typeRules);
+  const tuple = laidOutTupleOf(type, checker.typeRules);
   if (tuple !== undefined) {
-    return tuple.tuple.elements.map((item, index) => ({ name: String(index), type: item }));
+    return tuple.elements.map((item, index) => ({ name: String(index), type: item }));
   }
   const names = askLaidOut(
     type,
@@ -162,22 +147,16 @@ function fieldNamesOn(checker: CheckerContext, part: LaidOutPart): readonly stri
   ];
 }
 
-/** The tuple a value of a type is laid out as, its parts met, and whether an item may be written. */
-export interface TupleItems {
-  readonly tuple: TupleType;
-  readonly write: PartWrite;
-}
-
 /**
- * The items of the tuple a value of `type` is laid out as at its outer level (the banner); a part of
- * no tuple form, a type parameter, tells nothing. Undefined where none is a tuple.
+ * The tuple a value of `type` is laid out as at its outer level, its parts' tuples met (the banner);
+ * a part of no tuple form, a type parameter, tells nothing. Undefined where none is a tuple.
  */
-export function tupleItemsOf(type: Type, rules: AlgebraRules): TupleItems | undefined {
+export function laidOutTupleOf(type: Type, rules: AlgebraRules): TupleType | undefined {
   const tuples = askLaidOut(
     type,
     (part): readonly TupleType[] => (part.kind === 'tuple' ? [part] : []),
     (answers) => answers.flat(),
   );
   const met = tuples.length === 0 ? undefined : meetOfAll(tuples, rules);
-  return met?.kind === 'tuple' ? { tuple: met, write: itemWriteOf(type) } : undefined;
+  return met?.kind === 'tuple' ? met : undefined;
 }

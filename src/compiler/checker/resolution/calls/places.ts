@@ -46,9 +46,8 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/checked-body.ts';
-import type { PartWrite } from '../../surface/checked-field.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { fieldOf, tupleItemsOf } from '../../types/traits/fields/field-reads.ts';
+import { fieldWriteOf, itemWriteOf, type PartWrite } from '../../types/traits/fields/writes.ts';
 import { keyMembers } from '../../types/traits/known-constraints.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -214,12 +213,12 @@ function partWritten(
   switch (step.kind) {
     case 'MemberAccess': {
       const target = context.typeOf(step.target);
-      const write = fieldOf(checker, target, step.member.text)?.write ?? 'allowed';
+      const write = fieldWriteOf(checker, target, step.member.text);
       return { span: step.member.span, part: step.member.text, target, write };
     }
     case 'TupleElement': {
       const target = context.typeOf(step.target);
-      const write = tupleItemsOf(target, checker.typeRules)?.write ?? 'allowed';
+      const write = itemWriteOf(target);
       return { span: step.span, part: String(step.element), target, write };
     }
     default:

@@ -12,7 +12,7 @@ import { typeKeys } from '../../identity/type-keys.ts';
 import { typeText } from '../../text/type-text.ts';
 import type { Type } from '../../type/index.ts';
 import { errorType, intType, literalType, stringType, tupleType } from '../../type/primitives.ts';
-import { tupleItemsOf } from './field-reads.ts';
+import { laidOutTupleOf } from './field-reads.ts';
 
 const { rules, types } = universe();
 const type = fc.constantFrom(...types);
@@ -22,7 +22,7 @@ const name = fc.constantFrom('x', 'y', 'v', 'n', 'put');
 /** `type`'s identity, or `-` for none. */
 const keyOf = (each: Type | undefined) => (each === undefined ? '-' : typeKeys.typeKey(each));
 const fieldOf = (of: Type, field: string) => rules.fieldType(of, literalType(field));
-const itemsOf = (of: Type) => tupleItemsOf(of, rules)?.tuple.elements.map(keyOf);
+const itemsOf = (of: Type) => laidOutTupleOf(of, rules)?.elements.map(keyOf);
 
 describe("a value's fields through its parts", () => {
   it("are a meet's parts' fields, met", () => {

@@ -4,12 +4,12 @@
  * holds of it. The rule's one home: a question of a meet or a difference is asked of its parts here,
  * through meets and differences at any depth (`T & ((Int, Int) - (0, 0))` is
  * `((Int, Int) & T) - (0, 0)`, whose left side is a meet again), each part as it is
- * (`askGuaranteed`: what a type meets, disposal) or at its outer layout (`askLaidOut`: fields,
- * items, keys). `guaranteedTypesOf` is the rule one step down, for the value walk, which visits each
+ * (`askGuaranteed`: what a type meets, disposal) or laid out, a recursive part unfolded
+ * (`askLaidOut`: fields, items, keys). `guaranteedTypesOf` is the rule one step down, for the value walk, which visits each
  * part itself. A union is none of these forms: a value of `A | B` is a value of one member.
  */
 
-import { isOpaque, type LaidOutType, outerLayoutOf } from './computed-types.ts';
+import { isOpaque, type LaidOutType, unfolded } from './computed-types.ts';
 import type { DifferenceType, MeetType, Type } from './index.ts';
 
 /** A type a value is a value of that is no meet or difference: what `askGuaranteed` asks. */
@@ -43,17 +43,20 @@ export function askGuaranteed<A>(
   return combine(parts(type).map(ask));
 }
 
-/** `ask` of every type a value of `type` is laid out as (`outerLayoutOf`), the answers combined. */
+/**
+ * `askGuaranteed`, each part laid out as a value of it is (`outerLayoutOf`): a recursive part
+ * unfolded and asked through again.
+ */
 export function askLaidOut<A>(
   type: Type,
   ask: (part: LaidOutPart) => A,
   combine: (answers: readonly A[]) => A,
 ): A {
-  const parts = (each: Type): readonly LaidOutPart[] => {
-    const laidOut = outerLayoutOf(each);
-    return laidOut.kind === 'meet' ? laidOut.parts.flatMap(parts) : [laidOut];
-  };
-  return combine(parts(type).map(ask));
+  return askGuaranteed(
+    type,
+    (part) => (part.kind === 'recursive' ? askLaidOut(unfolded(part), ask, combine) : ask(part)),
+    combine,
+  );
 }
 
 /**
