@@ -41,11 +41,12 @@ export type TargetOwner =
  * (`StructStep`), whose position each struct type, as an instantiation makes it, decides (§5.2
  * "Field order"); a tuple's element by position; the field at `index` of the variant a test before
  * it found, of `type`; the value of `member` a part of `union` holds, past a member test or where a
- * pattern's name narrows its part (`own`, to a member or a narrower union, from a union or
- * an `any` type), which an instantiation may leave as the part itself, where the union collapsed
- * into one type, or inside the `any` member that took it whole (§4.2, §8.1; lowering derives which); the value of type `to` a part of an `any` type holds, past a downcast
- * (§8.3); or
- * what an array pattern reads of an array, through the prelude calls the checker made at `site`:
+ * pattern's name narrows its part (`own`, to a member or a narrower union, from a union or an `any`
+ * type), which an instantiation may leave as the part itself, where the union collapsed into one
+ * type, or inside the `any` member that took it whole (§4.2, §8.1; lowering derives which), `union`
+ * being a type parameter's where the member is a meet with it (`TypeTest`); the value of type `to`
+ * a part of an `any` type holds, past a downcast (§8.3), an `any` type's where an `any(X)` pattern
+ * picks it out of another; or what an array pattern reads of an array, through the prelude calls the checker made at `site`:
  * its length, the item `offset` from its start, or from its end when negative, and the items
  * between the first `before` and the last `after`. A target never reads an array, since its length
  * can fail, nor tests a member, so its parts are positions and struct steps (`TargetStep`).
@@ -175,7 +176,10 @@ export type PatternTest =
  *   pattern's tests after it reach the value of the one member through a `member` step. An
  *   instantiation may collapse the union into one type (§8.1, wiring/body/facts/instantiation.ts):
  *   the value is then that type's value itself, which the test passes when a member is that type,
- *   compares with when a member is a literal of it, and fails otherwise.
+ *   compares with when a member is a literal of it, and fails otherwise. `union` may also be a type
+ *   only an instantiation makes a union or collapses, a type parameter's, and a member a meet with
+ *   it (`T & String` of `T`, §11.3), which each instantiation reduces: to no member where the meet
+ *   is empty, so the test fails.
  */
 export type TypeTest =
   | { readonly kind: 'variant'; readonly variant: number }
