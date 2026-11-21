@@ -307,3 +307,42 @@ As before, this is a second opinion: check it yourself.
 ## Architecture doc
 
 Still accurate.
+
+---
+
+# Follow-up — diff dab5e47e..bcf25b3e (struct-constraint entry defaults to `DataKind<"simple">`)
+
+```
+VERDICT: approve
+```
+
+As before, this is a second opinion: check it yourself.
+
+**What holds:**
+- **One place, one function.** The default is added where the entry is built (`entryRule` in
+  `struct-constraints.ts`) by the same `withKindBound` that associated types use. Every reader of
+  the model therefore sees it (normalize at construction), and there is no second rule for "a bound
+  where none is written". The comments on `withKindBound` and `isSimpleKindBound` now cover both
+  users. The spec line in §9.2 matches.
+- **Tests.**
+  - The table rows that hold live data now write their `DataKind`.
+  - `struct { j is DataKind<"live" | "simple"> }` is `simple` under the default.
+  - The refusal tests cover both kinds of entry: a trait (`Tag`) and a struct constraint.
+  - Writing a `DataKind` widens the entry, and the same function is then refused for holding live
+    data (5609).
+  - Kinds, traits and conformance pass: 268 tests.
+- **The message names the implied bound,** as the spec asks:
+  `Field 'k: Socket' doesn't meet DataKind, so X doesn't meet struct { k is Tag & DataKind<"simple"> } (§8.1)`.
+
+**Question, not a defect (B.2): an entry that can never be met is accepted silently.**
+`fn g<S is struct { k is struct { j is DataKind<"live"> } }>` writes no `DataKind` on `k`, so `k` is
+simple. But it must hold a live `j`, so no struct meets it. The declaration gets no diagnostic, and
+every call fails naming `DataKind<"simple">`.
+
+The same holds for an associated type bounded by a trait whose supertrait is `DataKind<"live">`,
+because `withKindBound` counts only a written `DataKind`. This is consistent with what lozo decided,
+so it is a question of how friendly the language should be. There are two cheap options:
+- treat a kind the entry's own constraints already imply (nested entries, supertraits) as written;
+- or report an entry whose marks meet in nothing (`marksInEvery` gives `[]`) where it is declared.
+
+That is the spec owner's call. Nothing in phase 5 depends on it.
