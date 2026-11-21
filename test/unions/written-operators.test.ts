@@ -37,6 +37,25 @@ describe('a difference (Rule 6)', () => {
     expect(codesOf(...lines, '  1')).toContain(5001);
   });
 
+  // Merge review round 7: refused as a write, not as an `Int` misfitting `Never`.
+  it.each([
+    ['an item', '(Int, Int) - (0, 0)', 'y.0 = 0'],
+    ['a nested item', '((Int, Int), Int) - ((0, 0), Int)', 'y.0.1 = 0'],
+  ])(
+    'refuses writing %s, which could make the value one its right side holds',
+    (_, type, write) => {
+      const codes = codesOf(`fn f(x: ${type}) -> ${type}:`, '  let y = x', `  ${write}`, '  y');
+      expect(codes).toContain(5153);
+      expect(codes).not.toContain(5001);
+    },
+  );
+
+  it('writes a field where its right side holds no tuple', () => {
+    const type = 'T? - None';
+    const lines = [`fn f<T is struct { a: Int }>(x: ${type}) -> ${type}:`, '  let y = x'];
+    expect(codesOf(...lines, '  y.a = 1', '  y')).toEqual([]);
+  });
+
   it('lays out a field and a payload as its left side', async () => {
     const declarations = [
       'struct Failure { code: Int - 0 }',
