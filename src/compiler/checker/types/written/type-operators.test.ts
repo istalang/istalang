@@ -75,15 +75,25 @@ describe('written meets and differences (§4.2)', () => {
     expect(spelledTypeOf(written, traits, ['T'])).toBe(spelled);
   });
 
-  it.each(['Int? - Array<Int>', 'Int - T', 'Int - (fn() -> Int)', 'Int - Point["x"]'])(
-    'refuses %s, whose right side no test tells apart (5140)',
-    (written) => {
-      expect(codesOf(...traits, `fn f<T>(x: ${written}): ()`)).toEqual([5140]);
-    },
-  );
+  it.each([
+    'Int? - Array<Int>',
+    'Int - T',
+    'Int - Never',
+    'Int - (fn() -> Int)',
+    'Int - Point["x"]',
+  ])('refuses %s, whose right side no test tells apart (5140)', (written) => {
+    expect(codesOf(...traits, `fn f<T>(x: ${written}): ()`)).toEqual([5140]);
+  });
 
-  it('refuses a generic type by its bare name as resolution does, naming no type', () => {
-    expect(codesOf('struct Box<V> { v: V }', 'fn f(x: Int - Box): ()')).toEqual([5020]);
+  // §4.2 and proposal 21: a type pattern names a generic type by its bare name; open as B150.
+  it.fails("takes a generic type by its bare name as a type pattern writes it, a union's instances", () => {
+    const box = ['struct Box<V> { v: V }'];
+    expect(codesOf(...box, 'fn f(x: (Box<Int> | Int) - Box): ()')).toEqual([]);
+    expect(spelledTypeOf('(Box<Int> | Int) - Box', box)).toBe('Int');
+  });
+
+  it('refuses a generic type by its bare name against an `any`, where it names no type', () => {
+    expect(codesOf('struct Box<V> { v: V }', 'fn f(x: any(Stringable) - Box): ()')).not.toEqual([]);
   });
 
   it('reports an unknown name inside one once, as the binder does', () => {
