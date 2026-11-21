@@ -132,7 +132,7 @@ export interface RangePattern extends NodeOf<'RangePattern'> {
  * `any(X)`: a value whose type meets `X` (§11.3), as the type `any(X)` holds it; only the
  * call-like form, since a bare `any` in a pattern is a name that binds.
  */
-export interface AnyPattern extends NodeOf<'AnyPattern'> {
+interface AnyPattern extends NodeOf<'AnyPattern'> {
   readonly type: AnyType;
 }
 

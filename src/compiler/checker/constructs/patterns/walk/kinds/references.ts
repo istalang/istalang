@@ -13,11 +13,8 @@ import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { comparable } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
-import { isBelow } from '../../../../types/algebra/questions.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
-import { isYes } from '../../../../types/type/answers.ts';
-import type { Type } from '../../../../types/type/index.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
 import {
   namedSelection,
@@ -26,6 +23,7 @@ import {
   selectionRefused,
 } from '../../../../types/written/pattern-types.ts';
 import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
+import { judgedCoverOf } from '../covers.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';
 import type { Leaf } from '../pattern-tests.ts';
 import { constructed, type Reporting } from '../taking.ts';
@@ -87,10 +85,7 @@ function typeLeaf(
     walk.report(selectionRefused(selection, at));
     return 'refused';
   }
-  if (
-    namesOwnType(context.checker, entity, part.type) ||
-    isNamedBelow(context, entity, part.type)
-  ) {
+  if (namesOwnType(context.checker, entity, part.type) || isWhollyCovered(context, node, part)) {
     return { tests: [], shape: anyShape };
   }
   const named = { span: node.span, name: lastName(node.path) };
@@ -117,9 +112,8 @@ function variantLeaf({ test, key, fields }: VariantPart): Leaf {
   };
 }
 
-/** Whether every value of `type` is a value of the one type `entity` names. */
-function isNamedBelow(context: BodyContext, entity: Entity, type: Type): boolean {
-  const named = patternTypeOf(context.checker, entity);
-  const rules = context.checker.typeRules;
-  return named.kind === 'type' && isYes(isBelow(type, named.type, rules));
+/** Whether the one judge says `node` covers every value of `part` (../covers.ts). */
+function isWhollyCovered(context: BodyContext, node: NamePattern, part: ValuePart): boolean {
+  const judged = judgedCoverOf(context, node, part.type)?.judged;
+  return judged?.kind === 'met' && judged.whole;
 }
