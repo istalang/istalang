@@ -367,3 +367,44 @@ twenty differences of it". It is the one test failing now.
 
 The full suite at 1d8e3084, with the round-5 branch, the oracle sweep among it: 18,327 passed.
 The one test above fails. Typecheck and Biome are clean.
+
+## Round 6
+
+Verified at **e6d136cc**, cold: the fix is in 65623466, and the diff since my round-5 verdict is
+66cad4d5..e6d136cc. No tests added: the merged ones cover every violation, and all pass.
+
+```
+VERDICT: pass
+```
+
+### Round 5's violation (5e): fixed
+
+Before a split that branches (a meet or a difference among the negatives), the clause is checked
+against its atom negatives alone, and every branch is skipped where they already empty it. That is
+sound: more negatives only remove more values. `Int` below 20 differences `Int - i` answers `yes`
+in 4 ms. The variants decide in milliseconds too, at 10, 20 and 40 differences:
+- `(Int | String) - i`, below either `Int` or `Int | String`;
+- `(Int, Int) - (i, i)` and `(Int, Int?) - (i, i)`, below `(Int, Int)` (80 ms at 40);
+- `Int - (2i | 2i+1)`.
+
+### Open: an ambiguity, and what is left
+
+- **Rule 2's "never on steps taken", for questions that are hard to search.** The budget is the
+  measure (`measures.ts`, at most 20,000 distinct types and 100 deep), and the search keeps a step
+  cap. A random 3-SAT instance written as `Bool` tuples with wildcards is about 90 distinct types.
+  It reaches the cap and answers `budgetAnswer` after about 1 s; 85 clauses over 20 variables do
+  so, and 102 over 24. No size measure that admits such a question can bound its search. The verdict is now the
+  same in every order and every run, since the walk order doesn't depend on the run. So Rule 2's
+  purpose holds ("a cached answer never changes it and every checking order gives the same
+  verdict"), but its wording can't be met as written. The spec should say whether a stop by steps,
+  in an order that is the same in every run, is acceptable, or whether the measure must bound the
+  search.
+- **The ambiguities of rounds 1 and 2 stand:** "async against not" in a function meet (§6.4);
+  Rule 8's "optional field"; and a covariant struct not split by its parts (`Box<Bool>` is not
+  below `Box<true> | Box<false>`).
+- **Ties still broken by the identity counter, not demonstrable** (round 5): same-named traits
+  from different modules, same-named type parameters, and variables, which reach the algebra in
+  phase 7.
+
+The full suite at e6d136cc, the oracle sweep among it: 18,328 passed, none failing. Typecheck
+and Biome are clean.

@@ -1,5 +1,5 @@
 ---
-description: review of proposal 21's phase 2 (the algebra), six rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
+description: review of proposal 21's phase 2 (the algebra), seven rounds — meets, differences, the descriptor, emptiness, the entries tables, the strip, and the law, twin and oracle tests, against plan.md's acceptance criterion 2 — read before revising phase 2 or starting a phase that builds on the algebra (3b, 4a, 5, 6, 7)
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,58 @@ tags: [review, proposal-21, type-algebra, phase-2]
 ---
 
 # Phase 2 review
+
+## Round 7 (6b53014e..1d8e3084)
+
+```
+REVIEW: phase 2, run-independent walk and disjoint product split (aba45671; QA's test c38ad19b)
+VERDICT: approve with debt
+```
+
+| Item | Status |
+| --- | --- |
+| Round 6 must-fix 1, the cap decides by a run-dependent walk | **Resolved,** by both routes. See below. |
+| B142 | **Narrowed** to a residual in the stable key. See debt 1. |
+| P59, the quadratic union constructor | Open, owner 4a. The row now has the tuple timings below. |
+
+- **The product split is disjoint.** Branch *i* keeps the items before *i* inside the negative,
+  takes item *i* outside it, and leaves the rest. This is the standard disjoint decomposition, so
+  no value is walked twice. The negatives that miss a branch are dropped at every level, which is
+  exact for covariant items.
+- **The walk order is run-independent.** `stableKeyOf` spells a nominal type by its module and
+  name, sorts union members, and leaves only ties to the identity key.
+- **My round-6 probes, re-run as they were on this head:**
+  - `(A | B, Bool × k)` below every one-value tuple but one, keying `A` or `B` first, for
+    k = 5, 6, 7 and three choices of the missing tuple. All 18 answers are `no`, the same in
+    either keying order, in 3–117 ms. At round 6 the same questions split between `no` and
+    `budget`, at up to 0.9 s each.
+  - `(Bool × w)` below every one-value tuple, or every one but one:
+    - w = 8 and w = 10 decide (`yes` or `no`), in at most 1.6 s;
+    - w = 11, 2,048 tuples, still reaches the cap and answers `budget` in 1.2 s, though within
+      the measure.
+
+    Its walk is structural, so the answer is the same in every run, which is what Rule 2 asks.
+    Design 3.5's stronger form, "no question within the measure reaches the cap", is still not
+    true. Route (b) was accepted instead.
+
+### QUALITY — filed as debt
+
+1. **B142, narrowed: three spellings in the stable key aren't run-independent.**
+   - The spellings:
+     - a type parameter by its bare name (`'T`), so the `T`s of two declarations tie;
+     - a trait by its name without its module;
+     - an inference variable by `identityOf`, a creation counter.
+   - The effect: ties fall back to the identity key, whose numbering depends on what was keyed
+     first. So a question at its cap that holds two such types can still differ between runs.
+   - Note 3 gives the spellings: a parameter by its owner's qualified name and position, a trait
+     by module and name, a variable by its site.
+   - Rare, since it needs both a tie and the cap. It is cheap enough to do with phase 7, which
+     brings variables into questions.
+2. **P59, re-measured.**
+   - Union-construction timings: one-value tuples take 1.1 s for 256, 20.7 s for 1,024 and
+     167 s for 2,048; 1,000 string literals take 2.0 s.
+   - That puts the constructor, not the question, as the cost of large unions. Phase 4a should
+     treat it as a precondition.
 
 ## Round 6 (298da10c..6b53014e)
 
