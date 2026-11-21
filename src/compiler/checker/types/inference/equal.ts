@@ -11,8 +11,8 @@
  * - A recursive type is matched as what it unfolds to, on either side, a pair met again holding
  *   (types/identity/unfolding-pairs.ts).
  * - A type standing for what its parameters make it (an associated type, a field, keys, a mapped
- *   type, a type `match`) tells nothing while one is to be found: not yet (Rule 2), matched as it
- *   is once the variables settle.
+ *   type, a type `match`, a meet or a difference over one) tells nothing while one is to be found:
+ *   not yet (Rule 2), matched as it is once the variables settle.
  * - The error type matches anything and binds nothing, noted for the variables it met.
  * - Either side may hold the variables: a call's result holds them where it is matched against the
  *   type expected of it, and a joined call's where it is passed (design.md §4); a variable either
@@ -23,7 +23,7 @@ import { unionOf } from '../algebra/index.ts';
 import { type AsIsRules, standsAsIs } from '../fitting/as-is.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { openKeysIn, reducesOnceKnown } from '../parts/type-parts.ts';
 import {
   type Answer,
   answerFor,
@@ -35,7 +35,6 @@ import {
   someAnswer,
   yesAnswer,
 } from '../type/answers.ts';
-import { isComputed } from '../type/computed-types.ts';
 import { qualifierPairs } from '../type/form-variance.ts';
 import { functionShapeFits } from '../type/function-types.ts';
 import type {
@@ -102,7 +101,7 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
   if (given.kind === 'variable' && equating.isUnknown(given.variable)) {
     return answerFor(equating.bind(given.variable, declared));
   }
-  if (isComputed(declared)) {
+  if (reducesOnceKnown(declared)) {
     // It holds a variable not found yet, so it reduces only once that is found.
     return pendingAnswer;
   }

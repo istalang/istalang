@@ -21,6 +21,9 @@
  *   into `any(View<S>)` bounds `S` by `Sc` where `View` takes it, and a witness declared for one
  *   instantiation (`Box<Scope>`) makes the value that one. Several relating give nothing, not yet
  *   decided (Rule 2), judged once the variables settle; none is no conversion.
+ * - A value into a meet goes into each of its parts, a value of a meet being a value of each
+ *   (Rule 6), so `1` given for a `T & Int` bounds `T` by `Int`; into a difference, fitting takes it
+ *   into its left side (fit/index.ts `convertedInto`).
  * - A type standing for what its parameters make it tells nothing while one is to be found.
  */
 
@@ -237,6 +240,14 @@ function intoOneMember(expected: UnionType, found: Type, relating: Relating): An
 function relatedByParts(expected: Type, found: Type, relating: Relating): Answer {
   if (found.kind === 'union') {
     return answerFor(found.members.every((member) => relating.constrain(member, expected)));
+  }
+  if (expected.kind === 'meet') {
+    // A value of a meet is a value of each part (Rule 6), so it relates into each, bounding the
+    // variables a part holds. Parts known now go first: one refusing it decides alone, before a
+    // part holding a variable has bound anything.
+    const known = expected.parts.filter((part) => !mentionsVariable(part, relating));
+    const open = expected.parts.filter((part) => !known.includes(part));
+    return everyAnswer([...known, ...open], (part) => relatedAsIs(part, found, relating));
   }
   // A function's parameters relate the other way round, so the variable may stand on either side.
   if (isComputed(expected) || isComputed(found)) {

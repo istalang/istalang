@@ -33,7 +33,12 @@ import { unionOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
-import { isKnown, openKeysIn, unaliased } from '../../types/parts/type-parts.ts';
+import {
+  awaitsInstantiation,
+  isKnown,
+  openKeysIn,
+  unaliased,
+} from '../../types/parts/type-parts.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
 import {
   type Answer,
@@ -44,7 +49,7 @@ import {
   pendingAnswer,
   yesAnswer,
 } from '../../types/type/answers.ts';
-import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
+import { unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
@@ -159,7 +164,7 @@ function matchType(matching: Matching, pattern: Type, type: Type): Answer {
   ) {
     return bindVariable(matching, pattern.declaration as TypeParameter, type);
   }
-  if (isOpaque(type) || isOpaque(pattern)) {
+  if (awaitsInstantiation(type) || awaitsInstantiation(pattern)) {
     return sameNormalForm(pattern, type) ? yesAnswer : pendingAnswer;
   }
   if (type.kind === 'recursive' || pattern.kind === 'recursive') {
@@ -326,7 +331,7 @@ function matchStruct(matching: Matching, constraint: StructConstraintModel, type
         ? undefined
         : constraint.others,
   };
-  if (isOpaque(type)) {
+  if (awaitsInstantiation(type)) {
     const free = binding.length === 0 && plain.others === constraint.others;
     return free && structShortfall(checker, type, plain, matching.meets) === undefined
       ? yesAnswer
@@ -375,7 +380,7 @@ function variableMeets(
   if (traitsMet && structsMet) {
     return yesAnswer;
   }
-  return isOpaque(type) ? pendingAnswer : noAnswer;
+  return awaitsInstantiation(type) ? pendingAnswer : noAnswer;
 }
 
 function mentionsVariable(matching: Matching, type: Type): boolean {

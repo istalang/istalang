@@ -48,10 +48,10 @@ import { recursiveOf } from '../../types/algebra/recursion.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
-import { errorIn } from '../../types/parts/type-parts.ts';
+import { awaitsInstantiation, errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import { budgetAnswer, mustHold, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
-import { isOpaque, type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
+import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import {
@@ -333,7 +333,7 @@ export class TypeMatchReductions {
     member: Type,
   ): MemberReduction {
     const checker = this.#checker;
-    if (isOpaque(member) && mayBecomeUnion(checker, member)) {
+    if (awaitsInstantiation(member) && mayBecomeUnion(checker, member)) {
       return pendingAnswer;
     }
     if (checker.typeMatches.isEndless(declaration)) {
