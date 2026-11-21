@@ -68,8 +68,14 @@ interface MatchUse {
   readonly typeArguments: readonly Type[];
 }
 
-/** What reducing one member of a subject found: its type, or why there is none yet. */
-type MemberReduction = Type | NotYet | 'unmatched';
+/**
+ * What reducing one member of a subject found: the type of the case it matched, none it matched,
+ * or none until its types are known.
+ */
+type MemberReduction =
+  | { readonly kind: 'reduced'; readonly type: Type }
+  | { readonly kind: 'unmatched' }
+  | NotYet;
 
 /** How deep reductions may nest before one is taken as endless, which declarations report. */
 const deepestReduction = 256;
@@ -300,11 +306,13 @@ export class TypeMatchReductions {
     const reduced: Type[] = [];
     for (const member of members) {
       const each = this.#memberReduced(declaration, form, substitution, member);
-      if (typeof each !== 'string' && each.kind === 'notYet') {
+      if (each.kind === 'notYet') {
         return this.#useOf(declaration, typeArguments);
       }
       reduced.push(
-        each === 'unmatched' ? unreducedUse({ declaration, typeArguments }, 'unmatched') : each,
+        each.kind === 'unmatched'
+          ? unreducedUse({ declaration, typeArguments }, 'unmatched')
+          : each.type,
       );
     }
     return unionOf(reduced, checker.typeRules);
@@ -322,7 +330,7 @@ export class TypeMatchReductions {
       return pendingAnswer;
     }
     if (checker.typeMatches.isEndless(declaration)) {
-      return errorType;
+      return { kind: 'reduced', type: errorType };
     }
     const inCase = new Map(substitution);
     if (form.subjectParameter !== undefined) {
@@ -340,10 +348,11 @@ export class TypeMatchReductions {
       }
       if (isYes(outcome)) {
         const caseType = checker.typeMatches.caseTypeOf(declaration, each.node);
-        return instantiated(checker, caseType, new Map([...inCase, ...bound]));
+        const type = instantiated(checker, caseType, new Map([...inCase, ...bound]));
+        return { kind: 'reduced', type };
       }
     }
-    return 'unmatched';
+    return { kind: 'unmatched' };
   }
 }
 

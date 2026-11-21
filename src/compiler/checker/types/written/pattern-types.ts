@@ -27,7 +27,7 @@ import { boundTypeEntity, type Entity } from '../../../binder/entities.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Checker } from '../../check.ts';
 import type { AlgebraRules } from '../algebra/algebra-rules.ts';
-import { meetOf } from '../algebra/index.ts';
+import { meetOf, unionOf } from '../algebra/index.ts';
 import { isBelow, isEmpty } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { isYes } from '../type/answers.ts';
@@ -194,24 +194,39 @@ export function membersOfType(
   members: readonly Type[],
 ): readonly Type[] {
   const selected = members.flatMap((member) => {
-    const met = coveredOf(member, type, rules);
-    if (met === undefined) {
+    const judged = coverJudged(member, type, rules);
+    if (judged.kind !== 'met') {
       return [];
     }
-    return isYes(isBelow(member, type, rules)) ? [member] : membersOf(met);
+    return isYes(isBelow(member, type, rules)) ? [member] : membersOf(judged.type);
   });
   return distinctItems(selected, sameNormalForm);
 }
 
 /**
- * The values of `member` a pattern covering `covered` selects, their meet; undefined where it
- * holds none, or where only an instantiation tells, the meet staying unreduced (a type parameter's,
- * `T & Int`): the instantiation collapses the union (§8.1), and the test with it.
+ * What a pattern covering `covered` matches of a value of `type` (proposal 21, Rule 9; its one judge,
+ * constructs/patterns/walk/covers.ts): none, the members of their meet that reduce, or `undecided`
+ * where only an instantiation tells, every part of the meet staying unreduced (a type parameter's,
+ * `T & String`). Undecided never rules a pattern out. A member that doesn't reduce beside one that
+ * does, the `T` of a `T | String` against `case String`, is left to the instantiation, which
+ * collapses the union (§4.2).
  */
-function coveredOf(member: Type, covered: Type, rules: AlgebraRules): Type | undefined {
-  const met = meetOf(member, covered, rules);
-  return met.kind === 'meet' || isYes(isEmpty(met, rules)) ? undefined : met;
+export function coverJudged(type: Type, covered: Type, rules: AlgebraRules): CoverJudged {
+  const met = meetOf(type, covered, rules);
+  if (isYes(isEmpty(met, rules))) {
+    return { kind: 'none' };
+  }
+  const reduced = membersOf(met).filter((member) => member.kind !== 'meet');
+  return reduced.length > 0
+    ? { kind: 'met', type: unionOf(reduced, rules) }
+    : { kind: 'undecided' };
 }
+
+/** What `coverJudged` says a pattern matches of a value. */
+export type CoverJudged =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'met'; readonly type: Type }
+  | { readonly kind: 'undecided' };
 
 /**
  * Of the generic type `declaration`'s instances among `members`, the one instantiating it with
@@ -290,16 +305,21 @@ function instanceOf(type: Type, declaration: GenericDeclaration): readonly Type[
 /**
  * The members a literal of type `literal` selects (Rule 9): each member it may be a value of, a
  * literal's own or its base, else the literal itself where an `any` member may hold it, the value
- * inside that member being the literal's own.
+ * inside that member being the literal's own; else a member only an instantiation decides (`T`),
+ * compared with the literal once it does, as a base is.
  */
 export function literalMembers(
   members: readonly Type[],
   literal: Type,
   rules: AlgebraRules,
 ): readonly Type[] {
-  const meeting = members.filter((member) => coveredOf(member, literal, rules) !== undefined);
-  const own = meeting.filter((member) => member.kind !== 'any');
-  return own.length === 0 && meeting.length > 0 ? [literal] : own;
+  const judged = members.map((member) => ({ member, ...coverJudged(member, literal, rules) }));
+  const met = judged.filter(({ kind }) => kind === 'met');
+  const own = met.filter(({ member }) => member.kind !== 'any').map(({ member }) => member);
+  if (own.length > 0 || met.length > 0) {
+    return own.length > 0 ? own : [literal];
+  }
+  return judged.filter(({ kind }) => kind === 'undecided').map(({ member }) => member);
 }
 
 /**

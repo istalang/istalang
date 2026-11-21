@@ -18,9 +18,8 @@
  *   (Rule 14.4), through the alias the pattern names when that is all of them.
  */
 
-import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
 import {
+  type LiteralPattern,
   type NamePattern,
   type Pattern,
   type PatternPart,
@@ -34,16 +33,16 @@ import { unionOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
-import { floatType, hasOneValue, intType, noneType } from '../../../types/type/primitives.ts';
+import { hasOneValue, intType } from '../../../types/type/primitives.ts';
 import {
   kindMembers,
   literalMembers,
   membersOfType,
   patternTypeOf,
 } from '../../../types/written/pattern-types.ts';
-import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { anyShape } from '../exhaustiveness/exhaustiveness.ts';
 import { memberShape } from '../exhaustiveness/shapes.ts';
+import { literalCover } from './covers.ts';
 import { rangeHolds } from './kinds/ranges.ts';
 import { namedMembers } from './named-members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
@@ -237,7 +236,7 @@ function candidates(
   const { members } = union;
   switch (node.kind) {
     case 'LiteralPattern':
-      return literalSelected(context, members, node.value);
+      return literalSelected(context, members, node);
     case 'RangePattern':
       return membersOfType(context.checker.typeRules, intType, members).filter(
         (member) =>
@@ -267,23 +266,13 @@ function candidates(
 }
 
 /**
- * The members a literal pattern's value selects (types/written/pattern-types.ts `literalMembers`).
+ * The members a literal pattern selects (types/written/pattern-types.ts `literalMembers`).
  */
 function literalSelected(
   context: BodyContext,
   members: readonly Type[],
-  value: Expression,
+  node: LiteralPattern,
 ): readonly Type[] {
-  const type = literalTypeOf(value);
-  return type === undefined ? [] : literalMembers(members, type, context.checker.typeRules);
-}
-
-/**
- * The type a literal pattern's value has as a literal type, `None` for `none`, `Float` for a float.
- */
-export function literalTypeOf(value: Expression): Type | undefined {
-  if (value.kind === 'NoneLiteral') {
-    return noneType;
-  }
-  return writtenLiteral(value) ?? (signedNumberOf(value) === undefined ? undefined : floatType);
+  const literal = literalCover(node)?.covers;
+  return literal === undefined ? [] : literalMembers(members, literal, context.checker.typeRules);
 }

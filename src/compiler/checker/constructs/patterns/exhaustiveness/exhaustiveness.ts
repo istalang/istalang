@@ -18,7 +18,7 @@
  */
 
 /** A pattern as written, before array patterns are laid out as length constructors. */
-export type Shape = AnyShape | ConstructorShape<Shape, string> | OrShape<Shape> | ArrayShape;
+export type Shape = AnyShape | ConstructorShape<Shape, NamedKey> | OrShape<Shape> | ArrayShape;
 
 /** A pattern after array shapes are laid out as the length constructors they match. */
 type LaidOutShape =
@@ -49,10 +49,18 @@ interface LengthKey {
 }
 
 /** Tells constructors of one type apart: a named constructor, or an array length. */
-export type ConstructorKey = string | LengthKey;
+export type ConstructorKey = NamedKey | LengthKey;
+
+/** The key of a constructor no length is: a name, or a literal's value (`LiteralKey`). */
+export type NamedKey = string | LiteralKey;
+
+/** The key of a literal's one constructor: its value, compared as a value is. */
+export interface LiteralKey {
+  readonly literal: string | bigint | boolean;
+}
 
 /** A value built by one constructor, with a shape for each of its arguments. */
-interface ConstructorShape<Child = Shape, Key extends ConstructorKey = string> {
+interface ConstructorShape<Child = Shape, Key extends ConstructorKey = NamedKey> {
   readonly kind: 'constructor';
   readonly key: Key;
   readonly arguments: readonly Child[];
@@ -87,11 +95,14 @@ export function sameConstructorKey(left: ConstructorKey, right: ConstructorKey):
   if (typeof left === 'string' || typeof right === 'string') {
     return left === right;
   }
+  if ('literal' in left || 'literal' in right) {
+    return 'literal' in left && 'literal' in right && left.literal === right.literal;
+  }
   return left.length === right.length && left.orMore === right.orMore;
 }
 
 /** One constructor of a type, with its arguments' types. */
-export interface ConstructorOf<T, Key extends ConstructorKey = string> {
+export interface ConstructorOf<T, Key extends ConstructorKey = NamedKey> {
   readonly key: Key;
   readonly arguments: readonly T[];
 }

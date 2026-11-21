@@ -321,9 +321,9 @@ export function keep(
 
 /**
  * The step a pattern's name takes past its part when it holds only some of the part's values
- * (`narrowedFrom`, §11.3): to them, out of the union or `any` type the part is of.
+ * (`own`, §11.3): to them, out of the union or `any` type the part is of.
  */
 function narrowing(binding: TargetBinding | PartBinding): readonly PartStep[] {
-  const from = 'narrowedFrom' in binding ? binding.narrowedFrom : undefined;
+  const from = 'own' in binding ? binding.own : undefined;
   return from === undefined ? [] : [{ kind: 'member', union: from, member: binding.type }];
 }

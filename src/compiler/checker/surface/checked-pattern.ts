@@ -41,7 +41,7 @@ export type TargetOwner =
  * (`StructStep`), whose position each struct type, as an instantiation makes it, decides (§5.2
  * "Field order"); a tuple's element by position; the field at `index` of the variant a test before
  * it found, of `type`; the value of `member` a part of `union` holds, past a member test or where a
- * pattern's name narrows its part (`narrowedFrom`, to a member or a narrower union, from a union or
+ * pattern's name narrows its part (`own`, to a member or a narrower union, from a union or
  * an `any` type), which an instantiation may leave as the part itself, where the union collapsed
  * into one type, or inside the `any` member that took it whole (§4.2, §8.1; lowering derives which); the value of type `to` a part of an `any` type holds, past a downcast
  * (§8.3); or
@@ -128,7 +128,7 @@ export interface PartBinding {
    * The type the part's value is of, when `type` holds only some of its values (§11.3): a union
    * as checked, or what an instantiation collapsed it into (§8.1), whose literals `type` may be.
    */
-  readonly narrowedFrom?: Type | undefined;
+  readonly own?: Type | undefined;
 }
 
 /**

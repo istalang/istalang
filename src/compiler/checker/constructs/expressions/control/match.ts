@@ -17,18 +17,15 @@
 
 import type { Is, Match } from '../../../../syntax/expressions/index.ts';
 import { casesOf } from '../../../../syntax/expressions/readings.ts';
-import { type Pattern, unparenthesizedPattern } from '../../../../syntax/patterns.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { cantMatch } from '../../../surface/checked-pattern.ts';
-import { isBelow } from '../../../types/algebra/questions.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/struct-keys.ts';
-import { isYes } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { boolType, neverType } from '../../../types/type/primitives.ts';
+import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { analyze, anyShape } from '../../patterns/exhaustiveness/exhaustiveness.ts';
 import { remainingOf, type TakingCase } from '../../patterns/exhaustiveness/remaining.ts';
 import { signatureOf, witnessText } from '../../patterns/exhaustiveness/shapes.ts';
@@ -82,20 +79,21 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
  */
 export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
-  const { tests, surely } = checkPattern(context, node.pattern, subject);
+  const { tests, surely, shape, takesAnything } = checkPattern(context, node.pattern, subject);
   recordPatternKeys(context, node.pattern, keyOwnerOfValue(context, node.subject));
   const stopped = stoppedOperation(context, node, [{ node: node.subject, type: subject }]);
   if (stopped !== undefined) {
     return stopped;
   }
-  const rules = context.checker.typeRules;
   if (cantMatch(tests)) {
     decideComparison(context, node, false);
-  } else if (
-    !takesAnything(context, node.pattern) &&
-    isYes(isBelow(unfolded(subject), surely, rules))
-  ) {
-    decideComparison(context, node, true);
+  } else if (!takesAnything) {
+    // Always true where the pattern leaves nothing of its subject, as a case would.
+    const taking = { shape: shape ?? anyShape, guarded: shape === undefined, surely };
+    const left = remainingOf(context.checker, unfolded(subject), [taking]);
+    if (isPrimitive(left, 'Never')) {
+      decideComparison(context, node, true);
+    }
   }
   return boolType;
 }
@@ -122,22 +120,5 @@ function reportCoverage(
     if (at !== undefined) {
       context.report(checkerDiagnostics.unreachableCase(at));
     }
-  }
-}
-
-/** Whether `pattern` takes any value of any type: `_`, or a name it binds, maybe through `as`. */
-function takesAnything(context: BodyContext, pattern: Pattern): boolean {
-  const node = unparenthesizedPattern(pattern);
-  switch (node.kind) {
-    case 'WildcardPattern':
-      return true;
-    case 'AsPattern':
-      return takesAnything(context, node.pattern);
-    case 'NamePattern': {
-      const [name, ...rest] = node.path;
-      return rest.length === 0 && context.entityOf(name)?.kind === 'variable';
-    }
-    default:
-      return false;
   }
 }

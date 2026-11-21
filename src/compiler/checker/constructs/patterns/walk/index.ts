@@ -51,10 +51,11 @@ import {
   type PatternTest,
   type TargetBinding,
 } from '../../../surface/checked-pattern.ts';
-import { unionOf } from '../../../types/algebra/index.ts';
+import { meetOf, unionOf } from '../../../types/algebra/index.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { anyShape, nothingShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
+import { coverOf } from './covers.ts';
 import { partSelected, sameNames } from './kinds/alternatives.ts';
 import { takeArray } from './kinds/arrays.ts';
 import { comparison, literal } from './kinds/comparisons.ts';
@@ -62,10 +63,10 @@ import { rangeLeaf } from './kinds/ranges.ts';
 import { reference } from './kinds/references.ts';
 import { isStructNotKnown, restBinding, takeFieldsByName } from './kinds/struct-fields.ts';
 import { takeVariantCall } from './kinds/variant-calls.ts';
-import { ownTypeOf, structParts, testedPart, type ValuePart } from './parts.ts';
+import { narrowedTo, ownTypeOf, structParts, testedPart, type ValuePart } from './parts.ts';
 import type { Leaf, Selection } from './pattern-tests.ts';
 import { bindAt, type Refusing, refused, refusedBraces, refusedCall } from './refusals.ts';
-import { literalCoverOf, partLeft, refuseTypeArguments, selectionOf } from './selections.ts';
+import { refuseTypeArguments, selectionOf } from './selections.ts';
 import { takeApart, takeStructFields, takeTargets } from './taking.ts';
 
 /**
@@ -77,6 +78,11 @@ export interface WalkedPattern {
   readonly bindings: readonly PartBinding[];
   readonly shape: Shape | undefined;
   readonly surely: Type;
+  /**
+   * Whether it takes any value of any type: `_`, or a name it binds, through `as` too; or a pattern
+   * refused after a report, taken as anything so its one mistake is reported once.
+   */
+  readonly takesAnything: boolean;
 }
 
 /** Walks `pattern`, a `match` case's or an `is`'s, which may fail to match, over a value of `part`. */
@@ -86,8 +92,14 @@ export function walkPattern(
   part: ValuePart,
 ): WalkedPattern {
   const walk = newWalk(context, true);
-  const { shape, surely } = takeMatched(walk, pattern, part);
-  return { tests: walk.found, bindings: walk.bindings, shape, surely };
+  const { shape, surely, anything } = takeMatched(walk, pattern, part);
+  return {
+    tests: walk.found,
+    bindings: walk.bindings,
+    shape,
+    surely,
+    takesAnything: anything === true,
+  };
 }
 
 /**
@@ -134,6 +146,8 @@ interface Matched {
   readonly part: ValuePart;
   readonly surely: Type;
   readonly selected?: PatternTest | undefined;
+  /** Whether it takes any value of any type (`WalkedPattern.takesAnything`). */
+  readonly anything?: true;
 }
 
 function newWalk(context: BodyContext, refutable: boolean, typed?: StructPattern): Walk {
@@ -222,9 +236,11 @@ function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart
       if (binds(walk, node)) {
         const [name] = node.path;
         walk.bindings.push({ name, ...part });
-        return { shape: anyShape, part, surely: part.type };
+        return { shape: anyShape, part, surely: part.type, anything: true };
       }
       break;
+    case 'WildcardPattern':
+      return { ...takeSelecting(walk, node, part), anything: true };
     default:
       break;
   }
@@ -254,7 +270,7 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
     bindAt(walk, node, asTested, errorType);
     // A downcast is a guard however it goes, the types inside an `any` type being an open set.
     const shape = asTested.type.kind === 'any' ? undefined : anyShape;
-    return { shape, part: { type: errorType, path: part.path }, surely: neverType };
+    return { shape, part: { type: errorType, path: part.path }, surely: neverType, anything: true };
   }
   if (selection === undefined) {
     refuseUnwritten(walk, node);
@@ -297,9 +313,14 @@ function takeRest(walk: Walk, node: Pattern | PatternPart, part: ValuePart): Mat
   const rules = walk.context.checker.typeRules;
   const before = walk.found.length;
   const shape = handlerOf(patternHandlers, node)(walk, node, testedPart(part));
-  const left = partLeft(node, part, rules);
-  const testsNothing = shape !== undefined && walk.found.length === before;
-  const surely = testsNothing || literalCoverOf(node) !== undefined ? left.type : neverType;
+  const cover = coverOf(walk.context, node, ownTypeOf(part));
+  const left = cover === undefined ? part : narrowedTo(part, cover.covers, rules);
+  // Past its head's own test, a pattern that tests nothing more matches what its head surely does.
+  const beyond = walk.found.length - before - (cover?.tests === true ? 1 : 0);
+  if (shape === undefined || beyond > 0) {
+    return { shape, part: left, surely: neverType };
+  }
+  const surely = cover === undefined ? left.type : meetOf(left.type, cover.surely, rules);
   return { shape, part: left, surely };
 }
 

@@ -11,7 +11,7 @@
 import { differenceOf, isTestable, unionOf } from '../../../types/algebra/index.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
 import { isYes } from '../../../types/type/answers.ts';
-import { membersOf, type Type, type UnionType } from '../../../types/type/index.ts';
+import { membersOf, type Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { analyze, anyShape, type CaseShape } from './exhaustiveness.ts';
 import { memberShape, type ShapeChecker, signatureOf } from './shapes.ts';
@@ -37,31 +37,32 @@ export function remainingOf(
     cases.map(({ surely }) => surely),
     rules,
   );
-  const left =
-    subject.kind === 'union'
-      ? unionOf(
-          subject.members.filter(
-            (member) =>
-              !isYes(isBelow(member, taken, rules)) &&
-              (taking.length === 0 || !isTakenWhole(checker, subject, taking, member)),
-          ),
-          rules,
-        )
-      : subject;
+  const members = subject.kind === 'union' ? subject.members : [subject];
+  const left = unionOf(
+    members.filter(
+      (member) =>
+        !isYes(isBelow(member, taken, rules)) &&
+        (taking.length === 0 || !isTakenWhole(checker, subject, taking, member)),
+    ),
+    rules,
+  );
   if (isYes(isBelow(left, taken, rules))) {
     return neverType;
   }
   return differenceOf(left, unionOf(membersOf(taken).filter(isTestable), rules), rules);
 }
 
-/** Whether no value of `member` of `subject` reaches a case after `taking`. */
+/** Whether no value of `member`, of `subject` or the subject itself, reaches a case after `taking`. */
 function isTakenWhole(
   checker: ShapeChecker,
-  subject: UnionType,
+  subject: Type,
   taking: readonly CaseShape[],
   member: Type,
 ): boolean {
-  const probe = { shape: memberShape(member, anyShape), guarded: false };
+  const probe = {
+    shape: subject.kind === 'union' ? memberShape(member, anyShape) : anyShape,
+    guarded: false,
+  };
   const { unreachable } = analyze(signatureOf(checker), subject, [...taking, probe]);
   return unreachable.includes(taking.length);
 }

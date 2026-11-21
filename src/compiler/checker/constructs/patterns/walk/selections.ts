@@ -33,21 +33,13 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
-import { meetOf } from '../../../types/algebra/index.ts';
-import { isEmpty } from '../../../types/algebra/questions.ts';
-import { isYes } from '../../../types/type/answers.ts';
+import { withoutDifferences } from '../../../types/algebra/layout.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
-import { neverType, noneType } from '../../../types/type/primitives.ts';
-import {
-  literalMembers,
-  namesOwnType,
-  patternTypeOf,
-  variantOwners,
-} from '../../../types/written/pattern-types.ts';
-import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { coverJudged, literalMembers, namesOwnType } from '../../../types/written/pattern-types.ts';
+import { coverOf, literalCover } from './covers.ts';
 import { downcastOf } from './kinds/downcasts.ts';
-import { literalTypeOf, memberTaken, selectsMember } from './members.ts';
+import { memberTaken, selectsMember } from './members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
 import { ruledOutSelection, type Selection } from './pattern-tests.ts';
 
@@ -61,12 +53,18 @@ export function selectionOf(
   part: ValuePart,
 ): Selection | 'refused' | undefined {
   const own = ownTypeOf(part);
-  if (own.kind === 'any' && node.kind === 'LiteralPattern') {
-    return literalThroughAny(context, node, part, own);
+  const judged = judgedCover(context, node, own);
+  if (judged !== undefined) {
+    return judged === 'refused' ? judged : ruledOutSelection(part);
   }
-  if (own.kind === 'any') {
-    return isDowncasting(context, node, own)
-      ? downcastSelection(context, node, part, own)
+  // The rest of an `any` type is laid out as the `any` type, which a downcast tests (Rule 6).
+  const laidOut = withoutDifferences(own, context.checker.typeRules);
+  if (laidOut.kind === 'any' && node.kind === 'LiteralPattern') {
+    return literalThroughAny(context, node, part, laidOut);
+  }
+  if (laidOut.kind === 'any') {
+    return isDowncasting(context, node, laidOut)
+      ? downcastSelection(context, node, part, laidOut)
       : undefined;
   }
   if (own.kind === 'union') {
@@ -74,53 +72,35 @@ export function selectionOf(
       ? (memberTaken(context, node, part, own) ?? 'refused')
       : undefined;
   }
-  const covered = coverOf(context, node, own);
-  const rules = context.checker.typeRules;
-  return covered !== undefined && isYes(isEmpty(meetOf(own, covered, rules), rules))
-    ? ruledOutSelection(part)
-    : undefined;
+  return undefined;
 }
 
 /**
- * The values of `own`, a part's type of no union, that `node` covers where it names a type or a
- * variant, or writes a literal (proposal 21, Rule 9): the literal's type, the type named, `own`
- * itself where it is an instance of the generic type or the enum of the variant named, else none.
- * Undefined where it covers no type a part's own can be judged by: a constant, a Float, a name
- * naming nothing a value has (reported where it stands), and a variant against a type not nominal.
+ * What the one judge (covers.ts) says of `node` against a part whose own type is `own`, where it
+ * decides the selection: `ruledOut` where it covers none of its values; `refused`, after a report,
+ * where only an instantiation could tell and a type is tested, not a value compared (B155).
+ * Undefined where it covers some, or no type is covered.
  */
-function coverOf(context: BodyContext, node: Pattern | PatternPart, own: Type): Type | undefined {
-  if (node.kind === 'LiteralPattern') {
-    return literalCoverOf(node);
+function judgedCover(
+  context: BodyContext,
+  node: Pattern | PatternPart,
+  own: Type,
+): 'ruledOut' | 'refused' | undefined {
+  const cover = coverOf(context, node, own);
+  if (cover === undefined) {
+    return undefined;
   }
-  const named = patternHead(node);
-  const entity = named === undefined ? undefined : context.entityOf(lastName(named.path));
-  switch (entity?.kind) {
-    case 'variant':
-      return own.kind === 'nominal'
-        ? whetherOwn(own, own.entity.declaration === entity.enum)
-        : undefined;
-    case 'variants':
-      return own.kind === 'nominal'
-        ? whetherOwn(own, variantOwners(context.checker, [own], entity.name).length > 0)
-        : undefined;
-    case 'type':
-    case 'primitive': {
-      const naming = patternTypeOf(context.checker, entity);
-      if (naming.kind === 'type') {
-        return naming.type;
-      }
-      return naming.kind === 'generic'
-        ? whetherOwn(own, namesOwnType(context.checker, entity, own))
-        : undefined;
-    }
-    default:
-      return undefined;
+  const judged = coverJudged(own, cover.covers, context.checker.typeRules);
+  if (judged.kind === 'none') {
+    return 'ruledOut';
   }
-}
-
-/** `own` where `covered` says a pattern covers it, else no value. */
-function whetherOwn(own: Type, covered: boolean): Type {
-  return covered ? own : neverType;
+  if (judged.kind === 'undecided' && node.kind !== 'LiteralPattern') {
+    context.report(
+      checkerDiagnostics.undecidedTest(node.span, typeText(own), typeText(cover.covers)),
+    );
+    return 'refused';
+  }
+  return undefined;
 }
 
 /**
@@ -180,7 +160,7 @@ function literalThroughAny(
   from: AnyType,
 ): Selection | undefined {
   const rules = context.checker.typeRules;
-  const literal = literalTypeOf(node.value);
+  const literal = literalCover(node)?.covers;
   const [member] = literal === undefined ? [] : literalMembers([from], literal, rules);
   return member === undefined
     ? undefined
@@ -190,30 +170,6 @@ function literalThroughAny(
         decided: true,
         shapeOf: () => undefined,
       };
-}
-
-/**
- * The type a literal pattern covers (Rule 9): its literal's, `None` for `none`; undefined for one
- * with no literal type (a Float, §4.3), which compares as written, and for any other pattern.
- */
-export function literalCoverOf(node: Pattern | PatternPart): Type | undefined {
-  if (node.kind !== 'LiteralPattern') {
-    return undefined;
-  }
-  return node.value.kind === 'NoneLiteral' ? noneType : writtenLiteral(node.value);
-}
-
-/**
- * The part a pattern leaves to what binds it: a literal's narrowed to the literal's type
- * (`case "draft" as d` against a `String`), as only that value matched; any other's as it is.
- */
-export function partLeft(
-  node: Pattern | PatternPart,
-  part: ValuePart,
-  rules: AlgebraRules,
-): ValuePart {
-  const covered = literalCoverOf(node);
-  return covered === undefined ? part : narrowedTo(part, covered, rules);
 }
 
 /**

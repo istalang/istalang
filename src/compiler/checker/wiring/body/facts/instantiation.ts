@@ -338,14 +338,14 @@ function instantiatedPattern(checked: CheckedPattern, substituted: Substituted):
   };
   return {
     tests: checked.tests.map(instantiatedTest),
-    bindings: checked.bindings.map(({ narrowedFrom, ...binding }) => {
+    bindings: checked.bindings.map(({ own, ...binding }) => {
       const type = concrete(binding.type);
-      const from = narrowedFrom === undefined ? undefined : concrete(narrowedFrom);
+      const from = own === undefined ? undefined : concrete(own);
       return {
         ...binding,
         path: path(binding.path),
         type,
-        narrowedFrom: from === undefined || sameNormalForm(from, type) ? undefined : from,
+        own: from === undefined || sameNormalForm(from, type) ? undefined : from,
       };
     }),
   };
