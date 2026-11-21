@@ -233,4 +233,34 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
     const body = 'names(P{x: 1, yy: 2}) + read(kept<Opt>(5)) + read(kept<Opt>(none))';
     expect(await mainGives('String', body, declarations.join('\n'))).toBe('xyy5-1');
   });
+
+  it('runs a mapped type and a type match put into a union an instance reshapes, each laid out per instance', async () => {
+    const declarations = [
+      'struct P { x: Int }',
+      'type Copy<S is struct> = { [K in keyof(S)]: S[K] }',
+      'fn merged<S is struct>(m: Copy<S>) -> Copy<S> | { x: Int? }: m',
+      'type Opt<T> = match T:',
+      '  case Int: Int?',
+      '  case _: String',
+      'fn kept<T>(v: Opt<T>) -> Opt<T>?: v',
+      'fn read(v: Int?) -> String: (v ?? -1).toString()',
+    ];
+    const body = [
+      'read(merged<P>(struct{x: 3}).x)',
+      'read(kept<Int>(4))',
+      'read(kept<Int>(none))',
+      '(kept<Bool>("s") ?? "-")',
+    ].join(' + ');
+    expect(await mainGives('String', body, declarations.join('\n'))).toBe('34-1s');
+  });
+
+  it("refuses a type match where only its cases' union is expected, its bound not known yet (B139)", () => {
+    const declarations = [
+      'type Opt<T> = match T:',
+      '  case Int: Int?',
+      '  case _: String',
+      'fn widened<T>(v: Opt<T>) -> Int? | String: v',
+    ];
+    expect(codesOf(...declarations)).toEqual([5001]);
+  });
 });
