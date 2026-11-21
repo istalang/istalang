@@ -124,6 +124,8 @@ export interface Analysis {
   readonly missing: readonly WitnessShape[];
   /** The indexes of the cases no value can reach, given the unguarded cases before them. */
   readonly unreachable: readonly number[];
+  /** The indexes of the cases only values outside the type would reach (`analyze`'s `outside`). */
+  readonly ruledOut: readonly number[];
 }
 
 /** One case: its pattern's shape, and whether only some values of that shape reach it (a guard). */
@@ -132,27 +134,37 @@ export interface CaseShape {
   readonly guarded: boolean;
 }
 
-/** Analyzes the cases of a `match` on a value of `type`, in order. */
+/**
+ * Analyzes the cases of a `match` on a value of `type`, in order. `outside`, given the length from
+ * which arrays are one constructor, shapes the values the type's layout holds and the type doesn't,
+ * which cover before any case: none is asked for, and a case only they reach is ruled out.
+ */
 export function analyze<T>(
   signature: Signature<T>,
   type: T,
   cases: readonly CaseShape[],
+  outside?: (longer: number) => Shape | undefined,
 ): Analysis {
   const longer = longArrays(cases.map(({ shape }) => shape));
   const matrix = new Matrix(signature, longer);
   const unreached: number[] = [];
-  const covering: (readonly LaidOutShape[])[] = [];
-  for (const [index, { guarded, ...written }] of cases.entries()) {
-    const shape = withLengths(written.shape, longer);
+  const ruledOut: number[] = [];
+  const excluded = outside?.(longer);
+  const covering: (readonly LaidOutShape[])[] =
+    excluded === undefined ? [] : [[withLengths(excluded, longer)]];
+  const written: (readonly LaidOutShape[])[] = [];
+  for (const [index, { guarded, ...each }] of cases.entries()) {
+    const shape = withLengths(each.shape, longer);
     if (!matrix.useful(covering, [shape], [type])) {
-      unreached.push(index);
+      (matrix.useful(written, [shape], [type]) ? ruledOut : unreached).push(index);
     }
     if (!guarded) {
       covering.push([shape]);
+      written.push([shape]);
     }
   }
   const missing = matrix.missing(covering, [type]).flatMap(([shape]) => shape ?? []);
-  return { missing, unreachable: unreached };
+  return { missing, unreachable: unreached, ruledOut };
 }
 
 /**
