@@ -6,6 +6,7 @@
  */
 
 import type { Destructuring, FieldTarget } from '../../../../syntax/statements/targets.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
@@ -21,6 +22,8 @@ import { elementParts, fieldPart, structParts, type ValuePart } from './parts.ts
  */
 export interface Taking<Target, Step extends PartStep = PartStep> {
   readonly context: BodyContext;
+  /** The construct taking the value apart, which a choice made now on it names (Rule 2). */
+  readonly site: NodeOf<string>;
   /** Takes `target` over the part of the value it reaches; its shape. */
   readonly take: (target: Target, part: ValuePart<Step>) => Shape | undefined;
 }
@@ -53,7 +56,7 @@ export function takeApart<Target, Step extends PartStep>(
   destructuring: Destructuring<Target>,
   whole: ValuePart<Step | number | FieldStep>,
 ): Shape | undefined {
-  const part = { ...whole, type: taking.context.scopes.choosing(whole.type) };
+  const part = { ...whole, type: taking.context.scopes.choosing(whole.type, taking.site) };
   if (destructuring.kind === 'tuple') {
     const { elements, span } = destructuring;
     const parts = elementParts(taking.context, part, elements.length, span);

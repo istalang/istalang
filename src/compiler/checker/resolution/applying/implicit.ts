@@ -165,6 +165,7 @@ export function applyImplicitCall(
   request: ImplicitRequest,
 ): AppliedCall | undefined {
   return applyCall(context, {
+    node: request.node,
     span: request.span ?? request.node.span,
     name: request.operator ?? request.candidates[0]?.declaration.name.text ?? request.role,
     candidates: request.candidates,

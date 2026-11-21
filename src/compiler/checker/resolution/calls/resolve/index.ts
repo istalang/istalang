@@ -122,7 +122,7 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
     }
     return errorType;
   }
-  const settling = settlingAt(bodySite(context, site.span), chosen.signature);
+  const settling = settlingAt(bodySite(context, site), chosen.signature);
   return context.scopes.join({
     node: request.recorded,
     inference: chosen.inference,
@@ -167,6 +167,7 @@ function applicationOf(
   return {
     span: site.span,
     site,
+    node: site,
     name: request.name,
     candidates: request.candidates,
     arguments: written.map(appliedArgumentOf),

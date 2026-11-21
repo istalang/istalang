@@ -245,7 +245,7 @@ function judgeNamed(
   }
   const { application, type } = opened;
   const { inference, signature } = application;
-  const site = bodySite(context, node.span);
+  const site = bodySite(context, node);
   const complete = () => {
     context.expectAt(node, inference.solved(expected));
     return recordedValue(context, node, application, madeValue(context, application, site));

@@ -95,7 +95,7 @@ export function checkDeclaredLiteral(
   const failure = () => checkerDiagnostics.mapLiteralType(node.span, typeText(type));
   // With no default declared the literal says what it needs; one declared that doesn't meet
   // Default is reported by conformance, which says why.
-  const outcome = resolveDefault(bodySite(context, node.span), type);
+  const outcome = resolveDefault(bodySite(context, node), type);
   const [made] = outcome.kind === 'met' ? outcome.witnesses : [];
   if (made !== undefined) {
     context.implicit.record(node, 'default', made);

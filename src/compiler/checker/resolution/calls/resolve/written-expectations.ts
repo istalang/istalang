@@ -50,7 +50,7 @@ export function expectWrittenArguments(context: BodyContext, request: CallApplic
     }
   }
   inference.expect(signature.result(), request.expected);
-  const settling = settlingAt(bodySite(context, request.span), signature);
+  const settling = settlingAt(bodySite(context, request.node, request.span), signature);
   for (const [index, { node, isDeferred }] of request.arguments.entries()) {
     const slot = slots.get(index);
     const expected = slot === undefined ? undefined : inference.guided(slot.type, settling);

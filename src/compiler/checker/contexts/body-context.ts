@@ -134,7 +134,7 @@ export interface BodyContext extends CheckedModule {
    * Reports at `at` when `found`, written to a place of `expected` by an assignment, doesn't fit
    * it; how the value is converted to fit (§4.1, §6.4), which the assignment records on its part.
    */
-  readonly fitWritten: (found: Type, expected: Type, at: AnchoredSpan) => Fit;
+  readonly fitWritten: (found: Type, expected: Type, target: Expression, at: AnchoredSpan) => Fit;
   /** Checks a block in its own scope; its type is that of its last expression (§10.1). */
   readonly block: (node: Block, expected?: Type) => Type;
   /** Checks a block run only for its effects, such as a loop's body, discarding every value. */

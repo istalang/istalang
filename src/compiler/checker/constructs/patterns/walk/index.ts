@@ -91,7 +91,7 @@ export function walkPattern(
   pattern: Pattern,
   part: ValuePart,
 ): WalkedPattern {
-  const walk = newWalk(context, true);
+  const walk = newWalk(context, true, { site: pattern, typed: undefined });
   // Which values a pattern takes is chosen by its subject's type now (Rule 2).
   const subject = { ...part, type: context.scopes.choosing(part.type, pattern) };
   const { shape, surely, anything } = takeMatched(walk, pattern, subject);
@@ -106,17 +106,18 @@ export function walkPattern(
 
 /**
  * The names a declaration's or loop's `targets` bind in a value of `type`, each with its part
- * (§4.5). A target refuses whatever could fail to match before taking it apart (`refused`), so
- * its parts are fields and tuple elements only. `typed` is a struct pattern among them whose
- * written type is the value's own, a parameter's (§6.1), so its type arguments are that type's.
+ * (§4.5), the construct they belong to being the `site` a choice made on it names. A target
+ * refuses whatever could fail to match before taking it apart (`refused`), so its parts are fields
+ * and tuple elements only. `typed` is a struct pattern among them whose written type is the
+ * value's own, a parameter's (§6.1), so its type arguments are that type's.
  */
 export function walkTargets(
   context: BodyContext,
   targets: readonly Pattern[],
   type: Type,
-  typed?: StructPattern,
+  at: Pick<Walk, 'site' | 'typed'>,
 ): readonly TargetBinding[] {
-  const walk = newWalk(context, false, typed);
+  const walk = newWalk(context, false, at);
   takeTargets(walk, targets, { type, path: [] }, spanOf(targets));
   return [...walk.bindings, ...walk.unnamed].map(({ path, ...binding }) => ({
     ...binding,
@@ -152,11 +153,11 @@ interface Matched {
   readonly anything?: true;
 }
 
-function newWalk(context: BodyContext, refutable: boolean, typed?: StructPattern): Walk {
+function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site' | 'typed'>): Walk {
   const walk: Walk = {
+    ...at,
     context,
     refutable,
-    typed,
     found: [],
     bindings: [],
     unnamed: [],
@@ -371,7 +372,7 @@ function takeAlternatives(walk: Walk, node: OrPattern, part: ValuePart): Matched
     return { shape: refused(walk, node, part), part, surely: neverType };
   }
   const alternatives = node.alternatives.map((alternative) => {
-    const own = newWalk(walk.context, true);
+    const own = newWalk(walk.context, true, { site: walk.site, typed: undefined });
     const { shape, selected, surely } = takeMatched(own, alternative, part);
     const bindings = own.bindings.map((binding) => ({
       ...binding,

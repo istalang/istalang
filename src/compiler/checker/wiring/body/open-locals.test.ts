@@ -274,6 +274,11 @@ describe("an open local's uses, as written", () => {
       ['strings(xs)', 'xs.push(1)'],
     ],
     [
+      'a constrained type argument a call chose now',
+      ['let xs = []', 'xs.push(1)', 'st(xs[0])', 'xs.push(none)', '0'],
+      ['xs.push(none)', 'st(xs[0])'],
+    ],
+    [
       'the use leaving no one type, of three',
       ['let xs = []', 'xs.push(1)', 'xs.push("a")', 'xs.push(2)', '0'],
       ['xs.push("a")', 'xs.push(1)'],
@@ -294,7 +299,9 @@ describe("an open local's uses, as written", () => {
       ['xs.push("a")', 'xs[0]'],
     ],
   ])('report a use the earlier ones refuse at it, naming the earlier: %s', (_case, body, uses) => {
-    const text = inF(body, 'fn strings(a: Array<String>) -> Int: 1\n');
+    const prelude =
+      'fn strings(a: Array<String>) -> Int: 1\nfn st<T is Stringable>(y: T) -> Int: 1\n';
+    const text = inF(body, prelude);
     const [later, earlier] = uses;
     expect(reported(text)).toEqual({ codes: [localUses.code], spanTexts: [later] });
     expect(relatedReported(text)).toEqual([[earlier]]);
