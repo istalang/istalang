@@ -215,4 +215,24 @@ describe('a meet (Rule 6)', () => {
     const body = 'const e = Either{take: pick}\nread<Either>(e) * 10 + passed<Either>(e)';
     expect(await mainGives('Int', body, declarations)).toBe(22);
   });
+
+  it("calls its any side's functions through variance, what they take and give converted", async () => {
+    const declarations = [
+      'trait Gives<T> { fn give(self: Self) -> T }',
+      'trait Eats<T> { fn eat(self: Self, x: T) -> Int }',
+      'struct Src {}',
+      'fn give(self: Src) -> Int: 4',
+      'struct Eater {}',
+      'fn eat(self: Eater, x: Int | String) -> Int:',
+      '  match x:',
+      '    case Int: 1',
+      '    case String: 2',
+      'fn eats<U is Eats<String>>(u: U) -> Int: u.eat("s")',
+      'fn given<T>(x: any(Gives<Int?>) & T) -> Int: x.give() ?? 0',
+      'fn eaten<T>(x: any(Eats<String>) & T) -> Int: x.eat("s") * 10 + eats(x)',
+    ].join('\n');
+    expect(
+      await mainGives('Int', 'given<Src>(Src) * 100 + eaten<Eater>(Eater)', declarations),
+    ).toBe(422);
+  });
 });
