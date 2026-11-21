@@ -288,10 +288,11 @@ export class Inference {
     return usesOf(this.#system.reading, variable);
   }
 
-  /** Whether `uses`, as bounds of `parameter`, agree and settle it, as the system decides that. */
-  settlesOn(parameter: OpenKey, uses: readonly BoundUse[]): boolean {
+  /** Whether `uses`, as bounds of `parameter`, agree and settle it as `settling` says. */
+  settlesOn(parameter: OpenKey, uses: readonly BoundUse[], settling: Settling): boolean {
     const variable = this.#variables.variableOf(parameter);
-    return variable !== undefined && this.#system.settlesOn(variable, uses);
+    const own = this.#variables.settlingFor(settling);
+    return variable !== undefined && this.#system.settlesOn(variable, uses, own);
   }
 
   /** The variables solving couldn't settle. */

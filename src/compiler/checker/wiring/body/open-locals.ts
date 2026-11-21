@@ -187,7 +187,8 @@ export class OpenLocals {
    * a question past its budget makes them disagree; else nothing decides it where it flows out.
    */
   #reportUnsettled(variable: OpenKey, uses: readonly BoundUse[]): void {
-    const pair = conflictingUses(variable, uses, this.#fitting);
+    const settling = this.#settlings.get(variable) ?? settlesFreely;
+    const pair = conflictingUses({ variable, settling, fitting: this.#fitting }, uses);
     const at = pair?.later.bound.site;
     const earlier = pair?.earlier.bound.site;
     if (pair === undefined || at === undefined || earlier === undefined) {
@@ -195,7 +196,7 @@ export class OpenLocals {
       return;
     }
     const { report, module } = this.#reporting;
-    if (apartOnlyPastBudget(pair, this.#fitting)) {
+    if (apartOnlyPastBudget(pair)) {
       report(checkerDiagnostics.questionTooLarge(at.span, 'Which type its uses give this'));
       return;
     }

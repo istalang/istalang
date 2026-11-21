@@ -267,8 +267,8 @@ export class ConstraintSystem {
   }
 
   /** Whether `uses` agree as bounds of `variable` and settle it (uses.ts). */
-  settlesOn(variable: OpenKey, uses: readonly BoundUse[]): boolean {
-    return settlesOn({ store: this.#store, view: this.#view }, variable, uses);
+  settlesOn(variable: OpenKey, uses: readonly BoundUse[], settling: Settling): boolean {
+    return settlesOn({ store: this.#store, view: this.#view }, variable, uses, settling);
   }
 
   /** The variables solving left open (`solve`), which stand for themselves. */

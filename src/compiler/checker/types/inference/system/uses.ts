@@ -8,7 +8,7 @@
 
 import type { OpenKey } from '../../type/index.ts';
 import type { BoundStore } from '../bounds.ts';
-import { type SettlingView, settleOne, settlesFreely } from '../settle.ts';
+import { type Settling, type SettlingView, settleOne } from '../settle.ts';
 import type { SystemReading } from '../system-reading.ts';
 import { type BoundUse, usesIn } from '../variable-bounds.ts';
 
@@ -17,11 +17,15 @@ export function usesOf(reading: SystemReading, variable: OpenKey): readonly Boun
   return [...usesIn(reading.boundsOf(variable)), ...reading.refusedOf(variable)];
 }
 
-/** Whether `uses`, added to `store` as bounds of `variable` in their roles, agree and settle it. */
+/**
+ * Whether `uses`, added to `store` as bounds of `variable` in their roles, agree and settle it as
+ * `settling` says, the local's own (a mark's least allowed, a default).
+ */
 export function settlesOn(
   { store, view }: { readonly store: BoundStore; readonly view: SettlingView },
   variable: OpenKey,
   uses: readonly BoundUse[],
+  settling: Settling,
 ): boolean {
   const added = uses.every((use) => {
     if (use.role === 'lower') {
@@ -30,5 +34,5 @@ export function settlesOn(
     const bound = { ...use.bound, by: undefined };
     return use.role === 'upper' ? store.addUpper(variable, bound) : store.addEqual(variable, bound);
   });
-  return added && settleOne(variable, new Map(), view, settlesFreely) !== undefined;
+  return added && settleOne(variable, new Map(), view, settling) !== undefined;
 }
