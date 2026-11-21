@@ -18,6 +18,7 @@ import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { holdsNow } from '../type/answers.ts';
+import { isComputed } from '../type/computed-types.ts';
 import { argumentVariances } from '../type/form-variance.ts';
 import { type Futures, functionShapeFits } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
@@ -58,15 +59,16 @@ function explained(found: Type, expected: Type): boolean {
 const decidedLayouts = new WeakMap<Type, boolean>();
 
 /**
- * Whether every instantiation lays `type` out as its differences dropped say: not where a meet or a
- * difference holds a type not known yet, which an instantiation reduces to a type laid out its own
- * way, so `T - None` is laid out as `Int` at `T = Int?`, not as `T` is.
+ * Whether every instantiation lays `type` out as its differences dropped say: not where a meet, a
+ * difference or a computed type holds a type not known yet, which an instantiation reduces to a
+ * type laid out its own way, so `T - None` is laid out as `Int` at `T = Int?`, not as `T` is, and
+ * `S[K]` as `Int` or `String`.
  */
 export function layoutDecided(type: Type): boolean {
   if (openKeysIn(type).length === 0) {
     return true;
   }
-  if (type.kind === 'difference' || type.kind === 'meet') {
+  if (type.kind === 'difference' || type.kind === 'meet' || isComputed(type)) {
     return false;
   }
   return memo(decidedLayouts, type, () => typeChildren(type).every(layoutDecided));
