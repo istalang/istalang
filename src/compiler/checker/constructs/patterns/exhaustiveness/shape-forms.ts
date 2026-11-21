@@ -152,9 +152,7 @@ export function coveringOf(shape: Shape): Shape | undefined {
     }
     case 'or': {
       const alternatives = shape.alternatives.flatMap((each) => coveringOf(each) ?? []);
-      return alternatives.length === 0 && shape.alternatives.length > 0
-        ? undefined
-        : { kind: 'or', alternatives };
+      return alternatives.length === 0 ? undefined : { kind: 'or', alternatives };
     }
     case 'array': {
       const [prefix, suffix] = [everyCovering(shape.prefix), everyCovering(shape.suffix)];
