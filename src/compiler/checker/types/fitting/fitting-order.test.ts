@@ -1,6 +1,6 @@
 /**
- * One "holds" relation (holds.ts): agreement, settling's lower bounds and choosing read the order
- * fitting defines, so a conversion inside a type holds as a member or a literal's base does, in
+ * One order of types: agreement, settling's lower bounds and choosing read the order fitting
+ * defines (fit/index.ts), so a conversion inside a type holds as a member or a literal's base does, in
  * whichever order the types come; still, no union is inferred.
  */
 

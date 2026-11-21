@@ -27,7 +27,7 @@ import {
 import { isMethod } from '../../../syntax/declarations/methods.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { holds } from '../../types/fitting/holds.ts';
+import { fitOf } from '../../types/fitting/fit/index.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { noSubstitution, type Substitution, substitute } from '../../types/parts/substitution.ts';
@@ -231,7 +231,8 @@ function chosenAmong(
 
 /**
  * Whether `first` is more specific than `second` for the call both take: `second`'s parameter
- * types, as each instantiates them, hold `first`'s (types/fitting/holds.ts), and not the reverse.
+ * types, as each instantiates them, take `first`'s as values fit (types/fitting/fit/index.ts), and
+ * not the reverse.
  */
 function isMoreSpecific(
   checker: Pick<CheckerContext, 'fitting'>,
@@ -252,8 +253,8 @@ function isMoreSpecific(
   const { fitting } = checker;
   return (
     pairs.length > 0 &&
-    pairs.every(([narrow, wide]) => holds(wide, narrow, fitting)) &&
-    !pairs.every(([narrow, wide]) => holds(narrow, wide, fitting))
+    pairs.every(([narrow, wide]) => fitOf(narrow, wide, fitting) !== undefined) &&
+    !pairs.every(([narrow, wide]) => fitOf(wide, narrow, fitting) !== undefined)
   );
 }
 

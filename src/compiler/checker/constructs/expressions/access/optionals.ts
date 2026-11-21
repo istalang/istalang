@@ -28,6 +28,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import type { ChainLink } from '../../../surface/checked-body.ts';
 import { optionalOf } from '../../../types/algebra/index.ts';
+import { commonType, type Joining } from '../../../types/fitting/join.ts';
 import { unwrapped } from '../../../types/fitting/unwrapped.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -114,7 +115,7 @@ export class OptionalChains implements Chains {
 
 /**
  * `a ?? b`: the value inside `a`, with `b` fitted to it, or to `a`'s own optional type where only
- * that holds it.
+ * that holds it, else to what the two join to.
  */
 export function checkNullish(context: BodyContext, node: Binary, expected: Type | undefined): Type {
   const { checker } = context;
@@ -131,12 +132,22 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
     );
   }
   const right = context.expression(node.right, expected ?? inner);
-  if (checker.fitOf(right, inner) === undefined && checker.fitOf(right, whole) !== undefined) {
-    context.fit(right, whole, node.right);
+  const decided =
+    checker.fitOf(right, inner) === undefined ? beside(inner, whole, right, checker) : inner;
+  context.fit(right, decided, node.right);
+  return decided;
+}
+
+/**
+ * What `a ?? b` gives where `b`, of `right`, doesn't fit `inner`, the value inside `a`: `a`'s own
+ * optional `whole` where that holds it, else what the two sides join to (§4.2, Rule 5), `"a"` and
+ * `"b"` to `String`; `inner` where they join to nothing, which reports `b`.
+ */
+function beside(inner: Type, whole: Type, right: Type, checker: Joining): Type {
+  if (checker.fitOf(right, whole) !== undefined) {
     return whole;
   }
-  context.fit(right, inner, node.right);
-  return inner;
+  return commonType([inner, right], checker) ?? inner;
 }
 
 /** Reports that `operand`, of `type`, is no optional for `operator` to work on; the error type. */
