@@ -18,9 +18,14 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../check.ts';
 import { unfolded } from '../type/computed-types.ts';
-import { argumentVariances, childVariances } from '../type/form-variance.ts';
+import {
+  argumentVariances,
+  type FormVariance,
+  formPositions,
+  roleVariance,
+} from '../type/form-variance.ts';
 import { type ResultFit, resultFitOf } from '../type/function-types.ts';
-import type { FieldMember, FunctionType, NominalType, Type } from '../type/index.ts';
+import type { FieldMember, FunctionType, NominalType, TupleType, Type } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { futuresOf, wellKnownArguments } from '../type/well-known.ts';
@@ -40,13 +45,17 @@ export function partPairs(rules: PartRules, given: Type, target: Type): readonly
     return from.members.map((member) => [member, to]);
   }
   if (to.kind === 'anonymous') {
-    return paired(rules.fieldsOf(from) ?? [], to.fields);
+    const fields = rules.fieldsOf(from) ?? [];
+    return fields.flatMap((field, index) => {
+      const other = to.fields[index];
+      return other === undefined ? [] : directed(roleVariance('item'), field.type, other.type);
+    });
   }
-  if (from.kind === 'function' && to.kind === 'function') {
-    return functionPairs(rules, from, to);
-  }
-  if (from.kind === 'tuple' && to.kind === 'tuple') {
-    return zipped(from.elements, to.elements);
+  if (
+    (from.kind === 'function' && to.kind === 'function') ||
+    (from.kind === 'tuple' && to.kind === 'tuple')
+  ) {
+    return formPairs(rules, from, to);
   }
   if (from.kind === 'nominal' && to.kind === 'nominal') {
     return collectionPairs(rules, from, to) ?? fieldPairs(rules, from, to);
@@ -68,37 +77,43 @@ export function resultFitBetween(
 }
 
 /**
- * A function's parts paired as the per-form table relates them (../type/form-variance.ts): a
- * contravariant one the other way round, `to`'s into its own, a covariant one, its result, into
- * `to`'s, and none that relates only the same set (a `&` parameter) or by an order (its mark and
- * sendability), which no conversion changes.
+ * A tuple's or a function's parts paired as the per-form table relates them
+ * (../type/form-variance.ts): a contravariant one the other way round, `to`'s into its own, a
+ * covariant one into `to`'s, a function's result as its result fits, and none that relates only
+ * the same set (a `&` parameter) or by an order (a mark and a sendability), which no conversion
+ * changes.
  */
-function functionPairs(
+function formPairs(
   rules: PartRules,
-  from: FunctionType,
-  to: FunctionType,
+  from: TupleType | FunctionType,
+  to: TupleType | FunctionType,
 ): readonly PartPair[] {
-  const variances = childVariances(from);
   const others = typeChildren(to);
-  const result = from.parameters.length + (from.pack === undefined ? 0 : 1);
-  return typeChildren(from).flatMap((part, index): PartPair[] => {
-    const other = others[index];
-    if (other === undefined) {
-      return [];
-    }
-    if (index === result) {
-      const fit = resultFitBetween(rules, from, to);
-      return [fit.kind === 'value' ? [part, other] : [fit.value, fit.into]];
-    }
-    switch (variances[index]?.kind) {
-      case 'contravariant':
-        return [[other, part]];
-      case 'covariant':
-        return [[part, other]];
-      default:
+  return formPositions(from).flatMap(
+    ({ type: part, role, variance }, index): readonly PartPair[] => {
+      const other = others[index];
+      if (other === undefined) {
         return [];
-    }
-  });
+      }
+      if (role === 'result' && from.kind === 'function' && to.kind === 'function') {
+        const fit = resultFitBetween(rules, from, to);
+        return [fit.kind === 'value' ? [part, other] : [fit.value, fit.into]];
+      }
+      return directed(variance, part, other);
+    },
+  );
+}
+
+/** The pair a conversion of `part` into `other`, related by `variance`, converts. */
+function directed(variance: FormVariance, part: Type, other: Type): readonly PartPair[] {
+  switch (variance.kind) {
+    case 'contravariant':
+      return [[other, part]];
+    case 'covariant':
+      return [[part, other]];
+    default:
+      return [];
+  }
 }
 
 /**

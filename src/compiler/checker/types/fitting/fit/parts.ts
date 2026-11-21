@@ -5,18 +5,25 @@
  * hands it the match it belongs to, so a part is fitted as any value is.
  */
 
-import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { argumentVariances, type FormVariance, qualifierPairs } from '../../type/form-variance.ts';
+import {
+  argumentVariances,
+  childVariances,
+  type FormVariance,
+  parameterVariance,
+  qualifierPairs,
+  roleVariance,
+} from '../../type/form-variance.ts';
 import { functionShapeFits, resultFitOf } from '../../type/function-types.ts';
 import type {
   AnonymousStructType,
-  FieldMember,
   FunctionType,
   NominalType,
+  TupleType,
   Type,
 } from '../../type/index.ts';
 import type { QualifierOrder } from '../../type/mark-orders.ts';
+import { typeChildren } from '../../type/type-children.ts';
 import type { Fitting } from './index.ts';
 
 /** What relating two types part by part reads: the match it belongs to. */
@@ -51,11 +58,13 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
       return argumentsFit(value, place, relation);
     }
     if (value.kind === 'tuple' && place.kind === 'tuple') {
-      return sameItems(relation.fits)(value.elements, place.elements);
+      return positionsFit(value, place, relation);
     }
     if (place.kind === 'anonymous') {
       const shape = value.kind === 'anonymous' ? value : relation.shapeOf(value);
-      return shape !== undefined && fieldsFit(shape, place, relation);
+      return (
+        shape !== undefined && sameFieldNames(shape, place) && positionsFit(shape, place, relation)
+      );
     }
     return (
       value.kind === 'function' &&
@@ -114,29 +123,43 @@ function fitsAs(
   }
 }
 
-/** Whether a shape's fields fit another's of the same names, field by field, in name order. */
-function fieldsFit(
-  found: AnonymousStructType,
-  expected: AnonymousStructType,
+/**
+ * Whether a tuple or shape `found` fits `expected`, of its form, position by position as the
+ * per-form table relates them (../../type/form-variance.ts).
+ */
+function positionsFit(
+  found: TupleType | AnonymousStructType,
+  expected: TupleType | AnonymousStructType,
   relation: PartsRelation,
 ): boolean {
-  return sameItems<FieldMember>(
-    (field, other) => field.name === other.name && relation.fits(field.type, other.type),
-  )(found.fields, expected.fields);
+  return argumentsFitAs(
+    childVariances(expected),
+    typeChildren(found),
+    typeChildren(expected),
+    relation,
+  );
+}
+
+/** Whether two shapes have fields of the same names, in name order. */
+function sameFieldNames(found: AnonymousStructType, expected: AnonymousStructType): boolean {
+  return (
+    found.fields.length === expected.fields.length &&
+    found.fields.every((field, index) => field.name === expected.fields[index]?.name)
+  );
 }
 
 /**
- * Whether a function of type `found` fits where `expected` is, part by part: taking what `expected`
- * takes, a `&` exactly, and giving what it gives, into the value of a future expected of it too
- * (§6.4), its mark and sendability at or below `expected`'s by their orders (`qualifierPairs`). A
- * function ending in a pack converts none of its parts, but for its kind.
+ * Whether a function of type `found` fits where `expected` is, part by part, each position as the
+ * per-form table relates it (`parameterVariance`): taking what `expected` takes, a `&` exactly, and
+ * giving what it gives, into the value of a future expected of it too (§6.4), its mark and
+ * sendability at or below `expected`'s by their orders (`qualifierPairs`). A function ending in a
+ * pack converts none of its parts, but for its kind.
  */
 function functionFitsByParts(
   found: FunctionType,
   expected: FunctionType,
   relation: PartsRelation,
 ): boolean {
-  const { fits, same, attempt } = relation;
   // The error type fits either way: a mistake reported already.
   const qualifiersFit = qualifierPairs(expected, found).every(
     ({ order, declared, given }) =>
@@ -145,15 +168,24 @@ function functionFitsByParts(
       relation.ordered(order, given, declared),
   );
   // A pack takes no conversion of its own: the parameters it stands for are only known per call.
-  if (!qualifiersFit || expected.pack !== undefined || found.pack !== undefined) {
-    return qualifiersFit && functionShapeFits(expected, found, same, same);
-  }
-  return functionShapeFits(
-    expected,
-    found,
-    (taken, given, byReference) => (byReference ? same(taken, given) : fits(taken, given)),
-    (gives, given) =>
-      resultFitOf(given, gives, (value, place) => attempt(() => fits(value, place)), relation) !==
-      undefined,
+  const converting = expected.pack === undefined && found.pack === undefined;
+  const parts = converting ? relation : { ...relation, fits: relation.same };
+  const { fits, attempt } = relation;
+  return (
+    qualifiersFit &&
+    functionShapeFits(
+      expected,
+      found,
+      (taken, given, byReference) => fitsAs(parameterVariance(byReference), given, taken, parts),
+      (gives, given) =>
+        converting
+          ? resultFitOf(
+              given,
+              gives,
+              (value, place) => attempt(() => fits(value, place)),
+              relation,
+            ) !== undefined
+          : fitsAs(roleVariance('result'), given, gives, parts),
+    )
   );
 }
