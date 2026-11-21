@@ -17,7 +17,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { FitStep } from '../../surface/checked-body.ts';
 import { type ConstantForm, formSemantics } from '../../surface/constant-form.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
-import { tupleItemsOf } from '../../types/traits/fields/field-reads.ts';
+import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { StructValueType, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -164,8 +164,8 @@ function partsForm(
     case 'tuple': {
       const elements = allFitted(
         form.elements,
-        (index) => tupleItemsOf(value, checker.typeRules)?.tuple.elements[index] ?? errorType,
-        (index) => tupleItemsOf(target, checker.typeRules)?.tuple.elements[index],
+        (index) => laidOutTupleOf(value, checker.typeRules)?.elements[index] ?? errorType,
+        (index) => laidOutTupleOf(target, checker.typeRules)?.elements[index],
         checker,
       );
       return elements === undefined ? undefined : { kind: 'tuple', elements };

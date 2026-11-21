@@ -1,7 +1,7 @@
 /**
  * How a value stores a field and whether a field or tuple item read through it may be written
- * (§4.2, §7.1, §8.1, §8.2; proposal 21, Rule 6), recorded as a `PartWrite` (surface/checked-field.ts)
- * and reported by a changed place (resolution/calls/places.ts). A write is refused:
+ * (§4.2, §7.1, §8.1, §8.2; proposal 21, Rule 6), which only a changed place asks
+ * (resolution/calls/places.ts). A write is refused:
  *
  * - Through a difference whose right side holds a tuple, whose values a part's write may reach:
  *   `y.0 = 0` on `(Int, Int) - (0, 0)` could make the value one the difference takes out. A right
@@ -16,12 +16,15 @@
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { type PartWrite, structFieldOf } from '../../../surface/checked-field.ts';
+import { structFieldOf } from '../../../surface/checked-field.ts';
 import { isOpaque, outerLayoutOf, unfolded } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { askLaidOut } from '../../type/value-guarantees.ts';
 import { structConstraintsOn } from '../known-constraints.ts';
 import { isStructType } from '../struct-keys.ts';
+
+/** Whether a field or tuple item read may be written, and why not (the banner). */
+export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 'required' };
 
 /** Whether the field `name` of a value of `given` may be written (the banner). */
 export function fieldWriteOf(checker: CheckerContext, given: Type, name: string): PartWrite {

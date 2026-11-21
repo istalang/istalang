@@ -53,7 +53,7 @@ export class Lookup implements LookupQueries {
     return accessibleMembersOf(this.#checker, module, type, access);
   }
 
-  boundsOf(type: Type): readonly Constraint[] {
+  shownConstraintsOf(type: Type): readonly Constraint[] {
     if (!readsThroughConstraints(type)) {
       return [];
     }

@@ -122,11 +122,11 @@ export interface LookupQueries {
     access?: MemberAccess,
   ) => TypeMembers;
   /**
-   * The traits a value of `type` is known to meet by what it is: a type parameter's constraints,
+   * The traits a value of `type` is known to meet by what it is, as tools show them: a type parameter's constraints,
    * an associated type's bounds (§8.2), a field's `[_] is` or named `is` entry (§8.1), and a meet's
    * or a difference's over one (proposal 21, Rule 6); none for any other type.
    */
-  readonly boundsOf: (type: Type) => readonly Constraint[];
+  readonly shownConstraintsOf: (type: Type) => readonly Constraint[];
 }
 
 /**

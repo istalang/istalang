@@ -6,8 +6,8 @@
  *
  * A field is read by its name, `s.name`, or by a key, `s[k]` (§10.2): a key that is one name once
  * known reads as the name does, and several keys read the field the key's value names when the
- * program runs. Which read a type's field takes, and whether it may be written, is decided by
- * types/traits/fields/; this module holds the records and builds a struct's own field.
+ * program runs. Which read a type's field takes is decided by types/traits/fields/; this module
+ * holds the records and builds a struct's own field.
  */
 
 import type { Index, MemberAccess } from '../../syntax/expressions/index.ts';
@@ -60,16 +60,9 @@ export function fieldGetterAmong(
 export interface FoundField {
   readonly member: FieldMember;
   readonly read: FieldRead;
-  readonly write: PartWrite;
 }
 
-/** Whether a field or tuple item read may be written, and why not (types/traits/fields/writes.ts). */
-export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 'required' };
-
-/**
- * The field `name` of `type` when it is a struct, declared or anonymous, read by its position and
- * written as its own; else undefined.
- */
+/** The field `name` of `type` when it is a struct, declared or anonymous; else undefined. */
 export function structFieldOf(
   checker: Pick<Checker, 'fieldNamed'>,
   type: Type,
@@ -81,6 +74,5 @@ export function structFieldOf(
     : {
         member: found.member,
         read: { kind: 'position', on: type, name, index: found.index },
-        write: 'allowed',
       };
 }
