@@ -282,7 +282,7 @@ function parameterKeyOf(
 }
 
 /**
- * A mapped struct type's key: its named fields', its keys' and its value's, its own parameter keyed
+ * A mapped struct type's key: its named fields' in name order, its keys' and its value's, its own parameter keyed
  * by how many mapped types bind one around it, so two alike up to that name are one type.
  */
 function mappedKeyOf(
@@ -292,7 +292,10 @@ function mappedKeyOf(
   const outer = positions ?? new Map<ParameterKey, number>();
   const bound = -1 - [...outer.values()].filter((position) => position < 0).length;
   const inner = new Map([...outer, [type.parameter, bound]]);
-  const named = type.named.map((field) => `${field.name}:${typeKey(field.type, positions)}`);
+  // Its named fields are a set, as a shape's are: keyed in name order (B127).
+  const named = [...type.named]
+    .sort((one, other) => (one.name < other.name ? -1 : Number(one.name > other.name)))
+    .map((field) => `${field.name}:${typeKey(field.type, positions)}`);
   const mapped = `[${typeKey(type.keys, positions)}]:${typeKey(type.value, inner)}`;
   return `*{${[...named, mapped].join(',')}}`;
 }

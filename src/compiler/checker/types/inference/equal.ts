@@ -136,13 +136,30 @@ function equalUnion(declared: UnionType, given: Type, equating: Equating): boole
   if (open.length <= 1) {
     return only !== undefined && equalTypes(only, coreUnionOf(left), equating);
   }
-  return (
-    open.length === left.length &&
-    open.every((member, index) => {
-      const other = left[index];
-      return other !== undefined && equalTypes(member, other, equating);
-    })
-  );
+  const pairs = pairedByHead(open, left);
+  return pairs?.every(([member, other]) => equalTypes(member, other, equating)) ?? false;
+}
+
+/**
+ * `open` and `given`, members of two unions, paired by what each is built as (a nominal type's
+ * declaration, else its kind), so neither union's order decides (B126); by position where heads
+ * don't tell them apart; undefined for two numbers of members.
+ */
+function pairedByHead(
+  open: readonly Type[],
+  given: readonly Type[],
+): readonly (readonly [Type, Type])[] | undefined {
+  if (open.length !== given.length) {
+    return undefined;
+  }
+  const headOf = (type: Type): unknown => (type.kind === 'nominal' ? type.entity : type.kind);
+  const unique = (types: readonly Type[]) => new Set(types.map(headOf)).size === types.length;
+  const byHead = unique(open) && unique(given);
+  return open.map((member, index) => [
+    member,
+    (byHead ? given.find((other) => headOf(other) === headOf(member)) : undefined) ??
+      (given[index] as Type),
+  ]);
 }
 
 /** Each of `declared`'s constraints matched by one of `given`'s, a set like it (§8.2). */
