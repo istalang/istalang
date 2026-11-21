@@ -585,3 +585,55 @@ derives from the type alone.
 ### ARCHITECTURE DOC
 
 Still accurate.
+
+---
+
+## Round 5
+
+```
+REVIEW: phase 6b, round 5
+VERDICT: approve
+```
+
+The whole phase is `1be1a61f..a780e7b1`.
+
+**History.** The commits after `cd28aef9` were rebuilt. `00b5680f` plus `13aa64bc` give the same
+tree as `b7a8797d`: the diff between them is empty. The only new code is `b5811651`.
+
+**Tests.** `difference-patterns`, `any-patterns`, `instantiated-tests` and `equivalent-forms` pass:
+34 tests.
+
+### Round 4, resolved or not
+
+| Round 4 | Status |
+| --- | --- |
+| R4-1. A plain memo hides the seam's reads | **Resolved** (`b5811651`). The module-level `outsides` map is gone. Each `analyzedCases` now shapes its subject in the entry asking, whose log records every read of a declaration, and the banner says why. Since R3-1, the walk ends by type key. |
+| Nit: the behaviour change hidden in a refactor | **Resolved.** The counting of errors only is now its own commit (`00b5680f`), whose message states the change to `explanations.ts`. |
+
+### Still open: nits only, none blocking
+
+- The product split (`productSplitOf`, `withPartAt`, `splitProducts`) still lives in
+  `fitting/part-pairs.ts`, whose job is how two types pair their parts.
+- `engine-design-v2.md` §7 and `phases.md` §6 still say an undecided type test is refused (5434).
+  B157 changed that in this phase.
+
+Neither is worth a tracker item. Both are a few lines each, and can go into the phase's last commit
+or the merge review.
+
+### Over the five rounds
+
+The phase now holds its contracts:
+
+- **One rule for names.** A name selects members by one rule, `namedSelection` with
+  `selectionRefused`, whether it is written in a pattern or right of `-`.
+- **One home for the `any` rules.** An `any` type holding another has one predicate,
+  `TraitObjects.holds`, and one set of variants, `heldVariants`.
+- **One rebuild.** A product split rebuilds through `rebuilt`.
+- **Exhaustiveness on differences.** It covers what a difference takes out, wherever the
+  difference stands, and rules out a case only those values reach.
+- **One mistake, one report.** A refused pattern is reported once, derived from the errors its walk
+  reported.
+
+### ARCHITECTURE DOC
+
+Still accurate.
