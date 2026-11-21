@@ -1,61 +1,31 @@
 /**
  * What a type meets by what it is (§8.1, §8.2): the constraints of a type parameter, of an `any`
- * type, and of the types computed from types not known yet, and through them its requirements and
- * associated types; its fields are read through them too (known-fields.ts). One home for these,
- * since each answer of a computed type is read from what the type it is computed from meets.
+ * type, and of the types computed from types not known yet. Its requirements (known-requirements.ts),
+ * associated types (associated-types.ts) and fields (known-fields.ts) are read through them. One
+ * home for these, since each answer of a computed type is read from what the type it is computed
+ * from meets.
  *
- * - `T.Data` (§5.2) is one type, meeting the bound of every requirement of `Data` among what `T`
- *   meets (`type Data is C`); on a known type it is that type's own associated type, an alias
- *   substituted for the type's arguments. Inside a trait, `Self` meets the trait itself. A union or
- *   an `any` type has none: only a type's own declaration declares one. One whose body is no type
- *   `match` and reaches itself again while expanded can't be a type (§5.2): it and every one on
- *   the cycle back to it is the error type carrying it, where it would otherwise expand without
- *   end, however it is reached (types/parts/substitution.ts), which each instantiation reaching it
- *   reports (resolution/type-matches/reduction-requirements.ts).
+ * - `T.Data` (§5.2) meets the bound of every requirement of `Data` among what `T` meets
+ *   (`type Data is C`). Inside a trait, `Self` meets the trait itself. A union or an `any` type has
+ *   none: only a type's own declaration declares one.
  * - `S["meta"]` (§8.1) meets what the entries of `S`'s struct constraints ask of that field; on a
  *   known struct it is the field's type, and an entry asking an exact type gives that type.
- * - A requirement on a type parameter or an `any` type is numbered by constraint and function
- *   (`ConstraintRequirement`); on a computed type it is the trait as `any` takes it, its witness
- *   chosen once an instantiation makes the type known (`ComputedRequirement`).
  */
 
-import { withPushed } from '../../../../foundation/structures/stack.ts';
-import type {
-  AssociatedType,
-  RequiredAssociatedType,
-  TypeParameter,
-} from '../../../syntax/declarations/index.ts';
+import type { AssociatedType, RequiredAssociatedType } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { searchSite } from '../../contexts/use-site.ts';
-import type { RequirementOrigin } from '../../surface/resolved-call.ts';
 import { unionOf } from '../algebra/index.ts';
-import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
-import { typeKeys } from '../identity/type-keys.ts';
 import { substituteStructConstraint } from '../parts/struct-constraint.ts';
-import {
-  constraintOn,
-  substitute,
-  substituteConstraint,
-  substitutionFor,
-  traitAsAny,
-} from '../parts/substitution.ts';
+import { constraintOn, substitute, substituteConstraint } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import { aliasedAs } from '../type/alias-uses.ts';
-import { type ComputedType, isMatchAlias, isOpaque } from '../type/computed-types.ts';
+import { isOpaque } from '../type/computed-types.ts';
 import { inFieldOrder } from '../type/field-order.ts';
-import type { AnyType, Constraint, MeetType, Type } from '../type/index.ts';
+import type { Constraint, Type } from '../type/index.ts';
 import { keyParameter, membersOf, parameterType, typeParameterOf } from '../type/index.ts';
-import { errorType, isPrimitive, literalType } from '../type/primitives.ts';
+import { isPrimitive, literalType } from '../type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
-import { aliasInstance } from '../written/type-match.ts';
-import { constraintsImply } from './constraint-implication.ts';
-import {
-  computedRequirement,
-  constraintSubstitution,
-  type Requirement,
-  requiredAssociatedTypes,
-  requiredFunctions,
-} from './constraints.ts';
+import { commonRules } from './common-entry-rules.ts';
+import { constraintSubstitution, requiredAssociatedTypes } from './constraints.ts';
 
 /**
  * The constraints `type` meets by what it is, each with `Self` the type itself: a type parameter's,
@@ -172,91 +142,6 @@ function fieldRule(checker: CheckerContext, type: Type): EntryRule {
 }
 
 /**
- * Every function the constraints on `on` require: on a type parameter, on an `any` type, where
- * each is the function its value's own type meets it with (§8.3), or on a type computed from
- * types not known yet or a meet of one, each the function the type an instance makes it meets it
- * with.
- */
-export function requirementsOn(
-  checker: CheckerContext,
-  on: TypeParameter | AnyType | ComputedType | MeetType,
-): readonly Requirement[] {
-  const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
-  return knownConstraints(checker, type).flatMap((constraint) => {
-    if (on.kind !== 'TypeParameter' && on.kind !== 'any' && on.kind !== 'meet') {
-      return requiredFunctions(constraint.trait).map((declaration, member) =>
-        computedRequirement(constraint, on, { declaration, member }),
-      );
-    }
-    const substitution = constraintSubstitution(constraint, type);
-    return requiredFunctions(constraint.trait).map((declaration, member) => {
-      const origin: RequirementOrigin =
-        on.kind === 'meet'
-          ? // A meet's instance may meet the trait only through its variance, as a union's
-            // member may, so its call converts as theirs does (§8.2, §8.3).
-            { kind: 'members', on, through: traitAsAny(constraint, type), member }
-          : { kind: 'constraint', on, constraint, member };
-      return { declaration, substitution, origin };
-    });
-  });
-}
-
-/**
- * The associated type `name` of `of` (§5.2): a known nominal type's own, its declaration's alias
- * substituted for the type's arguments and written through it; on a type not known yet, the opaque
- * type naming it when one of its constraints requires it; `Never`'s is `Never`, which has no value
- * to give one (§8.2); else the error type.
- */
-export function associatedTypeOf(
-  checker: CheckerContext,
-  of: Type,
-  name: string,
-  underWay: Expansion[],
-): Type {
-  if (of.kind === 'error' || isPrimitive(of, 'Never')) {
-    return of;
-  }
-  const declared = associatedDeclarationOf(checker, of, name);
-  if (declared === undefined) {
-    return errorType;
-  }
-  if (of.kind !== 'nominal' || declared.kind !== 'AssociatedType') {
-    return { kind: 'associated', of, name };
-  }
-  const substitution = substitutionFor(of.entity.declaration.typeParameters, of.arguments);
-  const aliased = checker.aliasedType(declared);
-  const instance = () => aliasInstance(declared, aliased, substitution, checker.typeRules);
-  const use = { kind: 'associated', of, name } as const;
-  if (isMatchAlias(declared)) {
-    // A type `match` body finds its own recursion as it reduces
-    // (resolution/type-matches/type-matches.ts).
-    return aliasedAs(instance(), use);
-  }
-  const failure: Type = { kind: 'error', unreduced: { use, cause: 'expandsItself' } };
-  const key = `${typeKeys.typeKey(of)}.${name}`;
-  const again = underWay.findIndex((each) => each.key === key);
-  if (again >= 0) {
-    for (const each of underWay.slice(again)) {
-      each.reachesItself = true;
-    }
-    return failure;
-  }
-  const expansion: Expansion = { key, reachesItself: false };
-  const type = withPushed(underWay, expansion, instance);
-  return expansion.reachesItself ? failure : aliasedAs(type, use);
-}
-
-/**
- * An associated type being expanded (§5.2), by owner and name, and whether expanding it reached it
- * again: each one expanded between its two uses is on that cycle, so none of them is a type, while
- * one that only holds them is, an error type in place of each.
- */
-export interface Expansion {
-  readonly key: string;
-  reachesItself: boolean;
-}
-
-/**
  * What declares each associated type `of` has (§5.2): a known nominal type's own, or the
  * requirements of the traits `of` meets; none for any other type.
  */
@@ -310,15 +195,6 @@ export function keyMembers(checker: CheckerContext, key: Type): readonly Type[] 
   });
 }
 
-/** What declares the associated type `name` of `of` (§5.2); undefined when it has none. */
-function associatedDeclarationOf(
-  checker: CheckerContext,
-  of: Type,
-  name: string,
-): AssociatedType | RequiredAssociatedType | undefined {
-  return associatedDeclarationsOn(checker, of).find((each) => each.name.text === name);
-}
-
 /**
  * What the struct constraints of a field's struct ask of it, by the key naming it: the entries
  * naming a literal key; for the other keys (a `KeysType`), the others' entries, since only a field
@@ -349,57 +225,6 @@ export function entryRules(checker: CheckerContext, type: Type): readonly EntryR
     return commonRules(checker, members.map(rulesOf));
   };
   return rulesOf(type.key);
-}
-
-/**
- * What each of several fields' rules asks, as one rule: the exact type every one of them gives,
- * when they all give the same one, so a key naming any of them reads and writes that type (§5.2 Key
- * types); else the traits any of them asks that every one of them meets (`rulesImply`), an exact
- * type by its own witnesses, so a call through the key finds a witness for each field.
- */
-function commonRules(
-  checker: CheckerContext,
-  each: readonly (readonly EntryRule[])[],
-): readonly EntryRule[] {
-  const exact = each.map((rules) => rules.find((rule) => rule.kind === 'type'));
-  const [shared] = exact;
-  if (
-    shared !== undefined &&
-    exact.every((rule) => rule !== undefined && sameNormalForm(rule.type, shared.type))
-  ) {
-    return [shared];
-  }
-  const asked = each.flatMap((rules) =>
-    rules.flatMap((rule) => (rule.kind === 'meets' ? rule.traits : [])),
-  );
-  const site = searchSite(checker);
-  const meets = (type: Type, constraint: Constraint) =>
-    checker.rootGoals.witnesses(site, { type, constraint, onValues: false }) !== undefined;
-  const traits = asked.filter(
-    (trait, index) =>
-      asked.findIndex((other) => sameConstraint(other, trait)) === index &&
-      each.every((rules) => rulesImply(checker, rules, trait, meets)),
-  );
-  return traits.length === 0 ? [] : [{ kind: 'meets', traits, structs: [] }];
-}
-
-/**
- * Whether a field asked every one of `given`, the rules entries ask of it, meets `trait`: as its
- * exact type meets it (`meets`), `Self` that type, since a call through the key runs its own
- * witness; else as the traits asked imply it (`constraintsImply`).
- */
-export function rulesImply(
-  checker: CheckerContext,
-  given: readonly EntryRule[],
-  trait: Constraint,
-  meets: (type: Type, constraint: Constraint) => boolean,
-): boolean {
-  const exact = given.find((rule) => rule.kind === 'type');
-  if (exact !== undefined) {
-    return meets(exact.type, constraintOn(trait, exact.type, checker.typeRules));
-  }
-  const traits = given.flatMap((rule) => (rule.kind === 'meets' ? rule.traits : []));
-  return constraintsImply(checker, traits, trait);
 }
 
 /**

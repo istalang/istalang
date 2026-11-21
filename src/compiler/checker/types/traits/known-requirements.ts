@@ -1,0 +1,52 @@
+/**
+ * The functions the constraints a type is known by require (§8.1, §8.3; known-constraints.ts). On a
+ * type parameter or an `any` type each is numbered by constraint and function
+ * (`ConstraintRequirement`); on a computed type it is the trait as `any` takes it, its witness chosen
+ * once an instantiation makes the type known (`ComputedRequirement`); on a meet, as a union's member
+ * meets it (`MembersRequirement`).
+ */
+
+import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import type { RequirementOrigin } from '../../surface/resolved-call.ts';
+import { traitAsAny } from '../parts/substitution.ts';
+import type { ComputedType } from '../type/computed-types.ts';
+import { type AnyType, type MeetType, parameterType } from '../type/index.ts';
+import {
+  computedRequirement,
+  constraintSubstitution,
+  type Requirement,
+  requiredFunctions,
+} from './constraints.ts';
+import { knownConstraints } from './known-constraints.ts';
+
+/**
+ * Every function the constraints on `on` require: on a type parameter, on an `any` type, where
+ * each is the function its value's own type meets it with (§8.3), or on a type computed from
+ * types not known yet or a meet of one, each the function the type an instance makes it meets it
+ * with.
+ */
+export function requirementsOn(
+  checker: CheckerContext,
+  on: TypeParameter | AnyType | ComputedType | MeetType,
+): readonly Requirement[] {
+  const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
+  return knownConstraints(checker, type).flatMap((constraint) => {
+    if (on.kind !== 'TypeParameter' && on.kind !== 'any' && on.kind !== 'meet') {
+      return requiredFunctions(constraint.trait).map((declaration, member) =>
+        computedRequirement(constraint, on, { declaration, member }),
+      );
+    }
+    const substitution = constraintSubstitution(constraint, type);
+    return requiredFunctions(constraint.trait).map((declaration, member) => {
+      const origin: RequirementOrigin =
+        on.kind === 'meet'
+          ? // A meet's instance may meet the trait only through its variance, as a union's
+
+            // member may, so its call converts as theirs does (§8.2, §8.3).
+            { kind: 'members', on, through: traitAsAny(constraint, type), member }
+          : { kind: 'constraint', on, constraint, member };
+      return { declaration, substitution, origin };
+    });
+  });
+}

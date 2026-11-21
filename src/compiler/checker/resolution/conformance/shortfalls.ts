@@ -34,8 +34,9 @@ import {
   substituteConstraint,
 } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { rulesImply } from '../../types/traits/common-entry-rules.ts';
 import { constraintSubstitution, requiredAssociatedTypes } from '../../types/traits/constraints.ts';
-import { rulesImply, structConstraintsOn } from '../../types/traits/known-constraints.ts';
+import { structConstraintsOn } from '../../types/traits/known-constraints.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
 import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';

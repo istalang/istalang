@@ -43,14 +43,10 @@ import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
 import { requiredTypes } from '../../types/traits/constraints.ts';
-import {
-  associatedTypeOf,
-  type Expansion,
-  entryRules,
-  keyMembers,
-} from '../../types/traits/known-constraints.ts';
+import { entryRules, keyMembers } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { fieldTypeOf, isKeyWithin, keysOf, mappedTypeOf } from '../../types/traits/struct-keys.ts';
 import {
