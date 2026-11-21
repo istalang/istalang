@@ -50,7 +50,7 @@ import { typeTextsTogether } from '../../text/type-text.ts';
 import { isYes } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import { argumentVariance } from '../../type/form-variance.ts';
-import { type Futures, madeAsync } from '../../type/function-types.ts';
+import type { Futures } from '../../type/function-types.ts';
 import type {
   AnonymousStructType,
   AnyType,
@@ -65,6 +65,7 @@ import type { TypeRules } from '../../type/type-rules.ts';
 import { fitsAsIs, layoutDecided, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
 import { entersAny } from './any-entry.ts';
+import { asyncFitOf } from './made-async.ts';
 import { singleConversion } from './one-element-tuples.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
 
@@ -471,22 +472,6 @@ const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
   'shape',
   'parts',
 ]);
-
-/**
- * `source`, a function giving no future, made async where `target`, a function of its parameters
- * giving a future of its result, is expected: calling it gives a future already resolved (§6.4),
- * of `target`'s kind. Undefined where it doesn't fit so.
- */
-function asyncFitOf(
-  source: Type,
-  target: Type,
-  rules: Pick<Matching, 'exact' | 'futureOf' | 'awaitedOf'>,
-): FunctionType | undefined {
-  const mode = target.kind === 'function' ? rules.awaitedOf(target.result)?.mode : undefined;
-  const made =
-    source.kind === 'function' && mode !== undefined ? madeAsync(source, rules, mode) : undefined;
-  return made !== undefined && rules.exact(target, made) ? made : undefined;
-}
 
 /**
  * Whether `found`, a constraint a type meets, stands for `expected` as its trait's variance says
