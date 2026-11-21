@@ -118,11 +118,27 @@ export interface TypeRules {
    * failed is reported as too large to decide, not as a mismatch (proposal 21, Rule 2).
    */
   readonly budgetHolds?: boolean;
+  /**
+   * Whether a use a body's local refuses, its bound disagreeing with the bounds its earlier uses
+   * gave, is noted rather than failing the match, for settling to report at that use, naming the
+   * earlier (proposal 21, Rule 3): the locals' own system's, and a failed choice asked again
+   * (`notingConflictingUses`), never a first choice, where a refusal rules a candidate out.
+   */
+  readonly conflictingUsesNoted?: boolean;
 }
 
-/** `rules` asking a failed choice again, a question past its budget holding (`budgetHolds`). */
+/**
+ * `rules` asking a failed choice again, a question past its budget holding (`budgetHolds`). Only
+ * what reads the rules it is given asks so; rules a checker captured on its own (an instantiation's)
+ * still count it as no, so the choice errs toward the ordinary report, never a wrong "too large".
+ */
 export function budgetHolding<Rules extends TypeRules>(rules: Rules): Rules {
   return { ...rules, budgetHolds: true };
+}
+
+/** `rules` noting a use a body's local refuses rather than failing (`conflictingUsesNoted`). */
+export function notingConflictingUses<Rules extends TypeRules>(rules: Rules): Rules {
+  return { ...rules, conflictingUsesNoted: true };
 }
 
 /**

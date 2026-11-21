@@ -261,13 +261,24 @@ export class ConstraintSystem {
    */
   solve(settlingOf: SettlingOf, open: ReadonlySet<OpenKey> = new Set()): void {
     const settling = { given: this.#given, view: this.#view, settlingOf };
-    this.#solution = new Solution(this.#calls.keys(), settling, open);
+    // A local's variable that refused a use is that use's error, settling to nothing (Rule 3).
+    const refused = this.#notes.refusedUses;
+    const settles = [...this.#calls.keys()].filter((variable) => !refused.has(variable));
+    this.#solution = new Solution(settles, settling, open);
   }
 
-  /** The variables solving couldn't settle (`solve`), neither left open nor settled, with bounds. */
+  /**
+   * The variables solving couldn't settle (`solve`), neither left open nor settled, each with the
+   * bounds its uses gave, a use it refused among them as one of its upper bounds.
+   */
   get unsettled(): ReadonlyMap<OpenKey, VariableBounds> {
     const unsettled = this.#solution?.unsettledOf(this.#calls.keys()) ?? [...this.#calls.keys()];
-    return new Map(unsettled.map((variable) => [variable, this.#store.of(variable)]));
+    const usesOf = (variable: OpenKey): VariableBounds => {
+      const bounds = this.#store.of(variable);
+      const refused = this.#notes.refusedUses.get(variable) ?? [];
+      return { ...bounds, upper: [...bounds.upper, ...refused] };
+    };
+    return new Map(unsettled.map((variable) => [variable, usesOf(variable)]));
   }
 
   /** The variables solving left open (`solve`), which stand for themselves. */

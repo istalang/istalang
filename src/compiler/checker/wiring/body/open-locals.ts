@@ -21,7 +21,9 @@
  *   settles to `Never` where its type stays in the body; where it flows out (an inferred result),
  *   nothing that could decide it is left, so it is error 5300 at its literal, as it was without uses,
  *   or the call's type arguments can't be inferred (5100).
- * - Uses no one type allows are an error at the latest, in the code's order, naming the first.
+ * - Uses no one type allows are an error at the latest, in the code's order, naming the first. A use
+ *   whose bound disagrees with the earlier ones is noted rather than refused (`notingConflictingUses`,
+ *   types/inference/binding.ts), so the variable settles to nothing and the use is the one named.
  * - What it settled to is written into the body's records once (body-checker.ts), so no fact keeps
  *   one of its variables.
  */
@@ -33,7 +35,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { Fitting } from '../../types/fitting/fit/index.ts';
+import { type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { type Settling, type SettlingOf, settlesFreely } from '../../types/inference/settle.ts';
 import type { Bound, VariableBounds } from '../../types/inference/variable-bounds.ts';
@@ -43,6 +45,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import type { OpenKey, ParameterKey, Type } from '../../types/type/index.ts';
 import { openKeyType } from '../../types/type/index.ts';
 import { baseOf, errorType, neverType } from '../../types/type/primitives.ts';
+import { budgetHolding, notingConflictingUses } from '../../types/type/type-rules.ts';
 
 /** What the open locals report through. */
 export interface LocalsReporting {
@@ -67,7 +70,7 @@ export class OpenLocals {
   constructor(fitting: Fitting, reporting: LocalsReporting) {
     this.#fitting = fitting;
     this.#reporting = reporting;
-    this.#root = new Inference([], fitting);
+    this.#root = new Inference([], notingConflictingUses(fitting));
   }
 
   /** A system for a constraint scope to start from: a copy of this one (`Inference` `copying`). */
@@ -191,10 +194,27 @@ export class OpenLocals {
     const shown = (bound: Bound) =>
       typeText('fresh' in bound && bound.fresh === true ? baseOf(bound.type) : bound.type);
     const { report, module } = this.#reporting;
+    if (this.#apartOnlyPastBudget(first.type, latest.type)) {
+      const question = 'Which type its uses give this';
+      report(checkerDiagnostics.questionTooLarge(latest.site.span, question));
+      return;
+    }
     report({
       ...checkerDiagnostics.localUses(latest.site.span, shown(latest), shown(first)),
       related: [{ message: 'the earlier use', module, span: first.site.span }],
     });
+  }
+
+  /**
+   * Whether uses of `first` and `latest` disagree only as a question past its budget, counted as
+   * no, makes them: one way, one fits the other with it holding, never without (Rule 2).
+   */
+  #apartOnlyPastBudget(first: Type, latest: Type): boolean {
+    const holding = budgetHolding(this.#fitting);
+    const onlyHolding = (found: Type, expected: Type) =>
+      fitOf(found, expected, this.#fitting) === undefined &&
+      fitOf(found, expected, holding) !== undefined;
+    return onlyHolding(first, latest) || onlyHolding(latest, first);
   }
 
   /**

@@ -33,7 +33,7 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { budgetHolding } from '../../types/type/type-rules.ts';
+import { budgetHolding, notingConflictingUses } from '../../types/type/type-rules.ts';
 import type { CallArgument, Inapplicability } from '../choosing/call-arguments.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import { type Application, type Choice, choose } from '../choosing/choice.ts';
@@ -99,7 +99,7 @@ export function chooseCall(
   const { checker } = context;
   const candidates = metThroughTraits(checker, request.candidates);
   const given = { written: request.typeArguments, site: request.site, scope: request.scope };
-  const choice = choose(checker, candidates, request.arguments, given);
+  const choice = choiceOf(context, candidates, request.arguments, given);
   if (choice.kind !== 'chosen' && request.arguments.some(({ type }) => holdsOpen(context, type))) {
     // A choice made now first settles what a local's uses still decide of its arguments (Rule 2).
     const settled = request.arguments.map((argument) =>
@@ -129,6 +129,28 @@ export function chooseCall(
   const { application } = choice;
   application.inference.expect(application.signature.result(), request.expected);
   return application;
+}
+
+/**
+ * The choice among `candidates` for `callArguments`: as they stand; where none takes them and one
+ * holds what a local's uses still decide, asked again noting a use the local refuses, which is the
+ * error at that use once the local settles, naming the earlier (proposal 21, Rule 3), so the call
+ * is made all the same.
+ */
+function choiceOf(
+  context: BodyContext,
+  candidates: readonly Candidate[],
+  callArguments: CallApplication['arguments'],
+  given: Parameters<typeof choose>[3],
+): Choice {
+  const { checker } = context;
+  const choice = choose(checker, candidates, callArguments, given);
+  if (choice.kind !== 'none' || !callArguments.some(({ type }) => holdsOpen(context, type))) {
+    return choice;
+  }
+  const fitting = notingConflictingUses(checker.fitting);
+  const noted = choose(checker, candidates, callArguments, { ...given, fitting });
+  return noted.kind === 'chosen' ? noted : choice;
 }
 
 /**
