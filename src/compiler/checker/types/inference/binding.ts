@@ -22,7 +22,7 @@ import type { BoundStore } from './bounds.ts';
 import { fillingOf, loweredTypes, sameMember } from './fillings.ts';
 import type { Matching } from './matching.ts';
 import type { MatchNotes } from './notes.ts';
-import type { Bound, LowerBound } from './variable-bounds.ts';
+import type { Bound, BoundUse, LowerBound } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
 /** What bounding a system's variables reads and writes of it. */
@@ -35,6 +35,11 @@ interface BindingTarget {
   readonly callOf: (variable: OpenKey) => CallVariables | undefined;
   /** Whether a body's locals hold `variable` open for their uses (proposal 21, Rule 3). */
   readonly isHeldOpen: (variable: OpenKey) => boolean;
+  /**
+   * Whether a use a body's local refuses, its bound disagreeing with the earlier uses', is noted
+   * rather than failing the match (infer.ts `notesConflictingUses`).
+   */
+  readonly notesConflictingUses: boolean;
   /** What has been found so far for `variables`, as a substitution of them. */
   readonly tentative: (variables: Iterable<OpenKey>) => Substitution;
   /** The match being made. */
@@ -59,7 +64,7 @@ export class VariableBinding {
     const { kind, written } = this.#target.match();
     if (kind === 'receiver') {
       const bound = this.#bound(filling);
-      return this.#added(variable, store.addEqual(variable, bound), bound);
+      return this.#added(variable, store.addEqual(variable, bound), { role: 'equal', bound });
     }
     const literal = written?.kind === 'literal' ? written.literal : undefined;
     const fresh = literal !== undefined && sameNormalForm(filling, baseOf(literal));
@@ -70,7 +75,7 @@ export class VariableBinding {
       isShape,
       isApart: written?.kind === 'apart',
     };
-    return this.#added(variable, store.addLower(variable, bound), bound);
+    return this.#added(variable, store.addLower(variable, bound), { role: 'lower', bound });
   }
 
   /** Bounds `variable` above by `expected`; whether its bounds agree. */
@@ -80,12 +85,11 @@ export class VariableBinding {
     }
     const { store } = this.#target;
     const bound = this.#bound(expected);
+    const role = this.#target.match().kind === 'receiver' ? 'equal' : 'upper';
     return this.#added(
       variable,
-      this.#target.match().kind === 'receiver'
-        ? store.addEqual(variable, bound)
-        : store.addUpper(variable, bound),
-      bound,
+      role === 'equal' ? store.addEqual(variable, bound) : store.addUpper(variable, bound),
+      { role, bound },
     );
   }
 
@@ -115,7 +119,10 @@ export class VariableBinding {
       return false;
     }
     const bound = this.#bound(filling);
-    return this.#added(variable, this.#target.store.addEqual(variable, bound), bound);
+    return this.#added(variable, this.#target.store.addEqual(variable, bound), {
+      role: 'equal',
+      bound,
+    });
   }
 
   /**
@@ -142,14 +149,14 @@ export class VariableBinding {
   }
 
   /** `added`, noting `variable` as the last whose bounds disagreed when it is false. */
-  #added(variable: OpenKey, added: boolean, use?: Bound): boolean {
+  #added(variable: OpenKey, added: boolean, use?: BoundUse): boolean {
     if (added) {
       return true;
     }
-    const { notes, fitting, isHeldOpen } = this.#target;
+    const { notes, notesConflictingUses, isHeldOpen } = this.#target;
     // A use disagreeing with a local's earlier ones is the error at that use once the local
-    // settles, naming the earlier (Rule 3), where the rules say so; never a reason to refuse it.
-    if (use?.site !== undefined && fitting.conflictingUsesNoted === true && isHeldOpen(variable)) {
+    // settles, naming the earlier (Rule 3), where this system notes it; never a reason to refuse it.
+    if (use?.bound.site !== undefined && notesConflictingUses && isHeldOpen(variable)) {
       notes.refused(variable, use);
       return true;
     }

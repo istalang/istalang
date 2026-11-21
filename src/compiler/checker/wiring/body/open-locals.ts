@@ -35,17 +35,17 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
+import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { type Settling, type SettlingOf, settlesFreely } from '../../types/inference/settle.ts';
-import type { Bound, VariableBounds } from '../../types/inference/variable-bounds.ts';
+import type { BoundUse } from '../../types/inference/variable-bounds.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { OpenKey, ParameterKey, Type } from '../../types/type/index.ts';
 import { openKeyType } from '../../types/type/index.ts';
 import { baseOf, errorType, neverType } from '../../types/type/primitives.ts';
-import { budgetHolding, notingConflictingUses } from '../../types/type/type-rules.ts';
+import { apartOnlyPastBudget, conflictingUses } from './conflicting-uses.ts';
 
 /** What the open locals report through. */
 export interface LocalsReporting {
@@ -70,7 +70,7 @@ export class OpenLocals {
   constructor(fitting: Fitting, reporting: LocalsReporting) {
     this.#fitting = fitting;
     this.#reporting = reporting;
-    this.#root = new Inference([], notingConflictingUses(fitting));
+    this.#root = new Inference([], fitting, undefined, { notesConflictingUses: true });
   }
 
   /** A system for a constraint scope to start from: a copy of this one (`Inference` `copying`). */
@@ -130,7 +130,7 @@ export class OpenLocals {
     this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely);
     for (const variable of openKeysIn(this.#root.fixedIn(type))) {
       if (this.#settlings.has(variable)) {
-        this.#reportUnsettled(variable, this.#root.boundsOf(variable));
+        this.#reportUnsettled(variable, this.#root.usesOf(variable));
         this.#root.settleAs(openKeyType(variable), errorType);
       }
     }
@@ -165,8 +165,8 @@ export class OpenLocals {
             : neverType),
       };
     });
-    for (const [variable, bounds] of root.unsettled()) {
-      this.#reportUnsettled(variable, bounds);
+    for (const variable of root.unsettled()) {
+      this.#reportUnsettled(variable, root.usesOf(variable));
     }
     const solved = (type: Type) => root.solved(type);
     for (const work of this.#waiting) {
@@ -180,41 +180,29 @@ export class OpenLocals {
   }
 
   /**
-   * Reports why `variable` couldn't be settled: its uses agree on no one type, or nothing decides
-   * it where it flows out.
+   * Reports why `variable` couldn't be settled: its uses agree on no one type, at the use that
+   * leaves none, naming an earlier one (conflicting-uses.ts), or as too large to decide where only
+   * a question past its budget makes them disagree; else nothing decides it where it flows out.
    */
-  #reportUnsettled(variable: OpenKey, bounds: VariableBounds): void {
-    const uses = usesOf(bounds);
-    const [first] = uses;
-    const latest = uses.at(-1);
-    if (first?.site === undefined || latest?.site === undefined || first === latest) {
+  #reportUnsettled(variable: OpenKey, uses: readonly BoundUse[]): void {
+    const pair = conflictingUses(uses, this.#fitting);
+    const at = pair?.later.bound.site;
+    const earlier = pair?.earlier.bound.site;
+    if (pair === undefined || at === undefined || earlier === undefined) {
       this.#reportUndecided(variable);
       return;
     }
-    const shown = (bound: Bound) =>
-      typeText('fresh' in bound && bound.fresh === true ? baseOf(bound.type) : bound.type);
     const { report, module } = this.#reporting;
-    if (this.#apartOnlyPastBudget(first.type, latest.type)) {
-      const question = 'Which type its uses give this';
-      report(checkerDiagnostics.questionTooLarge(latest.site.span, question));
+    if (apartOnlyPastBudget(pair, this.#fitting)) {
+      report(checkerDiagnostics.questionTooLarge(at.span, 'Which type its uses give this'));
       return;
     }
+    const shown = ({ bound }: BoundUse) =>
+      typeText('fresh' in bound && bound.fresh === true ? baseOf(bound.type) : bound.type);
     report({
-      ...checkerDiagnostics.localUses(latest.site.span, shown(latest), shown(first)),
-      related: [{ message: 'the earlier use', module, span: first.site.span }],
+      ...checkerDiagnostics.localUses(at.span, shown(pair.later), shown(pair.earlier)),
+      related: [{ message: 'the earlier use', module, span: earlier.span }],
     });
-  }
-
-  /**
-   * Whether uses of `first` and `latest` disagree only as a question past its budget, counted as
-   * no, makes them: one way, one fits the other with it holding, never without (Rule 2).
-   */
-  #apartOnlyPastBudget(first: Type, latest: Type): boolean {
-    const holding = budgetHolding(this.#fitting);
-    const onlyHolding = (found: Type, expected: Type) =>
-      fitOf(found, expected, this.#fitting) === undefined &&
-      fitOf(found, expected, holding) !== undefined;
-    return onlyHolding(first, latest) || onlyHolding(latest, first);
   }
 
   /**
@@ -237,25 +225,6 @@ export class OpenLocals {
     const name = 'name' in standing ? standing.name.text : standing.kind;
     report(checkerDiagnostics.cannotInfer(node.span, ownerNameOf(standing), name));
   }
-}
-
-/**
- * The bounds of `bounds` a use written in the code gave, in the code's order; one given inside
- * another's use, as a call's argument fitted again inside the call, is that use.
- */
-function usesOf({ equal, lower, upper }: VariableBounds): readonly Bound[] {
-  const sited = [...(equal === undefined ? [] : [equal]), ...lower, ...upper].filter(
-    (bound) => bound.site !== undefined,
-  );
-  const inside = (bound: Bound, other: Bound) =>
-    bound !== other &&
-    bound.site?.span.segment === other.site?.span.segment &&
-    (other.site?.span.from ?? 0) <= (bound.site?.span.from ?? 0) &&
-    (bound.site?.span.to ?? 0) <= (other.site?.span.to ?? 0) &&
-    bound.site !== other.site;
-  return sited
-    .filter((bound) => !sited.some((other) => inside(bound, other)))
-    .sort((one, other) => (one.site?.span.from ?? 0) - (other.site?.span.from ?? 0));
 }
 
 /** The name of the declaration introducing `parameter`, as a message names it; else its own. */

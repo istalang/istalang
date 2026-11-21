@@ -29,6 +29,21 @@ describe('a choice a question past its budget fails', () => {
     });
   });
 
+  it.each([
+    ['by its type', 'fn takes(x: Deep) -> Int: 2\nfn takes(x: String) -> Int: 3\n', 'takes(d)'],
+    [
+      'by its count',
+      'fn takes(x: Deep) -> Int: 2\nfn takes(x: Deep, y: Int) -> Int: 3\n',
+      'takes(d, 1)',
+    ],
+  ])(
+    "is decided past the measure where no candidate's question needs it: an overload %s",
+    (_case, overloads, call) => {
+      const text = `type Deep = ${nested(120)}\n${overloads}fn f(d: Deep) -> Int: ${call}`;
+      expect(reported(text).codes).toEqual([]);
+    },
+  );
+
   it("is too large to decide: an overload's choice, one candidate past it", () => {
     // Within the budget both candidates take a `Deep` (ambiguous, 5003); past it, ruling the
     // difference's candidate out would choose `takes(x: Deep)` on a wrong "no".

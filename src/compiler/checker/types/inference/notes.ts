@@ -12,7 +12,7 @@
 
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
-import type { Bound } from './variable-bounds.ts';
+import type { BoundUse } from './variable-bounds.ts';
 
 /** Records how to undo a change, on the log the bounds are undone by. */
 export type UndoLog = (undo: () => void) => void;
@@ -30,7 +30,7 @@ export class MatchNotes {
   readonly #metNever = new Set<OpenKey>();
   readonly #metError = new Set<OpenKey>();
   readonly #severalMembers = new Map<OpenKey, Type>();
-  readonly #refusedUses = new Map<OpenKey, readonly Bound[]>();
+  readonly #refusedUses = new Map<OpenKey, readonly BoundUse[]>();
 
   constructor(log: UndoLog) {
     this.#log = log;
@@ -47,12 +47,12 @@ export class MatchNotes {
   }
 
   /** The uses each body local's variable refused, noted rather than failing (binding.ts). */
-  get refusedUses(): ReadonlyMap<OpenKey, readonly Bound[]> {
+  get refusedUses(): ReadonlyMap<OpenKey, readonly BoundUse[]> {
     return this.#refusedUses;
   }
 
   /** Notes that `variable`, a body local's, refused `use`, which disagreed with its bounds. */
-  refused(variable: OpenKey, use: Bound): void {
+  refused(variable: OpenKey, use: BoundUse): void {
     const before = this.#refusedUses.get(variable);
     this.#refusedUses.set(variable, [...(before ?? []), use]);
     this.#log(() => {

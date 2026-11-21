@@ -149,6 +149,7 @@ export function choose(
     site,
     scope,
     fitting,
+    notesConflictingUses,
   }: {
     readonly written?: readonly Type[] | undefined;
     readonly site?: NodeOf<string> | undefined;
@@ -156,6 +157,8 @@ export function choose(
     readonly scope?: Inference | undefined;
     /** What each candidate's arguments fit by: the checker's, unless a failed choice is asked again. */
     readonly fitting?: Fitting | undefined;
+    /** Whether a use a body's local refuses is noted rather than failing (`Inference`). */
+    readonly notesConflictingUses?: boolean | undefined;
   } = {},
 ): Choice {
   return chosenAmong(checker, candidates, {
@@ -165,14 +168,16 @@ export function choose(
     site,
     scope,
     fitting,
+    notesConflictingUses,
   });
 }
 
 /**
  * `choose` asked again with a question past its budget holding (`budgetHolding`), so a choice that
  * ruled a candidate out on one, counted as no, tells itself from one that didn't (proposal 21, Rule
- * 2); undefined where the arguments' types are within a question's measure (types/algebra/
- * measures.ts), as every question about them then is, so most choices are asked once.
+ * 2); undefined where the arguments' types and the candidates' parameters' are within a question's
+ * measure (types/algebra/measures.ts), as every question of choosing among them then is, since
+ * what it asks is built of those types, so most choices are asked once.
  */
 export function chosenWithBudgetHolding(
   checker: CheckerContext,
@@ -180,7 +185,12 @@ export function chosenWithBudgetHolding(
   callArguments: readonly CallArgument[],
   given: Parameters<typeof choose>[3] = {},
 ): Choice | undefined {
-  const types = callArguments.flatMap(({ type }) => (type === undefined ? [] : [type]));
+  const types = [
+    ...callArguments.flatMap(({ type }) => (type === undefined ? [] : [type])),
+    ...candidates.flatMap(({ declaration }) =>
+      checker.parametersOf(declaration).map(({ type }) => type),
+    ),
+  ];
   if (withinBudget(types)) {
     return undefined;
   }

@@ -71,6 +71,21 @@ export interface VariableBounds {
   readonly upper: readonly Bound[];
 }
 
+/** A bound in its role, as a use of a body's local gave it: what a report of the local names. */
+export interface BoundUse {
+  readonly role: 'lower' | 'upper' | 'equal';
+  readonly bound: Bound;
+}
+
+/** `bounds` as the uses that gave them, each in its role. */
+export function usesIn({ equal, lower, upper }: VariableBounds): readonly BoundUse[] {
+  return [
+    ...(equal === undefined ? [] : [{ role: 'equal' as const, bound: equal }]),
+    ...lower.map((bound) => ({ role: 'lower' as const, bound })),
+    ...upper.map((bound) => ({ role: 'upper' as const, bound })),
+  ];
+}
+
 /** The variables one is related to (`BoundStore.relate`): those below it, and those above it. */
 export interface Related {
   readonly below: readonly OpenKey[];

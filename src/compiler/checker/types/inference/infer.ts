@@ -54,18 +54,17 @@ import {
   unboundVariablesIn,
   waitsOn,
 } from './system-reading.ts';
-import type { VariableBounds } from './variable-bounds.ts';
+import type { BoundUse } from './variable-bounds.ts';
 import { CallVariables } from './variables.ts';
 
 /** Where an inference stands: its call's site, and the system it infers in. */
 interface InferenceSite {
   /** The call's own site, which its variables stand at (variables.ts). */
   readonly site?: NodeOf<string> | undefined;
-  /**
-   * A scope's inference (wiring/body/constraint-scope.ts): this one's system starts as a copy of its
-   * system, as a candidate's does, so probing it leaves the scope untouched (`commitTo`).
-   */
+  /** A scope's inference, whose system this one's copies, so probing leaves it as it is (`commitTo`). */
   readonly copying?: Inference | undefined;
+  /** Whether a use a body's local refuses is noted rather than failing (system/index.ts). */
+  readonly notesConflictingUses?: boolean | undefined;
 }
 
 /** A call or literal inferring, with how its type parameters settle where it stands. */
@@ -96,8 +95,8 @@ export class Inference {
     this.#parameters = [...parameters];
     this.#variables = new CallVariables(this.#parameters, fitting, at.site);
     this.#fitting = fitting;
-    const copied = at.copying === undefined ? [] : [at.copying.#system];
-    this.#system = new ConstraintSystem(fitting, copied);
+    const copying = at.copying === undefined ? undefined : at.copying.#system;
+    this.#system = new ConstraintSystem(fitting, { ...at, copying });
     this.#system.add(this.#variables, written ?? noSubstitution);
   }
 
@@ -189,10 +188,7 @@ export class Inference {
     this.#system.yields(this.#prepared(result), expected);
   }
 
-  /**
-   * Gives the error type where `type`, open in this system, goes, and so to every variable it reaches
-   * (`ConstraintSystem.abandon`).
-   */
+  /** Gives the error type where `type`, open in this system, goes: every variable it reaches. */
   abandon(type: Type): void {
     this.#system.abandon(this.#prepared(type));
   }
@@ -286,13 +282,13 @@ export class Inference {
     this.#system.handBack(base.#system, open);
   }
 
-  /** `variable`'s bounds so far: what a report of it names. */
-  boundsOf(variable: OpenKey): VariableBounds {
-    return this.#system.boundsOf(variable);
+  /** The uses that bound `variable`, a refused one among them: what a report of it names. */
+  usesOf(variable: OpenKey): readonly BoundUse[] {
+    return this.#system.usesOf(variable);
   }
 
-  /** Each variable solving couldn't settle, with its bounds: what a report of it names. */
-  unsettled(): ReadonlyMap<OpenKey, VariableBounds> {
+  /** The variables solving couldn't settle. */
+  unsettled(): readonly OpenKey[] {
     return this.#system.unsettled;
   }
 
@@ -301,10 +297,7 @@ export class Inference {
     return this.#system.fixToward(waiting, settlingOf);
   }
 
-  /**
-   * Lets the variable `open` is, a placeholder (i2-scope.md §3), stand only under what `admits`
-   * takes.
-   */
+  /** Lets the variable `open` is, a placeholder (i2-scope.md §3), stand where `admits` says. */
   admitOpen(open: Type, admits: Admits): void {
     if (open.kind === 'variable' && this.#system.mentionsVariable(open)) {
       this.#system.admit(open.variable, admits);
@@ -466,11 +459,10 @@ export class Inference {
    */
   #found(read: (parameter: OpenKey, variable: OpenKey) => Type | undefined): Map<OpenKey, Type> {
     const found = this.#givenTypes();
-    const { open } = this.#system;
     for (const variable of this.#variables.variables) {
       const parameter = this.#variables.parameterOf(variable);
       if (parameter !== undefined && !found.has(parameter)) {
-        const type = open.has(variable)
+        const type = this.#system.open.has(variable)
           ? this.#variables.typeOf(parameter)
           : read(parameter, variable);
         if (type !== undefined) {
