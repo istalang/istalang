@@ -29,12 +29,13 @@ import { parentOf } from '../../../syntax/tree/index.ts';
 import type { StructType, TypeNode } from '../../../syntax/types/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { unionOf } from '../algebra/index.ts';
+import { meetOfAll, unionOf } from '../algebra/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substitute } from '../parts/substitution.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { isOpaque, type MappedParts } from '../type/computed-types.ts';
 import {
+  type MeetType,
   membersOf,
   namesOneType,
   type OpenKey,
@@ -43,6 +44,7 @@ import {
   type Type,
 } from '../type/index.ts';
 import { errorType, isPrimitive, literalType, neverType } from '../type/primitives.ts';
+import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 import { keysOwner } from '../written/key-types.ts';
 import { entryRules, structConstraintsOn } from './known-constraints.ts';
 
@@ -209,6 +211,9 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
   if (of.kind === 'error' || key.kind === 'error') {
     return errorType;
   }
+  if (of.kind === 'meet') {
+    return meetFieldType(checker, of, key);
+  }
   if (key.kind === 'union') {
     const types = key.members.map((member) => fieldTypeOf(checker, of, member));
     return types.some((type) => type.kind === 'error')
@@ -234,6 +239,18 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
     return mappedFieldType(checker, of, key);
   }
   return opaqueFieldType(checker, of, key) ?? { kind: 'field', of, key };
+}
+
+/**
+ * The type of the field `key` names in a meet (§4.2, proposal 21 Rule 6): a value of it is a value
+ * of each part, so its field is a value of each type a part having it gives the field, their meet;
+ * the error type where no part has it.
+ */
+function meetFieldType(checker: CheckerContext, of: MeetType, key: Type): Type {
+  const types = guaranteedTypesOf(of)
+    .map((part) => fieldTypeOf(checker, part, key))
+    .filter((type) => type.kind !== 'error');
+  return types.length === 0 ? errorType : meetOfAll(types, checker.typeRules);
 }
 
 /** The type of the field `name` names in `of`, as `fieldTypeOf` says. */

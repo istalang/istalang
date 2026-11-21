@@ -56,16 +56,30 @@ describe("a value of a parameter's difference, as the parameter's constraints kn
 });
 
 describe("a value of a meet, as each part's constraints know it", () => {
-  it('reads a field the struct constraint of a part names', () => {
-    expect(
-      codesOf(
-        'trait Marked:',
-        '  fn mark(self: Self) -> Int',
-        'fn titleOf<T is struct { title: String }>(x: T) -> String:',
-        '  match x:',
-        '    case any(Marked) as m: m.title',
-        '    case _: "plain"',
-      ),
-    ).toEqual([]);
+  const marked = [
+    'struct Named { title: String }',
+    'struct Plain { title: String }',
+    'trait Marked:',
+    '  fn mark(self: Self) -> Int',
+    'fn mark(self: Named) -> Int: 1',
+  ];
+  const titleOf = (read: readonly string[]) => [
+    ...marked,
+    'fn titleOf<T is struct { title: String }>(x: T) -> String:',
+    '  match x:',
+    '    case any(Marked) as m:',
+    ...read.map((line) => `      ${line}`),
+    '    case _: "plain"',
+  ];
+  const calls = 'titleOf(Named { title: "a" }) + titleOf(Plain { title: "b" })';
+
+  // Merge review R2-1: the read's own type, not a fit into an expected one, reaches lowering.
+  it.each([
+    ['an untyped local', ['const t = m.title', 't + "x"']],
+    ['a `+`', ['m.title + "x"']],
+    ['a template', ['`${m.title}x`']],
+  ])('reads a field the struct constraint of a part names, into %s', async (_, read) => {
+    expect(codesOf(...titleOf(read))).toEqual([]);
+    expect(await runMain('String', calls, titleOf(read))).toBe('axplain');
   });
 });
