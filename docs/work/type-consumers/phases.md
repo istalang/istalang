@@ -226,8 +226,8 @@ row pins the reading.
   `types/written/pattern-types.ts`, `types/algebra/constructors-of.ts`, `differenceOf`'s split in
   `types/algebra/index.ts` and `completion/places/patterns/`. B's narrower `outerLayoutOf` return type
   compiles at C's call sites unchanged. `docs/work/tracker.md` is shared; conflicts are line-level.
-- Filed, not in scope: patterns read a meet such as `(Int, Int) & T` as no tuple
-  (`pattern-types.ts`, `pattern-forms.ts`); a JSON codec derived now for a meet over `T`
+- Filed, not in scope: B162, patterns read a meet such as `(Int, Int) & T` as no tuple
+  (`pattern-types.ts`, `pattern-forms.ts`); B163, a JSON codec derived now for a meet over `T`
   (`conformance.ts`), unverified.
 - Observation points: checker and run rows through `ista check`/`ista run` programs; editor rows
   through the language-service tests (`npm test` skips `src/editor`: run them directly); flow rows
