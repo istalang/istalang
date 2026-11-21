@@ -31,8 +31,8 @@ import {
   presentPart,
   sampleOf,
   unionOf,
-  withoutDifferences,
 } from './index.ts';
+import { withoutDifferences } from './layout.ts';
 import { areDisjoint, equivalent, isBelow, isEmpty } from './questions.ts';
 import { recursiveOf } from './recursion.ts';
 import { universe } from './universe.test-kit.ts';

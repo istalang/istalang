@@ -28,7 +28,7 @@ import type {
   TargetBinding,
   TargetStep,
 } from '../../../surface/checked-pattern.ts';
-import { withoutDifferences } from '../../../types/algebra/index.ts';
+import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import type { Fit } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import {

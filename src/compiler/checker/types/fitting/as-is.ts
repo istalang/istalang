@@ -13,7 +13,7 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
-import { withoutDifferences } from '../algebra/index.ts';
+import { withoutDifferences } from '../algebra/layout.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { openKeysIn } from '../parts/type-parts.ts';

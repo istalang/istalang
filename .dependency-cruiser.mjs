@@ -217,14 +217,14 @@ const checkerSurface = [
   'types/parts/type-parts.ts',
   'types/type/type-rules.ts',
   'types/fitting/fit/index.ts',
-  // A one-element tuple's element, which lowering takes out.
   'types/fitting/fit/one-element-tuples.ts',
   // The parts a conversion of parts pairs, which lowering rebuilds a value by.
   'types/fitting/part-pairs.ts',
   'types/fitting/expected.ts',
   'types/fitting/unwrapped.ts',
-  // The algebra's one surface: lowering strips a type's differences and asks whether it may be `none`.
+  // The algebra's surface: lowering asks whether a type may be `none`, and strips its differences.
   'types/algebra/index.ts',
+  'types/algebra/layout.ts',
   // What the algebra answers, and how a caller deciding now reads a "not yet".
   'types/type/answers.ts',
   'types/identity/recursive-types.ts',

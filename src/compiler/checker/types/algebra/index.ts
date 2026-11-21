@@ -1,7 +1,8 @@
 /**
  * Proposal 21's algebra: a type is the set of its values, and every question about types is one of
  * emptiness (Rule 1, questions.ts). This is its constructors' surface, and lowering's: the normal
- * forms, a value's layout, its samples and the constructors exhaustiveness splits it into.
+ * forms, its samples and the constructors exhaustiveness splits it into; a value's layout is
+ * layout.ts's.
  *
  * - Each function takes the part of the seam it reads (`AlgebraRules`), never the declarations.
  *   Its answers are `Answer`s: "not yet" while a type isn't known yet or a question is past its
@@ -15,12 +16,9 @@
  *   and a difference by a flag.
  * - The `None` helpers (`optionalOf`, `presentPart`, `mayBeNone`) are the only spellings of `None`
  *   questions, though the union, the difference and emptiness could each say them.
- * - What a value is laid out as drops its differences (`withoutDifferences`): a value of `A - P`
- *   has `A`'s layout (Rule 6), which lowering's edge applies once.
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
-import { memo } from '../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../identity/folding.ts';
 import { coreUnionOf, sameConstraint, sameNormalForm, typeReading } from '../identity/identity.ts';
@@ -36,12 +34,7 @@ import {
 import { type AnyType, type Constraint, membersOf, type Type } from '../type/index.ts';
 import { qualifierMeet } from '../type/mark-orders.ts';
 import { isPrimitive, literalType, neverType, noneType } from '../type/primitives.ts';
-import {
-  isLeafType,
-  typeChildren,
-  withChildrenAsWritten,
-  withTypeChildren,
-} from '../type/type-children.ts';
+import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { normalizedMembers } from '../type/union-members.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
@@ -49,7 +42,6 @@ import { componentOf } from './descriptors.ts';
 import { mergedByInclusion, withoutWithin } from './inclusion.ts';
 import { byKey } from './keys.ts';
 import { areDisjoint, emptyTogether, equivalent, isBelow, isEmpty } from './questions.ts';
-import { mapRecursive } from './recursion.ts';
 import { sampleIn } from './samples.ts';
 
 /** Whether `type` may hold `none`: `type & None` isn't empty. */
@@ -297,42 +289,6 @@ export function isTestable(type: Type): boolean {
       return true;
     default:
       return false;
-  }
-}
-
-/** Whether each type holds a difference at any depth. */
-const differencesHeld = new WeakMap<Type, boolean>();
-
-/** Whether `type` is, or is built from, a difference. */
-function holdsDifference(type: Type): boolean {
-  if (type.kind === 'difference') {
-    return true;
-  }
-  return (
-    !isLeafType(type) && memo(differencesHeld, type, () => typeChildren(type).some(holdsDifference))
-  );
-}
-
-/**
- * The type a value of `type` is laid out as: every `A - P` read as `A` (Rule 6), unions and meets
- * built again, so `Int - 1 | Int` lays out as `Int`; `type` itself where it holds no difference.
- */
-export function withoutDifferences(type: Type, rules: TypeRules): Type {
-  if (!holdsDifference(type)) {
-    return type;
-  }
-  const strip = (each: Type) => withoutDifferences(each, rules);
-  switch (type.kind) {
-    case 'difference':
-      return strip(type.of);
-    case 'union':
-      return unionOf(type.members.map(strip), rules);
-    case 'meet':
-      return meetOfAll(type.parts.map(strip), rules);
-    case 'recursive':
-      return mapRecursive(type, strip, rules);
-    default:
-      return withChildrenAsWritten(type, typeChildren(type).map(strip));
   }
 }
 
