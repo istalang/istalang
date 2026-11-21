@@ -195,9 +195,12 @@ export function laidOutThrough(type: Type): {
     case 'recursive':
       return laidOutThrough(unfoldRecursive(type));
     default:
-      return { laidOut: type, takenOut: [] };
+      return { laidOut: type, takenOut: nothingTakenOut };
   }
 }
+
+/** The right sides a layout through no difference passed, shared, since most types pass none. */
+const nothingTakenOut: readonly Type[] = [];
 
 /** A type as `outerLayoutOf` reads it: no recursive type, no difference, at its outer level. */
 export type LaidOutType = Exclude<Type, RecursiveType | DifferenceType>;
