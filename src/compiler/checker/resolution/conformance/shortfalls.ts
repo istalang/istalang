@@ -161,7 +161,8 @@ export function structShortfall(
           isStructType(part)
             ? laidOutShortfall(checker, { type, target: part }, model, meets)
             : known,
-        (shortfalls) => (shortfalls.includes(undefined) ? undefined : shortfalls[0]),
+        // Met where any part laid out as a struct meets it.
+        (shortfalls) => (shortfalls.some((each) => each === undefined) ? undefined : shortfalls[0]),
       );
 }
 

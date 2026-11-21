@@ -45,7 +45,8 @@ export function askGuaranteed<A>(
 
 /**
  * `askGuaranteed`, each part laid out as a value of it is (`outerLayoutOf`): a recursive part
- * unfolded and asked through again.
+ * unfolded and asked through again, so `combine` also combines its own answers, which must hold
+ * as one answer of the outer list (flattening, a meet or union, `some`).
  */
 export function askLaidOut<A>(
   type: Type,
