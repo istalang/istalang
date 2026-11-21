@@ -1,5 +1,5 @@
 ---
-description: plan for type consumers — one layer of operation-shaped questions over the type model so code consuming a Type never switches on meet, difference, any(…), per-instance layout or not-yet answers; exhaustiveness derived from the algebra — read before forking or reviewing any phase of it
+description: plan for type consumers — answers collapsed by two named questions, one decomposition of a type with one fold per consumer question, and one answer per pattern for what a case takes; read before forking or reviewing any phase of it
 owner: tech-lead
 status: draft
 applies_to: istalang
@@ -11,80 +11,86 @@ tags: [plan, type-consumers, type-algebra, exhaustiveness]
 # Type consumers — plan
 
 **Goal.** Proposal 21 (`docs/proposals/done/21-type-algebra.md`) added meet, difference, `any(…)`,
-per-instance ("undecided") layout and not-yet answers to the type model. Outside the engine every
-consumer picks its own helper for them, and the picks disagree (five field routes, two tuple-item
-routes, three "known per instantiation" predicates, two ways to collapse an answer), which already
-produced bugs. Exhaustiveness keeps a second model of which values a type holds beside the algebra.
-This plan puts every consumer question behind one answer per question, each handling every kind,
-and derives exhaustiveness from the algebra. Evidence: `research.md` (summary) and `research-raw/`.
+per-instance layout and not-yet answers. Outside the engine each consumer picks its own helper, and
+the picks disagree, which already produced bugs; and one pattern walk answers "what a case takes"
+twice, in two representations built by separate rules. This plan gives each of these questions one
+home: how an answer is collapsed (A), how a type decomposes and what a value's fields, items, keys,
+direct requirements and present part are (B), and what a case takes and what a difference takes out
+(C). Fitting and relating, conversions into an `any`, and walking a type's parts are already behind
+the engine and stay as they are. Evidence: `research.md`; the reviews: `plan-review-*.md`.
 
-**Scope.** Behaviour changes only where a row says so (the bugs below); everything else is
-structural. Lands on `type-algebra` before it merges, since that branch made the debt.
+**Scope.** Structural, except where a row names a behaviour change. Lands on `type-algebra` before
+it merges, since that branch made the debt.
 
-**Process.** Three phases in two waves. A first, because B and C both collapse answers and would
-otherwise code against names A replaces. B and C run in parallel: their areas are disjoint (value
-queries and their consumers; pattern coverage and exhaustiveness), and neither consumes the other.
-Every phase gets QA and a review (sensitivity: soundness of fields, writes and exhaustiveness).
-After the last merge, a merge review over all three against `type-algebra`'s base, and an end-to-end
-QA. Implementers run only the quick suite; the tech-lead runs the full verify per phase.
+**Process.** Two waves. Wave 1 is structural: A1 (answers and every rename B and C need, one
+implementer, because both touch the same ~100 files) and A2 (bug 5, inference only) in parallel.
+Wave 2: B and C in parallel; with the renames done in A1 their files and names are disjoint, and
+neither consumes the other. Each phase is structure first, then behaviour, in separate commits. Every
+phase gets QA and a review (soundness of fields, writes and coverage). After the last merge, a merge
+review over all phases against the checkpoint (`6a51a055`), then end-to-end QA. Implementers run the
+quick suite plus the editor tests they touch; the tech-lead runs the full verify per phase.
 
 | Wave | Phase | Scope | Needs |
 |---|---|---|---|
-| 1 | **A. Answers** | collapsing an `Answer` has two named questions, `mustHold` and `mayHold`, replacing `isYes`, `isNo`, `holdsNow`, `rulesOut`; a past-budget answer reaches a consumer only through them or as a reported 5381; a meet holding an unsolved variable relates as not yet (bug 5) | — |
-| 2 | **B. Value queries** | one module answers, for every kind: a value's fields, items and keys (each with its type and whether it can be written), its callable requirements, whether it may be none and its present part, and whether its layout awaits an instance; every consumer reads through it (checker, flow builder, lookup, editor); bugs 1–4 | A |
-| 2 | **C. Pattern coverage** | which values a type holds, and which a pattern leaves, are the algebra's answers; exhaustiveness and narrowing read only those (no second walk over declarations), memoized by key | A |
-| — | **Merge review** | the three phases against `type-algebra` at the checkpoint, then end-to-end QA | A, B, C |
+| 1 | **A1. Answers and names** | two collapse questions with the budget reading stated at every site; the renames that free each exported name to one meaning; no behaviour change | — |
+| 1 | **A2. Bug 5** | a meet or difference over an unsolved variable relates as not yet | — |
+| 2 | **B. Value queries** | one decomposition of a type, low in the type model, and one fold per question at the layer that owns it; every consumer moved onto them; a check that keeps raw kinds inside their folds; bugs 1, 2, 4 | A1 |
+| 2 | **C. What a case takes** | the walk's two answers derived from one; what a difference takes out moved beside `differenceOf`; bug 3 and the coverage rows | A1 |
+| — | **Merge** | merge review, then end-to-end QA | all |
 
-Contracts and the full rows per phase: `phases.md`.
+Contracts, truth table, names, file ownership and rows: `phases.md`.
 
 ## Acceptance criteria
 
-**A. Answers.** `answers.ts` exports `mustHold(answer, rules)` and `mayHold(answer, rules)` and no
-other collapse; `isYes`, `isNo`, `holdsNow`, `rulesOut` are gone. No module outside `answers.ts`
-compares an answer to `budgetAnswer` or reads `.kind === 'notYet'`, except to report 5381. A meet or
-difference holding an unsolved variable answers not yet in `relate` and `equal`, as a computed type
-does (bug 5 row, red before the fix). Every existing test passes.
+**A1.** `answers.ts` exports `mustHold` and `mayHold`, each taking the site's budget reading, and no
+other collapse; every site reproduces its current answer (the truth table in `phases.md`). Reading
+an answer's kind is left only where a site keeps the question open (returns or defers it) or reports
+5381. The renames in `phases.md` are done, and no exported name means two things. Every existing
+test passes unedited.
 
-**B. Value queries.** The module answers the questions above, and each is the only exported answer
-to its question: `fieldOf`, `fieldTypeOf`, `namedFieldRead`, `storedFieldOf`, `structFieldOf` and
-`lookup`'s `fieldsOf` collapse into it; `tupleElements` stays as a raw accessor only the module and
-the algebra read; `isOpaque`/`awaitsInstantiation`/`layoutDecided` become one predicate (or two,
-each named for its distinct question, documented why). Each question dispatches through a
-kind-keyed table, so a new `Type` kind fails to compile there. These rows hold, each red first:
-- bug 1: `keyof(T - None)`, `(T - None)["a"]` and `keyof({ a: Int } & T)` check and run;
-- bug 2: completion offers `.0` on a `(Int, Int) - (0, 0)` value and `a` on a `{ a: Int? } & T` one;
-- bug 3: downcast completion on an `any(X) - Int` value offers what the checker selects;
-- bug 4: the flow builder reads an item through a difference and a recursive type.
-No exported name means two things (`membersOf`, `fieldOf`, `memberUnionOf`, `partsOf` renamed);
-`laidOutAs` is gone for `unfolded`. `docs/reuse/types-and-fitting.md` answers "I have a Type and
-want X" in one table. Every existing test passes. Production code does not grow.
+**A2.** `fn first<T>(x: T & Int, y: T) -> T: y` with `first(1, 2)` gives an `Int` (5001 today, red
+first), an incompatible later argument is still refused, and the equivalent `T - None` row stays
+green.
 
-**C. Pattern coverage.** Exhaustiveness (`constructs/patterns/exhaustiveness/`) and pattern selection
-read which values a type holds and which a pattern leaves from the algebra only; `outside-values.ts`'
-own declaration walk is gone, and each answer is memoized by type key. A difference, a meet and a
-recursive type each give the same missing cases and unreachable cases as today (every existing
-test passes), and a deep recursive subject checks within the slow suite's per-test limit. One
-budget policy (A's) holds across remaining and outside values. Production code does not grow.
+**B.** A decomposition of a type (in `types/type`) is the one place that splits meet, difference,
+recursion, union, parameter and `any`; `guaranteedTypesOf` and `outerLayoutOf` become views of it.
+Fields, items and keys are one fold in `types/traits` keeping today's results (`FoundField`,
+`FieldRead`, `fieldType(of, key)`, `keysOf(of, without)`), carrying writability, and keeping §4.2: a
+field read on a union is still 5013. The present part is one function in the algebra (`unwrapped`
+folded in). The layout predicates collapse to one per question asked, at the lowest layer their
+callers share, each named for it. The five tables that hand-list meet and difference read the
+decomposition. Completion reads through `lookup`. A test fails when a meet or difference kind,
+`tupleElements` or the decomposition is read outside its allow-list (`phases.md`). First, structure,
+with every existing test unedited; then bugs 1, 2 and 4, red first. Production code does not grow.
 
-**Merge.** The merge review approves; end-to-end QA runs every row above as a program; checking
-the golden corpus takes at most 10% longer than on `type-algebra` at the checkpoint.
+**C.** Each pattern head yields one take, from which both what it surely takes (a type) and its
+shape are derived, so the two agree by construction outside named gaps (`phases.md`). The rule for
+what a difference takes out of a part lives beside `differenceOf`, and `outside-values.ts` maps its
+answer to shapes. These rows hold, red first: bug 3, and C's coverage rows in `phases.md`. Every
+existing pattern and exhaustiveness test passes. Production code does not grow.
+
+**Merge.** The merge review approves. End-to-end QA, run by the tech-lead's QA agent, checks every
+row through its observation point (`phases.md`). Checking the golden corpus takes at most 10% longer
+than at `6a51a055`, measured as merge QA measured proposal 21 (CPU time, interleaved rounds).
 
 ## Verification
 
 | Phase | QA | Review | Note |
 |---|---|---|---|
-| A | yes: the bug 5 row and every collapse site | yes | structural, small |
-| B | yes: bugs 1–4 as programs and editor requests | yes | read ts-refactor/tsm first (moves and renames) |
-| C | yes: exhaustiveness rows over differences, meets, recursion | yes | read ts-refactor/tsm first |
+| A1 | yes: every collapse site against the truth table | yes | read ts-refactor/tsm first; structural only |
+| A2 | yes: the bug 5 rows | yes | small |
+| B | yes: bugs 1, 2, 4 and the preserved field rules | yes | read ts-refactor/tsm first |
+| C | yes: the coverage rows and witnesses | yes | read ts-refactor/tsm first |
 | merge | end-to-end | yes, the whole set | then architecture.md, reuse docs, tracker |
 
-## Shared decisions (architecture.md at the checkpoint)
+## Shared decisions (architecture.md before wave 2)
 
-- The value-query module is one folder at the top of the type model, above `types/traits`, so it
-  may read fields, constraints and the algebra; constructs, resolution, rules, lookup and the editor
-  read types through it.
+- The decomposition lives in `types/type`; each fold lives at the layer its question needs, never
+  in a layer above its callers. No new `types/queries` layer.
 - Raw kinds stay legitimate in: printing, identity keys, rebuilding and substitution, codecs,
-  variance, the algebra and `answers.ts`. Lowering keeps its `concreteIn` edge.
+  variance, the algebra, `answers.ts`, and the folds; the allow-list test keeps them there.
+- Lowering keeps its `concreteIn` edge. Pattern space (`Shape`, witnesses, array lengths, guards)
+  stays in `constructs/patterns`; the algebra answers in types only.
 
 ## Out of scope (tracker)
 
