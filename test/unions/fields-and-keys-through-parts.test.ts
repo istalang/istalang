@@ -56,14 +56,22 @@ describe('a meet inside a difference, read through both', () => {
   });
 
   // A meet's part only bounds its value: an instance may narrow the field the constraint would
-  // let the generic write (`{ a: 1, b: Int }` holding `2`, `{ a: Int }` holding `none`).
+  // let the generic write (`{ a: 1, b: Int }` holding `2`, `{ a: Int }` holding `none`), whether
+  // the part is a shape or a parameter's struct constraint.
   it.each([
-    ['(T & { a: Int, b: Int }) - None', 'struct { a: Int }', '2'],
-    ['{ a: Int? } & T', 'struct { a: Int? }', 'none'],
-  ])('refuses %s where %s, whose field it writes, is required (5134)', (type, model, value) => {
-    const set = `fn set<S is ${model}>(s: S) -> S:\n  let y = s\n  y.a = ${value}\n  y`;
-    expect(codesOf(set, `fn f<T>(x: ${type}) -> Int:\n  set(x)\n  0`)).toContain(5134);
-  });
+    ['T', '(T & { a: Int, b: Int }) - None', 'struct { a: Int }', '2'],
+    ['T', '{ a: Int? } & T', 'struct { a: Int? }', 'none'],
+    ['T is struct { a: Int? }', 'T & { a: Int }', 'struct { a: Int? }', 'none'],
+    ['T is struct { a: Int }', 'T & { a: 1 }', 'struct { a: Int }', '2'],
+    ['T is struct { a: Int }, U', 'T & U', 'struct { a: Int }', '2'],
+  ])(
+    'with <%s>, refuses %s where %s, whose field it writes, is required (5134)',
+    (parameter, type, model, value) => {
+      const set = `fn set<S is ${model}>(s: S) -> S:\n  let y = s\n  y.a = ${value}\n  y`;
+      const f = `fn f<${parameter}>(x: ${type}) -> Int:\n  set(x)\n  0`;
+      expect(codesOf(set, f)).toEqual([5134]);
+    },
+  );
 });
 
 describe('what completion offers through the parts (bug 2)', () => {

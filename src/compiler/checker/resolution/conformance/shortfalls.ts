@@ -38,11 +38,10 @@ import { rulesImply } from '../../types/traits/common-entry-rules.ts';
 import { constraintSubstitution, requiredAssociatedTypes } from '../../types/traits/constraints.ts';
 import { structConstraintsOn } from '../../types/traits/known-constraints.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
+import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
-import { readsThroughConstraints } from '../../types/type/value-guarantees.ts';
 
 /**
  * Whether `type` meets the trait `constraint` names, as the caller judges it (`conformance.ts`),
@@ -136,7 +135,12 @@ function boundShortfall(
 /**
  * Why `type` doesn't meet the struct constraint `model`, as a clause leading the diagnostic (the
  * field and what it doesn't meet, §8.1); undefined when it meets it. Traits an entry asks for are
- * met as `meets` says, with `(type, model)` active on the stack while its fields are checked.
+ * met as `meets` says, with `(type, model)` active on the stack while its fields are checked. It is
+ * judged on the type a value of it is laid out as, a difference as its left side (proposal 21,
+ * Rule 6), which is that value's own type; never through a meet's part, which only bounds it, since
+ * meeting the constraint lets a generic write the fields it names, which an instance may narrow.
+ * The price: a meet is refused even where every part would meet it (`T & U`, both
+ * `struct { a: Int }`).
  */
 export function structShortfall(
   checker: CheckerContext,
@@ -147,10 +151,10 @@ export function structShortfall(
   if (type.kind === 'error') {
     return undefined;
   }
-  if (readsThroughConstraints(type)) {
-    return opaqueShortfall(checker, type, model, meets);
+  const target = outerLayoutOf(type);
+  if (isOpaque(target)) {
+    return opaqueShortfall(checker, target, model, meets);
   }
-  const target = unfolded(type);
   if (!isStructType(target)) {
     return `${typeText(type)} is no struct type`;
   }
