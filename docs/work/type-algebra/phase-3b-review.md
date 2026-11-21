@@ -1,5 +1,5 @@
 ---
-description: review of phase 3b (written operators) of proposal 21, rounds 1 to 3 and the follow-up's two rounds (to d1facb99) — read before fixing phase 3b or re-reviewing it
+description: review of phase 3b (written operators) of proposal 21, rounds 1 to 3, the follow-up's two rounds, and the B138 follow-up's two rounds (to 2eb2e9ff) — read before fixing phase 3b or re-reviewing it
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,82 @@ tags: [review, proposal-21, type-algebra, phase-3b]
 ---
 
 # Phase 3b review
+
+## Second follow-up, round 2: B138 (6332ddd2..2eb2e9ff)
+
+REVIEW: phase 3b, B138 round 2
+VERDICT: approve
+
+| Finding | Status |
+| --- | --- |
+| B-1: written and substituted forms disagree | **Resolved.** `meetOfAll` answers `Never` for atoms of two components, decided by `componentOf` alone, with no `isBelow` asked. A recursive reference still closing can't pass as below anything. `componentOf` is undefined for `any`, open and error parts, so `Int & any(Stringable)` still reduces as before. The algebra test now asserts that `L<Int>` and `Q` have the same normal form, and that it is empty: a property, not a shape. The end-to-end row "reduces in a recursive alias at its argument as written with it" is committed and passes. I re-probed: `L<Int>` into `String` checks, and `K<Int>` for `T & ((Int, K<T>) \| Int)` takes `1` and refuses `(1, 2)`. |
+| B-2: groups closing twice | **Resolved.** `reducedOnceClosed` keeps the node when the rebuilt one has the same normal form, so a group closes again only where a node reduced. |
+| B138 in the tracker | Closed in 6332ddd2, which is now justified. |
+
+Nits, optional:
+- `reducedOnceClosed` defaults a missing difference child to `type` itself
+  (`[of = type, minus = type]`). The round before used `type.of` and `type.minus`, which read as
+  meant.
+- `layoutDecided` would still sit better in `algebra/layout.ts`.
+
+The algebra, written-type and end-to-end suites pass (123, plus B150's expected failure).
+
+## Second follow-up: B138 (e07c4ca1..6332ddd2)
+
+REVIEW: phase 3b, B138 follow-up
+VERDICT: changes required (one must-fix, B-1)
+
+What is sound:
+- `withoutDifferences` moved to `algebra/layout.ts`. That breaks the `index.ts` ↔
+  `recursion.ts` cycle, so `recursiveOf` can build through `meetOfAll` and `differenceOf`. The
+  checker surface (dependency-cruiser) and the architecture doc both name it.
+- `recursiveOf`'s `merged` now reduces a meet or difference node holding the recursion once the
+  graph is closed, which is where B138 asked for it. The difference row `D<Int?>`, the meet row
+  `L<Int>` with `any(Stringable)`, and an inhabited case `T & ((Int, L<T>) | Int)` at `Int`
+  (which gives `Int`, refusing `(1, 2)`) all hold.
+
+### CORRECTNESS — must fix
+
+B-1. **A substituted recursive meet and the same type written out disagree** (CONFIRMED on HEAD;
+spec §4.2 "Collapse", normalize at construction, one representation per meaning).
+- **Repro:** for `type Q = Int & (Int, Q)?` and `type L<T> = T & (Int, L<T>)?`:
+  - `Q` unfolds to a primitive, the empty type, so `fn f(x: Q) -> String: x` checks;
+  - `L<Int>` unfolds to the tuple `(Int, L<Int>)`, so `fn f(x: L<Int>) -> String: x` is 5001.
+- §4.2 says substituting gives what the type written with the arguments gives. Here the same
+  empty set has two shapes and two verdicts.
+- **Why:** while the graph closes, `meetOfAll(Int, (Int, L) | None)` meets `(Int, L)` with `L`
+  still pending. The tuple then reads as below `Int` (empty, coinductively), and the meet keeps
+  it instead of the `Never` that `Int` against a tuple gives.
+- **The committed test pins it.** The algebra test "builds a meet and a difference … (B138)"
+  asserts `meet?.kind` is `'tuple'`: a snapshot of the defect, not a property. Keep its
+  `isEmpty` assertion, and assert that `L<Int>` and `Q` get one answer.
+- The worktree's uncommitted row "reduces in a recursive alias at its argument as written with
+  it" is the right check. It fails on HEAD for this reason.
+- **Fix:** reduce a meet or difference node so that a pending recursive reference never counts
+  as a verdict. For example, decide `Int` against a tuple by component, with no emptiness
+  question, as `reducedMeet` does without the graph. Alternatively, after closing, replace a node
+  the algebra finds empty with `Never` and close again. Either way, written and substituted
+  agree.
+
+### QUALITY — should fix
+
+B-2. **`merged` makes every group that holds a meet or difference close twice.**
+- `meetOfAll` and `differenceOf` return a fresh object even when nothing reduced. A generic
+  alias body like `T & (Int, L<T>)?` then fails the identity check
+  (`bodies.every(body === …)` in `recursiveOf`) on every substitution, so each instantiation pays a second
+  `closeRecursive`.
+- **Fix:** keep `type` when the rebuilt node has the same normal form (`sameNormalForm`), as
+  the union branch keeps it by identity.
+
+### Nits
+
+- `layoutDecided` (`fitting/as-is.ts`), "is the strip final", now has a natural home beside
+  the strip in `algebra/layout.ts`.
+
+### Tracker
+
+B138 is closed in 6332ddd2. Reopen it, or keep it closed only once B-1 lands, since the meet case
+is not normalized yet.
 
 ## Follow-up, round 2 (9397e121..d1facb99)
 

@@ -1,6 +1,57 @@
 # Phase 3b QA — written operators
 
-## Follow-up round 2: diff `9397e121..d1facb99`
+## B138 round 2: diff `6332ddd2..2eb2e9ff`
+
+VERDICT: pass
+
+- **Violation 1 (§4.2 Collapse) is fixed.** `L<Int>` for `type L<T> = T & (Int, L<T>)?` is `Never`, as `type Q = Int & (Int, Q)?` is. My test is committed unedited and passes. `algebra.test.ts` now compares the two, not the tuple.
+- **Generic and hand-written agree elsewhere too:** each recursive alias at its argument is the same normal form as the one written with that argument, and fitting treats them alike (`-> String: x` accepted only where empty):
+  - `R<Int>` for `T & (T, R<T>)?`: empty, like its written twin;
+  - `S<Int | String>` for `T & ((Int, S<T>) | String)`: `String`;
+  - `P<(Int, Int)?>` for `T & (Int, P<T>)?`;
+  - `N<Int>` for `(T - 0, N<T>)?`;
+  - `M<Int>` for `(T & any(Stringable), M<T>)?`;
+  - `V<(Int, Never)?>`.
+- **`meetOfAll`'s new early empty answer leaves ordinary meets as they were:**
+  - `any(Stringable) & Int` is `Int`, `T & Int` stays as written, `Int & 0` is `0`, `Int? & None` is `None`;
+  - `"a" & Int`, `(fn() -> Int) & Int`, `Point & struct{x: Int}` and `(Int, String) & (Int, Int)` are `Never`.
+- Every earlier row holds.
+
+Quick suite at `2eb2e9ff`: 8680 passed, 2 expected failures (B150, deferred to 6b, and an existing one), 0 failed.
+
+No tests were added this round: the committed row and `algebra.test.ts` guard the fixed path, and the extra shapes above all pass.
+
+## Second follow-up (B138, superseded): diff `e07c4ca1..6332ddd2`
+
+VERDICT: fail
+
+Holds:
+- A recursive alias's meet or difference holding a value-carrying recursion reduces at its argument and runs:
+  - `(T & any(Stringable), L<T>)?` at `Int`;
+  - `(T - None, D<T>)?` at `Int?`.
+  This is the author's run row.
+- The non-recursive meets reduce as written: `Int & (Int, String)` and `Int & (Int, String)?` are `Never`.
+- Every earlier row holds.
+
+### VIOLATIONS
+
+1. **§4.2 Collapse: "Substituting type arguments merges members again, as the union written with them would". Callers see a meet reduce once `T` is known.** B138's own example doesn't reduce as written with its argument.
+   - `type L<T> = T & (Int, L<T>)?` at `Int` unfolds to a tuple.
+   - `type Q = Int & (Int, Q)?`, the same type written with `Int`, unfolds to `Never`.
+   - The two then differ in the checker: `fn f(x: Q) -> String: x` is accepted, as `Never` fits anywhere, while `fn f(x: L<Int>) -> String: x` gives 5001.
+   - `Int` meets neither a tuple nor `None`, so `L<Int>` holds no value and is `Never`, as `Q` is.
+   - `algebra.test.ts`, "builds a meet and a difference its parameter makes known as their constructors do (B138)", asserts the tuple: `expect(meet?.kind).toBe('tuple')`. That line encodes the divergence and needs changing with the fix. Its `isEmpty` check passes, but emptiness alone doesn't make fitting treat the type as `Never`.
+   - repro: `npx vitest run --project quick test/unions/written-operators.test.ts -t "reduces in a recursive alias at its argument"`
+   - observed: `Q` gives `[]`, and `L<Int>` gives `[5001]`
+   - expected: `[]` for both
+
+### E2E TESTS ADDED
+
+`test/unions/written-operators.test.ts`, "reduces in a recursive alias at its argument as written with it". It is a checker-only behaviour test, it covers violation 1, and it fails today.
+
+Quick suite at `6332ddd2` with it: violation 1's test fails. `src/compiler/checker/cut-names.test.ts` also failed once: it is a random-seed property test, it passed on rerun, and it is the open B137, not this phase's. 8678 passed, 2 expected failures.
+
+## Follow-up round 2 (superseded): diff `9397e121..d1facb99`
 
 VERDICT: pass
 
