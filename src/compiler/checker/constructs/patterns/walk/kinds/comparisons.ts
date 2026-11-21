@@ -5,7 +5,7 @@
  *   selects its member (../members.ts), so `case 1` against an `Int?` compares the `Int` held, and
  *   `case none` selects `None`. One the part's type can't hold is ruled out (§11.3), a `never` test
  *   (surface/checked-pattern.ts), and so is a field's `==` its type fixes to fail.
- * - A field compared with `==` or `!=` follows `==`'s rule (types/fitting/equality.ts); any other
+ * - A field compared with `==` or `!=` follows `==`'s rule (resolution/calls/equality.ts); any other
  *   comparison calls `compare`. Compared with `==` with a value fitting the field's type, it
  *   counts as a pattern for exhaustiveness (`opt == none` takes an optional's `None`).
  */
@@ -19,8 +19,9 @@ import type { CompareFieldPattern, LiteralPattern } from '../../../../../syntax/
 import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../../resolution/applying/implicit.ts';
+import { equalityOf } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
-import { decidedEquality, fitEqualSides, isKnown } from '../../../../types/fitting/equality.ts';
+import { isKnown } from '../../../../types/fitting/equality.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { isPrimitive, noneType } from '../../../../types/type/primitives.ts';
@@ -33,7 +34,7 @@ import { failed, type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
 
 /**
  * A literal compared with its part by `==`; ruled out where the part's type can't hold it
- * (types/fitting/equality.ts): `none` where no value of a known type is `none`.
+ * (resolution/calls/equality.ts): `none` where no value of a known type is `none`.
  */
 export function literal(context: BodyContext, node: LiteralPattern, part: ValuePart): Leaf {
   const { value } = node;
@@ -45,13 +46,11 @@ export function literal(context: BodyContext, node: LiteralPattern, part: ValueP
     return isPrimitive(part.type, 'None') ? { tests: [], shape: anyShape } : failed;
   }
   const compared = { type: context.expression(value, part.type), node: value };
-  const whole = { type: part.type, node: undefined };
-  const compare = fitEqualSides(context, whole, compared);
-  const { memberUnionOf } = context.checker.fitting;
-  if (decidedEquality(whole, compared, compare, memberUnionOf) === false) {
+  const { taken, decided } = equalityOf(context, { type: part.type, node: undefined }, compared);
+  if (decided === false) {
     return ruledOutLeaf;
   }
-  if (!compare) {
+  if (!taken) {
     context.report(typeMismatchOf(node.span, part.type, compared.type));
   }
   return { tests: [equalTest(part, value, false)], shape: valueShape(context, value, part) };
@@ -88,13 +87,11 @@ export function comparison(context: BodyContext, item: CompareFieldPattern, part
   const { negated } = binaryOperators[operator].meaning;
   const type = context.expression(value, part.type);
   const whole = { type: part.type, node: undefined };
-  const compare = fitEqualSides(context, whole, { type, node: value });
-  const { memberUnionOf } = context.checker.fitting;
-  const equal = decidedEquality(whole, { type, node: value }, compare, memberUnionOf);
-  if (equal !== undefined) {
-    return equal === negated ? ruledOutLeaf : { tests: [], shape: undefined };
+  const { taken, decided } = equalityOf(context, whole, { type, node: value });
+  if (decided !== undefined) {
+    return decided === negated ? ruledOutLeaf : { tests: [], shape: undefined };
   }
-  if (!compare) {
+  if (!taken) {
     context.report(
       checkerDiagnostics.operatorTypes(item.span, operator, [typeText(part.type), typeText(type)]),
     );
