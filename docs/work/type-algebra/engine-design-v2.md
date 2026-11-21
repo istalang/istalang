@@ -623,48 +623,70 @@ own statement. The design builds on the scope machinery rather than beside it.
 
 Today's code is in engine-narrowing-consumers §1–§2.
 
-- **Covers.** `written/pattern-types.ts` gains `coverOf(pattern): Cover`, with
-  `Cover = { covers, surely }`.
-  - `covers` is the type a test checks.
-  - `surely` is the part every value of which matches. A failed `x is Ok(1)` still leaves `Ok`
-    values, so a failure subtracts `surely` (engine-narrowing-consumers §4, a gap in both proposals
-    that this closes).
-- **Member selection** becomes `meetOf(subject, covers)` per part, so one rule says what a pattern
-  selects, for unions, literals, `any` and every other kind. It replaces:
-  - `walk/members.ts` `candidates`, `memberTaken`, `leftOf`;
-  - `selections.ts` `namesOtherType`, `literalPart`;
-  - `downcastOf`, `literalThroughAny`.
-- **What remains after a case** is `differenceOf(subject, surely)`. It replaces `remainingType`,
-  which today returns `Int | String`, `Bool` and `any Stringable` where Rules 7 and 14.4 give
-  `Int - 1 | String`, `false` and `any(Stringable) - Int`.
+- **Covers** (as built in phase 6). `constructs/patterns/walk/covers.ts` gives `coverOf(context,
+  node, own): Cover | undefined`, `Cover = { covers, surely, tests }`, for a pattern's head against
+  its part's own type; `literalCover` for a literal alone.
+  - `covers`: the values the head may match. A literal its literal type (`None` for `none`, `Float`
+    for a Float literal); a type pattern its type; a variant its enum's values where it holds one
+    (Rule 8); a generic type named bare the part's own type where that is an instance of it.
+  - `surely`: those the head matches every one of. A literal's value, a type's values, a variant's
+    enum where it is the only variant holding a value; else nothing.
+  - `tests`: whether the head makes a test of its own (a literal's comparison, a variant's tag).
+  - A tuple, array or `struct{…}` pattern covers no type; what it selects of a union stays its
+    kind's members.
+- **One judge.** `coverJudged(type, covered, rules)` (`types/written/pattern-types.ts`) meets a
+  cover with a value's type once, on a union and off one: `none` rules the pattern out (5422, or
+  `is` always false), `met` keeps the members whose meet reduces, `undecided` (every part of the
+  meet unreduced, a type parameter's) never rules it out. Selection (`walk/selections.ts`
+  `selectionOf`) asks it first, then dispatches on the part's own type, an `any` by its layout
+  (`withoutDifferences`, so the rest of an `any` is downcast as the `any` is). An undecided type or
+  variant test is refused (5434) and covers nothing, a guard; a literal there is compared per
+  instantiation; a member beside an undecided one (`case String` on `T | String`) collapses with
+  the union (§4.2). B157 (phase 6b): a type test on `T` runs per instantiation, as its meet.
+- **Member selection** reads the judge: `literalMembers` and `membersOfType` (`pattern-types.ts`)
+  keep the members it meets, a literal its own member or its base, through an `any` member the
+  literal or type itself, and an undecided member only where none is met. `walk/members.ts`
+  `memberTaken` stays the one place that builds the member test and narrows what binds by the meet;
+  `leftOf`, `namesOtherType` and `literalPart` are gone (the cover's narrowing, `narrowedTo`).
+  `ValuePart.own` is the part's own type, which tests read; `type` is what binds.
+- **What remains after a case** is `exhaustiveness/remaining.ts` `remainingOf`: the subject less
+  each earlier case's `surely` (cases with a guard surely matching nothing), less each union member,
+  or the whole subject, that no later value reaches by Maranget's usefulness (`isTakenWhole`): a
+  variant's values are no type, so `case Ok(v)` and `case Err(e)` take a `Result` member only
+  together. The difference takes only what a test tells apart (Rule 6): a subject wholly taken
+  leaves `Never`. It replaces `remainingType`.
 - **Two owners of "this can't run", each judging against one thing:**
-  - **The algebra judges a test against its subject.** `isEmpty(meetOf(subject, covers))` gives
-    "can't match" and `isEmpty(differenceOf(subject, surely))` gives "always matches". A condition
-    reports 5421, and a `case` the subject can't hold reports 5422 (`heldNoValue`, through
-    `cantMatch`, `constructs/expressions/control/match.ts:47`). `NotYet` stays silent. This replaces
-    the five never-matching producers, the or-pattern one, `decideComparison` and `decidedEquality`
-    (engine-narrowing-consumers §1.6).
+  - **The judge, against the subject:** a `case` it rules out is 5422 (`heldNoValue`), an `is`
+    5421 "always false". `x is P` is 5421 "always true" where `P` leaves nothing of its subject
+    (`remainingOf` with that one case), unless it takes anything (`_`, a binder, or a pattern
+    refused after a report: `WalkedPattern.takesAnything`). `==` is decided by the algebra in
+    `resolution/calls/equality.ts` (`areDisjoint`: false; each side one and the same value: true),
+    only where no side converts, and never through a one-element tuple (`testedFit`, checker and
+    lowering alike). `decidedEquality`, `literalsOf` and `isKnown` are gone.
   - **Maranget judges a case against the earlier cases:** 5401 `unreachableCase`, as today. A
     second `case Int:` on `Int | String` is 5401 only, since the subject holds `Int`.
-- **Exhaustiveness keeps Maranget** (`exhaustiveness/exhaustiveness.ts:116`, `analyze`) for nested
-  patterns. `signatureOf` asks `constructorsOf` (3.2), which gives:
+- **Exhaustiveness keeps Maranget** (`exhaustiveness/exhaustiveness.ts`, `analyze`) for nested
+  patterns. `shapes.ts` `signatureOf` reads the algebra's `constructorsOf`
+  (`types/algebra/constructors-of.ts`, member parameters and shapes included), which gives:
   - `Bool` as `true | false` (Rule 7);
   - no case needed for an empty variant (Rule 8);
-  - a range on `1 | 2 | 3` selecting by value (B130, through integer intervals);
   - an `any(T)` covered only by `_` (Rule 13).
 
-  This answers Rule 1's "the subject is below the union of what the cases cover" for nested
-  patterns too (open point 7).
-- **One witness.** `WitnessShape` and `witnessText` stay the only witness builder. For an open
-  leaf such as `Int - 0`, `witnessText` asks `sampleOf` for a value (3.2).
+  A range selects the literal members it holds, each whole (B130); on an `Int` it is a guard. This
+  answers Rule 1's "the subject is below the union of what the cases cover" for nested patterns too
+  (open point 7).
+- **One witness.** `WitnessShape` and `witnessText` stay the only witness builder. A literal's
+  constructor is keyed by its value (`LiteralKey`). At an open column the rows name some literals
+  of, the witness is a value none of them is (`OtherShape`), which `witnessText` asks `sampleOf`
+  for: `2` after `case 0` and `case 1` on an `Int`.
 - **Type `match` stays exact** (Rule 9) in `resolution/type-matches/`. It learns the three new
   kinds (2.1), and its `'undecided'` becomes `NotYet` (3.1). A `difference` can reach it:
   `Select<Int - 0>` written, or inferred from a narrowed argument. **A difference matched whole meets
   a case its `of` meets** (approved by the human, 2026-11-20), as a literal type matched whole meets
   its base's case: `Int - 0` meets `case Int:`, since it refines `Int` as `5` does. Inside another
   type it stays exact, as a literal does: `Box<Int - 0>` doesn't meet `case Box<Int>:`.
-- **The cost note goes.** `remainingType` calls `analyze` cases × members times; a difference is
-  one algebra question.
+- **The cost note stays.** `remainingOf` calls `analyze` once per member per case, and once more
+  for every `is`, since a variant's coverage is no type.
 
 ## 8. Lowering and the editor
 
