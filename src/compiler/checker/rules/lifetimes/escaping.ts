@@ -6,7 +6,8 @@
  * escapes, decided as any cycle is by the less relevant of its holder's and value's types.
  */
 
-import { lessRelevant, type Relevance } from '../../types/traits/sendability.ts';
+import type { Relevance } from '../../contexts/context.ts';
+import { lessRelevant } from '../../types/traits/sendability.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { Input } from './input.ts';
 import type { Requirement, Summary, TypedCycle } from './summary.ts';

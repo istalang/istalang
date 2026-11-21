@@ -11,11 +11,7 @@ import type {
 } from '../../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import {
-  fieldReaderOf,
-  holdsItself,
-  selfHoldingField,
-} from '../../../types/properties/finiteness.ts';
+import { holdsItself, selfHoldingField } from '../../../types/properties/finiteness.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../../types/type/computed-types.ts';
 
@@ -25,10 +21,7 @@ export function checkFiniteFields(checker: CheckerContext, declaration: StructDe
   const written = declaration.fields.filter((field) => field.kind === 'DeclaredField');
   checker.declaredFieldsOf(declaration).forEach((field, index) => {
     const node = written[index];
-    if (
-      node !== undefined &&
-      selfHoldingField(fieldReaderOf(checker), [field], declaration) !== undefined
-    ) {
+    if (node !== undefined && selfHoldingField(checker, [field], declaration) !== undefined) {
       const name = declaration.name.text;
       checker.report(module, checkerDiagnostics.recursiveField(node.name.span, name, field.name));
     }
@@ -41,17 +34,16 @@ export function checkFiniteAlias(checker: CheckerContext, alias: TypeAliasDeclar
   if (use.kind !== 'recursive') {
     return;
   }
-  const reader = fieldReaderOf(checker);
   const body = unfoldRecursive(use);
   const name = alias.name.text;
   const module = checker.moduleOf(alias);
   if (body.kind === 'anonymous') {
-    const field = selfHoldingField(reader, body.fields, use);
+    const field = selfHoldingField(checker, body.fields, use);
     if (field !== undefined) {
       const at = field.declared?.node.name.span ?? alias.name.span;
       checker.report(module, checkerDiagnostics.recursiveField(at, name, field.name));
     }
-  } else if (holdsItself(reader, body, use)) {
+  } else if (holdsItself(checker, body, use)) {
     checker.report(
       module,
       checkerDiagnostics.recursiveField(alias.name.span, name, typeText(body)),

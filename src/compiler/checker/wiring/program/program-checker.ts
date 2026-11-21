@@ -36,8 +36,6 @@ import type {
   AliasDeclaration,
   ContextConstantDeclaration,
   Declaration,
-  DeclaredStruct,
-  EnumDeclaration,
   FunctionDeclaration,
   RequiredAssociatedType,
   TypeParameter,
@@ -47,13 +45,7 @@ import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import type {
-  CheckedConstant,
-  LaidOutField,
-  SignatureParameter,
-  TraitObjects,
-  VariantMember,
-} from '../../check.ts';
+import type { CheckedConstant, SignatureParameter, TraitObjects } from '../../check.ts';
 import { Aliases } from '../../constructs/declarations/aliases/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/context-constants.ts';
@@ -93,9 +85,7 @@ import { resolveAnyType } from '../../types/traits/any-types.ts';
 import { boundKindsOf } from '../../types/traits/data-kind.ts';
 import { memberUnionOf } from '../../types/traits/struct-keys.ts';
 import {
-  type AnonymousStructType,
   type Constraint,
-  type FieldMember,
   isNominalEntity,
   type NominalType,
   nominalType,
@@ -116,6 +106,7 @@ import { isStdInput, programInputs, recordedBindings } from './program-inputs.ts
 import { programKinds } from './program-kinds.ts';
 import { programParametricity } from './program-parametricity.ts';
 import { type ResolvedTypes, resolvedTypesOf } from './program-resolved-types.ts';
+import { programSendability } from './program-sendability.ts';
 import { programTypeRules } from './program-type-rules.ts';
 
 /** What a checker is made with, beside its program. */
@@ -159,6 +150,19 @@ export class ProgramChecker implements CheckerContext {
   readonly kindOf: CheckerContext['kindOf'];
   readonly valueKindsOf: CheckerContext['valueKindsOf'];
   readonly boundKindsOf: CheckerContext['boundKindsOf'] = (type) => boundKindsOf(this, type);
+  readonly sendabilityOf: CheckerContext['sendabilityOf'];
+  readonly fieldsOf: CheckerContext['fieldsOf'] = (type) => this.#layouts.fieldsOf(type);
+  readonly fieldNamed: CheckerContext['fieldNamed'] = (type, name) =>
+    this.#layouts.fieldNamed(type, name);
+  readonly variantsOf: CheckerContext['variantsOf'] = (type) => this.#layouts.variantsOf(type);
+  readonly sharedValueOf: CheckerContext['sharedValueOf'] = (type) =>
+    this.#layouts.sharedValueOf(type);
+  readonly declaredFieldsOf: CheckerContext['declaredFieldsOf'] = (declaration) =>
+    this.#layouts.declaredFieldsOf(declaration);
+  readonly declaredVariantsOf: CheckerContext['declaredVariantsOf'] = (declaration) =>
+    this.#layouts.declaredVariantsOf(declaration);
+  readonly isEndlessField: CheckerContext['isEndlessField'] = (declaration, field) =>
+    this.#layouts.isEndlessField(declaration, field);
   readonly #functions: FunctionChecks;
   readonly #constants: ConstantChecks;
   readonly contextConstants: ContextConstantChecks;
@@ -188,6 +192,7 @@ export class ProgramChecker implements CheckerContext {
     this.#resolvedTypes = resolvedTypesOf(this);
     ({ disposalOf: this.disposalOf, disposeKindsOf: this.disposeKindsOf } = programDisposals(this));
     ({ kindOf: this.kindOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
+    this.sendabilityOf = programSendability(this);
     this.#aliases = new Aliases(this, (alias) => this.#aliasModuleOf(alias));
     this.#layouts = new Layouts(this);
     ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, {
@@ -369,30 +374,6 @@ export class ProgramChecker implements CheckerContext {
 
   constantNamed(module: ModuleId, name: Identifier): CheckedConstant | undefined {
     return this.#constants.constantNamed(module, name);
-  }
-
-  fieldsOf(type: Type): readonly FieldMember[] | undefined {
-    return this.#layouts.fieldsOf(type);
-  }
-
-  fieldNamed(type: Type, name: string): LaidOutField | undefined {
-    return this.#layouts.fieldNamed(type, name);
-  }
-
-  variantsOf(type: NominalType): readonly VariantMember[] | undefined {
-    return this.#layouts.variantsOf(type);
-  }
-
-  sharedValueOf(type: Type): AnonymousStructType | undefined {
-    return this.#layouts.sharedValueOf(type);
-  }
-
-  declaredFieldsOf(declaration: DeclaredStruct): readonly FieldMember[] {
-    return this.#layouts.declaredFieldsOf(declaration);
-  }
-
-  declaredVariantsOf(declaration: EnumDeclaration): readonly VariantMember[] {
-    return this.#layouts.declaredVariantsOf(declaration);
   }
 
   languageFunctions(module: LanguageModule, name: string): readonly FunctionDeclaration[] {

@@ -31,6 +31,7 @@ import type {
   DeclaredField,
   DeclaredStruct,
   EnumDeclaration,
+  Field,
   FunctionDeclaration,
   Variant,
 } from '../../../../syntax/declarations/index.ts';
@@ -274,8 +275,13 @@ export class Layouts {
   /** `member` of `declaration`, as the error type if it would make the instantiation endless. */
   #cut(declaration: FieldedDeclaration, member: FieldMember): FieldMember {
     const field = member.declared?.node;
-    const endless = field !== undefined && this.#expansion.isEndless(declaration, field);
+    const endless = field !== undefined && this.isEndlessField(declaration, field);
     return endless ? { ...member, type: errorType } : member;
+  }
+
+  /** Whether `field` of `declaration` makes its instantiations endless, cut where it is read. */
+  isEndlessField(declaration: FieldedDeclaration, field: Field): boolean {
+    return this.#expansion.isEndless(declaration, field);
   }
 
   /**

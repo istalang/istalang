@@ -2,7 +2,8 @@
  * Which handles a type's values hold and may come to reach, read off declarations alone (design.md
  * §5.1, §5.5): the declaration graph that stands in for code the analysis doesn't see. Whether
  * they reach a disposable at all, relevance, is the one level Sendable and Inert read
- * (types/traits/sendability.ts), which this asks of each part it walks.
+ * (types/traits/sendability.ts), which this asks of each part it folds over, on the one walk over
+ * what a value holds (types/properties/value-walk.ts).
  *
  * - **Handles at the grain of their declarations:** a value of a type holds some handles directly,
  *   not through another handle (`top`), and may reach others through their cells (`inner`). Type
@@ -13,7 +14,7 @@
 
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
-import { heldPartsOf } from '../../types/properties/held.ts';
+import { foldValue, heldView, type ValueFold } from '../../types/properties/value-walk.ts';
 import { ownRelevance } from '../../types/traits/sendability.ts';
 import type { NominalEntity, NominalType, Type } from '../../types/type/index.ts';
 
@@ -53,54 +54,24 @@ export function handleReachOf(
   type: Type,
   unknown: Unknown = 'anything',
 ): HandleReach {
-  const top = topHandlesOf(checker, type, unknown);
+  const { top, inner } = foldValue(heldView(checker), type, reachFold(checker, unknown));
   if (top.any) {
     return anyReach;
   }
-  const reached = innerOf(checker, top.handles, unknown);
-  if (top.closures || reached === 'any' || reached.closures) {
+  if (top.closures || inner.any || inner.closures) {
     return {
-      top: entitiesOf(top.handles),
+      top: top.handles,
       inner: 'any',
       topClosures: top.closures,
       innerClosures: true,
     };
   }
   return {
-    top: entitiesOf(top.handles),
-    inner: reached.handles,
+    top: top.handles,
+    inner: inner.handles,
     topClosures: false,
     innerClosures: false,
   };
-}
-
-/** What the cells of `handles` may reach, transitively: handles, and whether closures. */
-function innerOf(
-  checker: CheckerContext,
-  handles: readonly NominalType[],
-  unknown: Unknown,
-): 'any' | { readonly handles: ReadonlySet<NominalEntity>; readonly closures: boolean } {
-  const inner = new Set<NominalEntity>();
-  let closures = false;
-  const seen = new Set<string>();
-  const pending = [...handles];
-  while (pending.length > 0) {
-    const handle = pending.pop() as NominalType;
-    const key = checker.typeKeys.typeKey(handle);
-    const held = seen.has(key)
-      ? []
-      : heldPartsOf(checker, handle).map((part) => topHandlesOf(checker, part, unknown));
-    seen.add(key);
-    if (held.some(({ any }) => any)) {
-      return 'any';
-    }
-    closures ||= held.some((each) => each.closures);
-    for (const each of held.flatMap(({ handles: parts }) => parts)) {
-      inner.add(each.entity);
-      pending.push(each);
-    }
-  }
-  return { handles: inner, closures };
 }
 
 /** Whether a value reaching `holder`'s inner handles may reach what `value` holds at its top. */
@@ -127,7 +98,21 @@ export function mayShare(first: HandleReach, second: HandleReach): boolean {
 }
 
 function union(first: Handles, second: Handles): Handles {
-  return first === 'any' || second === 'any' ? 'any' : new Set([...first, ...second]);
+  return first === 'any' || second === 'any' ? 'any' : entitiesOf(first, second);
+}
+
+/**
+ * The handles of `first` and of `second`, each once: either set itself where the other is empty or
+ * the same.
+ */
+function entitiesOf(
+  first: ReadonlySet<NominalEntity>,
+  second: ReadonlySet<NominalEntity>,
+): ReadonlySet<NominalEntity> {
+  if (second.size === 0 || first === second) {
+    return first;
+  }
+  return first.size === 0 ? second : new Set([...first, ...second]);
 }
 
 /** Whether two handle sets may share a handle. */
@@ -163,47 +148,74 @@ function sameHandles(first: Handles, second: Handles): boolean {
   return first.size === second.size && [...first].every((each) => second.has(each));
 }
 
-interface TopHandles {
+/**
+ * What a value holds at one level: any handle at all, a part not known yet making it so; else
+ * handles by declaration, and whether a closure.
+ */
+interface Held {
   readonly any: boolean;
-  readonly handles: readonly NominalType[];
+  readonly handles: ReadonlySet<NominalEntity>;
   readonly closures: boolean;
 }
 
-/**
- * The handles a value of `type` holds without crossing another handle: a handle itself, and the
- * handles a value's parts hold; a closure, for a plain function; any at all for a type parameter
- * or an `any` value. A recursive value type holds nothing more where it recurs.
- */
-function topHandlesOf(checker: CheckerContext, type: Type, unknown: Unknown): TopHandles {
-  const handles: NominalType[] = [];
-  let closures = false;
-  const seen = new Set<string>();
-  const walk = (part: Type): boolean => {
-    if (isHandleType(part)) {
-      handles.push(part);
-      return false;
-    }
-    if (part.kind === 'function') {
-      closures ||= ownRelevance(checker, part) !== 'no';
-      return false;
-    }
-    const own = ownRelevance(checker, part);
-    if (own === 'depends' && unknown === 'nothing') {
-      return false;
-    }
-    if (own !== 'no') {
-      return true;
-    }
-    const key = checker.typeKeys.typeKey(part);
-    if (seen.has(key)) {
-      return false;
-    }
-    seen.add(key);
-    return heldPartsOf(checker, part).some(walk);
-  };
-  return { any: walk(type), handles, closures };
+/** What a value holds at its top, and through its handles' cells, at any depth. */
+interface Reached {
+  readonly top: Held;
+  readonly inner: Held;
 }
 
-function entitiesOf(handles: readonly NominalType[]): ReadonlySet<NominalEntity> {
-  return new Set(handles.map((handle) => handle.entity));
+/** What a level holding nothing says. */
+const holdsNone: Held = { any: false, handles: new Set(), closures: false };
+
+/** What a part holding no handle, no closure and no type not known yet holds. */
+const reachesNone: Reached = { top: holdsNone, inner: holdsNone };
+
+/** What a value that is the handle `handle` holds at its top: that handle. */
+function handleReached(handle: NominalType): Reached {
+  return { ...reachesNone, top: { ...holdsNone, handles: new Set([handle.entity]) } };
+}
+
+/** Two levels' holdings together. */
+function bothHeld(first: Held, second: Held): Held {
+  return {
+    any: first.any || second.any,
+    handles: entitiesOf(first.handles, second.handles),
+    closures: first.closures || second.closures,
+  };
+}
+
+/**
+ * The fold of what a value holds into the handles it reaches (the banner): a handle at its top,
+ * whose cells hold its inner reach; a closure, for a plain function; any at all for a type
+ * parameter or an `any` value, or, with `unknown` nothing, nothing for a type known only per
+ * instantiation. A recursive value type holds nothing more where it recurs.
+ */
+function reachFold(checker: CheckerContext, unknown: Unknown): ValueFold<Reached> {
+  return {
+    // A handle reached again through cells is reached still, a parent pointer, its cells walked
+    // once.
+    again: (part) => (isHandleType(part) ? handleReached(part) : reachesNone),
+    own: (part) => {
+      if (isHandleType(part)) {
+        return handleReached(part);
+      }
+      const own = ownRelevance(checker, part);
+      const top =
+        part.kind === 'function'
+          ? { ...holdsNone, closures: own !== 'no' }
+          : { ...holdsNone, any: own === 'yes' || (own === 'depends' && unknown === 'anything') };
+      return { ...reachesNone, top };
+    },
+    join: (first, second) => ({
+      top: bothHeld(first.top, second.top),
+      inner: bothHeld(first.inner, second.inner),
+    }),
+    // A function holds nothing, and a part saying anything of reaching a disposable itself says
+    // all its type does; a handle's cells are walked, as its inner reach.
+    enters: (part) =>
+      isHandleType(part) || (part.kind !== 'function' && ownRelevance(checker, part) === 'no'),
+    through: (part, held) =>
+      isHandleType(part) ? { top: holdsNone, inner: bothHeld(held.top, held.inner) } : held,
+    settled: ({ top }) => top.any,
+  };
 }

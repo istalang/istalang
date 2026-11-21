@@ -1,19 +1,17 @@
 /**
- * What a value of a meet or a difference holds (proposal 21, Rule 6; phases.md's kind-table row):
- * a value of `A & B` has both types, so the guarantees of either side, and a value of `A - P` has
+ * What a value of a meet or a difference holds (proposal 21, Rule 6; phases.md's kind-table row): a
+ * value of `A & B` has both types, so the guarantees of either side, and a value of `A - P` has
  * `A`'s. Each fold over a type's kinds is asked of meets whose sides differ in what they guarantee,
- * in both orders of their parts, and the walk over what a value holds, which must-use, lifetimes and
- * the data kind read, reaches what either side holds. A difference's JSON form waits for phase 5
- * (phases.md).
+ * in both orders of their parts, and the walk over what a value holds, which must-use, lifetimes
+ * and the data kind read, reaches either side and what it holds (B141).
  */
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import { parameterTypesOf } from '../../check.test-kit.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { differenceOf, meetOf } from '../algebra/index.ts';
-import { heldType } from '../properties/held.ts';
+import { heldType } from '../properties/value-walk.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Type } from '../type/index.ts';
 import { intType, noneType, tupleType } from '../type/primitives.ts';
@@ -29,23 +27,16 @@ const program = stdProgramOf({
     'shared struct Lease { n: Int }',
     'live fn dispose(self: Lease): ()',
     'live fn leased(lease: Lease): ()',
+    'extern live struct Session',
+    'fn held(session: Session, result: Result<Int, String>): ()',
   ].join('\n'),
 });
 const checker = new ProgramChecker(program);
 /** The types of the parameters of the function `name`. */
-const parametersOf = (name: string) =>
-  checker
-    .parametersOf(
-      program.modules
-        .get(idOf('main.ista'))
-        ?.tree.root.items.find(
-          (item): item is FunctionDeclaration =>
-            item.kind === 'FunctionDeclaration' && item.name.text === name,
-        ) as FunctionDeclaration,
-    )
-    .map((parameter) => parameter.type);
+const parametersOf = (name: string) => parameterTypesOf(checker, program, name);
 const [plain, sendable, kept, disposable] = parametersOf('sides') as [Type, Type, Type, Type];
 const [lease] = parametersOf('leased') as [Type];
+const [session, result] = parametersOf('held') as [Type, Type];
 const { typeRules: rules } = checker;
 
 describe('a meet', () => {
@@ -70,6 +61,14 @@ describe('a meet', () => {
     expect(found(holding)).toBe('Lease');
     expect(found(meetOf(plain, holding, rules))).toBe('Lease');
   });
+
+  it("holds either side itself: a side's own kind and must-use count (B141)", () => {
+    expect(checker.valueKindsOf(session).map(typeText)).toEqual(['"live"']);
+    expect(checker.valueKindsOf(meetOf(session, plain, rules)).map(typeText)).toEqual(['"live"']);
+    expect(checker.valueKindsOf(meetOf(plain, session, rules)).map(typeText)).toEqual(['"live"']);
+    const isResult = (part: Type) => part === result;
+    expect(heldType(checker, meetOf(plain, result, rules), isResult)).toBe(result);
+  });
 });
 
 describe('a difference', () => {
@@ -77,4 +76,5 @@ describe('a difference', () => {
     expect(isSendable(checker, differenceOf(sendable, noneType, rules))).toBe(true);
     expect(isDisposable(checker, differenceOf(disposable, noneType, rules))).toBe(true);
   });
+
 });

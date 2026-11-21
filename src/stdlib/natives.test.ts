@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { Checker } from '../compiler/checker/check.ts';
 import { sameNormalForm } from '../compiler/checker/types/identity/identity.ts';
 import { isHandleType } from '../compiler/checker/types/properties/handles.ts';
-import { heldPartsOf } from '../compiler/checker/types/properties/held.ts';
+import { foldValue, heldView } from '../compiler/checker/types/properties/value-walk.ts';
 import type { Type } from '../compiler/checker/types/type/index.ts';
 import { primitiveOfExtern } from '../definition/instructions/primitive-ops.ts';
 import { derivedCodecs } from '../foundation/language/well-known/codecs.ts';
@@ -48,20 +48,15 @@ const opaque: ReadonlySet<Type['kind']> = new Set([
  * Whether a value of `kept` holds only what `held` names: it is one of them, or a value whose parts
  * each are, a primitive holding nothing.
  */
-function heldWithin(
-  checker: Checker,
-  held: readonly Type[],
-  kept: Type,
-  seen: Set<Type> = new Set(),
-): boolean {
-  if (held.some((each) => sameNormalForm(each, kept)) || seen.has(kept)) {
-    return true;
-  }
-  if (isHandleType(kept) || opaque.has(kept.kind)) {
-    return false;
-  }
-  seen.add(kept);
-  return heldPartsOf(checker, kept).every((part) => heldWithin(checker, held, part, seen));
+function heldWithin(checker: Checker, held: readonly Type[], kept: Type): boolean {
+  const named = (part: Type) => held.some((each) => sameNormalForm(each, part));
+  return foldValue<boolean>(heldView(checker), kept, {
+    again: () => true,
+    own: (part) => named(part) || !(isHandleType(part) || opaque.has(part.kind)),
+    join: (first, second) => first && second,
+    enters: (part) => !named(part),
+    settled: (within) => !within,
+  });
 }
 
 describe('std natives', () => {

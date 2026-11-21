@@ -1,17 +1,21 @@
 /**
  * Checking a module as tests write it: `main.ista`, or another of several, beside the std modules,
- * its diagnostics read as codes over the text they explain, and a statement placed in a function
- * with a few parameters to use. The std modules are checked once per test file (compile.test-kit.ts `checkedAfterStd`),
- * since checking a module reads the bodies of the std functions it calls (static lifetimes'
- * summaries).
+ * its diagnostics read as codes over the text they explain, a statement placed in a function with a
+ * few parameters to use, and the types a function's parameters are checked as. The std modules are
+ * checked once per test file (compile.test-kit.ts `checkedAfterStd`), since checking a module reads
+ * the bodies of the std functions it calls (static lifetimes' summaries).
  */
 
 import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Persistence } from '../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
+import { idOf } from '../program/program.test-kit.ts';
 import type { ModuleId, Program } from '../program/program.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
 import type { Checker } from './check.ts';
+import type { Type } from './types/type/index.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
 
 /** Everything reported for `text` as module `main.ista`, beside the std modules and `others`. */
@@ -28,8 +32,8 @@ export function reportedAt(key: string, files: Readonly<Record<string, string>>)
 }
 
 /**
- * `body` as the body of a function taking `c: Bool`, `n: Int` and `s: String`, after `Point`: one of
- * `kind` where given, else unmarked (§9.1).
+ * `body` as the body of a function taking `c: Bool`, `n: Int` and `s: String`, after `Point`: one
+ * of `kind` where given, else unmarked (§9.1).
  */
 export function inFunction(body: string, kind?: Persistence): string {
   const head = kind === undefined ? 'fn' : `${kind} fn`;
@@ -51,4 +55,21 @@ export function checkedApart(program: Program, options?: CheckerOptions): Progra
 /** The diagnostics of each of `modules`, asked of `checker` in their order. */
 export function diagnosticsOf(checker: Checker, modules: readonly ModuleId[]) {
   return new Map(modules.map((module) => [module, checker.diagnosticsOf(module)]));
+}
+
+/** The types of the parameters of the function `name` that `main.ista` of `program` declares. */
+export function parameterTypesOf(
+  checker: Checker,
+  program: Program,
+  name: string,
+): readonly Type[] {
+  const declaration = program.modules
+    .get(idOf('main.ista'))
+    ?.tree.root.items.find(
+      (item): item is FunctionDeclaration =>
+        item.kind === 'FunctionDeclaration' && item.name.text === name,
+    );
+  return declaration === undefined
+    ? unreachable(`main.ista declares no function '${name}'.`)
+    : checker.parametersOf(declaration).map((parameter) => parameter.type);
 }

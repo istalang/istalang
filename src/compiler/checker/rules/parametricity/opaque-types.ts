@@ -16,93 +16,64 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { type TypeParameter, typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
+import { foldValue, laidOutView } from '../../types/properties/value-walk.ts';
 import type { NominalType, ParameterKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 
 export type TypeReader = Pick<
   CheckerContext,
-  'constraintsOf' | 'fieldsOf' | 'sharedValueOf' | 'typeKeys' | 'variantsOf' | 'wellKnownType'
+  'constraintsOf' | 'fieldsOf' | 'sharedValueOf' | 'variantsOf' | 'wellKnownType'
 >;
 
-/** Whether `type` names `parameter` only where layout ignores it. */
-export function opaquelyNamed(
-  checker: TypeReader,
-  type: Type,
-  parameter: TypeParameter,
-  laidOut: ReadonlySet<string> = new Set(),
-): boolean {
-  if (!names(type, parameter)) {
-    return true;
-  }
-  const opaque = (part: Type) => opaquelyNamed(checker, part, parameter, laidOut);
-  switch (type.kind) {
+/**
+ * Whether `type` names `parameter` only where layout ignores it, at any depth of what its layout
+ * reads (types/properties/value-walk.ts `laidOutView`): a type reached again inside its own layout
+ * adds nothing to what the walk so far finds.
+ */
+export function opaquelyNamed(checker: TypeReader, type: Type, parameter: TypeParameter): boolean {
+  return foldValue<boolean>(laidOutView(checker), type, {
+    again: () => true,
+    own: (part) => !names(part, parameter) || namesOpaquely(checker, part, parameter),
+    join: (first, second) => first && second,
+    enters: (part) => names(part, parameter),
+    settled: (opaque) => !opaque,
+  });
+}
+
+/**
+ * Whether `part`, which names `parameter`, names it opaquely itself, apart from the parts its
+ * layout reads (the banner).
+ */
+function namesOpaquely(checker: TypeReader, part: Type, parameter: TypeParameter): boolean {
+  switch (part.kind) {
     case 'parameter':
-      return type.declaration === parameter && type.within === undefined;
+      return part.declaration === parameter && part.within === undefined;
     case 'tuple':
-      return type.elements.every(opaque);
+    case 'anonymous':
+      return true;
     case 'function':
       return (
-        (type.pack === undefined || !names(type.pack, parameter)) &&
-        !names(type.mark, parameter) &&
-        [...type.parameters.map((each) => each.type), type.result].every(opaque)
+        (part.pack === undefined || !names(part.pack, parameter)) && !names(part.mark, parameter)
       );
-    case 'anonymous':
-      return type.fields.every((field) => opaque(field.type));
     case 'nominal':
-      return layoutOpaque(checker, type, parameter, laidOut);
+      return (
+        !atConstrained(checker, part, parameter) &&
+        wellKnownArguments(checker, wellKnown.instance, part) === undefined
+      );
     default:
       return false;
   }
 }
 
-/**
- * Whether a declared type's layout names `parameter` only opaquely, at any depth: a type reached
- * again inside its own layout adds nothing to what the walk so far finds.
- */
-function layoutOpaque(
-  checker: TypeReader,
-  type: NominalType,
-  parameter: TypeParameter,
-  laidOut: ReadonlySet<string>,
-): boolean {
-  const key = checker.typeKeys.typeKey(type);
-  if (laidOut.has(key)) {
-    return true;
-  }
+/** Whether `type` names `parameter` in an argument its declared parameter constrains. */
+function atConstrained(checker: TypeReader, type: NominalType, parameter: TypeParameter): boolean {
   const declared = typeParametersOf(type.entity.declaration.typeParameters);
-  const atConstrained = type.arguments.some((argument, position) => {
+  return type.arguments.some((argument, position) => {
     const given = declared[position];
     return (
       names(argument, parameter) && (given === undefined || isConstrained(checker, declared, given))
     );
   });
-  if (atConstrained || wellKnownArguments(checker, wellKnown.instance, type) !== undefined) {
-    return false;
-  }
-  const within = new Set([...laidOut, key]);
-  return layoutParts(checker, type).every((part) =>
-    opaquelyNamed(checker, part, parameter, within),
-  );
-}
-
-/** The types a declared type is laid out by: its fields, its value's, its variants' or, extern, its arguments. */
-function layoutParts(checker: TypeReader, type: NominalType): readonly Type[] {
-  switch (type.entity.declaration.kind) {
-    case 'StructDeclaration':
-      return (checker.fieldsOf(type) ?? []).map((field) => field.type);
-    case 'SharedStructDeclaration':
-      return (checker.sharedValueOf(type)?.fields ?? []).map((field) => field.type);
-    case 'EnumDeclaration':
-      return (checker.variantsOf(type) ?? []).flatMap((variant) =>
-        variant.fields.map((field) => field.type),
-      );
-    case 'ExternStructDeclaration':
-      return type.arguments;
-    default: {
-      const unhandled: never = type.entity.declaration;
-      return unhandled;
-    }
-  }
 }
 
 /**

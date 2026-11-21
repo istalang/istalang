@@ -136,8 +136,8 @@ src/
                                                                  among it (written.ts)
         variance/                                                each type parameter's variance: derived for structs and enums, written
                                                                  (`gives`/`takes`) for extern values, invariant for handles
-        properties/                                              what a type holds or reaches: finite values, held values, the cycle guard, handles read off declarations,
-                                                                 a value's data kind, in one home (value-kinds.ts), an associated type's read through the checker from its bounds (traits/data-kind.ts), what a type parameter qualifies functions by,
+        properties/                                              what a type holds or reaches: the one walk over what a value holds, every property a fold over it (value-walk.ts), finite values, the cycle guard, handles read off declarations,
+                                                                 a value's data kind, in one home (value-kinds.ts), an associated type's or a struct constraint entry's read through the checker from its bounds (traits/data-kind.ts), what a type parameter qualifies functions by,
                                                                  known by what its union holds (qualifiers.ts)
         fitting/                                                 conversion: a value fitted where a type is expected (fit/), exact assignability
                                                                  (assignable.ts), the parts a conversion of parts pairs (part-pairs.ts), part by part as
@@ -180,7 +180,7 @@ src/
                                                                  of a function, its read resolved as a method call is) at its root; computation/ (compile-time computation),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
                                                                  lifetimes/ (what the std's externs hold and keep: `lifetimes`' `@Holds` and `@Keeps`, read
-                                                                 by what a value holds, types/properties/held.ts, through the checker's `externHeldOf`; and
+                                                                 by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
                                                                  lifetimes.ts the entries over functions and their SCC groups, type-reach.ts the
                                                                  declaration graph (relevance is the one sendability level's, types/traits/sendability.ts), summary.ts summaries (one form, `summaryOf`),
