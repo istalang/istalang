@@ -17,7 +17,7 @@ import { programOf } from '../../../program/program.test-kit.ts';
 import { programModule, stdModuleIdOf } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import { checkedApart, reported } from '../../check.test-kit.ts';
-import { heldTypes } from '../../types/properties/held.ts';
+import { heldTypes } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import { intType, literalType, tupleType } from '../../types/type/primitives.ts';

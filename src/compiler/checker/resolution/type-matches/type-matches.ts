@@ -47,7 +47,7 @@ import { typeKeys } from '../../types/identity/type-keys.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn } from '../../types/parts/type-parts.ts';
-import { fieldReaderOf, selfHoldingField } from '../../types/properties/finiteness.ts';
+import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import { isOpaque, type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
@@ -204,7 +204,7 @@ export class TypeMatchReductions {
     }
     const body = unfoldRecursive(closed);
     const fields = body.kind === 'anonymous' ? body.fields : [];
-    const holding = selfHoldingField(fieldReaderOf(this.#checker), fields, closed);
+    const holding = selfHoldingField(this.#checker, fields, closed);
     return holding === undefined ? closed : holdingItself(use, holding.name);
   }
 

@@ -28,7 +28,7 @@ import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { Checker } from '../check.ts';
 import { substitute, substitutionFor } from '../types/parts/substitution.ts';
 import { openKeysIn } from '../types/parts/type-parts.ts';
-import { heldTypes } from '../types/properties/held.ts';
+import { heldTypes } from '../types/properties/value-walk.ts';
 import type { OpenKey, Type } from '../types/type/index.ts';
 import { wellKnownArguments } from '../types/type/well-known.ts';
 import {
@@ -138,8 +138,8 @@ function typesMadeBy(checker: ReachSeams, declaration: FunctionDeclaration): rea
 
 /**
  * The instances `callee` makes whose outcome no codec writes for its own type parameters: lowering
- * finds an instance's codec where an instantiation makes its outcome known (§17.4), so the code giving
- * the type arguments reaches it.
+ * finds an instance's codec where an instantiation makes its outcome known (§17.4), so the code
+ * giving the type arguments reaches it.
  */
 function instancesLeftBy(checker: ReachSeams, callee: FunctionDeclaration): readonly Type[] {
   const parameters = new Set<OpenKey>(typeParametersOf(callee.typeParameters));

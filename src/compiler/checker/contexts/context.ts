@@ -21,6 +21,7 @@ import type {
   Declaration,
   DeclaredStruct,
   EnumDeclaration,
+  Field,
   FunctionDeclaration,
   GenericDeclaration,
   RequiredAssociatedType,
@@ -179,6 +180,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   /** A struct declaration's fields, types as declared (not substituted). */
   readonly declaredFieldsOf: (declaration: DeclaredStruct) => readonly FieldMember[];
   /**
+   * Whether `field` of `declaration` makes its instantiations endless, so the expansion rule cuts
+   * it and layouts read it as the error type (rules/expansion/types.ts).
+   */
+  readonly isEndlessField: (declaration: DeclaredStruct | EnumDeclaration, field: Field) => boolean;
+  /**
    * Whether a function's defaults are being checked to type its parameters, as a field typed by its
    * default is (constructs/declarations/functions/parameters.ts).
    */
@@ -225,6 +231,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * allow (types/traits/data-kind.ts).
    */
   readonly boundKindsOf: (type: Type) => readonly Type[];
+  /**
+   * What values of `type` let a function capturing them be, and whether they may reach a
+   * disposable (types/traits/sendability.ts), read once per type however many rules ask.
+   */
+  readonly sendabilityOf: (type: Type) => ValueSendability;
   /** The static functions declared on `owner` in `module` (§6.2). */
   readonly staticFunctionsIn: (
     module: ModuleId,
@@ -240,6 +251,17 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * computing now, which that module's check reads.
    */
   readonly constrainLater: (module: ModuleId, check: ConstraintCheck) => void;
+}
+
+/** Whether values of a type may reach a disposable: never, always, or as instantiation decides. */
+export type Relevance = 'no' | 'depends' | 'yes';
+
+/** What values of a type let a function capturing them be, and whether they reach a disposable. */
+export interface ValueSendability {
+  /** The least `Send` of a function capturing such a value: its parts' own levels joined. */
+  readonly level: Type;
+  /** Whether such a value may reach a disposable: the most any part it holds says. */
+  readonly relevance: Relevance;
 }
 
 /** A trait goal asked at the root of a witness search: `type` meeting `constraint`. */
