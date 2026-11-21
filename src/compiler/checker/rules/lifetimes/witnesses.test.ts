@@ -98,6 +98,25 @@ describe('witnesses checked where they escape', () => {
     expect(findingsIn(source)).not.toEqual([]);
   });
 
+  it('finds a meet put into an any, where the generic function is called', () => {
+    const source = program(
+      'shared struct Node:',
+      '  lease: Lease',
+      '  next: Node? = none',
+      'trait Bad:',
+      '  fn tie(self: Self, other: Node)',
+      'fn tie(self: Node, other: Node):',
+      '  self->next = other',
+      'fn erase<T>(b: any Bad & T) -> any(Bad):',
+      '  b',
+      'ista fn subject():',
+      '  const n = new Node{lease: new Lease{n: 1}}',
+      '  const e = erase<Node>(n)',
+      '  e.tie(n)',
+    );
+    expect(findingsIn(source)).not.toEqual([]);
+  });
+
   it('finds a value put into an any by a destructuring assignment', () => {
     const source = program(
       'shared struct Node:',

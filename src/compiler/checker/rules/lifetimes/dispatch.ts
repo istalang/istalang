@@ -142,19 +142,36 @@ function fitConversions(
   { conversion, into }: Fit,
   relating: UnfoldingPairs,
 ): readonly Conversion[] {
-  if (conversion.kind === 'any') {
-    return membersOf(from).map((member) => ({ to: conversion.to, member }));
+  switch (conversion.kind) {
+    case 'any':
+      return membersOf(from).map((member) => ({ to: conversion.to, member }));
+    case 'parts':
+    case 'shape':
+      return partPairs(rules, from, conversion.to).flatMap(([part, target]) =>
+        anyConversionsBetween(rules, part, target, relating),
+      );
+    case 'instantiated':
+      // Only the instance knows the value's type: into each `any` it may go into, it is a member
+      // not known yet, whose witnesses each call instantiating the function names.
+      return membersOf(conversion.to).flatMap((target) =>
+        target.kind === 'any' ? [{ to: target, member: from }] : [],
+      );
+    case 'none':
+      return into !== undefined && into.member === undefined
+        ? membersOf(from).flatMap((member) =>
+            anyConversionsBetween(rules, member, into.union, relating),
+          )
+        : [];
+    case 'async':
+    case 'tupled':
+    case 'untupled':
+    case 'base':
+      return [];
+    default: {
+      const unhandled: never = conversion;
+      return unhandled;
+    }
   }
-  if (conversion.kind === 'parts' || conversion.kind === 'shape') {
-    return partPairs(rules, from, conversion.to).flatMap(([part, target]) =>
-      anyConversionsBetween(rules, part, target, relating),
-    );
-  }
-  return conversion.kind === 'none' && into !== undefined && into.member === undefined
-    ? membersOf(from).flatMap((member) =>
-        anyConversionsBetween(rules, member, into.union, relating),
-      )
-    : [];
 }
 
 /**
