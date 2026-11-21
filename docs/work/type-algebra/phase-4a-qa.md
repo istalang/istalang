@@ -413,3 +413,53 @@ it (359). `npm run test:full`: 18,471 passed, 1 failed, the new test below.
 
 `test/unions/relations.test.ts`, "the relations rows, run": "runs a generic union that merges once
 instantiated, its member entered by a conversion" (tupled, shaped and by parts): fails today.
+
+## Round 4
+
+Diff `7bbe9308..32b93f30` (whole phase `48bc03d4..32b93f30`).
+
+### Verdict: fail, on one item
+
+Every behaviour checked holds; what's left is criterion 4's variance clause, the same item as rounds 2
+and 3 with no decision recorded on it.
+
+### Round 3, rechecked
+
+| Round 3 | Now |
+| --- | --- |
+| 1. collapse after a conversion | fixed: `Fit.mergedInto`, converted into after the recorded conversion. Tupled, shaped and by-parts members run (`collapse2.ista` gives `21`), and so do the same merges reached through an array literal, a branch beside a `none`, an optional union (`(T,)? \| (Int?,)`) and a union with an unrelated member. Generic bodies whose value fits two members still report 5222, as before |
+| 2. variance by hand | unchanged |
+
+Every earlier probe program gives its round-3 output.
+
+### Violation
+
+**Variance is encoded outside its two tables (criterion 4, design 4.5).** Unchanged since round 2:
+`fitting/fit/parts.ts` `:54` (tuple items), `:124` (shape fields), `:149` (a pack: every position
+`same`), `:154` (parameters by argument order); `fitting/part-pairs.ts` `:43`, `:49`;
+`variance/usage-walk.ts` `:62`, `:118`. No verdict differs from the table's. It closes by reading
+`childVariances` there (Q95's positions helper), or by the tech-lead recording that the clause
+means nominal arguments and function qualifiers only.
+
+### Not counted
+
+B148 (an ambiguous pairing reported as 5001) is filed. Round 2's open decisions are unchanged.
+
+### Measured
+
+Load 4–13. Head and main side by side, CPU time of each program's own modules:
+
+| Run | main warm mean | HEAD warm mean | HEAD against main |
+| --- | --- | --- | --- |
+| 1 (3 rounds, load 13) | 19,590 | 21,975 | +12.2% |
+| 2 (5 rounds, load 4–10) | 20,247 | 19,357 | −4.4% |
+| 3 (5 rounds, load 5–8) | 18,764 | 19,025 | +1.4% |
+
+Run 1 is the outlier of the three, at the highest load; the round's change (a field on `Fit`,
+read in lowering) is not on the checker's hot path. Mean of the three, +3.0%; within the bound.
+`budgetAnswer`: no corpus program reads it (359). `npm run test:full`: 18,472 passed, none failed.
+
+### Test changed
+
+`test/unions/relations.test.ts`, "runs a generic union that merges once instantiated, its member
+entered by a conversion": adds a member reached as an array literal's item.
