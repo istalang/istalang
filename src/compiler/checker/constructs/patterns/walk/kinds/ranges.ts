@@ -11,6 +11,7 @@ import { preludeCall } from '../../../../resolution/applying/implicit.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { intType, isPrimitive } from '../../../../types/type/primitives.ts';
+import { guardShape } from '../../exhaustiveness/shape-forms.ts';
 import type { ValuePart } from '../parts.ts';
 import type { Leaf } from '../pattern-tests.ts';
 import type { Reporting } from '../taking.ts';
@@ -53,7 +54,7 @@ export function rangeLeaf(walk: Reporting, node: RangePattern, part: ValuePart):
     ...(node.start === undefined ? [] : [test(node.start, 'greaterOrEqual')]),
     ...(node.end === undefined ? [] : [test(node.end, node.isInclusive ? 'lessOrEqual' : 'less')]),
   ];
-  return { tests, shape: undefined };
+  return { tests, shape: guardShape };
 }
 
 /**

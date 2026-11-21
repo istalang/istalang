@@ -58,10 +58,11 @@ import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import {
   anyShape,
-  type CaseShape,
+  guardShape,
+  holdsGuard,
   nothingShape,
   type Shape,
-} from '../exhaustiveness/exhaustiveness.ts';
+} from '../exhaustiveness/shape-forms.ts';
 import { coverOf } from './covers.ts';
 import { partSelected, sameNames } from './kinds/alternatives.ts';
 import { takeArray } from './kinds/arrays.ts';
@@ -74,17 +75,18 @@ import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
 import type { Leaf, Selection } from './pattern-tests.ts';
 import { bindAt, type Refusing, refused, refusedBraces, refusedCall } from './refusals.ts';
 import { refuseTypeArguments, selectionOf } from './selections.ts';
-import { coversOf, reachOf, rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
+import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
 import { takeApart, takeTargets } from './taking.ts';
 
 /**
  * A pattern as walked, and what of its value it surely matches: values of `surely` pass every test
- * it makes, so a case taking them leaves the rest to later cases (Rule 14.4). For exhaustiveness,
- * the values that may reach it and those it surely covers, as its take says (takes.ts).
+ * it makes, so a case taking them leaves the rest to later cases (Rule 14.4). Its shape and
+ * `surely` are both read from what it takes (takes.ts).
  */
-export interface WalkedPattern extends CaseShape {
+export interface WalkedPattern {
   readonly tests: readonly PatternTest[];
   readonly bindings: readonly PartBinding[];
+  readonly shape: Shape;
   readonly surely: Type;
   /**
    * Whether it takes any value of any type: `_`, or a name it binds, through `as` too; or a pattern
@@ -115,8 +117,7 @@ export function walkPattern(
   return {
     tests: walk.found,
     bindings: walk.bindings,
-    reaches: reachOf(rules, own, take),
-    covers: coversOf(rules, own, take),
+    shape: rowOf(rules, own, take),
     surely: surelyOf(rules, take, { own, left: subject.type }),
     takesAnything: anything === true,
     refused: walk.refused,
@@ -192,7 +193,7 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
 }
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], Shape | undefined> = {
+const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], Shape> = {
   WildcardPattern: (walk, node, part) => {
     if (!walk.refutable) {
       walk.unnamed.push({ name: node, ...part });
@@ -220,7 +221,7 @@ const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], Shape 
   NamePattern: (walk, node, part) => {
     // `a.` cut short, as code being typed leaves it, names nothing: the parser reported it.
     if (isMissingName(lastName(node.path))) {
-      return;
+      return guardShape;
     }
     return tested(walk, node, part, () => reference(walk, node, part));
   },
@@ -301,7 +302,7 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
     // A refused selection was a mistake, reported once: it takes anything, covering nothing.
     walk.refused = true;
     const none = { type: errorType, path: part.path };
-    return { take: shapedTake(undefined), part: none, anything: true };
+    return { take: shapedTake(guardShape), part: none, anything: true };
   }
 
   if (selection === undefined) {
@@ -357,8 +358,8 @@ function takeRest(walk: Walk, node: Pattern | PatternPart, part: ValuePart): Mat
   const beyond = walk.found
     .slice(before)
     .filter((test) => !(cover?.tests === true && isHeadTest(test, part)));
-  // A type says what it takes unless it tests more, names nothing, or is no type's values (§11.3).
-  const typed = cover?.surely ?? (shape === undefined ? undefined : own);
+  // A type says what it takes unless it tests more, holds a guard, or is no type's values (§11.3).
+  const typed = holdsGuard(shape) ? undefined : (cover?.surely ?? own);
   const take =
     beyond.length === 0 && typed !== undefined && !isPrimitive(typed, 'Never')
       ? typedTake(typed)
@@ -455,14 +456,14 @@ function tested(
   node: Pattern | PatternPart,
   part: ValuePart,
   check: () => Leaf | 'refused',
-): Shape | undefined {
+): Shape {
   if (!walk.refutable) {
     return refused(walk, node, part);
   }
   const leaf = check();
   if (leaf === 'refused') {
     walk.refused = true;
-    return undefined;
+    return guardShape;
   }
   walk.found.push(...leaf.tests);
   return leaf.shape;

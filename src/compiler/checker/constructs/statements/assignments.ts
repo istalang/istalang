@@ -53,7 +53,7 @@ import type { FieldStep } from '../../surface/checked-pattern.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, tupleType } from '../../types/type/primitives.ts';
-import { anyShape, type Shape } from '../patterns/exhaustiveness/exhaustiveness.ts';
+import { anyShape, type Shape } from '../patterns/exhaustiveness/shape-forms.ts';
 import type { ValuePart } from '../patterns/walk/parts.ts';
 import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking.ts';
 
@@ -267,7 +267,7 @@ function assignPart(
   assigning: Assigning,
   target: PreparedTarget,
   part: ValuePart<AssignedStep>,
-): Shape | undefined {
+): Shape {
   switch (target.kind) {
     case 'destructuring':
       return takeApart(assigning, target.destructuring, part);

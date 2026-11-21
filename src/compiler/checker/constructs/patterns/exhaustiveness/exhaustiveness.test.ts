@@ -1,19 +1,18 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { analyze, type CaseShape, longArrays } from './exhaustiveness.ts';
 import {
-  analyze,
   anyShape,
-  type CaseShape,
   type ConstructorKey,
   type ConstructorOf,
+  guardShape,
   lengthKey,
-  longArrays,
   type NamedKey,
   type Shape,
   type Signature,
   sameConstructorKey,
   type WitnessShape,
-} from './exhaustiveness.ts';
+} from './shape-forms.ts';
 
 /**
  * Small types whose values can be listed: `Bool`, enums of such types, tuples of them, arrays of
@@ -126,6 +125,7 @@ function patternOf(type: TestType): fc.Arbitrary<Shape> {
     .map((each): Shape => ({ kind: 'or', alternatives: each }));
   return fc.oneof(
     { weight: 1, arbitrary: fc.constant(anyShape) },
+    { weight: 1, arbitrary: fc.constant(guardShape) },
     { weight: 3, arbitrary: built },
     { weight: 1, arbitrary: alternatives },
   );
@@ -159,11 +159,12 @@ function arrayPatterns(): fc.Arbitrary<Shape> {
 }
 
 /**
- * Whether `pattern` matches `value`. An array value of `longer` items or more holds its first
- * items, then its last ones, so an array pattern reads its prefix from its start and its suffix
- * from its end (exhaustiveness.ts).
+ * Whether `pattern` matches `value`, each guard in it passing as `guards` says: a value may reach
+ * a case where its guards pass, and the case surely takes it where it matches with none passing.
+ * An array value of `longer` items or more holds its first items, then its last ones, so an array
+ * pattern reads its prefix from its start and its suffix from its end (exhaustiveness.ts).
  */
-function matches(pattern: Shape | WitnessShape, value: WitnessShape): boolean {
+function matches(pattern: Shape | WitnessShape, value: WitnessShape, guards = false): boolean {
   switch (pattern.kind) {
     case 'any':
       return true;
@@ -174,14 +175,16 @@ function matches(pattern: Shape | WitnessShape, value: WitnessShape): boolean {
           !pattern.listed.some((key) => sameConstructorKey(key, value.key)))
       );
     case 'or':
-      return pattern.alternatives.some((alternative) => matches(alternative, value));
+      return pattern.alternatives.some((alternative) => matches(alternative, value, guards));
     case 'array':
-      return matchesArray(pattern, value);
+      return matchesArray(pattern, value, guards);
+    case 'guard':
+      return guards;
     case 'constructor':
       return (
         value.kind === 'constructor' &&
         sameConstructorKey(value.key, pattern.key) &&
-        allMatch(pattern.arguments, value.arguments)
+        allMatch(pattern.arguments, value.arguments, guards)
       );
     default: {
       const unhandled: never = pattern;
@@ -190,7 +193,11 @@ function matches(pattern: Shape | WitnessShape, value: WitnessShape): boolean {
   }
 }
 
-function matchesArray(pattern: Extract<Shape, { kind: 'array' }>, value: WitnessShape): boolean {
+function matchesArray(
+  pattern: Extract<Shape, { kind: 'array' }>,
+  value: WitnessShape,
+  guards: boolean,
+): boolean {
   if (value.kind !== 'constructor') {
     return false;
   }
@@ -201,30 +208,26 @@ function matchesArray(pattern: Extract<Shape, { kind: 'array' }>, value: Witness
     : pattern.hasRest;
   return (
     fits &&
-    allMatch(pattern.prefix, items.slice(0, pattern.prefix.length)) &&
-    allMatch(pattern.suffix, items.slice(items.length - pattern.suffix.length))
+    allMatch(pattern.prefix, items.slice(0, pattern.prefix.length), guards) &&
+    allMatch(pattern.suffix, items.slice(items.length - pattern.suffix.length), guards)
   );
 }
 
 function allMatch(
   patterns: readonly (Shape | WitnessShape)[],
   values: readonly WitnessShape[],
+  guards: boolean,
 ): boolean {
   return patterns.every((pattern, index) => {
     const value = values[index];
-    return value !== undefined && matches(pattern, value);
+    return value !== undefined && matches(pattern, value, guards);
   });
 }
 
 const caseArbitrary = typeArbitrary.chain((type) =>
   fc.tuple(
     fc.constant(type),
-    fc.array(
-      fc
-        .record({ reaches: patternOf(type), guarded: fc.boolean() })
-        .map(({ reaches, guarded }) => ({ reaches, covers: guarded ? undefined : reaches })),
-      { maxLength: 5 },
-    ),
+    fc.array(fc.record({ shape: patternOf(type), guarded: fc.boolean() }), { maxLength: 5 }),
   ),
 );
 
@@ -232,14 +235,14 @@ describe('analyze', () => {
   it('reports the cases no value reaches, as enumerating every value finds them', () => {
     fc.assert(
       fc.property(caseArbitrary, ([type, cases]) => {
-        const values = valuesOf(type, longArrays(cases.map(({ reaches }) => reaches)));
-        const reached = (index: number, { reaches }: CaseShape) =>
+        const values = valuesOf(type, longArrays(cases.map(({ shape }) => shape)));
+        const reached = (index: number, { shape }: CaseShape) =>
           values.some(
             (value) =>
-              matches(reaches, value) &&
+              matches(shape, value, true) &&
               !cases
                 .slice(0, index)
-                .some(({ covers }) => covers !== undefined && matches(covers, value)),
+                .some((before) => !before.guarded && matches(before.shape, value)),
           );
         const expected = cases.flatMap((each, index) => (reached(index, each) ? [] : [index]));
         expect(analyze(signature, type, cases).unreachable).toEqual(expected);
@@ -250,10 +253,10 @@ describe('analyze', () => {
   it('finds missing values exactly when some value matches no unguarded case', () => {
     fc.assert(
       fc.property(caseArbitrary, ([type, cases]) => {
-        const covering = cases.flatMap(({ covers }) => (covers === undefined ? [] : [covers]));
-        const longer = longArrays(cases.map(({ reaches }) => reaches));
+        const covering = cases.filter(({ guarded }) => !guarded);
+        const longer = longArrays(cases.map(({ shape }) => shape));
         const unmatched = valuesOf(type, longer).filter(
-          (value) => !covering.some((covers) => matches(covers, value)),
+          (value) => !covering.some(({ shape }) => matches(shape, value)),
         );
         const { missing } = analyze(signature, type, cases);
         expect(missing.length > 0).toBe(unmatched.length > 0);
@@ -266,17 +269,13 @@ describe('analyze', () => {
 
   it('names an unlisted variant rather than anything when an enum is incomplete', () => {
     const color: TestType = { kind: 'enum', variants: [[], [], []] };
-    const shape = constructed('v0', []);
-    const cases = [{ reaches: shape, covers: shape }];
+    const cases = [{ shape: constructed('v0', []), guarded: false }];
     expect(analyze(signature, color, cases).missing).toEqual([constructed('v1', [])]);
   });
 
   it('takes literals of a type without a finite signature as never covering it, missing another', () => {
     const int: TestType = { kind: 'int' };
-    const cases = literals.map((key) => {
-      const shape = constructed(key, []);
-      return { reaches: shape, covers: shape };
-    });
+    const cases = literals.map((key) => ({ shape: constructed(key, []), guarded: false }));
     expect(analyze(signature, int, cases).missing).toEqual([{ kind: 'other', listed: literals }]);
   });
 });

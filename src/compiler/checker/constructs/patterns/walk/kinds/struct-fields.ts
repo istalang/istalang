@@ -22,7 +22,7 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
-import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
+import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import { structFieldStep, structParts, takenApart, type ValuePart } from '../parts.ts';
 import type { Refusing } from '../refusals.ts';
 import { type Reporting, type Taking, takeStructFields } from '../taking.ts';
@@ -48,7 +48,7 @@ function takeFieldsByName<Target>(
   taking: Taking<Target>,
   items: readonly (FieldTarget<Target> & { readonly name: Identifier })[],
   part: ValuePart,
-): Shape | undefined {
+): Shape {
   const names = new Set<string>();
   let takenTwice = false;
   const shapes = items.map(({ name, target }) => {
@@ -57,7 +57,7 @@ function takeFieldsByName<Target>(
     const type = fieldTypeNamed(taking, part, name);
     return taking.take(target, { type, path: [...part.path, structFieldStep(part, name.text)] });
   });
-  return !takenTwice && shapes.every((shape) => shape === anyShape) ? anyShape : undefined;
+  return !takenTwice && shapes.every((shape) => shape === anyShape) ? anyShape : guardShape;
 }
 
 /** The type of the field `name` names in `part`'s struct; reported and the error type when none. */
@@ -111,11 +111,7 @@ function restType(rules: TypeRules, of: Type, named: readonly string[], rest: Re
  * A struct pattern: a struct value's, which always matches, taken apart as `takenApart` says; one
  * naming a variant never reaches it (`refusedBraces`).
  */
-export function takeStruct(
-  walk: Refusing,
-  node: StructPattern,
-  whole: ValuePart,
-): Shape | undefined {
+export function takeStruct(walk: Refusing, node: StructPattern, whole: ValuePart): Shape {
   const part = takenApart(whole);
   const items = node.fields.flatMap((item) =>
     item.kind === 'Invalid' ? [] : [{ name: item.field, span: item.span, target: item }],

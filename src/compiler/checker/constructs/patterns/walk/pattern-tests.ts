@@ -7,13 +7,13 @@
 
 import { neverTest, type PatternTest } from '../../../surface/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { nothingShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
+import { nothingShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import type { ValuePart } from './parts.ts';
 
-/** What a refutable construct gives the walk: its tests, and its shape (undefined: a guard). */
+/** What a refutable construct gives the walk: its tests, and its shape. */
 export interface Leaf {
   readonly tests: readonly PatternTest[];
-  readonly shape: Shape | undefined;
+  readonly shape: Shape;
 }
 
 /** A construct its part's type rules out (§11.3): it never matches, so it covers nothing. */

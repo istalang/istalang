@@ -13,7 +13,7 @@ import type { PartBinding } from '../../../surface/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { namesOwnType } from '../../../types/written/pattern-types.ts';
-import { anyShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
+import { anyShape, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import type { ItemTaking } from './kinds/arrays.ts';
 import { calledVariant, takeVariantBraces, variantBraced } from './kinds/variant-calls.ts';
 import type { ValuePart } from './parts.ts';
@@ -27,7 +27,7 @@ export interface Refusing extends ItemTaking {
 
 /** A refused pattern as walked: its shape for exhaustiveness, at the part it stands at. */
 interface Refused {
-  readonly shape: Shape | undefined;
+  readonly shape: Shape;
   readonly part: ValuePart;
 }
 
@@ -55,7 +55,7 @@ export function refusedCall(
   }
   const entity = walk.context.entityOf(lastName(node.callee.path));
   const covers = entity !== undefined && namesOwnType(walk.context.checker, entity, part.type);
-  return { shape: covers ? anyShape : undefined, part };
+  return { shape: covers ? anyShape : guardShape, part };
 }
 
 /**

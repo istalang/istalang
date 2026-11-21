@@ -21,7 +21,7 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { errorType, intType } from '../../../../types/type/primitives.ts';
 import { arrayElement } from '../../../../types/type/well-known.ts';
-import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
+import { anyShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import { takenApart, type ValuePart } from '../parts.ts';
 import type { Reporting, Taking } from '../taking.ts';
 import { compareFunction } from './ranges.ts';
@@ -32,11 +32,7 @@ export interface ItemTaking extends Taking<Pattern | PatternPart> {
 }
 
 /** `items` over `part`: its length test, then its items and rest; its shape. */
-export function takeArray(
-  walk: ItemTaking,
-  items: ArrayItems,
-  whole: ValuePart,
-): Shape | undefined {
+export function takeArray(walk: ItemTaking, items: ArrayItems, whole: ValuePart): Shape {
   const { site, elements, isOpen = false } = items;
   const part = takenApart(whole);
   const array = arrayTest(walk, items, part);
@@ -72,20 +68,10 @@ export function takeArray(
       path: [...part.path, between],
     });
   }
-  const known = [...shapes.prefix, ...shapes.suffix];
-  if (array === undefined || known.some((shape) => shape === undefined)) {
-    return array === undefined ? anyShape : undefined;
+  if (array === undefined) {
+    return anyShape;
   }
-  return {
-    kind: 'array',
-    prefix: shapes.prefix.filter(isShape),
-    suffix: shapes.suffix.filter(isShape),
-    hasRest: restAt >= 0 || isOpen,
-  };
-}
-
-function isShape(shape: Shape | undefined): shape is Shape {
-  return shape !== undefined;
+  return { kind: 'array', ...shapes, hasRest: restAt >= 0 || isOpen };
 }
 
 function arrayTest(
