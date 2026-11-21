@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { codesOf, runMain } from '../written-types.test-kit.ts';
+import { codesOf, joinedCalls, runMain } from '../written-types.test-kit.ts';
 
 describe('a test only an instantiation decides', () => {
   it("tests a type parameter's value per instantiation, as its meet (B157)", async () => {
@@ -31,8 +31,7 @@ describe('a test only an instantiation decides', () => {
       'textOf<any(Stringable)>("e")',
       'textOf<any(Stringable)>(4)',
     ];
-    const joined = `\`${calls.map((call) => `\${${call}}`).join('|')}\``;
-    expect(await runMain('String', joined, declarations)).toBe(
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe(
       'true|false|true|false|false|true|d|other|e|other',
     );
   });
