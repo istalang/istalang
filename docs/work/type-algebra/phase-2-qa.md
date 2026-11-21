@@ -318,3 +318,52 @@ case fails; it is the one failing test, and takes about 2.4 s.
 The full suite at 6b53014e, with the round-4 branch: 18,325 passed. The one test above fails;
 under the full run's load it took 5 s. The completion-grammar sweep ("at the declared values of
 the corpus") failed too, and passes run alone, as in round 2. Typecheck and Biome are clean.
+
+## Round 5
+
+Verified at **1d8e3084**, cold: the fix is in aba45671, and the diff since my round-4 verdict is
+c38ad19b..1d8e3084. The test is on branch **`qa/type-algebra-p2-r5`** (66cad4d5, one commit on
+1d8e3084).
+
+```
+VERDICT: fail
+```
+
+### Round 4's violation (5d): fixed
+
+- **The walk order is the same in every run.** Declarations are spelled by module and name,
+  recursive types by their canonical graph, and the identity key only breaks ties. The
+  keyed-first test passes at 5 and 7 wide.
+- **Disjoint product branches** decide what used to reach the step cap:
+  - `Bool^n`, against its one-value tuples, all of them or all but one, in any order, is decided
+    up to `n = 10` in about 0.6 s;
+  - `(Int | String)^10` likewise, in about 0.5 s.
+- **Left, not demonstrable:** the identity counter still breaks ties between two traits of one
+  name from different modules, between two type parameters of one name (note 3 asks for the
+  declaring site), and between variables. Ties print alike, and decide a verdict only at the step
+  cap. Variables reach the algebra in phase 7.
+
+### Violation
+
+5e. **Rule 2: the budget is "measured on the size and depth of the types it reads, never on steps
+   taken".** The step cap is still reached by small questions inside the measure, which then
+   answer `budgetAnswer` for steps, not size.
+   - repro: `git checkout qa/type-algebra-p2-r5 && npx vitest run src/compiler/checker/types/algebra/spec-rules.test.ts -t "well inside the measure"`
+   - observed: `isBelow(Int, (Int - 0) | (Int - 1) | … | (Int - 19))` answers `budgetAnswer`
+     after about 0.7 s. That is about 40 distinct types, two levels deep. At 10 differences it
+     answers `yes` in 5 ms. `(Int, Int)` below 20 differences of the form `(Int, Int) - (i, i)`
+     behaves the same.
+   - expected: `yes`. Every `Int` is in all of these differences but one, and the question is far
+     inside the measure.
+   - likely cause: `#clauseEmpty` splits every negative that isn't an atom before it looks at the
+     atoms. A difference's first branch adds its left side, `Int`, as a negative atom, which already
+     covers the clause. But the remaining 19 differences are split first, so the cost doubles with
+     each one.
+
+### Tests added (`qa/type-algebra-p2-r5`)
+
+`algebra/spec-rules.test.ts`, Rule 2: "decides a question well inside the measure: Int below
+twenty differences of it". It is the one test failing now.
+
+The full suite at 1d8e3084, with the round-5 branch, the oracle sweep among it: 18,327 passed.
+The one test above fails. Typecheck and Biome are clean.
