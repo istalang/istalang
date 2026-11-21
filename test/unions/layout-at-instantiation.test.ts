@@ -213,4 +213,24 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
     const outcome = refused ? 'refused' : await mainGives('Int', body, declarations.join('\n'));
     expect(['refused', 43]).toContain(outcome);
   });
+
+  it("runs a struct parameter's keys and an associated type, each laid out per instance", async () => {
+    const declarations = [
+      'struct P { x: Int, yy: Int }',
+      'fn names<S is struct>(s: S) -> String:',
+      '  let out = ""',
+      '  for K in keyof(S):',
+      '    const k: String = K',
+      '    out = out + k',
+      '  out',
+      'trait Node:',
+      '  type Data',
+      'struct Opt:',
+      '  type Data = Int?',
+      'fn kept<T is Node>(d: T.Data) -> T.Data?: d',
+      'fn read(v: Int?) -> String: (v ?? -1).toString()',
+    ];
+    const body = 'names(P{x: 1, yy: 2}) + read(kept<Opt>(5)) + read(kept<Opt>(none))';
+    expect(await mainGives('String', body, declarations.join('\n'))).toBe('xyy5-1');
+  });
 });
