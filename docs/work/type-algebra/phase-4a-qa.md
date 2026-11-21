@@ -224,3 +224,110 @@ All in `test/unions/relations.test.ts` (vitest, `quick`):
 ## Filed
 
 - B146: error 5418's advice on a union of tuple types can't be followed (same on main; phase 6).
+
+## Round 2
+
+Branch `worktree-ta-p4a2`, diff `48bc03d4..a2d33f34` (history rewritten), against criterion 4 as it
+now reads: the equivalent-tuples row moved to phase 6 (plan criterion 6, phases.md §6), so round 1's
+violation 1 is a deferral and its test went with it. Probes from round 1 rerun on HEAD's `dist`,
+beside `48bc03d4` and `main` (`72851af7`).
+
+### Verdict: fail
+
+### Round 1, rechecked
+
+| Round 1 | Now |
+| --- | --- |
+| 1. equivalent tuples | deferred to phase 6 by the plan |
+| 2. generic collapse crash | fixed: `Box<T> \| Box<Int?>`, `Array<T> \| Array<Int?>`, `T \| Box<Int?>` run, and so do the same merges reached through an array, a tuple, a closure's result, a struct field, an enum payload, a reassigned local, a generic caller, inferred type arguments, a parameter, a union-typed field (`Box<T> \| Box<Int \| String>`), a function type's result and an `any` member |
+| 3. widening by variance | fixed for covariant parts, under `let` and in joins, and run (`Array<"a">` → `Array<String>`, `Box<"a">` → `Box<String>`, `("a", Int)` → `(String, Int)`, `fn() -> "a"` → `fn() -> String`); parameters keep theirs |
+| 4. units left | `joinOf` and `widened(type, origin, rules)` replace the eight join helpers, agreement's four, `joinedLower` and `plainFunctionsWidened`; `join.ts`' `presentPart` is gone; `TraitObjects.mayHold` now reads `TypeRules.meets`. Left: below |
+| 5. variance outside its tables | narrowed: nominal arguments, `collectionPairs`, `neverFutureInto` and function pairs read the tables. Left: below |
+| 6. spec sections | done: §4.1, §4.2, §4.3, §6.4, §8.1, §8.3, §10.4, §19.1 |
+| 7. corpus bounds untested | still no test; measured below |
+
+### Violations
+
+**1. B126 still pairs by position where one given member could equal two declared ones.** The row's
+shape (`Box<A> | Array<B>`, members of two heads) and the new tuple test (`(Bool, Int) |
+(String, Float)`, each member equal to one declared member only) hold. A given member that could
+equal either declared member still pairs by written order, so one type is accepted written one
+way and refused the other, B126's own symptom:
+
+```sh
+cat > /tmp/b126.ista <<'EOF2'
+fn pair<A, B>(s: Shared<(A, Int) | (String, B)>) -> Int: 0
+fn f(w: Shared<(String, Int) | (Bool, Int)>) -> Int: pair(w)
+fn g(w: Shared<(Bool, Int) | (String, Int)>) -> Int: pair(w)
+EOF2
+node dist/cli/main.js check /tmp/b126.ista
+```
+
+- observed: `f` reports `error 5001: Expected Shared<(String, Int)>, found Shared<(String, Int) |
+  (Bool, Int)>` (it bound `A = String`, `B = Int`); `g`, the same type, checks.
+- expected: both check: `(Bool, Int)` can only be `(A, Int)`, so `A = Bool` and `B = Int` whatever
+  the order.
+
+And where both pairings fit, the inferred type follows the written order (Rule 4: "unions with the
+same members are one type whatever their order"): for
+`fn first<A, B>(s: Shared<Box<A> | Box<B>>) -> Array<A>`, `first(s)` is an `Array<Int>` for
+`s: Shared<Box<Int> | Box<String>>` and an `Array<String>` for `Shared<Box<String> | Box<Int>>`.
+Either one answer whatever the order or "write the type" (Rule 2) would conform. Both are the same
+on the base and on main.
+
+**2. Variance is still encoded outside its two tables (criterion 4, design 4.5).** The per-form table
+holds a tuple's items and a shape's fields as `item: covariant`, a function's parameters and pack
+as contravariant and its result as covariant. These still say so by hand:
+
+- `fitting/fit/parts.ts` (`fitsByParts`, one of design 4.5's five): tuple items (`:54`,
+  `sameItems(relation.fits)`), shape fields (`:124`), and a function's parameters (`:154`, by the
+  order of `fits(taken, given)`); a pack makes every position `same` (`:149`);
+- `fitting/part-pairs.ts`: tuple items (`:49`) and shape fields (`:43`) paired covariantly;
+- `variance/usage-walk.ts`: tuple and shape parts walked at the outer position (`:62`), and a
+  future's kind invariant by hand (`:118`).
+
+No verdict found that differs from the table's; the criterion is where variance is encoded.
+
+### Needing a decision, not counted
+
+- `VariableBinding.join` remains (`inference/binding.ts:106`), now a dispatcher onto `joinOf` and
+  `QualifierOrder.join`. Design 4.3 marks it "delete" on the premise "no caller", which was false
+  already on main (`inference/settle.ts` calls it twice).
+- `isOneMember`, `standsForMember` and `isKeyWithin` remain beside `isBelow` (design 4.1). A member
+  parameter takes exactly one member (§8.1), which `isBelow` against the union doesn't say; round
+  1 asked for a decision and none is recorded.
+- Rule 11's "an invariant part widens only where the value was just built from literals" against
+  the new §4.3 ("an invariant part … widens in no join: `if c: [k1: 1] else: [k2: 2]` is an
+  error"), and `let m = [k1: 1]` staying `Map<"a", Int>`: the code and §4.3 read a map literal
+  holding a variable of a literal type as not built from literals. Same as main.
+- An `any`'s traits printed sorted (`type-operators.test.ts`, `spelled-keys.test.ts`), with no row
+  saying so: Q97, unchanged.
+
+### Measured
+
+Load 6–9 this time. CPU time as in round 1 (each tree's own corpus, its programs' own modules,
+three rounds, the trees side by side):
+
+| Tree | Programs | CPU ms, rounds 1–3 | Warm (2–3) mean | Against main |
+| --- | --- | --- | --- | --- |
+| main `72851af7` | 358 | 24,581 / 21,629 / 20,532 | 21,081 | — |
+| base `48bc03d4` | 359 | 24,742 / 21,676 / 20,434 | 21,055 | −0.1% |
+| HEAD `a2d33f34` | 359 | 24,294 / 21,100 / 19,767 | 20,434 | −3.1% |
+
+`budgetAnswer`, counted in a build of HEAD: no corpus program reads it (359, the std modules once).
+
+`npm run test:full` at HEAD with the two tests below: 18,469 passed, 2 failed, both new (violation 1).
+B137's sampled property passed this run.
+
+### Rows that hold
+
+B123, B125, B127, B128, B129, B132 and B135, and B126 in the row's shape: the round-1 tests pass, and
+every round-1 probe program gives the same output as before (the collapse cases now their right
+one).
+
+### Tests added (`test/unions/relations.test.ts`, "an invariant position")
+
+- "pairs members one of which could equal either declared member, in any order (B126)": fails
+  today.
+- "infers one result for one union type, whatever order its members are written in (Rule 4)":
+  fails today.

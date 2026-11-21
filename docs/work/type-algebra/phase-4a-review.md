@@ -223,3 +223,95 @@ Needs updates:
   lands;
 - `type/` now imports `program/` (finding 3 removes that);
 - `fitting/unwrapped.ts` joined the checker surface.
+
+## Round 2
+
+```
+REVIEW: phase 4a, round 2 (diff 48bc03d4..a2d33f34, branch worktree-ta-p4a2)
+VERDICT: changes required
+```
+
+Again, this is a second witness, not an instruction. Check each finding yourself.
+
+The structure is now right. Two bounded correctness items block the merge, and both were measured.
+
+### Round-1 findings
+
+| # | Status |
+| --- | --- |
+| 1. Joins | **Resolved.** There is one `joinOf` (join.ts, six units) and one `widened(type, origin)`. Agreement, fillings, `??` and settling all call them, and `join.presentPart` is gone. `unwrapped.ts`' banner names the split between form and set, which addresses round 1's root cause. |
+| 2. Cycles | **Partly resolved.** The met search now uses its table's stand-in. The variance probe is deferred to Q98, for a sound reason: a stand-in sticks once a cycle is found, so `Feed` would derive invariant. Q98 also has a better fix: remove the reach. `emptiness.ts` `traitsDecide` is unchanged, and its comment says it exists to avoid the same reach, so I appended it to Q98. |
+| 3. Future recognized by name | **Resolved.** Future is now recognized by entity, through the `awaitedOf` seam, and rank 1 no longer imports `program/`. `neverFutureInto` reads `futureValue` from the table, and `fit/parts.ts` reads `argumentVariances`. Keeping `futureValue` as a form kind is fine now that one unit encodes it. |
+| 4. `substituteAny` | **Resolved.** It ends in `anyOf`. |
+| 5. Error-type meanings 9 and 11 | **Resolved.** Moved to phase 7 on main (phases.md §7). |
+| 6. `coreUnionOf` | **Accepted.** `equal.ts` calls `unionOf`, and the banner now states the contract: the members of an already merged union, respelled or read apart. The remaining callers are safe under that contract. |
+| C1. B126 | **Not fixed.** See correctness item 2 below. |
+| C2. Performance evidence | **Resolved.** QA measured the corpus at −3.1% against main, with no `budgetAnswer`. The scratch file is gone. |
+| C3. Equivalent tuples | **Resolved.** Moved to phase 6 on main. |
+| C4. Widening origin | **Resolved.** Origins are back (`kept`, `joined`, `built`, `expected`). A built invariant part that no fit can take is filed as B147. |
+| Process | **Resolved.** The commits are Angular one-liners. |
+| Q93 | **Closed.** `isYes` and `isNo` exist, and no inline collapse remains. |
+
+### QUALITY — must fix
+
+None.
+
+### QUALITY — filed as debt
+
+1. **Contracts carry semantics, never premature layout (AGENTS).**
+   - `wiring/body/facts/instantiated-fits.ts` `substitutedFit` patches the `Fit` a generic body recorded, after substitution.
+   - Main already had one patch case (a union collapsing). 4a adds a second, `widerHolder`, for a member that Rule 4 merges into a wider one.
+   - Each later normalization in the algebra that reshapes a union at instantiation will add another branch.
+   - Fix: derive the instantiated fit by fitting the substituted types again. That needs the record to keep the value's type, and it removes both cases. → Q99
+   - **Question (not run):** the patch applies only when the substituted conversion is `none`. A member that went in by another conversion and then merges into a wider holder keeps its old target. Check whether that case can happen.
+
+### Nits (cheap to fix now; not filed)
+
+1. **No double standards.** `fitting/part-pairs.ts:119` `collectionPairs` reads the raw `typeRules.varianceOf` and compares it with `'covariant'`. Every other reader of nominal arguments goes through `argumentVariances`. This brings back round-1 finding 3's "read two ways" in a new place.
+2. **Simplicity.** In `access/optionals.ts`, `beside` and the `fitOf(right, inner)` check before it restate the join's own preference, where a given type holding the others wins.
+   - `a ?? b` could be `joinOf([inner, right]) ?? inner`, with `whole` coming out as the optional join.
+   - Check the spelling (`whole` against `optionalOf(inner)`) before collapsing it.
+3. **DRY.** "Made optional when some may be `none`" is written twice: `join.ts` `optionalJoin` and `agreement.ts` `firstPresent`.
+4. **Tracker.** The "next ids" line said Q98 and B144 while Q98 and B147 already existed. After filing Q99 I set it to Q100 and B148.
+
+### CORRECTNESS
+
+1. **The join's cost is cubic in a collection literal's items** (measured).
+   - **Why:** `leastWrappedHolder` tests every candidate against every type, which is O(n²) fits per join. `decidedSoFar` takes the join again for each item (`literals.ts:84–85`, `:193`, `branches.ts:55`). So a literal of n items costs O(n³).
+   - **Measured** on `const xs = [0, 1, …, n-1]`, same machine, base `48bc03d4` against HEAD:
+
+     | n | Base | HEAD |
+     | --- | --- | --- |
+     | 100 | 9 ms | 182 ms |
+     | 200 | 30 ms | 1,332 ms |
+     | 400 | 103 ms | 10,862 ms |
+
+     Each doubling of n multiplies HEAD's time by about 8. The corpus has no long literal, so the corpus bound did not catch this.
+   - **Fix:** take each normal form as a candidate once. The n literals' widenings are all `Int`, so they make one candidate. The core's member normalization already dedups by key: reuse it rather than adding a helper. That brings the curve back to main's.
+2. **B126 still pairs by position** (measured; QA's round 2 found the same).
+   - **Why:** when a member has two partners, `pairedByShape` falls back to `given[index]`, which can hand out a member that a unique match already took.
+   - **Example:** for `take<A, B>(s: Shared<A | Box<B>>)`, `Shared<Int | Box<Bool>>` passes while `Shared<Box<Bool> | Int>` gives 5001. The same happens with `Shared<Box<A> | Box<Array<B>>>` given `Box<String> | Box<Array<Int>>` written in either order.
+   - **Fix:** pair by elimination.
+     - Take the unique matches.
+     - Remove their partners from the other members' lists, and repeat.
+     - Only what is left pairs in order, and only with given members nothing took.
+
+### Verification
+
+- At `a2d33f34`, typecheck, Biome, dependency-cruiser and knip are clean.
+- Suite: QA's `test:full` run had 18,469 passing and 2 failing, both QA's new tests, B126 among them.
+
+### Root cause
+
+Round 1's pattern is gone: there is one join and one widening, and `unwrapped.ts` names the split between form and set. What is left is local:
+- "Taken over all types at once" was implemented as all-pairs over the inputs instead of over distinct types.
+- Pairing by shape kept the old positional fallback instead of finishing the elimination.
+
+Neither needs a new mechanism. Both fixes shrink code.
+
+### ARCHITECTURE DOC
+
+Still accurate:
+- the `fitting/` line now says "the one join";
+- `type/` no longer imports `program/`;
+- `answers.ts` is on the checker surface in both the doc and dependency-cruiser.
