@@ -25,12 +25,21 @@ import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { fitOf } from './fit/index.ts';
+import { type Fitting, fitOf } from './fit/index.ts';
 import { singleElement } from './fit/one-element-tuples.ts';
 import { heldBesideNone } from './unwrapped.ts';
 
 /** What joining asks of the program: how a type fits another, and how types are built. */
 export type Joining = Pick<CheckerContext, 'fitOf' | 'typeRules' | 'fitting'>;
+
+/** How joining reads `fitting`: what fits by it, and the rules it holds. */
+export function joiningOf(fitting: Fitting): Joining {
+  return {
+    fitOf: (found, expected) => fitOf(found, expected, fitting),
+    typeRules: fitting,
+    fitting,
+  };
+}
 
 /** The type `types` join to (the banner); undefined when they have none. */
 export function joinOf(types: readonly Type[], joining: Joining): Type | undefined {

@@ -22,9 +22,8 @@
 
 import { RevisionMemo } from '../../../../../foundation/structures/revision-memo.ts';
 import type { Admits } from '../../fitting/expected.ts';
-import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
-import { fitOf, matchConversion } from '../../fitting/fit/index.ts';
-import type { Joining } from '../../fitting/join.ts';
+import { type ConversionRules, type Fitting, matchConversion } from '../../fitting/fit/index.ts';
+import { type Joining, joiningOf } from '../../fitting/join.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
@@ -46,7 +45,7 @@ import {
   solvedIn,
   tentativeSubstitution,
 } from '../system-reading.ts';
-import type { VariableBounds } from '../variable-bounds.ts';
+import { type BoundUse, usesIn, type VariableBounds } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import {
   expectedChoiceIn,
@@ -58,6 +57,12 @@ import {
 } from './fixing.ts';
 import { boundRulesOf, conversionRulesOf, type SystemOperations } from './rules.ts';
 import { Solution } from './solution.ts';
+
+/** What a system starts from: one it copies, and whether it notes a use refused (binding.ts). */
+interface Starting {
+  readonly copying?: ConstraintSystem | undefined;
+  readonly notesConflictingUses?: boolean | undefined;
+}
 
 export class ConstraintSystem {
   /** Each variable's call: the variables it is one of. */
@@ -72,10 +77,7 @@ export class ConstraintSystem {
   #solution: Solution | undefined;
   /** The variables a body's locals hold open for their uses (`holdOpen`), as systems copy them. */
   readonly #heldOpen = new Set<OpenKey>();
-  /**
-   * The variables standing at the top of their own construct's result (`yields`), where rule 2
-   * doesn't choose (../settle.ts).
-   */
+  /** The variables atop their own construct's result (`yields`), which rule 2 doesn't choose. */
   readonly #atTop = new Set<OpenKey>();
   readonly #notes: MatchNotes;
   /** The pairs of recursive types being related as they unfold (§4.6). */
@@ -95,8 +97,8 @@ export class ConstraintSystem {
   /** How choices made now read and fix this system (fixing.ts). */
   readonly #fixing: Fixing;
 
-  /** A system holding no variables yet, but those of each of `joining`, as they are bound. */
-  constructor(fitting: Fitting, joining: readonly ConstraintSystem[] = []) {
+  /** A system holding no variables yet, but those of `copying`, as they are bound. */
+  constructor(fitting: Fitting, { copying, notesConflictingUses = false }: Starting = {}) {
     this.#fitting = fitting;
     this.reading = this.#readingOf();
     this.#view = settlingViewOf(this.reading, this.#atTop);
@@ -105,11 +107,7 @@ export class ConstraintSystem {
       view: this.#view,
       fixAs: (variable, type) => this.fixAs(variable, type),
     };
-    this.#joining = {
-      fitOf: (found, expected) => fitOf(found, expected, fitting),
-      typeRules: fitting,
-      fitting,
-    };
+    this.#joining = joiningOf(fitting);
     const ops: SystemOperations = {
       fitting,
       unfolding: this.#unfolding,
@@ -133,12 +131,13 @@ export class ConstraintSystem {
       joining: this.#joining,
       callOf: (variable) => this.#calls.get(variable),
       isHeldOpen: (variable) => this.#heldOpen.has(variable),
+      notesConflictingUses,
       tentative: (variables) => tentativeSubstitution(this.reading, variables),
       match: () => this.#matching,
     });
     this.#rules = conversionRulesOf(ops);
-    for (const other of joining) {
-      this.adopt(other);
+    if (copying !== undefined) {
+      this.adopt(copying);
     }
   }
 
@@ -267,18 +266,14 @@ export class ConstraintSystem {
     this.#solution = new Solution(settles, settling, open);
   }
 
-  /**
-   * The variables solving couldn't settle (`solve`), neither left open nor settled, each with the
-   * bounds its uses gave, a use it refused among them as one of its upper bounds.
-   */
-  get unsettled(): ReadonlyMap<OpenKey, VariableBounds> {
-    const unsettled = this.#solution?.unsettledOf(this.#calls.keys()) ?? [...this.#calls.keys()];
-    const usesOf = (variable: OpenKey): VariableBounds => {
-      const bounds = this.#store.of(variable);
-      const refused = this.#notes.refusedUses.get(variable) ?? [];
-      return { ...bounds, upper: [...bounds.upper, ...refused] };
-    };
-    return new Map(unsettled.map((variable) => [variable, usesOf(variable)]));
+  /** The variables solving couldn't settle (`solve`), neither left open nor settled. */
+  get unsettled(): readonly OpenKey[] {
+    return this.#solution?.unsettledOf(this.#calls.keys()) ?? [...this.#calls.keys()];
+  }
+
+  /** The uses that bound `variable`, each bound in its role, a use it refused among them. */
+  usesOf(variable: OpenKey): readonly BoundUse[] {
+    return [...usesIn(this.#store.of(variable)), ...(this.#notes.refusedUses.get(variable) ?? [])];
   }
 
   /** The variables solving left open (`solve`), which stand for themselves. */

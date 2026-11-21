@@ -33,7 +33,6 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { notingConflictingUses } from '../../types/type/type-rules.ts';
 import type { CallArgument, Inapplicability } from '../choosing/call-arguments.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import {
@@ -176,8 +175,10 @@ function choiceOf(
   if (choice.kind !== 'none' || !callArguments.some(({ type }) => holdsOpen(context, type))) {
     return choice;
   }
-  const fitting = notingConflictingUses(checker.fitting);
-  const noted = choose(checker, candidates, callArguments, { ...given, fitting });
+  const noted = choose(checker, candidates, callArguments, {
+    ...given,
+    notesConflictingUses: true,
+  });
   return noted.kind === 'chosen' ? noted : choice;
 }
 

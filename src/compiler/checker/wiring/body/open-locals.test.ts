@@ -232,11 +232,45 @@ describe("an open local's uses, as written", () => {
       ['let xs = []', 'xs.push(1)', 'strings(xs)'],
       ['strings(xs)', 'xs.push(1)'],
     ],
+    [
+      'the use leaving no one type, of three',
+      ['let xs = []', 'xs.push(1)', 'xs.push("a")', 'xs.push(2)', '0'],
+      ['xs.push("a")', 'xs.push(1)'],
+    ],
+    [
+      'the use leaving no one type, before one joining the first',
+      ['let xs = []', 'xs.push(1)', 'xs.push("a")', 'xs.push(none)', '0'],
+      ['xs.push("a")', 'xs.push(1)'],
+    ],
+    [
+      'the use leaving no one type, naming the earlier it disagrees with',
+      ['let xs = []', 'xs.push(none)', 'xs.push(1)', 'const m: Int? = xs[0]', 'xs.push("a")', '0'],
+      ['xs.push("a")', 'xs.push(1)'],
+    ],
+    [
+      'a value refused by an upper bound read before it',
+      ['let xs = []', 'const m: Int? = xs[0]', 'xs.push("a")', '0'],
+      ['xs.push("a")', 'xs[0]'],
+    ],
   ])('report a use the earlier ones refuse at it, naming the earlier: %s', (_case, body, uses) => {
     const text = inF(body, 'fn strings(a: Array<String>) -> Int: 1\n');
     const [later, earlier] = uses;
     expect(reported(text)).toEqual({ codes: [localUses.code], spanTexts: [later] });
     expect(relatedReported(text)).toEqual([[earlier]]);
+  });
+
+  it.each([
+    ['a push, then a wider array taking it', ['let xs = []', 'xs.push(1)', 'opt(xs)']],
+    [
+      'a push, then a wider place reading it',
+      ['let xs = []', 'xs.push(1)', 'const m: Int? = xs[0]', 'm ?? 0'],
+    ],
+    [
+      'a wider place read first, then pushes within it',
+      ['let xs = []', 'const m: Int? = xs[0]', 'xs.push(1)', 'xs.push(none)', 'm ?? 0'],
+    ],
+  ])('accept later uses one type allows with the earlier: %s', (_case, body) => {
+    expect(reported(inF(body, 'fn opt(a: Array<Int?>) -> Int: 1\n')).codes).toEqual([]);
   });
 
   it('report entries written under keys no one type allows at the later write', () => {

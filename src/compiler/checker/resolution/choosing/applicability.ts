@@ -46,6 +46,8 @@ export interface Given {
   readonly scope?: Inference | undefined;
   /** What the arguments fit by: the checker's, unless a failed choice is asked again. */
   readonly fitting?: Fitting | undefined;
+  /** Whether a use a body's local refuses is noted rather than failing (`Inference`). */
+  readonly notesConflictingUses?: boolean | undefined;
 }
 
 /**
@@ -67,7 +69,7 @@ export interface Taken {
 export function takenBy(
   checker: CheckerContext,
   takes: Takes,
-  { callArguments, written, binder, site, scope, fitting = checker.fitting }: Given,
+  { callArguments, written, binder, fitting = checker.fitting, ...at }: Given,
 ): Taken | Inapplicability {
   const counted = typeArgumentsInapplicability(takes, written);
   if (counted !== undefined) {
@@ -78,8 +80,9 @@ export function takenBy(
     return binding;
   }
   const inference = new Inference(takes.typeParameters, fitting, writtenFor(takes, written), {
-    site,
-    copying: scope,
+    site: at.site,
+    copying: at.scope,
+    notesConflictingUses: at.notesConflictingUses,
   });
   const slots = argumentSlotsOf(takes.parameters, binding);
   const packed = packItems(takes, binding);
