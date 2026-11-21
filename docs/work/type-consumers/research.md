@@ -36,3 +36,11 @@ What works: a fixed set of questions, one per operation, each returning an outco
 layout (Scala's erasure, Swift's type lowering); the three-valued answer collapsed at the edge into
 may/must questions, a budget overrun turned into a diagnostic (rustc, TypeScript). Two leaks no one
 removed: printing (needs the written form) and writes versus reads.
+
+**Pattern coverage** (`research-raw/pattern-coverage.md`). No second model of which values a type
+holds: every constructor split goes through `constructorsOf`. The double standard is what a case
+takes: one walk yields a `surely` type and a `Shape` per head, built by separate rules and reconciled
+only in `remainingOf`; and `outside-values.ts` `typeShape` re-derives how a difference's `minus`
+splits a part, beside `differenceOf`, with gaps. Proposal 21 taught differences to the shape side in
+four commits (~270 lines). Pattern space (shapes, witnesses, array lengths, guards) belongs in
+`constructs/patterns`; the algebra cannot express variants or tested items as types.
