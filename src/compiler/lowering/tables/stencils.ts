@@ -24,7 +24,7 @@ import { nominalsIn } from '../../checker/types/parts/type-parts.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { primitiveType } from '../../checker/types/type/primitives.ts';
 import { typeParametersOf } from '../../syntax/declarations/index.ts';
-import type { LoweringChecker } from '../declared-types.ts';
+import type { DeclaredTypes, LoweringChecker } from '../declared-types.ts';
 import type { TypeTable } from './type-table/index.ts';
 
 /** The prelude's stand-in of each representation a primitive isn't. */
@@ -60,10 +60,12 @@ export function isStandIn(checker: Pick<LoweringChecker, 'wellKnownEntity'>, typ
 export class Stencils {
   readonly #checker: LoweringChecker;
   readonly #types: TypeTable;
+  readonly #declared: DeclaredTypes;
 
-  constructor(checker: LoweringChecker, types: TypeTable) {
+  constructor(checker: LoweringChecker, types: TypeTable, declared: DeclaredTypes) {
     this.#checker = checker;
     this.#types = types;
+    this.#declared = declared;
   }
 
   /** `instance` as its entry is keyed and lowered: each opaque argument its stand-in. */
@@ -82,7 +84,7 @@ export class Stencils {
       }
       const representation =
         parameter !== undefined && opaque.has(parameter)
-          ? this.#types.representationOf(argument)
+          ? this.#types.representationOf(this.#declared.concrete(argument))
           : undefined;
       return representation === undefined ? argument : this.#standIn(representation);
     });

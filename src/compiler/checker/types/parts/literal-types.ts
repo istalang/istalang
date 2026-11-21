@@ -10,9 +10,10 @@ import type { TypeRules } from '../type/type-rules.ts';
 
 /**
  * The type a literal of `value` has where `expected` is expected (§4.3): its literal type where a
- * literal type of its base is expected, or a union holding one, or a type standing for one member
- * (a member parameter, a member-bounded associated type), each of whose instantiations is one
- * member (§8.1), else its base, as `const s = "draft"` makes a `String`.
+ * literal type of its base is expected, or a union holding one, or a difference taking one away
+ * (`Int - 0`), or a type standing for one member (a member parameter, a member-bounded associated
+ * type), each of whose instantiations is one member (§8.1), else its base, as
+ * `const s = "draft"` makes a `String`.
  */
 export function literalOrBase(
   value: LiteralValue,
@@ -21,10 +22,13 @@ export function literalOrBase(
 ): Type {
   const literal = literalType(value);
   const base = baseOf(literal);
+  const isOfBase = (member: Type) =>
+    member.kind === 'literal' && literalBase(member.value) === literalBase(value);
   const literalExpected = membersOf(expected ?? base).some(
     (member) =>
       rules.memberUnionOf(member) !== undefined ||
-      (member.kind === 'literal' && literalBase(member.value) === literalBase(value)),
+      isOfBase(member) ||
+      (member.kind === 'difference' && membersOf(member.minus).some(isOfBase)),
   );
   return literalExpected ? literal : base;
 }

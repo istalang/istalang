@@ -124,7 +124,7 @@ export class DefinitionTables {
       },
       { requests, variantsRead: (any, count) => this.#functions.variantsRead(any, count) },
     );
-    this.#stencils = new Stencils(checker, this.types);
+    this.#stencils = new Stencils(checker, this.types, this.declared);
     this.#functions = new FunctionTable({
       identities,
       keys: this.#keys,

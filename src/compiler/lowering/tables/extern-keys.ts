@@ -193,8 +193,12 @@ const ownKeyTypes: Handlers<KeySpelling, Type, [], KeyType> = {
   mapped: computedAlready,
   match: computedAlready,
   error: () => unreachable('An extern with an unresolved type reached lowering.'),
-  meet: () => unreachable('A meet reduces once its parts are known.'),
-  difference: () => unreachable('An extern key spells no difference.'),
+  meet: ({ part }, type) => ({ kind: 'meet', parts: type.parts.map(part) }),
+  difference: ({ part }, type) => ({
+    kind: 'difference',
+    of: part(type.of),
+    minus: part(type.minus),
+  }),
 };
 
 /** `type`'s own structure as keys spell it, each type it is built from spelled by `part`. */

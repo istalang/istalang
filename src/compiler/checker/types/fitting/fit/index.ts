@@ -37,7 +37,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { TraitDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { isBelow } from '../../algebra/questions.ts';
+import { areDisjoint, isBelow } from '../../algebra/questions.ts';
 import {
   hasMember,
   literalsBase,
@@ -62,7 +62,7 @@ import type {
 import { membersOf } from '../../type/index.ts';
 import { baseOf, isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { fitsAsIs, standsAsIs } from '../as-is.ts';
+import { fitsAsIs, layoutDecided, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
 import { entersAny } from './any-entry.ts';
 import { singleConversion } from './one-element-tuples.ts';
@@ -220,7 +220,38 @@ function retuples({ conversion }: Fit): boolean {
 function matched(found: Type, expected: Type, rules: Matching): Fit | undefined {
   const value = unfolded(found);
   const place = unfolded(expected);
-  return ownConversion(value, place, rules) ?? memberParameterFit(value, place, rules);
+  return (
+    ownConversion(value, place, rules) ??
+    undecidedFit(value, place, rules) ??
+    differenceFit(value, place, rules) ??
+    memberParameterFit(value, place, rules)
+  );
+}
+
+/**
+ * How a value whose layout an instantiation decides fits (`layoutDecided`): where its type is
+ * below `expected`, converted as the two types the instantiation makes say, as a conversion of
+ * parts is. `T - None` is an `Int` at `T = Int?`, going into `T` as its member, and
+ * `T & any(Stringable)` an `Int` at `T = Int`, converted into `any(Stringable)`.
+ */
+function undecidedFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
+  return !layoutDecided(found) && isYes(isBelow(found, expected, rules))
+    ? { conversion: { kind: 'parts', to: expected } }
+    : undefined;
+}
+
+/**
+ * How a value fits where a difference is expected, or is of one (Rule 6). A value of `A - P` is
+ * laid out as an `A`, so a value goes into `A - P` as into `A` where it holds none of `P`'s
+ * values, and a value of `A - P` fits as an `A` does.
+ */
+function differenceFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
+  if (expected.kind === 'difference') {
+    return isYes(areDisjoint(found, expected.minus, rules))
+      ? matched(found, expected.of, rules)
+      : undefined;
+  }
+  return found.kind === 'difference' ? matched(found.of, expected, rules) : undefined;
 }
 
 /** How `found` fits `expected` as its own type, as `matchConversion` says. */

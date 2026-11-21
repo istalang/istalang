@@ -30,15 +30,18 @@ interface ProbedTypes {
 }
 
 /**
- * Parses and checks `fn _probe(p0: T0, p1: T1, ...): ()` after `declarations`, returning the
- * checker, each parameter's resolved `Type`, syntax diagnostic codes, and all diagnostic codes.
+ * Parses and checks `fn _probe<G...>(p0: T0, p1: T1, ...): ()` after `declarations`, its type
+ * parameters `generics`, returning the checker, each parameter's resolved `Type`, syntax
+ * diagnostic codes, and all diagnostic codes.
  */
 export function resolveWrittenTypes(
   writtenTypes: readonly string[],
   declarations: readonly string[] = [],
+  generics: readonly string[] = [],
 ): ProbedTypes {
   const params = writtenTypes.map((written, index) => `p${index}: ${written}`).join(', ');
-  const source = [...declarations, `fn _probe(${params}):`, '  ()'].join('\n');
+  const typeParameters = generics.length === 0 ? '' : `<${generics.join(', ')}>`;
+  const source = [...declarations, `fn _probe${typeParameters}(${params}):`, '  ()'].join('\n');
   const program = stdProgramOf({ 'main.ista': source });
   const checker = checkProgram(program);
   const mod = program.modules.get(idOf('main.ista'));
@@ -79,12 +82,13 @@ export function compareWrittenTypes(
   return { syntaxErrors, same, sameKey, assignCodes };
 }
 
-/** The `typeText` of a single written type `written` after `declarations`. */
+/** The `typeText` of a single written type `written` after `declarations`, inside `generics`. */
 export function spelledTypeOf(
   written: string,
   declarations: readonly string[] = [],
+  generics: readonly string[] = [],
 ): string | undefined {
-  const { types, syntaxErrors } = resolveWrittenTypes([written], declarations);
+  const { types, syntaxErrors } = resolveWrittenTypes([written], declarations, generics);
   if (syntaxErrors.length > 0) {
     return undefined;
   }

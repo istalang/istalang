@@ -57,13 +57,37 @@ describe('the call-like forms', () => {
   );
 });
 
-describe('meets and differences written before the algebra checks them', () => {
-  it.each(['Int - 0', 'Int & Point', 'any(Shows) - Int'])('reports %s once', (written) => {
-    expect(codesOf(...traits, `fn f(x: ${written}): ()`)).toEqual([5108]);
+describe('written meets and differences (§4.2)', () => {
+  it.each([
+    ['Int - 0', 'Int - 0'],
+    ['any(Stringable) - Int', 'any(Stringable) - Int'],
+    ['any(Shows) - Int', 'any(Shows)'],
+    ['Int? - None', 'Int'],
+    ['(Int | String) - Int', 'String'],
+    ['Bool - true', 'false'],
+    ['Int - 0 - 1', 'Int - (0 | 1)'],
+    ['Int & Point', 'Never'],
+    ['any Shows & T', 'T & any(Shows)'],
+    ['any(Shows) & any(Sized)', 'any(Shows & Sized)'],
+    ['(fn(Int) -> Int?) & (fn(String) -> Int)', 'fn(Int | String) -> Int'],
+  ])('%s is %s', (written, spelled) => {
+    expect(codesOf(...traits, `fn f<T>(x: ${written}): ()`)).toEqual([]);
+    expect(spelledTypeOf(written, traits, ['T'])).toBe(spelled);
   });
 
-  it('reports an unknown name inside one, as the binder does', () => {
-    expect(codesOf('fn f(x: Int - Missing): ()')).toEqual([5108, 4000]);
+  it.each(['Int? - Array<Int>', 'Int - T', 'Int - (fn() -> Int)', 'Int - Point["x"]'])(
+    'refuses %s, whose right side no test tells apart (5140)',
+    (written) => {
+      expect(codesOf(...traits, `fn f<T>(x: ${written}): ()`)).toEqual([5140]);
+    },
+  );
+
+  it('refuses a generic type by its bare name as resolution does, naming no type', () => {
+    expect(codesOf('struct Box<V> { v: V }', 'fn f(x: Int - Box): ()')).toEqual([5020]);
+  });
+
+  it('reports an unknown name inside one once, as the binder does', () => {
+    expect(codesOf('fn f(x: Int - Missing): ()')).toEqual([4000]);
   });
 });
 
