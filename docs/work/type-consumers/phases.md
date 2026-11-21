@@ -205,21 +205,22 @@ inputs alone.
 type Take =
   | { kind: 'typed'; type: Type }                    // a take a type expresses: surely = type
   | { kind: 'shaped'; shape: Shape }                 // a variant or a tested item: surely Never (§11.3)
-  | { kind: 'test'; type: Type; test: 'downcast' | 'throughAny' | 'undecided'; inner?: Take }
-  | { kind: 'alternatives'; takes: readonly Take[] };  // `p | q`: each projection combines its children
+  | { kind: 'selected'; type: Type; inner: Take }  // a union member selected, or a downcast: same row
+  | { kind: 'alternatives'; takes: readonly Take[] }  // `p | q`: each projection combines its children
+  | { kind: 'guard' };                               // a head no shape describes, never `Shape | undefined`
 ```
 
 A `typed` take's matrix row is the same `Taken`-to-shape map over `constructorsTaken(part,
 take.type)`, so no second copy of that rule stays in the walk (`walk/members.ts`). On a union subject
 the existing member selection supplies the outer constructor and the projection runs on the member:
 `true` on `Bool | String` selects the `Bool` member, and `constructorsTaken(Bool, true)` gives its
-child. A `test` take's
+child. A `selected` take's
 `inner` is what it then tests inside (`case P{x == 0}` on an `any`): duplicates are judged on the
 whole take, never on the downcast's type alone. `alternatives` keeps each child: `surely` is the
 union of the children's, and the row is the children's or-row.
 
 Each head yields one `Take`; `surely` and the matrix row are both derived from it, so they agree by
-construction, and the `test` variant is distinct from an explicit guard (`if`), so two identical
+construction, and a `selected` take is distinct from an explicit guard (`if`), so two identical
 unguarded downcasts are seen as duplicates. `outsideShape` maps `constructorsTaken` to shapes, uncached. The array signature reads `outerLayoutOf` (as today's
 other sites do) before `arrayElement`. `Shape`, witnesses, array lengths, guards, or-rows and the
 Maranget matrix stay in patterns. Coverage reads every answer `'fails'`: `remaining.ts`,
