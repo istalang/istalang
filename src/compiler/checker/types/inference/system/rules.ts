@@ -40,7 +40,7 @@ export interface SystemOperations {
 /**
  * How fitting meets a type holding the system's variables: related as it is where no conversion
  * applies, each relation waiting on a variable giving nothing now, for settling to fit again, and
- * one past its budget ruled out, for the choice it fails to report (Rule 2, `canHold` with the
+ * one past its budget ruled out, for the choice it fails to report (Rule 2, `mayHold` with the
  * rules' budget reading).
  */
 export function conversionRulesOf(ops: SystemOperations): ConversionRules {

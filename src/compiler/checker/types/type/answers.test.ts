@@ -1,7 +1,7 @@
 /**
  * Answers combine as Kleene's three-valued logic (proposal 21, Rule 2): a "yes" decides a
  * disjunction and a "no" a conjunction, and of two "not yet"s the budget's is the one kept, in
- * whatever order they come; collapsed where a choice is made now by `mustHold` and `canHold`, past
+ * whatever order they come; collapsed where a choice is made now by `mustHold` and `mayHold`, past
  * the budget as the site reads it.
  */
 
