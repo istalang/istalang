@@ -12,7 +12,7 @@ import type { FieldReads } from '../../../constructs/expressions/access/member-a
 import type { OptionalChains } from '../../../constructs/expressions/access/optionals.ts';
 import type { CollectionForms } from '../../../constructs/expressions/collections/collections.ts';
 import type { StructLiterals } from '../../../constructs/expressions/structs/literal-sources.ts';
-import type { Iterations } from '../../../constructs/loops/iteration.ts';
+import type { IterationsRecorded } from '../../../constructs/loops/iteration.ts';
 import type { CheckedPatterns } from '../../../constructs/patterns/matching.ts';
 import type { LabelTargets } from '../../../constructs/statements/loops.ts';
 import type { VariableRecords } from '../../../constructs/statements/variables.ts';
@@ -42,7 +42,7 @@ export interface BodyUnits {
   readonly decisions: FlowDecisions;
   readonly collections: CollectionForms;
   readonly valueCalls: ValueCalls;
-  readonly iterations: Iterations;
+  readonly iterations: IterationsRecorded;
   readonly patterns: CheckedPatterns;
   readonly chains: OptionalChains;
   readonly fieldReads: FieldReads;
@@ -52,11 +52,13 @@ export interface BodyUnits {
 
 /**
  * What `units`, a body checker's, recorded, as its checked body keeps them: each unit is its
- * records, but for the variables' scope, whose handler reaches the checker, kept as its records.
+ * records, but for the variables' scope and the iterations, whose handlers reach the checker, kept
+ * as their records.
  */
 export function unitsRecorded(
-  units: Omit<BodyUnits, 'variables'> & {
+  units: Omit<BodyUnits, 'variables' | 'iterations'> & {
     readonly variables: { readonly recorded: VariableRecords };
+    readonly iterations: { readonly recorded: IterationsRecorded };
   },
 ): BodyUnits {
   const { variables, writtenTypes, functions, literals, implicit, calls, decisions } = units;
@@ -72,7 +74,7 @@ export function unitsRecorded(
     decisions,
     collections,
     valueCalls,
-    iterations,
+    iterations: iterations.recorded,
     patterns,
     chains,
     fieldReads,

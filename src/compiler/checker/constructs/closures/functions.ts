@@ -37,7 +37,7 @@ export class FunctionScopes implements Functions {
 
   constructor(root: FunctionFrame, passes: Passes) {
     this.#stack = [root];
-    this.#checked = passes.table();
+    this.#checked = passes.table((checked, by) => by.function(checked));
   }
 
   get current(): FunctionFrame {

@@ -17,8 +17,8 @@ export class CallRecords implements CallRecord {
   readonly #candidates: PassTable<ResolvedSite, readonly FunctionDeclaration[]>;
 
   constructor(passes: Passes) {
-    this.#resolved = passes.table();
-    this.#values = passes.table();
+    this.#resolved = passes.table((call, by) => by.call(call));
+    this.#values = passes.table((call, by) => by.call(call));
     this.#candidates = passes.table();
   }
 

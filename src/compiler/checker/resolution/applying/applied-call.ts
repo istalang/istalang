@@ -99,6 +99,15 @@ export function chooseCall(
     site: request.site,
     scope: request.scope,
   });
+  if (choice.kind !== 'chosen' && request.arguments.some(({ type }) => holdsOpen(context, type))) {
+    // A choice made now first settles what a local's uses still decide of its arguments (Rule 2).
+    const settled = request.arguments.map((argument) =>
+      argument.type === undefined
+        ? argument
+        : { ...argument, type: context.scopes.settledNow(argument.type) },
+    );
+    return chooseCall(context, { ...request, arguments: settled }, { reports });
+  }
   // An argument of the error type was reported already; it fits anything, so a call it leaves no
   // single function for reports nothing more, and one it leaves one still judges the others.
   if (choice.kind !== 'chosen' && request.arguments.some(({ type }) => type?.kind === 'error')) {
@@ -185,4 +194,9 @@ function ambiguity(
     ({ through, on }) => traitMetBy(through, on, checker.typeRules).trait.name.text,
   );
   return checkerDiagnostics.severalTraits(request.span, request.name, typeText(first.on), traits);
+}
+
+/** Whether `type` holds what a local's uses still decide (proposal 21, Rule 3). */
+function holdsOpen(context: BodyContext, type: Type | undefined): boolean {
+  return type !== undefined && context.scopes.holdsOpen(type);
 }

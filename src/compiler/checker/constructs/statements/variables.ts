@@ -75,10 +75,14 @@ export class VariableScope implements Variables {
     handles: (type: Type) => void = () => undefined,
     recorded: (type: Type, write: (solved: Type) => void) => void = () => undefined,
   ) {
-    const types = passes.table<Identifier, Type>();
+    const types = passes.table<Identifier, Type>((type, by) => by.type(type));
     const inCell = this.#inCell;
-    const targets = passes.table<TargetOwner, readonly TargetBinding[]>();
-    const assigned = passes.table<Assignment, readonly AssignedPart[]>();
+    const targets = passes.table<TargetOwner, readonly TargetBinding[]>((bindings, by) =>
+      bindings.map(by.target),
+    );
+    const assigned = passes.table<Assignment, readonly AssignedPart[]>((parts, by) =>
+      parts.map(by.assigned),
+    );
     this.#types = types;
     this.#targets = targets;
     this.#assigned = assigned;

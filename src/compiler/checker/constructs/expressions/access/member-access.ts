@@ -302,7 +302,7 @@ export class FieldReads implements FieldReadRecord {
   readonly #reads: PassTable<FieldReading, FieldRead>;
 
   constructor(passes: Passes) {
-    this.#reads = passes.table();
+    this.#reads = passes.table((read, by) => by.fieldRead(read));
   }
 
   record(reading: FieldReading, read: FieldRead): void {

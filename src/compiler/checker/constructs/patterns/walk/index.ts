@@ -92,7 +92,12 @@ export function walkPattern(
   part: ValuePart,
 ): WalkedPattern {
   const walk = newWalk(context, true);
-  const { shape, surely, anything } = takeMatched(walk, pattern, part);
+  // Which cases a value of a type a local's uses still decide takes is chosen now (Rule 2).
+  const subject =
+    part.type.kind === 'variable' && context.scopes.holdsOpen(part.type)
+      ? { ...part, type: context.scopes.settledNow(part.type) }
+      : part;
+  const { shape, surely, anything } = takeMatched(walk, pattern, subject);
   return {
     tests: walk.found,
     bindings: walk.bindings,

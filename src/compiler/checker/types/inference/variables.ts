@@ -6,10 +6,10 @@
  * variables; what an inference tells its callers reads the parameters again (`restored`).
  *
  * A variable stands for its parameter at the call's site (`Variable`, of the parameter's origin):
- * one per parameter and site, made once, so the calls one system joins (system.ts) each have their
- * own, as `pair(id(1), id("a"))` has two `T`s, while what inferences make of them is bounded by
- * the program's call sites however often one is inferred. An inference with no site of its own (a
- * trait requirement's instantiation) has one variable per parameter. A variable keeps what its
+ * one per parameter and site, made once, so the calls one system joins (system/index.ts) each have
+ * their own, as `pair(id(1), id("a"))` has two `T`s, while what inferences make of them is bounded
+ * by the program's call sites however often one is inferred. An inference with no site of its own
+ * (a trait requirement's instantiation) has one variable per parameter. A variable keeps what its
  * parameter is: a member parameter's union, which it carries (`within`), its own parameters made
  * variables too. What the program declares of a parameter (its constraints, its union, the module
  * declaring it) is read for its variable through the parameter it stands for (`origin.standing`).

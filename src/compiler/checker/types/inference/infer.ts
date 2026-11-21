@@ -3,7 +3,7 @@
  * variable of its own (variables.ts), so a generic function's own call inside its body tells its
  * variables from its rigid parameters, and matching the types it is given against the types its
  * declaration takes bounds them (bounds.ts), which settling then decides (settle.ts). This class
- * speaks in the parameters' names; the system of variables it speaks for is system.ts.
+ * speaks in the parameters' names; the system of variables it speaks for is system/index.ts.
  *
  * - A given type fits a declared one as any value fits (types/fitting/fit/): exactly, converted, or
  *   into a union, a type built of others part by part as its variance says. Where a variable
@@ -36,26 +36,25 @@
  */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { unionOf } from '../algebra/index.ts';
 import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
-import { literalOrBase } from '../parts/literal-types.ts';
+import { literalTypeWhileInferring } from '../parts/literal-types.ts';
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
-import { expectedChoiceFor, fixDefaults, fixVariable } from './fixing.ts';
 import type { Matching, MatchKind, Written } from './matching.ts';
 import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settle.ts';
-import { ConstraintSystem } from './system.ts';
+import { ConstraintSystem } from './system/index.ts';
 import {
   expectationOf,
   fixedIn,
   openIn,
   tentativeIn,
   tentativeOf,
+  unboundVariablesIn,
   waitsOn,
 } from './system-reading.ts';
+import type { VariableBounds } from './variable-bounds.ts';
 import { CallVariables } from './variables.ts';
 
 /** Where an inference stands: its call's site, and the system it infers in. */
@@ -116,9 +115,12 @@ export class Inference {
     }
   }
 
-  /** Matches a value of `given` where `declared` is taken, bounding what it can; whether it fits. */
-  match(declared: Type, given: Type): boolean {
-    return this.#system.match(this.#prepared(declared), given, this.#matching());
+  /**
+   * Matches a value of `given` where `declared` is taken, bounding what it can, the bounds made by
+   * the use at `site` where it isn't the call's own; whether it fits.
+   */
+  match(declared: Type, given: Type, site?: NodeOf<string>): boolean {
+    return this.#system.match(this.#prepared(declared), given, this.#matching(undefined, site));
   }
 
   /**
@@ -237,7 +239,7 @@ export class Inference {
       const choice =
         variable === undefined
           ? undefined
-          : expectedChoiceFor(this.#system, variable, this.#variables.settlingFor(settling));
+          : this.#system.expectedChoiceFor(variable, this.#variables.settlingFor(settling));
       const guiding = choice ?? open;
       if (guiding !== undefined) {
         guide.set(parameter, guiding);
@@ -266,13 +268,34 @@ export class Inference {
    * stands for settles it (design.md §4), but those of `open`, standing for themselves
    * (`ConstraintSystem.solve`); each call then settles to what this chose (`settle`).
    */
-  solveJointly(calls: readonly InferringCall[], open?: ReadonlySet<OpenKey>): void {
-    this.#system.solve(Inference.settlingsOf(calls), open);
+  solveJointly(settlingOf: SettlingOf, open?: ReadonlySet<OpenKey>): void {
+    this.#system.solve(settlingOf, open);
   }
 
-  /** The system of variables it speaks for, which what works on variables themselves reads. */
-  get system(): ConstraintSystem {
-    return this.#system;
+  /**
+   * The variables `type`, open, mentions that nothing has bounded yet, which a local's initializer
+   * leaves to the local's uses (proposal 21, Rule 3; system-reading.ts `unboundIn`).
+   */
+  unboundIn(type: Type): ReadonlySet<OpenKey> {
+    return unboundVariablesIn(type, this.#system.reading);
+  }
+
+  /**
+   * Hands `base`, whose system this one's began as a copy of (`copying`), what it learned of
+   * `base`'s variables and of its own `open` ones, once solved (`ConstraintSystem.handBack`).
+   */
+  handBackTo(base: Inference, open: ReadonlySet<OpenKey>): void {
+    this.#system.handBack(base.#system, open);
+  }
+
+  /** Each variable solving couldn't settle, with its bounds: what a report of it names. */
+  unsettled(): ReadonlyMap<OpenKey, VariableBounds> {
+    return this.#system.unsettled;
+  }
+
+  /** Fixes what the placeholders `waiting`, open, wait on (`ConstraintSystem.fixToward`). */
+  fixToward(waiting: readonly Type[], settlingOf: SettlingOf): boolean {
+    return this.#system.fixToward(waiting, settlingOf);
   }
 
   /**
@@ -316,9 +339,9 @@ export class Inference {
     return waitsOn(inputs, given, this.#system.reading);
   }
 
-  /** Fixes what only a default decides of `types`, open, to it (fixing.ts `fixDefaults`). */
+  /** Fixes what only a default decides of `types`, open, to it (system/fixing.ts `fixDefaults`). */
   fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
-    return fixDefaults(this.#system, types, settlingOf);
+    return this.#system.fixDefaults(types, settlingOf);
   }
 
   /**
@@ -334,7 +357,7 @@ export class Inference {
   /** Settles and fixes each variable `type`, open, mentions, as `settlingOf` says (settle.ts). */
   fixIn(type: Type, settlingOf: SettlingOf): void {
     for (const variable of openIn(type, this.#system.reading)) {
-      fixVariable(this.#system, variable, settlingOf);
+      this.#system.fix(variable, settlingOf);
     }
   }
 
@@ -348,15 +371,7 @@ export class Inference {
    * choice where settling's rule 2 would take it (settle.ts), else the variable itself.
    */
   guidedIn(type: Type, settlingOf: SettlingOf): Type {
-    const fixed = fixedIn(type, this.#system.reading);
-    const guide = new Map<OpenKey, Type>();
-    for (const variable of openIn(fixed, this.#system.reading)) {
-      const choice = expectedChoiceFor(this.#system, variable, settlingOf(variable));
-      if (choice !== undefined) {
-        guide.set(variable, choice);
-      }
-    }
-    return guide.size === 0 ? fixed : substitute(fixed, guide, this.#fitting);
+    return this.#system.guidedIn(type, settlingOf);
   }
 
   /** `type`, as it stands open, with what the system solved (`solveJointly`). */
@@ -401,18 +416,10 @@ export class Inference {
     return several;
   }
 
-  /**
-   * The type a literal of `value` has where `declared` is expected (§4.3, §8.1): its literal type
-   * where a literal type of its base is expected, or a union holding one, or a member parameter
-   * whose union holds one; its base otherwise.
-   */
+  /** The type a literal of `value` has where `declared` is expected (`literalTypeWhileInferring`). */
   literalType(value: LiteralValue, declared: Type): Type {
-    const expected = this.substituted(declared);
-    const taking = membersOf(expected).flatMap((member) => {
-      const union = this.#fitting.memberUnionOf(member);
-      return union === undefined ? [member] : membersOf(this.substituted(union));
-    });
-    return literalOrBase(value, unionOf(taking, this.#fitting), this.#fitting);
+    const asFound = (type: Type) => this.substituted(type);
+    return literalTypeWhileInferring(value, asFound(declared), asFound, this.#fitting);
   }
 
   /**
@@ -472,8 +479,8 @@ export class Inference {
   }
 
   /** The match this inference makes now, its given type as `written` reads it. */
-  #matching(written?: Written): Matching {
-    return { kind: this.#kind, by: this.#variables, written };
+  #matching(written?: Written, site = this.#variables.site): Matching {
+    return { kind: this.#kind, by: this.#variables, written, site };
   }
 
   /** `declared` with the types given in place, and each parameter left made its variable. */

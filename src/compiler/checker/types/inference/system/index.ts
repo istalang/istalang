@@ -1,9 +1,10 @@
 /**
  * The inference of the calls and literals of one constraint scope (design.md §4,
- * wiring/body/constraint-scope.ts), as one system of their variables (variables.ts): the bounds
- * matching gives them (bounds.ts, relate.ts, equal.ts), the types given some outright, the notes a
- * failed or partial match leaves, and settling them (settle.ts). Inference (infer.ts) speaks for
- * one call in its parameters' names; this class meets only the variables standing for them.
+ * wiring/body/constraint-scope.ts), as one system of their variables (../variables.ts): the bounds
+ * matching gives them (../bounds.ts, ../relate.ts, ../equal.ts), the types given some outright, the
+ * notes a failed or partial match leaves, and settling them (../settle.ts). Inference (../infer.ts)
+ * speaks for one call in its parameters' names; this class meets only the variables standing for
+ * them.
  *
  * - A candidate's system starts as a copy of its scope's (`joining`), so each candidate a call
  *   chooses among matches in a system of its own and leaves the scope untouched; the chosen one's
@@ -19,39 +20,44 @@
  *   variable is given it.
  */
 
-import { RevisionMemo } from '../../../../foundation/structures/revision-memo.ts';
-import type { Admits } from '../fitting/expected.ts';
-import type { ConversionRules, Fitting } from '../fitting/fit/index.ts';
-import { fitOf, matchConversion } from '../fitting/fit/index.ts';
-import type { Joining } from '../fitting/join.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import type { Substitution } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
-import { isNo } from '../type/answers.ts';
-import { type OpenKey, openKeyType, type Type } from '../type/index.ts';
-import { errorType, isPrimitive } from '../type/primitives.ts';
-import { VariableBinding } from './binding.ts';
-import { type BoundRules, BoundStore } from './bounds.ts';
-import { equalTypes } from './equal.ts';
-import { expectedMatch, type Matching, relatingMatch } from './matching.ts';
-import { MatchNotes } from './notes.ts';
-import { convertsIntoAny, orderedAsIs, type Relating, relatedAsIs } from './relate.ts';
-import { type Settling, type SettlingOf, type SettlingView, settleAll } from './settle.ts';
+import { RevisionMemo } from '../../../../../foundation/structures/revision-memo.ts';
+import type { Admits } from '../../fitting/expected.ts';
+import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
+import { fitOf, matchConversion } from '../../fitting/fit/index.ts';
+import type { Joining } from '../../fitting/join.ts';
+import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
+import type { Substitution } from '../../parts/substitution.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
+import { isNo } from '../../type/answers.ts';
+import type { OpenKey, Type } from '../../type/index.ts';
+import { errorType, isPrimitive } from '../../type/primitives.ts';
+import { VariableBinding } from '../binding.ts';
+import { BoundStore } from '../bounds.ts';
+import { equalTypes } from '../equal.ts';
+import { expectedMatch, type Matching } from '../matching.ts';
+import { MatchNotes } from '../notes.ts';
+import { type Settling, type SettlingOf, type SettlingView, settleAll } from '../settle.ts';
 import {
   abandonedFrom,
   atTopOf,
   fixedByBounds,
   type SystemReading,
-  settledAmong,
   settlingViewOf,
-  shapeTaking,
   solvedIn,
-  takesShape,
   tentativeSubstitution,
-} from './system-reading.ts';
-import type { VariableBounds } from './variable-bounds.ts';
-import type { CallVariables } from './variables.ts';
+} from '../system-reading.ts';
+import type { VariableBounds } from '../variable-bounds.ts';
+import type { CallVariables } from '../variables.ts';
+import {
+  expectedChoiceIn,
+  type Fixing,
+  fixDefaultsIn,
+  fixTowardIn,
+  fixVariable,
+  guidedThrough,
+} from './fixing.ts';
+import { boundRulesOf, conversionRulesOf, type SystemOperations } from './rules.ts';
+import { Solution } from './solution.ts';
 
 export class ConstraintSystem {
   /** Each variable's call: the variables it is one of. */
@@ -63,12 +69,12 @@ export class ConstraintSystem {
   /** The types given, by variable: written type arguments, and what a receiver gave. */
   readonly #given = new Map<OpenKey, Type>();
   /** What every variable settled to, once the system is solved (`solve`). */
-  #solved: ReadonlyMap<OpenKey, Type> | undefined;
-  /** The variables solving left open (`solve`). */
-  #open: ReadonlySet<OpenKey> = new Set();
+  #solution: Solution | undefined;
+  /** The variables a body's locals hold open for their uses (`holdOpen`), as systems copy them. */
+  readonly #heldOpen = new Set<OpenKey>();
   /**
    * The variables standing at the top of their own construct's result (`yields`), where rule 2
-   * doesn't choose (settle.ts).
+   * doesn't choose (../settle.ts).
    */
   readonly #atTop = new Set<OpenKey>();
   readonly #notes: MatchNotes;
@@ -82,22 +88,43 @@ export class ConstraintSystem {
    */
   #changes = 0;
   readonly #fixed = new RevisionMemo<OpenKey, Type | undefined>();
-  /** What reading the variables needs of this system (system-reading.ts). */
+  /** What reading the variables needs of this system (../system-reading.ts). */
   readonly reading: SystemReading;
   /** What settling reads of this system. */
-  readonly view: SettlingView;
+  readonly #view: SettlingView;
+  /** How choices made now read and fix this system (fixing.ts). */
+  readonly #fixing: Fixing;
 
   /** A system holding no variables yet, but those of each of `joining`, as they are bound. */
   constructor(fitting: Fitting, joining: readonly ConstraintSystem[] = []) {
     this.#fitting = fitting;
     this.reading = this.#readingOf();
-    this.view = settlingViewOf(this.reading, this.#atTop);
+    this.#view = settlingViewOf(this.reading, this.#atTop);
+    this.#fixing = {
+      reading: this.reading,
+      view: this.#view,
+      fixAs: (variable, type) => this.fixAs(variable, type),
+    };
     this.#joining = {
       fitOf: (found, expected) => fitOf(found, expected, fitting),
       typeRules: fitting,
       fitting,
     };
-    this.#store = new BoundStore(this.#boundRules());
+    const ops: SystemOperations = {
+      fitting,
+      unfolding: this.#unfolding,
+      isUnknown: (key) => this.#calls.has(key),
+      isOpen: (type) => this.mentionsVariable(type),
+      binding: () => this.#binding,
+      under: (matching, run) => this.#as(matching, run),
+      atomic: (probe) => this.#atomic(probe),
+      trial: (probe) => this.#trial(probe),
+      constrain: (found, expected) => this.#constrain(found, expected),
+      equal: (declared, given) => this.#equal(declared, given),
+      meetError: (declared) => this.#meetError(declared, errorType),
+      noteNever: (variable) => this.#notes.metNever(variable),
+    };
+    this.#store = new BoundStore(boundRulesOf(ops));
     this.#notes = new MatchNotes((undo) => this.#store.logged(undo));
     this.#binding = new VariableBinding({
       store: this.#store,
@@ -105,44 +132,11 @@ export class ConstraintSystem {
       fitting,
       joining: this.#joining,
       callOf: (variable) => this.#calls.get(variable),
+      isHeldOpen: (variable) => this.#heldOpen.has(variable),
       tentative: (variables) => tentativeSubstitution(this.reading, variables),
       match: () => this.#matching,
     });
-    const relating: Relating = {
-      fitting,
-      unfolding: this.#unfolding,
-      isUnknown: (key) => this.#calls.has(key),
-      bindLower: (variable, type) => this.#binding.lower(variable, type),
-      bindUpper: (variable, type) => this.#binding.upper(variable, type),
-      bindBetween: (lower, upper) => {
-        // A receiver gives the callee's own parameter what it meets as it is, an open variable
-        // included, so the call's other arguments bound that variable (Rule 3).
-        if (this.#matching.kind === 'receiver') {
-          return this.#binding.equal(upper, openKeyType(lower));
-        }
-        const related = this.#store.relate(lower, upper);
-        if (!related) {
-          this.#notes.disagreed(upper);
-        }
-        return related;
-      },
-      equal: (declared, given) => this.#atomic(() => this.#equal(declared, given)),
-      constrain: (found, expected) => this.#constrain(found, expected),
-      trial: (probe) => this.#trial(probe),
-      meetError: (declared) => this.#meetError(declared, errorType),
-      noteNever: (variable) => this.#notes.metNever(variable),
-    };
-    this.#rules = {
-      ...fitting,
-      // A relation not decided yet gives nothing now; settling fits it again (Rule 2).
-      exact: (expected, found) => this.#atomic(() => !isNo(relatedAsIs(expected, found, relating))),
-      same: (expected, found) => this.#atomic(() => this.#equal(expected, found)),
-      ordered: (order, low, high) => this.#atomic(() => orderedAsIs(order, low, high, relating)),
-      attempt: (probe) => this.#atomic(probe),
-      trial: (probe) => this.#trial(probe),
-      entersAny: (found, target) =>
-        this.#atomic(() => !isNo(convertsIntoAny(target, found, relating))),
-    };
+    this.#rules = conversionRulesOf(ops);
     for (const other of joining) {
       this.adopt(other);
     }
@@ -216,12 +210,37 @@ export class ConstraintSystem {
     return this.#store.of(variable);
   }
 
+  /** Rule 2 alone for `variable` (settle.ts): what the expected type chooses for it, if anything. */
+  expectedChoiceFor(variable: OpenKey, settling: Settling): Type | undefined {
+    return expectedChoiceIn(this.#fixing, variable, settling);
+  }
+
+  /** Settles `variable` now and takes it as found from here on (fixing.ts `fixVariable`). */
+  fix(variable: OpenKey, settlingOf: SettlingOf): void {
+    fixVariable(this.#fixing, variable, settlingOf);
+  }
+
+  /** Fixes what only a default decides of `types` to it (fixing.ts); whether it fixed any. */
+  fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
+    return fixDefaultsIn(this.#fixing, types, settlingOf);
+  }
+
+  /** Fixes what the placeholders `waiting` wait on (fixing.ts); whether anything was. */
+  fixToward(waiting: readonly Type[], settlingOf: SettlingOf): boolean {
+    return fixTowardIn(this.#fixing, waiting, settlingOf);
+  }
+
+  /** `type` with what is fixed in place, the expected type's choice guiding the rest (fixing.ts). */
+  guidedIn(type: Type, settlingOf: SettlingOf): Type {
+    return guidedThrough(this.#fixing, type, settlingOf);
+  }
+
   /** Takes `variable` as `type` from here on, as an equality its own call requires. */
   fixAs(variable: OpenKey, type: Type): void {
     this.#store.addEqual(variable, { type, advice: false, by: this.#calls.get(variable) });
   }
 
-  /** What `variable` is taken as found as, given or fixed (system-reading.ts). */
+  /** What `variable` is taken as found as, given or fixed (../system-reading.ts). */
   fixedOf(variable: OpenKey): Type | undefined {
     // Met again while its own is found, a variable is on a cycle of equalities: none is fixed.
     const fixed = () => fixedByBounds(variable, this.reading);
@@ -230,40 +249,37 @@ export class ConstraintSystem {
 
   /** `variables` settled, one left out can't be inferred; once the system is solved, as it is. */
   settle(variables: readonly OpenKey[], settling: Settling): ReadonlyMap<OpenKey, Type> {
-    const solved = this.#solved;
-    if (solved === undefined) {
-      return settleAll(variables, this.#given, this.view, settling);
-    }
-    return settledAmong(solved, variables);
+    return (
+      this.#solution?.among(variables) ?? settleAll(variables, this.#given, this.#view, settling)
+    );
   }
 
   /**
    * Settles every variable together, each as `settlingOf` says its call's (design.md §4), but those
-   * of `open`, which stand for themselves: a body's open locals', which only their uses settle, as
-   * the body does (Rule 3).
+   * of `open`, which stand for themselves: a body's open locals', which only their uses settle
+   * (Rule 3; solution.ts).
    */
   solve(settlingOf: SettlingOf, open: ReadonlySet<OpenKey> = new Set()): void {
-    const own = [...this.#calls.keys()].filter((variable) => !open.has(variable));
-    const solved = settleAll(own, this.#given, this.view, {
-      admits: (variable, type) => settlingOf(variable).admits(variable, type),
-      defaultOf: (variable, settled) => settlingOf(variable).defaultOf(variable, settled),
-    });
-    for (const variable of open) {
-      solved.set(variable, openKeyType(variable));
-    }
-    this.#solved = solved;
-    this.#open = open;
+    const settling = { given: this.#given, view: this.#view, settlingOf };
+    this.#solution = new Solution(this.#calls.keys(), settling, open);
+  }
+
+  /** The variables solving couldn't settle (`solve`), neither left open nor settled, with bounds. */
+  get unsettled(): ReadonlyMap<OpenKey, VariableBounds> {
+    const unsettled = this.#solution?.unsettledOf(this.#calls.keys()) ?? [...this.#calls.keys()];
+    return new Map(unsettled.map((variable) => [variable, this.#store.of(variable)]));
   }
 
   /** The variables solving left open (`solve`), which stand for themselves. */
   get open(): ReadonlySet<OpenKey> {
-    return this.#open;
+    return this.#solution?.open ?? new Set();
   }
 
   /**
    * Hands `base`, the system this one began as a copy of, what it learned of `base`'s variables and
-   * of those of its own it leaves `open` (Rule 3): their bounds and relations, the types given them
-   * and the notes made, each with what this system solved in place; the rest stays its own. Bounds
+   * of those of its own it leaves `open` (Rule 3), which `base` then holds open: their bounds and
+   * relations, the types given them and the notes made, each with what this system solved in place;
+   * the rest stays its own. Bounds
    * are added as `base` adds any, so what `base` learned meanwhile is kept, and joins them.
    */
   handBack(base: ConstraintSystem, open: ReadonlySet<OpenKey>): void {
@@ -274,7 +290,7 @@ export class ConstraintSystem {
       }
     }
     base.#changes += 1;
-    const held = [...base.#calls.keys()];
+    const held = new Set(base.#calls.keys());
     for (const variable of held) {
       const given = this.#given.get(variable);
       if (given !== undefined && !base.#given.has(variable)) {
@@ -283,11 +299,12 @@ export class ConstraintSystem {
       this.#store.handTo(base.#store, variable, held, (type) => this.solved(type));
     }
     base.#notes.adopt(this.#notes);
+    base.holdOpen(open);
   }
 
   /** `type` with every variable as solved, the error type for one that couldn't be (`solve`). */
   solved(type: Type): Type {
-    return solvedIn(type, this.#solved, this.reading);
+    return this.#solution?.solved(type, this.reading) ?? solvedIn(type, undefined, this.reading);
   }
 
   /** The variables whose bounds disagreed. */
@@ -327,29 +344,16 @@ export class ConstraintSystem {
     };
   }
 
-  /** The rules the bound store checks bounds by, matching through this system. */
-  #boundRules(): BoundRules {
-    const fitting = this.#fitting;
-    return {
-      fits: (found, expected) => fitOf(found, expected, fitting) !== undefined,
-      orderOf: (parameter) => fitting.qualifierOf(parameter)?.order,
-      takesShape: (target, shape) => takesShape(target, shape, fitting),
-      same: sameNormalForm,
-      isOpen: (type) => this.mentionsVariable(type),
-      constrain: (found, expected, relating) =>
-        this.#as(relatingMatch(relating), () => this.#constrain(found, expected)),
-      equate: (first, second, relating) =>
-        this.#as(relatingMatch(relating), () => this.#atomic(() => this.#equal(first, second))),
-      constrainShape: (target, shape, relating) =>
-        this.#as(relatingMatch(relating), () => {
-          const fields = shapeTaking(target, shape, fitting);
-          return fields !== undefined && this.#atomic(() => this.#constrain(shape, fields));
-        }),
-    };
+  /** Notes `variables` as a body's locals hold them open for their uses (proposal 21, Rule 3). */
+  holdOpen(variables: Iterable<OpenKey>): void {
+    for (const variable of variables) {
+      this.#heldOpen.add(variable);
+    }
   }
 
   /** Takes on `other`'s variables, the types given them, their bounds, and the notes made. */
   adopt(other: ConstraintSystem): void {
+    this.holdOpen(other.#heldOpen);
     for (const [variable, call] of other.#calls) {
       this.#calls.set(variable, call);
     }

@@ -6,6 +6,7 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import type { CallVariables } from './variables.ts';
@@ -38,6 +39,8 @@ export function fromConsumer(bound: BoundRole, call: CallVariables | undefined):
 /** A type a parameter's argument must be at least; `fresh` when a written literal gave it. */
 export interface LowerBound {
   readonly type: Type;
+  /** The use written in the code that gave it, if one did (`Bound`). */
+  readonly site?: NodeOf<string> | undefined;
   readonly fresh: boolean;
   /** Whether it is a struct literal's shape, which a struct its fields give takes (§5.2). */
   readonly isShape: boolean;
@@ -53,6 +56,12 @@ export interface LowerBound {
 /** A type a parameter's argument must be at most, or exactly. */
 export interface Bound extends BoundRole {
   readonly type: Type;
+  /**
+   * The use written in the code that gave it, if one did: a call's, or a place a value is read
+   * into; none for the expected type's advice, or a bound one variable hands another (proposal 21,
+   * Rule 3 names an earlier use by it).
+   */
+  readonly site?: NodeOf<string> | undefined;
 }
 
 /** What one parameter is bound by. */

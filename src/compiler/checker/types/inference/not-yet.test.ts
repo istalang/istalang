@@ -1,22 +1,23 @@
 /**
  * What depends on a variable not settled yet answers "not yet" (Rule 2), never a guessed yes: a
- * value holding one into a union several members of which take it, a type computed from one, and
- * one written as an associated type, which inference never looks through. It gives nothing now and
- * is fitted again once the variables settle.
+ * value holding one into a union several members of which take it, a type computed from one, one
+ * written as an associated type, which inference never looks through, and a value into an `any`
+ * type several instantiations of whose trait relate to it. It gives nothing now and is fitted again
+ * once the variables settle.
  */
 
 import { describe, expect, it } from 'vitest';
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
-import { unionOf } from '../algebra/index.ts';
+import type { TraitDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
+import { anyOf, unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { pendingAnswer } from '../type/answers.ts';
 import type { AssociatedOfType } from '../type/computed-types.ts';
-import { type Type, variableOf, variableType } from '../type/index.ts';
+import { type Constraint, type Type, variableOf, variableType } from '../type/index.ts';
 import { intType, stringType, tupleType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { equalTypes } from './equal.ts';
-import { type Relating, relatedAsIs } from './relate.ts';
+import { convertsIntoAny, type Relating, relatedAsIs } from './relate.ts';
 
 const standing = { kind: 'TypeParameter', name: { text: 'T' } } as unknown as TypeParameter;
 const unknown = variableOf({ of: 'parameter', standing, site: { kind: 'unsited' } });
@@ -71,5 +72,23 @@ describe('a relation depending on a variable', () => {
       meetError: () => undefined,
     };
     expect(equalTypes(declared, intType, equating)).toBe(pendingAnswer);
+  });
+});
+
+describe('a value converted into an `any` type holding a variable', () => {
+  const trait = { kind: 'TraitDeclaration', name: { text: 'Conv' } } as unknown as TraitDeclaration;
+  const conv = (argument: Type): Constraint => ({ trait, arguments: [argument] });
+
+  it('is not yet decided where several instantiations of its trait relate', () => {
+    // `Int` meets both `Conv<Int>` and `Conv<String>`: which one `any(Conv<T>)` takes waits for `T`.
+    const fitting = {
+      ...noProgramRules,
+      proposedInstantiations: () => [
+        { self: intType, constraint: conv(intType) },
+        { self: intType, constraint: conv(stringType) },
+      ],
+    } as unknown as Fitting;
+    const target = anyOf([conv(open)], noProgramRules);
+    expect(convertsIntoAny(target, intType, { ...agreeing, fitting })).toBe(pendingAnswer);
   });
 });

@@ -1,0 +1,32 @@
+/**
+ * How a body's records are written again once the type arguments its locals' uses decide have
+ * settled (proposal 21, Rule 3; wiring/body/open-locals.ts): each kind of record with the settled
+ * types in place, as it was recorded otherwise, never laid out as an instantiation reads it. Each
+ * table of records says which kind it holds as it is made (passes.ts `table`), and the body writes
+ * every table again at once (`Passes.settleRecords`), so no fact keeps a variable once its body has
+ * settled.
+ */
+
+import type {
+  AssignedPart,
+  ChainLink,
+  CheckedFunction,
+  IterationForm,
+} from '../surface/checked-body.ts';
+import type { FieldRead } from '../surface/checked-field.ts';
+import type { CheckedPattern, TargetBinding } from '../surface/checked-pattern.ts';
+import type { ResolvedCall } from '../surface/resolved-call.ts';
+import type { FieldMember, Type } from '../types/type/index.ts';
+
+export interface RecordSettling {
+  readonly type: (type: Type) => Type;
+  readonly field: (field: FieldMember) => FieldMember;
+  readonly target: (binding: TargetBinding) => TargetBinding;
+  readonly assigned: (part: AssignedPart) => AssignedPart;
+  readonly function: (checked: CheckedFunction) => CheckedFunction;
+  readonly pattern: (checked: CheckedPattern) => CheckedPattern;
+  readonly iteration: (form: IterationForm) => IterationForm;
+  readonly chain: (link: ChainLink) => ChainLink;
+  readonly fieldRead: (read: FieldRead) => FieldRead;
+  readonly call: (call: ResolvedCall) => ResolvedCall;
+}

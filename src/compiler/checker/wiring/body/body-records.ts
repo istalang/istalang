@@ -22,10 +22,10 @@ interface CheckedPass extends FieldPassType {
 /** The records a body keeps of its nodes itself, beside those its units keep, each per pass. */
 export function bodyRecords(passes: Passes) {
   return {
-    types: passes.table<Expression, Type>(),
-    expected: passes.table<ValueSite, Type>(),
-    givenFields: passes.table<FieldGiver, FieldMember>(),
-    keyOwners: passes.table<StringLiteral, Type>(),
+    types: passes.table<Expression, Type>((type, by) => by.type(type)),
+    expected: passes.table<ValueSite, Type>((type, by) => by.type(type)),
+    givenFields: passes.table<FieldGiver, FieldMember>((field, by) => by.field(field)),
+    keyOwners: passes.table<StringLiteral, Type>((type, by) => by.type(type)),
     chosenVariants: passes.table<Identifier, VariantEntity>(),
     fits: passes.table<ValueSite, Fit>(),
     fieldPasses: passes.table<FieldLoopHeader, readonly CheckedPass[]>(),

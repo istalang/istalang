@@ -1,50 +1,50 @@
 /**
  * A body's open locals (proposal 21, Rule 3): the type arguments a local's declaration didn't fix,
- * an empty `[]` or `[:]`'s or those of a call no argument decides (`holder()`), held open as
- * variables of one system, which the uses of the locals holding them bound, and settled once the
- * body is checked. A local initialized from another (`const ys = xs`) holds the same variables, so
- * they settle after the last of them.
+ * an empty `[]` or `[:]`'s or those of a call no argument decides (`make()`, `holder()`), held open
+ * as variables of one system, which the uses of the locals holding them bound, and settled once
+ * the body is checked. A local initialized from another (`const ys = xs`) holds the same variables,
+ * so they settle after the last of them.
  *
  * - The system is a root inference holding only these variables. A constraint scope opened while
  *   it exists starts as a copy of it, so the calls it joins see them as unknown, and hands back what
  *   it learned of them once it has settled its own (constraint-scope.ts). A use bounds them by its
  *   position, as a call bounds its own variables: a value flowing in from below, a place read into
  *   from above, and an exact position, as a method's receiver, makes the callee's own parameter one
- *   of them (types/inference/infer.ts `matchReceiver`).
- * - What is checked or recorded against a type holding them waits for them to settle (`whenSettled`),
- *   and a place one is read into outside any scope bounds it as an argument would (`bound`).
+ *   of them (types/inference/infer.ts `matchReceiver`). Each bound records the use that gave it.
+ * - What is checked against a type holding them waits for them to settle (`whenSettled`), and a
+ *   place one is read into outside any scope bounds it as an argument would (`bound`).
+ * - A choice made now (Rule 2) settles what it reads first (`settleNow`): a member of a value whose
+ *   type one is, or the overload an argument of one chooses, by the uses so far, as settling would;
+ *   one nothing decides yet is the error 5300 asks the type to be written for, at its literal.
  * - Settling follows §8.1's five steps, each variable as its own construct settles it: a mark to the
  *   least its uses allow, `simple` with none, by its call's default. One with no bound and no default
  *   settles to `Never` where its type stays in the body; where it flows out (an inferred result),
  *   nothing that could decide it is left, so it is error 5300 at its literal, as it was without uses,
  *   or the call's type arguments can't be inferred (5100).
- * - Uses no one type allows are an error at the latest, naming the first.
- * - What it solved is a substitution the body's facts are read through (body-checker.ts), so no fact
- *   holds one of its variables once it has settled.
+ * - Uses no one type allows are an error at the latest, in the code's order, naming the first.
+ * - What it settled to is written into the body's records once (body-checker.ts), so no fact keeps
+ *   one of its variables.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import { parentOf } from '../../../syntax/tree/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
-import {
-  hasBounds,
-  type Settling,
-  type SettlingOf,
-  settlesFreely,
-} from '../../types/inference/settle.ts';
+import { type Settling, type SettlingOf, settlesFreely } from '../../types/inference/settle.ts';
+import type { Bound, VariableBounds } from '../../types/inference/variable-bounds.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { OpenKey, ParameterKey, Type } from '../../types/type/index.ts';
 import { openKeyType } from '../../types/type/index.ts';
-import { baseOf, neverType } from '../../types/type/primitives.ts';
+import { baseOf, errorType, neverType } from '../../types/type/primitives.ts';
 
-/** What settling the open locals reports through (`localsReportingOf`). */
+/** What the open locals report through. */
 export interface LocalsReporting {
   readonly report: (diagnostic: Diagnostic<AnchoredSpan, ModuleId>) => void;
   /** The module the body is in, which an earlier use named by a report is in too. */
@@ -55,16 +55,18 @@ export interface LocalsReporting {
 
 export class OpenLocals {
   readonly #fitting: Fitting;
+  readonly #reporting: LocalsReporting;
   readonly #root: Inference;
-  /** How each variable settles, as the construct that left it open settles it. */
+  /** The variables held open, each settling as the construct that left it open settles it. */
   readonly #settlings = new Map<OpenKey, Settling>();
   /** What flows out of the body, where a variable no use bounds is left undecided. */
   readonly #escaping: Type[] = [];
   /** What waits for the variables to settle. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
 
-  constructor(fitting: Fitting) {
+  constructor(fitting: Fitting, reporting: LocalsReporting) {
     this.#fitting = fitting;
+    this.#reporting = reporting;
     this.#root = new Inference([], fitting);
   }
 
@@ -75,17 +77,20 @@ export class OpenLocals {
 
   /** The variables held open. */
   held(): ReadonlySet<OpenKey> {
-    return new Set(this.#root.system.reading.variables());
+    return new Set(this.#settlings.keys());
   }
 
   /** Whether `type` mentions a variable held open. */
   holds(type: Type): boolean {
-    return this.#root.mentionsVariables(type);
+    return openKeysIn(type).some((key) => this.#settlings.has(key));
   }
 
-  /** Holds `inference`'s variables open, a literal's whose declaration left them to its uses. */
-  open(inference: Inference): void {
-    inference.commitTo(this.#root);
+  /** Holds `variables` of `inference` open, a literal's whose declaration left them to its uses. */
+  open(inference: Inference, variables: readonly OpenKey[]): void {
+    inference.handBackTo(this.#root, new Set(variables));
+    for (const variable of variables) {
+      this.#settlings.set(variable, settlesFreely);
+    }
   }
 
   /**
@@ -94,15 +99,15 @@ export class OpenLocals {
    * says (constraint-scope.ts).
    */
   takeBack(scope: Inference, opened: ReadonlySet<OpenKey>, settlingOf: SettlingOf): void {
-    scope.system.handBack(this.#root.system, opened);
+    scope.handBackTo(this.#root, opened);
     for (const variable of opened) {
       this.#settlings.set(variable, settlingOf(variable));
     }
   }
 
-  /** Bounds what `found` holds open by `expected`, a place it is read into, as an argument. */
-  bound(found: Type, expected: Type): void {
-    this.#root.match(expected, found);
+  /** Bounds what `found` holds open by `expected`, a place it is read into at `site`, if written. */
+  bound(found: Type, expected: Type, site?: NodeOf<string>): void {
+    this.#root.match(expected, found, site);
   }
 
   /**
@@ -111,6 +116,22 @@ export class OpenLocals {
    */
   exactly(type: Type, as: Type): Type {
     return this.#root.matchExactly(type, as) ? this.#root.fixedIn(type) : type;
+  }
+
+  /**
+   * `type`, read by a choice made now (Rule 2), with each variable it holds open settled by the uses
+   * so far and fixed; one nothing decides yet reported at its literal (5300), read as the error type
+   * from here on.
+   */
+  settleNow(type: Type): Type {
+    this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely);
+    for (const variable of openKeysIn(this.#root.fixedIn(type))) {
+      if (this.#settlings.has(variable)) {
+        this.#reportUndecided(variable);
+        this.#root.settleAs(openKeyType(variable), errorType);
+      }
+    }
+    return this.#root.fixedIn(type);
   }
 
   /** Notes that `type` flows out of the body. */
@@ -127,73 +148,97 @@ export class OpenLocals {
    * Settles every variable held open, as the banner says, reporting what can't be decided; then
    * runs what waited: what each variable settled to.
    */
-  settle(reporting: LocalsReporting): Substitution {
+  settle(): Substitution {
     const escaping = new Set(this.#escaping.flatMap((type) => openKeysIn(type)));
-    const { system } = this.#root;
-    const isUnbound = (variable: OpenKey) => !hasBounds(system.boundsOf(variable));
-    system.solve((variable) => {
+    const root = this.#root;
+    root.solveJointly((variable) => {
       const own = this.#settlings.get(variable) ?? settlesFreely;
       return {
         admits: own.admits,
         defaultOf: (parameter, found) =>
           own.defaultOf(parameter, found) ??
-          (isUnbound(parameter) && !escaping.has(parameter) ? neverType : undefined),
+          (root.isBoundedIn(openKeyType(parameter)) || escaping.has(parameter)
+            ? undefined
+            : neverType),
       };
     });
-    const solved = (type: Type) => this.#root.solved(type);
-    const settled = new Map<OpenKey, Type>();
-    for (const variable of this.held()) {
-      const type = solved(openKeyType(variable));
-      settled.set(variable, type);
-      if (type.kind === 'error') {
-        this.#reportUnsettled(variable, reporting);
-      }
+    for (const [variable, bounds] of root.unsettled()) {
+      this.#reportUnsettled(variable, bounds);
     }
+    const solved = (type: Type) => root.solved(type);
     for (const work of this.#waiting) {
       work(solved);
+    }
+    const settled = new Map<OpenKey, Type>();
+    for (const variable of this.#settlings.keys()) {
+      settled.set(variable, solved(openKeyType(variable)));
     }
     return settled;
   }
 
   /**
-   * Reports why `variable` couldn't be settled: nothing decides it where it flows out, or its uses
-   * agree on no one type.
+   * Reports why `variable` couldn't be settled: its uses agree on no one type, or nothing decides
+   * it where it flows out.
    */
-  #reportUnsettled(variable: OpenKey, { report, module, ownerNameOf }: LocalsReporting): void {
-    const origin = variable.kind === 'Variable' ? variable.origin : undefined;
-    const site =
-      origin?.of === 'parameter' && origin.site.kind === 'at' ? origin.site.node : undefined;
-    const { lower, upper } = this.#root.system.boundsOf(variable);
-    // A use is a bound a construct written somewhere gave; a fit checked again once settled gives
-    // its bound again, from nowhere.
-    const uses = [...lower, ...upper].filter((bound) => bound.by?.site !== undefined);
+  #reportUnsettled(variable: OpenKey, bounds: VariableBounds): void {
+    const uses = usesOf(bounds);
     const [first] = uses;
     const latest = uses.at(-1);
-    const span = latest?.by?.site?.span;
-    if (first !== undefined && latest !== undefined && first !== latest && span !== undefined) {
-      const shown = (bound: (typeof uses)[number]) =>
-        typeText('fresh' in bound && bound.fresh ? baseOf(bound.type) : bound.type);
-      const earlier = first.by?.site?.span;
-      report({
-        ...checkerDiagnostics.localUses(span, shown(latest), shown(first)),
-        related:
-          earlier === undefined ? [] : [{ message: 'the earlier use', module, span: earlier }],
-      });
+    if (first?.site === undefined || latest?.site === undefined || first === latest) {
+      this.#reportUndecided(variable);
       return;
     }
-    if (site?.kind === 'ArrayLiteral' || site?.kind === 'MapLiteral') {
-      report(
-        checkerDiagnostics.emptyCollection(site.span, site.kind === 'ArrayLiteral' ? '[]' : '[:]'),
-      );
-    } else if (site !== undefined && origin?.of === 'parameter') {
-      const { standing } = origin;
-      const name = 'name' in standing ? standing.name.text : standing.kind;
-      report(checkerDiagnostics.cannotInfer(site.span, ownerNameOf(standing), name));
+    const shown = (bound: Bound) =>
+      typeText('fresh' in bound && bound.fresh === true ? baseOf(bound.type) : bound.type);
+    const { report, module } = this.#reporting;
+    report({
+      ...checkerDiagnostics.localUses(latest.site.span, shown(latest), shown(first)),
+      related: [{ message: 'the earlier use', module, span: first.site.span }],
+    });
+  }
+
+  /**
+   * Reports `variable` as nothing decides it: at its literal, whose type is to be written (5300); at
+   * a call, whose type arguments are (5100).
+   */
+  #reportUndecided(variable: OpenKey): void {
+    const origin = variable.kind === 'Variable' ? variable.origin : undefined;
+    if (origin?.of !== 'parameter' || origin.site.kind !== 'at') {
+      return;
     }
+    const { node } = origin.site;
+    const { report, ownerNameOf } = this.#reporting;
+    if (node.kind === 'ArrayLiteral' || node.kind === 'MapLiteral') {
+      const literal = node.kind === 'ArrayLiteral' ? '[]' : '[:]';
+      report(checkerDiagnostics.emptyCollection(node.span, literal));
+      return;
+    }
+    const { standing } = origin;
+    const name = 'name' in standing ? standing.name.text : standing.kind;
+    report(checkerDiagnostics.cannotInfer(node.span, ownerNameOf(standing), name));
   }
 }
 
-/** The name of the declaration introducing `parameter`, as a message names it: else the parameter's. */
+/**
+ * The bounds of `bounds` a use written in the code gave, in the code's order; one given inside
+ * another's use, as a call's argument fitted again inside the call, is that use.
+ */
+function usesOf({ equal, lower, upper }: VariableBounds): readonly Bound[] {
+  const sited = [...(equal === undefined ? [] : [equal]), ...lower, ...upper].filter(
+    (bound) => bound.site !== undefined,
+  );
+  const inside = (bound: Bound, other: Bound) =>
+    bound !== other &&
+    bound.site?.span.segment === other.site?.span.segment &&
+    (other.site?.span.from ?? 0) <= (bound.site?.span.from ?? 0) &&
+    (bound.site?.span.to ?? 0) <= (other.site?.span.to ?? 0) &&
+    bound.site !== other.site;
+  return sited
+    .filter((bound) => !sited.some((other) => inside(bound, other)))
+    .sort((one, other) => (one.site?.span.from ?? 0) - (other.site?.span.from ?? 0));
+}
+
+/** The name of the declaration introducing `parameter`, as a message names it; else its own. */
 function declaringNameOf(
   checker: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
   parameter: ParameterKey,
@@ -207,14 +252,14 @@ function declaringNameOf(
     : parameter.name.text;
 }
 
-/** How settling a body's open locals in `module` reports, through `checker`. */
-export function localsReportingOf(
-  checker: Pick<CheckerContext, 'report' | 'moduleOf' | 'inputs'>,
+/** The open locals of a body in `module`, inferring and reporting through `checker`. */
+export function openLocalsOf(
+  checker: Pick<CheckerContext, 'fitting' | 'report' | 'moduleOf' | 'inputs'>,
   module: ModuleId,
-): LocalsReporting {
-  return {
+): OpenLocals {
+  return new OpenLocals(checker.fitting, {
     report: (diagnostic) => checker.report(module, diagnostic),
     module,
     ownerNameOf: (parameter) => declaringNameOf(checker, parameter),
-  };
+  });
 }

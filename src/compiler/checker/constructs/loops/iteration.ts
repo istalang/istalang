@@ -35,15 +35,35 @@ import { wellKnownArguments } from '../../types/type/well-known.ts';
 import { declareTargets } from '../patterns/targets.ts';
 
 /** How each iteration in one body runs. */
+/** What a body recorded of its iterations, read without the scopes that recorded them. */
+export interface IterationsRecorded {
+  readonly formOf: (iteration: Iteration, pass?: Pass) => IterationForm | undefined;
+}
+
 export class Iterations implements IterationRecord {
   readonly #forms: PassTable<Iteration, IterationForm>;
+  /** Writes a type again once what it holds open has settled (`Scopes.recorded`). */
+  readonly #recorded: (type: Type, write: (solved: Type) => void) => void;
+  /**
+   * What it recorded, over its table alone: a checked body keeps this, never the iterations, whose
+   * way of writing again reaches the checker.
+   */
+  readonly recorded: IterationsRecorded;
 
-  constructor(passes: Passes) {
-    this.#forms = passes.table();
+  constructor(
+    passes: Passes,
+    recorded: (type: Type, write: (solved: Type) => void) => void = () => undefined,
+  ) {
+    const forms = passes.table<Iteration, IterationForm>((form, by) => by.iteration(form));
+    this.#forms = forms;
+    this.#recorded = recorded;
+    this.recorded = { formOf: (iteration, pass) => forms.get(iteration, pass) };
   }
 
+  /** Records `form`, its item written again once its scope settles what it holds. */
   record(iteration: Iteration, form: IterationForm): void {
     this.#forms.set(iteration, form);
+    this.#recorded(form.item, (item) => this.#forms.set(iteration, { ...form, item }));
   }
 
   /** The form recorded for `iteration`; undefined for one never checked. */

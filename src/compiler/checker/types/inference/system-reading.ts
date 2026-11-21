@@ -1,7 +1,8 @@
 /**
- * What a system's variables are as read (system.ts), by what it holds alone: so far (`tentativeOf`),
- * fixed (`fixedOf`), solved (`solvedIn`), and whether a struct takes a struct literal's shape
- * (`takesShape`, §5.2). Each reads the system through `SystemReading`, so none mutates it.
+ * What a system's variables are as read (system/index.ts), by what it holds alone: so far
+ * (`tentativeOf`), fixed (`fixedOf`), solved (`solvedIn`), and whether a struct takes a struct
+ * literal's shape (`takesShape`, §5.2). Each reads the system through `SystemReading`, so none
+ * mutates it.
  */
 
 import type { Fitting } from '../fitting/fit/index.ts';
@@ -385,17 +386,15 @@ export function settledAmong(
 }
 
 /**
- * The ordered variables (a mark, a sendability) `type` mentions that nothing bounds, gives, relates
- * or noted in the system `reading` reads: what a local's initializer leaves to the local's uses
- * (proposal 21, Rule 3), as `holder()`'s mark. A type argument settles where its call is, by its
- * default where it has one.
+ * The variables `type` mentions that nothing bounds, gives, relates or noted in the system `reading`
+ * reads: what a local's initializer leaves to the local's uses (proposal 21, Rule 3), as `[]`'s
+ * item type or `holder()`'s mark.
  */
-export function unboundIn(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
+export function unboundVariablesIn(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
   return new Set(
     openKeysIn(type).filter(
       (variable) =>
         reading.isVariable(variable) &&
-        reading.fitting.qualifierOf(variable) !== undefined &&
         reading.givenOf(variable) === undefined &&
         reading.fallbackOf(variable) === undefined &&
         !hasBounds(reading.boundsOf(variable)) &&

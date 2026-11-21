@@ -1,10 +1,14 @@
 /**
  * A probe that fails leaves nothing behind (B124): rolling the store back past a mark undoes the
  * notes matching made beside the bounds as it undoes the bounds, whatever was made before the mark.
+ * At a call, a union member tried and refused leaves no note: neither a `Never` to fall back to nor
+ * a value of several members to report.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { reported } from '../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { store, variable } from './bounds.test-kit.ts';
@@ -86,5 +90,20 @@ describe('notes on the undo log', () => {
         expect(stateOf(bounds, notes)).toEqual(kept);
       }),
     );
+  });
+});
+
+describe('a union member tried and refused at a call', () => {
+  const pair = 'struct Pair<A, B> { a: A, b: B }\n';
+
+  it('leaves no value of several members to report (no 5130)', () => {
+    // `Pair<T, Int>` takes `"a" | "b"` for `T` before its `Int` refuses the `String`; only
+    // `Pair<String, String>` takes the argument, which binds nothing, so `T` is found from nothing.
+    const text = `${pair}fn pick<T in "a" | "b">(x: Pair<T, Int> | Pair<String, String>) -> Int: 1
+fn f(p: Pair<"a" | "b", String>) -> Int: pick(p)`;
+    expect(reported(text)).toEqual({
+      codes: [checkerDiagnostics.cannotInfer.code],
+      spanTexts: ['pick(p)'],
+    });
   });
 });

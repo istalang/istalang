@@ -29,6 +29,7 @@ import { checkerDiagnostics } from '../diagnostics/index.ts';
 import { type Substitution, substitute } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';
 import type { TypeRules } from '../types/type/type-rules.ts';
+import type { RecordSettling } from './record-settling.ts';
 
 /**
  * One checking of a field loop's body, inside `outer`; the body itself has none. What it and the
@@ -44,6 +45,8 @@ export class Passes {
   readonly root: Pass = { outer: undefined, binds: new Map() };
   #current: Pass = this.root;
   readonly #held = new Map<Pass, Diagnostic<AnchoredSpan>[]>();
+  /** How each table whose records hold types writes them again (`table`). */
+  readonly #settling: ((by: RecordSettling) => void)[] = [];
 
   get current(): Pass {
     return this.#current;
@@ -119,9 +122,26 @@ export class Passes {
     }
   }
 
-  /** A table of records by node, kept per pass. */
-  table<Key, Value>(): PassTable<Key, Value> {
-    return passTable(this);
+  /**
+   * A table of records by node, kept per pass; `settles` writes a record again once the types its
+   * body's locals' uses decide have settled, for a table whose records hold types (`settleRecords`).
+   */
+  table<Key, Value>(settles?: (value: Value, by: RecordSettling) => Value): PassTable<Key, Value> {
+    const table = passTable<Key, Value>(this);
+    if (settles !== undefined) {
+      this.#settling.push((by) => table.rewrite((value) => settles(value, by)));
+    }
+    return table;
+  }
+
+  /** Writes every record of every table again as `by` settles it, if any (record-settling.ts). */
+  settleRecords(by: RecordSettling | undefined): void {
+    if (by === undefined) {
+      return;
+    }
+    for (const settle of this.#settling) {
+      settle(by);
+    }
   }
 
   /**
@@ -197,6 +217,8 @@ export interface PassTable<Key, Value> {
   readonly at: (pass: Pass) => PassRecords<Key, Value>;
   /** Every record of every pass, for what reads a body whole. */
   readonly entries: () => readonly (readonly [Key, Value])[];
+  /** Writes every record of every pass again as `map` makes it. */
+  readonly rewrite: (map: (value: Value) => Value) => void;
 }
 
 /** A table of records by node kept per pass of `passes`. */
@@ -220,6 +242,13 @@ function passTable<Key, Value>(passes: Passes): PassTable<Key, Value> {
     },
     at: (pass) => ({ get: (key) => get(key, pass), has: (key) => has(key, pass) }),
     entries: () => [...records.values()].flatMap((each) => [...each]),
+    rewrite: (map) => {
+      for (const inPass of records.values()) {
+        for (const [key, value] of inPass) {
+          inPass.set(key, map(value));
+        }
+      }
+    },
   };
 }
 

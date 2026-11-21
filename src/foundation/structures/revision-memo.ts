@@ -1,7 +1,8 @@
 /**
  * Memoizing what is derived from an owner that changes in place, such as an inference system
- * (checker/types/inference/system.ts), where `memo` keys by immutable inputs: the owner names its
- * state by a revision instead, so a changed owner reads new values and none is invalidated by hand.
+ * (checker/types/inference/system/index.ts), where `memo` keys by immutable inputs: the owner names
+ * its state by a revision instead, so a changed owner reads new values and none is invalidated by
+ * hand.
  *
  * A cycle answers as `Entries` does (entries/index.ts): its members are a strongly connected
  * component of what read what (Tarjan's algorithm, run as keys compute), and every member answers

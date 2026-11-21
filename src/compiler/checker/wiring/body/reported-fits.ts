@@ -24,11 +24,13 @@ interface MisfitPlace {
 /** How `found` fits `expected`; as it is after reporting at `place` why not. */
 export function reportedFit(
   context: BodyContext,
-  found: Type,
-  expected: Type,
+  given: Type,
+  into: Type,
   place: MisfitPlace,
 ): Fit {
   const { checker } = context;
+  // Fitted now, what a local's uses still decide of either is bounded by it and settled (Rule 3).
+  const { found, place: expected } = context.scopes.writtenInto(given, into);
   const fit = checker.fitOf(found, expected);
   if (fit !== undefined) {
     return fit;

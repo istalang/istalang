@@ -1,9 +1,10 @@
 /**
- * What a match a system makes is (system.ts): an argument's, the expected type's or a receiver's,
- * the construct making it, and what its given type was written as. Binding reads it to say where
- * each bound it gives comes from (binding.ts, variable-bounds.ts `BoundRole`).
+ * What a match a system makes is (system/index.ts): an argument's, the expected type's or a
+ * receiver's, the construct making it, and what its given type was written as. Binding reads it to
+ * say where each bound it gives comes from (binding.ts, variable-bounds.ts `BoundRole`).
  */
 
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { LiteralType } from '../type/index.ts';
 import type { BoundRole } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
@@ -20,6 +21,8 @@ export interface Matching {
   readonly kind: MatchKind;
   readonly by: CallVariables | undefined;
   readonly written: Written | undefined;
+  /** The use written in the code the match is for, which the bounds it gives record (`Bound`). */
+  readonly site?: NodeOf<string> | undefined;
 }
 
 /** The expected type's match, which advises whatever construct it bounds. */

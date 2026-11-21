@@ -41,7 +41,9 @@ export class ImplicitCalls implements ImplicitRecord {
   readonly #calls: PassTable<NodeOf<string>, ReadonlyMap<ImplicitRole, ResolvedCall>>;
 
   constructor(passes: Passes) {
-    this.#calls = passes.table();
+    this.#calls = passes.table(
+      (calls, by) => new Map([...calls].map(([role, call]) => [role, by.call(call)] as const)),
+    );
   }
 
   record(node: NodeOf<string>, role: ImplicitRole, call: ResolvedCall): void {

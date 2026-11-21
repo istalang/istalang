@@ -4,6 +4,8 @@
  * since checking an expression and inferring a type argument both build the type here.
  */
 
+import type { AlgebraRules } from '../algebra/algebra-rules.ts';
+import { unionOf } from '../algebra/index.ts';
 import { type LiteralValue, membersOf, type Type } from '../type/index.ts';
 import { baseOf, literalBase, literalType } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -31,4 +33,23 @@ export function literalOrBase(
       (member.kind === 'difference' && membersOf(member.minus).some(isOfBase)),
   );
   return literalExpected ? literal : base;
+}
+
+/**
+ * The type a literal of `value` has where `expected` is expected while inferring (§4.3, §8.1), a
+ * member parameter's union read through `substituted`, what inferring has found so far: its literal
+ * type where a literal type of its base is expected, or a union holding one, or a member parameter
+ * whose union holds one; its base otherwise.
+ */
+export function literalTypeWhileInferring(
+  value: LiteralValue,
+  expected: Type,
+  substituted: (type: Type) => Type,
+  rules: AlgebraRules,
+): Type {
+  const taking = membersOf(expected).flatMap((member) => {
+    const union = rules.memberUnionOf(member);
+    return union === undefined ? [member] : membersOf(substituted(union));
+  });
+  return literalOrBase(value, unionOf(taking, rules), rules);
 }

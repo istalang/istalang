@@ -1,7 +1,7 @@
 /**
- * What matching notes of a system's variables beside their bounds (system.ts): those whose bounds
- * disagreed, those the error type or `Never` met, and the member variables given a value of several
- * members of their union. A system joining others takes on their notes with their bounds.
+ * What matching notes of a system's variables beside their bounds (system/index.ts): those whose
+ * bounds disagreed, those the error type or `Never` met, and the member variables given a value of
+ * several members of their union. A system joining others takes on their notes with their bounds.
  *
  * A note is undone with the bounds (bounds.ts `rollback`): each is logged on the store's undo log,
  * so a probe that fails leaves no note behind, as it leaves no bound (B124). Why a whole match

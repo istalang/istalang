@@ -54,10 +54,14 @@ export function checkEquality(
   right: EqualitySide,
   comparison: Comparison,
 ): void {
-  const { taken, decided } = equalityOf(context, left, right);
+  // Whether `==` takes its sides is chosen now, what a local's uses still decide of them settled
+  // first (proposal 21, Rule 2).
+  const settled = (side: EqualitySide) => ({ ...side, type: context.scopes.settledNow(side.type) });
+  const [first, second] = [settled(left), settled(right)];
+  const { taken, decided } = equalityOf(context, first, second);
   for (const [side, other] of [
-    [left, right],
-    [right, left],
+    [first, second],
+    [second, first],
   ] as const) {
     if (side.node !== undefined && other.node !== undefined) {
       context.recordKey(side.node, keyOwnerOfValue(context, other.node));
@@ -65,7 +69,7 @@ export function checkEquality(
   }
   const { span, operator } = comparison;
   if (!taken) {
-    const types = [typeText(left.type), typeText(right.type)];
+    const types = [typeText(first.type), typeText(second.type)];
     context.report(checkerDiagnostics.operatorTypes(span, operator, types));
   } else if (decided !== undefined) {
     decideComparison(context, comparison, decided === (operator === '=='));
