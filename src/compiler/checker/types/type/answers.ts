@@ -51,13 +51,25 @@ export function isNo(answer: Answer): boolean {
   return answer.kind === 'no';
 }
 
+/** How a caller decides a question past its budget where a choice is made now (`TypeRules`). */
+interface BudgetPolicy {
+  readonly budgetHolds?: boolean | undefined;
+}
+
 /**
- * Whether `answer` rules a relation out now: a no, or a question past its budget, which counts as
- * no where something is decided, so the choice it fails reports the question too large; a
- * `pending` one only waits on a variable, whose settling decides it again (Rule 2).
+ * Whether `answer` holds where a choice is made now: a yes; a question past its budget only where
+ * `rules` say it holds, as a failed choice asked again does (Rule 2).
  */
-export function rulesOut(answer: Answer): boolean {
-  return answer.kind === 'no' || answer === budgetAnswer;
+export function holdsNow(answer: Answer, rules: BudgetPolicy): boolean {
+  return answer.kind === 'yes' || (answer === budgetAnswer && rules.budgetHolds === true);
+}
+
+/**
+ * Whether `answer` rules a relation out now: a no; a question past its budget unless `rules` say
+ * it holds; never a `pending` one, which only waits on a variable, whose settling decides it again.
+ */
+export function rulesOut(answer: Answer, rules: BudgetPolicy): boolean {
+  return answer.kind === 'no' || (answer === budgetAnswer && rules.budgetHolds !== true);
 }
 
 /** The answer a decided question gets. */

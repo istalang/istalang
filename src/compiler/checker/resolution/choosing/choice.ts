@@ -28,7 +28,7 @@ import { isMethod } from '../../../syntax/declarations/methods.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { fitOf } from '../../types/fitting/fit/index.ts';
+import { type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { noSubstitution, type Substitution, substitute } from '../../types/parts/substitution.ts';
@@ -147,11 +147,14 @@ export function choose(
     written,
     site,
     scope,
+    fitting,
   }: {
     readonly written?: readonly Type[] | undefined;
     readonly site?: NodeOf<string> | undefined;
     /** The constraint scope's inference each candidate's system starts as a copy of. */
     readonly scope?: Inference | undefined;
+    /** What each candidate's arguments fit by: the checker's, unless a failed choice is asked again. */
+    readonly fitting?: Fitting | undefined;
   } = {},
 ): Choice {
   return chosenAmong(checker, candidates, {
@@ -160,6 +163,7 @@ export function choose(
     binder: bindArguments,
     site,
     scope,
+    fitting,
   });
 }
 

@@ -146,13 +146,10 @@ export class BodyScopes implements Scopes {
     return true;
   }
 
-  writtenInto(found: Type, place: Type): { readonly found: Type; readonly place: Type } {
-    const locals = this.#locals;
-    if (locals === undefined || !(locals.holds(found) || locals.holds(place))) {
-      return { found, place };
+  writtenInto(found: Type, place: Type, site: NodeOf<string>): void {
+    if (this.holdsOpen(found) || this.holdsOpen(place)) {
+      this.#openLocals().bound(found, place, site);
     }
-    locals.bound(found, place);
-    return { found: locals.settleNow(found), place: locals.settleNow(place) };
   }
 
   /**

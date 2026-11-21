@@ -401,6 +401,7 @@ export class ConstraintSystem {
         bind: (parameter, type) => this.#binding.equal(parameter, type),
         meetError: (inDeclared) => this.#meetError(inDeclared, errorType),
       }),
+      this.#fitting,
     );
   }
 

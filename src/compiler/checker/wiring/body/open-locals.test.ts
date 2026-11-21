@@ -189,9 +189,32 @@ describe("an open local's uses, as written", () => {
   it.each([
     ['an array element', 'fn f() -> Array<Int>:\n  let xs = []\n  xs[0] = 1\n  xs'],
     ['a map entry', 'fn f() -> Map<String, Int>:\n  let m = [:]\n  m["a"] = 1\n  m'],
+    [
+      'an array element twice',
+      'fn f() -> Array<Int?>:\n  let xs = []\n  xs[0] = 1\n  xs[0] = none\n  xs',
+    ],
+    [
+      'two map entries',
+      'fn f() -> Map<String, Int?>:\n  let m = [:]\n  m["a"] = 1\n  m["b"] = none\n  m',
+    ],
   ])('bound from below by a value written into %s', (_case, text) => {
     expect(reported(text).codes).toEqual([]);
   });
+
+  it.each([
+    ['two elements written', inF(['let xs = []', 'xs[0] = 1', 'xs[1] = "a"', 'xs.length()'])],
+    ['a push, then an element written', inF(['let xs = []', 'xs.push(1)', 'xs[1] = "a"', '0'])],
+    ['two entries written', inF(['let m = [:]', 'm["a"] = 1', 'm["b"] = "x"', 'm.size()'])],
+    [
+      'an entry set by a call, then one written',
+      inF(['let m = [:]', 'm.setIndex("a", 1)', 'm["b"] = "x"', 'm.size()']),
+    ],
+  ])(
+    'report values no one type allows at the later write, naming the earlier: %s',
+    (_case, text) => {
+      expect(reported(text).codes).toEqual([localUses.code]);
+    },
+  );
 
   it('report entries written under keys no one type allows at the later write', () => {
     const text = inF(['let m = [:]', 'm["a"] = 1', 'm[2] = 1', 'm.size()']);
