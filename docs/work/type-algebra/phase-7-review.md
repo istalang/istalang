@@ -1,5 +1,5 @@
 ---
-description: review of proposal 21's phase 7 (inference — "not yet", B124, use-site inference, B142), round 12 over 94aa5afa and c9fa9af1 (approve), round 11 over 7fe1bc28, round 10 over 45ec94d3, round 9 over 5eec20c2 and 0243fb00 on 0af82bea, round 8 over 6ba40533 (approve), round 7 over 5d6292dd..b6deabd7, round 6 over c7c29a00 and 3215a5c7 on f72d8dc1 (approve), round 5 over aff416eb..8ed23d64, round 4 over 3aa7488b (approve with debt), round 3 over 8adf548e, round 2 over the fix f37f0079 (base aa4433ef), round 1 over c3ee2407..fa31b1f7 — read before fixing phase 7 or reviewing its fix
+description: review of proposal 21's phase 7 (inference — "not yet", B124, use-site inference, B142), round 13 over 6ceaccd7 (approve), round 12 over 94aa5afa and c9fa9af1 (approve), round 11 over 7fe1bc28, round 10 over 45ec94d3, round 9 over 5eec20c2 and 0243fb00 on 0af82bea, round 8 over 6ba40533 (approve), round 7 over 5d6292dd..b6deabd7, round 6 over c7c29a00 and 3215a5c7 on f72d8dc1 (approve), round 5 over aff416eb..8ed23d64, round 4 over 3aa7488b (approve with debt), round 3 over 8adf548e, round 2 over the fix f37f0079 (base aa4433ef), round 1 over c3ee2407..fa31b1f7 — read before fixing phase 7 or reviewing its fix
 owner: reviewer
 status: active
 applies_to: istalang
@@ -9,6 +9,32 @@ tags: [review, proposal-21, type-algebra, phase-7]
 ---
 
 # Phase 7 review — inference
+
+## Round 13: 6ceaccd7
+
+```
+REVIEW: phase 7, round 13
+VERDICT: approve
+```
+
+**Round 12's nit is resolved.** A judged set of uses settles with the local's own `Settling`:
+- `conflictingUses` takes a `JudgedLocal` (`variable`, `settling`, `fitting`), and
+  `apartOnlyPastBudget` reads the same one.
+- `Inference.settlesOn` runs the settling through `CallVariables.settlingFor`, and `system/uses.ts`
+  passes it to `settleOne`.
+- The fresh system's parameter is the local's variable itself, so the settling is asked with the
+  key it was made for.
+
+Every probe from rounds 1–12 gives the same result. `open-locals.test.ts`, `settled-records.test.ts`
+and `question-budget.test.ts` pass: 313, plus the one expected failure that cites B158.
+
+### QUALITY — must fix
+
+None.
+
+### ARCHITECTURE DOC
+
+Accurate.
 
 ## Round 12: 94aa5afa, c9fa9af1
 
