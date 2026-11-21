@@ -10,7 +10,7 @@ import { disposeFunction } from '../../../../foundation/language/well-known/impl
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Type } from '../type/index.ts';
-import { guaranteedTypesOf } from '../type/value-guarantees.ts';
+import { askGuaranteed, type Guaranteed } from '../type/value-guarantees.ts';
 import { requiredFunctions } from './constraints.ts';
 import { knownConstraints } from './known-constraints.ts';
 
@@ -20,15 +20,11 @@ const requiresDispose = (checker: CheckerContext, type: Type): boolean =>
     requiredFunctions(trait).some(({ name }) => name.text === disposeFunction),
   );
 
-/** Whether a type a value of `type` is a value of is disposable, so the value is too (Rule 6). */
-const disposableThroughGuarantees = (checker: CheckerContext, type: Type): boolean =>
-  guaranteedTypesOf(type).some((each) => isDisposable(checker, each));
-
 /** A type whose values are never disposable. */
 const neverDisposable = (): boolean => false;
 
 /** Whether values of each kind of type are disposable (`isDisposable`). */
-const disposability: Handlers<CheckerContext, Type, [], boolean> = {
+const disposability: Handlers<CheckerContext, Guaranteed, [], boolean> = {
   nominal: (checker, type) => checker.disposalOf(type).kind !== 'none',
   parameter: requiresDispose,
   variable: requiresDispose,
@@ -38,8 +34,6 @@ const disposability: Handlers<CheckerContext, Type, [], boolean> = {
   primitive: neverDisposable,
   literal: neverDisposable,
   union: neverDisposable,
-  meet: (checker, type) => disposableThroughGuarantees(checker, type),
-  difference: (checker, type) => disposableThroughGuarantees(checker, type),
   keys: neverDisposable,
   mapped: neverDisposable,
   match: neverDisposable,
@@ -53,8 +47,12 @@ const disposability: Handlers<CheckerContext, Type, [], boolean> = {
 /**
  * Whether values of `type` are disposable: a handle with a `dispose`, or a type parameter or an
  * `any` type whose constraints require one, as `Disposable` does, so every type meeting them has
- * one (§8.4).
+ * one (§8.4); a meet or a difference where a type a value of it is a value of is (Rule 6).
  */
 export function isDisposable(checker: CheckerContext, type: Type): boolean {
-  return handlerOf(disposability, type)(checker, type);
+  return askGuaranteed(
+    type,
+    (part) => handlerOf(disposability, part)(checker, part),
+    (answers) => answers.some(Boolean),
+  );
 }

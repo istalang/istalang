@@ -53,8 +53,8 @@ import {
   requiredFields,
   requiredFunctions,
 } from '../../../types/traits/constraints.ts';
+import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import { knownConstraints } from '../../../types/traits/known-constraints.ts';
-import { fieldOf } from '../../../types/traits/known-fields.ts';
 import {
   type Constraint,
   nominalType,

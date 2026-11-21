@@ -31,15 +31,9 @@ import { everyMember } from '../resolution/choosing/member-meaning.ts';
 import { selfInference } from '../resolution/choosing/receivers.ts';
 import type { ReadMember, TypeMembers } from '../surface/denotation.ts';
 import { substitute } from '../types/parts/substitution.ts';
-import { requiredFields } from '../types/traits/constraints.ts';
-import {
-  associatedDeclarationsOn,
-  knownConstraints,
-  structConstraintsOn,
-} from '../types/traits/known-constraints.ts';
-import { fieldOf } from '../types/traits/known-fields.ts';
-import type { FieldMember, Type } from '../types/type/index.ts';
-import { tupleElements } from '../types/type/primitives.ts';
+import { fieldMembersOf } from '../types/traits/fields/field-reads.ts';
+import { associatedDeclarationsOn } from '../types/traits/known-constraints.ts';
+import type { Type } from '../types/type/index.ts';
 
 const noMembers: TypeMembers = {
   fields: [],
@@ -64,7 +58,7 @@ export function accessibleMembersOf(
   const callable = (candidates: readonly Candidate[]) =>
     access === undefined ? candidates : callableThrough(checker, access, candidates);
   return {
-    fields: fieldsOf(checker, type),
+    fields: fieldMembersOf(checker, type),
     variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],
     methods: declarationsOf(callable(methods.met)),
     getters: gettersOf(checker, type, callable(getters.met)),
@@ -78,29 +72,6 @@ export function accessibleMembersOf(
     statics: staticsOf(checker, module, type),
     associatedTypes: associatedDeclarationsOn(checker, type),
   };
-}
-
-/**
- * A struct's fields, a tuple's elements, or what the constraints on `type` require or its struct
- * constraints name, as read.
- */
-function fieldsOf(checker: CheckerContext, type: Type): readonly FieldMember[] {
-  const elements = tupleElements(type);
-  if (elements !== undefined) {
-    return elements.map((element, index) => ({ name: String(index), type: element }));
-  }
-  const names = [
-    ...knownConstraints(checker, type).flatMap(({ trait }) =>
-      requiredFields(trait).map(({ name }) => name.text),
-    ),
-    ...structConstraintsOn(checker, type).flatMap((model) =>
-      model.named.map((entry) => entry.name),
-    ),
-  ];
-  const constrained = names.flatMap((name) => fieldOf(checker, type, name)?.member ?? []);
-  return (
-    checker.fieldsOf(type) ?? [...new Map(constrained.map((each) => [each.name, each])).values()]
-  );
 }
 
 /** The static functions a call through `type` may choose, seen from `module`. */

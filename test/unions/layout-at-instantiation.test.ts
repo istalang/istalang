@@ -265,7 +265,7 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
   });
 
   // `keyof(S)` is below `String`, so below `any(Stringable)`, which only its instance converts into:
-  // it fits by inclusion only while `layoutDecided` counts it undecided (fitting/as-is.ts).
+  // it fits by inclusion only while `layoutDecided` counts it undecided (parts/type-parts.ts).
   it("puts a struct parameter's keys into an any type their bound meets, converted per instance", async () => {
     const declarations = [
       'struct R { a: Int, bb: Int }',

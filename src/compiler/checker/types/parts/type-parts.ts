@@ -187,6 +187,25 @@ export function awaitsInstantiation(type: Type): boolean {
   return isOpaque(type) || reducesOnceKnown(type);
 }
 
+/**
+ * Whether every instantiation lays `type` out as its differences dropped say: not where a meet, a
+ * difference or a computed type holds a type not known yet, which an instantiation reduces to a
+ * type laid out its own way, so `T - None` is laid out as `Int` at `T = Int?`, not as `T` is, and
+ * `S[K]` as `Int` or `String`.
+ */
+export function layoutDecided(type: Type): boolean {
+  if (openKeysIn(type).length === 0) {
+    return true;
+  }
+  if (reducesOnceKnown(type)) {
+    return false;
+  }
+  return memo(decidedLayouts, type, () => typeChildren(type).every(layoutDecided));
+}
+
+/** Whether each type's layout is decided already (`layoutDecided`). */
+const decidedLayouts = new WeakMap<Type, boolean>();
+
 /** Whether `type` is, or is built from, the error type. */
 export function mentionsError(type: Type): boolean {
   return errorIn(type) !== undefined;

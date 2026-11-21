@@ -46,9 +46,10 @@ import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-par
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
 import { requiredTypes } from '../../types/traits/constraints.ts';
+import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
 import { entryRules, keyMembers } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
-import { fieldTypeOf, isKeyWithin, keysOf, mappedTypeOf } from '../../types/traits/struct-keys.ts';
+import { isKeyWithin, mappedTypeOf } from '../../types/traits/struct-keys.ts';
 import {
   type FieldOfType,
   isOpaque,

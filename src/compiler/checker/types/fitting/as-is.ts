@@ -12,17 +12,15 @@
  * their orders decide (Rule 14.1).
  */
 
-import { memo } from '../../../../foundation/structures/memo.ts';
 import { withoutDifferences } from '../algebra/layout.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { openKeysIn, reducesOnceKnown } from '../parts/type-parts.ts';
+import { layoutDecided } from '../parts/type-parts.ts';
 import { budgetReadingOf, mustHold } from '../type/answers.ts';
 import { argumentVariances } from '../type/form-variance.ts';
 import { type Futures, functionShapeFits } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { typeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /** What fitting a value as it is reads of the program. */
@@ -54,25 +52,6 @@ export function standsAsIs(found: Type, expected: Type, rules: AsIsRules): boole
 /** Whether either side is the error type, a mistake reported already, which fits either way. */
 function explained(found: Type, expected: Type): boolean {
   return found.kind === 'error' || expected.kind === 'error';
-}
-
-/** Whether each type's layout is decided already (`layoutDecided`). */
-const decidedLayouts = new WeakMap<Type, boolean>();
-
-/**
- * Whether every instantiation lays `type` out as its differences dropped say: not where a meet, a
- * difference or a computed type holds a type not known yet, which an instantiation reduces to a
- * type laid out its own way, so `T - None` is laid out as `Int` at `T = Int?`, not as `T` is, and
- * `S[K]` as `Int` or `String`.
- */
-export function layoutDecided(type: Type): boolean {
-  if (openKeysIn(type).length === 0) {
-    return true;
-  }
-  if (reducesOnceKnown(type)) {
-    return false;
-  }
-  return memo(decidedLayouts, type, () => typeChildren(type).every(layoutDecided));
 }
 
 /**
