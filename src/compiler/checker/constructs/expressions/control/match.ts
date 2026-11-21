@@ -54,10 +54,12 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
       context.report(checkerDiagnostics.heldNoValue(matchCase.pattern.span));
       context.decisions.ruleOut(matchCase.body);
     } else {
+      // A case with a guard, or refused after a report, may not match all its shape says.
+      const covers = matchCase.guard === undefined && !walked.refused;
       cases.push({
         shape: shape ?? anyShape,
-        guarded: matchCase.guard !== undefined || shape === undefined,
-        surely: matchCase.guard === undefined ? surely : neverType,
+        guarded: !covers || shape === undefined,
+        surely: covers ? surely : neverType,
         at: matchCase.pattern.span,
       });
       branches.add(matchCase.body);
@@ -81,11 +83,18 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
  */
 export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
-  const { tests, surely, shape, takesAnything } = checkPattern(context, node.pattern, subject);
+  const { tests, surely, shape, takesAnything, refused } = checkPattern(
+    context,
+    node.pattern,
+    subject,
+  );
   recordPatternKeys(context, node.pattern, keyOwnerOfValue(context, node.subject));
   const stopped = stoppedOperation(context, node, [{ node: node.subject, type: subject }]);
   if (stopped !== undefined) {
     return stopped;
+  }
+  if (refused) {
+    return boolType;
   }
   if (cantMatch(tests)) {
     decideComparison(context, node, false);
