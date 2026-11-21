@@ -281,3 +281,67 @@ this run.
 `test/unions/written-operators.test.ts`, "reads a field through its left side's struct, a generic
 one and a nested tuple's item". This is ruling 2's fields half: `P? - None`, `Box<Int>? - None`
 and `t.0.1`. The existing test covered items only. It passes.
+
+## Round 3 (`ab61df23`)
+
+```
+VERDICT: pass
+```
+
+This round checks the lead's ruling on round 2's ambiguity, now built (`2ed8e6ca..ab61df23`),
+against §4.2's new text. Each row below is a program, checked and run through the CLI.
+
+### Rows that hold
+
+- **A meet's items and fields read through its parts.**
+  - `x.0 + x.1` on `(Int, Int) & T` and `x.b` on `P & T` read through the part.
+  - `x.a` on `{ a: Int? } & T` is an `Int?`, and `x.1` on `(Int, String?) & T` a `String?`. Each
+    shows in 5001's "found".
+  - On `{ a: Int? } & { a: Int, b: String } & T`, the parts meet: `x.a` is an `Int`.
+  - Run at instances, the reads give `(1, 2)` → `3`, `T = { a: Int }` → `3`, and
+    `T = { a: Int? }` holding `none` → `none`.
+- **A part of no such form tells nothing.**
+  - `x.0` on `T & any(Stringable)` gives 5200.
+  - `x.2` on `(Int, Int) & T` gives 5201.
+  - `x.z` on `{ a: Int } & T` gives 5013.
+- **Through a meet, items and fields are read only.**
+  - Writing `y.0` on a `(Int, Int) & T`, or `y.a` on `{ a: Int? } & T` or `P & T`, gives 5153.
+  - Where a struct constraint names the field (`T is struct { a: Int }`), the write is accepted
+    and runs (`7`).
+- **A difference whose right side holds a tuple is read only.**
+  - Writing `u.0` on `(Int, Int) - (0, 0)` gives 5153.
+  - On `((Int, Int), String) - ((0, 0), "")`, writing `u.0.1` and `u.1` gives 5153 each.
+  - Writing `u.1` on `(Int, Int) - (0, Int)` gives 5153.
+  - Writing a field of `P? - None` is accepted and runs (`3`), since its right side holds no
+    tuple. So is `u.1` on `(Int - 0, Int)`, a tuple holding a difference, which runs (`11`).
+    Writing `0` into its `u.0` gives 5001.
+- **`let` keeps a difference's right side.**
+  - `let d = c` for `c: Int - 0` keeps `Int - 0`, so `d = 0` gives 5001.
+  - It keeps `String - ""`, `(Int, Int) - (0, 0)` and `T - None` too.
+  - `(Int | "a") - 0` becomes `Int - 0 | "a"`.
+  - `("a" | "b") - "b"` reduces to `"a"`, which widens to `String`: `d = "zz"` runs.
+- **Round 1 and 2 tests are still on the branch.** The meet rows moved to
+  `test/unions/meets.test.ts`, and 5153 has tests there and in `written-operators.test.ts`.
+
+### Ambiguity, reported and not counted (not new to this branch)
+
+Does a `let` widen a union holding literals? §7.1 says a `let` widens "a literal type to its
+base", and §4.3 says it widens "in each part as the part's variance allows", listing items,
+fields and results. It doesn't say whether a union's member counts as a part.
+
+- A lone literal type widens: `let d = c` for `c: "a"` takes `"zz"`.
+- A tuple's item widens: `("a", Int)` takes `("zz", 1)`. Main refused this; it is new with
+  Rule 11.
+- A union does not widen: `"a" | "b"` and `Int | "a"` refuse `"zz"`.
+- Main gives the same for the unions, so this is not a regression. The difference
+  `(Int | "a") - 0` follows the union reading: it keeps `"a"`.
+
+```sh
+printf 'fn f(c: "a" | "b") -> Int:\n  let d = c\n  d = "zz"\n  0\n' > /tmp/let-union.ista
+node dist/cli/main.js check /tmp/let-union.ista
+```
+
+### Not rerun
+
+The lead said no performance rerun was needed and runs the full suite. I added no test this
+round: the branch's own tests cover every row above.
