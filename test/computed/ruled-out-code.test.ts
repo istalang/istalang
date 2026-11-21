@@ -249,4 +249,26 @@ describe('== between two types of one value each, the same one (Q94)', () => {
     ];
     expect(codesOf(...declarations)).toEqual([5421, 5421, 5421]);
   });
+
+  it('is always true for products of them and a generic struct with no field, never with a type parameter or a handle', async () => {
+    const declarations = [
+      'struct Marker',
+      'struct Tag<T>',
+      'extern struct Handle',
+      'fn products(a: (Marker, None, ()), b: (Marker, None, ())) -> Int: if a == b: 1 else: 2',
+      'fn tags<T>(a: Tag<T>, b: Tag<T>) -> Bool: a != b',
+      'fn held<T>(a: (T, Marker), b: (T, Marker)) -> Bool: a == b',
+      'fn handles(a: Handle, b: Handle) -> Bool: a == b',
+    ];
+    expect(codesOf(...declarations)).toEqual([5421, 5421]);
+    const body =
+      'products((Marker, none, ()), (Marker, none, ())) * 10 + (if tags<Int>(Tag, Tag): 1 else: 2)';
+    expect(
+      await runMain(
+        'Int',
+        body,
+        declarations.filter((line) => !line.includes('Handle')),
+      ),
+    ).toBe(12);
+  });
 });
