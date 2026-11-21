@@ -199,10 +199,6 @@ old relations: one phase, examined at its end.
   and packs are settled (design 4.5); the ordered entry for `Fn`; `Future<Never>` inside every
   `Future<T>`.
 - **Raw `any` sites** move to `anyOf`.
-- **The error type means an error** (review P5). Meanings 9 and 11 of forms-deep §2.16 get their
-  own forms: a rule given open inputs returns the unreduced computed type itself, and "names one
-  type, bounds nothing" gets its own answer in `memberUnionOf`. The inference's own use goes in
-  phase 7. Meanings 1–8, 10 and 12 are errors and stay.
 - **Lowering and editor callers** (design 8): lowering's `holdsNone` calls `mayBeNone`, and
   `signature-help.ts` calls `presentPart`. QA runs programs to check lowering.
 - **Rows:**
@@ -210,8 +206,7 @@ old relations: one phase, examined at its end.
   - `any(A & B) | any(A)` (B135); `String | keyof(S)` (B129);
   - the swapped `if c: x else: y` (B125); `x ?? "b"` (B132);
   - `fn widen(s: Slot<Never>)` (B123); `let g = f` (B128);
-  - `take<A, B>(s: Shared<…>)` (B126); the mapped types with reordered fields (B127);
-  - `(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is expected.
+  - `take<A, B>(s: Shared<…>)` (B126); the mapped types with reordered fields (B127).
 - **Performance:** checking the golden corpus takes at most 10% longer than on main, on one
   machine, and no corpus program answers `budgetAnswer`.
 - **Spec:**
@@ -293,6 +288,9 @@ Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
 - **Lowering of a test** (review P7): `lowering/values/members/tests.ts` and the pattern lowering
   follow the checker's recorded selection, so a `(None,)` tested against `none` takes the false
   branch when run.
+- **The equivalent-tuples conversion:** `(Int, String | Bool)` fits `(Int, String) | (Int, Bool)`
+  through a new kind of fit, which lowering writes as a test of the union item and the matching
+  member's tuple built from it. The algebra already answers below.
 - **The oracle** adds one-element tuples.
 - **Rows:**
   - `match r: case Ok(v): v` on a `Result<Int, Never>`;
@@ -300,6 +298,7 @@ Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
   - `x is String` with `x: "a"` (B136);
   - `x is none`, `x == none` with `x: (None,)` (B131), run as a program;
   - `case 1..=3` and `case 0..9` (B130);
+  - `(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is expected, run as a program;
   - `case rest` after `case Int` on an `any(Stringable)`;
   - `Tag<String - "">`;
   - `x is any(X)` and `case any(X) as v`, a pattern no phase had owned.
@@ -318,6 +317,10 @@ Design 6, Rules 2 and 3. It runs beside 3b and 6.
   - `MatchNotes` move onto `BoundStore`'s undo log (B124);
   - the inference's fallback to the error type for an unsettled variable (`notes.ts`' `metError`,
     `fallbackOf`) answers `NotYet` instead.
+- **The error type means an error** (review P5). Meanings 9 and 11 of forms-deep §2.16 get their
+  own forms: a rule given open inputs returns the unreduced computed type itself, and "names one
+  type, bounds nothing" gets its own answer in `memberUnionOf` (27 callers). Meanings 1–8, 10 and
+  12 are errors and stay.
 - **Use-site inference:**
   - open locals and the block constraint system;
   - `CallSystem` renamed `ConstraintSystem`;
