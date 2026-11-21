@@ -17,15 +17,8 @@ import { type Fit, isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 
-/** A value's fit and the two types the body recorded it between, as a view reads them. */
-export interface FitBetween {
-  readonly found: Type;
-  readonly expected: Type;
-  readonly fit: Fit;
-}
-
 /** The fits of the body as checked: the one recorded, none where it converts nothing. */
-export function checkedFits({ expected, fit }: FitBetween): readonly FitStep[] {
+export function checkedFits(expected: Type, fit: Fit): readonly FitStep[] {
   return isExact(fit) ? [] : [{ to: expected, fit }];
 }
 
@@ -35,7 +28,7 @@ export function checkedFits({ expected, fit }: FitBetween): readonly FitStep[] {
  * is keeps its layout at every instantiation (fitting/as-is.ts), so it converts at none.
  */
 export function instantiatedFits(
-  { found, expected, fit }: FitBetween,
+  { found, expected, fit }: { readonly found: Type; readonly expected: Type; readonly fit: Fit },
   { concrete, fitOf }: { readonly concrete: (type: Type) => Type } & Pick<Checker, 'fitOf'>,
 ): readonly FitStep[] {
   if (isExact(fit)) {
