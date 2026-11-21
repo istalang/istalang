@@ -25,6 +25,7 @@ import type { MemberConversion, TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { meetsEach } from '../../types/fitting/fit/any-entry.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import {
@@ -45,20 +46,6 @@ import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/i
 import { baseOf } from '../../types/type/primitives.ts';
 import { meets, witnessesFor } from './conformance.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
-
-/** Whether `found`, or each member of it, meets every constraint of `target` as `meetsOne` says. */
-function meetsEach(
-  checker: CheckerContext,
-  { found, target }: { readonly found: Type; readonly target: AnyType },
-  meetsOne: (type: Type, constraint: Constraint) => boolean,
-): boolean {
-  if (found.kind === 'union') {
-    return found.members.every((member) => meetsEach(checker, { found: member, target }, meetsOne));
-  }
-  return target.constraints.every((constraint) =>
-    meetsOne(found, constraintOn(constraint, found, checker.typeRules)),
-  );
-}
 
 /**
  * Reports at `site` the first constraint of `target` that `found`, or a member of it, doesn't meet;
@@ -161,11 +148,7 @@ export function membership(checker: CheckerContext, type: Type, target: AnyType)
  */
 function mayHold(checker: CheckerContext, type: Type, target: AnyType): boolean {
   const holds = (found: Type) =>
-    meetsEach(
-      checker,
-      { found, target },
-      (each, constraint) => checker.fitting.metInstantiation(each, constraint).kind !== 'none',
-    );
+    meetsEach({ found, target }, checker.fitting, (met) => met.kind !== 'none');
   return type.kind !== 'any' && (holds(type) || holds(baseOf(type)));
 }
 
