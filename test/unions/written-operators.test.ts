@@ -56,6 +56,19 @@ describe('a difference (Rule 6)', () => {
     expect(codesOf(...lines, '  y.a = 1', '  y')).toEqual([]);
   });
 
+  it("reads a field through its left side's struct, a generic one and a nested tuple's item", async () => {
+    const declarations = [
+      'struct P { a: Int, b: String }',
+      'struct Box<T> { v: T }',
+      'fn named(x: P? - None) -> String: x.b',
+      'fn boxed(x: Box<Int>? - None) -> Int: x.v',
+      'fn nested(t: ((Int, Int), String) - ((0, 0), "")) -> Int: t.0.1',
+    ].join('\n');
+    const body =
+      'const t: ((Int, 3), String) = ((1, 3), "s")\n`${named(P{a: 1, b: "y"})}${boxed(Box{v: 5})}${nested(t)}`';
+    expect(await mainGives('String', body, declarations)).toBe('y53');
+  });
+
   it('lays out a field and a payload as its left side', async () => {
     const declarations = [
       'struct Failure { code: Int - 0 }',

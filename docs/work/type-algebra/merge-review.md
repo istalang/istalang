@@ -278,3 +278,121 @@ VERDICT: approve. Q106 is withdrawn: its premise was wrong, and keeping the defa
 - **Where it stands:** the banner of `remaining.ts` now says why the default is the rule. `question-budget.test.ts` pins all three readings (a later case, a later case's binder, an `is`) as reporting nothing, and the tracker entry is gone.
 
 So the budget rule from round 1 stands, but more precisely: a site that reports from its answer either reports a budget answer or asks again under `budgetHolding`. A site whose answer only narrows decides through `holdsNow`, which is the sound, quiet direction.
+
+## Round 6 — a meet's items and fields (`71f66681..5cf9c931`)
+
+```
+REVIEW: the last merge fix: a meet's items and fields read through its parts (Rule 6, merge QA
+        round 2's open question), lowering fitting a read to its recorded type, §4.2, B159 extended
+VERDICT: changes required: one must-fix (R6-1), a soundness hole the read rule opened for writes
+```
+
+### What holds
+
+- **Reads.** `tupleItemsOf` (`algebra/layout.ts`) reads a meet's items through its parts laid out as tuples, met. `fieldOf` now counts a part laid out as a struct or shape having the field (`storesField`), and `meetFieldType` reads each part as it is laid out. All three go through `guaranteedTypesOf`, Rule 6's one home.
+- **Lowering.** An item or field read is fitted from the container's concrete layout to the type checking recorded for the read (`readAs`). So `x.1` of `(Int, Int?) & T` at `T = (Int, Int)` holds an `Int` and is read as the `Int?` the body gives. The `Never` guard moved from the field step to the value, so it covers items too.
+- **Probes that ran correctly:**
+  - an item into an untyped local and `+`;
+  - an item or field narrowed at an instance, read through `??`;
+  - a difference's item;
+  - an emptied meet's item;
+  - plain struct fields and tuple items, where checking narrows no field read, so `readAs` adds nothing.
+- **Spec and tracker.** §4.2 states the rule, and B159's meet case is filed.
+
+### QUALITY — must fix
+
+**R6-1. A write through a meet's field or item checks clean and stores a value the instance's type excludes.**
+
+**Principle:** Rule 6 holds for what a value *is*, which licenses reads (covariant), not writes. A write needs the slot's type at every instance, and `T` may narrow it.
+
+`storesField`'s banner says a part having the field means the meet "stores the field `name`, which code may write", and `tupleItemsOf` makes `y.1` a place. At `T = { a: Int }` the slot is an `Int`, but checking typed it `Int?` from the one part it can see:
+
+```ista
+fn clear<T>(x: { a: Int? } & T) -> { a: Int? } & T:
+  let y = x
+  y.a = none        # checks: the field reads as Int?
+  y
+
+fn get<T>(x: { a: Int } & T) -> Int: x.a
+
+live async fn main() -> String:
+  const r = clear<{ a: Int }>(struct{a: 3})
+  `${get<{ a: Int }>(r) + 1}`     # prints "[object Object]1": none added to 1
+```
+
+- **Result:** `ista check` reports nothing, and `ista run` prints `[object Object]1`.
+- **Item writes:** the same happens with `y.1 = none` on `(Int, Int?) & T` at `T = (Int, Int)`.
+- **Regression:** at 71f66681 both writes were refused, with 5013 and 5200.
+- **Why reads are fine:** each part's field type is an upper bound of the instance's, and lowering fits up to it.
+- **Why writes are not:** the written value must fit the instance's slot, which the generic body cannot know.
+
+**Fix:**
+- A meet's part makes its items and fields readable, not places. Writing one is refused, as it was, unless a struct constraint names the field, since a constraint fixes the field's type for every instance.
+- Split `storesField` into a read rule and a write rule, or have assignment refuse a meet's field and item. Then correct the banner.
+- Add both programs above as rows refused at check.
+
+**Cost if unfixed:** a checked program holds a value its type excludes. That is the unsoundness Rule 6's guarantees exist to prevent, and it shows up at run time as garbage, not as an error.
+
+### QUALITY — filed as debt
+
+None. One note, not a finding: a meet's items are read by meeting the tuples and then projecting (`tupleItemsOf`), while its fields are projected and then met (`meetFieldType`). For same-arity tuples they agree. Tuples of different arities meet to `Never` and read as "not a tuple", which is the right answer for an empty set. The two homes follow the layers, items needing only rules and fields needing the checker, so they are not a double standard.
+
+## Round 7 — R6-1 (`5cf9c931..fef53926`)
+
+```
+REVIEW: R6-1: a meet part's fields and items are read only (new 5153), storedFieldOf as the one home
+VERDICT: approve
+```
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| R6-1 | resolved | `storedFieldOf` (`traits/known-fields.ts`) is the one home for how a value stores a field. `named` means a struct constraint names it, so it is the value's own field and writable. `part` means only a meet's part has it, so it is readable but not a place. `fieldOf` reads both. In `places.ts`, `holdsFieldByTrait` and the new `meetReadOnly` both decide through it, so the place rule and the read rule cannot drift. A write through any step whose target is laid out as a meet is refused with 5153, which names the part and why. §4.2, the banner of `places.ts` and the doc comment of `layout.ts` say the same thing. |
+
+**Probes, all at check.**
+
+Refused with 5153:
+- field assignment;
+- item assignment;
+- compound `+=`;
+- a nested field (`y.a.b`, refused at `a`);
+- destructuring assignment (`(y.1, z) = …`);
+- `&y.1` passed to a mutator;
+- a difference over a meet (`((Int, Int?) & T) - (0, 0)`), where `outerLayoutOf` reaches the meet.
+
+Still allowed:
+- a field a struct constraint names (`T is struct { a: Int? }`);
+- a plain shape's field.
+
+`y?.a = none` is refused by the parser (2018), as before.
+
+**Nit, not filed:** a write into a difference's item (`y.0 = 0` on `(Int, Int) - (0, 0)`) is refused, which is sound since the difference keeps it from holding `(0, 0)`. But the message is "5001: Expected Never, found Int": the slot reads as `Never` as a place. A 5153-style message ("read through `A`, so it can't change") would say why. This predates this fix (partition A's §4.2 reading).
+
+## Round 8 — widening a difference, and one read-only-part rule (`fef53926..16769748`)
+
+```
+REVIEW: bdb26b3f (widening keeps a difference's right side) and 16769748 (one read-only-part rule
+        for meets and differences, 5153)
+VERDICT: approve
+```
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| bdb26b3f, widening | sound | `widenedChildren` widened a difference through `mapChildren`, so its right side widened too: `(Int, Int) - (0, 0)` became `(Int, Int) - (Int, Int)`, which is `Never`, and `let y = t` lost the value. It now widens only the left side and rebuilds through `differenceOf`, keeping literal members as a union's are. The `widening.ts` banner states the rule, and `widening.test.ts` pins both a pure and a literal-holding left side. Ran: `let y = t; y = t` on a `(Int, Int) - (0, 0)` keeps the value (`"3 4"`), and `y = (0, 0)` is refused. |
+| 16769748, read-only parts | resolved | `readOnlyPart` (`places.ts`) holds both reasons in one place, one message each under 5153 (`readOnlyPart`). For a difference whose right side holds a tuple, a write could make the value one it takes out. For a meet's part, an instance may narrow it, unless a struct constraint names the field. It walks through nested differences to a meet beneath. §4.2 states the difference half. This also settles round 7's nit: a difference's item write now says why, not "Expected Never". |
+
+**Probes, at check.**
+
+Refused with 5153 (difference message):
+- `y.0 = 0` on `(Int, Int) - (0, 0)`;
+- `y.0.0 = 0` on a nested `((Int, Int), Int) - ((0, 0), 1)`, refused at the outer step;
+- `y.1 = 0` on `(Int, Int) - ((0, 0) | (1, 1))`.
+
+Refused with 5153 (meet message):
+- a difference over a meet;
+- a meet's field.
+
+Still allowed:
+- a field of `P? - None`, whose right side holds no tuple;
+- a field a struct constraint names.
+
+**Noted, not new:** `let x: (String, Int) - ("a", 0) = ("b", 0)` is refused with 5001. That is B159 (an open tuple literal into a difference), already filed. Writing the literals' types works around it.
