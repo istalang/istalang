@@ -16,7 +16,8 @@ import { isEmpty } from './questions.ts';
  * value, an enum's variants holding a value (Rule 8), a struct's, a shape's or a tuple's one constructor, a
  * member parameter's union's (§8.1), each instantiation making its value one member's, a
  * difference's left side's, which its value is laid out as (Rule 6); else it is open (`Int`,
- * `String`, an `any` type, a type parameter), and only a pattern taking anything covers it.
+ * `String`, an `any` type, a type parameter, a meet over one), and only a pattern taking anything
+ * covers it.
  */
 export function constructorsOf(type: Type, rules: AlgebraRules): Constructors {
   const ranged = rules.memberUnionOf(type);

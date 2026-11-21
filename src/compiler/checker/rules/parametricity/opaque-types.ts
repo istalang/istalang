@@ -8,7 +8,8 @@
  *   an extern type's arguments) names it so in turn, and its declared parameter there is
  *   constrained by nothing, which an argument naming a stand-in could not meet.
  * - Never inside a union, whose variants are ordered by their members' types, an `any`, computed
- *   or recursive type, a function type's pack or mark, or an `Instance`, whose entry writes its
+ *   or recursive type, a meet or a difference, which an instance reduces by its argument (`T - None`
+ *   at `T = Int` is `Int`), a function type's pack or mark, or an `Instance`, whose entry writes its
  *   outcome by type.
  */
 

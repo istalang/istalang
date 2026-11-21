@@ -197,7 +197,11 @@ function unsolved(inputs: readonly Type[]): boolean {
   );
 }
 
-/** The union `type` stands for one member of (`TypeRules.memberUnionOf`). */
+/**
+ * The union `type` stands for one member of (`TypeRules.memberUnionOf`): only a member parameter,
+ * its variable, and an associated type its bound makes one stand so; no other type, a meet or a
+ * difference over one among them, is one member itself.
+ */
 function memberUnionOf(checker: CheckerContext, type: Type): Type | undefined {
   switch (type.kind) {
     case 'associated':
