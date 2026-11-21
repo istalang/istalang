@@ -267,14 +267,18 @@ describe('the relations rows, run', () => {
       'fn tupled<T>(x: T) -> (T,) | (Int?,): x',
       'fn shaped<T>(p: P<T>) -> { x: T } | { x: Int? }: p',
       'fn boxed<T>(x: Box<T>) -> (Box<T>,) | (Box<Int?>,): x',
+      'fn listed<T>(p: P<T>) -> Array<{ x: T } | { x: Int? }>: [p]',
     ];
     expect(
       await mainGives(
         'Int',
-        '(tupled<Int>(1).0 ?? -1) + (shaped<Int>(P{x: 20}).x ?? -1) + (boxed<Int>(Box{v: 300}).0.v ?? -1)',
+        [
+          '(tupled<Int>(1).0 ?? -1) + (shaped<Int>(P{x: 20}).x ?? -1)',
+          ' + (boxed<Int>(Box{v: 300}).0.v ?? -1) + (listed<Int>(P{x: 4000})[0].x ?? -1)',
+        ].join(''),
         declarations.join('\n'),
       ),
-    ).toBe(321);
+    ).toBe(4321);
   });
 });
 
