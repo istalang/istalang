@@ -415,8 +415,10 @@ function resolve(
 /**
  * The methods named `name` a receiver of `receiverType` and the other arguments `written` find
  * (§13.1), which a member's meaning leaves aside, with the receiver's type as they were looked up
- * by: where none is, a receiver whose type a local's uses still decide has it settled first, as a
- * choice made now (proposal 21, Rule 2), so a report names what it settled to.
+ * by: where none is, a receiver whose type a local's uses still decide is looked up again as they
+ * settle it so far, as a choice made now (proposal 21, Rule 2), so a report names that type. Only a
+ * lookup that then finds one settles the local; one that finds none leaves it to later uses, and
+ * one nothing decides yet is reported at its literal.
  */
 function methodsFor(
   context: BodyContext,
@@ -432,8 +434,14 @@ function methodsFor(
     ]);
     return { methods: [...met, ...unmet], receiving };
   };
+  const { scopes } = context;
   const found = named(receiverType);
-  return found.methods.length === 0 && context.scopes.holdsOpen(receiverType)
-    ? named(context.scopes.settledNow(receiverType))
-    : found;
+  if (found.methods.length > 0 || !scopes.holdsOpen(receiverType)) {
+    return found;
+  }
+  const tentative = scopes.settledTentatively(receiverType);
+  const probed = named(tentative);
+  return probed.methods.length > 0 || scopes.holdsOpen(tentative)
+    ? named(scopes.settledNow(receiverType))
+    : probed;
 }

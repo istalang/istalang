@@ -21,7 +21,7 @@ import { relatedReported, reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
-const { emptyCollection, localUses } = checkerDiagnostics;
+const { emptyCollection, localUses, noMember } = checkerDiagnostics;
 
 /** `body`'s lines as the body of `fn f() -> Int`, after `prelude`. */
 const inF = (body: readonly string[], prelude = '') =>
@@ -155,6 +155,11 @@ describe('a choice made now on an open local (Rule 2)', () => {
       ]);
     },
   );
+
+  it('leaves the local to its later uses where a member it lacks is looked up', () => {
+    const text = inF(['let xs = []', 'xs.push(1)', 'const s = xs.nope()', 'xs.push(none)', '0']);
+    expect(reported(text)).toEqual({ codes: [noMember.code], spanTexts: ['nope'] });
+  });
 
   it('asks for the type where a test chooses on it and nothing decides it yet', () => {
     const text = inF(['const xs = []', 'if xs[0] is Int:', '  return 1', '0']);

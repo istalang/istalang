@@ -121,6 +121,13 @@ export class OpenLocals {
     return this.#root.matchExactly(type, as) ? this.#root.fixedIn(type) : type;
   }
 
+  /** `type` as `settleNow` would settle it, on a copy of the system, so this one stays as it is. */
+  settledApart(type: Type): Type {
+    const copy = this.copy();
+    copy.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely);
+    return copy.fixedIn(type);
+  }
+
   /**
    * `type`, read by a choice made now (Rule 2), with each variable it holds open settled by the uses
    * so far and fixed; one they can't settle reported as at the body's end (`#reportUnsettled`), read

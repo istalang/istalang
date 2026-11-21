@@ -165,6 +165,10 @@ export class BodyScopes implements Scopes {
     return this.#locals?.holds(type) === true ? this.#locals.settleNow(type) : type;
   }
 
+  settledTentatively(type: Type): Type {
+    return this.#locals?.holds(type) === true ? this.#locals.settledApart(type) : type;
+  }
+
   /** Whether `type` holds a variable of the body's open locals. */
   holdsOpen(type: Type): boolean {
     return this.#locals?.holds(type) === true;
