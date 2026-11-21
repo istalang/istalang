@@ -100,12 +100,13 @@ cycle-aware `fold.meet`, the write rule (meet and difference refuse differently)
 
 **Fields, items and keys: one folder, `types/traits/fields/`.** The decisions move there:
 `fieldOf`, `namedFieldRead`'s and `structFieldOf`'s decisions, `storedFieldOf`, the write rule from
-`resolution/calls/places.ts` (`readOnlyPart`), `tupleItemsOf` (from `algebra/layout.ts`),
+`resolution/calls/places.ts` (`readOnlyPart`), `tupleItemsOf` (from `algebra/layout.ts`, as
+`laidOutTupleOf`, returning the met `TupleType`),
 `fieldTypeOf` and `keysOf`. `surface/checked-field.ts` keeps only the types (`FieldRead`,
 `FoundField`) and builders without decisions; no new `CheckerContext` operation. `fieldOf` stays
-lazy per name; a field and a tuple item each carry
-`write: 'allowed' | { refused: 'meet' | 'difference' | 'required' }`
-(5153's reasons, and 5152 from the `required` read: a trait-required field written through
+lazy per name. Whether a write is refused is its own question, asked only by a changed place:
+`fieldWriteOf`/`itemWriteOf` answer `PartWrite`, `'allowed' | { refused: 'meet' | 'difference' |
+'required' }` (5153's reasons, and 5152 from the `required` read: a trait-required field written through
 `&any(Has)` or `&T`, `T is Has`). `TypeRules.fieldType(of, key: Type)` and `keysOf(of, without)`
 keep their signatures and read the folder, including a constrained parameter's unnamed remainder
 (§8.1). A union reads no field (§4.2: 5013). Direct requirements: `known-requirements.ts` answers one
@@ -142,10 +143,11 @@ small boundary test (`test/type-consumers.test.ts`) also holds: the migrated val
 `literals/tuples.ts`) read no meet or difference kind (a check, a `case`, a table entry) and no
 `tupleElements`/`guaranteedTypesOf`/`outerLayoutOf`; C's `completion/places/patterns/` is not in it.
 
-**Gone after B** (grep finds no export): `meetFieldType`, `storedFieldOf`, `tupleItemsOf` in
-`algebra/layout.ts`, `guaranteedConstraints`, `guaranteedStructConstraints`,
+**Gone after B** (grep finds no export): `meetFieldType`, `storedFieldOf` from `known-fields.ts`
+(it lives in `fields/`), `tupleItemsOf` in `algebra/layout.ts`, `guaranteedConstraints`, `guaranteedStructConstraints`,
 `disposableThroughGuarantees`, `readOnlyPart`'s own walk, `layoutDecided` in `types/fitting`, and
-the field decisions in `surface/checked-field.ts`. Production lines fall.
+the field decisions in `surface/checked-field.ts`. Lines moved and removed are listed; growth is
+only the write question, the combinators with `readsThroughConstraints`, and code tied to a row.
 
 **Rows.** Structure first: existing tests pass, edited only by mechanical renames. Then, red first:
 - bug 1: for `fn f<T is struct { a: Int }>(x: T - None)`, `"a"` is a member of `keyof(T - None)` and

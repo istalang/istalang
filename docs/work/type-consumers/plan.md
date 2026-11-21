@@ -63,7 +63,8 @@ copies; no new view of the kinds. Fields, items, keys and write permission are o
 5152), and §4.2 (a field read on a union is still 5013). The layout predicates are named in `phases.md`, at the layers named
 there. `outerLayoutOf` returns a laid-out type, and a boundary test guards the migrated value
 consumers. The exports
-`phases.md` lists as gone are gone, and production lines fall. First, structure (existing tests
+`phases.md` lists as gone are gone; lines moved and removed are listed, and growth is only what
+`phases.md` names. First, structure (existing tests
 edited only by mechanical renames); then bugs 1, 2, 4 and 7, red first, and the laws.
 
 **C.** Each pattern head yields one typed `Take`, from which both what it surely takes and its
