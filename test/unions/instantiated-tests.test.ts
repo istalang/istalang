@@ -36,6 +36,19 @@ describe('a test only an instantiation decides', () => {
     );
   });
 
+  it('binds the meet with `as`, read as the type the pattern names, at every instantiation', async () => {
+    const declarations = [
+      'fn tested<T>(x: T) -> String: if x is String as s: s + "!" else: "no"',
+      'fn cased<T>(x: T) -> Int:',
+      '  match x:',
+      '    case Int as n: n + 1',
+      '    case _: 0',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls = '`${tested("a")}|${tested(1)}|${cased(1)}|${cased("a")}`';
+    expect(await runMain('String', calls, declarations)).toBe('a!|no|2|0');
+  });
+
   it('leaves the cases after a type test only an instantiation decides reachable (§11.4)', () => {
     for (const type of ['T', 'T?']) {
       expect(
