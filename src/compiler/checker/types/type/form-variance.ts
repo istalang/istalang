@@ -2,8 +2,8 @@
  * How the structural forms relate their values at each position (proposal 21, Rule 1, §6.4): the
  * one home of variance for tuples, shapes and function types, as a declaration's own variance is
  * its fixpoint's (../variance/variance.ts). Every reader goes through `formPositions` (or
- * `childVariances`, `parameterVariance`) and `sameArity`, so no other module lists a form's
- * positions or which way one relates.
+ * `childVariances`, `parameterVariance`, `roleVariance`) and `sameArity`, so no other module lists
+ * a form's positions or which way one relates.
  *
  * - A tuple's items and a shape's fields are covariant: a tuple of `Int`s is a tuple of `Int?`s.
  * - A function type's parameters, its pack among them, are contravariant and its result covariant:
@@ -73,7 +73,12 @@ export function roleVariance(role: FormRole): FormVariance {
 
 /** How a function type relates its values at a parameter, taken by `&` where `byReference`. */
 export function parameterVariance(byReference: boolean): FormVariance {
-  return roleVariance(byReference ? 'reference' : 'parameter');
+  return roleVariance(parameterRole(byReference));
+}
+
+/** The role of a function type's parameter, taken by `&` where `byReference`. */
+function parameterRole(byReference: boolean): FormRole {
+  return byReference ? 'reference' : 'parameter';
 }
 
 /**
@@ -109,9 +114,7 @@ function ownRoles(form: StructuralForm): readonly FormRole[] {
       return form.fields.map(() => 'item');
     default:
       return [
-        ...form.parameters.map(
-          ({ reference }): FormRole => (reference ? 'reference' : 'parameter'),
-        ),
+        ...form.parameters.map(({ reference }) => parameterRole(reference)),
         ...(form.pack === undefined ? [] : ['pack' as const]),
         'result',
         'mark',
@@ -157,10 +160,10 @@ export function sameArity(first: FunctionType, second: FunctionType): boolean {
 }
 
 /**
- * How instances of `type`'s declaration relate at each argument, its declaration's variances read as
- * `argumentVariance` says, but for the one addition to them: a future's value (`awaitedOf`, which
- * knows the program's `Future` by entity) is invariant, yet a future of `Never`, which never gives
- * one, is a future of any value of its kind (proposal 21, Rule 14.6).
+ * How instances of `type`'s declaration relate at each argument, its declaration's variances read
+ * as `argumentVariance` says, but for the one addition to them: a future's value (`awaitedOf`,
+ * which knows the program's `Future` by entity) is invariant, yet a future of `Never`, which never
+ * gives one, is a future of any value of its kind (proposal 21, Rule 14.6).
  */
 export function argumentVariances(
   type: NominalType,

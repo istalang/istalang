@@ -18,12 +18,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../check.ts';
 import { unfolded } from '../type/computed-types.ts';
-import {
-  argumentVariances,
-  type FormVariance,
-  formPositions,
-  roleVariance,
-} from '../type/form-variance.ts';
+import { argumentVariances, type FormVariance, formPositions } from '../type/form-variance.ts';
 import { type ResultFit, resultFitOf } from '../type/function-types.ts';
 import type { FieldMember, FunctionType, NominalType, TupleType, Type } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
@@ -46,9 +41,9 @@ export function partPairs(rules: PartRules, given: Type, target: Type): readonly
   }
   if (to.kind === 'anonymous') {
     const fields = rules.fieldsOf(from) ?? [];
-    return fields.flatMap((field, index) => {
-      const other = to.fields[index];
-      return other === undefined ? [] : directed(roleVariance('item'), field.type, other.type);
+    return formPositions(to).flatMap(({ type: other, variance }, index) => {
+      const field = fields[index];
+      return field === undefined ? [] : directed(variance, field.type, other);
     });
   }
   if (
