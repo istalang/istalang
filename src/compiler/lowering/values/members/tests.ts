@@ -8,7 +8,7 @@
 
 import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, LiteralType, Type } from '../../../checker/types/type/index.ts';
-import { baseOf } from '../../../checker/types/type/primitives.ts';
+import { baseOf, boolType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import type { Branch, Label } from '../../functions/code-writer.ts';
@@ -78,10 +78,14 @@ export function branchOnHeld(
     const holding = holdingOf(context, type, member);
     return holding === undefined ? [] : [{ member, holding }];
   });
+  if (held.length === 0) {
+    heldNone(context, { matched, otherwise }, span);
+    return;
+  }
   if (type.kind !== 'union') {
     const absorbed = held.filter(({ holding }) => holding.kind === 'inAny');
     if (absorbed.length < held.length || type.kind !== 'any') {
-      code.jump(held.length > 0 ? matched : otherwise, span);
+      code.jump(matched, span);
       return;
     }
     const any = { register: value.register, type };
@@ -136,10 +140,20 @@ function branchOnAnyVariants(
 ): void {
   const variants = members.flatMap((member) => heldVariants(context, value.type, member));
   if (variants.length === 0) {
-    context.code.jump(branch.otherwise, span);
+    heldNone(context, branch, span);
     return;
   }
   branchOnVariants(context, { register: value.register, variants }, branch, span);
+}
+
+/**
+ * Goes to `otherwise` from a test no member of which the value may hold, as an instantiation may
+ * leave a meet's (`T & String` at `T = Int`, §11.3): by a branch on false, never a jump, so the
+ * code it guards, writing what the pattern binds, stays on a path the Definition's rules for
+ * registers follow, since an `is` gives its binding to code its value guards (definition.md).
+ */
+function heldNone(context: CodeContext, { matched, otherwise }: Branch, span: AnchoredSpan): void {
+  context.code.branch(context.constant(false, boolType, span), matched, otherwise, span);
 }
 
 /** Jumps to `to` when `value` holds a value of `member`, else carries on. */
