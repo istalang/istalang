@@ -39,7 +39,7 @@ import {
   requiredFieldType,
   requirementType,
 } from '../../types/traits/constraints.ts';
-import { type Answer, answerFor, pendingAnswer } from '../../types/type/answers.ts';
+import { type Answer, answerFor, isYes, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import { meets, witnessesFor } from './conformance.ts';
@@ -124,10 +124,11 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
       converting(memberConstraints(checker, { type, constraint, member }), (each) =>
         requiredFieldType(checker, each, field, member),
       ),
-    mayHold: (type, target) => mayHold(checker, type, target),
+    mayHold: (type, target) => isYes(checker.typeRules.meets(type, target)),
     holdingMember: (members, type) =>
       members.find(
-        (member): member is AnyType => member.kind === 'any' && mayHold(checker, type, member),
+        (member): member is AnyType =>
+          member.kind === 'any' && isYes(checker.typeRules.meets(type, member)),
       ),
   };
 }

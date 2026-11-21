@@ -22,10 +22,13 @@ import { childVariances } from '../type/form-variance.ts';
 import { type ResultFit, resultFitOf } from '../type/function-types.ts';
 import type { FieldMember, FunctionType, NominalType, Type } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
+import type { TypeRules } from '../type/type-rules.ts';
 import { futuresOf, wellKnownArguments } from '../type/well-known.ts';
 
 /** What pairing parts reads of the program. */
-export type PartRules = Pick<Checker, 'fitOf' | 'fieldsOf' | 'variantsOf' | 'wellKnownType'>;
+export type PartRules = Pick<Checker, 'fitOf' | 'fieldsOf' | 'variantsOf' | 'wellKnownType'> & {
+  readonly typeRules: Pick<TypeRules, 'varianceOf'>;
+};
 
 /** A part of the value converted, and the part of the type it goes into. */
 export type PartPair = readonly [from: Type, to: Type];
@@ -98,18 +101,25 @@ function functionPairs(
   });
 }
 
-/** An array's items, or a map's values, paired; undefined for any other type. */
+/**
+ * An array's or a map's arguments the runtime rebuilds it at, those its declaration gives covariant
+ * (`Array<gives T>`'s items, `Map<K, gives V>`'s values), paired; undefined for any other type.
+ */
 function collectionPairs(
   rules: PartRules,
   from: NominalType,
   to: NominalType,
 ): readonly PartPair[] | undefined {
-  const items = wellKnownArguments(rules, wellKnown.array, from);
-  if (items !== undefined) {
-    return zipped(items.slice(0, 1), to.arguments.slice(0, 1));
+  const collection =
+    wellKnownArguments(rules, wellKnown.array, from) ??
+    wellKnownArguments(rules, wellKnown.map, from);
+  if (collection === undefined) {
+    return undefined;
   }
-  const entries = wellKnownArguments(rules, wellKnown.map, from);
-  return entries === undefined ? undefined : zipped(entries.slice(1, 2), to.arguments.slice(1, 2));
+  const variances = rules.typeRules.varianceOf(from.entity.declaration);
+  return zipped(from.arguments, to.arguments).filter(
+    (_, index) => variances[index] === 'covariant',
+  );
 }
 
 /** A struct's fields, or every variant's, paired; none for a host's value. */
