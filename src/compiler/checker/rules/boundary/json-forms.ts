@@ -7,7 +7,8 @@
  * - A struct is an object of its fields, an enum the same with a tag naming the variant
  *   (`variantTagKey`), a tuple an array, a host type whatever JSON its host gave it, and a literal
  *   type or a union of literals its literal, as its base writes it, read back by each base's codec
- *   in turn: a literal's JSON says which it is.
+ *   in turn: a literal's JSON says which it is. A difference crosses as its left side, and reading
+ *   one refuses a value its right side holds (proposal 21, Rule 6).
  * - A union crosses only as `T | None`, through the json module's codecs of `T?`, or as literals:
  *   which member a value of any other union is would need a tag of its own, and how codecs read an
  *   untagged member is left open until codecs move into the language (§21).
@@ -192,9 +193,7 @@ export class JsonForms implements JsonCodecs {
       const forms = type.parts.map((part) => this.#form(part));
       return forms.find((form) => form.kind !== 'none') ?? forms[0] ?? formless();
     },
-    // Decoding one decodes its left side, then refuses a value of its right side (proposal 21,
-    // Rule 6), which no derived form checks yet.
-    difference: () => ({ kind: 'none', reason: 'a JSON form, which no difference has yet' }),
+    difference: (_, type) => ({ kind: 'difference', type }),
     primitive: formless,
     parameter: formless,
     variable: formless,
@@ -374,6 +373,8 @@ function partsOf(form: DerivedForm): readonly Part[] {
       return form.type.elements.map((type, index) => ({ name: `element ${index}`, type }));
     case 'literals':
       return form.groups.map(({ base }) => ({ name: 'base', type: base }));
+    case 'difference':
+      return [{ name: 'left side', type: form.type.of }];
     case 'host': {
       const { declaration } = form.type.entity;
       if (isHandleDeclaration(declaration)) {

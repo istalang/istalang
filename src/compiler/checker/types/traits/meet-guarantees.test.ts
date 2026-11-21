@@ -3,18 +3,23 @@
  * value of `A & B` has both types, so the guarantees of either side, and a value of `A - P` has
  * `A`'s. Each fold over a type's kinds is asked of meets whose sides differ in what they guarantee,
  * in both orders of their parts, and the walk over what a value holds, which must-use, lifetimes
- * and the data kind read, reaches either side and what it holds (B141).
+ * and the data kind read, reaches either side and what it holds (B141). A difference crosses as
+ * JSON as its left side does.
  */
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parameterTypesOf } from '../../check.test-kit.ts';
+import { searchSite } from '../../contexts/use-site.ts';
+import { meets } from '../../resolution/conformance/conformance.ts';
+import { jsonTraits } from '../../surface/json-form.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { differenceOf, meetOf } from '../algebra/index.ts';
 import { heldType } from '../properties/value-walk.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Type } from '../type/index.ts';
-import { intType, noneType, tupleType } from '../type/primitives.ts';
+import { intType, literalType, noneType, tupleType } from '../type/primitives.ts';
+import { wellKnownConstraint } from './constraints.ts';
 import { isDisposable } from './disposable.ts';
 import { isSendable } from './sendability.ts';
 
@@ -77,4 +82,11 @@ describe('a difference', () => {
     expect(isDisposable(checker, differenceOf(disposable, noneType, rules))).toBe(true);
   });
 
+  it('crosses as JSON as its left side does, both ways', () => {
+    const nonzero = differenceOf(intType, literalType(0n), rules);
+    expect(checker.json.formOf(nonzero)).toEqual({ kind: 'difference', type: nonzero });
+    for (const trait of Object.values(jsonTraits)) {
+      expect(meets(searchSite(checker), nonzero, wellKnownConstraint(checker, trait))).toBe(true);
+    }
+  });
 });

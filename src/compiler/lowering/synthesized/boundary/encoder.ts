@@ -3,7 +3,8 @@
  * A struct is an object of its fields, `@JsonSkip` ones left out, whose keys are sorted when it is
  * written; an enum the same, with its variant's tag; a tuple an array; a host type the JSON its
  * host gave, through the json module's helper; a literal its base's value, a union of literals' the
- * tag's literal (§4.3). Each part is written by its own type's codec, and a literal by its base's.
+ * tag's literal (§4.3); a difference as its left side. Each part is written by its own type's
+ * codec, and a literal by its base's.
  * `Json` is a recursive union (§4.6), so what is built goes into it as the member it is: an array
  * of `Json`, a map of `Json` by `String`, or a `String`.
  */
@@ -17,6 +18,7 @@ import {
   type JsonField,
   variantTagKey,
 } from '../../../checker/surface/json-form.ts';
+import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf, isPrimitive, stringType } from '../../../checker/types/type/primitives.ts';
@@ -54,14 +56,14 @@ export class Encoder {
         code.return(
           this.#object(
             form.fields,
-            (index, field) => code.structField(value, index, field.type),
+            (index, field) => code.structField(value, index, this.#laidOut(field.type)),
             [],
           ),
         );
         return;
       case 'tuple': {
         const items = form.type.elements.map((element, index) =>
-          code.call(this.#codec(element), [code.tupleItem(value, index, element)]),
+          code.call(this.#codec(element), [code.tupleItem(value, index, this.#laidOut(element))]),
         );
         code.return(this.#list(items));
         return;
@@ -71,6 +73,9 @@ export class Encoder {
         return;
       case 'literals':
         code.return(this.#literal(form.type, value));
+        return;
+      case 'difference':
+        code.return(code.call(this.#codec(form.type.of), [value]));
         return;
       default: {
         const unhandled: never = form;
@@ -97,6 +102,15 @@ export class Encoder {
     return codecCall(this.#code.checker, undefined, type, 'write');
   }
 
+  /**
+   * What `type`, a part's as its form writes it, is laid out as: a part's codec is chosen by that
+   * type, a difference among it (rules/boundary/json-forms.ts), but only a concrete type is laid
+   * out.
+   */
+  #laidOut(type: Type): Type {
+    return this.#code.tables.declared.concreteIn(noSubstitution, type);
+  }
+
   /** One branch per variant, each writing its tag and fields. */
   #enum(form: Extract<DerivedForm, { kind: 'enum' }>, value: Register): void {
     const code = this.#code;
@@ -111,7 +125,7 @@ export class Encoder {
           code.constant(variant.name, stringType),
         );
         const read = (position: number, field: JsonField) =>
-          code.variantField(value, index, position, field.type);
+          code.variantField(value, index, position, this.#laidOut(field.type));
         code.return(
           this.#object(variant.fields, read, [[code.constant(variantTagKey, stringType), tag]]),
         );
