@@ -10,7 +10,7 @@
  * `rebuilt`).
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
+import { mappedItems, sameItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import { differenceOf, meetOfAll, unionOf } from '../algebra/index.ts';
 import { mapRecursive } from '../algebra/recursion.ts';
@@ -93,8 +93,8 @@ export function unaliased(type: Type): Type {
     const bare = type.alias === undefined ? type : { ...type, alias: undefined };
     switch (bare.kind) {
       case 'union': {
-        const members = bare.members.map(unaliased);
-        return sameItems<Type>()(members, bare.members) ? bare : coreUnionOf(members);
+        const members = mappedItems(bare.members, unaliased);
+        return members === bare.members ? bare : coreUnionOf(members);
       }
       case 'recursive':
         return bare;
@@ -224,8 +224,8 @@ function rebuiltBy(type: Type, map: (child: Type) => Type, rules: TypeRules): Ty
   const rebuilt = (): Type | undefined => {
     switch (type.kind) {
       case 'union': {
-        const members = type.members.map(map);
-        return sameItems<Type>()(members, type.members) ? type : unionOf(members, rules);
+        const members = mappedItems(type.members, map);
+        return members === type.members ? type : unionOf(members, rules);
       }
       case 'meet':
         return meetOfAll(type.parts.map(map), rules);
@@ -260,6 +260,6 @@ export function mapParts(
   map: (child: Type) => Type,
 ): Type {
   const children = typeChildren(type);
-  const mapped = children.map(map);
-  return sameItems<Type>()(mapped, children) ? type : withChildrenAsWritten(type, mapped);
+  const mapped = mappedItems(children, map);
+  return mapped === children ? type : withChildrenAsWritten(type, mapped);
 }

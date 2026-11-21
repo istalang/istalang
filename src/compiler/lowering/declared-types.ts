@@ -24,7 +24,7 @@
  * The checker's own readers keep the types as written, which hovers and messages show.
  */
 
-import { sameItems } from '../../foundation/structures/equality.ts';
+import { mappedItems } from '../../foundation/structures/equality.ts';
 import { memo } from '../../foundation/structures/memo.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type {
@@ -130,7 +130,7 @@ function concreteFieldsBy(
   const made = new WeakMap<readonly FieldMember[], readonly FieldMember[]>();
   return (fields) =>
     memo(made, fields, () =>
-      kept(fields, (field) => {
+      mappedItems(fields, (field) => {
         const type = concrete(field.type);
         return type === field.type ? field : { ...field, type };
       }),
@@ -163,7 +163,7 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
       const variants = checker.variantsOf(type);
       return variants === undefined
         ? undefined
-        : kept(variants, (variant) => {
+        : mappedItems(variants, (variant) => {
             const fields = concreteFields(variant.fields);
             return fields === variant.fields ? variant : { ...variant, fields };
           });
@@ -177,7 +177,7 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
       return fields === value.fields ? value : { ...value, fields };
     },
     parametersOf: (declaration, substitution) =>
-      kept(checker.parametersOf(declaration), (parameter) => {
+      mappedItems(checker.parametersOf(declaration), (parameter) => {
         const type = concreteIn(substitution, parameter.type);
         return type === parameter.type ? parameter : { ...parameter, type };
       }),
@@ -224,10 +224,4 @@ function substitutionOfOwner(owner: BodyOwner): Substitution {
   return owner.kind === 'function' || owner.kind === 'defaults'
     ? substitutionOf(owner.instance)
     : noSubstitution;
-}
-
-/** `items` mapped by `map`, the very array where `map` changed none of them. */
-function kept<Item>(items: readonly Item[], map: (item: Item) => Item): readonly Item[] {
-  const mapped = items.map(map);
-  return sameItems<Item>()(mapped, items) ? items : mapped;
 }
