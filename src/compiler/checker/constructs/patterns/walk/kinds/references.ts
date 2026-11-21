@@ -43,7 +43,7 @@ export function reference(context: BodyContext, node: NamePattern, part: ValuePa
     }
     return failed;
   }
-  if (!comparable(constant.type, part.type)) {
+  if (!comparable(constant.type, part.type, context.checker.typeRules)) {
     context.report(typeMismatchOf(node.span, part.type, constant.type));
   }
   const test: PatternTest = {

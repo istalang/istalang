@@ -12,7 +12,7 @@ import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { equivalent } from '../../types/algebra/questions.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { requiredFields, requiredFieldType } from '../../types/traits/constraints.ts';
 import { fieldOf } from '../../types/traits/known-fields.ts';
@@ -65,7 +65,10 @@ export function fieldGetters(
     const fieldType = requiredFieldType(checker, constraint, field, type);
     const lacking = () => lacks(meeting, `a field '${name}: ${typeText(fieldType)}'`);
     const stored = fieldOf(checker, type, name);
-    if (stored !== undefined && !sameNormalForm(stored.member.type, fieldType)) {
+    if (
+      stored !== undefined &&
+      equivalent(stored.member.type, fieldType, checker.typeRules).kind !== 'yes'
+    ) {
       return lacking();
     }
     if (stored === undefined) {
