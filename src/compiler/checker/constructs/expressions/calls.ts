@@ -70,6 +70,7 @@ import {
   type NamedMembers,
 } from '../../resolution/choosing/member-meaning.ts';
 import { type CalledRead, readGetter, readKeyed } from '../../rules/getters.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -300,17 +301,20 @@ function callMethod(
     { node: receiver, passing: 'receiver', type: receiverType } as const,
     ...call.written,
   ];
-  const methods = methodsFor(context, name, receiverType, call.written);
+  const { methods, receiving } = methodsFor(context, name, receiverType, call.written);
   const candidates = callableThrough(checker, callee, methods);
-  const insideReceiver = () => insideOptional(receiver.span, receiverType, '.');
+  const insideReceiver = () => insideOptional(receiver.span, receiving, '.');
   if (candidates.length === 0) {
-    context.report(
-      methods.length > 0
-        ? checkerDiagnostics.receiverNotPlace(receiver.span, name)
-        : (insideReceiver() ??
-            keyMissed(context, callee.member, receiverType) ??
-            checkerDiagnostics.noMember(callee.member.span, typeText(receiverType), name)),
-    );
+    // A receiver settled here that nothing decided yet was reported where it was left open (Rule 2).
+    if (receiving === receiverType || !mentionsError(receiving)) {
+      context.report(
+        methods.length > 0
+          ? checkerDiagnostics.receiverNotPlace(receiver.span, name)
+          : (insideReceiver() ??
+              keyMissed(context, callee.member, receiving) ??
+              checkerDiagnostics.noMember(callee.member.span, typeText(receiving), name)),
+      );
+    }
     return errorType;
   }
   return resolveCall(context, {
@@ -410,25 +414,26 @@ function resolve(
 
 /**
  * The methods named `name` a receiver of `receiverType` and the other arguments `written` find
- * (§13.1), which a member's meaning leaves aside; where none is, a receiver whose type a local's
- * uses still decide has it settled first, as a choice made now (proposal 21, Rule 2).
+ * (§13.1), which a member's meaning leaves aside, with the receiver's type as they were looked up
+ * by: where none is, a receiver whose type a local's uses still decide has it settled first, as a
+ * choice made now (proposal 21, Rule 2), so a report names what it settled to.
  */
 function methodsFor(
   context: BodyContext,
   name: string,
   receiverType: Type,
   written: readonly { readonly type: Type | undefined }[],
-): readonly Candidate[] {
+): { readonly methods: readonly Candidate[]; readonly receiving: Type } {
   const others = written.map(({ type }) => type);
   const named = (receiving: Type) => {
     const { met, unmet } = methodsNamed(context.checker, context.module, name, [
       receiving,
       ...others,
     ]);
-    return [...met, ...unmet];
+    return { methods: [...met, ...unmet], receiving };
   };
   const found = named(receiverType);
-  return found.length === 0 && context.scopes.holdsOpen(receiverType)
+  return found.methods.length === 0 && context.scopes.holdsOpen(receiverType)
     ? named(context.scopes.settledNow(receiverType))
     : found;
 }
