@@ -367,6 +367,11 @@ there.
   once) and choosing afresh only the conversion into it.
 - **Deleted:** `Fit.mergedInto`, the `instantiated` fit kind, `substitutedFit`'s patches, and whatever
   of `undecidedFit`, `layoutDecided` and `constantValue`'s special case the refit subsumes.
+- **Kept, as built:** a payload-free `undecided` conversion kind (the tech-lead's ruling,
+  2026-11-21). The generic body records it for a value whose layout only an instantiation decides
+  (`layoutDecided`: a meet, a difference or a computed type over a type not known yet), since its own
+  decisions need that fit non-exact (a copy, a spread's copied or iterated). It carries no types, and
+  nothing resolves or patches it: every instantiation fits its own types again, as for every kind.
 - **Then the branch's code-quality debt**, DRY and cohesion first, each in its own commit:
   - Q91: one "map, keeping the very array" helper;
   - Q92: one list of a trait's parts for variance and requirements;
