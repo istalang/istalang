@@ -333,7 +333,7 @@ export function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
   return bodyOf((name) => bodyFacts[name].at(recorded, pass, bodyAt), recorded.flows, {
     substitution: new Map(),
     concrete: (type) => type,
-    fitsOf: (found, expected, fit) => checkedFits({ found, expected, fit }),
+    fitsOf: (_found, expected, fit) => checkedFits(expected, fit),
   });
 }
 

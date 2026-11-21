@@ -68,7 +68,7 @@ export function fittedBy(
 }
 
 /** `form`, a value of `from`, made to fit as `fit` says; undefined for a fit only the runtime makes. */
-export function fittedForm(
+function fittedForm(
   form: ConstantForm,
   from: Type,
   { conversion, into }: Fit,
