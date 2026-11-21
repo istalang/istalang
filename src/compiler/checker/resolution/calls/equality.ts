@@ -21,14 +21,12 @@
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { equivalent } from '../../types/algebra/questions.ts';
 import { decidedEquality } from '../../types/fitting/equality.ts';
-import { isYes } from '../../types/type/answers.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import { baseOf, hasOneValue, isPrimitive } from '../../types/type/primitives.ts';
-import type { TypeRules } from '../../types/type/type-rules.ts';
-import { writtenLiteral } from '../../types/written/written-literals.ts';
+import { isWrittenLiteralOrNone } from '../../types/written/written-literals.ts';
 
 /** A side of `==`: its type, and the expression giving it, if one does. */
 export interface EqualitySide {
@@ -65,13 +63,13 @@ export function equalityOf(
 /**
  * Whether `==` compares values of these types as they are: one type on both sides, or two literal
  * types of one base, a constant comparison, as a field loop's key, each pass the literal of its
- * field, is compared with another field's name (§11.2).
+ * field, is compared with another field's name (§11.2). One type is one normal form, not two sets
+ * alike: a yes records no conversion, and two types alike may be laid out apart.
  */
-export function comparable(first: Type, second: Type, rules: TypeRules): boolean {
-  const same = (one: Type, other: Type) => isYes(equivalent(one, other, rules));
+export function comparable(first: Type, second: Type): boolean {
   const literals =
-    isLiteralLike(first) && isLiteralLike(second) && same(baseOf(first), baseOf(second));
-  return unchecked(first) || unchecked(second) || literals || same(first, second);
+    isLiteralLike(first) && isLiteralLike(second) && sameNormalForm(baseOf(first), baseOf(second));
+  return unchecked(first) || unchecked(second) || literals || sameNormalForm(first, second);
 }
 
 /** Whether `type` compares with anything, a mistake reported once or a side giving no value. */
@@ -89,7 +87,7 @@ function isLiteralLike(type: Type): boolean {
 
 /** Whether `side` is a literal or `none`: of a type with one value, or written as a literal (§4.3). */
 function isLiteralSide({ type, node }: EqualitySide): boolean {
-  return hasOneValue(type) || (node !== undefined && writtenLiteral(node) !== undefined);
+  return hasOneValue(type) || (node !== undefined && isWrittenLiteralOrNone(node));
 }
 
 /**
@@ -101,14 +99,14 @@ function isLiteralSide({ type, node }: EqualitySide): boolean {
  * (constructs/expressions/operators/decided-conditions.ts).
  */
 function comparableAsMembers(context: SidesFitting, first: Type, second: Type): boolean {
-  const { fitting, typeRules } = context.checker;
+  const { fitting } = context.checker;
   const [firstUnion, secondUnion] = [fitting.memberUnionOf(first), fitting.memberUnionOf(second)];
   if (firstUnion === undefined && secondUnion === undefined) {
     return false;
   }
   const firsts = membersOf(firstUnion ?? first);
   const seconds = membersOf(secondUnion ?? second);
-  return firsts.every((one) => seconds.every((other) => comparable(one, other, typeRules)));
+  return firsts.every((one) => seconds.every((other) => comparable(one, other)));
 }
 
 /**
@@ -116,11 +114,7 @@ function comparableAsMembers(context: SidesFitting, first: Type, second: Type): 
  * goes into the other's type has its conversion recorded.
  */
 function fitEqualSides(context: SidesFitting, left: EqualitySide, right: EqualitySide): boolean {
-  const rules = context.checker.typeRules;
-  if (
-    comparable(left.type, right.type, rules) ||
-    comparableAsMembers(context, left.type, right.type)
-  ) {
+  if (comparable(left.type, right.type) || comparableAsMembers(context, left.type, right.type)) {
     return true;
   }
   for (const [side, other] of [
