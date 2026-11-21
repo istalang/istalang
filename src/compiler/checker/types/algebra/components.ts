@@ -64,7 +64,9 @@ export function productEmpty(question: Question, pos: readonly Type[], neg: read
 
 /**
  * Whether the products `items` describe, but `negatives`' item tuples, hold no value. A negative
- * sharing no value with them at some item removes none of theirs, so it splits nothing.
+ * sharing no value with them at some item removes none of theirs, so it splits nothing. One that
+ * does leaves the values differing from it at some first item: one branch per item, the items
+ * before it inside the negative's, so no value is walked twice.
  */
 function productSplit(
   question: Question,
@@ -74,7 +76,6 @@ function productSplit(
   if (question.spent()) {
     return budgetAnswer;
   }
-  const [negative, ...rest] = negatives;
   const misses = (each: readonly Type[]) =>
     someAnswer(items.entries(), ([index, item]) =>
       question.nested([...item.pos, each[index] as Type], item.neg),
@@ -82,19 +83,22 @@ function productSplit(
   return someAsked([
     () => someAnswer(items, (item) => question.nested(item.pos, item.neg)),
     () => {
-      if (negative === undefined) {
-        return noAnswer;
-      }
-      return misses(negative)
-        ? productSplit(question, items, rest)
+      // Each branch narrows its items, so the negatives sharing values with them dwindle as the
+      // split goes down, and each is asked once per branch rather than once per branch below.
+      const [negative, ...rest] = negatives.filter((each) => !misses(each));
+      return negative === undefined
+        ? noAnswer
         : everyAnswer(items.keys(), (index) =>
             productSplit(
               question,
-              items.map((item, at) =>
-                at === index
+              items.map((item, at) => {
+                if (at < index) {
+                  return { pos: [...item.pos, negative[at] as Type], neg: item.neg };
+                }
+                return at === index
                   ? { pos: item.pos, neg: [...item.neg, negative[index] as Type] }
-                  : item,
-              ),
+                  : item;
+              }),
               rest,
             ),
           );
