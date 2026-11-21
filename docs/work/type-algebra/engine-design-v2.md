@@ -637,12 +637,14 @@ Today's code is in engine-narrowing-consumers §1–§2.
 - **One judge.** `coverJudged(type, covered, rules)` (`types/written/pattern-types.ts`) meets a
   cover with a value's type once, on a union and off one: `none` rules the pattern out (5422, or
   `is` always false), `met` keeps the members whose meet reduces, `undecided` (every part of the
-  meet unreduced, a type parameter's) never rules it out. Selection (`walk/selections.ts`
-  `selectionOf`) asks it first, then dispatches on the part's own type, an `any` by its layout
-  (`withoutDifferences`, so the rest of an `any` is downcast as the `any` is). An undecided type or
-  variant test is refused (5434) and covers nothing, a guard; a literal there is compared per
-  instantiation; a member beside an undecided one (`case String` on `T | String`) collapses with
-  the union (§4.2). B157 (phase 6b): a type test on `T` runs per instantiation, as its meet.
+  meet unreduced, a type parameter's) never rules it out; `budget` reports 5381 and refuses the
+  pattern. Selection (`walk/selections.ts` `selectionOf`) asks it first, then dispatches on the
+  part's own type, an `any` by its outer layout (`outerLayoutOf`, so the rest of an `any` is
+  downcast as the `any` is). An undecided type test (phase 6b, B157) is a member test of the meet
+  (`T & String` of `T`), which each instantiation reduces, and covers nothing, a guard; a type or
+  `any(X)` pattern tests that meet beside the members it decides (`undecidedMeets`); a pattern
+  taking such a value apart is refused (5435), since an instantiation may leave it none; a literal
+  there is compared per instantiation.
 - **Member selection** reads the judge: `literalMembers` and `membersOfType` (`pattern-types.ts`)
   keep the members it meets, a literal its own member or its base, through an `any` member the
   literal or type itself, and an undecided member only where none is met. `walk/members.ts`

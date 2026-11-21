@@ -274,8 +274,8 @@ Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
 
 - **Covers and selection** (as built, design 7): `walk/covers.ts` `coverOf` (`covers`, `surely`,
   `tests`) and one judge, `coverJudged` (`types/written/pattern-types.ts`), on a union and off
-  one: none rules a pattern out, undecided never does (an undecided type test is refused, 5434,
-  until 6b runs it per instantiation, B157). What remains is `exhaustiveness/remaining.ts`
+  one: none rules a pattern out, undecided never does (phase 6 refused an undecided type test;
+  6b tests it per instantiation, as its meet, B157). What remains is `exhaustiveness/remaining.ts`
   `remainingOf`: the subject less what each case surely matched, less what Maranget finds taken
   whole, since a variant's coverage is no type. `leftOf`, `namesOtherType`, `literalPart` and
   exhaustiveness' own constructors are deleted; `memberTaken` stays, reading the judge;
