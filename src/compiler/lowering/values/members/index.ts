@@ -15,6 +15,8 @@
  *   literals is compared with each, a test having made sure it is one.
  * - A literal type on its own is its base's value, so taking it as its base changes nothing; a
  *   union of literals is a tag, whose literal is written variant by variant.
+ * - Into a narrower union, an `any` member goes into the `any` member of the target holding some of
+ *   its values, which a test made sure it is (`any(A) | C` taken as `any(A & B) | C`).
  * - An instantiation may let an `any` member take a member whole (§4.2, §8.1): `T | any(Stringable)`
  *   with `T = Int` is `any(Stringable)`. A value of the member then sits inside the `any` type's
  *   variant, which goes into the union's variant of that `any` member, and a test of it is the
@@ -31,7 +33,15 @@ import { baseOf, isLiteralOrNone, isPrimitive } from '../../../checker/types/typ
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { emitConstant } from '../../tables/constants.ts';
-import { heldAt, heldIn, holdingOf, laidOutAs, memberValue, readHeld } from './holdings.ts';
+import {
+  anyConverted,
+  heldAt,
+  heldIn,
+  holdingOf,
+  laidOutAs,
+  memberValue,
+  readHeld,
+} from './holdings.ts';
 import { branchOnHeld } from './tests.ts';
 
 /** The value of `holder` that is the one value of `member`, a literal or `None`. */
@@ -199,12 +209,38 @@ function remapped(
               { variant: context.tables.types.unionVariant(value.type, member), held: member },
               span,
             );
-      return holds(member)
-        ? heldIn(context, { member, inside }, to, span)
-        : literalIn(context, { register: inside(), type: member }, to, span);
+      if (holds(member)) {
+        return heldIn(context, { member, inside }, to, span);
+      }
+      const narrowed = narrowedInto(context, member, to);
+      if (narrowed === undefined || member.kind !== 'any') {
+        return literalIn(context, { register: inside(), type: member }, to, span);
+      }
+      const into = { value: inside(), from: member, to: narrowed };
+      return memberValue(
+        context,
+        { union: to, member: narrowed, fields: [anyConverted(context, into, span)] },
+        span,
+      );
     },
-    runs: (member) => holds(member) || literalsOf(to, member).length > 0,
+    runs: (member) =>
+      holds(member) ||
+      narrowedInto(context, member, to) !== undefined ||
+      literalsOf(to, member).length > 0,
   });
+}
+
+/**
+ * The `any` member of `to` holding some of the values of `member`, an `any` type whose values a test
+ * made sure it holds: `any(A & B)` of `any(A) | C` taken as `any(A & B) | C` by an `any(B)` pattern.
+ */
+function narrowedInto(context: CodeContext, member: Type, to: UnionType): AnyType | undefined {
+  return member.kind === 'any'
+    ? to.members.find(
+        (each): each is AnyType =>
+          each.kind === 'any' && context.checker.traitObjects.holds(each, member),
+      )
+    : undefined;
 }
 
 /** The literal members of `union` whose base is `base`. */
