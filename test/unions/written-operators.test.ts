@@ -80,6 +80,29 @@ describe('a difference (Rule 6)', () => {
       'fn width(v: Int - 0 | String) -> Int:\n  match v:\n    case String: 0\n    case _: 4';
     expect(await mainGives('Int', body, width)).toBe(7);
   });
+
+  it('lays out module constants of unions holding one, none, a value and an argument', async () => {
+    const declarations = [
+      'const a: (Int - 0)? = none',
+      'const b: Int? - 0 = 2',
+      'const d: (Int - 0)? = 2',
+      'fn f(x: (Int - 0)?) -> Int: x ?? 1',
+    ].join('\n');
+    expect(await mainGives('Int', '(a ?? 1) * 100 + (b ?? 1) * 10 + f(d)', declarations)).toBe(122);
+  });
+
+  it('lays out a module constant of a union holding one, a recursive alias too', async () => {
+    const declarations = [
+      'const c: (Int - 0)? = 2',
+      'type L = (Int - 0, L)?',
+      'const l: L = (3, (4, none))',
+      'fn sum(l: L) -> Int:',
+      '  match l:',
+      '    case (h, t): h + sum(t)',
+      '    case _: 0',
+    ].join('\n');
+    expect(await mainGives('Int', '(c ?? 0) + sum(l)', declarations)).toBe(9);
+  });
 });
 
 describe('what a written operator refuses (§4.2)', () => {

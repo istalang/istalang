@@ -10,6 +10,7 @@ import type { Register } from '../../../definition/operands.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { CheckedAnnotation } from '../../checker/surface/checked-annotation.ts';
 import type { ConstantForm } from '../../checker/surface/constant-form.ts';
+import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { hasOneValue } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
@@ -27,15 +28,20 @@ export function emitConstant(
   return code.constant(tables.constant(value), tables.types.reference(type), span);
 }
 
-/** The persisted value of a form the checker computed. */
+/**
+ * The persisted value of a form the checker computed, each type it names laid out as lowering lays
+ * it out (`concrete`): the form records what the value means, a difference's union as written.
+ */
 export function constantValue(tables: DefinitionTables, form: ConstantForm): Value {
+  const { concrete } = tables.declared;
   switch (form.kind) {
     case 'primitive':
       return form.value;
     case 'struct':
       return {
         kind: 'struct',
-        type: tables.types.index(form.type),
+        // Stripping a difference changes no struct's kind.
+        type: tables.types.index(concrete(form.type) as typeof form.type),
         fields: form.fields.map((field) => constantValue(tables, field)),
       };
     case 'tuple':
@@ -52,15 +58,22 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
           constantValue(tables, value),
         ]),
       };
-    case 'member':
+    case 'member': {
       // A union is an enum with a variant per member, a member of one value its tag
-      // (type-table.ts).
+      // (type-table.ts), a recursive one what it unfolds to; one its differences stripped into one
+      // type is that type's value.
+      const union = unfolded(concrete(form.union));
+      if (union.kind !== 'union') {
+        return constantValue(tables, form.value);
+      }
+      const member = concrete(form.member);
       return {
         kind: 'variant',
-        type: tables.types.index(form.union),
-        variant: tables.types.unionVariant(form.union, form.member),
-        fields: hasOneValue(form.member) ? [] : [constantValue(tables, form.value)],
+        type: tables.types.index(union),
+        variant: tables.types.unionVariant(union, member),
+        fields: hasOneValue(member) ? [] : [constantValue(tables, form.value)],
       };
+    }
     case 'function':
       return {
         kind: 'closure',
