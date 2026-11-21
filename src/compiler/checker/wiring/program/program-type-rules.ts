@@ -44,7 +44,7 @@ import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
-import { requiredAssociatedTypes, requiredTypes } from '../../types/traits/constraints.ts';
+import { requiredTypes } from '../../types/traits/constraints.ts';
 import {
   associatedTypeOf,
   type Expansion,
@@ -388,7 +388,7 @@ function partsOf(
     return [given(checker.aliasedType(declaration))];
   }
   if (declaration.kind === 'TraitDeclaration') {
-    const { functions, fields } = requiredTypes(checker, declaration);
+    const { functions, fields, associated } = requiredTypes(checker, declaration);
     const requirements = functions.flatMap(({ declaration: required, type }): HeldPart[] => {
       // A static requirement has no receiver; object safety keeps it from any `any` type.
       const [receiver, ...taken] = required.owner === undefined ? type.parameters : [];
@@ -400,11 +400,9 @@ function partsOf(
           ];
     });
     // A bound says what a witness's associated type is, which no variance of its own relates.
-    const bounds = requiredAssociatedTypes(declaration).flatMap((associated): HeldPart[] => {
-      const { memberOf, ...set } = checker.associatedBoundsOf(associated);
-      const named = memberOf === undefined ? typesNamedBy(set) : [...typesNamedBy(set), memberOf];
-      return named.map((type) => ({ type, at: 'invariant' }));
-    });
+    const bounds = associated.flatMap((each) =>
+      typesNamedBy(each).map((type): HeldPart => ({ type, at: 'invariant' })),
+    );
     return [...requirements, ...fields.map(given), ...bounds];
   }
   const fields =

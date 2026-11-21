@@ -7,7 +7,6 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { constraintText, typeText } from '../text/type-text.ts';
-import type { OpenKey } from '../type/index.ts';
 import type {
   ConstraintSet,
   EntryRule,
@@ -16,7 +15,7 @@ import type {
 } from '../type/struct-constraint-model.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { type Substitution, substitute, substituteConstraint } from './substitution.ts';
-import { openKeysIn, sameConstraintSpelled, sameNormalFormSpelled } from './type-parts.ts';
+import { sameConstraintSpelled, sameNormalFormSpelled } from './type-parts.ts';
 
 /** `model` with `substitution` applied to every type it holds. */
 export function substituteStructConstraint(
@@ -38,21 +37,6 @@ export function substituteStructConstraint(
     named: model.named.map((entry) => ({ name: entry.name, rule: rule(entry.rule) })),
     others: model.others === undefined ? undefined : rule(model.others),
   };
-}
-
-/** The type parameters `model` mentions, in every entry's types and constraints. */
-export function parametersInStructConstraint(model: StructConstraintModel): readonly OpenKey[] {
-  const rule = (each: EntryRule): readonly OpenKey[] =>
-    each.kind === 'type'
-      ? openKeysIn(each.type)
-      : [
-          ...each.traits.flatMap((trait) => trait.arguments.flatMap(openKeysIn)),
-          ...each.structs.flatMap(parametersInStructConstraint),
-        ];
-  return [
-    ...model.named.flatMap((entry) => rule(entry.rule)),
-    ...(model.others === undefined ? [] : rule(model.others)),
-  ];
 }
 
 /** Whether two struct constraints are alike in every part, as a taken-over result must be. */

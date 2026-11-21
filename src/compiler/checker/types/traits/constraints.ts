@@ -176,14 +176,14 @@ export interface RequirementParts {
 }
 
 /**
- * The types `trait`'s requirements are of, in its own parameters and `Self`: each required
- * function's, as a call through the trait makes it, beside its declaration, and each required
- * field's. What variance and `RequirementParts` both walk.
+ * What `trait`'s requirements are, in its own parameters and `Self`: each required function's type,
+ * as a call through the trait makes it, beside its declaration, each required field's type, and each
+ * required associated type's bounds. The one list variance and `RequirementParts` walk.
  */
 export function requiredTypes(
   checker: Pick<
     CheckerContext,
-    'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
+    'associatedBoundsOf' | 'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
   >,
   trait: TraitDeclaration,
 ): {
@@ -192,6 +192,7 @@ export function requiredTypes(
     readonly type: FunctionType;
   }[];
   readonly fields: readonly Type[];
+  readonly associated: readonly AssociatedBounds[];
 } {
   return {
     functions: requiredFunctions(trait).map((declaration) => ({
@@ -199,6 +200,7 @@ export function requiredTypes(
       type: requirementType(checker, declaration),
     })),
     fields: requiredFields(trait).map((field) => declaredFieldType(checker, trait, field)),
+    associated: requiredAssociatedTypes(trait).map((each) => checker.associatedBoundsOf(each)),
   };
 }
 
@@ -218,7 +220,7 @@ export function requirementParts(
   >,
   trait: TraitDeclaration,
 ): RequirementParts {
-  const { functions, fields } = requiredTypes(checker, trait);
+  const { functions, fields, associated } = requiredTypes(checker, trait);
   return {
     functions: functions.map(({ declaration, type }) => ({
       type,
@@ -229,7 +231,7 @@ export function requirementParts(
       })),
     })),
     fields,
-    associated: requiredAssociatedTypes(trait).map((each) => checker.associatedBoundsOf(each)),
+    associated,
   };
 }
 
