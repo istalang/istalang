@@ -237,9 +237,15 @@ function undecidedFit(found: Type, expected: Type, rules: Matching): Fit | undef
     : undefined;
 }
 
-/** How a value of a difference fits: as a value of its left side, which it is laid out as (Rule 6). */
+/**
+ * How a value of a difference fits: as a value of its left side, which it is laid out as (Rule 6),
+ * where every instantiation lays it out so; one whose layout an instantiation decides fits only as
+ * it is below (`undecidedFit`).
+ */
 function leftSideFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
-  return found.kind === 'difference' ? matched(found.of, expected, rules) : undefined;
+  return found.kind === 'difference' && layoutDecided(found)
+    ? matched(found.of, expected, rules)
+    : undefined;
 }
 
 /** How `found` fits `expected` as its own type, as `matchConversion` says. */
