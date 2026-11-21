@@ -126,6 +126,7 @@ src/
                                                                  It reads declarations only through the seam (type-rules.ts), membership in an `any`
                                                                  type through `meets`, trait variance included; identity/ owns keys only. Every union is
                                                                  built by its `unionOf`, merging members by inclusion (Rule 4) after the rules-free core
+                                                                 (inclusion.ts `mergedUnionOf`), never by hand.
         parts/                                                   construction: walking a type's parts, substitution, widening (widening.ts), the type a
                                                                  literal takes where a type is expected (literal-types.ts), and a struct constraint
                                                                  substituted, compared and spelled (struct-constraint.ts)
