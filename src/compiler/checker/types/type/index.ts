@@ -15,7 +15,7 @@
  *   shape of the shared struct's fields, written at its declaration.
  * - A literal type (§4.3) is the one value of a `String`, `Int` or `Bool` literal: `"draft"`, `-1`,
  *   `true`. Its base is derived from its value, never stored beside it.
- * - `A | B` (§4.2) is a value of one of its members, a set: unions/unions.ts normalizes it, so no
+ * - `A | B` (§4.2) is a value of one of its members, a set: the algebra's `unionOf` (../algebra/index.ts) normalizes it, so no
  *   value sits in two members and no union holds another. `A & B` is a value of every part, and
  *   `A - P` a value of `A` that isn't one of `P` (proposal 21, Rule 6): only the algebra's
  *   constructors build them (../algebra/index.ts), and only where they can't reduce, so a meet of
@@ -385,7 +385,7 @@ export interface LiteralType extends WrittenThrough {
   readonly value: LiteralValue;
 }
 
-/** `A | B` (§4.2): a value of one of its members, two or more, normalized (unions/unions.ts). */
+/** `A | B` (§4.2): a value of one of its members, two or more, normalized (../algebra/index.ts `unionOf`). */
 export interface UnionType extends WrittenThrough {
   readonly kind: 'union';
   readonly members: readonly Type[];

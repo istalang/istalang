@@ -14,6 +14,7 @@
  */
 
 import { type TypeParameters, typeParametersOf } from '../../../syntax/declarations/index.ts';
+import { anyOf } from '../algebra/index.ts';
 import { aliasedAs, mapAliasUse } from '../type/alias-uses.ts';
 import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-types.ts';
 import type {
@@ -108,9 +109,11 @@ export function substituteAny(
   for (const { trait } of type.constraints) {
     outer.delete(trait);
   }
+  const mapped = mapParts(type, (child) => substitute(child, outer, rules));
+  // Built again by its constructor, which drops a constraint the others now imply (§8.3).
   return asWritten(
     type,
-    mapParts(type, (child) => substitute(child, outer, rules)),
+    mapped === type ? type : anyOf(mapped.constraints, rules),
     substitution,
     rules,
   );

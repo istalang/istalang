@@ -7,28 +7,40 @@
  * A union asks only about members that can hold one another (design 3.5), so building one stays
  * near linear in its members: a member with a component (descriptors.ts) is below only members of
  * its component or of none, and two members of one value each, of two keys, hold neither the other.
- * A member empty by its form, a tuple or shape holding `Never`, is below every member and compared
- * with each. One empty only by its declaration's parts (Rule 8) is too, but merging never asks that
- * of a member alone: unions are built while declarations are resolved, so their parts may not be
- * readable yet, and a member holding no value changes no set.
+ * A member holding no value drops out where its form alone decides it, a tuple or shape holding
+ * `Never` or a recursive type with no exit, so no empty member is kept in place of another
+ * whichever order they came in. One empty only by its declaration's parts (Rule 8) is never asked
+ * about alone: unions are built while declarations are resolved, so their parts may not be readable
+ * yet, and a member holding no value changes no set.
  */
 
 import { isYes } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { typeChildren } from '../type/type-children.ts';
+import { holdsRecursion, typeChildren } from '../type/type-children.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { type Component, componentOf, isOneValue } from './descriptors.ts';
 import { byKey } from './keys.ts';
-import { isBelow } from './questions.ts';
+import { isBelow, isEmpty } from './questions.ts';
 
 /** `members` but each below another kept one (the banner). */
 export function mergedByInclusion(members: readonly Type[], rules: AlgebraRules): readonly Type[] {
-  return withoutWithin(
-    members,
-    (member, other) => isYes(isBelow(member, other, rules)),
-    holdersAmong(members),
+  const valued = members.filter(
+    (member) => !(emptyByForm(member) && isYes(isEmpty(member, rules))),
   );
+  return withoutWithin(
+    valued,
+    (member, other) => isYes(isBelow(member, other, rules)),
+    holdersAmong(valued),
+  );
+}
+
+/**
+ * Whether `type` may be empty by its form alone, which a question settles reading no declaration: a
+ * tuple or shape holding `Never`, or a type holding recursion, which may have no exit.
+ */
+function emptyByForm(type: Type): boolean {
+  return holdsNever(type) || holdsRecursion(type);
 }
 
 /**
@@ -79,7 +91,7 @@ function holdersAmong(members: readonly Type[]): (member: Type) => readonly Type
   return (member) => {
     const component = componentOf(member);
     const group = component === undefined ? undefined : byComponent.get(component);
-    if (group === undefined || holdsNever(member)) {
+    if (group === undefined) {
       return members;
     }
     return isOneValue(member)
