@@ -62,10 +62,11 @@ fn collect() -> Array<Int?>:
   | `Int`, `String` | every value of that base; a literal type is below its base |
   | `Float` | every `Float`; a fractional literal type (proposal 6) is below it, as Rule 10 says |
   | `Bool` | `true \| false` (Rule 7) |
-  | a tuple, struct, or enum variant | values built from values of its parts; empty only as Rule 8 says |
+  | a tuple | values built from values of its items; empty only as Rule 8 says. A tuple splits across a union: `(Bool,)` is below `(true,) \| (false,)` |
+  | a struct or enum instance | values built from values of its parts; empty only as Rule 8 says. Instances are ordered by their arguments (next row) and never split across a union: `Box<Bool>` isn't below `Box<true> \| Box<false>` |
   | a nominal type's arguments | by variance (§8.1, Rule 11): a covariant argument orders instances by inclusion, a contravariant one reversed, an invariant one exactly, an ordered one by its union's order (Rule 14.1) |
   | `Array<T>` | arrays whose items are `T`s; `Array<Never>` holds `[]` |
-  | a function type | the functions whose own type is below it, by structure: parameters reversed, the result, then the mark and the sendability by their orders (Rule 14.1). A function value has one type, so two function types meet in their greatest lower bound: parameters unioned, results met, the lower mark and sendability. `(fn(Int) -> Int?) & (fn(String) -> Int)` is `fn(Int \| String) -> Int`. Positions that don't order make the meet empty: `&T` against `T`, a pack against fixed parameters, two arities, async against not |
+  | a function type | the functions whose own type is below it, by structure: parameters reversed, the result, then the mark and the sendability by their orders (Rule 14.1). A function value has one type, so two function types meet in their greatest lower bound: parameters unioned, results met, the lower mark and sendability. `(fn(Int) -> Int?) & (fn(String) -> Int)` is `fn(Int \| String) -> Int`. Positions that don't order make the meet empty: `&T` against `T`, a pack against fixed parameters, two arities. Asyncness is no position: an async function's type is the one giving a future (§6.4), so `(fn() -> Int) & (fn() -> Future<Int>)` is `fn() -> Never` |
   | `any(T)` | the values whose types meet `T`, through `T`'s variance too: a type meeting `Source<Int>` is inside `any(Source<Int?>)` (§8.3); a set left open (Rule 13) |
   | a type parameter in its generic body | whatever it becomes, `Never` included unless its constraint rules it out (§4.6). It is below only what every instantiation is below: itself, its constraints' `any(…)`s, and unions holding it. Its meet with a type it isn't known to be below stays `T & X`, neither empty nor `T`, while `T & any(C)` for `T is C` is `T`; and it is known not empty only where its constraint guarantees a product or a member |
   | `keyof(S)`, `S[K]`, a mapped type, a type `match` | what it reduces to, or unreduced while it depends on a type not known yet (Rule 2) |
@@ -100,8 +101,9 @@ if xs[0] is Int: …     # can this test be decided?
     (Rule 3), then reports "write the type" if it still can't decide.
 - **A computed type** that depends on a type not known yet stays unreduced, and decides early only
   where every type it could become gives the same answer.
-- **A budget per question,** measured on the size and depth of the types it reads, never on steps
-  taken, so a cached answer never changes it and every checking order gives the same verdict. One
+- **A budget per question,** measured on the size and depth of the types it reads, so a cached answer
+  never changes it and every checking order gives the same verdict. A step cap far past that measure
+  stops only search-hard questions, at the same verdict in every run and order. One
   that runs out answers "not yet", never a wrong "yes", and is reported as any "not yet" is: silent
   where only a warning would follow, an error where a choice must be made. Its message says the
   question is too large, not "write the type", since the types are already written.
@@ -331,7 +333,6 @@ hold.it work()             # work is ista: the holder is at least ista
   - an extern type's arguments never empty it: `Array<Never>` holds `[]`, a `Map<K, Never>` holds
     `[:]`;
   - a handle `Slot<Never>` is a slot that is always empty, not an empty type.
-- An optional field of type `Never` is a field left out.
 
 ### 9. Tests are membership
 

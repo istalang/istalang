@@ -158,8 +158,11 @@ Design 9, less the resolution of `&` and `-`. It runs beside phase 2 and needs n
 
 After 4a, since every relation fitting `Int - 0` must understand a difference.
 
+- **First, B140:** lowering's `synthesized/trait-objects.ts` finds an `any`'s constraint by trait,
+  wrong once one trait is held twice (`any(Conv<Int>) & any(Conv<String>)` is one `any`).
 - **Resolution:** written meets and differences through `meetOf` and `differenceOf`, at plan.md's
-  pinned signatures. A `-` whose right side isn't testable is refused (Rule 6). A bare `any`'s split,
+  pinned signatures. A `-` whose right side isn't testable is refused (Rule 6), through the algebra's `isTestable`.
+  Extern keys spell a written difference, which they treat as unreachable today. A bare `any`'s split,
   read through 3a's `anyGroupingOf` so that `ista fmt` and the checker never disagree, becomes
   `any(X) & T`. 5108 is deleted.
 - **Rows:**
@@ -222,7 +225,10 @@ old relations: one phase, examined at its end.
 - **Docs:** docs/reuse/types-and-fitting.md, replacing the `absorbingMember`/`mayHold` rule and
   dropping the `holds`, `commonType` and `presentType` lines; architecture.md, for the variance
   table and the end of the `unions/` interim.
-- **Tracker:** B123, B125–B129, B132, B135.
+- **P59 first:** the algebra's `unionOf` asks a full question per pair of members (2048 one-value
+  tuples take 167 s); it scales before callers move onto it. `traitImplies` answers an `Answer`, and
+  the queries are read from `algebra/questions.ts`.
+- **Tracker:** B123, B125–B129, B132, B135, P59.
 
 ## 4b. Conformance and equality
 
@@ -260,7 +266,9 @@ Design 4.6. It runs beside 4a and 4b, in `properties/`, `traits/sendability.ts`,
 - **Rows:** `struct A { b: B, u: Int | String }` with `struct B { a: A? }` (B133); `s.k` for
   `S is struct { k is DataKind<"live"> }` (B134).
 - **Docs:** docs/reuse lines for the walkers and folds.
-- **Tracker:** B133, B134.
+- **B141:** a meet holds its sides as well as their held parts (`valueKindsOf(Session & T)` is empty
+  today). Closed before 3b or 6 lands.
+- **Tracker:** B133, B134, B141.
 
 ## 6. Patterns
 
@@ -325,7 +333,9 @@ Design 6, Rules 2 and 3. It runs beside 3b and 6.
 - **Spec:** §3.3, §7.1 (open arguments decided by their uses), §8.1's receiver sentence, §9.
 - **Docs:** architecture.md, for use-site inference; docs/reuse/calls-and-resolution.md, for the
   `ConstraintSystem` rename.
-- **Tracker:** B124.
+- **B142:** the stable key spells a type parameter with its declaration, a trait with its module and
+  a variable without the counter, so no tie falls back to the run-dependent identity key.
+- **Tracker:** B124, B142.
 
 ## How the parallel phases run
 
