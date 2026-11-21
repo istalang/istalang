@@ -282,6 +282,23 @@ describe('a meet (Rule 6)', () => {
     expect(await mainGives('Int', body, declarations)).toBe(12);
   });
 
+  // Merge QA round 2, ruled: a meet's items read through its parts, as its fields do (§4.2).
+  it('reads an item through the part laid out as a tuple, the item met with what T gives', async () => {
+    const declarations = [
+      'fn first<T>(x: (Int, Int) & T) -> Int: x.0',
+      'fn second<T>(x: ((Int, Int?) & T)?) -> Int?: x?.1',
+      'fn never<T>(x: (Int, Int) & T) -> Int: x.0',
+    ].join('\n');
+    const body = 'first<(Int, Int)>((1, 2)) * 10 + (second<(Int, Int)>((3, 4)) ?? 0)';
+    expect(await mainGives('Int', body, declarations)).toBe(14);
+    // At `T = String` the meet is `Never`: no value reaches the read, which lowering still writes.
+    expect(await mainGives('Int', 'never<String>(panic("unreached"))', declarations)).toMatchObject(
+      { kind: 'panicked', message: 'unreached' },
+    );
+    expect(codesOf('fn third<T>(x: (Int, Int) & T) -> Int: x.2')).toEqual([5201]);
+    expect(codesOf('fn item<T>(x: T & any(Stringable)) -> Int: x.0')).toEqual([5200]);
+  });
+
   // §4.2 and §8.3: at `T = Either`, which meets `Takes<String>` only through the trait's variance
   // (as `Takes<Int | String>`), the field read through the meet's any side converts what it takes.
   it('reads its any side through variance at an instance that meets it so', async () => {
