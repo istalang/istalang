@@ -169,12 +169,13 @@ export function unfolded(type: Type): Type {
 }
 
 /**
- * `type` as a pattern takes its value apart: `unfolded`, and a difference as its left side, which
- * its value is laid out as (proposal 21, Rule 6), so `(Int, Int) - (0, 0)` is taken as a pair.
+ * The type whose outer form a value of `type` is laid out in: `unfolded`, and a difference as its
+ * left side (proposal 21, Rule 6), so a value of `(Int, Int) - (0, 0)` is a pair. Unlike the
+ * algebra's `withoutDifferences`, it reads the outermost level only, so the parts keep theirs.
  */
-export function takenApartAs(type: Type): Type {
+export function outerLayoutOf(type: Type): Type {
   const value = unfolded(type);
-  return value.kind === 'difference' ? takenApartAs(value.of) : value;
+  return value.kind === 'difference' ? outerLayoutOf(value.of) : value;
 }
 
 /** Whether `declaration`'s body is a type `match`, whose uses reduce rather than unfold (§4.6). */

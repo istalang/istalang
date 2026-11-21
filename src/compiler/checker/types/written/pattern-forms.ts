@@ -17,7 +17,7 @@ import type { Entity } from '../../../binder/entities.ts';
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isTestable, optionalOf, unionOf } from '../algebra/index.ts';
-import { takenApartAs, unfolded } from '../type/computed-types.ts';
+import { outerLayoutOf, unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
 import { errorType, neverType, tupleElements, tupleType } from '../type/primitives.ts';
 import { namedPathOf } from './named-paths.ts';
@@ -149,7 +149,7 @@ function selectedCover(
 function elementsAt(covering: Covering, of: Type, count: number, index: number): Type {
   const tuples = kindMembers(covering.checker, { kind: 'tuple', count }, membersOf(unfolded(of)));
   return unionOf(
-    tuples.map((tuple) => tupleElements(takenApartAs(tuple))?.[index] ?? neverType),
+    tuples.map((tuple) => tupleElements(outerLayoutOf(tuple))?.[index] ?? neverType),
     covering.checker.typeRules,
   );
 }
