@@ -17,6 +17,7 @@ import { errorType } from '../type/primitives.ts';
 import { hasBounds, type Settling, type SettlingView, waitedOn } from './settle.ts';
 import {
   type Bound,
+  type BoundUse,
   isAdvice,
   isRelated,
   type LowerBound,
@@ -49,6 +50,8 @@ export interface SystemReading {
   ) => Type | undefined;
   /** What `variable` falls back to where no bound settles it: the error type or `Never` it met. */
   readonly fallbackOf: (variable: OpenKey) => Type | undefined;
+  /** The uses a body local's `variable` refused, noted rather than failing (binding.ts). */
+  readonly refusedOf: (variable: OpenKey) => readonly BoundUse[];
   /** The system's variables. */
   readonly variables: () => Iterable<OpenKey>;
 }

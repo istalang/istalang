@@ -274,6 +274,11 @@ describe("an open local's uses, as written", () => {
       ['strings(xs)', 'xs.push(1)'],
     ],
     [
+      'two places it is read into that no one type fits, nothing flowing in',
+      ['const xs = []', 'ti(xs[0])', 'ts(xs[0])', '0'],
+      ['ts(xs[0])', 'ti(xs[0])'],
+    ],
+    [
       'a constrained type argument a call chose now',
       ['let xs = []', 'xs.push(1)', 'st(xs[0])', 'xs.push(none)', '0'],
       ['xs.push(none)', 'st(xs[0])'],
@@ -299,8 +304,13 @@ describe("an open local's uses, as written", () => {
       ['xs.push("a")', 'xs[0]'],
     ],
   ])('report a use the earlier ones refuse at it, naming the earlier: %s', (_case, body, uses) => {
-    const prelude =
-      'fn strings(a: Array<String>) -> Int: 1\nfn st<T is Stringable>(y: T) -> Int: 1\n';
+    const prelude = [
+      'fn strings(a: Array<String>) -> Int: 1',
+      'fn st<T is Stringable>(y: T) -> Int: 1',
+      'fn ti(x: Int) -> Int: 1',
+      'fn ts(x: String) -> Int: 1',
+      '',
+    ].join('\n');
     const text = inF(body, prelude);
     const [later, earlier] = uses;
     expect(reported(text)).toEqual({ codes: [localUses.code], spanTexts: [later] });

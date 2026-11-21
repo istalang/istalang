@@ -187,7 +187,7 @@ export class OpenLocals {
    * a question past its budget makes them disagree; else nothing decides it where it flows out.
    */
   #reportUnsettled(variable: OpenKey, uses: readonly BoundUse[]): void {
-    const pair = conflictingUses(uses, this.#fitting);
+    const pair = conflictingUses(variable, uses, this.#fitting);
     const at = pair?.later.bound.site;
     const earlier = pair?.earlier.bound.site;
     if (pair === undefined || at === undefined || earlier === undefined) {

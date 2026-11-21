@@ -81,11 +81,10 @@ export interface VariableBounds {
 }
 
 /** A bound in its role, as a use of a body's local gave it: what a report of the local names. */
-export interface BoundUse {
-  /** How it bounds: from below, above, exactly, or exactly as a choice made now fixed it. */
-  readonly role: 'lower' | 'upper' | 'equal' | 'chosen';
-  readonly bound: Bound;
-}
+export type BoundUse =
+  | { readonly role: 'lower'; readonly bound: LowerBound }
+  /** From above, exactly, or exactly as a choice made now fixed it. */
+  | { readonly role: 'upper' | 'equal' | 'chosen'; readonly bound: Bound };
 
 /** `bounds` as the uses that gave them, each in its role. */
 export function usesIn({ equal, lower, upper }: VariableBounds): readonly BoundUse[] {
