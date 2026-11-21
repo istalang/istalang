@@ -46,6 +46,19 @@ describe('what a case takes', () => {
     ).toEqual([heldNoValue.code]);
   });
 
+  it('covers what an or-pattern takes beside an alternative acting as a guard (§11.3)', () => {
+    const subject = ['struct S { a: Int }', 'fn f(x: Bool | S) -> Int:', '  match x:'];
+    expect(
+      codesOf(...subject, '    case true | S{a > 0}: 1', '    case false: 2', '    case S: 3'),
+    ).toEqual([]);
+    expect(
+      codesOf(...subject, '    case true: 0', '    case true | S{a > 0}: 1', '    case _: 2'),
+    ).toEqual([]);
+    expect(
+      codesOf(...subject, '    case true | S{a > 0}: 1', '    case true: 2', '    case _: 3'),
+    ).toEqual([unreachableCase.code]);
+  });
+
   it('warns of a downcast an earlier unguarded one took (§11.1)', () => {
     const cases = ['    case Int: 2', '    case _: 3'];
     expect(

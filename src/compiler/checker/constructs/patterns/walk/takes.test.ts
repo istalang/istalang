@@ -1,7 +1,7 @@
 /**
  * What a take surely matches lies within what its row covers (takes.ts): no value a later case's
- * binder no longer holds reaches that case for exhaustiveness, and a take no row covers surely
- * matches nothing, over the algebra's universe, each take as the walk builds one: a union's
+ * binder no longer holds reaches that case for exhaustiveness, and a case covering nothing surely
+ * matches nothing (a guarded alternative leaves its others covering), over the algebra's universe, each take as the walk builds one: a union's
  * members whole, a type a test tells apart, a member selected with what it takes inside, a shape,
  * a guard, alternatives of these. Of a part of finitely many constructors at every depth: an open
  * part's values are keyed by the type or the literal a case names, so a literal and its base are
@@ -20,7 +20,7 @@ import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import { anyShape } from '../exhaustiveness/exhaustiveness.ts';
 import { analyzedCases } from '../exhaustiveness/outside-values.ts';
-import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
+import { coversOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
 
 const { checker, rules, types } = universe();
 const closed = types.filter((each) => isClosed(each, 0));
@@ -107,28 +107,22 @@ function probeOf(take: Take, sample: Type, own: Type): Take | undefined {
   }
 }
 
-/** Whether `take` is a guard, or has one among its alternatives. */
-function hasGuard(take: Take): boolean {
-  return take.kind === 'guard' || (take.kind === 'alternatives' && take.takes.some(hasGuard));
-}
-
 /**
- * Whether the row of `take`, of a value of `part`, covers a value of `surely`: no row only for a
- * guard, alone or as an alternative, whose others still surely match, or for nothing surely
- * matched.
+ * Whether what a case taking `take` of a value of `part` covers holds a value of `surely`: it
+ * covers nothing only where it surely matches nothing.
  */
 function coversSurely(part: Type, take: Take, surely: Type): boolean {
-  const row = rowOf(rules, part, take);
+  const row = coversOf(rules, part, take);
   if (row === undefined) {
-    return hasGuard(take) || mustHold(isEmpty(surely, rules), 'fails');
+    return mustHold(isEmpty(surely, rules), 'fails');
   }
   const sample = sampleOf(surely, rules);
   const probe = sample === undefined ? undefined : probeOf(take, sample, part);
-  const probeRow = probe === undefined ? undefined : rowOf(rules, part, probe);
+  const probeRow = probe === undefined ? undefined : coversOf(rules, part, probe);
   if (probeRow === undefined) {
     return true;
   }
-  const taking = [row, probeRow].map((shape) => ({ shape, guarded: false }));
+  const taking = [row, probeRow].map((shape) => ({ reaches: shape, covers: shape }));
   return analyzedCases(checker, part, taking).unreachable.includes(1);
 }
 

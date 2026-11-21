@@ -15,7 +15,7 @@
  *   are declared here with their parts' types.
  */
 
-import type { Is, Match } from '../../../../syntax/expressions/index.ts';
+import type { Is, Match, MatchCase } from '../../../../syntax/expressions/index.ts';
 import { casesOf } from '../../../../syntax/expressions/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
@@ -26,11 +26,11 @@ import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/struct
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { anyShape } from '../../patterns/exhaustiveness/exhaustiveness.ts';
 import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
 import { remainingOf, type TakingCase } from '../../patterns/exhaustiveness/remaining.ts';
 import { witnessText } from '../../patterns/exhaustiveness/shapes.ts';
 import { checkPattern } from '../../patterns/matching.ts';
+import type { WalkedPattern } from '../../patterns/walk/index.ts';
 import { decideComparison } from '../operators/decided-conditions.ts';
 import { Branches } from './branches.ts';
 
@@ -42,7 +42,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   for (const matchCase of casesOf(node)) {
     const remaining = remainingOf(context.checker, unfolded(subject), cases);
     const walked = checkPattern(context, matchCase.pattern, subject, remaining);
-    const { shape, tests, surely } = walked;
+    const { tests } = walked;
     refused ||= walked.refused;
     recordPatternKeys(context, matchCase.pattern, keyOwnerOfValue(context, node.subject));
     const ruledOut = cantMatch(tests);
@@ -55,14 +55,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
       context.report(checkerDiagnostics.heldNoValue(matchCase.pattern.span));
       context.decisions.ruleOut(matchCase.body);
     } else {
-      // A case with a guard, or refused after a report, may not match all its shape says.
-      const covers = matchCase.guard === undefined && !walked.refused;
-      cases.push({
-        shape: shape ?? anyShape,
-        guarded: !covers || shape === undefined,
-        surely: covers ? surely : neverType,
-        at: matchCase.pattern.span,
-      });
+      cases.push(coveringCase(walked, matchCase));
       branches.add(matchCase.body);
     }
   }
@@ -84,7 +77,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
  */
 export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
-  const { tests, surely, shape, takesAnything, refused } = checkPattern(
+  const { tests, surely, reaches, covers, takesAnything, refused } = checkPattern(
     context,
     node.pattern,
     subject,
@@ -97,7 +90,7 @@ export function checkIs(context: BodyContext, node: Is): Type {
   if (refused) {
     return boolType;
   }
-  const taking = { shape: shape ?? anyShape, guarded: shape === undefined, surely };
+  const taking = { reaches, covers, surely };
   const whole = unfolded(subject);
   // Always false where only values outside the subject's type reach the pattern, as a case would.
   if (cantMatch(tests) || analyzedCases(context.checker, whole, [taking]).ruledOut.length > 0) {
@@ -115,6 +108,21 @@ export function checkIs(context: BodyContext, node: Is): Type {
 /** A case as exhaustiveness and later cases see it, and where its pattern is written. */
 interface CoveringCase extends TakingCase {
   readonly at: AnchoredSpan;
+}
+
+/**
+ * The case `matchCase`, its pattern walked as `walked`: one with a guard, or refused after a
+ * report, may not match all its pattern says, so it covers nothing.
+ */
+function coveringCase(walked: WalkedPattern, matchCase: MatchCase): CoveringCase {
+  const { reaches, covers, surely } = walked;
+  const taking = matchCase.guard === undefined && !walked.refused;
+  return {
+    reaches,
+    covers: taking ? covers : undefined,
+    surely: taking ? surely : neverType,
+    at: matchCase.pattern.span,
+  };
 }
 
 /**
