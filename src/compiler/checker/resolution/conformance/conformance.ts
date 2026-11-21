@@ -48,6 +48,7 @@ import { silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall, Witnesses } from '../../surface/resolved-call.ts';
+import { traitAsAny } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settle.ts';
@@ -58,7 +59,6 @@ import {
   constraintSubstitution,
   type Requirement,
   requiredFunctions,
-  traitAsAny,
 } from '../../types/traits/constraints.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';

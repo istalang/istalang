@@ -66,8 +66,8 @@ export type LoweredEntry =
   | {
       readonly kind: 'anyField';
       readonly on: AnyType;
-      /** Which of `on`'s constraints requires `field`, by position, as a dispatch's. */
-      readonly constraint: number;
+      /** The trait requiring `field`, as an `any` type of it alone, as a dispatch's. */
+      readonly through: AnyType;
       readonly field: FieldDeclaration;
       readonly result: Type;
     };

@@ -18,6 +18,7 @@ import { structFieldOf } from '../../checker/surface/checked-field.ts';
 import type { PartStep } from '../../checker/surface/checked-pattern.ts';
 import type { Part, ValueId } from '../../checker/surface/flow-ir.ts';
 import { variantNamedIn } from '../../checker/surface/named-variants.ts';
+import { anyOfTrait } from '../../checker/types/algebra/index.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../checker/types/type/index.ts';
 import { tupleElements } from '../../checker/types/type/primitives.ts';
@@ -25,7 +26,7 @@ import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/emit-call.ts';
 import type { TypedValue } from '../context.ts';
-import { constraintIndexOf } from '../synthesized/trait-objects.ts';
+import { ownConstraintOf } from '../synthesized/trait-objects.ts';
 import { constantValue } from '../tables/constants.ts';
 import { readKeyed } from '../values/keyed-fields.ts';
 import { laidOutAs, readHeld } from '../values/members/holdings.ts';
@@ -59,7 +60,7 @@ export function partRead(
       const callee = context.tables.index({
         kind: 'anyField',
         on: value.type,
-        constraint: constraintIndexOf(context.checker, value.type, constraint),
+        through: anyOfTrait(ownConstraintOf(context.checker, value.type, constraint)),
         field,
         result: writer.typeOf(into),
       });

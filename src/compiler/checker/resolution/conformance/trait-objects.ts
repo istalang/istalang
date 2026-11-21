@@ -25,6 +25,7 @@ import type { MemberConversion, TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { soleConstraint, traitAsAny } from '../../types/algebra/index.ts';
 import { meetsEach } from '../../types/fitting/fit/any-entry.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
@@ -39,7 +40,6 @@ import {
   constraintSubstitution,
   requiredFieldType,
   requirementType,
-  traitAsAny,
 } from '../../types/traits/constraints.ts';
 import { type Answer, answerFor, isYes, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
@@ -80,8 +80,8 @@ export function reportUnmet(site: UseSite, found: Type, target: AnyType): boolea
 
 /** How `checker`'s program calls, reads and takes apart values of `any` types (`TraitObjects`). */
 export function traitObjectsOf(checker: CheckerContext): TraitObjects {
-  const memberWitnesses: TraitObjects['memberWitnesses'] = (type, constraint, member) => {
-    const asked = { type, constraint, member };
+  const memberWitnesses: TraitObjects['memberWitnesses'] = (through, member) => {
+    const asked = { through, member };
     if (meetsMember(checker, asked)) {
       return witnessesFor(searchSite(checker), member, memberConstraints(checker, asked).met);
     }
@@ -89,38 +89,29 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     // instance closed with one was made.
     return witnessesFor(hostSite(searchSite(checker)), member, calledConstraint(checker, asked));
   };
-  const memberFieldTypes: TraitObjects['memberFieldTypes'] = (type, constraint, member, field) =>
-    converting(memberConstraints(checker, { type, constraint, member }), (each) =>
+  const memberFieldTypes: TraitObjects['memberFieldTypes'] = (through, member, field) =>
+    converting(memberConstraints(checker, { through, member }), (each) =>
       requiredFieldType(checker, each, field, member),
     );
   return {
     memberWitnesses,
-    memberSignatures: (type, constraint, member, call) => {
+    memberSignatures: (through, member, call) => {
       const signature = requirementType(checker, call.required);
-      return converting(memberConstraints(checker, { type, constraint, member }), (each) =>
+      return converting(memberConstraints(checker, { through, member }), (each) =>
         functionTypeOf(
           substitute(signature, requiredSubstitution(each, member, call), checker.typeRules),
         ),
       );
     },
-    callSubstitution: (type, constraint, on, call) =>
-      requiredSubstitution(
-        constraintOn(
-          type.constraints[constraint] ??
-            unreachable(`${typeText(type)} has no constraint ${constraint}.`),
-          on,
-          checker.typeRules,
-        ),
-        on,
-        call,
-      ),
+    callSubstitution: (through, on, call) =>
+      requiredSubstitution(calledConstraint(checker, { through, member: on }), on, call),
     memberFieldTypes,
     // Read as an `any` value of the trait alone reads it, through the instantiation the type meets.
     fieldMeeting: (type, constraint, field) => {
       const through = traitAsAny(constraint, type);
       return {
-        witnesses: () => memberWitnesses(through, 0, type),
-        types: memberFieldTypes(through, 0, type, field),
+        witnesses: () => memberWitnesses(through, type),
+        types: memberFieldTypes(through, type, field),
       };
     },
     mayHold: (type, target) => isYes(checker.typeRules.meets(type, target)),
@@ -171,40 +162,30 @@ function requiredSubstitution(
   ]);
 }
 
-/** A value of `member` inside `type`, called through its `constraint`-th constraint. */
+/** A value of `member` called through `through`, an `any` type of one trait. */
 interface Member {
-  readonly type: AnyType;
-  readonly constraint: number;
+  readonly through: AnyType;
   readonly member: Type;
 }
 
 /**
- * The constraint a call through `type` on a value of `member` is made at (`called`), its
- * `constraint`-th with `member` as its `Self`, and the instantiation `member` meets in its place.
+ * The constraint a call through `through` on a value of `member` is made at (`called`), its trait
+ * with `member` as its `Self`, and the instantiation `member` meets in its place.
  */
 function memberConstraints(checker: CheckerContext, asked: Member): MemberConversion<Constraint> {
   const called = calledConstraint(checker, asked);
   return { called, met: memberConstraint(checker, asked.member, called) };
 }
 
-/** The constraint a call through `type` on a value of `member` is made at (`memberConstraints`). */
-function calledConstraint(
-  checker: CheckerContext,
-  { type, constraint, member }: Member,
-): Constraint {
-  const own =
-    type.constraints[constraint] ?? unreachable(`${typeText(type)} has no such constraint.`);
-  return constraintOn(own, member, checker.typeRules);
+/** The constraint a call through `through` on a value of `member` is made at. */
+function calledConstraint(checker: CheckerContext, { through, member }: Member): Constraint {
+  return constraintOn(soleConstraint(through), member, checker.typeRules);
 }
 
-/** Whether `member` meets `type`'s `constraint`-th constraint: not where a mistake put it in. */
-function meetsMember(checker: CheckerContext, { type, constraint, member }: Member): boolean {
-  const own = type.constraints[constraint];
-  return (
-    own !== undefined &&
-    checker.fitting.metInstantiation(member, constraintOn(own, member, checker.typeRules)).kind !==
-      'none'
-  );
+/** Whether `member` meets the one trait of `through`: not where a mistake put it in. */
+function meetsMember(checker: CheckerContext, asked: Member): boolean {
+  const called = calledConstraint(checker, asked);
+  return checker.fitting.metInstantiation(asked.member, called).kind !== 'none';
 }
 
 /** What `shape` makes of each of `constraints`; undefined where the member meets the one called. */

@@ -30,6 +30,7 @@ import {
   instanceOf,
   substitutionOf,
 } from '../../checker/surface/witness-closing.ts';
+import { anyOfTrait } from '../../checker/types/algebra/index.ts';
 import type { Substitution } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
@@ -114,12 +115,9 @@ function substitutionOfCall(
  */
 export function dispatchSubstitution(
   checker: Pick<LoweringChecker, 'traitObjects'>,
-  { through, constraint, on, required, typeArguments }: Dispatch,
+  { through, on, required, typeArguments }: Dispatch,
 ): Substitution {
-  return checker.traitObjects.callSubstitution(through, constraint, on, {
-    required,
-    typeArguments,
-  });
+  return checker.traitObjects.callSubstitution(through, on, { required, typeArguments });
 }
 
 /** A closed call of a function: its own entry's instance, and the call's binding. */
@@ -130,16 +128,15 @@ interface ClosedFunctionCall {
 }
 
 /**
- * A call dispatched on a value's own type: the `member`-th function of the trait of the
- * `constraint`-th constraint of the `any` type `through`, with its own type arguments and the
- * witnesses of their constraints, every type concrete. The value is of `on`: `through` itself for
- * an `any` value; for a call through a union's trait (§8.2), the union, or the one type an
- * instantiation collapsed it into, each member called as a value of `through` would be.
+ * A call dispatched on a value's own type: the `member`-th function of the trait of `through`, an
+ * `any` type of one trait, with its own type arguments and the witnesses of their constraints,
+ * every type concrete. The value is of `on`, each of its members called as a value of `through`
+ * would be: an `any` type meeting the trait; for a call through a union's trait (§8.2), the union,
+ * or the one type an instantiation collapsed it into.
  */
 export interface Dispatch {
   readonly on: Type;
   readonly through: AnyType;
-  readonly constraint: number;
   readonly member: number;
   readonly required: FunctionDeclaration;
   readonly typeArguments: readonly Type[];
@@ -165,11 +162,7 @@ function closedCall(closed: ResolvedCall): ClosedCall {
   const origin = closed.requirement;
   if (origin.kind === 'members') {
     const { on, through, member } = origin;
-    return {
-      kind: 'dispatch',
-      dispatch: { on, through, constraint: 0, member, ...called },
-      binding,
-    };
+    return { kind: 'dispatch', dispatch: { on, through, member, ...called }, binding };
   }
   if (origin.kind === 'computed') {
     return unreachable(`No witness for ${typeText(origin.on)}; checking should have found one.`);
@@ -178,11 +171,10 @@ function closedCall(closed: ResolvedCall): ClosedCall {
   if (on.kind !== 'any') {
     unreachable(`No witness for '${on.name.text}'; checking should have found one.`);
   }
-  return {
-    kind: 'dispatch',
-    dispatch: { on, through: on, constraint, member, ...called },
-    binding,
-  };
+  const through = anyOfTrait(
+    on.constraints[constraint] ?? unreachable(`${typeText(on)} has no constraint ${constraint}.`),
+  );
+  return { kind: 'dispatch', dispatch: { on, through, member, ...called }, binding };
 }
 
 /** The instance a call to a function targets, closed inside `within`. */
