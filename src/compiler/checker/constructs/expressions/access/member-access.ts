@@ -36,11 +36,11 @@ import { membersNamed, type NamedMembers } from '../../../resolution/choosing/me
 import { namedFunctions } from '../../../resolution/choosing/named-functions.ts';
 import { readGetter, readKeyed } from '../../../rules/getters.ts';
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/checked-field.ts';
+import { optionalInner } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/known-fields.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { optionalInner } from '../../../types/unions/unions.ts';
 import { namedType, nameNodeOf } from '../../../types/written/named-types.ts';
 import { checkFunctionValue } from '../../closures/function-values.ts';
 import { checkVariantValue } from '../structs/variants.ts';

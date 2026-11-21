@@ -26,7 +26,7 @@ import {
 } from '../../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { closeRecursive } from '../../../types/identity/recursive-types.ts';
+import { recursiveOf } from '../../../types/algebra/recursion.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -80,7 +80,7 @@ export class RecursiveBodies {
           ),
     );
     const indexes = new Map(group.map((member, index) => [member, index] as const));
-    const [closed = errorType] = closeRecursive({
+    const [closed = errorType] = recursiveOf({
       bodies,
       placeholderOf: (type) =>
         type.kind === 'parameter' && type.declaration.kind === 'TypeAliasDeclaration'

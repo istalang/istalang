@@ -37,6 +37,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { optionalInner } from '../identity/identity.ts';
 import { type ShapeKey, typeKeys } from '../identity/type-keys.ts';
 import {
   isNominalEntity,
@@ -46,7 +47,6 @@ import {
   type Type,
 } from '../type/index.ts';
 import { expectsError } from '../type/primitives.ts';
-import { optionalInner } from '../unions/unions.ts';
 import { typeOfEntity } from './resolve-type.ts';
 
 export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity'>;

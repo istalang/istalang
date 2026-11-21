@@ -5,11 +5,11 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { optionalOf, unionOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from '../type/index.ts';
 import { intType, literalType, neverType, noneType, stringType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
-import { optionalOf, unionOf } from '../unions/unions.ts';
 import { fittingApart } from './fit/fit.test-kit.ts';
 import { fitOf } from './fit/index.ts';
 import { commonType, type Joining } from './join.ts';

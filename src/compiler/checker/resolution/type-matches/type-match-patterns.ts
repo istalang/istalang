@@ -29,6 +29,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
+import { unionOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
@@ -40,7 +41,6 @@ import { membersOf } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
-import { unionOf } from '../../types/unions/unions.ts';
 import type { CasePatternForm, InferVariable } from '../../types/written/type-match.ts';
 import { silentMeets } from '../conformance/conformance.ts';
 import { type Meets, structShortfall } from '../conformance/shortfalls.ts';

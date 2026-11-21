@@ -11,14 +11,12 @@
  * through the instantiation it meets, with the types what a call takes and gives converts between
  * (`traitObjectsOf`).
  *
- * Whether an `any` member of a union takes another member whole (§4.2), the union's normal form, is
- * decided by meeting exactly: types are normalized while they are resolved, and a trait's variance
- * is derived from the types it resolves. A member meeting it only through variance stays beside it,
- * and a value of it goes in as its own type.
- *
- * A type test through an `any` type, alone or as a union's member, asks one rule, `mayHold`, which
- * sees variance: a value converted into an `any` type through variance is found by its own type
- * wherever that `any` type stands.
+ * Membership in an `any` type is one rule, `mayHold`, which sees variance (proposal 21, Rule 1): the
+ * algebra reads it through the seam (`membership`, `TypeRules.meets`), so an `any` member of a
+ * union takes whole every member whose values it holds, through variance too (Rule 4), and a type
+ * test through an `any` type, alone or as a union's member, finds a value converted into it through
+ * variance by its own type. Entering an `any` type takes one witness more, which fitting asks of
+ * `metInstantiation`.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -44,24 +42,8 @@ import {
 import { type Answer, answerFor, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
-import { absorbingMember } from '../../types/type/union-members.ts';
 import { meets, witnessesFor } from './conformance.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
-
-/** Whether a value of `found` converts into `target` (§8.2). */
-export function meetsAny(checker: CheckerContext, found: Type, target: AnyType): boolean {
-  return meetsEach(
-    checker,
-    { found, target },
-    (type, constraint) => checker.fitting.metInstantiation(type, constraint).kind === 'met',
-  );
-}
-
-/** Whether `target`, an `any` member of a union, takes `found`, another member, whole (§4.2). */
-export function absorbs(checker: CheckerContext, found: Type, target: AnyType): boolean {
-  const site = searchSite(checker);
-  return meetsEach(checker, { found, target }, (type, constraint) => meets(site, type, constraint));
-}
 
 /** Whether `found`, or each member of it, meets every constraint of `target` as `meetsOne` says. */
 function meetsEach(
@@ -144,7 +126,6 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
       ),
     mayHold: (type, target) => mayHold(checker, type, target),
     holdingMember: (members, type) =>
-      absorbingMember(members, type, checker.typeRules) ??
       members.find(
         (member): member is AnyType => member.kind === 'any' && mayHold(checker, type, member),
       ),

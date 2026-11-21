@@ -1,13 +1,13 @@
 /**
  * The rules over types that need the program, as one checker gives them: normalizing types
- * (types/type/type-rules.ts: whether an `any` member of a union takes another member whole, what an
- * associated type, a field's type, a struct's keys or a mapped struct type of a known type reduce
+ * (types/type/type-rules.ts: whether a type's values are an `any` type's, what an associated type, a field's type, a struct's keys or a mapped struct type of a known type reduce
  * to), and fitting a value to a type (types/fitting/fit/index.ts), which adds conformance, the
  * shapes of nominal structs and member parameters.
  *
- * An absorbing question is an entry of the checker's tables, keyed by both types' keys:
+ * Membership in an `any` type (`meets`) is the algebra's seam into conformance, whose answers are
+ * kept in the algebra's own tables, registered here when the checker is built (`algebraTables`):
  * conformance may build the very union asking, so a question reached again while it is answered
- * takes `false`, the member kept beside the `any` one, alike whichever was asked first.
+ * takes "not yet", the member kept beside the `any` one, alike whichever was asked first.
  *
  * An associated type asked for with nothing under way is an entry too, keyed by its owner's spelled
  * key, so what expanding it reads is logged like any entry's reads and an edit changing it is seen.
@@ -22,14 +22,14 @@
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { withEmptied } from '../../../../foundation/structures/stack.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/index.ts';
+import { type TraitDeclaration, typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {
   instantiationsOf,
   proposedInstantiations,
   searchMetInstantiation,
 } from '../../resolution/conformance/met-instantiations/index.ts';
-import { absorbs, meetsAny, membership } from '../../resolution/conformance/trait-objects.ts';
+import { membership } from '../../resolution/conformance/trait-objects.ts';
 import { goalKey } from '../../resolution/conformance/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
@@ -56,7 +56,6 @@ import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
 import { functionType } from '../../types/type/function-types.ts';
 import {
   type AnonymousStructType,
-  type AnyType,
   type Constraint,
   type NominalType,
   type Type,
@@ -92,12 +91,6 @@ interface Proposing {
   readonly trait: TraitDeclaration;
 }
 
-/** An `any` member of a union, and another member it may take whole. */
-interface Absorbing {
-  readonly target: AnyType;
-  readonly member: Type;
-}
-
 /** The type rules and the fitting of `checker`'s program. */
 interface ProgramTypeRules {
   readonly typeRules: TypeRules;
@@ -110,16 +103,11 @@ interface TypeRuleSeams {
   readonly layouts: { readonly nominalShapeOf: (type: Type) => AnonymousStructType | undefined };
 }
 
-/** The rules of `checker`'s program, its absorbing answers kept in its entries. */
+/** The rules of `checker`'s program, its answers kept in its entries. */
 export function programTypeRules(
   checker: CheckerContext,
   { layouts }: TypeRuleSeams,
 ): ProgramTypeRules {
-  const absorbed: EntryTable<CheckerNote, string, boolean, Absorbing> = checker.entries.table({
-    name: 'absorbed members',
-    compute: (_key, { target, member }: Absorbing) => absorbs(checker, member, target),
-    cyclic: { standIn: () => false },
-  });
   const reductions = new TypeMatchReductions(checker);
   // The associated types being expanded: what is under way, the only state.
   const associating: Expansion[] = [];
@@ -141,11 +129,6 @@ export function programTypeRules(
       equal: sameItems(),
     });
   const typeRules: TypeRules = {
-    absorbs: (target, member) =>
-      absorbed.get(JSON.stringify([typeKeys.typeKey(target), typeKeys.typeKey(member)]), {
-        target,
-        member,
-      }),
     ...computedReductions(checker, (of, name) =>
       associating.length === 0 && reductions.isIdle()
         ? associatedTypes.get(`${typeKeys.spelledKey(of)}.${name}`, { of, name })
@@ -159,13 +142,17 @@ export function programTypeRules(
     isKeyOf: (key, of) => isKeyWithin(checker, key, checker.typeRules.keysOf(of, [])),
     memberUnionOf: (type) => memberUnionOf(checker, type),
     qualifierOf: programQualifiers(checker),
-    varianceOf: (declaration) => variances.get(declaration),
+    // Reached again while derived, through a union its own types build (a trait's `any` member),
+    // a variance reads as invariant: what meeting exactly decides, as before it is known.
+    varianceOf: (declaration) =>
+      variances.running(declaration)
+        ? typeParametersOf(declaration.typeParameters).map(() => 'invariant')
+        : variances.get(declaration),
     ...algebraSeams(checker),
   };
   algebraTables(typeRules, (options) => checker.entries.table(options));
   const fitting: Fitting = {
     ...typeRules,
-    meetsAny: (type, target) => meetsAny(checker, type, target),
     ...instantiationsIn(checker),
     shapeOf: (type) => layouts.nominalShapeOf(type),
     ...futures,

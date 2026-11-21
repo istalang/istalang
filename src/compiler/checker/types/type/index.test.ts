@@ -10,7 +10,7 @@ import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
-import { functionFits, functionType, plainSend } from './function-types.ts';
+import { functionShapeFits, functionType, plainSend } from './function-types.ts';
 import type { FunctionType, Type } from './index.ts';
 import { simpleMark } from './mark-orders.ts';
 import { boolType, intType, stringType, tupleType, unitType } from './primitives.ts';
@@ -74,8 +74,7 @@ describe('a function type ending in a pack', () => {
           }
           return sameNormalForm(declared, given);
         };
-        const relation = { parts, marks: sameNormalForm, sends: sameNormalForm };
-        expect(functionFits(packed(fixed), plain([...fixed, ...rest]), relation)).toBe(true);
+        expect(functionShapeFits(packed(fixed), plain([...fixed, ...rest]), parts)).toBe(true);
         expect(found).toEqual([tupleType(rest)]);
       }),
     );

@@ -44,6 +44,7 @@ import {
   sameNormalForm,
 } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
+import { constraintOn } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { unfolded } from '../../type/computed-types.ts';
@@ -59,8 +60,7 @@ import type {
 import { membersOf } from '../../type/index.ts';
 import { baseOf, isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { absorbingMember } from '../../type/union-members.ts';
-import { isAssignable, isAssignableInvariantly } from '../assignable.ts';
+import { fitsAsIs, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
 
@@ -106,12 +106,11 @@ interface IntoUnion {
 export const exactFit: Fit = { conversion: { kind: 'none' } };
 
 /**
- * What fitting needs of the program: the rules types are built by (../../type/type-rules.ts),
- * whether a type meets an `any` type's constraints, the shape a nominal struct's value converts
- * into, if any (§5.2), and the futures an async function's call gives (§6.4).
+ * What fitting needs of the program: the rules types are built by (../../type/type-rules.ts), the
+ * instantiations a type meets an `any` type's constraints by, the shape a nominal struct's value
+ * converts into, if any (§5.2), and the futures an async function's call gives (§6.4).
  */
 export interface Fitting extends TypeRules, Futures {
-  readonly meetsAny: (found: Type, target: AnyType) => boolean;
   readonly shapeOf: (found: Type) => AnonymousStructType | undefined;
   /**
    * The instantiation of `constraint`'s trait `found` meets in its place, through the trait's
@@ -130,16 +129,18 @@ export interface Fitting extends TypeRules, Futures {
 }
 
 /**
- * How `matchConversion` compares leaf types: `exact` where a value fits as it is, `same` where a
- * part must be the very type (invariant, or behind `&`), `exact` unless given, and `ordered` where
- * a function's mark or sendability must be at or below another's, by its order unless given. A probe that may
- * fail inside a match runs through `attempt`, so rules that keep state (inference's bounds) can
- * leave none behind when it does, and one of several tried to count those that hold through
- * `trial`, which leaves none behind either way.
+ * How `matchConversion` compares leaf types: `exact` where a value fits as it is (`fitsAsIs`
+ * unless given), `same` where a part must be the very set (invariant, or behind `&`; `standsAsIs`
+ * unless given), `entersAny` where a value goes into an `any` type (`entersAny` unless given), and
+ * `ordered` where a function's mark or sendability must be at or below another's, by its order
+ * unless given. A probe that may fail inside a match runs through `attempt`, so rules that keep
+ * state (inference's bounds) can leave none behind when it does, and one of several tried to count
+ * those that hold through `trial`, which leaves none behind either way.
  */
 export interface ConversionRules extends Fitting {
-  readonly exact: (expected: Type, found: Type) => boolean;
+  readonly exact?: ((expected: Type, found: Type) => boolean) | undefined;
   readonly same?: ((expected: Type, found: Type) => boolean) | undefined;
+  readonly entersAny?: ((found: Type, target: AnyType) => boolean) | undefined;
   readonly ordered?: PartsRelation['ordered'] | undefined;
   readonly attempt?: ((probe: () => boolean) => boolean) | undefined;
   readonly trial?: ((probe: () => boolean) => boolean) | undefined;
@@ -150,19 +151,32 @@ export interface ConversionRules extends Fitting {
  * match itself, which parts are fitted by.
  */
 interface Matching
-  extends Omit<ConversionRules, 'same' | 'ordered' | 'attempt' | 'trial'>,
+  extends Omit<ConversionRules, 'exact' | 'same' | 'entersAny' | 'ordered' | 'attempt' | 'trial'>,
     PartsRelation {
+  readonly exact: (expected: Type, found: Type) => boolean;
+  readonly entersAny: (found: Type, target: AnyType) => boolean;
   readonly attempt: (probe: () => boolean) => boolean;
   readonly trial: (probe: () => boolean) => boolean;
 }
 
 /** How `found` fits `expected`; undefined when nothing makes it fit. */
 export function fitOf(found: Type, expected: Type, fitting: Fitting): Fit | undefined {
-  return matchConversion(found, expected, {
-    ...fitting,
-    exact: (target, source) => isAssignable(source, target, fitting),
-    same: (target, source) => isAssignableInvariantly(source, target, fitting),
-  });
+  return matchConversion(found, expected, fitting);
+}
+
+/**
+ * Whether a value of `found` enters the `any` type `target` (§8.2, proposal 21 design 4.2): each
+ * member of it meets each constraint by one instantiation, the witness lowering builds the `any`
+ * value from, so every value of it is one of `target`'s (Rule 1); meeting several is no fit. The
+ * search answers both, so no question of the algebra is asked first: one would ask the search back.
+ */
+export function entersAny(found: Type, target: AnyType, fitting: Fitting): boolean {
+  return membersOf(found).every((member) =>
+    target.constraints.every(
+      (constraint) =>
+        fitting.metInstantiation(member, constraintOn(constraint, member, fitting)).kind === 'met',
+    ),
+  );
 }
 
 /**
@@ -183,9 +197,12 @@ export function matchConversion(
  * no `Array<T>`, else the two would fit each other.
  */
 function matchingWith(rules: ConversionRules): Matching {
+  const exact = rules.exact ?? ((target: Type, source: Type) => fitsAsIs(source, target, rules));
   const matching: Matching = {
     ...rules,
-    same: rules.same ?? rules.exact,
+    exact,
+    same: rules.same ?? ((target, source) => standsAsIs(source, target, rules)),
+    entersAny: rules.entersAny ?? ((found, target) => entersAny(found, target, rules)),
     ordered: rules.ordered ?? ((order, lower, upper) => order.below(lower, upper, sameNormalForm)),
     attempt: rules.attempt ?? ((probe) => probe()),
     trial: rules.trial ?? ((probe) => probe()),
@@ -280,7 +297,7 @@ function convertedInto(found: Type, expected: Type, rules: Matching): Conversion
     return { kind: single };
   }
   if (expected.kind === 'any') {
-    return rules.meetsAny(found, expected) ? { kind: 'any', to: expected } : undefined;
+    return rules.entersAny(found, expected) ? { kind: 'any', to: expected } : undefined;
   }
   if (expected.kind === 'anonymous') {
     const shape = found.kind === 'anonymous' ? found : rules.shapeOf(found);
@@ -288,7 +305,7 @@ function convertedInto(found: Type, expected: Type, rules: Matching): Conversion
       return { kind: 'shape', to: expected };
     }
   }
-  if (isLiteralOf(found, expected, rules)) {
+  if (isLiteralOf(found, expected, rules.exact)) {
     return { kind: 'base' };
   }
   return rules.attempt(() => fitsByParts(found, expected, rules))
@@ -322,11 +339,14 @@ function membersConverted(found: UnionType, expected: Type, rules: Matching): Fi
  * Whether `found` is a literal type, or a union of literals, all of `base`'s base; the keys of a
  * struct not known yet are String literals too (§5.2).
  */
-function isLiteralOf(found: Type, base: Type, futures: Pick<Futures, 'awaitedOf'>): boolean {
+function isLiteralOf(
+  found: Type,
+  base: Type,
+  exact: (expected: Type, found: Type) => boolean,
+): boolean {
   return membersOf(found).every(
     (member) =>
-      (member.kind === 'literal' || member.kind === 'keys') &&
-      isAssignable(baseOf(member), base, futures),
+      (member.kind === 'literal' || member.kind === 'keys') && exact(base, baseOf(member)),
   );
 }
 
@@ -337,28 +357,30 @@ function isLiteralOf(found: Type, base: Type, futures: Pick<Futures, 'awaitedOf'
 function intoAnyMember(found: UnionType, expected: UnionType, rules: Matching): Fit | undefined {
   const [only, ...others] = expected.members.filter(
     (member): member is AnyType =>
-      member.kind === 'any' && rules.trial(() => rules.meetsAny(found, member)),
+      member.kind === 'any' && rules.trial(() => rules.entersAny(found, member)),
   );
-  return only === undefined || others.length > 0 || !rules.meetsAny(found, only)
+  return only === undefined || others.length > 0 || !rules.entersAny(found, only)
     ? undefined
     : { conversion: { kind: 'any', to: only }, into: { union: expected, member: only } };
 }
 
 /**
  * A member of `expected` that `member`, a member of a union found, goes into: its own, its base
- * when it is a literal or a member parameter standing for one (`literalsBase`), or the `any`
- * member that takes it whole (§4.2), which holds it as its own type; or undefined.
+ * when it is a literal or a member parameter standing for one (`literalsBase`), or an `any`
+ * member it enters (§4.2), which holds it as its own type; or undefined.
  */
-function intoMember(member: Type, expected: UnionType, rules: ConversionRules): Type | undefined {
+function intoMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
   return (
     ownMember(member, expected, rules) ??
     baseMember(member, expected, rules) ??
-    absorbingMember(expected.members, member, rules)
+    expected.members.find(
+      (each): each is AnyType => each.kind === 'any' && rules.entersAny(member, each),
+    )
   );
 }
 
 /** The member of `expected` that `member`'s values are values of as their base, if any. */
-function baseMember(member: Type, expected: UnionType, rules: ConversionRules): Type | undefined {
+function baseMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
   const literals = rules.memberUnionOf(member) ?? member;
   const base = literals === undefined ? undefined : literalsBase(literals);
   return base !== undefined && hasMember(expected, base) ? base : undefined;
@@ -369,7 +391,7 @@ function baseMember(member: Type, expected: UnionType, rules: ConversionRules): 
  * one written with one that takes it, so inference binds a parameter only to what the others
  * don't take (§8.1).
  */
-function ownMember(found: Type, expected: UnionType, rules: ConversionRules): Type | undefined {
+function ownMember(found: Type, expected: UnionType, rules: Matching): Type | undefined {
   const isGeneric = (member: Type) => openKeysIn(member).length > 0;
   const isOwn = (member: Type) => rules.exact(member, found);
   return (
@@ -398,11 +420,7 @@ function intoSeveral(found: Type, expected: Type, fitting: Fitting): boolean {
   if (expected.kind !== 'union' || found.kind === 'union') {
     return false;
   }
-  const rules = matchingWith({
-    ...fitting,
-    exact: (target, source) => isAssignable(source, target, fitting),
-    same: (target, source) => isAssignableInvariantly(source, target, fitting),
-  });
+  const rules = matchingWith(fitting);
   return (
     ownMember(found, expected, rules) === undefined &&
     membersConverting(found, expected, rules).length > 1
@@ -456,7 +474,7 @@ const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
 function asyncFitOf(
   source: Type,
   target: Type,
-  rules: Pick<ConversionRules, 'exact' | 'futureOf' | 'awaitedOf'>,
+  rules: Pick<Matching, 'exact' | 'futureOf' | 'awaitedOf'>,
 ): FunctionType | undefined {
   const mode = target.kind === 'function' ? rules.awaitedOf(target.result)?.mode : undefined;
   const made =
@@ -469,11 +487,7 @@ function asyncFitOf(
  * (§8.2): `Source<Int>` for `Source<Int?>` where `Source` only gives what it is given for.
  */
 export function constraintFits(found: Constraint, expected: Constraint, fitting: Fitting): boolean {
-  const rules = matchingWith({
-    ...fitting,
-    exact: (target, source) => isAssignable(source, target, fitting),
-    same: (target, source) => isAssignableInvariantly(source, target, fitting),
-  });
+  const rules = matchingWith(fitting);
   return (
     sameConstraint(found, expected) ||
     (found.trait === expected.trait &&

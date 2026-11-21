@@ -12,11 +12,11 @@
  * - An async head is no part of the type (§6.4): `async fn(A) -> R` is `fn(A) -> Future<R>`,
  *   which a head's call gives (`headResult`), so the two spellings are one type, one key and one
  *   text, and a function returning a future is an async one wherever its type is all that's known.
- * - A function fits where another is expected when its sendability fits, by `Sendability`'s order
- *   (`sendFits`), its mark fits as the caller says (`marks`), and it takes
- *   and gives what that one does, a declared pack taking whatever parameters are left
- *   (`functionFits`). Where a future is expected of it, the value it gives may go into that
- *   future's (`resultFitOf`): a plain function's call then gives a future already resolved.
+ * - Which function types are below which is the algebra's (proposal 21, Rule 1), by the per-form
+ *   variance table (form-variance.ts). Fitting part by part and inference compare two function
+ *   types' parameters and results through `functionShapeFits`, a declared pack taking whatever
+ *   parameters are left. Where a future is expected of a function, the value it gives may go into
+ *   that future's (`resultFitOf`): a plain function's call then gives a future already resolved.
  */
 
 import {
@@ -37,7 +37,7 @@ import {
   type VariableType,
   type WrittenThrough,
 } from './index.ts';
-import { persistenceOf, sendabilityOrder } from './mark-orders.ts';
+import { persistenceOf } from './mark-orders.ts';
 import { errorType, sendType, tupleElements, tupleType } from './primitives.ts';
 
 export const plainSend: Type = sendType('plain');
@@ -72,18 +72,6 @@ export function modifiersOf({ send, mark }: FunctionType): Modifiers {
     send: sendability === 'plain' ? undefined : sendability,
     kind: persistenceOf(mark),
   };
-}
-
-/**
- * Whether a function of sendability `given` fits where one of `expected` is, by `Sendability`'s
- * order (mark-orders.ts), the two compared by `same`, which may infer them.
- */
-export function sendFits(
-  given: Type,
-  expected: Type,
-  same: (expected: Type, given: Type) => boolean,
-): boolean {
-  return sendabilityOrder.below(given, expected, same);
 }
 
 /** What `functionType` builds a function type of; its pack may be any type bound to one. */
@@ -171,16 +159,17 @@ export function takesNothing(type: Type): type is FunctionType {
  * How two function types' parameters are compared: the declared one's type and the given one's at
  * a position, and whether both take it by `&`, which they do alike or don't compare.
  */
-type ParameterRelation = (declared: Type, given: Type, byReference: boolean) => boolean;
+export type ParameterRelation = (declared: Type, given: Type, byReference: boolean) => boolean;
 
 /**
  * Whether two function types take the same parameters, each by value or by `&` alike, and give the
- * same result, their types compared by `parts`: exactly (`sameNormalForm`), or as inference matches a
- * declared type against a given one. Whether each is sendable is the caller's to compare.
+ * same result, their types compared by `parts` and `results`: exactly (`sameNormalForm`), as a value
+ * fits part by part (fitting/fit/parts.ts), or as inference matches a declared type against a given
+ * one. How their marks and sendabilities relate is the caller's to compare, by their orders.
  * A pack on either side takes the other's parameters past its own fixed ones, as their tuple, or
  * the other's own pack when none are left (§8.1).
  */
-function sameShape(
+export function functionShapeFits(
   declared: FunctionType,
   given: FunctionType,
   parts: ParameterRelation,
@@ -231,37 +220,6 @@ function restOf(type: FunctionType, start: number): Type | undefined {
     return rest.length === 0 ? type.pack : undefined;
   }
   return rest.some((slot) => slot.reference) ? undefined : tupleType(rest.map((slot) => slot.type));
-}
-
-/** How `functionFits` compares two function types' parts, results, marks and sendabilities. */
-export interface FunctionRelation {
-  readonly parts: ParameterRelation;
-  /** How the results compare; as parameters by value do where it's left out. */
-  readonly results?: ((declared: Type, given: Type) => boolean) | undefined;
-  /**
-   * How the given mark relates to the declared one: as code of the declared mark calling the given
-   * one (`kindAdmits`), or exactly, where types are compared for identity.
-   */
-  readonly marks: (declared: Type, given: Type) => boolean;
-  /** How the given `Send` relates to the declared one: by its order (`sendFits`), or exactly. */
-  readonly sends: (declared: Type, given: Type) => boolean;
-}
-
-/**
- * Whether a function of type `given` fits where `declared` is expected: its sendability and mark
- * related as the caller says, since its calls run in the declared one's mark (proposal 8, Rule 4),
- * and of the same shape (`sameShape`), its parts and results compared as the caller says.
- */
-export function functionFits(
-  declared: FunctionType,
-  given: FunctionType,
-  { parts, results, marks, sends }: FunctionRelation,
-): boolean {
-  return (
-    sends(declared.send, given.send) &&
-    marks(declared.mark, given.mark) &&
-    sameShape(declared, given, parts, results)
-  );
 }
 
 /** What awaiting a value gives (§15.2): the value it resumes with, and the kind of its wait. */

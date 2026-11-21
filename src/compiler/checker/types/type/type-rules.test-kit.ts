@@ -12,7 +12,6 @@ import type { TypeRules } from './type-rules.ts';
 
 /** TypeRules of a program declaring nothing. */
 export const noProgramRules: TypeRules = {
-  absorbs: () => false,
   associatedType: () => errorType,
   fieldType: () => errorType,
   keysOf: () => errorType,

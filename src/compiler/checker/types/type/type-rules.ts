@@ -38,11 +38,6 @@ import type { Variance } from './variance-lattice.ts';
 /** The rules of the program building a type that types/ sits below. */
 export interface TypeRules {
   /**
-   * Whether the `any` type `target`, a member of a union, takes `member` whole (§4.2 "Collapse"):
-   * a value of `member` meets every constraint of `target`.
-   */
-  readonly absorbs: (target: AnyType, member: Type) => boolean;
-  /**
    * The associated type `name` of `of` (§5.2): a known type's own, substituted and written through
    * it; on a type not known yet, the opaque type naming it (`AssociatedOfType`), when one of its
    * constraints requires it; the error type when `of` has none.

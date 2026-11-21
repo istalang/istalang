@@ -18,8 +18,17 @@
  * It sits beside the representation because the algebra (../algebra/), below `variance/`, reads it.
  */
 
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { AnonymousStructType, FunctionType, TupleType } from './index.ts';
+import { stdModuleIdOf } from '../../../program/program.ts';
+import type {
+  AnonymousStructType,
+  FunctionType,
+  NominalEntity,
+  NominalType,
+  TupleType,
+  Type,
+} from './index.ts';
 import { markOrder, type QualifierOrder, sendabilityOrder } from './mark-orders.ts';
 import { typeChildren } from './type-children.ts';
 import type { Variance } from './variance-lattice.ts';
@@ -29,11 +38,13 @@ export type FormVariance =
   | { readonly kind: 'covariant' }
   | { readonly kind: 'contravariant' }
   | { readonly kind: 'ordered'; readonly order: QualifierOrder }
-  | { readonly kind: 'same' };
+  | { readonly kind: 'same' }
+  | { readonly kind: 'futureValue' };
 
 const covariant: FormVariance = { kind: 'covariant' };
 const contravariant: FormVariance = { kind: 'contravariant' };
 const same: FormVariance = { kind: 'same' };
+const futureValue: FormVariance = { kind: 'futureValue' };
 
 /** The positions of the structural forms holding types, each with how it relates its values. */
 const formVariance = {
@@ -79,6 +90,27 @@ function ownVariances(form: StructuralForm): readonly FormVariance[] {
   }
 }
 
+/** A function type's ordered position (`mark`, `send`): its order, and two types' values there. */
+export interface QualifierPair {
+  readonly order: QualifierOrder;
+  readonly declared: Type;
+  readonly given: Type;
+}
+
+/**
+ * The ordered positions of the function types `declared` and `given`, each with its order and their
+ * two values there, as `childVariances` orders them: its mark, then its sendability.
+ */
+export function qualifierPairs(
+  declared: FunctionType,
+  given: FunctionType,
+): readonly QualifierPair[] {
+  return [
+    { order: formVariance.mark.order, declared: declared.mark, given: given.mark },
+    { order: formVariance.send.order, declared: declared.send, given: given.send },
+  ];
+}
+
 /**
  * Whether two function types take their parameters alike, the positions that are the same or
  * unrelated (the banner): as many, each by reference or by value alike, a pack ending both or
@@ -91,6 +123,29 @@ export function sameArity(first: FunctionType, second: FunctionType): boolean {
       (parameter, index) => parameter.reference === second.parameters[index]?.reference,
     ) &&
     (first.pack === undefined) === (second.pack === undefined)
+  );
+}
+
+/**
+ * How instances of `type`'s declaration relate at each argument, its declaration's variances
+ * `declared` (§8.1) read as `argumentVariance` says, but for the one addition to them: a `Future`'s
+ * value is invariant, yet a future of `Never`, which never gives one, is a future of any value of
+ * its kind (proposal 21, Rule 14.6).
+ */
+export function argumentVariances(
+  type: NominalType,
+  declared: readonly (Variance | undefined)[],
+): readonly FormVariance[] {
+  return type.arguments.map((_, index) =>
+    index === 0 && isFuture(type.entity) ? futureValue : argumentVariance(declared[index]),
+  );
+}
+
+/** Whether `entity` is the prelude's `Future` (§6.4). */
+function isFuture(entity: NominalEntity): boolean {
+  return (
+    entity.declaration.name.text === wellKnown.future.name &&
+    entity.module === stdModuleIdOf(wellKnown.future.module)
   );
 }
 

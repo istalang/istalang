@@ -29,6 +29,7 @@ import { parentOf } from '../../../syntax/tree/index.ts';
 import type { StructType, TypeNode } from '../../../syntax/types/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { unionOf } from '../algebra/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substitute } from '../parts/substitution.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
@@ -42,7 +43,6 @@ import {
   type Type,
 } from '../type/index.ts';
 import { errorType, isPrimitive, literalType, neverType } from '../type/primitives.ts';
-import { unionOf } from '../unions/unions.ts';
 import { keysOwner } from '../written/key-types.ts';
 import { entryRules, structConstraintsOn } from './known-constraints.ts';
 

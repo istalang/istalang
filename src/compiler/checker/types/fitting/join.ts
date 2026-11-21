@@ -16,11 +16,11 @@
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';
-import { literalsBase } from '../identity/identity.ts';
+import { mayBeNone, optionalOf } from '../algebra/index.ts';
+import { literalsBase, optionalInner } from '../identity/identity.ts';
 import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { optionalInner, optionalOf, presentType } from '../unions/unions.ts';
 import { holds } from './holds.ts';
 
 /** What joining asks of the program: how a type fits another, and how types are built. */
@@ -63,7 +63,7 @@ export function presentPart(type: Type): Type | undefined {
 /** `type` made optional, or `type` itself when it already holds `none`. */
 export function optionalOver(type: Type, joining: Joining): Type {
   const { typeRules } = joining;
-  return presentType(type, typeRules) === undefined ? optionalOf(type, typeRules) : type;
+  return mayBeNone(type, typeRules).kind === 'no' ? optionalOf(type, typeRules) : type;
 }
 
 /**

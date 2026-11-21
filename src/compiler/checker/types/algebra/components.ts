@@ -29,7 +29,7 @@ import {
   yesAnswer,
 } from '../type/answers.ts';
 import {
-  argumentVariance,
+  argumentVariances,
   childVariances,
   type FormVariance,
   type StructuralForm,
@@ -37,6 +37,7 @@ import {
 } from '../type/form-variance.ts';
 import type { FunctionType, NominalType, Type } from '../type/index.ts';
 import { qualifierMeet } from '../type/mark-orders.ts';
+import { isPrimitive } from '../type/primitives.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { NominalParts } from '../type/type-rules.ts';
 import type { Question } from './algebra-rules.ts';
@@ -113,14 +114,17 @@ export function nominalEmpty(question: Question, pos: readonly Type[], neg: read
   if (first === undefined) {
     return noAnswer;
   }
-  const declared = question.rules.varianceOf(first.entity.declaration);
-  const variances = first.arguments.map((_, index) => argumentVariance(declared[index]));
+  // Read only where instances are compared: one instance alone is empty by its parts, which a
+  // union built while its declaration's variance is derived asks.
+  const variances = () =>
+    argumentVariances(first, question.rules.varianceOf(first.entity.declaration));
   return someAsked([
-    () => negatedAnswer(alike(question, variances, instances)),
+    () =>
+      instances.length > 1 ? negatedAnswer(alike(question, variances(), instances)) : noAnswer,
     () => partsEmpty(question, instances.map(question.rules.partsOf)),
     () =>
       someAnswer(neg as readonly NominalType[], (upper) =>
-        meetBelow(question, variances, instances, upper),
+        meetBelow(question, variances(), instances, upper),
       ),
   ]);
 }
@@ -137,8 +141,16 @@ function alike(
   const [first] = lowers;
   return everyAnswer(variances.entries(), ([index, variance]) => {
     const children = lowers.map((lower) => typeChildren(lower)[index] as Type);
-    return variance.kind === 'same' && first !== undefined
-      ? related(question.nested, variance, children, typeChildren(first)[index] as Type)
+    // A future of `Never` is one of every future of its kind: its meet with one is itself.
+    const valued =
+      variance.kind === 'futureValue'
+        ? children.filter((child) => !isPrimitive(child, 'Never'))
+        : children;
+    const [reference] = valued;
+    return (variance.kind === 'same' || variance.kind === 'futureValue') &&
+      first !== undefined &&
+      reference !== undefined
+      ? related(question.nested, same, valued, reference)
       : yesAnswer;
   });
 }
@@ -232,9 +244,16 @@ export function related(
           sameNormalForm,
         ),
       );
+    case 'futureValue':
+      return lowers.some((lower) => isPrimitive(lower, 'Never'))
+        ? yesAnswer
+        : related(nested, same, lowers, upper);
     default:
       return everyAnswer(lowers, (lower) =>
         everyAsked([() => nested([lower], [upper]), () => nested([upper], [lower])]),
       );
   }
 }
+
+/** A position relating only the same set. */
+const same: FormVariance = { kind: 'same' };

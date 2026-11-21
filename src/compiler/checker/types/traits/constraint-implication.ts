@@ -18,7 +18,7 @@ import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
 import { argumentVariance } from '../type/form-variance.ts';
 import { inertSend, plainSend, sendableSend } from '../type/function-types.ts';
-import type { Constraint, Type } from '../type/index.ts';
+import type { AnyType, Constraint, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { sendabilityOrder, simpleMark } from '../type/mark-orders.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
@@ -58,7 +58,7 @@ export function traitsImply(
   given: readonly Constraint[],
   needed: Constraint,
 ): Answer {
-  if (constraintsImply(checker, given, needed)) {
+  if (constraintsImply(checker, given, needed) || witnessedForAll(checker, given, needed)) {
     return yesAnswer;
   }
   const { typeRules } = checker;
@@ -75,6 +75,20 @@ export function traitsImply(
         ),
       ),
   );
+}
+
+/**
+ * Whether a witness of `needed` serves every type meeting `given`, a generic one bounded by them
+ * (`fn link<T is SubTrait>(self: T)`), so a value of `any(given)` meets `needed` as conformance
+ * finds it (§8.2). The `any` type is asked of, never built: no type holds it.
+ */
+function witnessedForAll(
+  checker: CheckerContext,
+  given: readonly Constraint[],
+  needed: Constraint,
+): boolean {
+  const meetingGiven: AnyType = { kind: 'any', constraints: given };
+  return checker.fitting.metInstantiation(meetingGiven, needed).kind !== 'none';
 }
 
 /** The least `Send` a type meeting `given` lets a function capturing it be, by them alone. */

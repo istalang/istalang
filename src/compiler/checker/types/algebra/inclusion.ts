@@ -6,22 +6,26 @@
  *
  * A union asks only about members that can hold one another (design 3.5), so building one stays
  * near linear in its members: a member with a component (descriptors.ts) is below only members of
- * its component or of none, unless it is empty; and two members of one value each, of two keys,
- * hold neither the other.
+ * its component or of none, and two members of one value each, of two keys, hold neither the other.
+ * A member empty by its form, a tuple or shape holding `Never`, is below every member and compared
+ * with each. One empty only by its declaration's parts (Rule 8) is too, but merging never asks that
+ * of a member alone: unions are built while declarations are resolved, so their parts may not be
+ * readable yet, and a member holding no value changes no set.
  */
 
 import type { Type } from '../type/index.ts';
+import { isPrimitive } from '../type/primitives.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { type Component, componentOf, isOneValue } from './descriptors.ts';
 import { byKey } from './keys.ts';
-import { isBelow, isEmpty } from './questions.ts';
+import { isBelow } from './questions.ts';
 
 /** `members` but each below another kept one (the banner). */
 export function mergedByInclusion(members: readonly Type[], rules: AlgebraRules): readonly Type[] {
   return withoutWithin(
     members,
     (member, other) => isBelow(member, other, rules).kind === 'yes',
-    holdersAmong(members, rules),
+    holdersAmong(members),
   );
 }
 
@@ -44,6 +48,17 @@ export function withoutWithin(
   );
 }
 
+/** Whether `type` is a tuple or shape holding `Never` as an item, at any depth: empty by its form. */
+function holdsNever(type: Type): boolean {
+  const items =
+    type.kind === 'tuple'
+      ? type.elements
+      : type.kind === 'anonymous'
+        ? type.fields.map((field) => field.type)
+        : [];
+  return items.some((item) => isPrimitive(item, 'Never') || holdsNever(item));
+}
+
 /** The members of one component, apart by whether each holds one value. */
 interface ComponentMembers {
   readonly oneValue: Type[];
@@ -51,10 +66,7 @@ interface ComponentMembers {
 }
 
 /** Which of `members` each one may be below, as the banner says. */
-function holdersAmong(
-  members: readonly Type[],
-  rules: AlgebraRules,
-): (member: Type) => readonly Type[] {
+function holdersAmong(members: readonly Type[]): (member: Type) => readonly Type[] {
   const byComponent = new Map<Component, ComponentMembers>();
   const open: Type[] = [];
   for (const member of members) {
@@ -70,17 +82,11 @@ function holdersAmong(
   return (member) => {
     const component = componentOf(member);
     const group = component === undefined ? undefined : byComponent.get(component);
-    if (group === undefined || mayBeEmpty(member, rules)) {
+    if (group === undefined || holdsNever(member)) {
       return members;
     }
     return isOneValue(member)
       ? [...group.others, ...open]
       : [...group.oneValue, ...group.others, ...open];
   };
-}
-
-/** Whether `member`, of a component, may hold no value, and so be below every member (Rule 8). */
-function mayBeEmpty(member: Type, rules: AlgebraRules): boolean {
-  const built = member.kind === 'tuple' || member.kind === 'anonymous' || member.kind === 'nominal';
-  return built && !isOneValue(member) && isEmpty(member, rules).kind !== 'no';
 }

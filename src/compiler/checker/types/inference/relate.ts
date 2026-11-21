@@ -24,8 +24,9 @@
  * - A type standing for what its parameters make it tells nothing while one is to be found.
  */
 
-import { isAssignable } from '../fitting/assignable.ts';
-import type { Fitting } from '../fitting/fit/index.ts';
+import { unionOf } from '../algebra/index.ts';
+import { fitsAsIs } from '../fitting/as-is.ts';
+import { entersAny, type Fitting } from '../fitting/fit/index.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from '../fitting/fit/parts.ts';
 import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../identity/identity.ts';
@@ -36,7 +37,7 @@ import { isComputed } from '../type/computed-types.ts';
 import type { AnyType, OpenKey, Type, UnionType } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { unionOfNormalized } from '../type/union-members.ts';
+
 import { givesNothing } from './equal.ts';
 
 /** What relating types asks of the inference it serves. */
@@ -79,7 +80,7 @@ export function relatedAsIs(expected: Type, found: Type, relating: Relating): bo
     return bound;
   }
   if (!(mentionsVariable(expected, relating) || mentionsVariable(found, relating))) {
-    return isAssignable(found, expected, relating.fitting);
+    return fitsAsIs(found, expected, relating.fitting);
   }
   if (found.kind === 'union' && mentionsVariable(found, relating)) {
     return expected.kind === 'union'
@@ -169,7 +170,7 @@ function intoUnionHolding(expected: UnionType, found: Type, relating: Relating):
   }
   const [only] = open;
   if (open.length === 1 && only !== undefined) {
-    return relating.constrain(unionOfNormalized(left), only);
+    return relating.constrain(unionOf(left, relating.fitting), only);
   }
   return (
     open.length === left.length &&
@@ -194,7 +195,7 @@ function fromUnionHolding(expected: UnionType, found: UnionType, relating: Relat
   const left = expected.members.filter(
     (member) => !fixed.some((each) => sameNormalForm(each, member)),
   );
-  const rest = left.length === 0 ? expected : unionOfNormalized(left);
+  const rest = left.length === 0 ? expected : unionOf(left, relating.fitting);
   return found.members.filter(holding).every((member) => relating.constrain(member, rest));
 }
 
@@ -272,7 +273,7 @@ function partsRelation(relating: Relating): PartsRelation {
 export function convertsIntoAny(declared: AnyType, found: Type, relating: Relating): boolean {
   return mentionsVariable(declared, relating) || mentionsVariable(found, relating)
     ? relatedThroughProposed(declared, found, relating)
-    : relating.fitting.meetsAny(found, declared);
+    : entersAny(found, declared, relating.fitting);
 }
 
 /**

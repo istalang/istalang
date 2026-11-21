@@ -11,9 +11,9 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import { type LinkForm, optionalOperatorOf } from '../../../syntax/expressions/chains.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { optionalInner } from '../../types/identity/identity.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { optionalInner } from '../../types/unions/unions.ts';
 
 /**
  * The diagnostic pointing a step of `form` that failed on `type` at the operator taking it inside

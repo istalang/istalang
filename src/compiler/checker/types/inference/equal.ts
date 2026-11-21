@@ -17,19 +17,21 @@
  *   side is takes the other side.
  */
 
-import { sameNormalForm } from '../identity/identity.ts';
+import { type AsIsRules, standsAsIs } from '../fitting/as-is.ts';
+import { coreUnionOf, sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
-import { functionFits } from '../type/function-types.ts';
+import { qualifierPairs } from '../type/form-variance.ts';
+import { functionShapeFits } from '../type/function-types.ts';
 import type { AnonymousStructType, AnyType, OpenKey, Type, UnionType } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
 import { typeChildren } from '../type/type-children.ts';
-import { unionOfNormalized } from '../type/union-members.ts';
 
 /** What matching for equality needs of the inference it serves. */
 interface Equating {
+  /** The program's rules, which decide two types holding no variable (`standsAsIs`). */
+  readonly fitting: AsIsRules;
   readonly unfolding: UnfoldingPairs;
   readonly isUnknown: (parameter: OpenKey) => boolean;
   /** Binds `parameter` exactly to `type`; whether its bounds agree. */
@@ -52,6 +54,9 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): boo
     // Equality is symmetric: the side holding the variables is matched as the declared one, as the
     // expected type matches a result's (infer.ts `expect`).
     return equalTypes(given, declared, equating);
+  }
+  if (!mentionsUnknown(declared)) {
+    return standsAsIs(given, declared, equating.fitting);
   }
   if (declared.kind === 'recursive' || given.kind === 'recursive') {
     return equating.unfolding.relate(declared, given, true, (unfoldedDeclared, unfoldedGiven) =>
@@ -102,13 +107,10 @@ function equalParts(declared: Type, given: Type, equating: Equating): boolean {
     case 'function':
       return (
         given.kind === 'function' &&
-        functionFits(declared, given, {
-          parts: (part, other) => equalTypes(part, other, equating),
-          results: (part, other) =>
-            equalTypes(part, other, equating) || isPrimitive(other, 'Never'),
-          marks: (mark, other) => equalTypes(mark, other, equating),
-          sends: (send, other) => equalTypes(send, other, equating),
-        })
+        qualifierPairs(declared, given).every((pair) =>
+          equalTypes(pair.declared, pair.given, equating),
+        ) &&
+        functionShapeFits(declared, given, (part, other) => equalTypes(part, other, equating))
       );
     case 'any':
       return given.kind === 'any' && equalConstraints(declared, given, all);
@@ -132,7 +134,7 @@ function equalUnion(declared: UnionType, given: Type, equating: Equating): boole
   }
   const [only] = open;
   if (open.length <= 1) {
-    return only !== undefined && equalTypes(only, unionOfNormalized(left), equating);
+    return only !== undefined && equalTypes(only, coreUnionOf(left), equating);
   }
   return (
     open.length === left.length &&
