@@ -315,3 +315,49 @@ Still accurate:
 - the `fitting/` line now says "the one join";
 - `type/` no longer imports `program/`;
 - `answers.ts` is on the checker surface in both the doc and dependency-cruiser.
+
+## Round 3
+
+```
+REVIEW: phase 4a, round 3 (diff a2d33f34..7bbe9308; whole phase 48bc03d4..7bbe9308)
+VERDICT: approve with debt
+```
+
+As before, this is a second witness. Check each item yourself.
+
+### Round-2 items
+
+| Item | Status |
+| --- | --- |
+| C1. Join cost | **Resolved** (measured). `distinctForms` reuses `distinctItems` with `sameNormalForm` and `typeKey`, so no new helper. On `const xs = [0, …, n-1]`, 400 items take 70 ms, below base's 103 ms (round 2: 10,862 ms), and 800 take 242 ms. |
+| C2. B126 | **Resolved** (measured). `onlyPairing` keeps only the unique perfect matching. Both of round 2's programs now pass in either order. |
+| Nit 1. part-pairs reads raw variance | **Resolved.** It reads `argumentVariances`. |
+| Nit 2. `beside` | Not taken. It is optional. |
+| Nit 3. Optional-when-none written twice | **Resolved.** One home, `besideNone`. |
+
+Typecheck, Biome, dependency-cruiser and knip are clean at `7bbe9308`. `test/unions` and the inference and fitting tests pass: 19 files, 263 tests.
+
+### QUALITY — must fix
+
+None.
+
+### QUALITY — filed as debt
+
+None new. Q94–Q99 stand.
+
+### CORRECTNESS
+
+1. **When two pairings fit, the error is the wrong one** (measured). Filed as debt, → B148.
+   - **Example:** for `fn first<A, B>(s: Shared<Box<A> | Box<B>>) -> Array<A>`, the call `first(s)` with `Shared<Box<Int> | Box<String>>` now gives 5001, "Expected …, found …", although the argument has exactly the declared shape.
+   - **What it should be:** §8.1 says a parameter left with nothing "is a compile error that asks for the type arguments" (5100). `equal.ts`' own banner says "the type arguments are written". Writing `first<Int, String>(s)` works.
+   - **Before this phase,** main paired by position and accepted the call, so the program changes from compiling to a misleading error.
+   - **Suggested fix (No double standards):** treat it as §8.1 already treats an `any` that several instantiations relate to. It "gives nothing, and whether the value meets [the type] its type arguments settle to is judged once they are known". With several pairings, `equalUnion` would bind nothing instead of answering "no match", so 5100 follows on its own. Check that this doesn't loosen a fit judged before the arguments are known.
+   - **Spec gap:** §8.1 states the rule for one union member holding variables, but not for several. Add a sentence for the unique-pairing rule beside the `any` one.
+
+### Root cause
+
+Nothing deeper is left. Both round-2 fixes went the simple way: reuse an existing helper, and replace a heuristic with an exact rule. Each shrank or held the code size.
+
+### ARCHITECTURE DOC
+
+Still accurate.
