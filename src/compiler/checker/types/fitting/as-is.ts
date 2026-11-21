@@ -15,6 +15,7 @@
 import { withoutDifferences } from '../algebra/index.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
+import { isYes } from '../type/answers.ts';
 import { type Futures, functionShapeFits } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
@@ -28,7 +29,7 @@ export function fitsAsIs(found: Type, expected: Type, rules: AsIsRules): boolean
   return (
     explained(found, expected) ||
     isPrimitive(found, 'Never') ||
-    (laidOutAlike(found, expected, rules) && isBelow(found, expected, rules).kind === 'yes')
+    (laidOutAlike(found, expected, rules) && isYes(isBelow(found, expected, rules)))
   );
 }
 
@@ -40,7 +41,7 @@ export function fitsAsIs(found: Type, expected: Type, rules: AsIsRules): boolean
 export function standsAsIs(found: Type, expected: Type, rules: AsIsRules): boolean {
   return (
     explained(found, expected) ||
-    (laidOutAlike(found, expected, rules) && equivalent(found, expected, rules).kind === 'yes')
+    (laidOutAlike(found, expected, rules) && isYes(equivalent(found, expected, rules)))
   );
 }
 

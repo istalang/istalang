@@ -48,6 +48,7 @@ import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { constraintOn } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
+import { isYes } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import { type Futures, madeAsync } from '../../type/function-types.ts';
 import type {
@@ -376,7 +377,7 @@ function intoMember(member: Type, expected: UnionType, rules: Matching): Type | 
     ownMember(member, expected, rules) ??
     baseMember(member, expected, rules) ??
     expected.members.find(
-      (each): each is AnyType => each.kind === 'any' && isBelow(member, each, rules).kind === 'yes',
+      (each): each is AnyType => each.kind === 'any' && isYes(isBelow(member, each, rules)),
     )
   );
 }

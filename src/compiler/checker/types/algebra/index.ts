@@ -25,7 +25,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../identity/folding.ts';
 import { coreUnionOf, sameConstraint, sameNormalForm, typeReading } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';
-import { type Answer, negatedAnswer } from '../type/answers.ts';
+import { type Answer, isYes, negatedAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
 import {
   argumentVariance,
@@ -113,11 +113,11 @@ function meetAll(parts: readonly Type[], rules: AlgebraRules): Type {
       rules,
     );
   }
-  const kept = withoutWithin(flat, (part, other) => isBelow(other, part, rules).kind === 'yes');
+  const kept = withoutWithin(flat, (part, other) => isYes(isBelow(other, part, rules)));
   if (kept.length === 1) {
     return kept[0] as Type;
   }
-  if (emptyTogether(kept, [], rules).kind === 'yes') {
+  if (isYes(emptyTogether(kept, [], rules))) {
     return neverType;
   }
   for (const [index, part] of kept.entries()) {
@@ -206,9 +206,7 @@ function metAt(
         types.find((each) => isPrimitive(each, 'Never')) ?? metAt({ kind: 'same' }, types, rules)
       );
     default:
-      return types.every((each) => equivalent(each, first, rules).kind === 'yes')
-        ? first
-        : undefined;
+      return types.every((each) => isYes(equivalent(each, first, rules))) ? first : undefined;
   }
 }
 
@@ -230,7 +228,7 @@ export function anyOf(
   const kept = [...sorted];
   for (const constraint of sorted) {
     const others = kept.filter((each) => each !== constraint);
-    if (others.length > 0 && rules.traitImplies(others, constraint).kind === 'yes') {
+    if (others.length > 0 && isYes(rules.traitImplies(others, constraint))) {
       kept.splice(kept.indexOf(constraint), 1);
     }
   }
@@ -255,10 +253,10 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
   if (of.kind === 'difference') {
     return differenceOf(of.of, unionOf([of.minus, minus], rules), rules);
   }
-  if (isBelow(of, minus, rules).kind === 'yes') {
+  if (isYes(isBelow(of, minus, rules))) {
     return neverType;
   }
-  if (areDisjoint(of, minus, rules).kind === 'yes') {
+  if (isYes(areDisjoint(of, minus, rules))) {
     return of;
   }
   const members = isPrimitive(of, 'Bool')
@@ -340,5 +338,5 @@ export function withoutDifferences(type: Type, rules: TypeRules): Type {
  * for a message; undefined where it holds none, or none such a type names (Rule 1).
  */
 export function sampleOf(type: Type, rules: AlgebraRules): Type | undefined {
-  return isEmpty(type, rules).kind === 'yes' ? undefined : sampleIn([type], []);
+  return isYes(isEmpty(type, rules)) ? undefined : sampleIn([type], []);
 }

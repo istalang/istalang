@@ -65,7 +65,11 @@ export function bindingsOf(
   return [new Map(found)];
 }
 
-/** `first` and `second` together, where they agree on every parameter both find. */
+/**
+ * `first` and `second` together, where they agree on every parameter both find: one normal form,
+ * since either binding's type is then used for the other's unconverted, and two equivalent types
+ * may be laid out apart.
+ */
 export function agreed(first: Binding, second: Binding): Binding | undefined {
   for (const [parameter, type] of second) {
     const other = first.get(parameter);
