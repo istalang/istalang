@@ -15,7 +15,7 @@ The contract is `docs/proposals/21-type-algebra.md`. It is built from `engine-de
 `phases.md` gives each phase's full scope, behaviour rows, spec sections and docs. This plan answers
 `plan-review.md`.
 
-**Process.** Ten phases in four waves. A phase is split off only where it can be tested on the code
+**Process.** Eleven phases in five waves. A phase is split off only where it can be tested on the code
 as it stands, or runs beside another in separate folders. The rewrite that deletes the old
 relations is one phase, tested at its end. This follows the design's order (§12): structure before
 behaviour, and the risky algebra first.
@@ -32,8 +32,9 @@ behaviour, and the risky algebra first.
 | 3 | **5. Properties** | one walker and its four folds | 2, 3a |
 | 4 | **3b. Written operators** | written `&` and `-`, and a bare `any`'s split into a meet, through the algebra | 4a |
 | 4 | **6. Patterns** | covers, selection as meets, remaining as differences, the one 5421/5422 producer, exhaustiveness, type `match`, lowering's test of a selection | 4a, 4b |
-| 4 | **6b. `any` patterns and equivalent tuples** | the `any(X)` pattern with its run-time trait test, the equivalent-tuples conversion with its lowering, and B150 (a bare generic name right of `-`, selected as a pattern selects) | 6 |
+| 4 | **6b. `any` patterns and equivalent tuples** | the `any(X)` pattern with its run-time trait test, the equivalent-tuples conversion with its lowering, and B150 (a bare generic name right of `-`, selected as a pattern selects) | 8 |
 | 4 | **7. Inference** | "not yet" in the relation and its callers, then use-site inference | 4a |
+| 5 | **8. Layout at instantiation** | a generic body's fit records what goes where, never a layout; lowering fits the concrete types at each instance, keeping the member the generic check chose. `Fit.mergedInto`, the `instantiated` fit kind and `substitutedFit`'s patches go (Q99) | 6, 7 |
 | — | **Merge review** | the whole branch against main, then end-to-end QA over every behaviour row | all |
 
 **Why phase 6 waits for phase 4a** (review P9). The differences and meets phase 6 records reach fits
@@ -86,6 +87,11 @@ parameter is fitted by the relations.
    5401, 5421 or 5422 per case, as design 7 assigns them. The oracle covers one-element tuples.
    **6b.** `x is any(X)`, `case any(X) as v` and the equivalent-tuples row hold, run as programs, and
    `(Box<Int> | Int) - Box` means `Int` (B150).
+8. **Layout at instantiation.** Every existing test passes unedited. No `Fit` field or kind exists
+   only for an instantiation, and no lowering module patches a fit recorded in a generic body. The
+   instantiation rows of 3b, 4a and 6 run: `T - None` at an optional, Rule 4's merges reached through a
+   tuple, a shape and by parts, module constants holding a difference, FormBuilder. Q99 is closed, and
+   production code shrinks.
 7. **Inference.** Rule 3's rows hold. A failed probe leaves `BoundStore` and the notes unchanged, a
    property test. The four deferred `true`s answer `NotYet`. A sweep over the corpus finds no fact
    table holding a `variable` once its block has settled. The error type means only an error
@@ -103,7 +109,8 @@ Each phase also updates the spec sections and docs `phases.md` gives it, in its 
 | 4a | yes, lowering included (programs run) | yes | the rewrite; examiners once, at its end |
 | 4b, 5 | yes | yes | beside 4a, in other folders |
 | 6, 7 | yes | yes | beside each other |
-| 6b | yes | yes | after 6, beside 7 |
+| 6b | yes | yes | after 8 |
+| 8 | yes: generic programs run at instances that reshape their types | yes | structural; the crash-prone area |
 | merge | end-to-end QA after the last merge | yes, the whole branch | then the tracker and the architecture doc |
 
 ## Contracts between phases
@@ -129,7 +136,8 @@ Each phase also updates the spec sections and docs `phases.md` gives it, in its 
   - the old `optionalOf` (`unions/unions.ts`) and `join.ts`' `presentPart` and `presentType`, from
     phase 2 to 4a;
   - exhaustiveness' `ownConstructors` and `declaredConstructors` beside `constructorsOf`, from
-    phase 2 to 6.
+    phase 2 to 6;
+  - `Fit.mergedInto` and the `instantiated` fit kind, from 4a and 3b to 8.
 - **Shared files** and their owners:
 
 | File | Owner | What the others may do |

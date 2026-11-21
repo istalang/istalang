@@ -4,7 +4,7 @@ owner: tech-lead
 status: draft
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-21
 tags: [plan, proposal-21, type-algebra]
 ---
 
@@ -346,6 +346,24 @@ Design 6, Rules 2 and 3. It runs beside 3b and 6.
 - **B142:** the stable key spells a type parameter with its declaration, a trait with its module and
   a variable without the counter, so no tie falls back to the run-dependent identity key.
 - **Tracker:** B124, B142.
+
+## 8. Layout at instantiation
+
+A meet or difference over a type not known yet takes its layout only at an instance (`T - None` is an
+`Int` at `T = Int?`), and Rule 4 may merge a member into a wider one there. Today the checker records
+a layout in the generic body and patches it after substitution, in several places: `substitutedFit`,
+`Fit.mergedInto` (4a), the `instantiated` fit kind and `undecidedFit` (3b), `layoutDecided` in
+`fitting/as-is.ts`, and `constantValue`'s concrete layout. QA's crashes in 4a and 3b all came from
+there.
+
+- **The contract.** A fit recorded in a generic body says what goes where, in the body's own types.
+  At an instance, lowering fits the substituted types (`fits/index.ts` `fitBetween` already does for
+  concrete ones), keeping the union member the generic check chose (§8.1: a generic body is checked
+  once) and choosing afresh only the conversion into it.
+- **Deleted:** `Fit.mergedInto`, the `instantiated` fit kind, `substitutedFit`'s patches, and whatever
+  of `undecidedFit`, `layoutDecided` and `constantValue`'s special case the refit subsumes.
+- **Docs:** design 8 and architecture.md (the checker-to-lowering contract), docs/reuse.
+- **Tracker:** Q99.
 
 ## How the parallel phases run
 
