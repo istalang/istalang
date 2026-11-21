@@ -321,3 +321,71 @@ The same updates as round 1, now including:
 - the allow-list test as the enforcement of "raw kinds stay in".
 
 The plan correctly moves these before wave 2.
+
+---
+
+# Round 3 (revised plan at d7044eea)
+
+REVIEW: plan
+VERDICT: approve with changes. The three edits below are one sentence each in `phases.md`. The
+tech-lead may make them and fork without another round.
+
+## Round 2, resolved
+
+- **R2-1 (allow-list):** resolved. The boundary test now lists the consumers B migrates. It catches
+  `meet:`/`difference:` table entries, and bans the raw layout helpers only inside those files. Packs,
+  lowering, fitting, inference and patterns are rightly outside it. One trade-off to record: a list
+  that consumers join must be remembered by the next consumer, which is the "apparent type" leak
+  research warned of. Say so in `architecture.md`, beside the test, so a new value consumer is added
+  to it in the same change.
+- **R2-2 (`Take`):** resolved. The type is a tagged union, the named gaps are variants (`shaped`,
+  `test`), and `test` is distinct from a guard. The §11.3 binder row now follows the spec: a pattern
+  testing an item surely matches nothing.
+- **R2-3 (`constructorsTaken`):** resolved. `Taken` is tagged. Partial tuple exclusion is kept
+  through `rows`, and the 5422 row and the reachable `(true, false)` row preserve it.
+- **R2-4 (present part):** resolved. Both contracts are kept and documented.
+- **R2-5 (budget readings):** half resolved. The may-hold-none pair is documented as two questions.
+  For the exhaustiveness trio, C says "one budget reading (A1's)", but A1 has no single reading,
+  only one per site. See R3-3.
+- **R2-6:** resolved.
+
+## New
+
+**R3-1. Make illegal states unrepresentable: `laidOut` carries an unnarrowed `Type`.** (must fix)
+The five tables are `Handlers<…, Type, …>` keyed by every `Type` kind (`known-constraints.ts:66,110`,
+`disposable.ts:31`, `sendability.ts:149`, `value-walk.ts:168`). They must "read `decomposed` instead
+of listing" meet and difference, and the boundary test bans `meet:`/`difference:` entries in them.
+After `decomposed`, each table still dispatches its `laidOut` arm per concrete kind: nominal, tuple,
+function and so on. With `{ kind: 'laidOut'; type: Type }`, that inner table is over full `Type`, so
+it must still list `meet`, `difference`, `union` and `recursive`. Those entries are either
+`unreachable(…)` stubs or a test failure.
+Fix: type the arm `{ kind: 'laidOut'; type: LaidOutType }`, where `LaidOutType` is `Type` without the
+kinds `decomposed` splits off. Each table becomes `Handlers` over `LaidOutType['kind']`, which is
+complete by construction and lists no split kind. This is the same "each arm carries the narrowed
+input" rule the revision already states for `parameter`, `any` and `computed`.
+
+**R3-2. DRY: how a `typed` take gets its shape is unstated, and it is the rule `constructorsTaken`
+already owns.** (must fix)
+`{ kind: 'typed'; type }`'s comment says "shape from it". A type's shape on a part depends on the
+part. It is the set of constructors of the part that the type takes wholly, which is exactly
+`constructorsTaken(part, type)`. Today the walk builds those shapes with a rule of its own
+(`walk/members.ts:87,102`, per `pattern-coverage.md`). If C leaves that unchanged, it keeps a second
+copy of the rule it moves beside `differenceOf`. "Agree by construction" then holds for `surely` vs
+the row, but not for a case head vs a difference's `minus`.
+Fix: state that a `typed` take's row is the same map from `Taken` to shapes that `outsideShape`
+uses, over `constructorsTaken(part, take.type)`. Rename its second parameter from `minus` to
+`taking`, since it serves both.
+
+**R3-3. Contract: pin the exhaustiveness budget reading, and give it a row.** (must fix)
+Name the reading for `remaining.ts`, `outside-values.ts` and `constructors-of.ts`, either
+`reading(rules)` or a fixed `'fails'`. Under the diagnostic retry these differ today (round-2
+research (f)), so unifying them is a behavior change. It needs a row that is red first: a member
+past its budget under the retry, giving the same binder type and the same missing cases.
+
+## Nits
+
+- `constructorsTaken(…, rules: TypeRules)` lives in the algebra, whose seam is the narrower
+  `AlgebraRules` (Interface segregation). Take `AlgebraRules`.
+- The `Taken` comment says `members` are "members of part taken wholly". For an open part they are
+  members of `minus`, the literals, `None`, nominals and `any` types it holds. Say "the constructors
+  taken".

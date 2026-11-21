@@ -74,3 +74,22 @@ A1 also requires existing tests to pass *unedited*, but `types/algebra/laws.test
 **Architecture and debt.** The existing checker layering and §11.3 explain the remaining constraints. No separate tracker debt identified. The common cause is treating a guaranteed subset as the complete answer: the known fields of a generic struct, the portion of a tuple a pattern excludes, and what the checker can promise a binder. The plan can retain its phase split once those contracts are explicit. Validate these examples independently when choosing the revisions.
 
 **Verdict — rework**
+
+## Round 3
+
+Reviewed `d7044eea`. The phase split can proceed. Round 2's main objections are resolved. C now represents partial tuple exclusions, keys each cached algebra answer by both operands, and tests incremental checking against a fresh checker. B keeps the surface dependency pointing downward, preserves 5153's reason and generic key remainders, and tests destructuring at the IR read that loses its type. The boundary test covers the migrated consumers. The §11.3 binder and recursive-array examples are preservation rows, and A1 can update test imports and exercise its truth table directly.
+
+### Quality — changes before C
+
+1. **Preserve composition of pattern results.** The three `Take` variants at `phases.md:163–171` work as leaf results. A whole alternative can carry both a representable type and coverage no type expresses. I checked `enum E { A, B }` with subject `Int | E` and first case `0 | A`. A later `case A` gets 5401. The fallback binder has type `(Int - 0) | E`. Returning `shaped` for the whole alternative loses the subtraction of zero. Returning `typed(0)` loses coverage of `A`. The existing walk combines each alternative's results at `constructs/patterns/walk/index.ts:416–427`. Specify that alternatives retain their child takes and that each projection combines those children. A downcast with a tested field needs the same care. On `any(Shows)` with conforming struct `P`, I checked that `case P{x == 0}`, `case P{x == 1}` and `case P` are all reachable in order. Duplicate detection on the downcast type alone would mark reachable cases as dead. These two examples are preservation tests for C's new duplicate warning.
+
+2. **Define what an open-part projection returns.** The tuple example at `phases.md:153–157` is precise. Its first child in C's generic example instead asks `constructorsTaken(T, None, rules)`. An unconstrained `T` has an open signature, so “members of part taken wholly” does not describe the result. Specify how the operation returns the `None` test relative to values of `T`, and how the pattern side gives the excluded row and `case (none, 0)` the same key. Currently `valueShape` gives `none` a member shape only for an optional. This contract detail is what lets the proposed 5422 row work without duplicating the rule in the pattern walker. See `walk/kinds/comparisons.ts`, `valueShape`.
+
+### Correctness — local clarifications
+
+- **B's write permission.** The `write` result at `phases.md:89` accounts for 5153. A trait-required field has a third outcome. I checked that writing `x.a` through `&any(Has)` and through `&T` under `T is Has` both report 5152 when `Has` requires `a: Int`. The named struct-constraint analogue checks. Either derive this refusal from the existing required `FieldRead`, or name `write` as the narrower meet/difference restriction and leave the separate place check explicit. Also use the model's `TypeParameterType | VariableType` at `phases.md:73`. `TypeParameter` is a syntax declaration and omits the bounds carried by the checked type.
+- **C's budget reading.** Specify the policy meant by “one budget reading” at `phases.md:174`. A1 preserves `reading(rules)` in `remainingOf` and `'fails'` in `constructorsOf` and the old `typeShape`. They agree in ordinary checking. State whether diagnostic retry can reach C's cached operation and keep its result independent of the retry policy, or account for that input.
+
+The remaining changes fit within B and C. The documented layers and the merge verification can stand. No tracker debt filed. Validate the examples independently when fixing the phase contracts.
+
+**Verdict — approve with changes**
