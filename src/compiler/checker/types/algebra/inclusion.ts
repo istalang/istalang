@@ -19,7 +19,7 @@ import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
-import { type Component, componentOf, isOneValue } from './descriptors.ts';
+import { type Component, componentOf, holdsOneValueByForm } from './descriptors.ts';
 import { byKey } from './keys.ts';
 import { isBelow, isEmpty } from './questions.ts';
 
@@ -85,7 +85,7 @@ function holdersAmong(members: readonly Type[]): (member: Type) => readonly Type
     } else {
       const group = byComponent.get(component) ?? { oneValue: [], others: [] };
       byComponent.set(component, group);
-      (isOneValue(member) ? group.oneValue : group.others).push(member);
+      (holdsOneValueByForm(member) ? group.oneValue : group.others).push(member);
     }
   }
   return (member) => {
@@ -94,7 +94,7 @@ function holdersAmong(members: readonly Type[]): (member: Type) => readonly Type
     if (group === undefined) {
       return members;
     }
-    return isOneValue(member)
+    return holdsOneValueByForm(member)
       ? [...group.others, ...open]
       : [...group.oneValue, ...group.others, ...open];
   };

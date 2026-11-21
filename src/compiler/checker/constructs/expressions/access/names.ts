@@ -23,7 +23,7 @@ import { namedFunctions } from '../../../resolution/choosing/named-functions.ts'
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
-import { errorType, markType } from '../../../types/type/primitives.ts';
+import { errorType, isLiteralLike, markType } from '../../../types/type/primitives.ts';
 import { fieldlessStructOf } from '../../../types/written/named-types.ts';
 import { checkFunctionValue, namedFunctionsAccepted } from '../../closures/function-values.ts';
 import {
@@ -190,8 +190,7 @@ function memberParameterValue(context: BodyContext, entity: Entity): Type | unde
     return type;
   }
   const union = type.kind === 'literal' ? type : context.checker.fitting.memberUnionOf(type);
-  const isOneValue = (member: Type) => member.kind === 'literal' || member.kind === 'keys';
-  return union !== undefined && membersOf(union).every(isOneValue) ? type : undefined;
+  return union !== undefined && membersOf(union).every(isLiteralLike) ? type : undefined;
 }
 
 /**

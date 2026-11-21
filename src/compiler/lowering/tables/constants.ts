@@ -12,7 +12,7 @@ import type { CheckedAnnotation } from '../../checker/surface/checked-annotation
 import type { ConstantForm } from '../../checker/surface/constant-form.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { hasOneValue } from '../../checker/types/type/primitives.ts';
+import { isLiteralOrNone } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeWriter } from '../functions/code-writer.ts';
 import type { DefinitionTables } from './tables.ts';
@@ -71,7 +71,7 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
         kind: 'variant',
         type: tables.types.index(union),
         variant: tables.types.unionVariant(union, member),
-        fields: hasOneValue(member) ? [] : [constantValue(tables, form.value)],
+        fields: isLiteralOrNone(member) ? [] : [constantValue(tables, form.value)],
       };
     }
     case 'function':

@@ -24,7 +24,7 @@ import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { FieldMember, LiteralValue, Type } from '../../../types/type/index.ts';
-import { hasOneValue, literalType } from '../../../types/type/primitives.ts';
+import { isLiteralOrNone, literalType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import {
@@ -66,7 +66,7 @@ function keyedConstructorsOf(
     case 'members':
       return constructors.members.map((member) => ({
         key: memberKey(member),
-        arguments: hasOneValue(member) ? [] : [member],
+        arguments: isLiteralOrNone(member) ? [] : [member],
       }));
     case 'variants':
       return constructors.variants.map(({ name, fields }) => ({ key: name, arguments: fields }));
@@ -98,7 +98,7 @@ export function memberShape(member: Type, inside: Shape): Shape {
   return {
     kind: 'constructor',
     key: memberKey(member),
-    arguments: hasOneValue(member) ? [] : [inside],
+    arguments: isLiteralOrNone(member) ? [] : [inside],
   };
 }
 

@@ -21,7 +21,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { unfoldRecursive } from '../../../checker/types/type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
-import { baseOf, hasOneValue } from '../../../checker/types/type/primitives.ts';
+import { baseOf, isLiteralOrNone } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import type { HeldVariant } from '../../tables/type-table/index.ts';
@@ -146,7 +146,7 @@ export function heldIn(
     case 'inAny':
       return heldInAny(context, { value: inside(), from: member, to: holding.any }, span);
     case 'variant': {
-      const fields = hasOneValue(holding.variant) ? [] : [inside()];
+      const fields = isLiteralOrNone(holding.variant) ? [] : [inside()];
       return memberValue(context, { union: holding.union, member: holding.variant, fields }, span);
     }
     case 'variantInAny': {

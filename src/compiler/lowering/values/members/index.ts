@@ -27,7 +27,7 @@ import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, LiteralType, Type, UnionType } from '../../../checker/types/type/index.ts';
-import { baseOf, hasOneValue, isPrimitive } from '../../../checker/types/type/primitives.ts';
+import { baseOf, isLiteralOrNone, isPrimitive } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { emitConstant } from '../../tables/constants.ts';
@@ -97,7 +97,7 @@ export function outOfUnion(
       ? remapped(context, { register, type }, to, span)
       : literalIn(context, value, to, span);
   }
-  if (hasOneValue(to)) {
+  if (isLiteralOrNone(to)) {
     return emitConstant(context, oneValueOf(to), to, span);
   }
   return readHeld(context, { register, type }, to, span);
@@ -191,7 +191,7 @@ function remapped(
     result: to,
     each: (member) => {
       const inside = () =>
-        hasOneValue(member)
+        isLiteralOrNone(member)
           ? emitConstant(context, oneValueOf(member), member, span)
           : heldAt(
               context,

@@ -36,7 +36,7 @@ import type {
   Type,
   UnionType,
 } from '../../../checker/types/type/index.ts';
-import { hasOneValue } from '../../../checker/types/type/primitives.ts';
+import { isLiteralOrNone } from '../../../checker/types/type/primitives.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
 import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
 import { foundCodecCall } from '../../synthesized/boundary/codec-calls.ts';
@@ -203,7 +203,7 @@ function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition 
   const { checker } = context;
   const variants = context.unionMembers(type).map((member) => ({
     name: tableKey(checker, member),
-    fields: hasOneValue(member)
+    fields: isLiteralOrNone(member)
       ? []
       : [{ name: memberValueField, type: context.reference(member), annotations: [] }],
   }));

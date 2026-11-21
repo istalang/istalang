@@ -30,7 +30,12 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { isYes } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import { baseOf, hasOneValue, isPrimitive } from '../../types/type/primitives.ts';
+import {
+  baseOf,
+  isLiteralLike,
+  isLiteralOrNone,
+  isPrimitive,
+} from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { isWrittenLiteralOrNone, writtenLiteral } from '../../types/written/written-literals.ts';
 
@@ -89,7 +94,7 @@ function decidedEquality(
   if (isYes(areDisjoint(one, other, rules))) {
     return false;
   }
-  return hasOneValue(one) && hasOneValue(other) && isYes(equivalent(one, other, rules))
+  return isLiteralOrNone(one) && isLiteralOrNone(other) && isYes(equivalent(one, other, rules))
     ? true
     : undefined;
 }
@@ -117,19 +122,13 @@ function unchecked(type: Type): boolean {
 }
 
 /**
- * A literal type, or the keys of a struct not known yet, each instantiation a String literal
- * (§5.2).
- */
-function isLiteralLike(type: Type): boolean {
-  return type.kind === 'literal' || type.kind === 'keys';
-}
-
-/**
  * Whether `side` is a literal or `none`: of a type with one value, or written as a literal, in
  * parentheses or not (§4.3).
  */
 function isLiteralSide({ type, node }: EqualitySide): boolean {
-  return hasOneValue(type) || (node !== undefined && isWrittenLiteralOrNone(unparenthesized(node)));
+  return (
+    isLiteralOrNone(type) || (node !== undefined && isWrittenLiteralOrNone(unparenthesized(node)))
+  );
 }
 
 /**

@@ -34,7 +34,7 @@ import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import { constraintOn } from '../../checker/types/parts/substitution.ts';
 import { constraintText, typeText } from '../../checker/types/text/type-text.ts';
 import type { AnyType, Constraint, Type } from '../../checker/types/type/index.ts';
-import { hasOneValue, isPrimitive } from '../../checker/types/type/primitives.ts';
+import { isLiteralOrNone, isPrimitive } from '../../checker/types/type/primitives.ts';
 import { awaitedOf } from '../../checker/types/type/well-known.ts';
 import {
   closeWitness,
@@ -219,7 +219,7 @@ function memberReceiver(
   },
 ): Register | Argument {
   const byReference = references[0] === true;
-  if (on.kind === 'union' && hasOneValue(type)) {
+  if (on.kind === 'union' && isLiteralOrNone(type)) {
     const value = outOfUnion(code, { register: receiver, type: on }, type, code.span);
     return byReference ? code.inCell(value, type) : value;
   }
