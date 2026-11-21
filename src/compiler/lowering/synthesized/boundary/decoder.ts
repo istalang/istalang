@@ -3,7 +3,8 @@
  * returns a `Result<T>`. It reads the way the encoder writes, stopping at the first part that
  * doesn't fit: each part's codec and each helper returns a `Result`, and an `Err` is passed on as
  * this codec's own, with the path it names. A literal type, or a union of literals, reads its base
- * and accepts only a value equal to one of its literals. A field the JSON lacks is `none` when its
+ * and accepts only a value equal to one of its literals; a difference reads its left side and
+ * refuses a value its right side holds. A field the JSON lacks is `none` when its
  * type is optional, and an `Err` otherwise; a `@JsonSkip` field is never read and gets its type's
  * `default()`.
  */
@@ -20,11 +21,18 @@ import {
   type JsonField,
   variantTagKey,
 } from '../../../checker/surface/json-form.ts';
+import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
-import type { LiteralType, NominalType, Type } from '../../../checker/types/type/index.ts';
+import {
+  type LiteralType,
+  membersOf,
+  type NominalType,
+  type Type,
+} from '../../../checker/types/type/index.ts';
 import { intType, stringType } from '../../../checker/types/type/primitives.ts';
 import { type ClosedCall, closeCall } from '../../calls/closed-calls.ts';
 import { literalValue, oneValueIn } from '../../values/members/index.ts';
+import { branchOnMembers } from '../../values/members/tests.ts';
 import type { SynthesizedCode } from '../index.ts';
 import { codecCall } from './codec-calls.ts';
 
@@ -76,6 +84,9 @@ export class Decoder {
         return;
       case 'literals':
         this.#literals(form, json, path);
+        return;
+      case 'difference':
+        this.#difference(form, json, path);
         return;
       default: {
         const unhandled: never = form;
@@ -152,6 +163,35 @@ export class Decoder {
       stringType,
     );
     code.return(code.call(this.#helper(codecHelpers.notAmong, [type]), [json, path, spelled]));
+  }
+
+  /**
+   * The value its left side's codec reads, unless its right side holds it, which is an `Err`
+   * naming the difference (proposal 21, Rule 6).
+   */
+  #difference(
+    form: Extract<DerivedForm, { kind: 'difference' }>,
+    json: Register,
+    path: Register,
+  ): void {
+    const code = this.#code;
+    const { of, minus } = form.type;
+    // Lowering lays a difference out as its left side's concrete type, which the value read is.
+    const laidOut = code.tables.declared.concreteIn(noSubstitution, form.type);
+    const value = this.#passed(code.call(this.#codec(of), [json, path]));
+    const refused = code.code.newLabel();
+    const kept = code.code.newLabel();
+    branchOnMembers(
+      code,
+      { value: { register: value, type: laidOut }, members: membersOf(minus) },
+      { matched: refused, otherwise: kept },
+      code.span,
+    );
+    code.code.place(kept);
+    code.return(this.#ok(value));
+    code.code.place(refused);
+    const spelled = code.constant(typeText(form.type), stringType);
+    code.return(code.call(this.#helper(codecHelpers.notAmong, [laidOut]), [json, path, spelled]));
   }
 
   /**

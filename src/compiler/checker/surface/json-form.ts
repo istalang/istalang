@@ -13,6 +13,7 @@ import {
 } from '../../../foundation/language/well-known/index.ts';
 import type {
   Constraint,
+  DifferenceType,
   LiteralType,
   NominalType,
   StructValueType,
@@ -78,7 +79,12 @@ export type DerivedForm =
   | { readonly kind: 'literals'; readonly type: Type; readonly groups: readonly LiteralGroup[] }
 
   /** A host type: whatever JSON its host gave it, handed back unchanged (§17.4). */
-  | { readonly kind: 'host'; readonly type: NominalType };
+  | { readonly kind: 'host'; readonly type: NominalType }
+  /**
+   * A difference (proposal 21, Rule 6): written as its left side is, and read as it is, a value its
+   * right side holds refused.
+   */
+  | { readonly kind: 'difference'; readonly type: DifferenceType };
 
 /** The literals of a literals form that share a base, which reads them all. */
 interface LiteralGroup {

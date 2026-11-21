@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-11-17
+last_updated: 2026-11-21
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -52,7 +52,9 @@ path):
   and builds (`lowering/synthesized/boundary/encoder.ts`, `decoder.ts`, one per direction in `codecs.ts`):
   structs, enums and tuples part by part, each part through its own type's codec, a host type
   through `_encodeHandle` and `_decodeHandle`, and a literal type or union of literals through its
-  base's codec, read back only as one of its literals (`_notAmong` names them otherwise). A recursive type's codecs call themselves. Code with no syntax behind it calls a codec as the checker finds it where the code
+  base's codec, read back only as one of its literals (`_notAmong` names them otherwise), and a
+  difference through its left side's codec, a value its right side holds refused (`_notAmong`
+  naming the difference). A recursive type's codecs call themselves. Code with no syntax behind it calls a codec as the checker finds it where the code
   stands (`lowering/synthesized/boundary/codec-calls.ts`); a generic extern's wrapper finds its declared types'
   codecs and closes them within its instance, so a type parameter's codec is the witness its caller
   gave.

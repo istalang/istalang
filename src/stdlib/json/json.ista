@@ -213,9 +213,10 @@ fn _tag(fields: Map<String, Json>, key: String, path: String) -> Result<String>:
 fn _unknownVariant<T>(tag: String, key: String, path: String) -> Result<T>:
   _failure(_fieldPath(path, key), "names no variant '" + tag + "'")
 
-# A literal type's, or a union of literals', JSON holding none of its `literals`, spelled as types.
-fn _notAmong<T>(json: Json, path: String, literals: String) -> Result<T>:
-  _failure(path, "expected " + literals + ", found " + _write(json))
+# JSON holding no value of the type `expected` spells: a literal type's or a union of literals' holding
+# none of its literals, or a difference's holding a value its right side holds.
+fn _notAmong<T>(json: Json, path: String, expected: String) -> Result<T>:
+  _failure(path, "expected " + expected + ", found " + _write(json))
 
 fn _elements(json: Json, path: String, count: Int) -> Result<Array<Json>>:
   match json:
