@@ -206,8 +206,8 @@ export function membersOfType(
 /**
  * What a pattern covering `covered` matches of a value of `type` (proposal 21, Rule 9; its one judge,
  * constructs/patterns/walk/covers.ts): none; the members of their meet that reduce, `whole` where
- * that is every value of `type`; `undecided` where only an instantiation tells, every part of the
- * meet staying unreduced (a type parameter's, `T & String`); or `budget` where a question it asks
+ * that is every value of `type`; `undecided`, with the meet, where only an instantiation tells,
+ * every part of the meet staying unreduced (a type parameter's, `T & String`); or `budget` where a question it asks
  * runs past its budget (Rule 2). Undecided never rules a pattern out. A member that doesn't reduce
  * beside one that does, the `T` of a `T | String` against `case String`, is left to the
  * instantiation, which collapses the union (§4.2).
@@ -225,14 +225,14 @@ export function coverJudged(type: Type, covered: Type, rules: AlgebraRules): Cov
   const reduced = membersOf(met).filter((member) => member.kind !== 'meet');
   return reduced.length > 0
     ? { kind: 'met', type: unionOf(reduced, rules), whole: isYes(whole) }
-    : { kind: 'undecided' };
+    : { kind: 'undecided', type: met };
 }
 
 /** What `coverJudged` says a pattern matches of a value. */
 export type CoverJudged =
   | { readonly kind: 'none' }
   | { readonly kind: 'met'; readonly type: Type; readonly whole: boolean }
-  | { readonly kind: 'undecided' }
+  | { readonly kind: 'undecided'; readonly type: Type }
   | { readonly kind: 'budget' };
 
 /**

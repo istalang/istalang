@@ -99,11 +99,6 @@ export const patternTemplates = {
         ? "This is always true, by its operands' types: a branch it guards always runs (§11.1)."
         : "This is always false, by its operands' types: a branch it guards never runs (§11.1).",
   },
-  undecidedTest: {
-    code: 5434,
-    message: (type: string, covered: string) =>
-      `Whether a value of ${type} is a ${covered} is known only once its type parameters are, so a pattern can't test it here (§11.3).`,
-  },
   heldNoValue: {
     code: 5422,
     severity: 'warning',
