@@ -272,12 +272,18 @@ Design 4.6. It runs beside 4a and 4b, in `properties/`, `traits/sendability.ts`,
 
 Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
 
-- **Covers and selection:** `coverOf` with `covers` and `surely`. Selection becomes
-  `meetOf(subject, covers)`, and what remains becomes `differenceOf(subject, surely)`.
-  `remainingType`, `leftOf`, `memberTaken`, `namesOtherType` and `literalPart` are deleted.
+- **Covers and selection** (as built, design 7): `walk/covers.ts` `coverOf` (`covers`, `surely`,
+  `tests`) and one judge, `coverJudged` (`types/written/pattern-types.ts`), on a union and off
+  one: none rules a pattern out, undecided never does (an undecided type test is refused, 5434,
+  until 6b runs it per instantiation, B157). What remains is `exhaustiveness/remaining.ts`
+  `remainingOf`: the subject less what each case surely matched, less what Maranget finds taken
+  whole, since a variant's coverage is no type. `leftOf`, `namesOtherType`, `literalPart` and
+  exhaustiveness' own constructors are deleted; `memberTaken` stays, reading the judge;
+  `remainingType` became `remainingOf`.
 - **The one 5421 and 5422 producer,** against the subject, replacing `decidedEquality`,
   `literalsOf`, `isKnown` and the never-matching producers. `decidedEquality`'s
   `literalAgainstKnown` is deleted, not ported: `equalityOf` holds the one literal-or-none side.
+  `x is P` is always true where `P` leaves nothing of its subject (`remainingOf`).
 - **A literal side** (§10.2): a side whose type has one value, or one written as a literal,
   parenthesized or not. A Float literal counts once proposal 6 gives it a literal type; a
   collection literal and a union of literals don't. §10.2 says so. 5401 stays Maranget's.
@@ -289,9 +295,8 @@ Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
 - **Lowering of a test** (review P7): `lowering/values/members/tests.ts` and the pattern lowering
   follow the checker's recorded selection, so a `(None,)` tested against `none` takes the false
   branch when run.
-- **The equivalent-tuples conversion:** `(Int, String | Bool)` fits `(Int, String) | (Int, Bool)`
-  through a new kind of fit, which lowering writes as a test of the union item and the matching
-  member's tuple built from it. The algebra already answers below.
+- **Moved to 6b** (plan.md): the equivalent-tuples conversion, and the `any(X)` pattern with its
+  run-time trait test, with their rows below.
 - **The oracle** adds one-element tuples.
 - **Rows:**
   - `match r: case Ok(v): v` on a `Result<Int, Never>`;
@@ -299,14 +304,14 @@ Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
   - `x is String` with `x: "a"` (B136);
   - `x is none`, `x == none` with `x: (None,)` (B131), run as a program;
   - `case 1..=3` and `case 0..9` (B130);
-  - `(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is expected, run as a program;
+  - `(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is expected, run as a program (6b);
   - `case rest` after `case Int` on an `any(Stringable)`;
   - `Tag<String - "">`;
-  - `x is any(X)` and `case any(X) as v`, a pattern no phase had owned.
+  - `x is any(X)` and `case any(X) as v`, a pattern no phase had owned (6b).
 - **Spec:** §4.1 (`Bool` everywhere), §4.5, §4.6, §11.3 (tests as membership, and the `case any(X)`
   bullet 3a held), §11.4.
 - **Docs:** docs/reuse, for the pattern units and the `remainingType` line.
-- **Tracker:** B130, B131, B136.
+- **Tracker:** B130, B131, B136, B146 closed; B156 and B157 filed.
 
 ## 7. Inference
 
