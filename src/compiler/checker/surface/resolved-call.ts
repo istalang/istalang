@@ -178,6 +178,8 @@ interface ConstraintRequirement {
  * members each meet it, as a value of `through` would be (§6): the function of whichever member
  * the value is. `through` is the trait as `any` takes it, `any(Stringable)`, so each member reads
  * it alike; `on` is the union, or the one type an instantiation's substitution collapsed it into.
+ * `on` may be a meet over a type not known yet too (proposal 21, Rule 6), whose instance meets the
+ * trait as a union's member does, through its variance if need be, and is called alike.
  */
 export interface MembersRequirement {
   readonly kind: 'members';

@@ -255,12 +255,6 @@ export function checkProgram(
 }
 
 /**
- * How values of `any` types are called, read and taken apart (§8.3): through the functions each
- * value's own type meets a trait with, at the instantiation it meets in the `any` type's
- * constraint's place, which the trait's variance may let differ, what is taken and given then
- * converting between the two (resolution/conformance/met-instantiations/index.ts).
- */
-/**
  * How a member reads a field a trait requires: the calls it meets the trait with, asked only where
  * it stores none of the field, and the types the read converts between, where they differ.
  */
@@ -269,6 +263,12 @@ export interface MetField {
   readonly types: MemberConversion<Type> | undefined;
 }
 
+/**
+ * How values of `any` types are called, read and taken apart (§8.3): through the functions each
+ * value's own type meets a trait with, at the instantiation it meets in the `any` type's
+ * constraint's place, which the trait's variance may let differ, what is taken and given then
+ * converting between the two (resolution/conformance/met-instantiations/index.ts).
+ */
 export interface TraitObjects {
   /**
    * The calls a value of `member` inside `type` is called through for its `constraint`-th
