@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-21
 tags: [language, spec]
 ---
 
@@ -20,6 +20,8 @@ roles.push("cfo")                  # compile error: roles is const
 ```
 
 `let` declares a mutable variable and `const` an immutable one. A `const`, a `let` or an assignment may end its line at `=`, with an indented value on the lines below (§3.2), built as the variable's type. Without a written type, a variable has its initializer's type, which a `let` widens, since a later assignment may give it any value of the wider type: a literal type to its base (§4.3), and a sendable function type to the plain one (§6.4) wherever a value of the type gives one, at the positions variance passes on (§8.1), never in a function's parameter, which keeps its sendability. A `const` is deeply immutable: it can't be reassigned, its fields and elements can't be changed, and you can't take `&` of it, so mutating methods like `push` are rejected. Immutability stops at handles: a `const` slot or inbox can still be used, and the fields of a `const` shared struct can still change through `->`, because that changes the cell behind the handle, not the handle itself. The compiler warns about a `let` that is never reassigned or mutated: assigning to one of its fields or elements, passing it by `&`, and calling a method that takes `&self` on it all count as mutating it. In a `let` declaring several names, each name never changed is warned about, to be declared as a `const` of its own.
+
+**Type arguments decided by use.** A variable declared without a type whose initializer leaves type arguments undecided, an empty `[]` or `[:]`, or a mark nothing fixes, as `holder()`'s (§16), takes them from its uses, as Rust, OCaml and F# do. A value flowing in bounds them from below (`xs.push(1)`, and `xs.includes("a")` too), a place the variable is read into from above (`takes(xs)` for `fn takes(a: Array<Int | String>)`), and an exact position whose type is concrete fixes them. They settle by §8.1's steps once the function is checked: `xs.push(1)` then `xs.push(none)` makes an `Array<Int?>`, a `let` widening as its declaration does; a mark settles to the least its uses allow (§9.2), so `hold.it work()` with an ista `work` makes `const hold = holder()` an ista holder. One no use bounds is `Never` where the type stays in its function (`const xs = []` read only by `xs.length()`); where it flows out, into an inferred result or a lambda's, it is an error at the literal, its type to be written. Uses no one type allows are an error at the later one, naming the earlier.
 
 Variables are block scoped: a variable is visible only inside the block that declares it and in blocks nested within it. A variable declared inside an `if` body does not exist after the `if`. A loop variable (`for x in xs`) and every variable declared in a loop body are fresh on each iteration, so closures created in different iterations never share them. Unlike Python, assigning to an undeclared name is a compile error. Declaring a name twice in one block is a compile error too, also for two local functions, which therefore can't be overloaded; a nested block may shadow a name from an enclosing one. Types and values share one namespace per scope.
 
