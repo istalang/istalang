@@ -72,8 +72,8 @@ explicit guard, and alternatives keep their children (`phases.md`). What a diffe
 part (`constructorsTaken`, partial tuple rows included) shares one split with `differenceOf`, and
 `outside-values.ts` maps its answer to shapes; `typeShape` is gone. No cache unless the merge's
 timing row fails. §11.3's binder rule is unchanged. These rows hold, red first: bug 3 and C's
-coverage rows; and C's laws. Every existing pattern and exhaustiveness test passes. Production lines
-fall.
+coverage rows; and C's laws. Every existing pattern and exhaustiveness test passes. Lines removed
+(`typeShape`, the walk's shape copy) are listed; what C adds is behaviour, each part tied to a row.
 
 **Merge.** The merge review approves. End-to-end QA, run by the tech-lead's QA agent, checks every
 row through its observation point (`phases.md`). Checking the golden corpus takes at most 10% longer
