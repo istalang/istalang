@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../test/corpus/programs.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkedAfterStd, diagnosedAt } from '../../../compile.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { programModule } from '../../../program/program.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
@@ -126,6 +127,7 @@ describe('a choice made now on an open local (Rule 2)', () => {
     ['`??`', inF(['const xs = []', 'const n = xs[0] ?? 0', 'n'])],
     ['a `match`', inF(['const xs = []', 'match xs[0]:', '  case 1: 10', '  case _: 0'])],
     ['`==`', inF(['const xs = []', 'if xs[0] == 1:', '  return 1', '0'])],
+    ['a member the local has none of', inF(['const xs = []', 'const s = xs.nope()', '0'])],
   ])(
     'asks for the type, once, where %s chooses on it and nothing decides it yet',
     (_case, text) => {
@@ -138,6 +140,21 @@ describe('a choice made now on an open local (Rule 2)', () => {
     const text = inF(['const xs = []', 'over(xs)'], over);
     expect(reported(text)).toEqual({ codes: [emptyCollection.code], spanTexts: ['[]'] });
   });
+
+  it.each([
+    ['an array', inF(['let xs = []', 'xs.push(1)', 'const s = xs.nope()', '0']), 'Array<Int>'],
+    ['a map', inF(['let m = [:]', 'm["a"] = 1', 'const s = m.nope()', '0']), 'Map<String, Int>'],
+  ])(
+    'names %s by what its uses so far settle it to, where it has no such member',
+    (_case, text, settled) => {
+      const program = stdProgramOf({ 'main.ista': text });
+      checkedAfterStd(program);
+      const messages = diagnosedAt(program, 'main.ista').diagnostics.map(({ message }) => message);
+      expect(messages).toEqual([
+        expect.stringContaining(`${settled} has no field or method 'nope'`),
+      ]);
+    },
+  );
 
   it('asks for the type where a test chooses on it and nothing decides it yet', () => {
     const text = inF(['const xs = []', 'if xs[0] is Int:', '  return 1', '0']);
