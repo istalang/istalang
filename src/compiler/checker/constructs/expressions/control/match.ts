@@ -26,9 +26,9 @@ import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/struct
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { analyze, anyShape } from '../../patterns/exhaustiveness/exhaustiveness.ts';
+import { anyShape } from '../../patterns/exhaustiveness/exhaustiveness.ts';
 import { remainingOf, type TakingCase } from '../../patterns/exhaustiveness/remaining.ts';
-import { signatureOf, witnessText } from '../../patterns/exhaustiveness/shapes.ts';
+import { analyzedCases, witnessText } from '../../patterns/exhaustiveness/shapes.ts';
 import { checkPattern } from '../../patterns/matching.ts';
 import { decideComparison } from '../operators/decided-conditions.ts';
 import { Branches } from './branches.ts';
@@ -110,7 +110,7 @@ function reportCoverage(
   cases: readonly CoveringCase[],
 ): void {
   const { checker } = context;
-  const { missing, unreachable } = analyze(signatureOf(checker), subject, cases);
+  const { missing, unreachable } = analyzedCases(checker, subject, cases);
   if (missing.length > 0) {
     const text = missing.map((shape) => witnessText(checker, shape, subject)).join(', ');
     context.report(checkerDiagnostics.nonExhaustiveMatch(node.subject.span, text));

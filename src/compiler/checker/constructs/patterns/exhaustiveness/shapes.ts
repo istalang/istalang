@@ -21,13 +21,25 @@ import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.
 import type { Checker } from '../../../check.ts';
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
+import { isBelow } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { FieldMember, LiteralValue, Type } from '../../../types/type/index.ts';
-import { isLiteralOrNone, literalType } from '../../../types/type/primitives.ts';
+import { isYes } from '../../../types/type/answers.ts';
+import { takenApartAs, unfolded } from '../../../types/type/computed-types.ts';
+import {
+  type FieldMember,
+  type LiteralValue,
+  membersOf,
+  type Type,
+} from '../../../types/type/index.ts';
+import { isLiteralOrNone, literalType, tupleElements } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import {
+  type Analysis,
+  analyze,
+  anyShape,
+  type CaseShape,
   type ConstructorKey,
   type ConstructorOf,
   type LiteralKey,
@@ -54,6 +66,81 @@ export function signatureOf(checker: ShapeChecker): Signature<Type> {
     const items = arrayElement(checker, type);
     return items === undefined ? keyedConstructorsOf(checker.typeRules, type) : { items };
   };
+}
+
+/**
+ * `analyze` of `cases` on `subject` by its constructors (`signatureOf`), the values a difference
+ * takes out covered first (`excludedShape`), so none is asked for: a `(Bool, Bool) - (true, true)`
+ * needs no `case (true, true)`.
+ */
+export function analyzedCases(
+  checker: ShapeChecker,
+  subject: Type,
+  cases: readonly CaseShape[],
+): Analysis {
+  const signature = signatureOf(checker);
+  const excluded = excludedShape(checker.typeRules, subject);
+  if (excluded === undefined) {
+    return analyze(signature, subject, cases);
+  }
+  const analysis = analyze(signature, subject, [{ shape: excluded, guarded: false }, ...cases]);
+  return {
+    missing: analysis.missing,
+    unreachable: analysis.unreachable.flatMap((index) => (index > 0 ? [index - 1] : [])),
+  };
+}
+
+/**
+ * The values the difference `subject` takes out, its right side, as a shape within the constructors
+ * of its left side, which its value is laid out as (Rule 6); undefined for any other subject, or a
+ * right side no shape covers.
+ */
+function excludedShape(rules: TypeRules, subject: Type): Shape | undefined {
+  const value = unfolded(subject);
+  return value.kind === 'difference'
+    ? typeShape(rules, value.minus, takenApartAs(value.of))
+    : undefined;
+}
+
+/**
+ * A shape covering the values of `type` within a part of type `part`, by the constructors `part`
+ * splits into: the whole part, the members of it `type` holds, or the tuples of its size `type`
+ * holds element by element; undefined where it covers none so.
+ */
+function typeShape(rules: TypeRules, type: Type, part: Type): Shape | undefined {
+  if (isYes(isBelow(part, type, rules))) {
+    return anyShape;
+  }
+  const split = constructorsOf(part, rules);
+  if (split.kind === 'members') {
+    const covered = split.members.filter((member) => isYes(isBelow(member, type, rules)));
+    return eitherOf(covered.map((member) => memberShape(member, anyShape)));
+  }
+  if (split.kind !== 'tuple') {
+    return undefined;
+  }
+  return eitherOf(
+    membersOf(type).flatMap((member) => {
+      const items = tupleElements(member);
+      const shapes = (items?.length === split.items.length ? items : []).map((item, index) =>
+        typeShape(rules, item, split.items[index] ?? item),
+      );
+      return items !== undefined && shapes.length === items.length && shapes.every(isShape)
+        ? [{ kind: 'constructor', key: tupleKey, arguments: shapes }]
+        : [];
+    }),
+  );
+}
+
+/** Whether `shape` is one, not undefined. */
+function isShape(shape: Shape | undefined): shape is Shape {
+  return shape !== undefined;
+}
+
+/** One of `shapes`, or undefined for none. */
+function eitherOf(shapes: readonly Shape[]): Shape | undefined {
+  const [only] = shapes;
+  return shapes.length > 1 ? { kind: 'or', alternatives: shapes } : only;
 }
 
 /** The constructors the algebra splits `type` into, each keyed as a pattern's shape names it. */

@@ -13,8 +13,8 @@ import { isBelow } from '../../../types/algebra/questions.ts';
 import { isYes } from '../../../types/type/answers.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
-import { analyze, anyShape, type CaseShape } from './exhaustiveness.ts';
-import { memberShape, type ShapeChecker, signatureOf } from './shapes.ts';
+import { anyShape, type CaseShape } from './exhaustiveness.ts';
+import { analyzedCases, memberShape, type ShapeChecker } from './shapes.ts';
 
 /**
  * A case as a later case's remaining type reads it: beside its shape, what it surely matches,
@@ -63,6 +63,6 @@ function isTakenWhole(
     shape: subject.kind === 'union' ? memberShape(member, anyShape) : anyShape,
     guarded: false,
   };
-  const { unreachable } = analyze(signatureOf(checker), subject, [...taking, probe]);
+  const { unreachable } = analyzedCases(checker, subject, [...taking, probe]);
   return unreachable.includes(taking.length);
 }
