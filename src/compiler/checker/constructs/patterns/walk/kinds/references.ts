@@ -27,11 +27,11 @@ import {
 } from '../../../../types/written/pattern-types.ts';
 import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';
-import { failed, type Leaf } from '../pattern-tests.ts';
+import type { Leaf } from '../pattern-tests.ts';
 import { constructed, type Reporting } from '../taking.ts';
 import { namedVariant, type VariantPart } from './named-variants.ts';
 
-export function reference(walk: Reporting, node: NamePattern, part: ValuePart): Leaf {
+export function reference(walk: Reporting, node: NamePattern, part: ValuePart): Leaf | 'refused' {
   const { context } = walk;
   const name = lastName(node.path);
   const entity = context.entityOf(name);
@@ -40,7 +40,7 @@ export function reference(walk: Reporting, node: NamePattern, part: ValuePart): 
     if (chosen !== undefined && !holdsNothing(chosen)) {
       walk.report(checkerDiagnostics.bareVariantPattern(node.span, name.text));
     }
-    return chosen === undefined ? failed : variantLeaf(chosen);
+    return chosen === undefined ? 'refused' : variantLeaf(chosen);
   }
   if (entity !== undefined && patternTypeOf(context.checker, entity).kind !== 'none') {
     return typeLeaf(walk, node, entity, part);
@@ -50,7 +50,7 @@ export function reference(walk: Reporting, node: NamePattern, part: ValuePart): 
     if (entity !== undefined) {
       walk.report(checkerDiagnostics.notPatternName(node.span, name.text));
     }
-    return failed;
+    return 'refused';
   }
   if (!comparable(constant.type, part.type)) {
     walk.report(typeMismatchOf(node.span, part.type, constant.type));
@@ -70,17 +70,22 @@ export function reference(walk: Reporting, node: NamePattern, part: ValuePart): 
  * nothing is tested and it covers the type (§11.4). A generic type takes its type arguments from
  * the part; a generic alias stands for no one type, so it names none.
  */
-function typeLeaf(walk: Reporting, node: NamePattern, entity: Entity, part: ValuePart): Leaf {
+function typeLeaf(
+  walk: Reporting,
+  node: NamePattern,
+  entity: Entity,
+  part: ValuePart,
+): Leaf | 'refused' {
   const { context } = walk;
   if (part.type.kind === 'error') {
-    return failed;
+    return 'refused';
   }
   // A generic type named bare names none a type parameter's value is of, as on a union (§11.3).
   const selection = namedSelection(context.checker, entity, undefined, part.type);
   if (selection !== undefined && selection.kind !== 'members') {
     const at = { span: node.span, name: lastName(node.path).text, given: 0 };
     walk.report(selectionRefused(selection, at));
-    return failed;
+    return 'refused';
   }
   if (
     namesOwnType(context.checker, entity, part.type) ||
@@ -90,7 +95,7 @@ function typeLeaf(walk: Reporting, node: NamePattern, entity: Entity, part: Valu
   }
   const named = { span: node.span, name: lastName(node.path) };
   walk.report(otherTypeNamed(context.checker, entity, named, part.type));
-  return failed;
+  return 'refused';
 }
 
 /**

@@ -1,7 +1,8 @@
 /**
  * What checking a construct that could fail to match gives the walk of a pattern that may fail
- * (§11.3): the tests lowering runs and a shape for exhaustiveness. A target has none, so the walk
- * refuses those constructs there (walk/index.ts).
+ * (§11.3): the tests lowering runs and a shape for exhaustiveness, or `refused` after a report,
+ * which refuses the pattern (walk/index.ts `WalkedPattern.refused`). A target has none, so the walk
+ * refuses those constructs there.
  */
 
 import { neverTest, type PatternTest } from '../../../surface/checked-pattern.ts';
@@ -14,9 +15,6 @@ export interface Leaf {
   readonly tests: readonly PatternTest[];
   readonly shape: Shape | undefined;
 }
-
-/** Nothing to test, after a report; a guard for exhaustiveness. */
-export const failed: Leaf = { tests: [], shape: undefined };
 
 /** A construct its part's type rules out (§11.3): it never matches, so it covers nothing. */
 export const ruledOutLeaf: Leaf = { tests: [neverTest], shape: nothingShape };

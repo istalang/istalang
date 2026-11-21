@@ -202,6 +202,20 @@ describe('a field loop', () => {
     expect(codesOf("import Encodable from 'json'", ...lines)).toEqual([5001, 5101]);
   });
 
+  it('reports a pattern it refuses once, its match reporting no case left', () => {
+    const matching = (...cases: readonly string[]) => [
+      'struct P { a: Int, b: String }',
+      'fn f(p: P) -> Int:',
+      '  let total = 0',
+      '  for _, v in ...p:',
+      '    total += match v:',
+      ...cases.map((line) => `      ${line}`),
+      '  total',
+    ];
+    expect(codesOf(...matching('case Int(n): 1'))).toEqual([5426]);
+    expect(codesOf(...matching('case (n, m): 1'))).toEqual([5202, 5202]);
+  });
+
   it("compares and matches its key with any field's name, warning of a case no pass reaches", async () => {
     const declarations = ['struct P { b: Int, a: Int }'];
     const lines = [
