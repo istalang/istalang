@@ -186,12 +186,17 @@ describe("an open local's uses, as written", () => {
     expect(reported(text).codes).toEqual([]);
   });
 
-  it.each([['an array element', inF(['let xs = []', 'xs[0] = 1', 'xs.length()'])]])(
-    'bound from below by a value written into %s',
-    (_case, text) => {
-      expect(reported(text).codes).toEqual([]);
-    },
-  );
+  it.each([
+    ['an array element', 'fn f() -> Array<Int>:\n  let xs = []\n  xs[0] = 1\n  xs'],
+    ['a map entry', 'fn f() -> Map<String, Int>:\n  let m = [:]\n  m["a"] = 1\n  m'],
+  ])('bound from below by a value written into %s', (_case, text) => {
+    expect(reported(text).codes).toEqual([]);
+  });
+
+  it('report entries written under keys no one type allows at the later write', () => {
+    const text = inF(['let m = [:]', 'm["a"] = 1', 'm[2] = 1', 'm.size()']);
+    expect(reported(text)).toEqual({ codes: [localUses.code], spanTexts: ['m[2]'] });
+  });
 });
 
 /** Programs whose open locals reach the body's other tables: a lambda, a loop, targets, a literal. */
