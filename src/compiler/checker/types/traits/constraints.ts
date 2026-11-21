@@ -171,6 +171,33 @@ export interface RequirementParts {
   readonly associated: readonly AssociatedBounds[];
 }
 
+/**
+ * The types `trait`'s requirements are of, in its own parameters and `Self`: each required
+ * function's, as a call through the trait makes it, beside its declaration, and each required
+ * field's. What variance and `RequirementParts` both walk.
+ */
+export function requiredTypes(
+  checker: Pick<
+    CheckerContext,
+    'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
+  >,
+  trait: TraitDeclaration,
+): {
+  readonly functions: readonly {
+    readonly declaration: FunctionDeclaration;
+    readonly type: FunctionType;
+  }[];
+  readonly fields: readonly Type[];
+} {
+  return {
+    functions: requiredFunctions(trait).map((declaration) => ({
+      declaration,
+      type: requirementType(checker, declaration),
+    })),
+    fields: requiredFields(trait).map((field) => declaredFieldType(checker, trait, field)),
+  };
+}
+
 /** What `trait`'s requirements hold (`RequirementParts`). */
 export function requirementParts(
   checker: Pick<
@@ -187,16 +214,17 @@ export function requirementParts(
   >,
   trait: TraitDeclaration,
 ): RequirementParts {
+  const { functions, fields } = requiredTypes(checker, trait);
   return {
-    functions: requiredFunctions(trait).map((declaration) => ({
-      type: requirementType(checker, declaration),
+    functions: functions.map(({ declaration, type }) => ({
+      type,
       ownBounds: typeParametersOf(declaration.typeParameters).map((own) => ({
         traits: checker.constraintsOf(own),
         structs: checker.structConstraintsOf(own),
         memberOf: checker.memberUnionOf(own),
       })),
     })),
-    fields: requiredFields(trait).map((field) => declaredFieldType(checker, trait, field)),
+    fields,
     associated: requiredAssociatedTypes(trait).map((each) => checker.associatedBoundsOf(each)),
   };
 }
