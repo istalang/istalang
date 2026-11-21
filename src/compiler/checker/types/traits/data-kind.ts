@@ -19,6 +19,7 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { unionOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { isSimpleMark } from '../marks/function-kinds.ts';
 import { typeText } from '../text/type-text.ts';
@@ -27,7 +28,6 @@ import { membersOf } from '../type/index.ts';
 import { aboveBottom, simpleMark } from '../type/mark-orders.ts';
 import type { ConstraintSet, EntryRule } from '../type/struct-constraint-model.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
-import { unionOf } from '../unions/unions.ts';
 import { marksAllowedBy } from './constraint-implication.ts';
 import { knownConstraints, structConstraintsOn } from './known-constraints.ts';
 

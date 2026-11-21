@@ -66,7 +66,7 @@ export function typeChildren(type: Type): readonly Type[] {
  * `type` with the types it is built from replaced by `children`, given in `typeChildren`'s order,
  * still of its kind, written through no alias: a caller rebuilding a type's structure changes what
  * was written. A recursive type is rebuilt from its parts by closing its graph again, and a union
- * by its constructor (../unions/unions.ts), which normalizes it, not here.
+ * by its constructor (../algebra/index.ts `unionOf`), which normalizes it, not here.
  */
 export function withTypeChildren(type: Type, children: readonly Type[]): Type {
   const rebuilt = withChildrenAsWritten(type, children);
