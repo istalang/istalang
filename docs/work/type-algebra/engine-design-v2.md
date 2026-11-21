@@ -507,7 +507,9 @@ The design:
   - disposability (`isDisposable`, `disposalOf`'s reach, `Checker.reachesDisposable`);
   - the data kind (`valueKindsOf`, `heldKindsOf`, `composedKindsOf`, `declaredKindsOf`,
     `walkedKindsOf`), fixing B134's two kinds;
-  - encodability (`rules/boundary/json-forms.ts`, whose order-dependent cache is B133).
+  - not encodability: each part crosses through its own codec, a witness the structure can't see,
+    so `json-forms.ts` decides it in the conformance search, a coinductive goal retracted on
+    failure like a union member (which is also B133's fix).
 - **A meet folds as its stronger side, and a difference as its `of`** (Rule 6, "what they hold").
   A difference's decoder checks membership: `code: Int - 0` refuses `0` (`json-forms`).
 - **The Definition's `reachesDisposable` stays:** the run time recomputes it from Definition types,

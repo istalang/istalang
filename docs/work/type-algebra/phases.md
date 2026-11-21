@@ -166,7 +166,8 @@ After 4a, since every relation fitting `Int - 0` must understand a difference.
   read through 3a's `anyGroupingOf` so that `ista fmt` and the checker never disagree, becomes
   `any(X) & T`. 5108 is deleted.
 - **Rows:**
-  - `b: Int - 0`, `fn f(x: any(Stringable) - Int)`;
+  - `b: Int - 0`, `fn f(x: any(Stringable) - Int)`, and `difference-codec.test.ts` written with a
+    real `code: Int - 0` field in place of its `withDifferenceField` patch;
   - `x: any Stringable & T`;
   - `(fn(Int) -> Int?) & (fn(String) -> Int)`;
   - a struct field and an enum payload of a difference type (`code: Int - 0`), compiled and run;
@@ -256,8 +257,9 @@ Design 4.6. It runs beside 4a and 4b, in `properties/`, `traits/sendability.ts`,
 `traits/disposable.ts`, `value-kinds.ts`, `rules/boundary/json-forms.ts` and
 `rules/parametricity/opaque-types.ts`.
 
-- **One walker,** `properties/value-walk.ts`, and the folds for sendability, disposability, the data
-  kind and encodability, each answered in an entries table registered at checker build.
+- **One walker,** `properties/value-walk.ts`, and the folds for sendability, disposability and the
+  data kind, each answered in an entries table registered at checker build. Encodability is decided
+  in the conformance search instead, since each part crosses through its own codec.
 - **Meets and differences** keep phase 2's entries.
 - **A difference's decoder** checks membership: its derived form in `json-forms.ts` and the codec code
   lowering synthesizes for it. Nothing writes a difference before 3b, so phase 2's entry refuses one.
