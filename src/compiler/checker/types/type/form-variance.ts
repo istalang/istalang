@@ -1,8 +1,9 @@
 /**
  * How the structural forms relate their values at each position (proposal 21, Rule 1, §6.4): the
  * one home of variance for tuples, shapes and function types, as a declaration's own variance is
- * its fixpoint's (../variance/variance.ts). Every reader goes through `childVariances` and
- * `sameArity`, so no other module lists a form's positions.
+ * its fixpoint's (../variance/variance.ts). Every reader goes through `formPositions` (or
+ * `childVariances`, `parameterVariance`) and `sameArity`, so no other module lists a form's
+ * positions or which way one relates.
  *
  * - A tuple's items and a shape's fields are covariant: a tuple of `Int`s is a tuple of `Int?`s.
  * - A function type's parameters, its pack among them, are contravariant and its result covariant:
@@ -55,34 +56,66 @@ const formVariance = {
 /** A form built from types: a tuple, a shape or a function type. */
 export type StructuralForm = TupleType | AnonymousStructType | FunctionType;
 
+/** What a position of a structural form is: an item or field, a parameter, the result, … */
+export type FormRole = keyof typeof formVariance;
+
+/** A position of a structural form: the type there, what it is, and how the form relates it. */
+export interface FormPosition {
+  readonly type: Type;
+  readonly role: FormRole;
+  readonly variance: FormVariance;
+}
+
+/** How a form relates its values at a position of `role`. */
+export function roleVariance(role: FormRole): FormVariance {
+  return formVariance[role];
+}
+
+/** How a function type relates its values at a parameter, taken by `&` where `byReference`. */
+export function parameterVariance(byReference: boolean): FormVariance {
+  return roleVariance(byReference ? 'reference' : 'parameter');
+}
+
+/**
+ * `form`'s positions in `typeChildren`'s order (type-children.ts), each with its role and variance,
+ * so no reader computes where a function's result is or which way a position relates.
+ */
+export function formPositions(form: StructuralForm): readonly FormPosition[] {
+  const roles = ownRoles(form);
+  const children = typeChildren(form);
+  if (roles.length !== children.length) {
+    unreachable(`A ${form.kind} type's variances and its parts disagree on their positions.`);
+  }
+  return children.map((type, index) => {
+    const role = roles[index] as FormRole;
+    return { type, role, variance: formVariance[role] };
+  });
+}
+
 /**
  * How `form` relates its values at each type it is built from, in `typeChildren`'s order
  * (type-children.ts), so a caller pairs the variances with the children of forms of `form`'s arity.
  */
 export function childVariances(form: StructuralForm): readonly FormVariance[] {
-  const variances = ownVariances(form);
-  if (variances.length !== typeChildren(form).length) {
-    unreachable(`A ${form.kind} type's variances and its parts disagree on their positions.`);
-  }
-  return variances;
+  return formPositions(form).map(({ variance }) => variance);
 }
 
-/** `childVariances`, listed by the form's own positions. */
-function ownVariances(form: StructuralForm): readonly FormVariance[] {
+/** The roles of `form`'s positions, listed by the form's own positions. */
+function ownRoles(form: StructuralForm): readonly FormRole[] {
   switch (form.kind) {
     case 'tuple':
-      return form.elements.map(() => formVariance.item);
+      return form.elements.map(() => 'item');
     case 'anonymous':
-      return form.fields.map(() => formVariance.item);
+      return form.fields.map(() => 'item');
     default:
       return [
-        ...form.parameters.map((parameter) =>
-          parameter.reference ? formVariance.reference : formVariance.parameter,
+        ...form.parameters.map(
+          ({ reference }): FormRole => (reference ? 'reference' : 'parameter'),
         ),
-        ...(form.pack === undefined ? [] : [formVariance.pack]),
-        formVariance.result,
-        formVariance.mark,
-        formVariance.send,
+        ...(form.pack === undefined ? [] : ['pack' as const]),
+        'result',
+        'mark',
+        'send',
       ];
   }
 }

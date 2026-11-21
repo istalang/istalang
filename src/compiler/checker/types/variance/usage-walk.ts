@@ -12,9 +12,9 @@ import {
   type RecursiveType,
   unfoldRecursive,
 } from '../type/computed-types.ts';
-import { childVariances, type FormVariance } from '../type/form-variance.ts';
+import { type FormVariance, formPositions, type StructuralForm } from '../type/form-variance.ts';
 import type { AwaitedType } from '../type/function-types.ts';
-import type { FunctionType, NominalDeclaration, Type, TypeParameterType } from '../type/index.ts';
+import type { NominalDeclaration, Type, TypeParameterType } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { Variance } from '../type/variance-lattice.ts';
 import { composed, flipped, joined, type Usage } from '../type/variance-lattice.ts';
@@ -53,13 +53,13 @@ export class UsageWalk {
         }
         return;
       case 'function':
-        this.#function(type, at);
+      case 'anonymous':
+      case 'tuple':
+        this.#positions(type, at);
         return;
       case 'recursive':
         this.#recursive(type, at);
         return;
-      case 'anonymous':
-      case 'tuple':
       case 'union':
         this.#each(typeChildren(type), at);
         return;
@@ -91,32 +91,36 @@ export class UsageWalk {
     });
   }
 
-  #function(type: FunctionType, at: Variance): void {
-    // Each position as the per-form table relates it (../type/form-variance.ts): a mark and a
-    // sendability by their orders, as a value of a lower one serves where a higher one is.
-    const variances = childVariances(type);
-    const result = type.parameters.length + (type.pack === undefined ? 0 : 1);
-    typeChildren(type).forEach((child, index) => {
-      const position = usageAt(at, variances[index]);
-      if (index === result) {
-        this.#result(child, position);
+  /**
+   * Each position of a form as the per-form table relates it (../type/form-variance.ts): a mark and
+   * a sendability by their orders, as a value of a lower one serves where a higher one is.
+   */
+  #positions(form: StructuralForm, at: Variance): void {
+    for (const { type, role, variance } of formPositions(form)) {
+      if (role === 'result') {
+        this.#result(type, usageAt(at, variance));
       } else {
-        this.walk(child, position);
+        this.walk(type, usageAt(at, variance));
       }
-    });
+    }
   }
 
   #result(result: Type, at: Variance): void {
     // A function giving a future fits where one giving a future of a wider value is expected, its
-    // future awaited (§6.4), so it varies in what its future gives as in what it gives, and never
-    // in the future's kind, which the kinds never leave (proposal 8, Rule 4).
+    // future awaited (§6.4), so it varies in what its future gives as in what it gives, and in the
+    // future's other arguments, its kind, as the future's declaration relates them.
     const awaited = this.#awaitedOf(result);
-    if (awaited === undefined) {
+    if (awaited === undefined || result.kind !== 'nominal') {
       this.walk(result, at);
-    } else {
-      this.walk(awaited.value, at);
-      this.walk(awaited.mode, 'invariant');
+      return;
     }
+    const inner = this.#variancesOf(result.entity.declaration);
+    result.arguments.forEach((argument, index) => {
+      const position = argument === awaited.value ? at : composed(at, inner[index] ?? 'invariant');
+      if (position !== 'unused') {
+        this.walk(argument, position);
+      }
+    });
   }
 
   #recursive(type: RecursiveType, at: Variance): void {
