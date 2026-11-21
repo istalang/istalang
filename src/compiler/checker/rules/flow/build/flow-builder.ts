@@ -182,17 +182,20 @@ export class FlowBuilder {
    */
   fittedTo(site: NodeOf<string>, value: ValueId, type: Type | undefined): ValueId {
     const from = this.valueOf(value).type;
-    const fit =
-      from === undefined || type === undefined ? undefined : this.inputs.checker.fitOf(from, type);
-    return fit === undefined || from === undefined || type === undefined || isExact(fit)
+    if (from === undefined || type === undefined) {
+      return value;
+    }
+    const fit = this.inputs.checker.fitOf(from, type);
+    return fit === undefined || isExact(fit)
       ? value
       : this.converted(site, value, [{ from, to: type, fit }]);
   }
 
   /**
    * `value` converted by each of `steps` at `site`, one copy each into a temporary of the type it
-   * converts into, the last of `last` where given, as lowering's `fittedValue` converts each; `value`
-   * itself for none.
+   * converts into, as lowering's `fittedValue` converts each; `value` itself for none. The last is of
+   * `last` where given: an assignment's part, which static lifetimes relates as the part of the value
+   * it was taken from (rules/lifetimes/).
    */
   converted(
     site: NodeOf<string>,
