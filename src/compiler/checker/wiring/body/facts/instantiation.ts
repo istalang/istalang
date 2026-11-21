@@ -16,6 +16,7 @@ import type {
   ChainLink,
   CheckedFunction,
   FieldPass,
+  InstantiationReads,
   IterationForm,
 } from '../../../surface/checked-body.ts';
 import { type FieldRead, keyedFieldRead, namedFieldRead } from '../../../surface/checked-field.ts';
@@ -63,7 +64,7 @@ import { substitutedFit } from './instantiated-fits.ts';
 /** One instantiation: each kind of part a body records, as it reads it. */
 export interface Instantiation {
   readonly substitution: Substitution;
-  readonly checker: Pick<Checker, 'fieldNamed' | 'typeRules'>;
+  readonly checker: InstantiationReads;
   /** A type as substituted, a recursive one unfolded (§4.6): what an expression is read as. */
   readonly concrete: (type: Type) => Type;
   /**
@@ -112,18 +113,25 @@ export interface Substituted {
   readonly any: (type: AnyType) => AnyType;
   readonly kept: <Kept extends KeptType>(type: Kept) => Kept;
   readonly constraint: (constraint: Constraint) => Constraint;
+  /** How a value of `found` fits `expected`, both made concrete, as the program fits them. */
+  readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
 }
 
 /**
- * What `substitution` makes of a recorded type, built by the program's `rules`, then laid out:
+ * What `substitution` makes of a recorded type, built by the program's rules, then laid out:
  * without its differences (proposal 21 design 8), stripped after substituting, so `T - None` at
  * `T = Int?` reduces to `Int` first, as the frame laying the value out reads it.
  */
-function substitutedBy(substitution: Substitution, rules: TypeRules): Substituted {
+function substitutedBy(
+  substitution: Substitution,
+  checker: Pick<InstantiationReads, 'fitOf' | 'typeRules'>,
+): Substituted {
+  const rules = checker.typeRules;
   const laidOut = <Laid extends Type>(type: Laid): Laid => withoutDifferences(type, rules) as Laid;
   return {
     substitution,
     rules,
+    fitOf: checker.fitOf,
     type: (type) => withoutDifferences(substitute(type, substitution, rules), rules),
     // An `any` type and a kept one strip into their own kind: only a difference changes kind.
     any: (type) => laidOut(substituteAny(type, substitution, rules)),
@@ -138,9 +146,9 @@ function substitutedBy(substitution: Substitution, rules: TypeRules): Substitute
 /** The instantiation `substitution` makes, for reading a body checked once (§8.1). */
 export function instantiationBy(
   substitution: Substitution,
-  checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
+  checker: InstantiationReads,
 ): Instantiation {
-  const substituted = substitutedBy(substitution, checker.typeRules);
+  const substituted = substitutedBy(substitution, checker);
   // A body reads one type at many nodes, and lowering reads each node's again and again.
   const concreteTypes = new WeakMap<Type, Type>();
   const concrete = (type: Type) =>
@@ -195,9 +203,9 @@ export function instantiationBy(
 function instantiatedPass(
   { visits, key, value, body }: FieldPass,
   substitution: Substitution,
-  checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
+  checker: InstantiationReads,
 ): FieldPass {
-  const substituted = substitutedBy(substitution, checker.typeRules);
+  const substituted = substitutedBy(substitution, checker);
   return {
     visits,
     key: substituted.type(key),

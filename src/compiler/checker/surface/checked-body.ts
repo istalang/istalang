@@ -408,10 +408,7 @@ export interface CheckedBody extends BodyFacts {
    * The body as one instantiation reads it (§8.1): checked once, generically, it records types of
    * its type parameters, each substituted here (wiring/body/facts/instantiation.ts).
    */
-  readonly instantiated: (
-    substitution: Substitution,
-    checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
-  ) => CheckedBody;
+  readonly instantiated: (substitution: Substitution, checker: InstantiationReads) => CheckedBody;
   /**
    * A type its declaration names (a parameter's), as this view makes it concrete: as written in the
    * body as checked; substituted and laid out by an instantiation, as lowering's `concreteIn` does.
@@ -431,3 +428,9 @@ export interface CheckedBody extends BodyFacts {
   /** The flow of a lambda or local function of the body (§6.4), as this view reads it. */
   readonly nestedFlowOf: (node: NestedFunction, checker: FlowChecker) => FlowFunction;
 }
+
+/**
+ * What an instantiation of a body reads of the program: a field by name, the rules types are built
+ * by, and the fit of a value whose layout only the instantiation decides (`Fit`'s `instantiated`).
+ */
+export type InstantiationReads = Pick<Checker, 'fieldNamed' | 'fitOf' | 'typeRules'>;
