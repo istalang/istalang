@@ -31,9 +31,7 @@
  *   nothing its own resolution doesn't again; any other node resolves as the checker resolves it.
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { Entity } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';
@@ -54,24 +52,17 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { optionalOf, unionOf } from '../algebra/index.ts';
 import { isSimpleMark, writtenKindOf } from '../marks/function-kinds.ts';
-import { substitute, substitutionFor } from '../parts/substitution.ts';
+import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
-import { aliasedAs } from '../type/alias-uses.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
-import { fnType, functionType, headResult, isPack, sendOf } from '../type/function-types.ts';
-import {
-  type NominalDeclaration,
-  nominalType,
-  type PackType,
-  parameterType,
-  type Type,
-} from '../type/index.ts';
+import { functionType, headResult, isPack, sendOf } from '../type/function-types.ts';
+import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
-import { errorType, primitiveType, tupleType, unitType } from '../type/primitives.ts';
+import { errorType, tupleType, unitType } from '../type/primitives.ts';
+import { isFnType, typeOfEntity } from './entity-types.ts';
 import { fieldWritten, keysWritten, structWritten } from './key-types.ts';
 import { namedPathOf } from './named-paths.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
-import { aliasInstance } from './type-match.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
 import { writtenLiteral } from './written-literals.ts';
 import {
@@ -290,74 +281,6 @@ function associatedAt(resolution: Resolution, owner: Type, name: Identifier): Ty
 }
 
 /**
- * The type `entity` names, given the arguments `typeArgumentsOf` finds for a generic declaration: a
- * primitive, `Self` or a type parameter, a nominal type, the prelude's `Fn` as the function type it
- * is (`fnType`), its parameters taken by `&` as `byReference` says, or an alias as the type it
- * stands for, written through it (§4.6); the error type when `typeArgumentsOf` finds none, and
- * undefined for what names no type, a trait among them. The one dispatch from a name to its type,
- * whether written in a type (`namedType`) or in a value's place (named-types.ts).
- */
-export function typeOfEntity(
-  checker: Pick<CheckerContext, 'aliasedType' | 'typeRules' | 'wellKnownEntity'>,
-  entity: Entity,
-  typeArgumentsOf: (
-    declaration: NominalDeclaration | TypeAliasDeclaration,
-  ) => readonly Type[] | undefined,
-  byReference: readonly boolean[] = [],
-): Type | undefined {
-  switch (entity.kind) {
-    case 'primitive':
-      return primitiveType(entity.name);
-    case 'self':
-      return parameterType(entity.trait);
-    case 'type': {
-      const { declaration } = entity;
-      switch (declaration.kind) {
-        case 'TypeParameter':
-          return parameterType(declaration);
-        case 'TraitDeclaration':
-        case 'RequiredAssociatedType':
-          // A requirement names a type only on what meets its trait (`T.Key`, §8.2).
-          return undefined;
-        case 'TypeAliasDeclaration': {
-          const typeArguments = typeArgumentsOf(declaration);
-          if (typeArguments === undefined) {
-            return errorType;
-          }
-          // No arguments name a generic alias as a whole, its own parameters standing in it.
-          const substitution =
-            typeArguments.length === 0
-              ? new Map()
-              : substitutionFor(declaration.typeParameters, typeArguments);
-          const aliased = checker.aliasedType(declaration);
-          const type = aliasInstance(declaration, aliased, substitution, checker.typeRules);
-          return aliasedAs(type, { kind: 'alias', declaration, arguments: typeArguments });
-        }
-        case 'AssociatedType':
-          // Named bare inside its own declaration, it is the type it stands for there (§5.2).
-          return aliasInstance(
-            declaration,
-            checker.aliasedType(declaration),
-            new Map(),
-            checker.typeRules,
-          );
-        default: {
-          const typeArguments = typeArgumentsOf(declaration);
-          if (typeArguments === undefined) {
-            return errorType;
-          }
-          return isFnType(checker, entity)
-            ? fnType(typeArguments, byReference)
-            : nominalType(entity, typeArguments);
-        }
-      }
-    }
-    default:
-      return undefined;
-  }
-}
-
-/**
  * The written and default arguments of a named type, each noted for its parameter's constraints.
  */
 function argumentsOf(
@@ -413,14 +336,6 @@ function checkFnArguments(resolution: Resolution, node: NamedType, type: Type): 
   if (given.kind !== 'error') {
     reportWritten(resolution, checkerDiagnostics.fnArgumentsNotTuple(args.span, typeText(given)));
   }
-}
-
-/** Whether `entity` is the prelude's `Fn`, the one function type (§6.4). */
-function isFnType(
-  checker: Pick<CheckerContext, 'wellKnownEntity'>,
-  entity: Entity | undefined,
-): boolean {
-  return entity === checker.wellKnownEntity(wellKnown.fn);
 }
 
 /** Which items of the tuple `node` writes as its first type argument are `&T`, as `Fn`'s are. */
