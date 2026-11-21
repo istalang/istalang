@@ -136,6 +136,31 @@ describe('== between unrelated types in a chain (§10.2: each link checked as wr
   ])('%s reports %j', (comparison, codes) => {
     expect(comparing(comparison)).toEqual(codes);
   });
+
+  it('runs each link per instantiation, a literal read in two links included', async () => {
+    const source = [
+      'fn five<T>(t: T, w: Int) -> Bool: t == 5 == w',
+      'fn minus<T>(t: T, w: Int) -> Bool: t == -5 == w',
+      'fn empty<T, U>(t: T, u: U) -> Bool: t == none == u',
+      'fn mixed<T>(t: T, u: Int | String) -> Bool: u == 5 == t',
+      'live async fn main() -> Array<Bool>:',
+      '  const n: Int? = none',
+      '  [five(5, 5), five(5, 6), five("x", 5), minus(-5, -5), minus(5, -5), empty(n, n),',
+      '    empty(n, 1), mixed(5, 5), mixed("5", 5)]',
+    ].join('\n');
+    expect(reported(source).codes).toEqual([]);
+    expect(await runSource(source)).toEqual([
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
 });
 
 /** What `source`'s `main` gives, run as a live program. */
