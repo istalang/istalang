@@ -271,46 +271,39 @@ export interface MetField {
  */
 export interface TraitObjects {
   /**
-   * The calls a value of `member` inside `type` is called through for its `constraint`-th
-   * constraint: what meets each function its trait requires, in the trait's order, then the
-   * getters meeting the fields it stores none of; undefined where `member` doesn't meet it, a
+   * The calls a value of `member` is called through `through`, an `any` type of one trait
+   * (`traitAsAny`), with: what meets each function its trait requires, in the trait's order, then
+   * the getters meeting the fields it stores none of; undefined where `member` doesn't meet it, a
    * mistake checking reports where the value goes in. A disposable host type meets a codec trait
    * where it crosses to its host, the only place an instance closed with one is made.
    */
-  readonly memberWitnesses: (
-    type: AnyType,
-    constraint: number,
-    member: Type,
-  ) => readonly ResolvedCall[] | undefined;
+  readonly memberWitnesses: (through: AnyType, member: Type) => readonly ResolvedCall[] | undefined;
   /**
-   * A call of `required`, with its own `typeArguments`, through `type`'s `constraint`-th constraint
-   * on a value of `member`: the function type it is made at (`called`), and the one `member`'s
-   * function has (`met`); undefined where `member` meets the constraint itself.
+   * A call of `required`, with its own `typeArguments`, through `through`, an `any` type of one
+   * trait, on a value of `member`: the function type it is made at (`called`), and the one
+   * `member`'s function has (`met`); undefined where `member` meets the trait itself.
    */
   readonly memberSignatures: (
-    type: AnyType,
-    constraint: number,
+    through: AnyType,
     member: Type,
     call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
   ) => MemberConversion<FunctionType> | undefined;
   /**
-   * How a call of `required`, with its own `typeArguments`, through `type`'s `constraint`-th
-   * constraint on a value of `on` maps the required function's types: the trait's parameters as
-   * the constraint gives them, `Self` as `on`, and its own as the call gives them.
+   * How a call of `required`, with its own `typeArguments`, through `through`, an `any` type of one
+   * trait, on a value of `on` maps the required function's types: the trait's parameters as
+   * `through` gives them, `Self` as `on`, and its own as the call gives them.
    */
   readonly callSubstitution: (
-    type: AnyType,
-    constraint: number,
+    through: AnyType,
     on: Type,
     call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
   ) => Substitution;
   /**
-   * A read of `field`, which `type`'s `constraint`-th constraint requires, on a value of `member`:
-   * the type it is read at, and the one `member` holds; undefined where they are the same.
+   * A read of `field`, which the one trait of `through` requires, on a value of `member`: the type
+   * it is read at, and the one `member` holds; undefined where they are the same.
    */
   readonly memberFieldTypes: (
-    type: AnyType,
-    constraint: number,
+    through: AnyType,
     member: Type,
     field: FieldDeclaration,
   ) => MemberConversion<Type> | undefined;

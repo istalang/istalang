@@ -29,6 +29,7 @@ import type { Argument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { soleConstraint } from '../../checker/types/algebra/index.ts';
 import { sameConstraint } from '../../checker/types/identity/identity.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import { constraintOn } from '../../checker/types/parts/substitution.ts';
@@ -61,7 +62,7 @@ import { SynthesizedCode } from './index.ts';
  */
 export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionDefinition {
   const { checker, tables } = lowering;
-  const { on, through, constraint, member, required } = dispatch;
+  const { on, through, member, required } = dispatch;
   const substitution = dispatchSubstitution(checker, dispatch);
   const parameters = tables.declared.parametersOf(required, substitution);
   const references = parameters.map((parameter) => parameter.reference);
@@ -89,13 +90,13 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   // A receiver by `&` is switched on by the value it refers to.
   const switched = references[0] === true ? loaded(code, receiver, on) : receiver;
   switchOverMembers(code, on, switched, (type, variant) => {
-    const witness = checker.traitObjects.memberWitnesses(through, constraint, type)?.[member];
+    const witness = checker.traitObjects.memberWitnesses(through, type)?.[member];
     if (witness === undefined) {
       unreachable(
         `${tableKey(checker, type)} meets ${tableKey(checker, through)} without '${required.name.text}'.`,
       );
     }
-    const signatures = checker.traitObjects.memberSignatures(through, constraint, type, dispatch);
+    const signatures = checker.traitObjects.memberSignatures(through, type, dispatch);
     const passed = fittedArguments(
       code,
       { called: signatures?.called, met: signatures?.met },
@@ -146,34 +147,31 @@ export function anyConversionEntry(
 }
 
 /**
- * Which of `on`'s constraints `constraint` is, its `Self` as `on`: found by the constraint itself,
- * never by its trait, since an `any` type met from two holds one trait twice
+ * The constraint of `on` an `any` type takes, of which `constraint` is as `on` meets it: found by
+ * the constraint itself, never by its trait, since an `any` type met from two holds one trait twice
  * (`any(Conv<Int>) & any(Conv<String>)`).
  */
-export function constraintIndexOf(
+export function ownConstraintOf(
   checker: Pick<LoweringChecker, 'typeRules'>,
   on: AnyType,
   constraint: Constraint,
-): number {
-  const index = on.constraints.findIndex((each) =>
-    sameConstraint(constraintOn(each, on, checker.typeRules), constraint),
+): Constraint {
+  return (
+    on.constraints.find((each) =>
+      sameConstraint(constraintOn(each, on, checker.typeRules), constraint),
+    ) ?? unreachable(`${typeText(on)} has no constraint ${constraintText(constraint)}.`)
   );
-  return index === -1
-    ? unreachable(`${typeText(on)} has no constraint ${constraintText(constraint)}.`)
-    : index;
 }
 
 /**
- * The entry reading `field`, which `on`'s `constraint`-th constraint requires, from a value of
- * `on`: each member's stored field, or its getter's call (§8.2).
+ * The entry reading `field`, which the one trait of `through` requires, from a value of `on`: each
+ * member's stored field, or its getter's call (§8.2).
  */
 export function anyFieldEntry(
   lowering: Lowering,
-  { on, constraint, field, result }: Omit<EntryOf<'anyField'>, 'kind'>,
+  { on, through, field, result }: Omit<EntryOf<'anyField'>, 'kind'>,
 ): FunctionDefinition {
   const { checker, tables } = lowering;
-  const { trait } =
-    on.constraints[constraint] ?? unreachable(`${typeText(on)} has no constraint ${constraint}.`);
   const code = new SynthesizedCode(lowering, field.name.span, {
     parameters: [tables.types.reference(on)],
     result: tables.types.reference(result),
@@ -189,12 +187,13 @@ export function anyFieldEntry(
       type,
     };
     const meeting = {
-      witnesses: () => checker.traitObjects.memberWitnesses(on, constraint, type),
-      types: checker.traitObjects.memberFieldTypes(on, constraint, type, field),
+      witnesses: () => checker.traitObjects.memberWitnesses(through, type),
+      types: checker.traitObjects.memberFieldTypes(through, type, field),
     };
     code.return(readMetField(code, { value: member, field, result }, meeting, code.span));
   });
   const name = `${tableKey(checker, on)}.${field.name.text}`;
+  const { trait } = soleConstraint(through);
   return code.entry(tables.headerAt(name, checker.moduleOf(trait), field.name.span));
 }
 

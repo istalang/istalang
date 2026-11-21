@@ -107,9 +107,9 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   },
   dispatch: {
     identity: (keys, { dispatch }) => {
-      const { on, through, constraint, member } = dispatch;
+      const { on, through, member } = dispatch;
       const typeArguments = dispatch.typeArguments.map((type) => keys.type(type));
-      const target = `${keys.type(on)}:${keys.type(through)}.${constraint}.${member}`;
+      const target = `${keys.type(on)}:${keys.type(through)}.${member}`;
       return `${target}<${typeArguments.join(',')}>`;
     },
     closing: true,
@@ -121,8 +121,8 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
     entry: (lowering, { from, to }) => anyConversionEntry(lowering, from, to),
   },
   anyField: {
-    identity: (keys, { on, constraint, field }) =>
-      `${keys.type(on)}.${constraint}.${field.name.text}`,
+    identity: (keys, { on, through, field }) =>
+      `${keys.type(on)}:${keys.type(through)}.${field.name.text}`,
     closing: true,
     entry: anyFieldEntry,
   },

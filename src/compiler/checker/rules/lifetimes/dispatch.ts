@@ -26,6 +26,7 @@ import {
   functionCallsWithin,
   type RequirementCall,
 } from '../../surface/resolved-call.ts';
+import { anyOfTrait } from '../../types/algebra/index.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { type PartRules, partPairs } from '../../types/fitting/part-pairs.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
@@ -51,7 +52,7 @@ export function witnessesOf(
   const members = requirement.kind === 'members' ? membersOf(requirement.on) : [requirement.on];
   return members.every(isKnown)
     ? members.filter(hasWitnesses).flatMap((member) => {
-        const witness = rules.traitObjects.memberWitnesses(requirement.through, 0, member)?.[
+        const witness = rules.traitObjects.memberWitnesses(requirement.through, member)?.[
           requirement.member
         ];
         return witness?.kind === 'function' ? [witness] : [];
@@ -87,9 +88,9 @@ export function witnessesPutIn(
   if (member.kind === 'any') {
     return [];
   }
-  const calls = to.constraints.flatMap((_, index) => [
-    ...(rules.traitObjects.memberWitnesses(to, index, member) ?? []),
-  ]);
+  const calls = to.constraints.flatMap(
+    (constraint) => rules.traitObjects.memberWitnesses(anyOfTrait(constraint), member) ?? [],
+  );
   const named =
     calls.every((call) => call.kind === 'function') && (calls.length > 0 || isKnown(member));
   return named ? calls.flatMap(functionCallsWithin) : undefined;

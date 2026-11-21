@@ -33,11 +33,11 @@ import {
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequirementOrigin } from '../../surface/resolved-call.ts';
-import { sameNormalForm } from '../identity/identity.ts';
+import { traitAsAny } from '../algebra/index.ts';
 import { kindOfFunction } from '../marks/function-kinds.ts';
 import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
-import type { AnyType, Constraint, FunctionType, OpenKey, Type } from '../type/index.ts';
+import type { Constraint, FunctionType, OpenKey, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
 import type { AssociatedBounds } from '../type/struct-constraint-model.ts';
 import { noteChecks, typeArgumentsFor } from '../written/type-arguments.ts';
@@ -234,18 +234,6 @@ export function requiredAssociatedTypes(
   trait: TraitDeclaration,
 ): readonly RequiredAssociatedType[] {
   return trait.members.filter((member) => member.kind === 'RequiredAssociatedType');
-}
-
-/**
- * `constraint`, met by `on`, as `any` takes it (§8.3): an argument that is `on` itself is the
- * trait's own `Self`, so each type `on` may become reads it alike.
- */
-export function traitAsAny(constraint: Constraint, on: Type): AnyType {
-  const self = parameterType(constraint.trait);
-  const typeArguments = constraint.arguments.map((each) =>
-    sameNormalForm(each, on) ? self : each,
-  );
-  return { kind: 'any', constraints: [{ trait: constraint.trait, arguments: typeArguments }] };
 }
 
 /**
