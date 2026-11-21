@@ -47,7 +47,7 @@ import { silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall, Witnesses } from '../../surface/resolved-call.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { equivalent } from '../../types/algebra/questions.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settle.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
@@ -457,13 +457,10 @@ function witnessChosen(
   if (isFailure(instantiation)) {
     return { kind: instantiation };
   }
-  const result = substitute(
-    application.signature.result(),
-    instantiation.substitution,
-    site.checker.typeRules,
-  );
+  const rules = site.checker.typeRules;
+  const result = substitute(application.signature.result(), instantiation.substitution, rules);
   const required = signature.result();
-  if (!(mentionsError(required) || sameNormalForm(result, required))) {
+  if (!(mentionsError(required) || equivalent(result, required, rules).kind === 'yes')) {
     return { kind: 'wrongResult', required, given: result };
   }
   const call = callMade(application, instantiation);
