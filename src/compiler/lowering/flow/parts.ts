@@ -26,6 +26,7 @@ import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/emit-call.ts';
 import type { TypedValue } from '../context.ts';
+import { fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { readKeyed } from '../values/keyed-fields.ts';
 import { laidOutAs, readHeld } from '../values/members/holdings.ts';
@@ -48,7 +49,11 @@ export function partRead(
   const resultType = () => context.tables.types.reference(writer.typeOf(into));
   switch (part.kind) {
     case 'step':
-      return stepRead(writer, value, part.step, span);
+      return stepRead(
+        writer,
+        { value, step: part.step, result: writer.recordedTypeOf(into) },
+        span,
+      );
     case 'required': {
       const { constraint, field } = part.required;
       if (value.type.kind !== 'any') {
@@ -94,28 +99,31 @@ export function partRead(
   }
 }
 
-/** The part of `value` `step` reaches, read at `span` (checker surface/checked-pattern.ts). */
+/**
+ * The part of `value` `step` reaches, a value of `result` where checking recorded the read's type,
+ * read at `span` (checker surface/checked-pattern.ts).
+ */
 function stepRead(
   writer: FlowWriter,
-  value: TypedValue,
-  step: PartStep,
+  {
+    value,
+    step,
+    result,
+  }: { readonly value: TypedValue; readonly step: PartStep; readonly result: Type | undefined },
   span: AnchoredSpan,
 ): Register {
   const { context } = writer;
   const { code, tables } = context;
   const typed = (type: Type) => tables.types.reference(concreteType(context, type));
+  // A value of `Never`, a meet an instantiation emptied, is never there to read (§4.2).
+  if (isPrimitive(value.type, 'Never')) {
+    return value.register;
+  }
   if (typeof step === 'number') {
-    // A recursive alias's value is read as the tuple it unfolds to (§4.6).
-    const element =
-      tupleElements(unfolded(value.type))?.[step] ?? unreachable(`No element ${step}.`);
-    return code.tupleItem(value.register, step, typed(element), span);
+    return itemRead(writer, { value, index: step, result }, span);
   }
   switch (step.kind) {
     case 'field': {
-      // A value of `Never`, a meet an instantiation emptied, is never there to read.
-      if (isPrimitive(step.of, 'Never')) {
-        return value.register;
-      }
       const { member, read } = fieldOf(writer, step.of, step.name);
       return code.structField(value.register, read.index, typed(member.type), span);
     }
@@ -155,6 +163,33 @@ function stepRead(
       return unhandled;
     }
   }
+}
+
+/**
+ * The item at `index` of the tuple `value`, a recursive alias's as the tuple it unfolds to (§4.6),
+ * as the `result` it gives: a meet's item is typed by its parts laid out as tuples (§4.2), which an
+ * instance may narrow, so `x.1` of `(Int, Int?) & T` at `T = (Int, Int)` holds an `Int`, read as
+ * the `Int?` it gives.
+ */
+function itemRead(
+  writer: FlowWriter,
+  {
+    value,
+    index,
+    result,
+  }: { readonly value: TypedValue; readonly index: number; readonly result: Type | undefined },
+  span: AnchoredSpan,
+): Register {
+  const { context } = writer;
+  const element = concreteType(
+    context,
+    tupleElements(unfolded(value.type))?.[index] ?? unreachable(`No element ${index}.`),
+  );
+  const reference = context.tables.types.reference(element);
+  const item = context.code.tupleItem(value.register, index, reference, span);
+  return result === undefined
+    ? item
+    : fittedIn(context, { register: item, type: element }, result, span);
 }
 
 /** The field `name` of the struct `type`, at its position in the layout the instantiation made. */

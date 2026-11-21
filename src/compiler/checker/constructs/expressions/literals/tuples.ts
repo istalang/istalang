@@ -1,7 +1,8 @@
 /**
  * Tuples (§4.5): `(a, b)` builds one, `()` is `Unit`, and `t.0` reads an element by position,
  * also as a link of an optional chain (access/optionals.ts), of the tuple the value is laid out as:
- * a value of `(Int, Int) - (0, 0)` is a pair (proposal 21, Rule 6; §4.2).
+ * a value of `(Int, Int) - (0, 0)` is a pair, and one of `(Int, Int) & T` too (proposal 21, Rule 6;
+ * §4.2, types/algebra/layout.ts `tupleItemsOf`).
  *
  * An expected tuple of the same size guides each element, and an element that fits its guide,
  * by the implicit wrap into `T?` included (§4.2), takes the guide's type: `(1, none)` is an
@@ -16,6 +17,7 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
+import { tupleItemsOf } from '../../../types/algebra/layout.ts';
 import { expectedTuple } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
@@ -52,17 +54,18 @@ export function checkTupleElement(context: BodyContext, node: TupleElement): Typ
   if (stopped !== undefined) {
     return stopped;
   }
-  const type = outerLayoutOf(target);
-  if (type.kind !== 'tuple') {
+  const items = tupleItemsOf(target, context.checker.typeRules);
+  if (items === undefined) {
     context.report(
       insideOptional(node.target.span, target, '.') ??
         checkerDiagnostics.notTuple(node.target.span, typeText(target)),
     );
     return errorType;
   }
-  const element = type.elements[node.element];
+  const element = items[node.element];
   if (element === undefined) {
-    context.report(checkerDiagnostics.noTupleElement(node.span, typeText(type), node.element));
+    const text = typeText(outerLayoutOf(target));
+    context.report(checkerDiagnostics.noTupleElement(node.span, text, node.element));
     return errorType;
   }
   return element;
