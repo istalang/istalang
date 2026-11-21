@@ -1,8 +1,11 @@
 /**
- * Generic code over unions behaves as the code each instantiation stands for (§4.2 "Collapse", §8.1):
- * every function of a table using union constructs (`??`, `?.`, a value put into a union, `match`
- * with literal, union and or-patterns, `?`) gives, instantiated with a type argument, what the
- * same function written for that type gives. Type arguments are drawn from a few types and the
+ * Generic code over unions behaves as the code each instantiation stands for (§4.2 "Collapse", §8.1)
+ * wherever the union the body put a value into holds no other member it would go into: every
+ * function of a table using union constructs (`??`, `?.`, a value put into a union, `match` with
+ * literal, union and or-patterns, `?`) gives, instantiated with a type argument, what the same
+ * function written for that type gives. Where an instantiation would choose another member, the
+ * body's choice stands (§8.1 "Checked once"), which test/unions/layout-at-instantiation.test.ts
+ * pins. Type arguments are drawn from a few types and the
  * optionals and unions of them, so instantiations collapse (`T?` with `T = None` or `T = Int?`)
  * and merge (literals into `String`), which programs written for one type never do.
  */
