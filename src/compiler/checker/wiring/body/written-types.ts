@@ -31,7 +31,7 @@ export class WrittenTypes {
 
   constructor(passes: Passes) {
     this.#passes = passes;
-    this.#types = passes.table();
+    this.#types = passes.table((type, by) => by.type(type));
   }
 
   /** The type `node` denotes in the pass being checked (the banner), recorded. */

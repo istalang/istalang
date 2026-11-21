@@ -53,25 +53,6 @@ export function substitutionFor(
 }
 
 /** `type` with every type parameter in `substitution` replaced, built by the program's `rules`. */
-/**
- * `first` then `then`: each of `first`'s types with `then` in place, and `then`'s own entries, as
- * substituting by one and then the other would.
- */
-export function composedSubstitution(
-  first: Substitution,
-  then: Substitution,
-  rules: TypeRules,
-): Substitution {
-  if (first.size === 0) {
-    return then;
-  }
-  const composed = new Map(then);
-  for (const [key, type] of first) {
-    composed.set(key, substitute(type, then, rules));
-  }
-  return composed;
-}
-
 export function substitute(type: Type, substitution: Substitution, rules: TypeRules): Type {
   if (substitution.size === 0) {
     return type;

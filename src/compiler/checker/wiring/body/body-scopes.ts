@@ -20,14 +20,14 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { InScope, PostponedMember, ScopeMember, Scopes } from '../../contexts/scopes.ts';
-import type { Fitting } from '../../types/fitting/fit/index.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope.ts';
-import { type LocalsReporting, OpenLocals } from './open-locals.ts';
+import type { OpenLocals } from './open-locals.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
 
 /**
@@ -38,14 +38,21 @@ type Here = <Result>(work: () => Result) => Result;
 
 /** How a body's scopes reach the rest of its checker. */
 interface ScopeSeams {
-  /** The program's rules, which the body's open locals infer by. */
-  readonly fitting: Fitting;
+  /** The body's open locals, made once a declaration leaves one open (open-locals.ts). */
+  readonly locals: () => OpenLocals;
   /** Records a node's type, as settling a scope records each member's. */
   readonly record: (node: Expression, type: Type) => void;
   /** The protocol's (scope-protocol.ts `ScopeHolding`). */
   readonly decidesItems: (expected: Type) => boolean;
   /** Runs work later where it is made now. */
   readonly here: () => Here;
+}
+
+/** A value of `found` fitted where `expected` is, at `site`. */
+interface FitAt {
+  readonly found: Type;
+  readonly expected: Type;
+  readonly site: NodeOf<string>;
 }
 
 export class BodyScopes implements Scopes {
@@ -131,12 +138,25 @@ export class BodyScopes implements Scopes {
    * Holds `inference`'s variables open for the uses of the local `node`, an empty literal, is the
    * initializer of; false where it is none, and `inference` stays the literal's own.
    */
-  openLocal(node: Expression, inference: Inference): boolean {
+  openLocal(node: Expression, inference: Inference, variables: readonly OpenKey[]): boolean {
     if (node !== this.#declaring) {
       return false;
     }
-    this.#openLocals().open(inference);
+    this.#openLocals().open(inference, variables);
     return true;
+  }
+
+  writtenInto(found: Type, place: Type): { readonly found: Type; readonly place: Type } {
+    const locals = this.#locals;
+    if (locals === undefined || !(locals.holds(found) || locals.holds(place))) {
+      return { found, place };
+    }
+    locals.bound(found, place);
+    return { found: locals.settleNow(found), place: locals.settleNow(place) };
+  }
+
+  settledNow(type: Type): Type {
+    return this.#locals?.holds(type) === true ? this.#locals.settleNow(type) : type;
   }
 
   /** Whether `type` holds a variable of the body's open locals. */
@@ -146,17 +166,18 @@ export class BodyScopes implements Scopes {
 
   /**
    * Whether a value of `found` is fitted where `expected` is only once what either holds open has
-   * settled, by `fit` then, with types as they settled: what the current scope still infers, as it
+   * settled, by `refit` then, with types as they settled: what the current scope still infers, as it
    * settles; and what a local's uses decide (Rule 3), which a place it is read into bounds.
    */
-  fitsLater(found: Type, expected: Type, fit: (solved: (type: Type) => Type) => void): boolean {
+  fitsLater({ found, expected, site }: FitAt, refit: (found: Type, into: Type) => void): boolean {
+    const later = (solved: (type: Type) => Type) => refit(solved(found), solved(expected));
     if (this.holds(found) || this.holds(expected)) {
-      this.whenSolved(fit);
+      this.whenSolved(later);
       return true;
     }
     if (this.holdsOpen(found) || this.holdsOpen(expected)) {
-      this.#openLocals().bound(found, expected);
-      this.whenLocalsSettle(fit);
+      this.#openLocals().bound(found, expected, site);
+      this.whenLocalsSettle(later);
       return true;
     }
     return false;
@@ -179,13 +200,13 @@ export class BodyScopes implements Scopes {
   }
 
   /** Settles the body's open locals, reporting through `reporting`: what each settled to. */
-  settleLocals(reporting: LocalsReporting): Substitution {
-    return this.#locals?.settle(reporting) ?? new Map();
+  settleLocals(): Substitution {
+    return this.#locals?.settle() ?? new Map();
   }
 
   /** The body's open locals, held from the first a declaration leaves open. */
   #openLocals(): OpenLocals {
-    this.#locals ??= new OpenLocals(this.#seams.fitting);
+    this.#locals ??= this.#seams.locals();
     return this.#locals;
   }
 

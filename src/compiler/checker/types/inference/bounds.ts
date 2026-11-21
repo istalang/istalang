@@ -100,7 +100,7 @@ export class BoundStore {
 
   /**
    * Takes on `other`'s bounds and relations, as a system does those of the calls joining it
-   * (system.ts); their variables are apart from this store's own.
+   * (system/index.ts); their variables are apart from this store's own.
    */
   adopt(other: BoundStore): void {
     copyInto(other.#bounds, this.#bounds);
@@ -175,26 +175,34 @@ export class BoundStore {
 
   /**
    * Adds `variable`'s bounds here, and its relations to others of `held`, to `into`, each type as
-   * `mapped` makes it, as `into` adds any (system.ts `handBack`): those it has already stay one.
+   * `mapped` makes it, as `into` adds any (system/index.ts `handBack`): those it has already stay
+   * one.
    */
   handTo(
     into: BoundStore,
     variable: OpenKey,
-    held: readonly OpenKey[],
+    held: ReadonlySet<OpenKey>,
     mapped: (type: Type) => Type,
   ): void {
-    const { equal, lower, upper } = this.of(variable);
-    for (const bound of lower) {
+    const mine = this.of(variable);
+    const theirs = into.of(variable);
+    const related = this.relatedOf(variable).above;
+    if (mine === theirs && related === into.relatedOf(variable).above) {
+      return;
+    }
+    // A store copied from `into` shares its bounds as objects: only those added since go back.
+    const known = new Set<Bound | LowerBound>([...theirs.lower, ...theirs.upper]);
+    for (const bound of mine.lower.filter((each) => !known.has(each))) {
       into.addLower(variable, { ...bound, type: mapped(bound.type) });
     }
-    for (const bound of upper) {
+    for (const bound of mine.upper.filter((each) => !known.has(each))) {
       into.addUpper(variable, { ...bound, type: mapped(bound.type) });
     }
-    if (equal !== undefined) {
-      into.addEqual(variable, { ...equal, type: mapped(equal.type) });
+    if (mine.equal !== undefined && mine.equal !== theirs.equal) {
+      into.addEqual(variable, { ...mine.equal, type: mapped(mine.equal.type) });
     }
-    for (const above of this.relatedOf(variable).above) {
-      if (held.includes(above)) {
+    for (const above of related) {
+      if (held.has(above)) {
         into.relate(variable, above);
       }
     }

@@ -147,7 +147,7 @@ src/
                                                                  (equality.ts)
         inference/                                               above the model: inference of type arguments, as bounds on variables
                                                                  (bounds.ts) settled by one policy (settle.ts), in one system for
-                                                                 the calls and literals one expression joins (system.ts); a mark or
+                                                                 the calls and literals one expression joins (system/index.ts); a mark or
                                                                  sendability variable's bounds agree and join by its order
         traits/                                                  above inference: constraints, the derived `Sendable`, `Inert` and `DataKind`, whether a type is disposable, `any` types, and the object safety they
                                                                  need (object-safety.ts); struct constraints (struct-constraints.ts), and what a type meets by
@@ -234,7 +234,7 @@ src/
                                                                  constraint scopes and the scope protocol, one entry per kind of expression
                                                                  (scope-protocol.ts), its open locals: the type arguments a local's uses decide,
                                                                  one system every later scope copies and hands back to, settled once the body
-                                                                 is checked, its facts read through what they settled to (open-locals.ts),
+                                                                 is checked, every record holding them written again once they settle (open-locals.ts),
                                                                  and facts/: each fact a CheckedBody answers, read per pass,
                                                                  instantiated, and joined for tools (joined-body.ts)); it imports every layer, and no
                                                                  layer imports it

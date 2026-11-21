@@ -24,6 +24,19 @@ describe('hover', () => {
     ]);
   });
 
+  it("shows a local's type as its uses settled it (proposal 21, Rule 3)", () => {
+    const head = 'fn f() -> Int:';
+    const uses = ['  xs.push(1)', '  xs.length()'];
+    expect(hover(head, '  let x‸s = []', ...uses)?.code).toEqual(['(variable) xs: Array<Int>']);
+    expect(hover(head, '  let xs = []', '  xs.push(1)', '  x‸s.length()')?.code).toEqual([
+      '(variable) xs: Array<Int>',
+    ]);
+    expect(hover(head, '  let xs = ‸[]', ...uses)?.code).toEqual(['Array<Int>']);
+    expect(hover(head, '  const xs = []', '  x‸s.length()')?.code).toEqual([
+      '(variable) xs: Array<Never>',
+    ]);
+  });
+
   it("shows a function's signature and its docstring", () => {
     const shown = hover(
       'fn twice(n: Int, by: Int = 2) -> Int:',

@@ -1,7 +1,7 @@
 /**
- * Bounding a system's variables by what a match finds (system.ts): a type a variable is given is a
- * lower bound, one where it gives an upper bound, one it must be exactly an equality, each of the
- * origin the match is of, and each as its variable is filled (fillings.ts): a pack only by what
+ * Bounding a system's variables by what a match finds (system/index.ts): a type a variable is given
+ * is a lower bound, one where it gives an upper bound, one it must be exactly an equality, each of
+ * the origin the match is of, and each as its variable is filled (fillings.ts): a pack only by what
  * stands for one, a member variable only by a type of one member of its union. A receiver's match
  * binds exactly; a written literal's base bound gives its literal type, fresh; a struct literal's
  * shape builds what it settles to (§5.2). A bound that disagrees, or a value of several members,
@@ -33,6 +33,8 @@ interface BindingTarget {
   readonly joining: Joining;
   /** The call `variable` is one of the variables of, if it is one of the system's. */
   readonly callOf: (variable: OpenKey) => CallVariables | undefined;
+  /** Whether a body's locals hold `variable` open for their uses (proposal 21, Rule 3). */
+  readonly isHeldOpen: (variable: OpenKey) => boolean;
   /** What has been found so far for `variables`, as a substitution of them. */
   readonly tentative: (variables: Iterable<OpenKey>) => Substitution;
   /** The match being made. */
@@ -85,6 +87,21 @@ export class VariableBinding {
     );
   }
 
+  /**
+   * Bounds `upper` below by `lower`, both variables, each taking the other's bounds (bounds.ts
+   * `relate`); whether their bounds agree. A receiver gives the callee's own parameter what it meets
+   * as it is, and so does an argument a local's uses still decide, receiver or not, so the call's
+   * other arguments bound it (Rule 3, §6.2: `xs.includes(a)` and `includes(xs, a)` are one call).
+   */
+  between(lower: OpenKey, upper: OpenKey): boolean {
+    const { kind, by } = this.#target.match();
+    const own = by !== undefined && this.#target.callOf(upper) === by;
+    if (kind === 'receiver' || (own && this.#target.isHeldOpen(lower))) {
+      return this.equal(upper, openKeyType(lower));
+    }
+    return this.#added(upper, this.#target.store.relate(lower, upper));
+  }
+
   /** Bounds `variable` exactly by `given`; `Never` bounds nothing but is noted. */
   equal(variable: OpenKey, given: Type): boolean {
     if (isPrimitive(given, 'Never') && !isPack(openKeyType(variable))) {
@@ -117,8 +134,8 @@ export class VariableBinding {
 
   /** A bound of `type` from the match being made: advice for the expected type's, made by its construct. */
   #bound(type: Type): Bound {
-    const { kind, by } = this.#target.match();
-    return { type, advice: kind === 'expected', by };
+    const { kind, by, site } = this.#target.match();
+    return { type, advice: kind === 'expected', by, site: kind === 'expected' ? undefined : site };
   }
 
   /** `added`, noting `variable` as the last whose bounds disagreed when it is false. */

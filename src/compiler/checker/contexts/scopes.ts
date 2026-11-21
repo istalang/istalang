@@ -12,7 +12,7 @@ import type { Expression } from '../../syntax/expressions/index.ts';
 import type { Admits } from '../types/fitting/expected.ts';
 import type { Inference } from '../types/inference/infer.ts';
 import type { Settling } from '../types/inference/settle.ts';
-import type { Type } from '../types/type/index.ts';
+import type { OpenKey, Type } from '../types/type/index.ts';
 
 /** A generic call or literal joined to a scope, its inference open until the scope settles. */
 export interface ScopeMember {
@@ -138,7 +138,25 @@ export interface Scopes {
    * Holds `inference`'s variables open for the uses of the local `node`, an empty literal, is the
    * initializer of; false where it is none, and `inference` stays the literal's own.
    */
-  readonly openLocal: (node: Expression, inference: Inference) => boolean;
+  readonly openLocal: (
+    node: Expression,
+    inference: Inference,
+    variables: readonly OpenKey[],
+  ) => boolean;
+  /**
+   * `type`, read by a choice made now (proposal 21, Rule 2: a member of a value of it, the overload
+   * an argument of it chooses), with what a local's uses still decide in it settled first by the
+   * uses so far; one nothing decides yet is reported at its literal, read as the error type.
+   */
+  readonly settledNow: (type: Type) => Type;
+  /**
+   * A value of `found` written into `place`: what a local's uses still decide in either bounded by
+   * it, a value flowing in (Rule 3), then settled now, as the write is laid out now; both as settled.
+   */
+  readonly writtenInto: (
+    found: Type,
+    place: Type,
+  ) => { readonly found: Type; readonly place: Type };
   /** Whether `type` holds a variable a local's uses still decide (`declaringLocal`). */
   readonly holdsOpen: (type: Type) => boolean;
   /**

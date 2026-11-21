@@ -127,12 +127,25 @@ function substitutedBy(
   checker: Pick<InstantiationReads, 'fitOf' | 'typeRules'>,
 ): Substituted {
   const rules = checker.typeRules;
-  const laidOut = <Laid extends Type>(type: Laid): Laid => withoutDifferences(type, rules) as Laid;
+  return substitutedThen(substitution, checker, (type) => withoutDifferences(type, rules));
+}
+
+/**
+ * What `substitution` makes of a recorded type, built by the program's rules, then made what `then`
+ * makes of it, which keeps its kind but for a difference's.
+ */
+export function substitutedThen(
+  substitution: Substitution,
+  checker: Pick<InstantiationReads, 'fitOf' | 'typeRules'>,
+  then: (type: Type) => Type,
+): Substituted {
+  const rules = checker.typeRules;
+  const laidOut = <Laid extends Type>(type: Laid): Laid => then(type) as Laid;
   return {
     substitution,
     rules,
     fitOf: checker.fitOf,
-    type: (type) => withoutDifferences(substitute(type, substitution, rules), rules),
+    type: (type) => then(substitute(type, substitution, rules)),
     // An `any` type and a kept one strip into their own kind: only a difference changes kind.
     any: (type) => laidOut(substituteAny(type, substitution, rules)),
     kept: (type) => laidOut(substituteKept(type, substitution, rules)),
@@ -237,7 +250,7 @@ function knownFields(
 }
 
 /** A part an assignment writes, its path, type and fit substituted. */
-function instantiatedPart(part: AssignedPart, substituted: Substituted): AssignedPart {
+export function instantiatedPart(part: AssignedPart, substituted: Substituted): AssignedPart {
   const path = instantiatedTargetPath(part.path, substituted);
   const type = substituted.type(part.type);
   if (part.kind === 'unnamed') {
@@ -253,7 +266,10 @@ function instantiatedPart(part: AssignedPart, substituted: Substituted): Assigne
 }
 
 /** A lambda or local function of the body with every type it records substituted. */
-function instantiatedFunction(checked: CheckedFunction, substituted: Substituted): CheckedFunction {
+export function instantiatedFunction(
+  checked: CheckedFunction,
+  substituted: Substituted,
+): CheckedFunction {
   const concrete = substituted.type;
   return {
     type: substituted.kept(checked.type),
@@ -267,7 +283,10 @@ function instantiatedFunction(checked: CheckedFunction, substituted: Substituted
 }
 
 /** What a target binds, as one instantiation sees it: its type and its path's types substituted. */
-function instantiatedTarget(binding: TargetBinding, substituted: Substituted): TargetBinding {
+export function instantiatedTarget(
+  binding: TargetBinding,
+  substituted: Substituted,
+): TargetBinding {
   return {
     ...binding,
     type: substituted.type(binding.type),
@@ -297,7 +316,10 @@ function instantiatedTargetPath(
  * union, substituted here, so whoever reads the path sees the collapse, and a name narrowed from
  * it reads the value as it is.
  */
-function instantiatedPattern(checked: CheckedPattern, substituted: Substituted): CheckedPattern {
+export function instantiatedPattern(
+  checked: CheckedPattern,
+  substituted: Substituted,
+): CheckedPattern {
   const concrete = substituted.type;
   const path = (steps: readonly PartStep[]) =>
     steps.map((step) => instantiatedStep(step, substituted));
@@ -393,7 +415,7 @@ function instantiatedStructStep(step: StructStep, substituted: Substituted): Str
  * `read` as an instantiation reaches it, each type it reads through made `concrete`, a required
  * field's constraint substituted alike.
  */
-function instantiatedRead(
+export function instantiatedRead(
   checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
   read: FieldRead,
   concrete: (type: Type) => Type,

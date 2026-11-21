@@ -163,9 +163,10 @@ export function programTypeRules(
 }
 
 /**
- * What an associated type (by `associatedType`), a field's type and a struct's keys reduce to, each
- * left open while what it is computed from holds a call's variables still to be found
- * (`openWhileUnsolved`).
+ * What an associated type (by `associatedType`), a field's type and a struct's keys reduce to: each
+ * the computed type itself while what it is computed from is a type not known yet, holding a call's
+ * variables still to be found (`unsolved`), so the rule is never asked of it and an error type it
+ * gives always means an error.
  */
 function computedReductions(
   checker: CheckerContext,
@@ -173,36 +174,25 @@ function computedReductions(
 ): Pick<TypeRules, 'associatedType' | 'fieldType' | 'keysOf'> {
   return {
     associatedType: (of, name) =>
-      openWhileUnsolved([of], { kind: 'associated', of, name }, associatedType(of, name)),
+      unsolved([of]) ? { kind: 'associated', of, name } : associatedType(of, name),
     fieldType: (of, key) =>
-      openWhileUnsolved(
-        [of, key],
-        { kind: 'field', of, key },
-        fieldTypeOf(checker, unfolded(of), key),
-      ),
+      unsolved([of, key]) ? { kind: 'field', of, key } : fieldTypeOf(checker, unfolded(of), key),
     keysOf: (of, without) =>
-      openWhileUnsolved(
-        [of],
-        { kind: 'keys', of, without },
-        keysOf(checker, unfolded(of), without),
-      ),
+      unsolved([of]) ? { kind: 'keys', of, without } : keysOf(checker, unfolded(of), without),
   };
 }
 
 /**
- * `reduced`, a computed type's reduction; but `open`, the type unreduced, where it is the error type
- * only because what it is computed from (`inputs`) is a type not known yet holding a call's
- * variables still to be found (types/inference/variables.ts): a signature checked against its
- * constraints, opened with some of its parameters given, reduces once the rest are found, as
- * `Outer[K].Inner.Scope` does once `K` is. A known type holding them, `Array<T>`, has no keys
- * whatever `T` is found to be.
+ * Whether a computed type of `inputs` reduces only once they are found: one is a type not known yet
+ * holding a call's variables still to be found (types/inference/variables.ts), as a signature
+ * checked against its constraints, opened with some of its parameters given, is, and none holds a
+ * mistake. A known type holding them, `Array<T>`, reduces now: it has no keys whatever `T` is.
  */
-function openWhileUnsolved(inputs: readonly Type[], open: Type, reduced: Type): Type {
-  const unsolved =
-    reduced.kind === 'error' &&
+function unsolved(inputs: readonly Type[]): boolean {
+  return (
     inputs.some((input) => isOpaque(input) && mentionsAnyVariable(input)) &&
-    !inputs.some((input) => mentionsError(input));
-  return unsolved ? open : reduced;
+    !inputs.some((input) => mentionsError(input))
+  );
 }
 
 /** The union `type` stands for one member of (`TypeRules.memberUnionOf`). */

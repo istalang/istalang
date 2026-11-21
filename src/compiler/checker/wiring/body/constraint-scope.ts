@@ -34,10 +34,8 @@
 
 import type { PostponedMember, ScopeMember } from '../../contexts/scopes.ts';
 import { builtFrom, expectedFunction } from '../../types/fitting/expected.ts';
-import { fixToward } from '../../types/inference/fixing.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import type { SettlingOf } from '../../types/inference/settle.ts';
-import { unboundIn } from '../../types/inference/system-reading.ts';
 import { computedTypesIn } from '../../types/parts/type-parts.ts';
 import { formDecidedBy, isComputed } from '../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
@@ -165,11 +163,9 @@ export class ConstraintScope {
     const opened = new Set(
       opening === undefined
         ? []
-        : [...unboundIn(opening.type, root.system.reading)].filter(
-            (variable) => !held.has(variable),
-          ),
+        : [...root.unboundIn(opening.type)].filter((variable) => !held.has(variable)),
     );
-    root.solveJointly(this.#members, new Set([...held, ...opened]));
+    root.solveJointly(this.#settlingOf(), new Set([...held, ...opened]));
     const locals = opened.size > 0 ? (this.#locals ?? opening?.locals()) : this.#locals;
     locals?.takeBack(root, opened, this.#settlingOf());
   }
@@ -205,15 +201,12 @@ export class ConstraintScope {
   #readyOf(waiting: readonly PostponedMember[]): PostponedMember | undefined {
     const isReady = (member: PostponedMember) => this.#isReady(member, waiting);
     const ready = waiting.find(isReady);
-    const root = this.#root;
     const fixed =
       ready === undefined &&
-      root !== undefined &&
-      fixToward(
-        root.system,
+      this.#root?.fixToward(
         waiting.map(({ type }) => type),
         this.#settlingOf(),
-      );
+      ) === true;
     return fixed ? waiting.find(isReady) : ready;
   }
 

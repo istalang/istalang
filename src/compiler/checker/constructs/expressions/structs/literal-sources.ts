@@ -27,7 +27,7 @@ export class StructLiterals implements LiteralSources {
 
   constructor(passes: Passes) {
     this.#sources = passes.table();
-    this.#fields = passes.table();
+    this.#fields = passes.table((fields, by) => fields.map(by.field));
   }
 
   record(literal: FieldsLiteral, sources: readonly FieldSource[]): void {

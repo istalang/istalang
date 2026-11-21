@@ -57,6 +57,7 @@ import { insideOptional } from '../../resolution/calls/inside-optional.ts';
 import { resolveCall, type WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation, stops } from '../../resolution/calls/stopped-operations.ts';
 import {
+  type Candidate,
   callableThrough,
   callCandidates,
   staticCandidates,
@@ -271,7 +272,7 @@ function callMethod(
   callee: MemberAccess,
   read: CalledValue | undefined,
 ): Type {
-  const { checker, module } = context;
+  const { checker } = context;
   const receiver = callee.target;
   const {
     receiver: receiverType,
@@ -299,10 +300,7 @@ function callMethod(
     { node: receiver, passing: 'receiver', type: receiverType } as const,
     ...call.written,
   ];
-  // The other arguments' types find methods too (§13.1), which a member's meaning leaves aside.
-  const others = call.written.map(({ type }) => type);
-  const { met, unmet } = methodsNamed(checker, module, name, [receiverType, ...others]);
-  const methods = [...met, ...unmet];
+  const methods = methodsFor(context, name, receiverType, call.written);
   const candidates = callableThrough(checker, callee, methods);
   const insideReceiver = () => insideOptional(receiver.span, receiverType, '.');
   if (candidates.length === 0) {
@@ -408,4 +406,29 @@ function resolve(
     expected: call.expected,
     form: 'call',
   });
+}
+
+/**
+ * The methods named `name` a receiver of `receiverType` and the other arguments `written` find
+ * (§13.1), which a member's meaning leaves aside; where none is, a receiver whose type a local's
+ * uses still decide has it settled first, as a choice made now (proposal 21, Rule 2).
+ */
+function methodsFor(
+  context: BodyContext,
+  name: string,
+  receiverType: Type,
+  written: readonly { readonly type: Type | undefined }[],
+): readonly Candidate[] {
+  const others = written.map(({ type }) => type);
+  const named = (receiving: Type) => {
+    const { met, unmet } = methodsNamed(context.checker, context.module, name, [
+      receiving,
+      ...others,
+    ]);
+    return [...met, ...unmet];
+  };
+  const found = named(receiverType);
+  return found.length === 0 && context.scopes.holdsOpen(receiverType)
+    ? named(context.scopes.settledNow(receiverType))
+    : found;
 }

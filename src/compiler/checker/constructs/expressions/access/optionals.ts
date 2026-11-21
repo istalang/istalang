@@ -49,9 +49,9 @@ export class OptionalChains implements Chains {
   readonly #links: PassTable<Expression, ChainLink>;
 
   constructor(passes: Passes) {
-    this.#bases = passes.table();
-    this.#carried = passes.table();
-    this.#links = passes.table();
+    this.#bases = passes.table((type, by) => by.type(type));
+    this.#carried = passes.table((type, by) => by.type(type));
+    this.#links = passes.table((link, by) => by.chain(link));
   }
 
   /**
@@ -68,7 +68,13 @@ export class OptionalChains implements Chains {
     if (step === undefined) {
       unreachable(`A ${link.kind} is no link; the checker asked the wrong node.`);
     }
-    const targetType = context.settled(step.target);
+    const read = context.settled(step.target);
+    // A member of a value whose type a local's uses still decide is chosen now, so its type
+    // settles first (proposal 21, Rule 2).
+    const targetType =
+      read.kind === 'variable' && context.scopes.holdsOpen(read)
+        ? context.scopes.settledNow(read)
+        : read;
     if (!this.continues(link)) {
       return targetType;
     }

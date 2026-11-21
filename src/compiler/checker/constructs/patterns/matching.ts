@@ -28,9 +28,9 @@ export class CheckedPatterns implements PatternRecord {
   readonly #fields: PassTable<FieldsPattern, readonly FieldMember[]>;
 
   constructor(passes: Passes) {
-    this.#patterns = passes.table();
-    this.#matched = passes.table();
-    this.#fields = passes.table();
+    this.#patterns = passes.table((checked, by) => by.pattern(checked));
+    this.#matched = passes.table((type, by) => by.type(type));
+    this.#fields = passes.table((fields, by) => fields.map(by.field));
   }
 
   record(pattern: Pattern, checked: CheckedPattern): void {

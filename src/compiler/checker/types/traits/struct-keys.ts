@@ -138,7 +138,8 @@ function mappedKeys(checker: CheckerContext, holding: StructType, union: Type): 
  * The union the member parameter `parameter` stands for one member of, resolved where it is
  * declared (§8.1); a mapped entry's less the names its braces give fields (`mappedKeys`).
  * Undefined for any other parameter; the error type where it names a member parameter, one type
- * with no members to choose from (`namesMemberParameter`), so nothing follows it round a cycle.
+ * with no members to choose from (`namesMemberParameter`): a mistake its declaration reports
+ * (5135), after which its uses report nothing more, and nothing follows it round a cycle.
  * Its union is resolved as `resolve` says: where it is written, or in a pass binding a loop's key.
  */
 export function memberUnionOf(
