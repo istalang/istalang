@@ -5,7 +5,7 @@
  * members whole, a type a test tells apart, a member selected with what it takes inside, a shape,
  * a guard, alternatives of these. Of a part of finitely many constructors at every depth: an open
  * part's values are keyed by the type or the literal a case names, so a literal and its base are
- * told apart there (B165).
+ * told apart there (B166).
  */
 
 import fc from 'fast-check';
@@ -25,7 +25,7 @@ import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
 const { checker, rules, types } = universe();
 const closed = types.filter((each) => isClosed(each, 0));
 
-/** Whether `type` splits into finitely many constructors at every depth (the banner, B165). */
+/** Whether `type` splits into finitely many constructors at every depth (the banner, B166). */
 function isClosed(type: Type, depth: number): boolean {
   const split = constructorsOf(type, rules);
   const inside = (parts: readonly Type[]) =>
