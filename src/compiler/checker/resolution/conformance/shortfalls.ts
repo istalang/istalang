@@ -38,10 +38,11 @@ import { rulesImply } from '../../types/traits/common-entry-rules.ts';
 import { constraintSubstitution, requiredAssociatedTypes } from '../../types/traits/constraints.ts';
 import { structConstraintsOn } from '../../types/traits/known-constraints.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
-import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
+import { isOpaque } from '../../types/type/computed-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
+import { exactLayoutOf } from '../../types/type/value-guarantees.ts';
 
 /**
  * Whether `type` meets the trait `constraint` names, as the caller judges it (`conformance.ts`),
@@ -136,11 +137,11 @@ function boundShortfall(
  * Why `type` doesn't meet the struct constraint `model`, as a clause leading the diagnostic (the
  * field and what it doesn't meet, §8.1); undefined when it meets it. Traits an entry asks for are
  * met as `meets` says, with `(type, model)` active on the stack while its fields are checked. It is
- * judged on the type a value of it is laid out as, a difference as its left side (proposal 21,
- * Rule 6), which is that value's own type; never through a meet's part, which only bounds it, since
- * meeting the constraint lets a generic write the fields it names, which an instance may narrow.
- * The price: a meet is refused even where every part would meet it (`T & U`, both
- * `struct { a: Int }`).
+ * judged on the type a value of it exactly is (`exactLayoutOf`), a difference as its left side;
+ * never through a meet's parts, which only bound it, since meeting the constraint lets a generic
+ * write the fields it names, which an instance may narrow, the rule a write reads too
+ * (types/traits/fields/writes.ts). The price: a meet is refused even where every part would meet
+ * it (`T & U`, both `struct { a: Int }`).
  */
 export function structShortfall(
   checker: CheckerContext,
@@ -151,11 +152,11 @@ export function structShortfall(
   if (type.kind === 'error') {
     return undefined;
   }
-  const target = outerLayoutOf(type);
-  if (isOpaque(target)) {
+  const target = exactLayoutOf(type);
+  if (target !== undefined && isOpaque(target)) {
     return opaqueShortfall(checker, { type, target }, model, meets);
   }
-  if (!isStructType(target)) {
+  if (target === undefined || !isStructType(target)) {
     return `${typeText(type)} is no struct type`;
   }
   return meets.enter(target, model, () => fieldsShortfall(checker, { type, target }, model, meets));
