@@ -217,6 +217,8 @@ const checkerSurface = [
   'types/parts/type-parts.ts',
   'types/type/type-rules.ts',
   'types/fitting/fit/index.ts',
+  // A one-element tuple's element, which lowering takes out.
+  'types/fitting/fit/one-element-tuples.ts',
   // The parts a conversion of parts pairs, which lowering rebuilds a value by.
   'types/fitting/part-pairs.ts',
   'types/fitting/expected.ts',
