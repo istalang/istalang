@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-20
+last_updated: 2026-11-21
 tags: [reuse, checker, calls, resolution, overloads, traits, witnesses]
 ---
 
@@ -41,6 +41,7 @@ tags: [reuse, checker, calls, resolution, overloads, traits, witnesses]
 - the getters that may meet a field a trait requires for a type, found as a witness is → `fieldGetterCandidates` (`src/compiler/checker/resolution/choosing/candidates.ts`); choose one as the witness of the field's read (`fieldGetterSignature`, a `RequiredSignature` with no declaration) → `chooseFieldGetter` (`src/compiler/checker/resolution/conformance/declared-witness.ts`); a witness of the constraint after its functions' (`Witnesses`); find it among a type's witnesses → `fieldGetterAmong` (`src/compiler/checker/surface/checked-field.ts`)
 - check for or choose a declared witness for a trait requirement, the required parameter types passed as `exact` arguments, so a witness taking a wider parameter type than required is none unless generic over it → `declaresWitness`, `chooseWitness`, `chooseWitnessAmong` for given candidates (`src/compiler/checker/resolution/conformance/declared-witness.ts`)
 - derive a trait by a rule over a type's form where no witness is declared (`Sendable`, `Inert`, `DataKind`, `Encodable`, `Decodable`) → one `Derivation` in the table `derivationOf` reads (`src/compiler/checker/resolution/conformance/derived-traits.ts`), never a branch in `conform`; a new kind of type is a case in each derivation's rule
+- which traits `Never` meets, every one none of whose requirements runs without a value (§8.2) → `runsWithoutValue` (`src/compiler/checker/resolution/conformance/never-traits.ts`), which `conform` asks of a required function no function is declared for; its witness is a call through members on `Never`, the union of none (`membersCall`), which lowering writes as a dispatch with no case, and its associated types are `Never` (`associatedTypeOf`, `types/traits/known-constraints.ts`)
 - resolve a type's `Default` witness (`default()`) → `defaultWitness`, `resolveDefault` (`src/compiler/checker/resolution/conformance/default-witness.ts`); what an `@JsonSkip` field reads back as, for its form and for where the annotation may stand alike → `CheckerContext.json.skippedDefaultOf` (`src/compiler/checker/surface/json-form.ts`, decided in `rules/boundary/json-forms.ts`)
 - build a `ResolvedCall` (`function` or `requirement`) from an `Application` and `Instantiation` → `callMade` (`src/compiler/checker/resolution/choosing/calls-made.ts`)
 - make a call the toolchain makes on its own to a plain function (no written call site), by its arguments or by explicit `typeArguments` → `silentCall`, `callWithTypes` (`src/compiler/checker/resolution/applying/silent-choice.ts`)

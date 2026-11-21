@@ -173,7 +173,8 @@ src/
                                                                  (implicit.ts) and the toolchain makes on its own (silent-choice.ts); the call rule
                                                                  (call-kinds.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
-                                                                 operators, the places a call or an assignment changes
+                                                                 operators, which sides the built-in `==` takes (equality.ts), the places a call or an
+                                                                 assignment changes
       rules/                                                     semantic rules shared by constructs, one folder per feature: producers agreeing on a type,
                                                                  annotations/, tests' rules (testing.ts) and getters' (getters.ts: what `fn get` asks
                                                                  of a function, its read resolved as a method call is) at its root; computation/ (compile-time computation),
