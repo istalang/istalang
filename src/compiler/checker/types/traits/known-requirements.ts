@@ -3,7 +3,8 @@
  * type parameter or an `any` type each is numbered by constraint and function
  * (`ConstraintRequirement`); on a computed type it is the trait as `any` takes it, its witness chosen
  * once an instantiation makes the type known (`ComputedRequirement`); on a meet, as a union's member
- * meets it (`MembersRequirement`).
+ * meets it (`MembersRequirement`). A meet is read as itself, not through `askGuaranteed`: its
+ * requirement's origin is the meet, whose instance chooses the witness.
  */
 
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';

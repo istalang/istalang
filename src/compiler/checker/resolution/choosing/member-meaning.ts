@@ -12,7 +12,7 @@
 import type { ModuleId } from '../../../program/program.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FoundField } from '../../surface/checked-field.ts';
-import { fieldOf } from '../../types/traits/known-fields.ts';
+import { fieldOf } from '../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../types/type/index.ts';
 import { metThroughTraits } from '../conformance/trait-calls.ts';
 import {

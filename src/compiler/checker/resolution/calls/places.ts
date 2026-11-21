@@ -39,7 +39,6 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { VariableEntity, VariableOwner } from '../../../binder/entities.ts';
 import type { Dereference, Expression, Index } from '../../../syntax/expressions/index.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/places.ts';
@@ -49,11 +48,12 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/checked-body.ts';
+import type { PartWrite } from '../../surface/checked-field.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { fieldOf } from '../../types/traits/fields/field-reads.ts';
+import { tupleItemsOf } from '../../types/traits/fields/tuple-items.ts';
 import { keyMembers } from '../../types/traits/known-constraints.ts';
-import { storedFieldOf } from '../../types/traits/known-fields.ts';
-import { isOpaque, outerLayoutOf, unfolded } from '../../types/type/computed-types.ts';
-import { membersOf, type Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Passing } from '../choosing/call-arguments.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
@@ -96,20 +96,9 @@ function changePlace(context: BodyContext, node: Expression, use: PlaceUse): boo
     );
     return false;
   }
-  const throughTrait = steps.find(
-    (step) =>
-      step.kind === 'MemberAccess' &&
-      holdsFieldByTrait(context, context.typeOf(step.target), step.member.text),
-  );
-  if (throughTrait?.kind === 'MemberAccess') {
-    context.report(
-      checkerDiagnostics.requiredFieldChanged(throughTrait.member.span, throughTrait.member.text),
-    );
-    return false;
-  }
-  const readOnly = steps.find((step) => readOnlyPart(context, step) !== undefined);
-  if (readOnly !== undefined) {
-    context.report(readOnlyPart(context, readOnly) ?? unreachable('A read-only part.'));
+  const refused = refusedWrite(context, steps);
+  if (refused !== undefined) {
+    context.report(refused);
     return false;
   }
   if (root.kind === 'Dereference') {
@@ -192,52 +181,53 @@ function isSingleKey(checker: CheckerContext, key: Type): boolean {
 }
 
 /**
- * Whether a value of `type` has the field `name` only as a trait requires it: on an `any` type, or
- * on a type known only per instantiation unless a struct constraint names it, which states a
- * struct's own field (§8.1, §8.2).
+ * The report for the first field or tuple item of `steps` whose write is refused
+ * (types/traits/fields/writes.ts), a field a trait requires before the others; undefined where
+ * each may change.
  */
-function holdsFieldByTrait(context: BodyContext, type: Type, name: string): boolean {
-  if (type.kind === 'any') {
-    return true;
+function refusedWrite(
+  context: BodyContext,
+  steps: readonly PlaceStep[],
+): Diagnostic<AnchoredSpan> | undefined {
+  const refusals = steps.flatMap((step) => {
+    const written = partWritten(context, step);
+    return written === undefined || written.write === 'allowed'
+      ? []
+      : [{ ...written, refused: written.write.refused }];
+  });
+  const first = refusals.find((each) => each.refused === 'required') ?? refusals[0];
+  if (first === undefined) {
+    return undefined;
   }
-  return isOpaque(type) && storedFieldOf(context.checker, type, name) !== 'named';
+  const { span, part, target, refused } = first;
+  return refused === 'required'
+    ? checkerDiagnostics.requiredFieldChanged(span, part)
+    : checkerDiagnostics.readOnlyPart(span, part, typeText(target), refused);
 }
 
 /**
- * Why `step`, a field or item of a value of a meet or a difference, read through its layout, is no
- * place (§4.2, proposal 21 Rule 6); undefined for any other step, and where it may change.
- *
- * - Through a difference whose right side holds a tuple, whose values a part's write may reach:
- *   `y.0 = 0` on `(Int, Int) - (0, 0)` could make the value one the difference takes out. A right
- *   side of literals, `None`, type names or `any` types holds no value a part's write makes.
- * - Through a meet's parts, unless a struct constraint names the field: an instance may narrow what
- *   a part says it holds, so `y.a = none` on `{ a: Int? } & T` would store `none` where
- *   `T = { a: Int }` holds an `Int`. A struct constraint names a field the value's own type has.
+ * The field or tuple item `step` reads, of a value of `target`, and whether it may be written;
+ * undefined for any other step.
  */
-function readOnlyPart(context: BodyContext, step: PlaceStep): Diagnostic<AnchoredSpan> | undefined {
-  if (step.kind !== 'MemberAccess' && step.kind !== 'TupleElement') {
-    return undefined;
-  }
-  const [span, part] =
-    step.kind === 'TupleElement'
-      ? [step.span, String(step.element)]
-      : [step.member.span, step.member.text];
-  const type = context.typeOf(step.target);
-  const readOnly = (through: 'meet' | 'difference') =>
-    checkerDiagnostics.readOnlyPart(span, part, typeText(type), through);
-  let laidOut = unfolded(type);
-  while (laidOut.kind === 'difference') {
-    if (membersOf(laidOut.minus).some((member) => outerLayoutOf(member).kind === 'tuple')) {
-      return readOnly('difference');
+function partWritten(
+  context: BodyContext,
+  step: PlaceStep,
+): { span: AnchoredSpan; part: string; target: Type; write: PartWrite } | undefined {
+  const { checker } = context;
+  switch (step.kind) {
+    case 'MemberAccess': {
+      const target = context.typeOf(step.target);
+      const write = fieldOf(checker, target, step.member.text)?.write ?? 'allowed';
+      return { span: step.member.span, part: step.member.text, target, write };
     }
-    laidOut = unfolded(laidOut.of);
+    case 'TupleElement': {
+      const target = context.typeOf(step.target);
+      const write = tupleItemsOf(target, checker.typeRules)?.write ?? 'allowed';
+      return { span: step.span, part: String(step.element), target, write };
+    }
+    default:
+      return undefined;
   }
-  if (laidOut.kind !== 'meet') {
-    return undefined;
-  }
-  const isNamed =
-    step.kind === 'MemberAccess' && storedFieldOf(context.checker, laidOut, part) === 'named';
-  return isNamed ? undefined : readOnly('meet');
 }
 
 /** What the places a call passes by `&` are checked against: the callee's parameters and kind. */

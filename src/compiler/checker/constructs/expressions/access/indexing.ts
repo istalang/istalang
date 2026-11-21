@@ -23,7 +23,7 @@ import { stoppedOperation } from '../../../resolution/calls/stopped-operations.t
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { readsByIndex } from '../../../resolution/choosing/keyed-indexes.ts';
 import { takesAsSelf } from '../../../resolution/choosing/receivers.ts';
-import { keyedFieldRead } from '../../../surface/checked-field.ts';
+import { keyedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';

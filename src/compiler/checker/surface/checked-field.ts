@@ -6,16 +6,14 @@
  *
  * A field is read by its name, `s.name`, or by a key, `s[k]` (§10.2): a key that is one name once
  * known reads as the name does, and several keys read the field the key's value names when the
- * program runs.
+ * program runs. Which read a type's field takes, and whether it may be written, is decided by
+ * types/traits/fields/; this module holds the records and builds a struct's own field.
  */
 
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Index, MemberAccess } from '../../syntax/expressions/index.ts';
 import type { FieldDeclaration } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
-import { isOpaque, outerLayoutOf } from '../types/type/computed-types.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
-import { isPrimitive } from '../types/type/primitives.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 
 /**
@@ -45,20 +43,6 @@ export type FieldRead =
 export type FieldReading = MemberAccess | Index;
 
 /**
- * How a read by a key of the type `key` reaches its field on a value of `type`: as its name does,
- * when the key is one name; by the key's value, when it may be several or isn't known yet.
- */
-export function keyedFieldRead(
-  checker: Pick<Checker, 'fieldNamed'>,
-  type: Type,
-  key: Type,
-): FieldRead {
-  return key.kind === 'literal' && typeof key.value === 'string'
-    ? namedFieldRead(checker, type, key.value)
-    : { kind: 'keyed', on: type, key };
-}
-
-/**
  * The getter among `witnesses`, those a type meets a constraint with, that meets `field`, which
  * the constraint's trait requires and the type stores none of: they follow the functions', each
  * named as the field it meets (§8.2).
@@ -72,35 +56,25 @@ export function fieldGetterAmong(
   );
 }
 
-/**
- * How a read of the field `name` reaches it on a value of `type`, which has it, on the type the
- * value is laid out as (a difference as its left side, proposal 21 Rule 6): by name on a type known
- * only per instantiation or a meet over one, and on `Never`, which an instantiation may reduce a
- * meet to where no value reaches the read; by position on a struct.
- */
-export function namedFieldRead(
-  checker: Pick<Checker, 'fieldNamed'>,
-  type: Type,
-  name: string,
-): FieldRead {
-  const laidOut = outerLayoutOf(type);
-  if (isOpaque(laidOut) || laidOut.kind === 'meet' || isPrimitive(laidOut, 'Never')) {
-    return { kind: 'named', on: laidOut, name };
-  }
-  const found = structFieldOf(checker, laidOut, name);
-  if (found === undefined) {
-    unreachable(`A type with a field '${name}' its constraints name has none.`);
-  }
-  return found.read;
-}
-
 /** A field a read finds, as the type read has it, and how the read reaches it. */
 export interface FoundField {
   readonly member: FieldMember;
   readonly read: FieldRead;
+  readonly write: PartWrite;
 }
 
-/** The field `name` of `type` when it is a struct, declared or anonymous; else undefined. */
+/**
+ * Whether a field or tuple item read may be written (§4.2, §7.1): refused through a meet's parts, an
+ * instance narrowing what a part holds; through a difference whose right side holds a tuple, a
+ * write making the value one it takes out; or as a trait requires it, its value's own type known
+ * only when the program runs (§6.4).
+ */
+export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 'required' };
+
+/**
+ * The field `name` of `type` when it is a struct, declared or anonymous, read by its position and
+ * written as its own; else undefined.
+ */
 export function structFieldOf(
   checker: Pick<Checker, 'fieldNamed'>,
   type: Type,
@@ -109,5 +83,9 @@ export function structFieldOf(
   const found = checker.fieldNamed(type, name);
   return found === undefined
     ? undefined
-    : { member: found.member, read: { kind: 'position', on: type, name, index: found.index } };
+    : {
+        member: found.member,
+        read: { kind: 'position', on: type, name, index: found.index },
+        write: 'allowed',
+      };
 }

@@ -6,6 +6,7 @@
  * reached again while it reduces, standing for the shape it reduces to.
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type {
   AliasDeclaration,
   AssociatedType,
@@ -15,6 +16,7 @@ import type { RestPattern } from '../../../syntax/patterns.ts';
 import type { StructType } from '../../../syntax/types/index.ts';
 import type { RecursiveLabel } from './alias-uses.ts';
 import type {
+  DifferenceType,
   FieldMember,
   NominalEntity,
   NominalType,
@@ -173,10 +175,23 @@ export function unfolded(type: Type): Type {
  * left side (proposal 21, Rule 6), so a value of `(Int, Int) - (0, 0)` is a pair. Unlike the
  * algebra's `withoutDifferences`, it reads the outermost level only, so the parts keep theirs.
  */
-export function outerLayoutOf(type: Type): Type {
-  const value = unfolded(type);
-  return value.kind === 'difference' ? outerLayoutOf(value.of) : value;
+export function outerLayoutOf(type: Type): LaidOutType {
+  switch (type.kind) {
+    case 'difference':
+      return outerLayoutOf(type.of);
+    case 'recursive': {
+      const body = unfoldRecursive(type);
+      return body.kind === 'recursive'
+        ? unreachable('A recursive node of itself.')
+        : outerLayoutOf(body);
+    }
+    default:
+      return type;
+  }
 }
+
+/** A type as `outerLayoutOf` reads it: no recursive type, no difference, at its outer level. */
+export type LaidOutType = Exclude<Type, RecursiveType | DifferenceType>;
 
 /** Whether `declaration`'s body is a type `match`, whose uses reduce rather than unfold (§4.6). */
 export function isMatchAlias(declaration: AliasDeclaration): boolean {

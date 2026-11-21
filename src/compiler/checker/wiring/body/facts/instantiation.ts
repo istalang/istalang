@@ -20,7 +20,7 @@ import type {
   InstantiationReads,
   IterationForm,
 } from '../../../surface/checked-body.ts';
-import { type FieldRead, keyedFieldRead, namedFieldRead } from '../../../surface/checked-field.ts';
+import type { FieldRead } from '../../../surface/checked-field.ts';
 import type {
   CheckedPattern,
   PartStep,
@@ -38,6 +38,7 @@ import {
   substituteConstraint,
   substituteKept,
 } from '../../../types/parts/substitution.ts';
+import { keyedFieldRead, namedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import { keyName } from '../../../types/traits/struct-keys.ts';
 import {
   type ComputedType,

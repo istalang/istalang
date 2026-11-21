@@ -9,7 +9,9 @@
  *   an anonymous struct's fields, a union's members, a mapped type's fields and value, and a
  *   declared type's parts as the question's view reads them (`ValueView`). A value of a meet is a
  *   value of each side, and one of a difference a value of its `of`, so those are its parts, and
- *   each side's own properties hold of it (Rule 6); a fold says how a meet's sides combine.
+ *   each side's own properties hold of it (Rule 6); a fold says how a meet's sides combine. Its
+ *   parts are one step down (`guaranteedTypesOf`), not `askGuaranteed`'s whole descent, since the
+ *   walk itself visits each part, its path ending every cycle.
  * - Questions differ only in how a declared type, an unreduced type `match` and a function hold
  *   parts, so those are the view's: what a value keeps (`heldView`), what code handling it may come
  *   to hold (`handledView`, the data kind's), and what its layout reads (`laidOutView`).

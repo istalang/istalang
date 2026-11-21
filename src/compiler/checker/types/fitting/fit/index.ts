@@ -45,7 +45,7 @@ import {
   sameNormalForm,
 } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { openKeysIn } from '../../parts/type-parts.ts';
+import { layoutDecided, openKeysIn } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
@@ -62,7 +62,7 @@ import type {
 import { membersOf } from '../../type/index.ts';
 import { baseOf, isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { fitsAsIs, layoutDecided, standsAsIs } from '../as-is.ts';
+import { fitsAsIs, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
 import { splitProducts } from '../part-pairs.ts';
 import { entersAny } from './any-entry.ts';
