@@ -38,7 +38,7 @@ import { type Substitution, substitute, substitutionFor } from '../parts/substit
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { AnyType, Constraint, FunctionType, OpenKey, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
-import { typeArgumentsFor } from '../written/type-arguments.ts';
+import { noteConstraints, typeArgumentsFor } from '../written/type-arguments.ts';
 
 /** The well-known trait `declaration` names, as a constraint with no type arguments. */
 export function wellKnownConstraint(
@@ -97,8 +97,8 @@ export interface ConstraintSite {
 }
 
 /**
- * The trait `constraint` names, parentheses aside, with its arguments for `Self`; undefined after a
- * report.
+ * The trait `constraint` names, parentheses aside, with its arguments for `Self`, each noted for
+ * its parameter's bounds as a type's are (§8.1); undefined after a report.
  */
 export function resolveConstraint(
   checker: CheckerContext,
@@ -135,7 +135,16 @@ export function resolveConstraint(
       self,
     },
   );
-  return typeArguments === undefined ? undefined : { trait, arguments: typeArguments };
+  if (typeArguments === undefined) {
+    return undefined;
+  }
+  noteConstraints(checker, module, {
+    at: node.span,
+    declaration: trait,
+    types: typeArguments,
+    self,
+  });
+  return { trait, arguments: typeArguments };
 }
 
 /** The functions a trait requires, in its order. */
