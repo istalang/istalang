@@ -398,7 +398,7 @@ replacement in the same commit.
 | `meetsAny` (`trait-objects.ts:49`) | its uniqueness check (`metInstantiation` is `met`, not `several`) stays fitting's, after `isBelow` (4.2) |
 | `constraintsImply`, `rulesImply` | stay, behind `TypeRules.traitImplies` |
 | `isOneMember`, `standsForMember` (`fitting/member-arguments.ts`), `isKeyWithin` (`traits/struct-keys.ts:179`) | `isBelow` against the member or key union. `keysOf` and `fieldTypeOf` stay as construction (`TypeRules.keysOf`). The direct calls that skip `TypeRules` (`constructs/loops/field-passes.ts:109,125,134`) move to it |
-| `fitEqualSides`, `decidedEquality`, `isKnown` (`unions/equality.ts`) | `areDisjoint` and `isEmpty` decide "always false" and "always true". §10.2's legality rule (spec fix 3: one side a literal or `none`) moves to the equality construct (`constructs/expressions/`) |
+| `fitEqualSides`, `decidedEquality`, `isKnown` (`unions/equality.ts`) | `areDisjoint` and `isEmpty` decide "always false" and "always true". §10.2's legality rule (spec fix 3: one side a literal or `none`) moves to `resolution/calls/equality.ts` (`equalityOf`), read by `==` and by patterns |
 
 ### 4.2 Fit (`types/fitting/fit/`)
 

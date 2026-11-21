@@ -400,7 +400,10 @@ hold.it work()             # work is ista: the holder is at least ista
 - **Every trait none of whose requirements runs without a value.** A generic function instantiated
   with `Never`, as `show<T is Stringable>` given an `Array<Never>`, runs with no `T` value, so a
   requirement taking one can never be called.
-  - **Met:** marker traits, and requirements taking a receiver, `toString(self)`. An associated type
+  - **Met:** marker traits; a required function one of whose parameters is empty with `Self` as
+    `Never` (Rule 8), as a receiver, `toString(self)`, or `Addable<Self>`'s `add(left: T, right: T)`;
+    and a required field, read off a value. A requirement taking no `Self` is met by a function
+    declared for it, as for any type. An associated type
     of `Never` is `Never`: for `trait Keyed { type Key is Stringable, fn key(self: Self) -> Self.Key }`,
     `Never.Key` is `Never`, which meets `Stringable`.
   - **Not met:** a trait requiring a static function, as `Monoid`'s `T.zero()`, which would run; and
@@ -429,7 +432,9 @@ hold.it work()             # work is ista: the holder is at least ista
    `DataKind<"live" | "simple">`. It applies to traits whose requirements don't mention that member
    parameter, `DataKind` among them, and user traits are checked by the same rule. For
    `trait Tagged<S in Status> { fn tag(self: Self) -> S }`, `T is Tagged<"draft" | "sent">` is an
-   error, since `x.tag()` would have no one type.
+   error, since `x.tag()` would have no one type. A requirement's mark mentions its parameter too:
+   `Producer<"live" | "ista">` is an error for
+   `trait Producer<K in Persistence> { K fn produce(self: Self) -> Int }`.
 3. **`==` between unrelated types** is refused (§10.2) unless one side is a literal or `none`, whose
    test is then decided: `u == true` on `Int | String` is always false.
 4. **Proposal 19's Rule 2 is the meet and the difference.** Where `x is P` holds, `x` reads as its

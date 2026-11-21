@@ -244,7 +244,7 @@ end.
 - **Its own `sameNormalForm` callers** sorted onto `equivalent` by design 2.2's criterion, as 4a does
   elsewhere.
 - **`==` legality:** between unrelated types only where one side is a literal or `none`. The rule
-  lives in the equality construct (`constructs/expressions/`), built from `comparable`,
+  lives in `resolution/calls/equality.ts` (`equalityOf`), read by `==` and by patterns, built from `comparable`,
   `comparableAsMembers`, `isLiteralLike` and `fitEqualSides`.
 - **Rows:** `show<T is Stringable>(xs: Array<T>)` given an `Array<Never>`.
 - **Spec:** §8.1 (a member union in a trait bound), §8.2, §10.2.
@@ -278,7 +278,11 @@ Design 7, Rules 7, 8, 9, 13, 14.4 and 14.5. It runs beside 3b and 7.
   `meetOf(subject, covers)`, and what remains becomes `differenceOf(subject, surely)`.
   `remainingType`, `leftOf`, `memberTaken`, `namesOtherType` and `literalPart` are deleted.
 - **The one 5421 and 5422 producer,** against the subject, replacing `decidedEquality`,
-  `literalsOf`, `isKnown` and the never-matching producers. 5401 stays Maranget's.
+  `literalsOf`, `isKnown` and the never-matching producers. `decidedEquality`'s
+  `literalAgainstKnown` is deleted, not ported: `equalityOf` holds the one literal-or-none side.
+- **A literal side** (§10.2): a side whose type has one value, or one written as a literal,
+  parenthesized or not. A Float literal counts once proposal 6 gives it a literal type; a
+  collection literal and a union of literals don't. §10.2 says so. 5401 stays Maranget's.
 - **Exhaustiveness:** `signatureOf` on `constructorsOf`, and `witnessText` on `sampleOf` for open
   leaves.
 - **Type `match`:** exact; `NotYet` in place of `'undecided'`; members without type variables first,
