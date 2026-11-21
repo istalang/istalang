@@ -36,13 +36,7 @@ import {
   substituteConstraint,
 } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
-import {
-  declaredFieldType,
-  requiredAssociatedTypes,
-  requiredFields,
-  requiredFunctions,
-  requirementType,
-} from '../../types/traits/constraints.ts';
+import { requirementParts } from '../../types/traits/constraints.ts';
 import { type Constraint, membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
 import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 import type { ArgumentGoals } from './root-goals.ts';
@@ -143,17 +137,15 @@ function requirementsMention(
   trait: TraitDeclaration,
   key: TypeParameter,
 ): boolean {
-  const functions = requiredFunctions(trait).flatMap((required) => [
-    ...openKeysIn(requirementType(checker, required)),
-    ...typeParametersOf(required.typeParameters).flatMap((own) =>
-      boundParameters(parameterBounds(checker, own, new Map())),
-    ),
-  ]);
-  const fields = requiredFields(trait).flatMap((field) =>
-    openKeysIn(declaredFieldType(checker, trait, field)),
-  );
-  const associated = requiredAssociatedTypes(trait).flatMap((requirement) =>
-    boundParameters(checker.associatedBoundsOf(requirement)),
-  );
-  return [...functions, ...fields, ...associated].includes(key);
+  const { functions, fields, associated } = requirementParts(checker, trait);
+  return [
+    ...functions.flatMap(({ declaration, type }) => [
+      ...openKeysIn(type),
+      ...typeParametersOf(declaration.typeParameters).flatMap((own) =>
+        boundParameters(parameterBounds(checker, own, new Map())),
+      ),
+    ]),
+    ...fields.flatMap(openKeysIn),
+    ...associated.flatMap(boundParameters),
+  ].includes(key);
 }

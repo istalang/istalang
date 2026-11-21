@@ -38,7 +38,8 @@ import { type Substitution, substitute, substitutionFor } from '../parts/substit
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { AnyType, Constraint, FunctionType, OpenKey, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
-import { noteConstraints, typeArgumentsFor } from '../written/type-arguments.ts';
+import type { AssociatedBounds } from '../type/struct-constraint-model.ts';
+import { noteChecks, typeArgumentsFor } from '../written/type-arguments.ts';
 
 /** The well-known trait `declaration` names, as a constraint with no type arguments. */
 export function wellKnownConstraint(
@@ -138,13 +139,10 @@ export function resolveConstraint(
   if (typeArguments === undefined) {
     return undefined;
   }
-  noteConstraints(checker, module, {
-    at: node.span,
-    declaration: trait,
-    types: typeArguments,
-    self,
-  });
-  return { trait, arguments: typeArguments };
+  const resolved = { trait, arguments: typeArguments };
+  const substitution = constraintSubstitution(resolved, self);
+  noteChecks(checker, module, { at: node.span, declaration: trait, substitution });
+  return resolved;
 }
 
 /** The functions a trait requires, in its order. */
@@ -155,6 +153,38 @@ export function requiredFunctions(trait: TraitDeclaration): readonly FunctionDec
 /** The fields a trait requires (§8.2). */
 export function requiredFields(trait: TraitDeclaration): readonly FieldDeclaration[] {
   return trait.members.filter((member) => member.kind === 'FieldDeclaration');
+}
+
+/**
+ * What a trait's requirements hold (§8.2), in its own parameters and `Self`: each required function,
+ * as the function type a call through the trait makes, each required field's type, and each required
+ * associated type's bounds. The one list of a trait's parts its readers walk.
+ */
+export interface RequirementParts {
+  readonly functions: readonly {
+    readonly declaration: FunctionDeclaration;
+    readonly type: FunctionType;
+  }[];
+  readonly fields: readonly Type[];
+  readonly associated: readonly AssociatedBounds[];
+}
+
+/** What `trait`'s requirements hold (`RequirementParts`). */
+export function requirementParts(
+  checker: Pick<
+    CheckerContext,
+    'associatedBoundsOf' | 'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
+  >,
+  trait: TraitDeclaration,
+): RequirementParts {
+  return {
+    functions: requiredFunctions(trait).map((declaration) => ({
+      declaration,
+      type: requirementType(checker, declaration),
+    })),
+    fields: requiredFields(trait).map((field) => declaredFieldType(checker, trait, field)),
+    associated: requiredAssociatedTypes(trait).map((each) => checker.associatedBoundsOf(each)),
+  };
 }
 
 /** The associated types a trait requires (§8.2). */

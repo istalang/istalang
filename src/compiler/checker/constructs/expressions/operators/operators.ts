@@ -8,7 +8,7 @@
  * - An ordering's `compare` and a membership's `includes` are implicit calls, made at the right
  *   operand. A chain `a < b == c` is sugar for its links
  *   (checker/desugaring/chained-comparisons.ts).
- * - `==` and `!=` are built in for every type and can't be overloaded (types/fitting/equality.ts).
+ * - `==` and `!=` are built in for every type and can't be overloaded (resolution/calls/equality.ts).
  *   The left side's type is what the right one is expected to have, so `x == none` reads naturally.
  *   One whose sides' types fix its value is decided
  *   (constructs/expressions/operators/decided-conditions.ts).
