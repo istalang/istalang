@@ -87,8 +87,8 @@ export function membersShortfall(
 }
 
 /**
- * The call of `declaration`, the `member`-th function of `through`'s trait, on the members of `on`;
- * `inferred` are the trait's parameters `through` names as themselves, which the call finds.
+ * The call of `declaration`, the `member`-th function of `through`'s trait, on the members of `on`,
+ * a union or `Never`, the union of none; `inferred` are the trait's parameters `through` names as themselves, which the call finds.
  */
 export function membersCall(
   rules: TypeRules,

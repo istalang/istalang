@@ -58,7 +58,7 @@ import {
   traitAsAny,
 } from '../../types/traits/constraints.ts';
 import type { AnyType, Constraint, Type } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
+import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
 import { admitting } from './admits.ts';
@@ -72,6 +72,7 @@ import {
 import { type Derivation, derivationOf } from './derived-traits.ts';
 import { kindsSettledAt } from './kind-settling.ts';
 import { fieldGetters, lacks, type Meeting, meetingKey, metBy } from './meetings.ts';
+import { runsWithoutValue } from './never-traits.ts';
 import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 import { associatedShortfall, type Meets, meetsStructModel } from './shortfalls.ts';
@@ -249,7 +250,8 @@ export function conformWitnesses(
 /**
  * The witness of every function `constraint` requires of `type`, in the trait's order, then the
  * getter meeting each field it requires that the type stores none of; a function none is declared
- * for is `unmet`'s, by default the one a derived trait derives, else reported missing.
+ * for is `unmet`'s, by default the one a derived trait derives, else reported missing. `Never`
+ * meets it by never-traits.ts's rule alone.
  */
 function conform(
   meeting: Meeting,
@@ -261,7 +263,8 @@ function conform(
     return 'failed';
   }
   const { checker } = site;
-  const derivation = derivationOf(checker, constraint.trait);
+  const never = isPrimitive(type, 'Never');
+  const derivation = never ? undefined : derivationOf(checker, constraint.trait);
   const missing =
     derivation?.lacking(site, type, constraint) ??
     (meeting.onValues === true
@@ -272,9 +275,9 @@ function conform(
       ? lacks(meeting, missing)
       : endlessAt(site, search, type, constraint);
   }
-  const getters = fieldGetters(meeting, search, (required) =>
-    getterWitness(site, type, required, search),
-  );
+  const getters = never
+    ? []
+    : fieldGetters(meeting, search, (required) => getterWitness(site, type, required, search));
   if (isFailure(getters)) {
     return getters;
   }
@@ -298,7 +301,8 @@ export function silentMeets(site: UseSite, search: Search = startSearch()): Meet
 }
 
 /**
- * What meets a required function no function is declared for: derived, union members, or missing.
+ * What meets a required function no function is declared for: derived, union members, nothing
+ * for `Never` where it can't run, or missing.
  */
 function undeclaredWitness(
   meeting: Meeting,
@@ -307,6 +311,15 @@ function undeclaredWitness(
 ): (declaration: FunctionDeclaration) => ResolvedCall | Failure {
   const { site, type, constraint } = meeting;
   return (declaration) => {
+    if (isPrimitive(type, 'Never')) {
+      return runsWithoutValue(site.checker, declaration, constraintSubstitution(constraint, type))
+        ? lacks(meeting, `'${declaration.name.text}' declared for it, as it runs with no value`)
+        : calledThroughMembers(
+            meeting,
+            { on: type, through: traitAsAny(constraint, type), declaration },
+            search,
+          );
+    }
     if (type.kind === 'union' && derivation?.derive === undefined) {
       const through = traitAsAny(constraint, type);
       return throughMembers(meeting, { union: type, through, declaration }, search);
@@ -348,8 +361,8 @@ interface ThroughMembers {
 }
 
 /**
- * The witness calling `declaration` on the members of `on`, a union: the function of whichever
- * member a value is, called through the trait as `any` takes it.
+ * The witness calling `declaration` on the members of `on`, a union or `Never`, the union of none:
+ * the function of whichever member a value is, called through the trait as `any` takes it.
  */
 function calledThroughMembers(
   meeting: Meeting,

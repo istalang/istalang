@@ -32,7 +32,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { RequiredField } from '../../checker/surface/checked-field.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
-import { hasOneValue } from '../../checker/types/type/primitives.ts';
+import { hasOneValue, isPrimitive } from '../../checker/types/type/primitives.ts';
 import { awaitedOf } from '../../checker/types/type/well-known.ts';
 import {
   closeWitness,
@@ -220,8 +220,9 @@ function memberReceiver(
 
 /**
  * Switches on the variant of the enum `on` is, an `any` type's or a union's, in `value`, writing
- * what each does with the type its variant holds, an `any` type's a base already; on any other
- * type, the one type a union collapsed into, writes it once.
+ * what each does with the type its variant holds, an `any` type's a base already; on `Never`, the
+ * union of no members, whose value never exists, nothing runs; on any other type, the one type a
+ * union collapsed into, writes it once.
  */
 function switchOverMembers(
   code: SynthesizedCode,
@@ -230,6 +231,10 @@ function switchOverMembers(
   write: (type: Type, variant: number) => void,
 ): void {
   const { types } = code.tables;
+  if (isPrimitive(on, 'Never')) {
+    code.code.emit({ kind: 'unreachable', span: code.span });
+    return;
+  }
   if (on.kind !== 'any' && on.kind !== 'union') {
     write(on, 0);
     return;
