@@ -17,7 +17,7 @@ import type { TableOptions } from '../../../../foundation/structures/entries/ent
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
 import type { FormVariance } from '../type/form-variance.ts';
-import type { NominalEntity, Type } from '../type/index.ts';
+import type { Type } from '../type/index.ts';
 import { holdsOneValueAs, holdsOneValueByForm, isPrimitive } from '../type/primitives.ts';
 import type { NominalParts } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
@@ -145,22 +145,26 @@ function surelyApart(lower: Type, upper: Type): boolean {
  * Whether `type` holds one value: it is not empty and its values are all equal, named by its type.
  * A literal, `None`, `Unit`, and a product whose every part holds one: a tuple, a shape, a struct
  * (a shared struct's value is a handle, one of many), an enum of one variant. Two such types of
- * different keys share no value and hold no other's. A declaration reached again inside its own
- * parts holds more than one, or none.
+ * different keys share no value and hold no other's. A type reached again inside its own parts, not
+ * beside itself, holds more than one, or none.
  */
 export function holdsOneValue(type: Type, rules: Pick<AlgebraRules, 'partsOf'>): boolean {
-  const reached = new Set<NominalEntity>();
+  const reached = new Set<string>();
   const ofDeclared = (leaf: Type): boolean => {
+    const key = keyOf(leaf);
     if (
       leaf.kind !== 'nominal' ||
       leaf.entity.declaration.kind === 'SharedStructDeclaration' ||
-      reached.has(leaf.entity)
+      reached.has(key)
     ) {
       return false;
     }
-    reached.add(leaf.entity);
-    const fields = productFields(rules.partsOf(leaf));
-    return fields?.every((field) => holdsOneValueAs(field, ofDeclared)) === true;
+    reached.add(key);
+    const holds = productFields(rules.partsOf(leaf))?.every((field) =>
+      holdsOneValueAs(field, ofDeclared),
+    );
+    reached.delete(key);
+    return holds === true;
   };
   return holdsOneValueAs(type, ofDeclared);
 }
