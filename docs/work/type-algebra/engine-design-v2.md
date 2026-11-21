@@ -699,18 +699,20 @@ Today's code is in engine-narrowing-consumers §1–§2.
   first gives `Int? - None`, which reduces to `Int` (4.5), and then the strip has nothing to do. So
   the frame's parameter and the body's reading of it are both `Int`. Stripping first would give
   `T`, substituted to `Int?`, a layout disagreeing with the body's.
-- **A member an instantiation merges.** An instantiation may merge the member a value went into
-  into a wider one (Rule 4): `(T,) | (Int?,)` at `T = Int` is `(Int?,)`. The instantiated `Fit`
-  then records `mergedInto`, the wider member, whatever conversion reached the old one, and lowering
-  converts the value into it part by part after that conversion (`substitutedFit`,
-  `functions/fits/index.ts`). Only an instantiation fills it. It patches a recorded layout after
-  substitution; the clean end state re-fits at the instantiation, keeping the member the generic
-  check chose and choosing afresh only the conversion into it (Q99).
+- **A fit at an instantiation is fitted again (phase 8, Q99).** A `Fit` stays in the types of the
+  body that recorded it. Substituting may collapse the union a value went into (`T | Int` at
+  `T = Int`), merge its member into a wider one (Rule 4: `(T,) | (Int?,)` at `T = Int` is
+  `(Int?,)`), or decide a layout (`T - None` at `T = Int?`), so an instantiation fits its own two
+  types again (`CheckedBody.fitsOf`, `wiring/body/facts/instantiated-fits.ts`): the value into the
+  member the generic check chose (§8.1: checked once), its conversion chosen afresh, then that
+  member where the value is expected, a merged member by its parts. Each is one flow copy, so
+  lowering applies concrete fits only. A value whose layout only an instantiation decides fits as
+  `undecided` in the generic body, which no instance reads.
 - **The instantiation entrance.** Lowering reads checked types one
   instantiation at a time, through `instantiationBy` (`wiring/body/facts/instantiation.ts:73`).
   Today only some of its paths go through its one `concrete` reading (types, expected types,
-  fields, iterations, chains and flows). Six call `substitute(…, rules)` directly:
-  - `fit` (`substitutedFit`): the `Fit` records lowering builds conversions from;
+  fields, iterations, chains and flows). Five call `substitute(…, rules)` directly (a fit isn't
+  substituted: it is fitted again, above):
   - `pattern` (`instantiatedPattern`): the pattern tests `branchOnMembers` keys by member;
   - `target`;
   - `assigned` (`instantiatedPart`);
@@ -718,9 +720,9 @@ Today's code is in engine-narrowing-consumers §1–§2.
   - `passes` (`instantiatedPass`).
 
   So step 1 (12) gives every path one base, `substituted`, and `concrete` stays `unfolded ∘
-  substituted`, as today. The six direct paths don't unfold today, and unfolding them would change
-  the kind lowering sees for a recursive type in a `Fit`, a pattern test or an assigned part, so
-  they keep not unfolding. Once differences exist (step 3), `substituted` also strips them.
+  substituted`, as today. The direct paths don't unfold today, and unfolding them would change the
+  kind lowering sees for a recursive type in a pattern test or an assigned part, so they keep not
+  unfolding. Once differences exist (step 3), `substituted` also strips them.
 - **The declaration entrance.** Lowering also reads declarations' types from the checker directly:
   `checker.fieldsOf`, `variantsOf`, `parametersOf` and `resultOf` and their kin, about 36 calls in
   15 files (among them `tables/type-table/layouts.ts:147,168`, `values/struct-values.ts:51,71` and

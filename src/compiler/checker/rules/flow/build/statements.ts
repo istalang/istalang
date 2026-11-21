@@ -120,7 +120,7 @@ function compound(builder: FlowBuilder, node: Assignment, only: PlacePart): void
  */
 function fitted(builder: FlowBuilder, part: PlacePart, value: ValueId): ValueId {
   const type = part.fit === 'intoKeyedField' ? builder.body.typeOf(part.target) : part.type;
-  return builder.fitted(part.target, value, { type, fit: part.fit });
+  return builder.fitted(part.target, value, { type, fit: part.fit, expected: part.place });
 }
 
 /**

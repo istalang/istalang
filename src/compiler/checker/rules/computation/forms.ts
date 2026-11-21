@@ -14,6 +14,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { FitStep } from '../../surface/checked-body.ts';
 import { type ConstantForm, formSemantics } from '../../surface/constant-form.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
@@ -42,6 +43,29 @@ export function refused(part: NodeOf<string>): Outcome {
 
 /** What converting a form reads of the checker. */
 type Forming = Pick<CheckerContext, 'fieldsOf' | 'fitOf' | 'wellKnownType'>;
+
+/**
+ * `form`, a value of `from`, converted by each of `steps` in turn, as a view of a body fits it
+ * (`CheckedBody.fitsOf`); undefined where one is a fit only the runtime makes.
+ */
+export function fittedBy(
+  form: ConstantForm,
+  from: Type,
+  steps: readonly FitStep[],
+  checker: Forming,
+): ConstantForm | undefined {
+  let current = form;
+  let type = from;
+  for (const step of steps) {
+    const converted = fittedForm(current, type, step.fit, checker);
+    if (converted === undefined) {
+      return undefined;
+    }
+    current = converted;
+    type = step.to;
+  }
+  return current;
+}
 
 /** `form`, a value of `from`, made to fit as `fit` says; undefined for a fit only the runtime makes. */
 export function fittedForm(
@@ -96,8 +120,8 @@ function convertedForm(
     case 'any':
     case 'async':
       return undefined;
-    case 'instantiated':
-      return unreachable('Computing reads an instance, whose fits are decided.');
+    case 'undecided':
+      return unreachable('Computing reads an instance, which fits its own types (`fitsOf`).');
     default: {
       const unhandled: never = conversion;
       return unhandled;

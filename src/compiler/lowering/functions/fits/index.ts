@@ -49,21 +49,14 @@ export function fittedValue(
   return appliedFit(context, typed, fit, site.span);
 }
 
-/**
- * `typed`, made to fit as `fit` says: converted, then part by part into what an instantiation
- * merged its type into, then put into a union.
- */
+/** `typed`, made to fit as `fit` says: converted, then put into a union. */
 function appliedFit(
   context: CodeContext,
   typed: TypedValue,
   fit: Fit,
   span: AnchoredSpan,
 ): Register {
-  const reached = convertedValue(context, typed, fit.conversion, span);
-  const converted =
-    fit.mergedInto === undefined
-      ? reached
-      : convertedValue(context, reached, { kind: 'parts', to: fit.mergedInto }, span);
+  const converted = convertedValue(context, typed, fit.conversion, span);
   return fit.into === undefined
     ? converted.register
     : intoUnion(
@@ -125,8 +118,8 @@ function convertedValue(
       const { to } = conversion;
       return { register: partsConverted(context, typed, to, span), type: to };
     }
-    case 'instantiated':
-      return unreachable('Lowering reads an instance, whose fits are decided.');
+    case 'undecided':
+      return unreachable('Lowering reads an instance, which fits its own types (`fitsOf`).');
     default: {
       const unhandled: never = conversion;
       return unhandled;

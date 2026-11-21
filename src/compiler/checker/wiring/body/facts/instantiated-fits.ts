@@ -1,84 +1,56 @@
 /**
- * A fit a generic body recorded, as one instantiation makes it (instantiation.ts): the types it
- * converts into substituted. An instantiation may collapse the union a value went into (§8.1), or
- * merge its member into a wider one by inclusion (proposal 21, Rule 4), which the value then converts
- * into part by part, so lowering never meets a member the union no longer holds.
+ * How a view of a body reads a fit the body recorded (surface/checked-body.ts `fitsOf`). The body as
+ * checked reads the fit recorded. An instantiation of a generic body fits its own two types again,
+ * rather than patching the recorded fit: substituting may collapse the union the value went into
+ * (`T | Int` at `T = Int`, §8.1), merge its member into a wider one (`(T,) | (Int?,)` at `T = Int`,
+ * proposal 21 Rule 4), or decide the layout of a meet or a difference over a type not known yet
+ * (`T - None` at `T = Int?`), and only the two types as the instantiation makes them tell what the
+ * value converts by. A body is checked once (§8.1), so the member of a union the check chose stays:
+ * the value converts into it as its own type now fits it, then the member goes where the value is
+ * expected as their two types fit, a member merged into a wider one by its parts.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { isBelow } from '../../../types/algebra/questions.ts';
-import type { Fit } from '../../../types/fitting/fit/index.ts';
-import { hasMember, literalsBase } from '../../../types/identity/identity.ts';
+import type { Checker } from '../../../check.ts';
+import type { FitStep } from '../../../surface/checked-body.ts';
+import { type Fit, isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { isYes } from '../../../types/type/answers.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
-import { membersOf, type Type } from '../../../types/type/index.ts';
-import type { TypeRules } from '../../../types/type/type-rules.ts';
-import type { Substituted } from './instantiation.ts';
+import type { Type } from '../../../types/type/index.ts';
 
-/**
- * `fit` as one instantiation makes it: the type a conversion converts into, substituted. A union
- * the value goes into may collapse into one type (§8.1): a value that went in as a member then is
- * a value of that type already, its own or a literal of it, which is its base's value; one that
- * went in member by member was a union of that type's literals, or that type, taken as its base.
- * A union collapsing into an `any` type took the value's type whole (§4.2), so the value still goes
- * into it, as lowering derives. A member the instantiation merged into a wider one, whatever
- * conversion reached it, is recorded as merged into that one, which lowering converts it into.
- */
-export function substitutedFit({ conversion, into }: Fit, substituted: Substituted): Fit {
-  if (conversion.kind === 'instantiated') {
-    // A value whose layout only this instantiation decides fits as its two types now do.
-    const from = substituted.type(conversion.from);
-    const to = substituted.type(conversion.to);
-    return (
-      substituted.fitOf(from, to) ??
-      unreachable(`${typeText(from)} fits ${typeText(to)}, as its generic body was checked.`)
-    );
-  }
-  const converted = substitutedConversion(conversion, substituted);
-  if (into === undefined) {
-    return { conversion: converted };
-  }
-  // A recursive union substituted is its use again (§4.6); the value goes into what it unfolds to.
-  const union = unfolded(substituted.type(into.union));
-  const member = into.member === undefined ? undefined : substituted.type(into.member);
-  const holder = member === undefined ? undefined : widerHolder(member, union, substituted.rules);
-  const merged = holder === undefined ? {} : { mergedInto: holder };
-  if (union.kind === 'union' || union.kind === 'any') {
-    return { conversion: converted, ...merged, into: { union, member: holder ?? member } };
-  }
-  if (member === undefined) {
-    return { conversion: { kind: 'base' } };
-  }
-  return { conversion: converted, ...merged };
+/** A value's fit and the two types the body recorded it between, as a view reads them. */
+export interface FitBetween {
+  readonly found: Type;
+  readonly expected: Type;
+  readonly fit: Fit;
+}
+
+/** The fits of the body as checked: the one recorded, none where it converts nothing. */
+export function checkedFits({ expected, fit }: FitBetween): readonly FitStep[] {
+  return isExact(fit) ? [] : [{ to: expected, fit }];
 }
 
 /**
- * The type `union`, substituted, merged `member` into by inclusion (Rule 4), which a value of it
- * converts into part by part: an instance into a wider one, `Box<Int>` into `Box<Int?>`, a tuple
- * into one of wider items, `(Int,)` into `(Int?,)`. Undefined where `member` stands in it as it is,
- * or as a literal of a base it holds, or inside an `any` type.
+ * The fits of an instantiation (the banner): `fit`, recorded in the generic body's own types, read
+ * through `concrete`, `found` and `expected` being the instantiation's. A value the body keeps as it
+ * is keeps its layout at every instantiation (fitting/as-is.ts), so it converts at none.
  */
-function widerHolder(member: Type, union: Type, rules: TypeRules): Type | undefined {
-  if (union.kind === 'any' || hasMember(union, member) || literalsBase(member) !== undefined) {
-    return undefined;
+export function instantiatedFits(
+  { found, expected, fit }: FitBetween,
+  { concrete, fitOf }: { readonly concrete: (type: Type) => Type } & Pick<Checker, 'fitOf'>,
+): readonly FitStep[] {
+  if (isExact(fit)) {
+    return [];
   }
-  return membersOf(union).find(
-    (each) => each.kind !== 'any' && isYes(isBelow(member, each, rules)),
-  );
+  const member = fit.into?.member;
+  const reached = member === undefined ? found : concrete(member);
+  const steps = member === undefined ? [] : [stepInto(found, reached, fitOf)];
+  return [...steps, stepInto(reached, expected, fitOf)].filter(({ fit: step }) => !isExact(step));
 }
 
-function substitutedConversion(conversion: Fit['conversion'], substituted: Substituted) {
-  switch (conversion.kind) {
-    case 'any':
-      return { kind: 'any', to: substituted.any(conversion.to) } as const;
-    case 'shape':
-      return { kind: 'shape', to: substituted.kept(conversion.to) } as const;
-    case 'parts':
-      return { kind: 'parts', to: substituted.type(conversion.to) } as const;
-    case 'async':
-      return { kind: 'async', to: substituted.kept(conversion.to) } as const;
-    default:
-      return conversion;
-  }
+/** The fit of a value of `from` into `to`, which the generic body's check makes sure exists. */
+function stepInto(from: Type, to: Type, fitOf: Checker['fitOf']): FitStep {
+  const fit =
+    fitOf(from, to) ??
+    unreachable(`${typeText(from)} fits ${typeText(to)}, as its generic body was checked.`);
+  return { to, fit };
 }

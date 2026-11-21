@@ -15,6 +15,8 @@ import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
 import type { BodyFacts, CheckedBody, FieldPass } from '../../../surface/checked-body.ts';
 import { exactFit } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { checkedFits, instantiatedFits } from './instantiated-fits.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import {
   type AcrossPasses,
@@ -142,7 +144,8 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       ({ records }, pass) =>
       (site) =>
         records.fits.get(site, pass) ?? exactFit,
-    instantiated: (fitAt, by) => (site) => by.fit(fitAt(site)),
+    // An instantiation reads a fit in the body's own types, and fits its own again (`fitsOf`).
+    instantiated: asChecked,
   },
   targetsOf: {
     at:
@@ -330,6 +333,7 @@ export function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
   return bodyOf((name) => bodyFacts[name].at(recorded, pass, bodyAt), recorded.flows, {
     substitution: new Map(),
     concrete: (type) => type,
+    fitsOf: (found, expected, fit) => checkedFits({ found, expected, fit }),
   });
 }
 
@@ -340,7 +344,7 @@ export function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
 function bodyOf(
   factOf: <Name extends FactName>(name: Name) => BodyFacts[Name],
   flows: FlowSource,
-  { substitution, concrete }: Pick<CheckedBody, 'substitution' | 'concrete'>,
+  { substitution, concrete, fitsOf }: Pick<CheckedBody, 'substitution' | 'concrete' | 'fitsOf'>,
 ): CheckedBody {
   const answered: Partial<Record<FactName, unknown>> = {};
   for (const name of factNames) {
@@ -352,12 +356,22 @@ function bodyOf(
     ...facts,
     substitution,
     concrete,
+    fitsOf,
     instantiated: (by, checker) => {
       const instantiation = instantiationBy(by, checker);
+      const declared = (type: Type) => instantiation.declared(concrete(type));
       return bodyOf(
         (name) => bodyFacts[name].instantiated(facts[name], instantiation),
         instantiation.flows(flows),
-        { substitution: by, concrete: (type) => instantiation.declared(concrete(type)) },
+        {
+          substitution: by,
+          concrete: declared,
+          fitsOf: (found, expected, fit) =>
+            instantiatedFits(
+              { found, expected, fit },
+              { concrete: declared, fitOf: checker.fitOf },
+            ),
+        },
       );
     },
     joinedWith: (others, rules) => joinedOf([body, ...others], rules, joins),

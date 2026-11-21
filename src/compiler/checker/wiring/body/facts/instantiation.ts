@@ -29,7 +29,6 @@ import type {
   TargetStep,
 } from '../../../surface/checked-pattern.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
-import type { Fit } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import {
   type Substitution,
@@ -59,7 +58,6 @@ import type {
 import { membersOf } from '../../../types/type/index.ts';
 import { isPrimitive, literalType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
-import { substitutedFit } from './instantiated-fits.ts';
 
 /** One instantiation: each kind of part a body records, as it reads it. */
 export interface Instantiation {
@@ -72,7 +70,6 @@ export interface Instantiation {
    * and laid out, a recursive one left as it is.
    */
   readonly declared: (type: Type) => Type;
-  readonly fit: (fit: Fit) => Fit;
   readonly field: (field: FieldMember) => FieldMember;
   readonly fieldRead: (read: FieldRead) => FieldRead;
   readonly target: (binding: TargetBinding) => TargetBinding;
@@ -113,8 +110,6 @@ export interface Substituted {
   readonly any: (type: AnyType) => AnyType;
   readonly kept: <Kept extends KeptType>(type: Kept) => Kept;
   readonly constraint: (constraint: Constraint) => Constraint;
-  /** How a value of `found` fits `expected`, both made concrete, as the program fits them. */
-  readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
 }
 
 /**
@@ -124,7 +119,7 @@ export interface Substituted {
  */
 function substitutedBy(
   substitution: Substitution,
-  checker: Pick<InstantiationReads, 'fitOf' | 'typeRules'>,
+  checker: Pick<InstantiationReads, 'typeRules'>,
 ): Substituted {
   const rules = checker.typeRules;
   return substitutedThen(substitution, checker, (type) => withoutDifferences(type, rules));
@@ -136,7 +131,7 @@ function substitutedBy(
  */
 export function substitutedThen(
   substitution: Substitution,
-  checker: Pick<InstantiationReads, 'fitOf' | 'typeRules'>,
+  checker: Pick<InstantiationReads, 'typeRules'>,
   then: (type: Type) => Type,
 ): Substituted {
   const rules = checker.typeRules;
@@ -144,7 +139,6 @@ export function substitutedThen(
   return {
     substitution,
     rules,
-    fitOf: checker.fitOf,
     type: (type) => then(substitute(type, substitution, rules)),
     // An `any` type and a kept one strip into their own kind: only a difference changes kind.
     any: (type) => laidOut(substituteAny(type, substitution, rules)),
@@ -171,7 +165,6 @@ export function instantiationBy(
     checker,
     concrete,
     declared: substituted.type,
-    fit: (fit) => substitutedFit(fit, substituted),
     field: (field) => ({ ...field, type: concrete(field.type) }),
     fieldRead: (read) => instantiatedRead(checker, read, concrete, substituted),
     target: (binding) => instantiatedTarget(binding, substituted),
@@ -249,20 +242,16 @@ function knownFields(
     : undefined;
 }
 
-/** A part an assignment writes, its path, type and fit substituted. */
+/**
+ * A part an assignment writes, its path and type substituted; its fit stays in the body's own types,
+ * which an instantiation fits again (`fitsOf`).
+ */
 export function instantiatedPart(part: AssignedPart, substituted: Substituted): AssignedPart {
   const path = instantiatedTargetPath(part.path, substituted);
   const type = substituted.type(part.type);
-  if (part.kind === 'unnamed') {
-    return { ...part, path, type };
-  }
-  const { fit } = part;
-  return {
-    ...part,
-    path,
-    type,
-    fit: fit === 'intoKeyedField' ? fit : substitutedFit(fit, substituted),
-  };
+  return part.kind === 'unnamed'
+    ? { ...part, path, type }
+    : { ...part, path, type, place: substituted.type(part.place) };
 }
 
 /** A lambda or local function of the body with every type it records substituted. */

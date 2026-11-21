@@ -57,7 +57,7 @@ import { isExact } from '../../types/fitting/fit/index.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { laidOut } from '../../types/type/field-order.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { computed, fittedForm, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
+import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
 
 /** What the walk reads: layouts, field defaults, the constant or annotation checked, and others. */
 interface ComputationScope {
@@ -166,15 +166,17 @@ class Computation {
     }
   }
 
-  /** Applies the implicit conversion recorded at `node`, or refuses one only the runtime makes. */
+  /**
+   * Applies the implicit conversions recorded at `node`, as the view computing reads the body fits
+   * them (`CheckedBody.fitsOf`), or refuses one only the runtime makes.
+   */
   #fitted(node: Expression, form: ConstantForm): Outcome {
     const { checked, checker } = this.#scope;
-    const converted = fittedForm(
-      form,
-      checked.typeOf(node) ?? errorType,
-      checked.fitAt(node),
-      checker,
-    );
+    const found = checked.typeOf(node) ?? errorType;
+    const expected = checked.expectedOf(node);
+    const steps =
+      expected === undefined ? [] : checked.fitsOf(found, expected, checked.fitAt(node));
+    const converted = fittedBy(form, found, steps, checker);
     return converted === undefined ? refused(node) : computed(converted);
   }
 

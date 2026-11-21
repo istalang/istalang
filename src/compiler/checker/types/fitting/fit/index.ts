@@ -77,8 +77,8 @@ import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
  * converted into `to`'s (`parts`). A conversion of parts says only what it converts into, never
  * how: an instantiation may make it nothing, and lowering derives the rest from the two types as
  * the instantiation made them. A value whose layout only an instantiation decides, of a meet or a
- * difference over a type not known yet (`layoutDecided`), fits as the fit of `from` into `to`
- * the instantiation makes (`instantiated`), which it alone resolves (instantiated-fits.ts).
+ * difference over a type not known yet (`layoutDecided`), converts as each instantiation's two
+ * types fit (`undecided`): the body as checked can't tell how, only that it may.
  */
 type Conversion =
   | { readonly kind: 'none' }
@@ -89,29 +89,20 @@ type Conversion =
   | { readonly kind: 'untupled' }
   | { readonly kind: 'base' }
   | { readonly kind: 'parts'; readonly to: Type }
-  | { readonly kind: 'instantiated'; readonly from: Type; readonly to: Type };
+  | { readonly kind: 'undecided' };
 
 /**
- * How a value fits: converted first, then, where `mergedInto` is given, converted part by part into
- * that type, then, where `into` is given, put into that union, as its `member` the converted value
- * is a value of, or member by member from the union it is.
+ * How a value fits: converted first, then, where `into` is given, put into that union, as its
+ * `member` the converted value is a value of, or member by member from the union it is. A fit says
+ * so in the types of the body that recorded it; an instantiation of a generic body fits its own
+ * types again, keeping the member (surface/checked-body.ts `fitsOf`).
  */
 export interface Fit {
   readonly conversion: Conversion;
-  /**
-   * The wider type an instantiation merged the converted value's type into (proposal 21, Rule 4),
-   * which the value then converts into part by part: `Box<Int>` into `Box<Int?>`, or `(Int,)` into
-   * `(Int?,)`. Only an instantiation of a generic body records one (instantiated-fits.ts).
-   */
-  readonly mergedInto?: Type | undefined;
   readonly into?: IntoUnion | undefined;
 }
 
-/**
- * A value put into `union`: as its `member`, or, without one, member by member from a union. An
- * instantiation may absorb the member into an `any` member, or collapse the union into the `any`
- * type that took the others whole (§4.2, §8.1), which lowering derives where the value then goes.
- */
+/** A value put into `union`: as its `member`, or, without one, member by member from a union. */
 interface IntoUnion {
   readonly union: UnionType | AnyType;
   readonly member?: Type | undefined;
@@ -236,13 +227,13 @@ function matched(found: Type, expected: Type, rules: Matching): Fit | undefined 
 
 /**
  * How a value whose layout an instantiation decides fits (`layoutDecided`): where its type is
- * below `expected`, as the instantiation's two types fit (`instantiated`). `T - None` is an `Int`
+ * below `expected`, as each instantiation's two types fit (`undecided`). `T - None` is an `Int`
  * at `T = Int?`, going into `T` as its member, and `T & any(Stringable)` an `Int` at `T = Int`,
  * converted into `any(Stringable)`.
  */
 function undecidedFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
   return !layoutDecided(found) && holdsNow(isBelow(found, expected, rules), rules)
-    ? { conversion: { kind: 'instantiated', from: found, to: expected } }
+    ? { conversion: { kind: 'undecided' } }
     : undefined;
 }
 
@@ -474,7 +465,7 @@ function intoSeveral(found: Type, expected: Type, fitting: Fitting): boolean {
  * converted (§8.1).
  */
 export function reshapes(fit: Fit): boolean {
-  return reshapingKinds.has(fit.conversion.kind) || fit.mergedInto !== undefined;
+  return reshapingKinds.has(fit.conversion.kind);
 }
 
 const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
@@ -484,7 +475,7 @@ const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
   'shape',
   'parts',
   // An instance decides how the value converts, so it may reshape it.
-  'instantiated',
+  'undecided',
 ]);
 
 /**
@@ -507,7 +498,7 @@ export function constraintFits(found: Constraint, expected: Constraint, fitting:
 
 /** Whether `fit` converts nothing: the value has the expected type. */
 export function isExact(fit: Fit): boolean {
-  return fit.conversion.kind === 'none' && fit.mergedInto === undefined && fit.into === undefined;
+  return fit.conversion.kind === 'none' && fit.into === undefined;
 }
 
 /** The diagnostic for a value of `found` at `at` that doesn't fit `expected`. */
