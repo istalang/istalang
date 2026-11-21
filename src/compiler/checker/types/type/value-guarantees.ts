@@ -8,14 +8,14 @@
  *   (`askLaidOut`: fields, items, keys). Every guarantee a part gives holds of the value, but a
  *   part may hold more than the value does, since an instance may narrow another part.
  *   `guaranteedTypesOf` is this one step down, for the value walk, which visits each part itself.
- * - The exact type, what a value is (`exactLayoutOf`): a difference's left side and a recursive
+ * - The exact type, what a value is (`valueLayoutOf`): a difference's left side and a recursive
  *   type's unfolding are the value's own layout; a meet has none, each part only bounding it. A
  *   question that lets a generic write a part, writing it or meeting a struct constraint, asks this.
  *
  * A union is none of these forms: a value of `A | B` is a value of one member.
  */
 
-import { isOpaque, type LaidOutType, outerLayoutOf, unfolded } from './computed-types.ts';
+import { isOpaque, type LaidOutType, laidOutThrough, unfolded } from './computed-types.ts';
 import type { DifferenceType, MeetType, Type } from './index.ts';
 
 /** A type a value is a value of that is no meet or difference: what `askGuaranteed` asks. */
@@ -67,12 +67,21 @@ export function askLaidOut<A>(
 }
 
 /**
- * The type a value of `type` exactly is, laid out (`outerLayoutOf`): through its differences and
- * recursive unfoldings; undefined for a meet, whose parts only bound its value (the banner).
+ * How a value is laid out, read through its differences and recursive unfoldings: as exactly a type,
+ * or bounded only, by a meet's parts (the banner); with the right sides of the differences passed,
+ * what the value is known not to be.
  */
-export function exactLayoutOf(type: Type): LaidOutPart | undefined {
-  const laidOut = outerLayoutOf(type);
-  return laidOut.kind === 'meet' ? undefined : laidOut;
+export type ValueLayout = { readonly takenOut: readonly Type[] } & (
+  | { readonly kind: 'exact'; readonly type: LaidOutPart }
+  | { readonly kind: 'bounded'; readonly meet: MeetType }
+);
+
+/** How a value of `type` is laid out (`ValueLayout`), read in `outerLayoutOf`'s one walk. */
+export function valueLayoutOf(type: Type): ValueLayout {
+  const { laidOut, takenOut } = laidOutThrough(type);
+  return laidOut.kind === 'meet'
+    ? { kind: 'bounded', meet: laidOut, takenOut }
+    : { kind: 'exact', type: laidOut, takenOut };
 }
 
 /**

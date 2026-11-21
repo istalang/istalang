@@ -42,7 +42,7 @@ import { isOpaque } from '../../types/type/computed-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
-import { exactLayoutOf } from '../../types/type/value-guarantees.ts';
+import { valueLayoutOf } from '../../types/type/value-guarantees.ts';
 
 /**
  * Whether `type` meets the trait `constraint` names, as the caller judges it (`conformance.ts`),
@@ -137,7 +137,7 @@ function boundShortfall(
  * Why `type` doesn't meet the struct constraint `model`, as a clause leading the diagnostic (the
  * field and what it doesn't meet, §8.1); undefined when it meets it. Traits an entry asks for are
  * met as `meets` says, with `(type, model)` active on the stack while its fields are checked. It is
- * judged on the type a value of it exactly is (`exactLayoutOf`), a difference as its left side;
+ * judged on the type a value of it exactly is (`valueLayoutOf`), a difference as its left side;
  * never through a meet's parts, which only bound it, since meeting the constraint lets a generic
  * write the fields it names, which an instance may narrow, the rule a write reads too
  * (types/traits/fields/writes.ts). The price: a meet is refused even where every part would meet
@@ -152,11 +152,15 @@ export function structShortfall(
   if (type.kind === 'error') {
     return undefined;
   }
-  const target = exactLayoutOf(type);
-  if (target !== undefined && isOpaque(target)) {
+  const layout = valueLayoutOf(type);
+  if (layout.kind === 'bounded') {
+    return `${typeText(type)} is no struct type`;
+  }
+  const target = layout.type;
+  if (isOpaque(target)) {
     return opaqueShortfall(checker, { type, target }, model, meets);
   }
-  if (target === undefined || !isStructType(target)) {
+  if (!isStructType(target)) {
     return `${typeText(type)} is no struct type`;
   }
   return meets.enter(target, model, () => fieldsShortfall(checker, { type, target }, model, meets));
