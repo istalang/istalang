@@ -17,6 +17,7 @@ import { baseOf } from '../../../types/type/primitives.ts';
 import {
   membersNamed,
   namedSelection,
+  selectionRefused,
   variantOwners,
 } from '../../../types/written/pattern-types.ts';
 
@@ -58,14 +59,12 @@ export function namedMembers(
     written.typeArguments.length === 0
       ? undefined
       : written.typeArguments.map((argument) => context.resolveType(argument));
-  const selection = namedSelection(context.checker, entity, given, members);
-  if (selection?.kind !== 'arity') {
+  const selection = namedSelection(context.checker, entity, given, union);
+  if (selection === undefined || selection.kind === 'members') {
     return selection?.members;
   }
-  const count = given?.length ?? 0;
-  context.report(
-    checkerDiagnostics.typeArgumentCount(written.span, name.text, selection.declared, count),
-  );
+  const at = { span: written.span, name: name.text, given: given?.length ?? 0 };
+  context.report(selectionRefused(selection, at));
   return undefined;
 }
 

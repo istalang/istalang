@@ -110,7 +110,16 @@ describe('written meets and differences (§4.2)', () => {
   });
 
   it('refuses type arguments off a union, as a pattern gives them only there (§11.3)', () => {
-    expect(codesOf(...box, 'fn f(x: Box<Int> - Box<String>): ()')).toEqual([5140]);
+    expect(codesOf(...box, 'fn f(x: Box<Int> - Box<String>): ()')).toEqual([5419]);
+    expect(codesOf(...box, 'fn f(x: (Box<Int> | Int) - Box<Int, Int>): ()')).toEqual([5020]);
+    expect(codesOf(...box, 'fn f(x: (Int | String) - Box<Int>): ()')).toEqual([5140]);
+  });
+
+  it('refuses a bare generic name beside a type parameter once, as the pattern written alike', () => {
+    for (const left of ['T', 'T?', 'T | Box<Int>']) {
+      expect(codesOf(...box, `fn f<T>(x: (${left}) - Box): ()`)).toEqual([5154]);
+    }
+    expect(codesOf(...box, 'fn f<T>(x: T | Box<Int>) -> Bool: x is Box')).toEqual([5154]);
   });
 
   it('refuses a generic type by its bare name against an `any`, where it names no type', () => {
