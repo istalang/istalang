@@ -369,3 +369,74 @@ None added: round 2's two tests now pass and cover both fixes.
     other, B152.
 - `verify` stops at `test:full`, so `test:std` didn't run. Round 3 changes no std code or
   natives.
+
+## Round 4
+
+One item, `138a887b..328d6227`: are mapped types and type matches pinned under `layoutDecided` by
+tests that run at instances reshaping them? (`layoutDecided` counts every computed type over
+unknown types as decided per instance, since `3c3cb24f`.)
+
+```
+VERDICT: fail — neither is pinned: every test, quick and slow, passes with both taken out of
+layoutDecided, and no program I could write behaves differently without them
+```
+
+### Method
+
+Mutants of `fitting/as-is.ts` `layoutDecided`, each leaving one or more computed kinds out of its
+`isComputed` check, run in a scratch copy of `328d6227`:
+
+| Left out | `layout-at-instantiation.test.ts` | Quick project | Slow project |
+| --- | --- | --- | --- |
+| `field` (control) | 1 fails (B139's run row) | — | — |
+| `mapped` | passes | — | — |
+| `match` | passes | — | — |
+| `mapped`, `match` | passes | passes | passes (85 files, 9,889 tests) |
+| `keys` | passes | — | — |
+| `associated` | passes | — | — |
+| `mapped`, `match`, `keys`, `associated` | passes | passes (342 files, 9,096 tests) | — |
+
+- The new test "runs a mapped type and a type match put into a union an instance reshapes, each
+  laid out per instance" passes with both left out. It reaches each type through `ownConversion`,
+  into the very member `Copy<S>` or `Opt<T>`, and every instance refits that whatever
+  `layoutDecided` says.
+- I compared eleven programs between HEAD and the four-kind mutant: a computed type's function
+  result into its optional, an array of one into a reshaped union, tupled into a reshaped union,
+  into an `any`, an associated type with a bound into `any(Stringable)`, and others. The mapped,
+  match and associated programs give the same result or the same error on both. Only `keys`
+  differs.
+
+### What this means
+
+- **`mapped` and `match` can't be pinned by a run test today.** `layoutDecided` changes a fit only
+  in two places:
+  - `undecidedFit`, reached where `ownConversion` fails but the algebra still says "below". That
+    takes a bound (`TypeRules.boundOf`), which exists only for `keys` and `field`. A type match's
+    bound is B139's open half, and a mapped type has none.
+  - `laidOutAlike`, where a computed type standing on both sides is one normal form at every
+    instance.
+
+  So including them is inert until B139's type-match half lands.
+- **The tripwire is there.** "refuses a type match where only its cases' union is expected (B139)"
+  flips from 5001 to accepted when B139 lands. At that point it needs a run at `T = Int` and
+  `T = Bool`, which pins `match`.
+- **`associated` is unpinned too.** An associated type with a bound reaches `any(…)` through
+  conformance, not inclusion.
+- **`keys` was not pinned either.** `1f486590`'s "struct parameter's keys" case goes into
+  `String` by the base conversion. I added a test that pins it (below).
+
+### Test added
+
+`test/unions/layout-at-instantiation.test.ts`, "puts a struct parameter's keys into an any type
+their bound meets, converted per instance": `shown<R>("bb")` for
+`fn shown<S is struct>(k: keyof(S)) -> any(Stringable): k` gives `"bb"`. It passes on HEAD, and
+fails on the `keys` mutant (5101, as on `2040a7ba`).
+
+### Since round 3
+
+- `undecided` is kept by the tech-lead's ruling, recorded in phases.md §8, so round 1's violation
+  2 is closed.
+- Spec §8.1 now states that an instantiation keeps the member the body chose, with the
+  `tupled<Int>(5)` example. `instantiation.test.ts`' banner is narrowed to match. That closes
+  ambiguity 2.
+- "Production code shrinks" has no recorded ruling yet. It is outside this round's one item.
