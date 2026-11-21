@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { optionalOf, unionOf } from '../algebra/index.ts';
+import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { typeText } from '../text/type-text.ts';
 import { functionType, sendableSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
@@ -59,6 +59,21 @@ describe('widened', () => {
     const takesRef = sendableFn(literalType('a'), intType, true);
     expect(widenedText(takesRef, 'joined')).toBe('fn(&"a") -> Int');
     expect(widenedText(takesRef, 'built')).toBe('fn(&String) -> Int');
+  });
+
+  it("widens a difference's left side, keeping what it takes out", () => {
+    const zeros = differenceOf(
+      tupleType([intType, intType]),
+      tupleType([literalType(0n), literalType(0n)]),
+      rules,
+    );
+    expect(widenedText(zeros, 'kept')).toBe('(Int, Int) - (0, 0)');
+    const tagged = differenceOf(
+      tupleType([literalType('a'), intType]),
+      tupleType([literalType('a'), literalType(0n)]),
+      rules,
+    );
+    expect(widenedText(tagged, 'kept')).toBe('(String, Int) - ("a", 0)');
   });
 
   it('leaves a type with nothing to widen as it is spelled', () => {
