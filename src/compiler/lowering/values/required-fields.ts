@@ -4,6 +4,8 @@
  * an instance's own read and for each member an `any` value's dispatch reads alike.
  *
  * - A type storing the field is read at its position in the layout (§5.2).
+ * - A value of `Never` never exists, so its read never runs: the value stands for the field's, as it
+ *   stands for a value of any type it fits (§8.2).
  * - Else the getter meeting it is called, found among the witnesses the type meets the trait
  *   with, which the caller names: an instance's, of the constraint the read was checked with; an
  *   `any` member's, at the instantiation it meets in the `any` type's constraint's place.
@@ -14,6 +16,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { fieldGetterAmong, structFieldOf } from '../../checker/surface/checked-field.ts';
 import type { ResolvedCall } from '../../checker/surface/resolved-call.ts';
 import type { Type } from '../../checker/types/type/index.ts';
+import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FieldDeclaration } from '../../syntax/types/index.ts';
 import { closeCall } from '../calls/closed-calls.ts';
@@ -36,6 +39,9 @@ export function readRequiredField(
 ): Register {
   const { checker } = context;
   const { register, type } = value;
+  if (isPrimitive(type, 'Never')) {
+    return register;
+  }
   const stored = structFieldOf(checker, type, field.name.text);
   if (stored?.read.kind === 'position') {
     const reference = context.tables.types.reference(stored.member.type);

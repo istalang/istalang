@@ -128,8 +128,12 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     },
     callSubstitution: (type, constraint, on, call) =>
       requiredSubstitution(
-        type.constraints[constraint] ??
-          unreachable(`${typeText(type)} has no constraint ${constraint}.`),
+        constraintOn(
+          type.constraints[constraint] ??
+            unreachable(`${typeText(type)} has no constraint ${constraint}.`),
+          on,
+          checker.typeRules,
+        ),
         on,
         call,
       ),
@@ -172,8 +176,9 @@ function mayHold(checker: CheckerContext, type: Type, target: AnyType): boolean 
 }
 
 /**
- * How a call of `required`, with its own `typeArguments`, through `met` on a value of `self` maps
- * the required function's types: the trait's parameters and `Self`, then its own.
+ * How a call of `required`, with its own `typeArguments`, through `met`, a constraint on `self`
+ * (`constraintOn`), on a value of `self` maps the required function's types: the trait's parameters
+ * and `Self`, then its own.
  */
 function requiredSubstitution(
   met: Constraint,

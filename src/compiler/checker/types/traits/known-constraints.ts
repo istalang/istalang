@@ -187,7 +187,8 @@ export function requirementsOn(
 /**
  * The associated type `name` of `of` (§5.2): a known nominal type's own, its declaration's alias
  * substituted for the type's arguments and written through it; on a type not known yet, the opaque
- * type naming it when one of its constraints requires it; else the error type.
+ * type naming it when one of its constraints requires it; `Never`'s is `Never`, which has no value
+ * to give one (§8.2); else the error type.
  */
 export function associatedTypeOf(
   checker: CheckerContext,
@@ -195,7 +196,7 @@ export function associatedTypeOf(
   name: string,
   underWay: Expansion[],
 ): Type {
-  if (of.kind === 'error') {
+  if (of.kind === 'error' || isPrimitive(of, 'Never')) {
     return of;
   }
   const declared = associatedDeclarationOf(checker, of, name);
