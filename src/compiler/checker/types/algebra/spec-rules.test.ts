@@ -148,9 +148,10 @@ describe('Rule 2: a question past its budget', () => {
     expect(isBelow(bools, reversed, noProgramRules)).toBe(isBelow(bools, written, noProgramRules));
   });
 
-  it('gives one verdict whatever declaration was keyed first', () => {
+  it.each([5, 7])('gives one verdict whatever declaration was keyed first, %i wide', (width) => {
     // The same program checked twice, its structs first keyed in either order, as two checking
-    // orders (or two files opened first) would key them: one question, one verdict.
+    // orders (or two files opened first) would key them: one question, one verdict. At 7 wide
+    // the question is far inside the measured budget (measures.ts), yet long to search.
     const verdictKeyingFirst = (first: 'A' | 'B') => {
       // Numbers of one width, so keying first means ordering first.
       while (
@@ -175,7 +176,6 @@ describe('Rule 2: a question past its budget', () => {
       keyOf(a);
       keyOf(b);
       const [tagA, tagB] = first === 'A' ? [a, b] : [b, a];
-      const width = 5;
       const rest = (bits: number) =>
         Array.from({ length: width - 1 }, (_, at) =>
           literalType(Math.floor(bits / 2 ** (at + 1)) % 2 === 1),
