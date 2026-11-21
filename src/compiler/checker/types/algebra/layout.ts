@@ -6,7 +6,8 @@
  *
  * A value of `A & B` is a value of each part, so its items are read through the parts laid out as
  * tuples, met (`tupleItemsOf`), as its fields are through the parts having them
- * (../traits/struct-keys.ts `fieldTypeOf`).
+ * (../traits/struct-keys.ts `fieldTypeOf`); read only, since an instance may narrow them
+ * (resolution/calls/places.ts).
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
