@@ -154,7 +154,12 @@ which would touch the 336 files that import `type/index.ts`.
 - **`sameType` is renamed `sameNormalForm`** (with `sameTypeSpelled` → `sameNormalFormSpelled`),
   since it no longer means "same type". Its 104 callers sort by one criterion:
   - a table or cache key, or lowering, means identity: `sameNormalForm`;
-  - a verdict a user sees means set equality: `equivalent`.
+  - a verdict whose yes lets later code use one type's value where the other is expected,
+    unconverted, means identity too, since equivalent types can be laid out differently
+    (`(Int | String, Bool)` against `(Int, Bool) | (String, Bool)`): `sameNormalForm`, or
+    `equivalent` plus a recorded fit. A witness's result, a stored field meeting a required one and
+    a struct constraint's field type are such verdicts (phase 4b's review, C1);
+  - any other verdict a user sees means set equality: `equivalent`.
 
   A semantic caller of `sameNormalForm` then reads as wrong at a glance.
 - **Keys stay free of the program's rules.** `canonicalKey` (`recursive-terms.ts:417`) keys a
