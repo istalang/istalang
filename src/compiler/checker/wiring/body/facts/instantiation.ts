@@ -58,6 +58,7 @@ import type {
 import { membersOf } from '../../../types/type/index.ts';
 import { isPrimitive, literalType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
+import { substitutedFit } from './instantiated-fits.ts';
 
 /** One instantiation: each kind of part a body records, as it reads it. */
 export interface Instantiation {
@@ -103,8 +104,10 @@ type KeptType = Exclude<
  * an instantiation does to a type it does alike wherever the body recorded it; a part of one kind
  * keeps its kind.
  */
-interface Substituted {
+export interface Substituted {
   readonly substitution: Substitution;
+  /** The program's rules the types are built by. */
+  readonly rules: TypeRules;
   readonly type: (type: Type) => Type;
   readonly any: (type: AnyType) => AnyType;
   readonly kept: <Kept extends KeptType>(type: Kept) => Kept;
@@ -120,6 +123,7 @@ function substitutedBy(substitution: Substitution, rules: TypeRules): Substitute
   const laidOut = <Laid extends Type>(type: Laid): Laid => withoutDifferences(type, rules) as Laid;
   return {
     substitution,
+    rules,
     type: (type) => withoutDifferences(substitute(type, substitution, rules), rules),
     // An `any` type and a kept one strip into their own kind: only a difference changes kind.
     any: (type) => laidOut(substituteAny(type, substitution, rules)),
@@ -375,43 +379,6 @@ function instantiatedStructStep(step: StructStep, substituted: Substituted): Str
   return step.kind === 'field'
     ? { ...step, of: concrete(step.of) }
     : { kind: 'fieldRest', from: concrete(step.from), to: concrete(step.to) };
-}
-
-/**
- * `fit` as one instantiation makes it: the type a conversion converts into, substituted. A union
- * the value goes into may collapse into one type (§8.1): a value that went in as a member then is
- * a value of that type already, its own or a literal of it, which is its base's value; one that
- * went in member by member was a union of that type's literals, or that type, taken as its base.
- * A union collapsing into an `any` type took the value's type whole (§4.2), so the value still goes
- * into it, as lowering derives.
- */
-function substitutedFit({ conversion, into }: Fit, substituted: Substituted): Fit {
-  const converted = substitutedConversion(conversion, substituted);
-  if (into === undefined) {
-    return { conversion: converted };
-  }
-  // A recursive union substituted is its use again (§4.6); the value goes into what it unfolds to.
-  const union = unfolded(substituted.type(into.union));
-  const member = into.member === undefined ? undefined : substituted.type(into.member);
-  if (union.kind === 'union' || union.kind === 'any') {
-    return { conversion: converted, into: { union, member } };
-  }
-  return { conversion: member === undefined ? { kind: 'base' } : converted };
-}
-
-function substitutedConversion(conversion: Fit['conversion'], substituted: Substituted) {
-  switch (conversion.kind) {
-    case 'any':
-      return { kind: 'any', to: substituted.any(conversion.to) } as const;
-    case 'shape':
-      return { kind: 'shape', to: substituted.kept(conversion.to) } as const;
-    case 'parts':
-      return { kind: 'parts', to: substituted.type(conversion.to) } as const;
-    case 'async':
-      return { kind: 'async', to: substituted.kept(conversion.to) } as const;
-    default:
-      return conversion;
-  }
 }
 
 /**
