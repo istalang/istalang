@@ -32,7 +32,8 @@ import { constraintSubstitution, requiredAssociatedTypes } from './constraints.t
 /**
  * The constraints `type` meets by what it is, each with `Self` the type itself: a type parameter's,
  * an `any` type's, a computed type's (the module's banner), and those of each type a value of a
- * meet or a difference is a value of (Rule 6, `askGuaranteed`); none for any other type.
+ * meet or a difference is a value of (Rule 6, `askGuaranteed`), bounds of what the value is at
+ * least; none for any other type.
  */
 export function knownConstraints(checker: CheckerContext, type: Type): readonly Constraint[] {
   return askGuaranteed(
@@ -42,7 +43,10 @@ export function knownConstraints(checker: CheckerContext, type: Type): readonly 
   );
 }
 
-/** The struct constraints `type` meets by what it is (`structConstraintsByKind`). */
+/**
+ * The struct constraints `type` meets by what it is (`structConstraintsByKind`); a meet's are its
+ * parts', bounds, never its own exact type (types/type/value-guarantees.ts `exactLayoutOf`).
+ */
 export function structConstraintsOn(
   checker: CheckerContext,
   type: Type,

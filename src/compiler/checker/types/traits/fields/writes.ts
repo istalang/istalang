@@ -11,15 +11,16 @@
  * - Through a meet's parts: an instance may narrow what a part holds, so `y.a = none` on
  *   `{ a: Int? } & T` would store `none` where `T = { a: Int }` holds an `Int`.
  *
- * A field a struct constraint names is the value's own type's, so it may be written. The rule reads
- * a meet and a difference apart, not through `askLaidOut`, since each refuses for its own reason.
+ * A field a struct constraint names is the value's own type's, at the type it names exactly, so it
+ * may be written. The rule reads the value's exact type (`exactLayoutOf`), never the bounds
+ * `askLaidOut` gives, as a struct constraint does (resolution/conformance/shortfalls.ts).
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { structFieldOf } from '../../../surface/checked-field.ts';
 import { isOpaque, outerLayoutOf, unfolded } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
-import { askLaidOut } from '../../type/value-guarantees.ts';
+import { askLaidOut, exactLayoutOf } from '../../type/value-guarantees.ts';
 import { structConstraintsOn } from '../known-constraints.ts';
 import { isStructType } from '../struct-keys.ts';
 
@@ -31,17 +32,17 @@ export function fieldWriteOf(checker: CheckerContext, given: Type, name: string)
   if (takesOutTuples(given)) {
     return { refused: 'difference' };
   }
-  const type = outerLayoutOf(given);
-  if (type.kind === 'any') {
+  const exact = exactLayoutOf(given);
+  if (exact?.kind === 'any') {
     return { refused: 'required' };
   }
-  if (!isOpaque(type) && type.kind !== 'meet') {
+  if (exact !== undefined && !isOpaque(exact)) {
     return 'allowed';
   }
-  if (storedFieldOf(checker, type, name) === 'named') {
+  if (storedFieldOf(checker, outerLayoutOf(given), name) === 'named') {
     return 'allowed';
   }
-  return { refused: type.kind === 'meet' ? 'meet' : 'required' };
+  return { refused: exact === undefined ? 'meet' : 'required' };
 }
 
 /** Whether an item of the tuple a value of `given` is laid out as may be written (the banner). */
@@ -49,7 +50,7 @@ export function itemWriteOf(given: Type): PartWrite {
   if (takesOutTuples(given)) {
     return { refused: 'difference' };
   }
-  return outerLayoutOf(given).kind === 'meet' ? { refused: 'meet' } : 'allowed';
+  return exactLayoutOf(given) === undefined ? { refused: 'meet' } : 'allowed';
 }
 
 /** Whether a difference `given` is laid out through takes out a value a tuple's write may make. */

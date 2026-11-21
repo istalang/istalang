@@ -1,15 +1,21 @@
 /**
  * What a value of a type is a value of by the type's form (proposal 21, Rule 6): a value of `A & B`
- * is a value of each part, and one of `A - P` a value of `A`, so each of those types' guarantees
- * holds of it. The rule's one home: a question of a meet or a difference is asked of its parts here,
- * through meets and differences at any depth (`T & ((Int, Int) - (0, 0))` is
- * `((Int, Int) & T) - (0, 0)`, whose left side is a meet again), each part as it is
- * (`askGuaranteed`: what a type meets, disposal) or laid out, a recursive part unfolded
- * (`askLaidOut`: fields, items, keys). `guaranteedTypesOf` is the rule one step down, for the value walk, which visits each
- * part itself. A union is none of these forms: a value of `A | B` is a value of one member.
+ * is a value of each part, and one of `A - P` a value of `A`. The rule's one home, in two answers:
+ *
+ * - Bounds, what a value is at least: a question asked of every part, through meets and differences
+ *   at any depth (`T & ((Int, Int) - (0, 0))` is `((Int, Int) & T) - (0, 0)`, whose left side is a
+ *   meet again), each part as it is (`askGuaranteed`: what a type meets, disposal) or laid out
+ *   (`askLaidOut`: fields, items, keys). Every guarantee a part gives holds of the value, but a
+ *   part may hold more than the value does, since an instance may narrow another part.
+ *   `guaranteedTypesOf` is this one step down, for the value walk, which visits each part itself.
+ * - The exact type, what a value is (`exactLayoutOf`): a difference's left side and a recursive
+ *   type's unfolding are the value's own layout; a meet has none, each part only bounding it. A
+ *   question that lets a generic write a part, writing it or meeting a struct constraint, asks this.
+ *
+ * A union is none of these forms: a value of `A | B` is a value of one member.
  */
 
-import { isOpaque, type LaidOutType, unfolded } from './computed-types.ts';
+import { isOpaque, type LaidOutType, outerLayoutOf, unfolded } from './computed-types.ts';
 import type { DifferenceType, MeetType, Type } from './index.ts';
 
 /** A type a value is a value of that is no meet or difference: what `askGuaranteed` asks. */
@@ -58,6 +64,15 @@ export function askLaidOut<A>(
     (part) => (part.kind === 'recursive' ? askLaidOut(unfolded(part), ask, combine) : ask(part)),
     combine,
   );
+}
+
+/**
+ * The type a value of `type` exactly is, laid out (`outerLayoutOf`): through its differences and
+ * recursive unfoldings; undefined for a meet, whose parts only bound its value (the banner).
+ */
+export function exactLayoutOf(type: Type): LaidOutPart | undefined {
+  const laidOut = outerLayoutOf(type);
+  return laidOut.kind === 'meet' ? undefined : laidOut;
 }
 
 /**
