@@ -381,3 +381,123 @@ difference. It also answers QA ambiguity C for `match`.
 ### ARCHITECTURE DOC
 
 Still accurate.
+
+---
+
+## Round 3
+
+```
+REVIEW: phase 6b, round 3
+VERDICT: changes required (R3-1 is critical: the checker crashes on common programs)
+```
+
+This round covers `9dccc3e0..f10e55dc`, 6 commits. R2-1 and R2-2 are fixed properly.
+
+The new exhaustiveness walk (`outside-values.ts`), which covers a difference wherever it stands,
+overflows the stack on any `match` over a generic recursive type.
+
+I compiled small programs from a temporary test file, now deleted. The probes below are quoted from
+those runs.
+
+### Round 2, resolved or not
+
+| Round 2 | Status |
+| --- | --- |
+| R2-1. The error path of a refused `-` | **Resolved.** `patternCoverOf` now returns why it covers nothing. `namedSelection` owns the guards (`outsideUnion`, `open`, `arity`), and `selectionRefused` reports each reason the same way for a pattern and for `-`. 5140 no longer prints a type. `Box<Int> - Box<String>` reports 5419, `- Box<Int, Int>` reports 5020 alone, and `(T \| Box<Int>) - Box` reports 5154 alone, as the pattern written alike does. One residue remains, R3-4. |
+| R2-2. A case only the difference reaches | **Resolved.** `analyze` reports such a case as ruled out, 5422: `case (true, true)`, written first, now gives 5422. Nested positions are extended in `outside-values.ts`, which introduced R3-1. |
+| B160 | Narrowed. `tested` and `takeVariantCall` now set `refused`, so the variant-call cascade is gone. B160 is left with the tuple size. See R3-3. |
+| Nit: `heldNone`'s pointer | **Resolved.** |
+| Nit: the split's module, and 5434 in the design and phases docs | Open. |
+
+### CORRECTNESS
+
+#### R3-1. Critical: any `match` on a generic recursive type overflows the stack
+
+**Examples (probed).** Each of these throws `RangeError: Maximum call stack size exceeded` while
+checking:
+
+- `struct Node<T> { v: T, next: Node<T>? }`, then `match x: case Node{v}: v` with `x: Node<Int>`;
+- `enum L<T> { Cons(h: T, t: L<T>), Nil }`, then `match x` on an `L<Int>`.
+
+A recursive enum without type parameters (`enum List { Cons(h: Int, t: List), Nil }`) still checks.
+The stack trace is almost 600 frames of `outsideShape` (`outside-values.ts`, its `flatMap` over
+`keyedConstructorsOf`).
+
+**Cause.** `outsideShape` stops a recursion only through `shaping.seen.includes(value)`, which
+compares objects by identity. `keyedConstructorsOf(Node<Int>)` substitutes the fields, so each
+`Node<Int>` it meets is a fresh object, and the walk never recognises one it has seen. The banner
+says "a recursive type is read once", which holds only for a `recursive` graph node.
+`remainingOf` reaches the same walk once per case, through `isTakenWhole`.
+
+**Fix.**
+
+- Key `seen` by type (`typeKeys.typeKey`) in a `Set`.
+- Add the two programs above as tests, plus one where a field of a generic recursive type holds a
+  difference, so the nested coverage stays tested.
+
+#### R3-4. A bare generic name on a `T` value alone is still a different error from the same name right of `-`
+
+**Example.**
+
+- `fn f<T>(x: T) -> Bool: x is Box` reports 5001 "Expected T, found Box."
+- `T - Box`, and `x is Box` on `T | Box<Int>`, report 5154.
+
+§11.3 now makes all three the same compile error ("nor against a type parameter's value, alone or
+a union's member").
+
+**Cause.** The walk reaches `namedSelection`'s `open` guard only for a union subject. A name on a
+`T` value alone takes the path for a value that isn't a union, through `otherTypeNamed`.
+
+**Fix.** Ask `namedSelection` there too. The test added this round checks the pattern on
+`T | Box<Int>` only, so add `T` alone.
+
+#### R3-5. `x is` a pattern only the difference reaches is not called always false
+
+**Example.** `d is (true, true)` with `d: (Bool, Bool) - (true, true)` reports nothing. The same
+pattern as a `match` case is 5422.
+
+**What it should report.** §11.3 says `x is` a ruled-out pattern is always false (5421). `checkIs`
+never asks for `analyzedCases`' `ruledOut`.
+
+**Fix.** Run the one case through `analyzedCases`, and decide the condition false where the case is
+ruled out.
+
+### QUALITY — must fix
+
+#### R3-2. Make deriving cheap: the walk for values outside a type covers the whole type graph on every match
+
+**What happens.** `analyzedCases` always passes `outside`, so every `match` walks the subject's
+whole reachable type graph: every member, field, payload and array item. `isTakenWhole` repeats the
+walk per case. All this looks for differences that most subjects never hold.
+
+**Fix.** Memoize it by type key. Either memoize `outsideShape` per (key, `longer`), or memoize a
+predicate for "holds a difference somewhere" and skip the walk where it is false. Do this together
+with R3-1, since it is the same key.
+
+#### R3-3. Single source of truth: `refused` copies by hand the fact that the walk reported an error
+
+**What happens.** `WalkedPattern.refused` is set by hand at four places: `takeSelecting`, `tested`,
+`takeVariantCall`, and the merging of `takeAlternatives`. It is threaded through `ItemTaking` as a
+mutable field. B160 is a fifth place that forgot: a tuple of the wrong size reports through
+`elementParts`, and `Taking`, which the walk shares with assignments, has no such flag. Each new
+refusal will have to remember it too.
+
+**Fix.** Derive `refused` from the errors reported while the pattern is walked. Count them before
+and after, as `resolution/calls/resolve/explanations.ts` already does with `checker.reportCount()`.
+Count errors only, since the walk also reports warnings such as a variant named alone. Then the
+mutable field goes, and B160 is closed by the same change.
+
+### QUALITY — filed as debt
+
+- I filed nothing new. B160 stays filed, and R3-3 is the fix it should take.
+
+### Nits
+
+Still open from round 1:
+
+- The product split is still in `fitting/part-pairs.ts`.
+- `engine-design-v2.md` §7 and `phases.md` §6 still say an undecided type test is refused (5434).
+
+### ARCHITECTURE DOC
+
+Still accurate.
