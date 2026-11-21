@@ -10,7 +10,7 @@
  * type leaves a type the alias didn't write, so widening, the one other, drops it.
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
+import { mappedItems } from '../../../../foundation/structures/equality.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Type } from './index.ts';
 
@@ -63,8 +63,8 @@ export function aliasedAs<Aliased extends Type>(type: Aliased, alias: AliasUse):
 export function mapAliasUse<Use extends AliasUse>(use: Use, map: (type: Type) => Type): Use;
 export function mapAliasUse(use: AliasUse, map: (type: Type) => Type): AliasUse {
   if (use.kind === 'alias') {
-    const given = use.arguments.map(map);
-    return sameItems<Type>()(given, use.arguments) ? use : { ...use, arguments: given };
+    const given = mappedItems(use.arguments, map);
+    return given === use.arguments ? use : { ...use, arguments: given };
   }
   const of = map(use.of);
   return of === use.of ? use : { ...use, of };

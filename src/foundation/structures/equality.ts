@@ -17,6 +17,18 @@ export function sameItems<Item>(items: Equality<Item> = Object.is): Equality<rea
       first.every((item, index) => items(item, second[index] as Item)));
 }
 
+/**
+ * `items` each mapped by `map`; the very array where `map` gave every item back as it is, so a
+ * result rebuilt from unchanged parts is the very result, which compares equal without a look inside.
+ */
+export function mappedItems<Item>(
+  items: readonly Item[],
+  map: (item: Item) => Item,
+): readonly Item[] {
+  const mapped = items.map(map);
+  return sameItems<Item>()(mapped, items) ? items : mapped;
+}
+
 /** Whether two maps hold equal values under the same keys, values compared by `values`. */
 export function sameEntries<Key, Value>(
   values: Equality<Value> = Object.is,

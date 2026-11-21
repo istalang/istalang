@@ -7,11 +7,11 @@
  * of aliases, and a recursive type whose parts substitution replaces (`mapRecursive`).
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
+import { mappedItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { coreUnionOf, sameNormalForm } from '../identity/identity.ts';
 import { closeRecursive, type RecursiveGroup, rebuiltFrom } from '../identity/recursive-types.ts';
-import { mapAliasUse, type RecursiveLabel } from '../type/alias-uses.ts';
+import { mapAliasUse } from '../type/alias-uses.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
 import type { DifferenceType, MeetType, ParameterKey, Type } from '../type/index.ts';
 import {
@@ -113,11 +113,8 @@ export function mapRecursive(
 ): Type {
   const { graph } = type;
   const mapped = new Map(graphParts(graph).map((part) => [part, map(part)] as const));
-  const labels = graph.labels.map((label) => label && mapAliasUse(label, map));
-  if (
-    [...mapped].every(([part, replaced]) => part === replaced) &&
-    sameItems<RecursiveLabel | undefined>()(labels, graph.labels)
-  ) {
+  const labels = mappedItems(graph.labels, (label) => label && mapAliasUse(label, map));
+  if ([...mapped].every(([part, replaced]) => part === replaced) && labels === graph.labels) {
     return type;
   }
   const remapped = (each: Type, bound: ReadonlySet<ParameterKey>): Type => {
