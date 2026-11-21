@@ -193,3 +193,131 @@ whatever C really changes. `docs/reuse/types-and-fitting.md:19` (`tupleElements`
 - The out-of-scope list cites tracker rows.
 - Per-phase QA and review are sized to the soundness risk.
 - The legitimate raw-kind list matches research (c).
+
+---
+
+# Round 2 (revised plan at 6ae5c7b6)
+
+REVIEW: plan
+VERDICT: approve with changes. A1, A2 and B may fork once the `phases.md` fixes below are made.
+C forks only after its "take" has a type (R2-2).
+
+## Round 1, resolved
+
+- **Q1 (19 × 7 tables):** resolved. B now has one `decomposed` table and one fold per question, and
+  `guaranteedTypesOf`/`outerLayoutOf` become views of it.
+- **Q2 (layering):** resolved. There is no `types/queries` layer, each fold lives at its callers'
+  layer, and the layout predicates sit at the lowest layer their callers share. The one remaining
+  issue is the present part (R2-4).
+- **Q3 (the B/C seam):** resolved. Every rename moved to A1 with fixed names, and the
+  `Checker.fieldsOf` collision is gone because B keeps `fieldOf`. Bug 3 moved to C. Names are now
+  frozen, and changes go through the tech-lead.
+- **Q4 (budget policy):** resolved. I checked the truth table against `answers.ts`, and all four
+  mappings are exact (`isYes`, `!isNo`, `holdsNow`, `!rulesOut`, for pending and for budget). Every
+  site must state its reading, with no default.
+- **Q5 (C's premise):** resolved in the premise. `research-raw/pattern-coverage.md` replaces the
+  "second model" claim with the real double standard: `surely` vs `shape` per head, and `typeShape`
+  copying the difference rule. "Pattern space stays in patterns" is now a shared decision. The
+  contract is only half resolved (R2-2).
+- **Plan changes 1–6:** resolved:
+  - the Goal names what stays behind the engine;
+  - there is an allow-list test (but see R2-1);
+  - A2 runs in parallel, off the critical path;
+  - each phase goes structure first, then behavior;
+  - completion reads through `lookup`;
+  - B's items and C's constructors no longer share a question.
+- **Correctness 1–3:** resolved. The outside shape is memoized per `longer` within one match, and
+  the type-only answer goes in the checker's dependency-tracked entries. Open questions may keep
+  their kind reads (`type-matches.ts:310-314`, `type-match-patterns.ts:117`). The line-count and
+  timing measures are now stated.
+
+## New or not resolved
+
+**R2-1. Containment: the allow-list test is wrong on day one and misses the codebase's own dispatch
+idiom.** (must fix)
+- **It misses kind tables.** The test matches `kind === 'meet' | 'difference'` and `case`. The
+  project dispatches through kind-keyed tables (`satisfies Record<Kind, Handler>`), where the kinds
+  appear as `meet:` and `difference:` keys. The five tables, `type-match-patterns.ts:222-223` and
+  `definition/extern-key.ts` all use that form, so the wall has a hole exactly where the codebase
+  dispatches. Match object keys too, or type the tables outside the list over
+  `Exclude<Kind, 'meet' | 'difference'>`.
+- **Legitimate sites are missing.** I grepped at 6ae5c7b6. These production files outside the list
+  read the banned names, and research or the plan itself calls them legitimate:
+  - `types/fitting/as-is.ts:71` and `fit/index.ts:250` (the undecided fit, research (c));
+  - `types/inference/` (A2's own fix adds meet and difference cases to `relate.ts`/`equal.ts`);
+  - `resolution/type-matches/type-match-patterns.ts` (research (b));
+  - `types/properties/finiteness.ts:49-50` (research's hand-listed pair, not among the five tables);
+  - `types/written/pattern-forms.ts:148`, `pattern-types.ts` and `exhaustiveness/outside-values.ts`
+    (C's files: C must find a difference to ask `constructorsTaken`, and `decomposed` is banned to
+    it too).
+- **`tupleElements` is banned too broadly.** It is a representation accessor, correct wherever the
+  type is already concrete:
+  - a pack (`resolution/choosing/named-functions.ts:450`, `lowering/calls/packs.ts:22`);
+  - after `concreteIn` (`lowering/flow/parts.ts:191`, `flow/places.ts:260`);
+  - `rules/computation/forms.ts:166`, `rules/lifetimes/externs.ts:56`.
+
+  Banning it by file forces those sites through a fold that only adds an indirection.
+- **Fix:** build the list from the grep, with one reason per entry. Ban `tupleElements` only where
+  the type may still be a meet or difference, or drop it from the test. Teach the test the table
+  form. Then the list is the documentation of where raw kinds live.
+
+**R2-2. Contract: C's "take" has no type.** (must fix before forking C)
+"Each head yields one take, from which `surely` and the shape are both derived" is the centre of C,
+and `phases.md` gives no type for it. Research §6 says the algebra cannot express "one variant" or "a
+tuple with a tested item" as a type. So the take is either a `Shape` with a derived type, a `Type`
+with a derived shape and two named gaps, or a new structure. A new structure would be a third
+representation of what a case takes, the very double standard C exists to remove. State the type
+(`interface Take { … }`), which of the two today's walk builds first, and how the named gaps appear
+in it, as a variant rather than a flag. Without that, C repeats round 1's "the implementer invents
+the contract".
+
+**R2-3. One representation per meaning: `constructorsTaken` puns its result.** (must fix)
+`'all' | readonly Type[] | undefined` puts two kinds of answer in one list. For a `members` or
+`open` part, an entry is a constructor taken wholly. For a `tuple` part, an entry is a tuple type the
+shape map must split again element by element (`typeShape`'s recursion). The result also carries
+both `undefined` and `[]` for "takes nothing". Make it tagged, mirroring `Constructors`. For example:
+`{ kind: 'all' } | { kind: 'members'; members } | { kind: 'tuples'; rows: readonly (readonly Type[])[] } | { kind: 'none' }`.
+That way the shape map dispatches on it (AGENTS.md "One representation per meaning; no punning").
+
+**R2-4. Correction to my round-1 finding 2: don't fold `unwrapped` into `presentPart`.** (must fix)
+`presentPart(type) = type - None` answers a set question for every caller.
+`unwrapped` (`types/fitting/unwrapped.ts:23`) answers a layout question: how `??`, `?.` and `!`
+take a value apart. It answers undefined for a type parameter ("every instantiation lays it out as
+it is, so a chain wraps it"), it reads the optional's laid-out inner type, and it already calls
+`presentPart`. So nothing is duplicated, and folding `unwrapped`'s rules into `presentPart` would
+change the set answer for every algebra caller. That puns two questions into one function. Keep
+`unwrapped` as the operators' fold over `presentPart`, where it is (on the surface, below traits),
+and drop the "fold" bullet. My round-1 suggestion seeded this; it was wrong.
+
+**R2-5. Divergent budget readings are now kept, and nothing owns them.** (plan change)
+A1 rightly reproduces each site's answer. That keeps the disagreements research found:
+- `remaining.ts` reads `holdsNow` while `outside-values.ts` and `constructors-of.ts:70` read
+  `isYes`, so under the retry the binder and coverage disagree;
+- `unwrapped.ts` reads `holdsNow` while `lowering/flow/operations.ts` reads `!isNo`, two readings of
+  "may hold none".
+
+`research-raw/pattern-coverage.md` (f) says "Phase A covers it". After this revision, it doesn't.
+Give the exhaustiveness pair to C, which rewrites both files, as a behavior row that is red first.
+Give the may-hold-none pair either a row in B or a tracker entry with a reason. Leaving them
+implicit makes "one home per collapse" true by name only.
+
+**R2-6. A1's criterion contradicts itself.** (plan change)
+"Every existing test passes unedited" can't hold while `isYes` is removed. `algebra/laws.test.ts:12,31`
+and `naive.test-kit.ts:16,174,177` import it. Say instead "tests change only by the mechanical
+rename", which is still checkable in review.
+
+## Checked and fine
+
+- **C's new "unreachable" row** (`case Int; case Int` on `any(Shows)`) is not a breaking change:
+  §11.3 (`04-exhaustiveness.md`) warns about a case no value can reach.
+- **A2's rows** are specific, and include the refusal row and the `T - None` control.
+- **Ownership** is explicit, and `tracker.md` is the only shared file.
+
+## ARCHITECTURE DOC
+
+The same updates as round 1, now including:
+- `decomposed` in `types/type`;
+- `constructorsTaken` in `types/algebra`;
+- the allow-list test as the enforcement of "raw kinds stay in".
+
+The plan correctly moves these before wave 2.
