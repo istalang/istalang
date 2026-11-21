@@ -346,14 +346,14 @@ export class BodyChecker implements BodyContext {
       return;
     }
     this.#expected(site, expected);
-    const fit = reportedFit(this, found, expected, { at, site });
+    const fit = reportedFit(this, found, expected, { at, site, node: site });
     if (!isExact(fit)) {
       this.#records.fits.set(site, fit);
     }
   }
 
-  readonly fitWritten = (found: Type, expected: Type, at: AnchoredSpan): Fit =>
-    reportedFit(this, found, expected, { at });
+  readonly fitWritten = (found: Type, expected: Type, target: Expression, at: AnchoredSpan): Fit =>
+    reportedFit(this, found, expected, { at, node: target });
 
   block(node: Block, expected?: Type): Type {
     return checkBlock(this, node, { kind: 'value', expected });

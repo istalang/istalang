@@ -57,6 +57,8 @@ export interface CallApplication {
   readonly span: AnchoredSpan;
   /** The call's node, which its variables stand at (types/inference/variables.ts), if written. */
   readonly site?: NodeOf<string> | undefined;
+  /** The node it is made at, written or made by the language, which a choice made now names. */
+  readonly node: NodeOf<string>;
   /** The function's name, or the operator, as an ambiguity names the call. */
   readonly name: string;
   readonly candidates: readonly Candidate[];
@@ -109,7 +111,7 @@ export function chooseCall(
     const settled = request.arguments.map((argument) =>
       argument.type === undefined
         ? argument
-        : { ...argument, type: context.scopes.settledNow(argument.type, request.site) },
+        : { ...argument, type: context.scopes.settledNow(argument.type, request.node) },
     );
     // One nothing decided yet was reported where it was left open, so the choice says no more.
     if (settled.some(({ type }) => type !== undefined && mentionsError(type))) {
@@ -216,7 +218,7 @@ export function completeCall(
   application: Application,
 ): AppliedCall | undefined {
   const { checker } = context;
-  const site = bodySite(context, request.span);
+  const site = bodySite(context, request.node, request.span);
   const instantiation = instantiate(site, application);
   if (instantiation === undefined) {
     return undefined;

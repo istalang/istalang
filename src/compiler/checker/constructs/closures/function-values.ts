@@ -58,7 +58,7 @@ export function checkFunctionValue(
     }
     return errorType;
   }
-  const at = bodySite(context, site.span);
+  const at = bodySite(context, site);
   return recordedValue(
     context,
     site,

@@ -128,7 +128,7 @@ export class OpenLocals {
    * so far and fixed; one they can't settle reported as at the body's end (`#reportUnsettled`), read
    * as the error type from here on.
    */
-  settleNow(type: Type, site?: NodeOf<string>): Type {
+  settleNow(type: Type, site: NodeOf<string>): Type {
     this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely, site);
     for (const variable of openKeysIn(this.#root.fixedIn(type))) {
       if (this.#settlings.has(variable)) {

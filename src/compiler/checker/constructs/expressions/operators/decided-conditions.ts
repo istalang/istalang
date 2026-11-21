@@ -58,7 +58,7 @@ export function checkEquality(
   // first (proposal 21, Rule 2).
   const settled = (side: EqualitySide) => ({
     ...side,
-    type: context.scopes.settledNow(side.type, side.node),
+    type: context.scopes.settledNow(side.type, comparison),
   });
   const [first, second] = [settled(left), settled(right)];
   const { taken, decided } = equalityOf(context, first, second);

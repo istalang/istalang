@@ -7,6 +7,7 @@
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
@@ -18,10 +19,14 @@ import { exactFit, type Fit, fitOf, misfitOf } from '../../types/fitting/fit/ind
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding } from '../../types/type/type-rules.ts';
 
-/** Where a misfit is reported: its span, and the value it is of, where one is. */
+/**
+ * Where a misfit is reported: its span, the value it is of, where one is, and the node the fit is
+ * made for, which a choice made now on its types names.
+ */
 interface MisfitPlace {
   readonly at: AnchoredSpan;
   readonly site?: ValueSite | undefined;
+  readonly node: NodeOf<string>;
 }
 
 /** How `found` fits `expected`; as it is after reporting at `place` why not. */
@@ -36,7 +41,7 @@ export function reportedFit(
   if (fit !== undefined) {
     return fit;
   }
-  const { at, site } = place;
+  const { at, site, node } = place;
   if (fitOf(found, expected, budgetHolding(checker.fitting)) !== undefined) {
     context.report(checkerDiagnostics.questionTooLarge(at, 'Whether this value fits'));
     return exactFit;
@@ -44,7 +49,7 @@ export function reportedFit(
   if (isExpression(site) && explainedCaptures(context, site, expected)) {
     return exactFit;
   }
-  if (expected.kind !== 'any' || !reportUnmet(bodySite(context, at), found, expected)) {
+  if (expected.kind !== 'any' || !reportUnmet(bodySite(context, node, at), found, expected)) {
     context.report(misfitOf(checker.fitting, at, found, expected));
   }
   return exactFit;

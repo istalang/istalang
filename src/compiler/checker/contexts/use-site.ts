@@ -10,6 +10,7 @@
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../program/program.ts';
 import { typeParametersOf } from '../../syntax/declarations/index.ts';
+import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type Witnesses, witnessCallsOf } from '../surface/resolved-call.ts';
 import { type Substitution, substitutionFor } from '../types/parts/substitution.ts';
@@ -58,16 +59,19 @@ interface BodyPlace {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
   readonly codeKind: Type;
-  readonly scopes: { readonly settledNow: (type: Type) => Type };
+  readonly scopes: { readonly settledNow: (type: Type, site: NodeOf<string>) => Type };
 }
 
-/** The use site `at` in a body's code, reporting in its module, of its function's kind. */
-export function bodySite(place: BodyPlace, at: AnchoredSpan): UseSite {
+/**
+ * The use site `node` makes in a body's code, at `at`, reporting in its module, of its function's
+ * kind; what a choice made there settles names `node`.
+ */
+export function bodySite(place: BodyPlace, node: NodeOf<string>, at = node.span): UseSite {
   const { scopes } = place;
   return {
     ...useSite(place.checker, place.module, at),
     codeKind: place.codeKind,
-    settled: (type) => scopes.settledNow(type),
+    settled: (type) => scopes.settledNow(type, node),
   };
 }
 

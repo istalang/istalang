@@ -70,7 +70,7 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
   const expected =
     targets.length === 1 && first !== undefined ? expectedOf(first) : tupleExpected(targets);
   const whole = { type: context.expression(node.value, expected), path: [] };
-  const assigning = assigningIn(context, node.value.span);
+  const assigning = assigningIn(context, node);
   takeTargets(assigning, targets, whole, node.span);
   checkDistinctPlaces(context, assigning.parts);
   recordWritten(context, node, assigning.parts);
@@ -221,10 +221,10 @@ function writtenFit(
 ): WrittenFit {
   const fields = severalKeyedFields(context, target);
   if (fields === undefined) {
-    return context.fitWritten(type, place, at);
+    return context.fitWritten(type, place, target, at);
   }
   for (const field of fields) {
-    context.fitWritten(type, field, at);
+    context.fitWritten(type, field, target, at);
   }
   return 'intoKeyedField';
 }
@@ -242,11 +242,12 @@ interface Assigning extends Taking<PreparedTarget, AssignedStep> {
   readonly valueSpan: AnchoredSpan;
 }
 
-function assigningIn(context: BodyContext, valueSpan: AnchoredSpan): Assigning {
+function assigningIn(context: BodyContext, node: Assignment): Assigning {
   const assigning: Assigning = {
     context,
+    site: node,
     parts: [],
-    valueSpan,
+    valueSpan: node.value.span,
     take: (target, part) => assignPart(assigning, target, part),
   };
   return assigning;
