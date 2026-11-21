@@ -32,6 +32,11 @@ describe('a difference (Rule 6)', () => {
     expect(await mainGives('Int', body, declarations)).toBe(12);
   });
 
+  it('is held by a `let` as written, what it takes out kept (Rule 11)', () => {
+    const lines = ['fn f(x: (Int, Int) - (0, 0)) -> Int:', '  let y = x', '  const s: String = y'];
+    expect(codesOf(...lines, '  1')).toContain(5001);
+  });
+
   it('lays out a field and a payload as its left side', async () => {
     const declarations = [
       'struct Failure { code: Int - 0 }',

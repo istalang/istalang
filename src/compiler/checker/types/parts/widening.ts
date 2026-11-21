@@ -3,7 +3,8 @@
  * of it gives them, the one widening every caller applies.
  *
  * A refinement narrows a type to some of its values: a literal type its base's, a sendable or inert
- * function type the plain one's. Widening drops it in each part as the part's variance allows
+ * function type the plain one's. What a difference takes out is no part a value holds, so it stays.
+ * Widening drops it in each part as the part's variance allows
  * (../type/form-variance.ts): a covariant part widens (items, fields, results), a contravariant one
  * never (a parameter keeps its sendability, B128), and an invariant one only in a value just built
  * from literals, which no alias can still see at the old type. How far it reaches beyond that is the
@@ -20,7 +21,7 @@
  *   where values of plain ones fail it, while its literal types name what is expected and stay.
  */
 
-import { optionalOf } from '../algebra/index.ts';
+import { differenceOf, optionalOf } from '../algebra/index.ts';
 import { literalsBase, optionalInner, sameNormalForm } from '../identity/identity.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
@@ -80,8 +81,10 @@ function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): 
   switch (type.kind) {
     case 'union':
     case 'meet':
-    case 'difference':
       return mapChildren(type, (child) => (child.kind === 'literal' ? child : widen(child)), rules);
+    case 'difference':
+      // What it takes out stays: widened, `(Int, Int) - (0, 0)` would take out every pair.
+      return differenceOf(type.of.kind === 'literal' ? type.of : widen(type.of), type.minus, rules);
     case 'tuple':
     case 'anonymous':
     case 'function':
