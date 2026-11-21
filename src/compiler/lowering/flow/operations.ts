@@ -299,10 +299,12 @@ function copied(writer: FlowWriter, operation: Of<'copy'>): void {
 }
 
 /**
- * The two sides `==` compares, as values of one type (§10.2): where an instance gives them different
- * types, the one fitting the other's converts into it, a conversion checking records nowhere for a
- * side it knew only per instantiation, as `t == 5` on a `T` (checker/resolution/calls/equality.ts);
- * sides neither fits compare as they are, never equal.
+ * The two sides `==` compares, as values of one type (§10.2). Checking records the conversion of a
+ * side it knows the type of, a flow `copy` that owns and releases what it makes; one it knows only
+ * per instantiation, as `t == 5` on a `T`, it can't (checker/resolution/calls/equality.ts), so where
+ * an instance leaves the sides of two types, the one fitting the other's converts into it, the right
+ * side first as checking tries it. Sides neither fits compare as they are, never equal; what a
+ * literal converts into is never disposed of.
  */
 function comparedAlike(
   writer: FlowWriter,
@@ -317,16 +319,16 @@ function comparedAlike(
     return unreachable('`==` compares two values.');
   }
   const { context } = writer;
-  const intoRight = context.checker.fitOf(left.type, right.type);
-  if (intoRight !== undefined) {
-    return [context.fitted(left.register, left.type, intoRight, site), right.register];
-  }
   const intoLeft = context.checker.fitOf(right.type, left.type);
+  if (intoLeft !== undefined) {
+    return [left.register, context.fitted(right.register, right.type, intoLeft, site)];
+  }
+  const intoRight = context.checker.fitOf(left.type, right.type);
   const converted =
-    intoLeft === undefined
-      ? right.register
-      : context.fitted(right.register, right.type, intoLeft, site);
-  return [left.register, converted];
+    intoRight === undefined
+      ? left.register
+      : context.fitted(left.register, left.type, intoRight, site);
+  return [converted, right.register];
 }
 
 function called(writer: FlowWriter, operation: Of<'call'>): void {
