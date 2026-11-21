@@ -153,7 +153,7 @@ export function structShortfall(
   }
   const target = outerLayoutOf(type);
   if (isOpaque(target)) {
-    return opaqueShortfall(checker, target, model, meets);
+    return opaqueShortfall(checker, { type, target }, model, meets);
   }
   if (!isStructType(target)) {
     return `${typeText(type)} is no struct type`;
@@ -227,16 +227,16 @@ function ruleShortfall(
  */
 function opaqueShortfall(
   checker: CheckerContext,
-  type: Type,
+  { type, target }: { readonly type: Type; readonly target: Type },
   model: StructConstraintModel,
   meets: Meets,
 ): string | undefined {
-  const known = knownFields(structConstraintsOn(checker, type));
+  const known = knownFields(structConstraintsOn(checker, target));
   if (known === undefined) {
     return `${typeText(type)} is no struct type`;
   }
   const field = (name: string) =>
-    `field '${name}: ${typeText(checker.typeRules.fieldType(type, literalType(name)))}'`;
+    `field '${name}: ${typeText(checker.typeRules.fieldType(target, literalType(name)))}'`;
   return knownShortfall(checker, model, meets, {
     known,
     absent: (name) => `${typeText(type)} has no field '${name}'`,
