@@ -100,6 +100,7 @@ function qualifiedIdentities(checker: LoweringChecker): IdentitySpelling {
       type.declaration.kind === 'TraitDeclaration'
         ? `'${qualifiedNameOf(checker, type.declaration)}`
         : unreachable("A type parameter other than a constraint's `Self` reached lowering."),
+    variable: () => unreachable('An inference variable reached lowering.'),
     unreduced: (type) => unreachable(`A ${type.kind} type reached lowering.`),
   }));
 }

@@ -19,6 +19,7 @@ import type {
   TypeAliasDeclaration,
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
+import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { unionOf } from '../algebra/index.ts';
 import { recursiveOf } from '../algebra/recursion.ts';
 import { answerFor } from '../type/answers.ts';
@@ -72,13 +73,22 @@ export const aliases = [0, 1, 2, 3].map(
     ({
       kind: 'TypeAliasDeclaration',
       name: { text: `A${index}` },
+      span: handMadeSpan(index),
     }) as unknown as TypeAliasDeclaration,
 );
-export const open = { kind: 'TypeParameter', name: { text: 'T' } } as unknown as TypeParameter;
-const traitNamed = (text: string) =>
-  ({ kind: 'TraitDeclaration', name: { text } }) as unknown as TraitDeclaration;
-export const shows = traitNamed('Shows');
-const traits = { holds: traitNamed('Holds'), pairs: traitNamed('Pairs') };
+export const open = {
+  kind: 'TypeParameter',
+  name: { text: 'T' },
+  span: handMadeSpan(10),
+} as unknown as TypeParameter;
+const traitNamed = (text: string, at: number) =>
+  ({
+    kind: 'TraitDeclaration',
+    name: { text },
+    span: handMadeSpan(at),
+  }) as unknown as TraitDeclaration;
+export const shows = traitNamed('Shows', 20);
+const traits = { holds: traitNamed('Holds', 21), pairs: traitNamed('Pairs', 22) };
 
 /** The `Self` of the trait named `name`, which a trait object binds. */
 export function selfOf(name: keyof typeof traits): Type {
