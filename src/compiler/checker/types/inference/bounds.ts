@@ -346,9 +346,9 @@ export class BoundStore {
   }
 
   /**
-   * Whether `relate` holds, a step deeper into relating bounds that mention parameters; true
-   * unchecked where `types` mention `parameter` itself, or past `maximumDepth`, for settling to
-   * check once it has substituted them.
+   * Whether `relate` holds, a step deeper into relating bounds that mention parameters. Where
+   * `types` mention `parameter` itself, or past `maximumDepth`, it is not yet decided (Rule 2): the
+   * pair stays pending, agreeing for now, for settling to check once it has substituted them.
    */
   #deeper(parameter: OpenKey, types: readonly Type[], relate: () => boolean): boolean {
     const mentionsItself = types.some((type) => openKeysIn(type).includes(parameter));
