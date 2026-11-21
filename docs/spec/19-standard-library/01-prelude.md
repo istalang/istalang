@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-21
 tags: [language, spec]
 ---
 
@@ -22,7 +22,7 @@ type Persistence = "live" | "ista"            # the two kinds of code (§14)
 extern shared struct Future<T, K in Persistence> { type Mode = K }   # waited on in its kind
 extern shared struct Resolver<T, K in Persistence>   # one wait's one-shot resolver (§15.2)
 type Sendability = "sendable" | "inert" | "plain"   # what a function's values may capture (§6.4)
-extern struct Fn<Args, Result, Kind in Mark = "simple", Send in Sendability = "plain">   # §6.4
+extern struct Fn<Args, Result, Kind in Mark = "simple", Send in Sendability = "plain">   # Args takes, Result gives, Kind and Send ordered (§6.4, §8.1)
 extern sendable struct Instance<T>          # compared by identity, never Encodable (§17.4)
 shared struct Shared<T> { value: T }        # not sendable (§5.4)
 
