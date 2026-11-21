@@ -32,7 +32,7 @@ import {
   substitutionFor,
 } from '../types/parts/substitution.ts';
 import { awaitsInstantiation } from '../types/parts/type-parts.ts';
-import { typeText } from '../types/text/type-text.ts';
+import { constraintText, typeText } from '../types/text/type-text.ts';
 import { parameterType, type Type } from '../types/type/index.ts';
 import type {
   Binding,
@@ -184,10 +184,16 @@ function givenWitness(
   within: Closing,
   program: Closer,
 ): ResolvedCall | undefined {
+  const given = within.witnesses.get(on);
+  if (given === undefined) {
+    return undefined;
+  }
   const position = program.typeRules
     .constraintsOf(parameterType(on))
     .findIndex((each) => sameConstraint(each, constraint));
-  return within.witnesses.get(on)?.[position]?.[member];
+  return position === -1
+    ? unreachable(`'${on.name.text}' has no constraint ${constraintText(constraint)}.`)
+    : given[position]?.[member];
 }
 
 /**
