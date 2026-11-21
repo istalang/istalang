@@ -205,15 +205,79 @@ failed at seed -1464729928, path `252:2:0:1:1:2:3:3:3:3:5:5:5:6:5:5:5:15:5:8:7:7
   `instantiated` fit kind are gone, and that the probe-purity, shuffled-order and hover tests exist.
 - Proposal 20's names (`(q: Int, r: Int)`) don't parse yet, so Rule 1's names bullet can't be run.
 
-## Round 2 (`dcf28b2a`), partial
+## Round 2 (`dcf28b2a`)
 
-Stopped by a usage limit. The rows were rerun; the performance and budget criteria and the full suite were not.
+```
+VERDICT: pass
+```
 
-- **Violation 1 is fixed.** `(Int, Int) - (0, 0)` refuses `[0,0]` with `$.code: expected (Int, Int) - (0, 0), found [0,0]`. Every tuple right side refuses, in a field, an array and an optional.
-- **Violation 2 is fixed.** `show(u: (Int - 0) | String)` with `u.toString()` runs `"3"`. Every lowering probe also runs, including the module-constant union that crashed (`g01`: `341206710532`).
-- **Ruling 1 holds.** `T is (X)` and `any((X))` give 5102, as the list forms do.
-- **Ruling 2 holds for differences.** `t.0 + t.1` on `(Int, Int) - (0, 0)` and `t.0.1` on a nested tuple read through the left side, and so does a field of `T? - None` for `T is struct { a: Int }`, `P? - None`, `Box<Int>? - None` and `Array<Int>? - None`.
-  - Open question, not counted: `x.0` on a meet `(Int, Int) & T` is still 5200 ("is not a tuple"). The ruling named only differences.
-- **Every other row** gives the same output as in round 1.
+The merge fixes are `4ffbbc90..dcf28b2a`. I reset the worktree to `dcf28b2a`, rebuilt it, and
+reran every round-1 program through the CLI. The lead ruled on the three ambiguities: a
+parenthesized single trait is refused; a difference's items and fields read through its left
+side; and the spec is right about `ista fmt`, the plan is stale.
 
-Still to do: the performance and `budgetAnswer` measurements, and the full suite.
+### Round 1's violations
+
+- **1 is fixed.** Reading `{"code": [0, 0]}` into `(Int, Int) - (0, 0)` now gives
+  `$.code: expected (Int, Int) - (0, 0), found [0,0]`. Every tuple right side is refused: in a field,
+  inside an array and inside an optional (`j02`, `j04`). `(Int - 0, Int) - (1, 1)` refuses both
+  `[0, 1]` and `[1, 1]`.
+- **2 is fixed.** `show(u: (Int - 0) | String)` with `u.toString()` runs `"3"`, and so do the call
+  through a generic bound, a user trait and a template. The module-constant union that crashed
+  runs too (`g01`: `341206710532`).
+
+### The rulings
+
+- **1 holds.** `T is (X)` and `any((X))` give 5102, as the list forms do. Covered in
+  `types/written/type-operators.test.ts`.
+- **2 holds.** `t.0 + t.1` on `(Int, Int) - (0, 0)` and `t.0.1` on a nested tuple difference read
+  through the left side. So do the fields of `P? - None`, `Box<Int>? - None`, `Array<Int>? - None`,
+  and `T? - None` for `T is struct { a: Int }`.
+- **3:** the code already follows §8.3.
+
+The new spec text holds as well. `-` makes a type parameter invariant (`D<Int>` into `D<Int?>`
+gives 5001, and `gives T` over `T - None` gives 5262), and a field both sides of a meet require
+reads as their meet (`x.take` is `fn(Int | String) -> Int`).
+
+### Every other row
+
+Each program gives the same codes and output as in round 1.
+
+### Ambiguity, reported and not counted
+
+The ruling names a difference's items and fields. It doesn't say whether a meet's do. `x.0` on
+`x: (Int, Int) & T` gives 5200, "(Int, Int) & T is not a tuple". §4.2 reads "a field both sides
+require" as the meet, but says nothing of an item or field only one side has. A value of a meet is
+a value of `(Int, Int)`, so reading through that side would be consistent with ruling 2.
+
+```sh
+printf 'fn n<T>(x: (Int, Int) & T) -> Int: x.0\n' > /tmp/meet-item.ista
+node dist/cli/main.js check /tmp/meet-item.ista
+```
+
+### Measured
+
+**Performance.** Same method as round 1: interleaved, two processes of three rounds each, at load
+5 to 14.
+
+| Tree | CPU ms, process 1 | CPU ms, process 2 | Warm (rounds 2–3) mean | Against main |
+| --- | --- | --- | --- | --- |
+| main `72851af7` | 24,660 / 22,680 / 21,200 | 24,988 / 22,637 / 21,318 | 21,959 | — |
+| branch `dcf28b2a` | 24,406 / 21,002 / 21,194 | 26,300 / 20,861 / 22,186 | 21,311 | −3.0% |
+
+Over all six rounds the branch is −1.1%. That is within 10%.
+
+**`budgetAnswer`.** I used a counting copy of `dcf28b2a`. It fires on the known 5381 case (8
+reads). It counts 0 reads over the 274 golden subjects and 0 over all 361 `test/corpus` files.
+
+### Full suite
+
+`npx vitest run` at `dcf28b2a`, with round 1's tests on the branch: 433 files and 19,062 tests
+passed, 0 failed. That includes goldens, sweeps and FormBuilder. B152's sampled property passed
+this run.
+
+### Test added
+
+`test/unions/written-operators.test.ts`, "reads a field through its left side's struct, a generic
+one and a nested tuple's item". This is ruling 2's fields half: `P? - None`, `Box<Int>? - None`
+and `t.0.1`. The existing test covered items only. It passes.
