@@ -38,9 +38,13 @@ interface Downcast {
 export function downcastOf(
   walk: Reporting,
   node: StructPattern | VariantCallPattern | NamePattern,
-  { type: from, path }: ValuePart & { readonly type: AnyType },
+  {
+    from,
+    own,
+    path,
+  }: { readonly from: AnyType; readonly own: Type; readonly path: ValuePart['path'] },
 ): Downcast | 'ruledOut' | undefined {
-  const to = namedTypeOf(walk, node, from);
+  const to = namedTypeOf(walk, node, own);
   return to === undefined || to === 'ruledOut'
     ? to
     : { test: { kind: 'downcast', path, from, to }, to };
@@ -54,7 +58,7 @@ export function downcastOf(
 function namedTypeOf(
   walk: Reporting,
   node: StructPattern | VariantCallPattern | NamePattern,
-  from: AnyType,
+  own: Type,
 ): Type | 'ruledOut' | undefined {
   const { context } = walk;
   const path = patternHead(node)?.path;
@@ -63,7 +67,7 @@ function namedTypeOf(
   if (name !== undefined && entity === undefined) {
     return undefined;
   }
-  const target = entity === undefined ? undefined : downcastTargetOf(context.checker, entity, from);
+  const target = entity === undefined ? undefined : downcastTargetOf(context.checker, entity, own);
   switch (target?.kind) {
     case 'type':
       return target.type.kind === 'error' ? undefined : target.type;
