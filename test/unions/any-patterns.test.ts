@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
-import { codesOf, runMain } from '../written-types.test-kit.ts';
+import { codesOf, joinedCalls, runMain } from '../written-types.test-kit.ts';
 
 const { decidedCondition, nonExhaustiveMatch } = checkerDiagnostics;
 
@@ -29,9 +29,6 @@ const shapes = [
   'fn size(self: C) -> Int: 3',
 ];
 
-/** `calls`, each interpolated, joined by `|` as one String. */
-const joined = (calls: readonly string[]) => `\`${calls.map((call) => `\${${call}}`).join('|')}\``;
-
 describe('an any(X) pattern (§11.3)', () => {
   it('selects the members of a union whose type meets its traits, and runs', async () => {
     const declarations = [
@@ -43,7 +40,7 @@ describe('an any(X) pattern (§11.3)', () => {
     ];
     expect(codesOf(...declarations)).toEqual([]);
     const calls = ['sizeOf(A{n: 1})', 'sizeOf(B{n: 2})', 'sizeOf(C{n: 3})'];
-    expect(await runMain('String', joined(calls), declarations)).toBe('sized 1|B|sized 3');
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('sized 1|B|sized 3');
   });
 
   it("tests an any value's type inside when it runs, binding both traits", async () => {
@@ -57,14 +54,14 @@ describe('an any(X) pattern (§11.3)', () => {
     ];
     expect(codesOf(...declarations)).toEqual([]);
     const calls = ['both(A{n: 1})', 'both(B{n: 2})', 'sized(A{n: 1})', 'sized(B{n: 2})'];
-    expect(await runMain('String', joined(calls), declarations)).toBe('A1|other|true|false');
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('A1|other|true|false');
   });
 
   it("tests a type parameter's value per instantiation", async () => {
     const declarations = [...shapes, 'fn sized<T>(x: T) -> Bool: x is any(Sized)'];
     expect(codesOf(...declarations)).toEqual([]);
     const calls = ['sized(A{n: 1})', 'sized(B{n: 2})', 'sized<any(Shows)>(A{n: 3})'];
-    expect(await runMain('String', joined(calls), declarations)).toBe('true|false|true');
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('true|false|true');
   });
 
   it('binds a union member meeting its traits in part as their meet, which reads through both', async () => {
@@ -77,14 +74,14 @@ describe('an any(X) pattern (§11.3)', () => {
     ];
     expect(codesOf(...declarations)).toEqual([]);
     const calls = ['sizeOf(A{n: 1})', 'sizeOf(B{n: 2})', 'sizeOf(C{n: 3})'];
-    expect(await runMain('String', joined(calls), declarations)).toBe('1|0|3');
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('1|0|3');
   });
 
   it("tests a type parameter's member beside one the body decides, per instantiation", async () => {
     const declarations = [...shapes, 'fn sized<T>(x: T | C) -> Bool: x is any(Sized)'];
     expect(codesOf(...declarations)).toEqual([]);
     const calls = ['sized<A>(A{n: 1})', 'sized<B>(B{n: 2})', 'sized<B>(C{n: 3})'];
-    expect(await runMain('String', joined(calls), declarations)).toBe('true|false|true');
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('true|false|true');
   });
 
   it("is decided by any other value's type, as always true or always false", () => {

@@ -7,10 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { codesOf, runMain } from '../written-types.test-kit.ts';
-
-/** `calls`, each interpolated, joined by `|` as one String. */
-const joined = (calls: readonly string[]) => `\`${calls.map((call) => `\${${call}}`).join('|')}\``;
+import { codesOf, joinedCalls, runMain } from '../written-types.test-kit.ts';
 
 describe('a product whose part is a union, where the union of its products is expected', () => {
   it('goes in as the product its union part holds, and runs', async () => {
@@ -26,7 +23,7 @@ describe('a product whose part is a union, where the union of its products is ex
     ];
     expect(codesOf(...declarations)).toEqual([]);
     const calls = ['give((1, "a"))', 'give((2, true))', 'take(back((3, "c")))'];
-    expect(await runMain('String', joined(calls), declarations)).toBe('s1a|b2true|s3c');
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('s1a|b2true|s3c');
   });
 
   it("splits by a union inside a nested tuple, a shape's field, and two parts in turn", async () => {
@@ -64,7 +61,7 @@ describe('a product whose part is a union, where the union of its products is ex
       'two((1, true))',
       'two(("c", 2))',
     ];
-    expect(await runMain('String', joined(calls), declarations)).toBe('a|true|i1|sb|int|both');
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('a|true|i1|sb|int|both');
   });
 
   it('is refused where a product it splits into fits no member', () => {

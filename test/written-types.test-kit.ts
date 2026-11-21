@@ -110,6 +110,11 @@ export async function runMain(
   return await mainOutcome(result, body, declarations.join('\n'));
 }
 
+/** A String template giving each of `calls`, joined by `|`: a `runMain` body running them all. */
+export function joinedCalls(calls: readonly string[]): string {
+  return `\`${calls.map((call) => `\${${call}}`).join('|')}\``;
+}
+
 /** The hover's code lines at the `‸` cursor in `lines`, as `main.ista` beside the std modules. */
 export function hoverCodeAt(...lines: readonly string[]): readonly string[] | undefined {
   const { program, module, offset } = programAt(...lines);
