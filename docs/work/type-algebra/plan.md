@@ -63,7 +63,7 @@ parameter is fitted by the relations.
    one-element tuples left out until phase 6. A question past its budget answers `budgetAnswer`.
    No verdict reads the algebra yet.
 3. **3a. Syntax.** The syntax rows `phases.md` lists for 3a hold. `keyof` is reserved. `ista fmt`
-   writes `any X & T?` as `(any(X) & T)?`, and leaves a bare `any` whose names don't resolve as written. The VS
+   writes `any X & T?` as `(any(X) & T)?`, rewrites a bare `any` of one name always, and leaves one of several names that don't resolve as written (§8.3). The VS
    Code grammar test passes. No `any X` or `keyof S` is left in `.ista` sources, tests or the spec.
    **3b. Written operators.** `b: Int - 0`, `fn f(x: any(Stringable) - Int)`,
    `x: any Stringable & T` and `(fn(Int) -> Int?) & (fn(String) -> Int)` hold end to end, a
