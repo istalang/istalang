@@ -9,7 +9,7 @@
  */
 
 import type { Fitting } from '../fitting/fit/index.ts';
-import type { Joining } from '../fitting/join.ts';
+import { type Joining, joinOf } from '../fitting/join.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
@@ -18,7 +18,7 @@ import type { OpenKey, Type } from '../type/index.ts';
 import { openKeyType } from '../type/index.ts';
 import { baseOf, isPrimitive } from '../type/primitives.ts';
 import type { BoundStore } from './bounds.ts';
-import { fillingOf, joinedLower } from './fillings.ts';
+import { fillingOf, loweredTypes, sameMember } from './fillings.ts';
 import type { Matching } from './matching.ts';
 import type { MatchNotes } from './notes.ts';
 import type { Bound, LowerBound } from './variable-bounds.ts';
@@ -111,8 +111,9 @@ export class VariableBinding {
         sameNormalForm,
       );
     }
-    const isMember = this.#memberUnionOf(variable) !== undefined;
-    return joinedLower(isMember, lower, upper, this.#target.joining);
+    const { joining } = this.#target;
+    const types = loweredTypes(lower, upper, joining);
+    return this.#memberUnionOf(variable) === undefined ? joinOf(types, joining) : sameMember(types);
   }
 
   /** A bound of `type` from the match being made: advice for the expected type's, made by its construct. */

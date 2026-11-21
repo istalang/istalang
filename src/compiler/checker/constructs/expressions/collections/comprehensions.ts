@@ -20,8 +20,8 @@ import {
   agreedType,
   type Produced,
   producedBy,
+  producedWidened,
   settleProduced,
-  wholeWidened,
 } from '../../../rules/agreement.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -95,6 +95,6 @@ function agreedElement(
 ): Type | undefined {
   const { decided } = agreedType(produced, context.checker, expected);
   return expected === undefined && decided !== undefined
-    ? wholeWidened(decided, produced, context.checker)
+    ? producedWidened(decided, produced, context.checker)
     : decided;
 }

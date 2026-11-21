@@ -1,23 +1,28 @@
 /**
- * Widening (§4.3): a type with its refinements dropped wherever a value of it gives them.
+ * Widening (proposal 21, Rule 11; §4.3, §7.1): a type with its refinements dropped wherever a value
+ * of it gives them, the one widening every caller applies.
  *
- * A refinement narrows a type to some of its values, which still fit wherever the wider type is
- * expected (fitting/assignable.ts, `isAssignable`). A type decided by one value but meant to hold
- * others is widened:
- * - a `let` without a written type holds its initializer's type widened, since a later assignment
- *   may give any value of the wider type (§7.1);
- * - producers of one value that disagree agree on the first one's type widened, when it fits them
- *   all (rules/agreement.ts).
- * A refined value is a value of the widened type as it is, at run time too, which is why a union of
- * literals, a tag, isn't widened here: agreement decides on its base and converts it. Every
- * refinement is dropped here, so a new one widens by adding its case. A sendable or inert function
- * type widens to the plain function type of the same signature, and a literal type to its base
- * (§4.3), wherever a value gives one: the whole and its covariant parts (Rule 11), never a part a
- * value takes in (a parameter keeps its sendability, B128).
+ * A refinement narrows a type to some of its values: a literal type its base's, a sendable or inert
+ * function type the plain one's. Widening drops it in each part as the part's variance allows
+ * (../type/form-variance.ts): a covariant part widens (items, fields, results), a contravariant one
+ * never (a parameter keeps its sendability, B128), and an invariant one only in a value just built
+ * from literals, which no alias can still see at the old type. How far it reaches beyond that is the
+ * value's origin, since that decides whether the value converts into the wider type:
+ * - **kept**, a value held as it is, as a `let` holds its initializer (§7.1). A union's literal
+ *   members, a tag, stay: a tag is laid out apart from its base, so widening it would convert the
+ *   value.
+ * - **joined**, a value converted into what several agree on (Rule 5, §4.3): a tag, and a member
+ *   parameter standing for one (a field loop's key, §11.2), widen to their base too, and an
+ *   optional's inner type widens, kept optional.
+ * - **built**, a value just built from literals of items, which converts as its items do (§4.3):
+ *   joined, at invariant parts too.
+ * - **expected**, a type expected of values rather than a value's: its function types are made plain
+ *   where values of plain ones fail it, while its literal types name what is expected and stay.
  */
 
-import { sameNormalForm } from '../identity/identity.ts';
-import { argumentVariances, childVariances } from '../type/form-variance.ts';
+import { optionalOf } from '../algebra/index.ts';
+import { literalsBase, optionalInner, sameNormalForm } from '../identity/identity.ts';
+import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { baseOf } from '../type/primitives.ts';
@@ -25,56 +30,58 @@ import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { mapChildren } from './type-parts.ts';
 
+/** Where a widened type's value comes from, which decides how far widening reaches (the banner). */
+export type WideningOrigin = 'kept' | 'joined' | 'built' | 'expected';
+
 /**
- * `type` without its refinements wherever a value of it gives one (Rule 11): a literal type as its
- * base, the whole or at a covariant part (`Array<"a">` is `Array<String>`), and a function type made
- * plain; never a union's literal members, a tag laid out apart from its base, nor a part a value
- * takes in. `type` itself when it has none, so it still reads as the alias it was written through.
+ * `type` without its refinements wherever a value of `origin` gives one (the banner); `type` itself
+ * when it has none, so it still reads as the alias it was written through.
  */
-export function widened(type: Type, rules: TypeRules): Type {
-  return type.kind === 'literal' ? baseOf(type) : partsWidened(type, rules, widened);
+export function widened(type: Type, origin: WideningOrigin, rules: TypeRules): Type {
+  const converted =
+    origin === 'joined' || origin === 'built' ? convertedBase(type, origin, rules) : undefined;
+  if (converted !== undefined) {
+    return converted;
+  }
+  if (type.kind === 'literal') {
+    return origin === 'expected' ? type : baseOf(type);
+  }
+  const held = heldWidened(type, origin, rules);
+  return held.kind === 'function'
+    ? spelledAs(type, functionType({ ...held, send: plainSend }))
+    : held;
 }
 
 /**
- * `type` with its function types made plain wherever a value of it gives one (§6.4): the whole, a
- * union's members, and its covariant parts (Rule 11), never a parameter or an invariant argument,
- * where a plain function would be taken in a sendable one's place. Its literal types are kept: an
- * expected type, widened only where producers of plain functions fail it, keeps what it names.
+ * `type` with what a value of it holds widened as `widened` widens it, the whole kept as it is
+ * written: a union's members but its literals, and the parts a value of it gives, by their variance.
  */
-export function plainFunctionsWidened(type: Type, rules: TypeRules): Type {
-  return partsWidened(type, rules, plainFunctionsWidened);
+export function heldWidened(type: Type, origin: WideningOrigin, rules: TypeRules): Type {
+  return spelledAs(type, widenedChildren(type, origin, rules));
 }
 
 /**
- * `type` made plain if a function type, with the parts a value of it gives each widened by `widen`:
- * a union's members but its literals, and the covariant parts of a tuple, shape, function type or
- * nominal type.
+ * What a converted value of `type` widens to as a whole: an optional's inner type widened, kept
+ * optional; the base of a tag or of a member parameter standing for one; undefined for any other
+ * type.
  */
-function partsWidened(
-  type: Type,
-  rules: TypeRules,
-  widen: (part: Type, rules: TypeRules) => Type,
-): Type {
-  const children = widenedChildren(type, rules, widen);
-  const wider =
-    children.kind === 'function' ? functionType({ ...children, send: plainSend }) : children;
-  return sameNormalForm(wider, type) ? type : { ...wider, alias: undefined };
+function convertedBase(type: Type, origin: WideningOrigin, rules: TypeRules): Type | undefined {
+  const inner = optionalInner(type);
+  if (inner !== undefined) {
+    const wide = widened(inner, origin, rules);
+    return wide === inner ? type : optionalOf(wide, rules);
+  }
+  const union = rules.memberUnionOf(type);
+  return literalsBase(type) ?? (union === undefined ? undefined : literalsBase(union));
 }
 
-function widenedChildren(
-  type: Type,
-  rules: TypeRules,
-  widen: (part: Type, rules: TypeRules) => Type,
-): Type {
+function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): Type {
+  const widen = (part: Type) => widened(part, origin, rules);
   switch (type.kind) {
     case 'union':
     case 'meet':
     case 'difference':
-      return mapChildren(
-        type,
-        (child) => (child.kind === 'literal' ? child : widen(child, rules)),
-        rules,
-      );
+      return mapChildren(type, (child) => (child.kind === 'literal' ? child : widen(child)), rules);
     case 'tuple':
     case 'anonymous':
     case 'function':
@@ -84,11 +91,28 @@ function widenedChildren(
       return withTypeChildren(
         type,
         typeChildren(type).map((child, index) =>
-          variances[index]?.kind === 'covariant' ? widen(child, rules) : child,
+          widensAt(variances[index], origin) ? widen(child) : child,
         ),
       );
     }
     default:
       return type;
   }
+}
+
+/** Whether a part related by `variance` widens in a value of `origin` (Rule 11). */
+function widensAt(variance: FormVariance | undefined, origin: WideningOrigin): boolean {
+  switch (variance?.kind) {
+    case 'covariant':
+      return true;
+    case 'same':
+      return origin === 'built';
+    default:
+      return false;
+  }
+}
+
+/** `wider`, or `type` as it is spelled where widening changed nothing. */
+function spelledAs(type: Type, wider: Type): Type {
+  return sameNormalForm(wider, type) ? type : { ...wider, alias: undefined };
 }

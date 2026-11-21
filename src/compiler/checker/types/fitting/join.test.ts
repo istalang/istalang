@@ -1,6 +1,6 @@
 /**
- * The common type (§4.2, §10.1): the two joins, a literal type into its base and a type with `None`
- * into its optional, in any order, and no other union.
+ * The one join (Rule 5, §4.2): a literal type into its base and a type with `None` into its
+ * optional, in any order, and no other union.
  */
 
 import fc from 'fast-check';
@@ -12,7 +12,7 @@ import { intType, literalType, neverType, noneType, stringType } from '../type/p
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { fittingApart } from './fit/fit.test-kit.ts';
 import { fitOf } from './fit/index.ts';
-import { commonType, type Joining } from './join.ts';
+import { type Joining, joinOf } from './join.ts';
 
 /** Joining in a program declaring nothing. */
 const joining: Joining = {
@@ -24,10 +24,10 @@ const joining: Joining = {
 const optionalInt = optionalOf(intType, noProgramRules);
 
 function joined(...types: readonly Type[]): Type | undefined {
-  return commonType(types, joining);
+  return joinOf(types, joining);
 }
 
-describe('commonType', () => {
+describe('joinOf', () => {
   it('joins a type with None into its optional, in either order', () => {
     expect(joined(intType, noneType)).toEqual(optionalInt);
     expect(joined(noneType, intType)).toEqual(optionalInt);
