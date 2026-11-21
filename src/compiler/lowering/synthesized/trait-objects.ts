@@ -30,11 +30,8 @@ import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { soleConstraint } from '../../checker/types/algebra/index.ts';
-import { sameConstraint } from '../../checker/types/identity/identity.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
-import { constraintOn } from '../../checker/types/parts/substitution.ts';
-import { constraintText, typeText } from '../../checker/types/text/type-text.ts';
-import type { AnyType, Constraint, Type } from '../../checker/types/type/index.ts';
+import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone, isPrimitive } from '../../checker/types/type/primitives.ts';
 import { awaitedOf } from '../../checker/types/type/well-known.ts';
 import {
@@ -44,7 +41,6 @@ import {
   resultOfCall,
 } from '../calls/closed-calls.ts';
 import type { Lowering } from '../context.ts';
-import type { LoweringChecker } from '../declared-types.ts';
 import { fittedArguments, fittedResult } from '../functions/fits/index.ts';
 import { codeModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
@@ -144,23 +140,6 @@ export function anyConversionEntry(
   });
   const name = `${tableKey(checker, from)} as ${tableKey(checker, to)}`;
   return code.entry(tables.headerAt(name, checker.moduleOf(first.trait), span));
-}
-
-/**
- * The constraint of `on` an `any` type takes, of which `constraint` is as `on` meets it: found by
- * the constraint itself, never by its trait, since an `any` type met from two holds one trait twice
- * (`any(Conv<Int>) & any(Conv<String>)`).
- */
-export function ownConstraintOf(
-  checker: Pick<LoweringChecker, 'typeRules'>,
-  on: AnyType,
-  constraint: Constraint,
-): Constraint {
-  return (
-    on.constraints.find((each) =>
-      sameConstraint(constraintOn(each, on, checker.typeRules), constraint),
-    ) ?? unreachable(`${typeText(on)} has no constraint ${constraintText(constraint)}.`)
-  );
 }
 
 /**

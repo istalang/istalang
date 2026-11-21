@@ -17,18 +17,31 @@
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { type FunctionDeclaration, typeParametersOf } from '../../syntax/declarations/index.ts';
+import {
+  type FunctionDeclaration,
+  type TypeParameter,
+  typeParametersOf,
+} from '../../syntax/declarations/index.ts';
 import type { Checker } from '../check.ts';
+import { sameConstraint } from '../types/identity/identity.ts';
 import {
   type Substitution,
   substitute,
   substituteAny,
+  substituteConstraint,
   substitutionFor,
 } from '../types/parts/substitution.ts';
 import { awaitsInstantiation } from '../types/parts/type-parts.ts';
 import { typeText } from '../types/text/type-text.ts';
-import type { Type } from '../types/type/index.ts';
-import type { Binding, FunctionCall, ResolvedCall, RestItem, Witnesses } from './resolved-call.ts';
+import { parameterType, type Type } from '../types/type/index.ts';
+import type {
+  Binding,
+  ConstraintRequirement,
+  FunctionCall,
+  ResolvedCall,
+  RestItem,
+  Witnesses,
+} from './resolved-call.ts';
 
 /** A function as one instantiation runs it: its type arguments and its constraints' witnesses. */
 export interface FunctionInstance {
@@ -143,18 +156,38 @@ export function closedInside(
     };
     return { ...resolved, requirement: closed, typeArguments, witnesses };
   }
-  const { on, constraint, member } = origin;
+  const { on, constraint } = origin;
   if (on.kind === 'any') {
-    const closed = { ...origin, on: substituteAny(on, substitution, program.typeRules) };
+    const closed = {
+      ...origin,
+      on: substituteAny(on, substitution, program.typeRules),
+      constraint: substituteConstraint(constraint, substitution, program.typeRules),
+    };
     return { ...resolved, requirement: closed, typeArguments, witnesses };
   }
-  const witness = within.witnesses.get(on)?.[constraint]?.[member];
+  const witness = givenWitness({ ...origin, on }, within, program);
   if (witness === undefined) {
     return { ...resolved, typeArguments, witnesses };
   }
   const inRequired = closingIn({ declaration: resolved.function, typeArguments, witnesses });
   const met = closedInside(witness, inRequired, program);
   return { ...met, binding: composed(met.binding, resolved.binding) };
+}
+
+/**
+ * The witness `within`'s instance was given for `origin`, a requirement on a type parameter: its
+ * witnesses are per constraint, in the parameter's order; none where the parameter is another
+ * function's.
+ */
+function givenWitness(
+  { on, constraint, member }: ConstraintRequirement & { readonly on: TypeParameter },
+  within: Closing,
+  program: Closer,
+): ResolvedCall | undefined {
+  const position = program.typeRules
+    .constraintsOf(parameterType(on))
+    .findIndex((each) => sameConstraint(each, constraint));
+  return within.witnesses.get(on)?.[position]?.[member];
 }
 
 /**

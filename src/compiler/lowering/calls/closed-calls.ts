@@ -30,7 +30,7 @@ import {
   instanceOf,
   substitutionOf,
 } from '../../checker/surface/witness-closing.ts';
-import { anyOfTrait } from '../../checker/types/algebra/index.ts';
+import { traitAsAny } from '../../checker/types/algebra/index.ts';
 import type { Substitution } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
@@ -171,9 +171,7 @@ function closedCall(closed: ResolvedCall): ClosedCall {
   if (on.kind !== 'any') {
     unreachable(`No witness for '${on.name.text}'; checking should have found one.`);
   }
-  const through = anyOfTrait(
-    on.constraints[constraint] ?? unreachable(`${typeText(on)} has no constraint ${constraint}.`),
-  );
+  const through = traitAsAny(constraint, on);
   return { kind: 'dispatch', dispatch: { on, through, member, ...called }, binding };
 }
 
