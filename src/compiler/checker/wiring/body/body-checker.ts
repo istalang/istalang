@@ -90,8 +90,9 @@ import { keysOwner } from '../../types/written/key-types.ts';
 import { type BodyKind, ownScopeOf } from './body-kinds.ts';
 import { bodyRecords } from './body-records.ts';
 import { BodyScopes, closed } from './body-scopes.ts';
-import { checkedAt } from './facts/index.ts';
+import { checkedSettled } from './facts/index.ts';
 import { unitsRecorded } from './facts/recorded-body.ts';
+import { localsReportingOf } from './open-locals.ts';
 import { reportedFit } from './reported-fits.ts';
 import { WrittenTypes } from './written-types.ts';
 
@@ -100,8 +101,10 @@ export class BodyChecker implements BodyContext {
   readonly module: ModuleId;
   /** The passes field loops are checked in; every record of a node below is kept per pass. */
   readonly #passes = new Passes();
-  readonly variables = new VariableScope(this.#passes, (type) =>
-    handledBy(this.checker, this.functions.current, type),
+  readonly variables = new VariableScope(
+    this.#passes,
+    (type) => handledBy(this.checker, this.functions.current, type),
+    (type, write) => this.scopes.recorded(type, write),
   );
   readonly functions: FunctionScopes;
   readonly literals = new StructLiterals(this.#passes);
@@ -128,6 +131,7 @@ export class BodyChecker implements BodyContext {
     this.checker = checker;
     this.module = module;
     this.scopes = new BodyScopes({
+      fitting: checker.fitting,
       record: (node, type) => {
         this.#record(node, type);
       },
@@ -200,13 +204,14 @@ export class BodyChecker implements BodyContext {
    * ran on it: those over its calls, then those over its flow (rules/flow/).
    */
   #finished(roots: readonly FlowRoot[], result: Type): CheckedBody {
+    const settled = this.scopes.settleLocals(localsReportingOf(this.checker, this.module));
     this.variables.warnUnchanged(this);
     const calls = this.calls.entries();
     const named = [...calls, ...this.calls.valueEntries()];
     checkDisposeUses(this, named, checkTestingCalls(this, calls));
     const flows = { module: this.module, concrete: (type: Type) => type, roots };
     const recorded = { records: this.#records, units: unitsRecorded(this), result, flows };
-    const body = checkedAt(recorded, this.#passes.root);
+    const body = checkedSettled(recorded, this.#passes.root, settled, this.checker);
     for (const { root } of roots) {
       checkDropped(this, body.flowOf(root, this.checker));
     }
@@ -332,9 +337,9 @@ export class BodyChecker implements BodyContext {
   }
 
   fit(found: Type, expected: Type, site: ValueSite, at = site.span): void {
-    // What is still open in the constraint scope is fitted once it settles, as it is then.
-    if (this.scopes.holds(found) || this.scopes.holds(expected)) {
-      this.scopes.whenSolved((solved) => this.fit(solved(found), solved(expected), site, at));
+    const later = (solved: (type: Type) => Type) =>
+      this.fit(solved(found), solved(expected), site, at);
+    if (this.scopes.fitsLater(found, expected, later)) {
       return;
     }
     this.#expected(site, expected);

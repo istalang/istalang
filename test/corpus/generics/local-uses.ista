@@ -1,0 +1,46 @@
+# outcome: "2 2 0 2 1"
+# A local's type arguments its declaration didn't fix are decided by its uses (proposal 21, Rule 3):
+# an empty literal's by what flows in, joined (`Int` and `none` give `Int?`) and widened, or by a
+# place it is read into; one no use bounds is `Never` where its type stays in its function. A
+# holder's mark is the least its uses allow: an ista `work` makes it an ista holder.
+
+import * as runtime from 'runtime'
+import holder from 'lifetimes'
+
+fn takes(a: Array<Int | String>) -> Int: a.length()
+
+fn optionals() -> Array<Int?>:
+  let xs = []
+  xs.push(1)
+  xs.push(none)
+  xs
+
+fn mixed() -> Int:
+  let xs = []
+  xs.push(1)
+  xs.push("a")
+  takes(xs)
+
+fn unused() -> Int:
+  const xs = []
+  xs.length()
+
+fn generic<T>(x: T) -> Array<T>:
+  let xs = []
+  xs.push(x)
+  xs.push(x)
+  xs
+
+ista fn work() -> Int: 1
+
+ista fn held() -> Int:
+  const hold = holder()
+  hold.it work()
+  1
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const counts = [optionals().length(), mixed(), unused(), generic("a").length(), held()]
+  counts.map(fn n: String(n)).join(" ")

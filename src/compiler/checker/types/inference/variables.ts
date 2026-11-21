@@ -82,10 +82,13 @@ export class CallVariables {
   readonly #renaming = new Map<OpenKey, VariableType>();
   /** What each variable infers. */
   readonly #inferred = new Map<Variable, OpenKey>();
+  /** The node of the call, literal or function value inferring, if it has one: where its bounds come from. */
+  readonly site: NodeOf<string> | undefined;
 
   /** `site` is the call's own, if it has one; without, each parameter has one variable (the banner). */
   constructor(inferred: Iterable<OpenKey>, fitting: Fitting, site?: NodeOf<string>) {
     this.#fitting = fitting;
+    this.site = site;
     const unions = new Map<ParameterKey, Type>();
     for (const key of inferred) {
       const variable = key.kind === 'Variable' ? key : variableAt(key, site);
@@ -161,11 +164,14 @@ export class CallVariables {
     };
   }
 
-  /** `type` with each variable read as what it infers again: its parameter, or itself. */
-  restored(type: Type): Type {
+  /**
+   * `type` with each variable read as what it infers again: its parameter, or itself; one `open`
+   * stays itself, its call's to-be-decided argument (proposal 21, Rule 3).
+   */
+  restored(type: Type, open: ReadonlySet<OpenKey> = new Set()): Type {
     const back = new Map<OpenKey, Type>();
     for (const [variable, inferred] of this.#inferred) {
-      if (inferred.kind !== 'Variable') {
+      if (inferred.kind !== 'Variable' && !open.has(variable)) {
         back.set(variable, parameterType(inferred));
       }
     }

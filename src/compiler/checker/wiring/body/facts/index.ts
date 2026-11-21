@@ -10,11 +10,13 @@
 
 import { memo } from '../../../../../foundation/structures/memo.ts';
 import type { FieldLoopHeader } from '../../../../syntax/expressions/index.ts';
+import type { Checker } from '../../../check.ts';
 import type { Pass } from '../../../contexts/passes.ts';
 import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
 import type { BodyFacts, CheckedBody, FieldPass } from '../../../surface/checked-body.ts';
 import { exactFit } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
+import { composedSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import {
   type AcrossPasses,
@@ -325,12 +327,36 @@ const factNames = Object.keys(bodyFacts) as readonly FactName[];
 const joins: Joins = bodyFacts;
 
 /** The CheckedBody of what was checked as `pass` sees it. */
-export function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
+function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
   const bodyAt = (inner: Pass) => checkedAt(recorded, inner);
   return bodyOf((name) => bodyFacts[name].at(recorded, pass, bodyAt), recorded.flows, {
     substitution: new Map(),
     concrete: (type) => type,
   });
+}
+
+/**
+ * The body checked from `recorded`, as `pass` checked it, every fact read through `settled`, what
+ * its open locals settled to (wiring/body/open-locals.ts), as an instantiation reads them; what is
+ * read whole (a call lowering closes) reads through `settled` as its substitution, which an
+ * instantiation of the body composes with its own.
+ */
+export function checkedSettled(
+  recorded: RecordedBody,
+  pass: Pass,
+  settled: Substitution,
+  checker: Pick<Checker, 'fieldNamed' | 'typeRules'>,
+): CheckedBody {
+  const body = checkedAt(recorded, pass);
+  if (settled.size === 0) {
+    return body;
+  }
+  const instantiation = instantiationBy(settled, checker);
+  return bodyOf(
+    (name) => bodyFacts[name].instantiated(body[name], instantiation),
+    instantiation.flows(recorded.flows),
+    { substitution: settled, concrete: instantiation.declared },
+  );
 }
 
 /**
@@ -357,7 +383,10 @@ function bodyOf(
       return bodyOf(
         (name) => bodyFacts[name].instantiated(facts[name], instantiation),
         instantiation.flows(flows),
-        { substitution: by, concrete: (type) => instantiation.declared(concrete(type)) },
+        {
+          substitution: composedSubstitution(substitution, by, checker.typeRules),
+          concrete: (type) => instantiation.declared(concrete(type)),
+        },
       );
     },
     joinedWith: (others, rules) => joinedOf([body, ...others], rules, joins),

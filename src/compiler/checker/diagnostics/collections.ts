@@ -54,4 +54,9 @@ export const collectionTemplates = {
     message: (callee: string) =>
       `'${callee}' is passed two places by '&' that reach through shared structs: each is a copy for the call (§7.3), and two handles may be one, so the two couldn't change together. Pass them in separate calls.`,
   },
+  localUses: {
+    code: 5310,
+    message: (found: string, earlier: string) =>
+      `This use gives ${found}, where an earlier use gave ${earlier}: no one type allows both; annotate the local (§7.1).`,
+  },
 } as const;

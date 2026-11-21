@@ -131,6 +131,14 @@ export class ReturnScope implements Returns {
     if (this.declared !== undefined) {
       return this.#settled(context, tail, this.declared);
     }
+    const inferred = this.#inferred(context, tail);
+    // An inferred result is where a local's open type flows out of its function (Rule 3).
+    context.scopes.escapes(inferred);
+    return inferred;
+  }
+
+  /** What a body declared to produce nothing in particular produces, `tail` its last producer. */
+  #inferred(context: BodyContext, tail: Produced): Type {
     const produced = [...this.#returned, tail];
     const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>
       misfitOf(context.checker.fitting, span, found, agreed);

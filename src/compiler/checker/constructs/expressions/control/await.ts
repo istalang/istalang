@@ -114,9 +114,11 @@ export function awaitedThrough(
  * a `select`'s case, blocking or not, waits in its function's kind (proposal 8, Rules 5 and 6), so
  * the kinds never meet. Whether it is.
  */
-function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, mode: Type): boolean {
+function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, open: Type): boolean {
   context.functions.current.relyOnKind();
   const { codeKind } = context;
+  // A future's kind a local's uses still decide waits in the code's: an exact position (Rule 3).
+  const mode = context.scopes.exactly(open, codeKind);
   if (sameNormalForm(mode, codeKind)) {
     return true;
   }

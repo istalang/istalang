@@ -68,6 +68,11 @@ export interface Related {
   readonly above: readonly OpenKey[];
 }
 
+/** Whether a variable is related to any other. */
+export function isRelated({ below, above }: Related): boolean {
+  return below.length > 0 || above.length > 0;
+}
+
 /** Whether `bound` is a struct literal's shape, which a struct it settles to may take (§5.2). */
 export function isShape(bound: Bound | LowerBound): boolean {
   return 'isShape' in bound && bound.isShape;
