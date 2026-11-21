@@ -32,7 +32,8 @@ import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { referenceTo } from '../calls/emit-call.ts';
-import { eachKeyedField, fittedInto, type KeyedField, writeKeyed } from '../values/keyed-fields.ts';
+import { fittedIn } from '../functions/fits/index.ts';
+import { eachKeyedField, type KeyedField, writeKeyed } from '../values/keyed-fields.ts';
 import { fieldOf } from './parts.ts';
 import type { FlowWriter } from './writer.ts';
 
@@ -96,11 +97,11 @@ export function writePlace(
         ),
     );
   } else {
-    const converted = fittedInto(
+    const converted = fittedIn(
       writer.context,
       writer.typed(source),
       writer.typeOf(value),
-      place.site,
+      place.site.span,
     );
     writeAt(writer, location, converted, span);
   }

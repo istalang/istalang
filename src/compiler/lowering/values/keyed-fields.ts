@@ -10,7 +10,7 @@
  * - Writing converts the value into each field's own type: the checker made sure it fits each
  *   (checker constructs/statements/assignments.ts), and how it converts is derived here from the
  *   types the instantiation made concrete, so a key the instantiation left one name converts by the
- *   same rule (`fittedInto`).
+ *   same rule (`fittedIn`).
  * - A key of one name never switches: it reads as the name does (checked-field.ts).
  */
 
@@ -20,6 +20,7 @@ import type { FieldMember, Type } from '../../checker/types/type/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
+import { fittedIn } from '../functions/fits/index.ts';
 import { heldIn } from './members/holdings.ts';
 import { onEachMember } from './members/index.ts';
 
@@ -66,26 +67,8 @@ export function writeKeyed(
   // Each case writes the value, so none moves it out.
   context.code.pin(value.register);
   eachKeyedField(context, keyed, site.span, (field, position) => {
-    writeAt(field, position, fittedInto(context, value, field.type, site));
+    writeAt(field, position, fittedIn(context, value, field.type, site.span));
   });
-}
-
-/**
- * `value`, written at `site`, converted into `type`, the concrete type of a field a key names: the
- * checker made sure it fits each field the key may name.
- */
-export function fittedInto(
-  context: FunctionContext,
-  value: TypedValue,
-  type: Type,
-  site: Expression,
-): Register {
-  const fit =
-    context.checker.fitOf(value.type, type) ??
-    unreachable(
-      `A write at ${site.span.from} doesn't fit its field; the checker should have said so.`,
-    );
-  return context.fitted(value.register, value.type, fit, site);
 }
 
 /** Switches on `key`'s value, each member's case running `visit` for the field its name names. */
