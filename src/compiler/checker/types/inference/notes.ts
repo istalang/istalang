@@ -1,7 +1,8 @@
 /**
  * What matching notes of a system's variables beside their bounds (system/index.ts): those whose
- * bounds disagreed, those the error type or `Never` met, and the member variables given a value of
- * several members of their union. A system joining others takes on their notes with their bounds.
+ * bounds disagreed, those the error type or `Never` met, the member variables given a value of
+ * several members of their union, and the uses a body local's variable refused (proposal 21, Rule
+ * 3). A system joining others takes on their notes with their bounds.
  *
  * A note is undone with the bounds (bounds.ts `rollback`): each is logged on the store's undo log,
  * so a probe that fails leaves no note behind, as it leaves no bound (B124). Why a whole match
@@ -11,6 +12,7 @@
 
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
+import type { Bound } from './variable-bounds.ts';
 
 /** Records how to undo a change, on the log the bounds are undone by. */
 export type UndoLog = (undo: () => void) => void;
@@ -28,6 +30,7 @@ export class MatchNotes {
   readonly #metNever = new Set<OpenKey>();
   readonly #metError = new Set<OpenKey>();
   readonly #severalMembers = new Map<OpenKey, Type>();
+  readonly #refusedUses = new Map<OpenKey, readonly Bound[]>();
 
   constructor(log: UndoLog) {
     this.#log = log;
@@ -41,6 +44,24 @@ export class MatchNotes {
   /** The member variables given a value of several members of their union, by what was given. */
   get severalMembers(): ReadonlyMap<OpenKey, Type> {
     return this.#severalMembers;
+  }
+
+  /** The uses each body local's variable refused, noted rather than failing (binding.ts). */
+  get refusedUses(): ReadonlyMap<OpenKey, readonly Bound[]> {
+    return this.#refusedUses;
+  }
+
+  /** Notes that `variable`, a body local's, refused `use`, which disagreed with its bounds. */
+  refused(variable: OpenKey, use: Bound): void {
+    const before = this.#refusedUses.get(variable);
+    this.#refusedUses.set(variable, [...(before ?? []), use]);
+    this.#log(() => {
+      if (before === undefined) {
+        this.#refusedUses.delete(variable);
+      } else {
+        this.#refusedUses.set(variable, before);
+      }
+    });
   }
 
   /** Runs a whole match, noting why it failed where it does (the banner); whether it matched. */
@@ -116,6 +137,11 @@ export class MatchNotes {
     }
     for (const [variable, given] of other.severalMembers) {
       this.severalMembersGiven(variable, given);
+    }
+    for (const [variable, uses] of other.refusedUses) {
+      for (const use of uses.filter((each) => !this.#refusedUses.get(variable)?.includes(each))) {
+        this.refused(variable, use);
+      }
     }
   }
 

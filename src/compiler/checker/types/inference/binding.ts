@@ -58,7 +58,8 @@ export class VariableBinding {
     const { store } = this.#target;
     const { kind, written } = this.#target.match();
     if (kind === 'receiver') {
-      return this.#added(variable, store.addEqual(variable, this.#bound(filling)));
+      const bound = this.#bound(filling);
+      return this.#added(variable, store.addEqual(variable, bound), bound);
     }
     const literal = written?.kind === 'literal' ? written.literal : undefined;
     const fresh = literal !== undefined && sameNormalForm(filling, baseOf(literal));
@@ -69,7 +70,7 @@ export class VariableBinding {
       isShape,
       isApart: written?.kind === 'apart',
     };
-    return this.#added(variable, store.addLower(variable, bound));
+    return this.#added(variable, store.addLower(variable, bound), bound);
   }
 
   /** Bounds `variable` above by `expected`; whether its bounds agree. */
@@ -84,6 +85,7 @@ export class VariableBinding {
       this.#target.match().kind === 'receiver'
         ? store.addEqual(variable, bound)
         : store.addUpper(variable, bound),
+      bound,
     );
   }
 
@@ -109,10 +111,11 @@ export class VariableBinding {
       return true;
     }
     const filling = this.#filling(variable, given);
-    return (
-      filling !== undefined &&
-      this.#added(variable, this.#target.store.addEqual(variable, this.#bound(filling)))
-    );
+    if (filling === undefined) {
+      return false;
+    }
+    const bound = this.#bound(filling);
+    return this.#added(variable, this.#target.store.addEqual(variable, bound), bound);
   }
 
   /**
@@ -139,11 +142,19 @@ export class VariableBinding {
   }
 
   /** `added`, noting `variable` as the last whose bounds disagreed when it is false. */
-  #added(variable: OpenKey, added: boolean): boolean {
-    if (!added) {
-      this.#target.notes.disagreed(variable);
+  #added(variable: OpenKey, added: boolean, use?: Bound): boolean {
+    if (added) {
+      return true;
     }
-    return added;
+    const { notes, fitting, isHeldOpen } = this.#target;
+    // A use disagreeing with a local's earlier ones is the error at that use once the local
+    // settles, naming the earlier (Rule 3), where the rules say so; never a reason to refuse it.
+    if (use?.site !== undefined && fitting.conflictingUsesNoted === true && isHeldOpen(variable)) {
+      notes.refused(variable, use);
+      return true;
+    }
+    notes.disagreed(variable);
+    return false;
   }
 
   /** What `given` fills `variable` with (fillings.ts), several members noted as such. */

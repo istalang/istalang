@@ -16,7 +16,7 @@ import { idOf } from '../../../program/program.test-kit.ts';
 import { programModule } from '../../../program/program.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import { bodyOf, nodesUnder } from '../../../syntax/tree/index.ts';
-import { reported } from '../../check.test-kit.ts';
+import { relatedReported, reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
@@ -215,6 +215,29 @@ describe("an open local's uses, as written", () => {
       expect(reported(text).codes).toEqual([localUses.code]);
     },
   );
+
+  it.each([
+    [
+      'an upper bound refusing what the earlier gave',
+      ['let xs = []', 'xs.push("a")', 'const m: Int? = xs[0]', '0'],
+      ['xs[0]', 'xs.push("a")'],
+    ],
+    [
+      'a choice made now fixing it',
+      ['let xs = []', 'xs.push(1)', 'const n = xs[0] + 1', 'xs.push(none)', 'n'],
+      ['xs.push(none)', 'xs.push(1)'],
+    ],
+    [
+      'a call taking it as no type the earlier allows',
+      ['let xs = []', 'xs.push(1)', 'strings(xs)'],
+      ['strings(xs)', 'xs.push(1)'],
+    ],
+  ])('report a use the earlier ones refuse at it, naming the earlier: %s', (_case, body, uses) => {
+    const text = inF(body, 'fn strings(a: Array<String>) -> Int: 1\n');
+    const [later, earlier] = uses;
+    expect(reported(text)).toEqual({ codes: [localUses.code], spanTexts: [later] });
+    expect(relatedReported(text)).toEqual([[earlier]]);
+  });
 
   it('report entries written under keys no one type allows at the later write', () => {
     const text = inF(['let m = [:]', 'm["a"] = 1', 'm[2] = 1', 'm.size()']);

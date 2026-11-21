@@ -9,6 +9,7 @@
 import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Persistence } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { textOf } from '../../foundation/text/span.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
@@ -21,6 +22,14 @@ import { type CheckerOptions, ProgramChecker } from './wiring/program/program-ch
 /** Everything reported for `text` as module `main.ista`, beside the std modules and `others`. */
 export function reported(text: string, others: Readonly<Record<string, string>> = {}) {
   return reportedAt('main.ista', { 'main.ista': text, ...others });
+}
+
+/** What each diagnostic reported for `text` as module `main.ista` names beside its span, as text. */
+export function relatedReported(text: string): readonly (readonly string[])[] {
+  const program = stdProgramOf({ 'main.ista': text });
+  checkedAfterStd(program);
+  const { source, diagnostics } = diagnosedAt(program, 'main.ista');
+  return diagnostics.map(({ related = [] }) => related.map(({ span }) => textOf(source, span)));
 }
 
 /** Everything reported for module `key` of `files`, beside the std modules. */
