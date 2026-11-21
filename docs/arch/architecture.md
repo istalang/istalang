@@ -3,7 +3,7 @@ description: istalang toolchain architecture — folder hierarchy, layers, phase
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-15
+last_verified: 2026-11-21
 last_updated: 2026-11-21
 tags: [architecture, compiler, runtime, tooling]
 ---
@@ -95,8 +95,8 @@ src/
                                                                  field a struct item gives (struct-items.ts), and what tools ask by position,
                                                                  a body read at a node among it (denotation.ts), what a generic function's code
                                                                  reaches, as each of its instantiations will (reach.ts); beside it, how arguments fill
-                                                                 parameters (resolution/choosing/binding.ts) is surface too, for tools judging a function value
-                                                                 the layers, lowest first (Layers); a folder holding several is a run of them:
+                                                                 parameters (resolution/choosing/binding.ts) is surface too, for tools judging a function value.
+                                                                 The folders below are the layers, lowest first (Layers); a folder holding several is a run of them:
       diagnostics/                                               the catalog: the codes every feature shares (index.ts), and a part per feature's blocks of codes
       types/                                                     the type model and the rules over types alone, by sub-feature, in layer order (Layers):
         type/                                                    representation: the types, a variable of an open system among them (a call's for a type
@@ -123,8 +123,8 @@ src/
                                                                  checker registers when built (questions.ts); the normal forms of unions merged by inclusion,
                                                                  meets and differences, and a value's layout without its differences (index.ts); recursive
                                                                  types merged once closed (recursion.ts); exhaustiveness' constructors (constructors-of.ts).
-                                                                 It reads declarations only through the seam (type-rules.ts), membership in an `any`
-                                                                 type through `meets`, trait variance included; identity/ owns keys only. Every union is
+                                                                 It reads declarations only through the seam (type-rules.ts) and asks membership in an `any`
+                                                                 type through `meets`, trait variance included; identity/ beneath it owns only keys. Every union is
                                                                  built by its `unionOf`, merging members by inclusion (Rule 4) after the rules-free core
                                                                  (inclusion.ts `mergedUnionOf`), never by hand.
         parts/                                                   construction: walking a type's parts, substitution, widening (widening.ts), the type a
@@ -144,8 +144,9 @@ src/
                                                                  and laid out alike (as-is.ts), the parts a conversion of parts pairs (part-pairs.ts), part
                                                                  by part as variance allows (fit/parts.ts), what a value built from an expected type takes
                                                                  of it (expected.ts), the one join of values with none expected (join.ts), what
-                                                                 the optional operators take a value apart to (unwrapped.ts), and what types decide of `==`
-                                                                 (equality.ts)
+                                                                 the optional operators take a value apart to (unwrapped.ts), whether a type may stand for a
+                                                                 member parameter (member-arguments.ts), and the instantiation of a trait an `any` type's
+                                                                 constraint is met through (met-instantiation.ts)
         inference/                                               above the model: inference of type arguments, as bounds on variables
                                                                  (bounds.ts) settled by one policy (settle.ts), in one system for
                                                                  the calls and literals one expression joins (system/index.ts); a mark or
@@ -368,7 +369,7 @@ foundation/language · structures        beneath every layer; they import nothin
 ```
 
 - A phase or feature folder is used only through its entry module, which is named for what it does (`scanner/scan.ts`, `parser/parse.ts`). Nothing reaches into another folder's internals. The foundation folders (`foundation/text/`, `foundation/diagnostics/`, …) are small vocabularies, used module by module. The checker's surface is its entry and the models it names (`surface/`, `types/type/index.ts`, `types/type/primitives.ts`, `types/type/alias-uses.ts`, `types/type/computed-types.ts`, `types/type/function-types.ts`, `types/marks/function-kinds.ts`, `types/type/mark-orders.ts`, `types/type/field-order.ts`, `types/identity/identity.ts`, `types/identity/unfolding-pairs.ts`, `types/written/named-types.ts`, `types/written/pattern-types.ts`, `types/written/any-grouping.ts`, `types/parts/substitution.ts`, `types/parts/type-parts.ts`, `types/type/type-rules.ts`, `types/fitting/fit/index.ts`, `types/fitting/fit/one-element-tuples.ts`, `types/fitting/part-pairs.ts`, `types/fitting/expected.ts`, `types/fitting/unwrapped.ts`, `types/algebra/index.ts`, `types/algebra/layout.ts`, `types/type/answers.ts`, `types/identity/recursive-types.ts`, `types/identity/folding.ts`, `types/identity/type-keys.ts`, `types/text/type-text.ts`, `types/type/well-known.ts`), which lowering reads module by module.
-- Inside the checker, folders are layers too, from the type model up to the constructs: `diagnostics`, `types` (the model's sublayers: `type`, `identity`, `text` and `marks`, which import neither the other, `algebra`, `parts`, `written`, `variance`, `properties`, `fitting`; then `types/inference`, then `types/traits`), `resolution` (then `resolution/calls`), `rules` (`rules/flow`, then the rest), `constructs` (`patterns`, `loops`, `declarations`, `closures`, `expressions`, `statements`), `lookup`. A folder holding several layers is a contiguous run of them, so it is a layer as a whole too. A layer imports only those beneath it, so engines never import constructs. Its contracts, its entry, `contexts/` and `surface/` (the models later phases read), may be imported by every folder; they import nothing above the type model, but the body's contract (`contexts/body-context.ts`, `contexts/scopes.ts`), which names inference too, whose system of variables a constraint scope is, and which the type model and inference never import. `wiring/` (the modules that wire a body and a program together) imports every layer, and nothing imports it.
+- Inside the checker, folders are layers too, from the type model up to the constructs: `diagnostics`, `types` (the model's sublayers: `type`, `identity`, `text` and `marks`, which import neither the other, `algebra`, `parts`, `written`, `variance`, `properties`, `fitting`; then `types/inference`, then `types/traits`), `resolution` (then `resolution/calls`), `rules` (`rules/flow`, then the rest), `constructs` (`patterns`, `loops`, `declarations`, `closures`, `expressions`, `statements`), `desugaring`, `lookup`. A folder holding several layers is a contiguous run of them, so it is a layer as a whole too. A layer imports only those beneath it, so engines never import constructs. Its contracts, its entry, `contexts/` and `surface/` (the models later phases read), may be imported by every folder; they import nothing above the type model, but the body's contract (`contexts/body-context.ts`, `contexts/scopes.ts`), which names inference too, whose system of variables a constraint scope is, and which the type model and inference never import. `wiring/` (the modules that wire a body and a program together) imports every layer, and nothing imports it.
 - `syntax/` and `definition/` are contracts with high fan-in. Change them deliberately, and update every caller in the same change.
 - Mechanisms:
   - Biome `noExcessiveLinesPerFile` enforces the 400-line limit.
