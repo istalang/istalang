@@ -6,20 +6,24 @@
 
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type FoundField, namedFieldRead, structFieldOf } from '../../surface/checked-field.ts';
+import { sameConstraint } from '../identity/identity.ts';
 import { unfolded } from '../type/computed-types.ts';
-import type { Type } from '../type/index.ts';
+import type { Constraint, Type } from '../type/index.ts';
 import { literalType } from '../type/primitives.ts';
 import { requiredFields, requiredFieldType } from './constraints.ts';
 import { knownConstraints, structConstraintsOn } from './known-constraints.ts';
 
 /**
  * The field `name` of `type`: a struct's, or, on a type known only per instantiation, one its
- * struct constraints name, stored, else one a trait of its constraints requires (§8.1, §8.2).
+ * struct constraints name, stored, else one a trait of its constraints requires (§8.1, §8.2),
+ * `through`'s first where they hold it: an `any` type met from two holds one trait twice, each
+ * requiring the field at its own type (`any(Conv<Int>) & any(Conv<String>)`).
  */
 export function fieldOf(
   checker: CheckerContext,
   given: Type,
   name: string,
+  through?: Constraint,
 ): FoundField | undefined {
   const type = unfolded(given);
   if (type.kind === 'nominal' || type.kind === 'anonymous') {
@@ -35,7 +39,9 @@ export function fieldOf(
       read: namedFieldRead(checker, type, name),
     };
   }
-  for (const constraint of knownConstraints(checker, type)) {
+  const known = knownConstraints(checker, type);
+  const own = through === undefined ? [] : known.filter((each) => sameConstraint(each, through));
+  for (const constraint of [...own, ...known]) {
     const field = requiredFields(constraint.trait).find((each) => each.name.text === name);
     if (field !== undefined) {
       return {

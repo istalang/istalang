@@ -14,7 +14,6 @@
  *   variants are known, so it is written once.
  */
 
-import type { RequiredField } from '../../checker/surface/checked-field.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import type {
@@ -23,6 +22,7 @@ import type {
   ExternConstantDeclaration,
   FunctionDeclaration,
 } from '../../syntax/declarations/index.ts';
+import type { FieldDeclaration } from '../../syntax/types/index.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
 import type { EntryKeys } from './entry-keys.ts';
 import type { ConversionEntry, NestedInstance } from './instances.ts';
@@ -66,7 +66,9 @@ export type LoweredEntry =
   | {
       readonly kind: 'anyField';
       readonly on: AnyType;
-      readonly required: RequiredField;
+      /** Which of `on`'s constraints requires `field`, by position, as a dispatch's. */
+      readonly constraint: number;
+      readonly field: FieldDeclaration;
       readonly result: Type;
     };
 
