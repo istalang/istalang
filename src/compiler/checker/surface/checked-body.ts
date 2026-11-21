@@ -168,10 +168,17 @@ export interface ChainLink {
  */
 export type WrittenFit = Fit | 'intoKeyedField';
 
+/** One conversion of a value, into a value of `to`, as `fit` says. */
+export interface FitStep {
+  readonly to: Type;
+  readonly fit: Fit;
+}
+
 /**
  * A part of an assigned value and where it goes (§4.5): the steps to it in the value (tuple
- * positions and struct fields) and its type; written to the place its target names, converted to
- * fit it, or held by `_`, a variable with no name, until the assignment's block ends (§16).
+ * positions and struct fields) and its type; written to the place its target names, of the type
+ * `place`, converted to fit it, or held by `_`, a variable with no name, until the assignment's block
+ * ends (§16).
  */
 export type AssignedPart =
   | {
@@ -179,6 +186,7 @@ export type AssignedPart =
       readonly target: Expression;
       readonly path: readonly TargetStep[];
       readonly type: Type;
+      readonly place: Type;
       readonly fit: WrittenFit;
     }
   | {
@@ -415,6 +423,13 @@ export interface CheckedBody extends BodyFacts {
    */
   readonly concrete: (type: Type) => Type;
   /**
+   * The conversions making a value of `found` fit `expected` where the body recorded `fit`, as this
+   * view reads them, in order; none where it keeps its layout. As checked, the fit recorded; an
+   * instantiation fits its own two types again, keeping the member of a union the body's check put
+   * the value into (wiring/body/facts/instantiated-fits.ts).
+   */
+  readonly fitsOf: (found: Type, expected: Type, fit: Fit) => readonly FitStep[];
+  /**
    * The body read as one with `others`, the other passes of the field loops around a node (§11.2),
    * as tools read the node (contexts/pass-views.ts); with none, the body alone, as tools read it.
    */
@@ -431,6 +446,6 @@ export interface CheckedBody extends BodyFacts {
 
 /**
  * What an instantiation of a body reads of the program: a field by name, the rules types are built
- * by, and the fit of a value whose layout only the instantiation decides (`Fit`'s `instantiated`).
+ * by, and how a value fits, its fits being fitted again at its own types (`fitsOf`).
  */
 export type InstantiationReads = Pick<Checker, 'fieldNamed' | 'fitOf' | 'typeRules'>;

@@ -71,7 +71,7 @@ export function conversionsOf(
   const conversions =
     fit === 'intoKeyedField'
       ? membersOf(into).flatMap((field) => anyConversionsBetween(rules, from, field, relating))
-      : fitConversions(rules, from, fit, relating);
+      : fitConversions(rules, { from, to: into, fit }, relating);
   return conversions.filter(({ member }) => !mentionsError(member));
 }
 
@@ -135,13 +135,13 @@ function hasWitnesses(type: Type): boolean {
   return isKnown(type) && !mentionsError(type);
 }
 
-/** The values a value of `from` fitted as `fit` says puts into an `any`. */
+/** The values a value of `from` fitted to `to` as `fit` says puts into an `any`. */
 function fitConversions(
   rules: PartRules,
-  from: Type,
-  { conversion, into }: Fit,
+  { from, to, fit }: { readonly from: Type; readonly to: Type; readonly fit: Fit },
   relating: UnfoldingPairs,
 ): readonly Conversion[] {
+  const { conversion, into } = fit;
   switch (conversion.kind) {
     case 'any':
       return membersOf(from).map((member) => ({ to: conversion.to, member }));
@@ -150,10 +150,10 @@ function fitConversions(
       return partPairs(rules, from, conversion.to).flatMap(([part, target]) =>
         anyConversionsBetween(rules, part, target, relating),
       );
-    case 'instantiated':
+    case 'undecided':
       // Only the instance knows the value's type: into each `any` it may go into, it is a member
       // not known yet, whose witnesses each call instantiating the function names.
-      return membersOf(conversion.to).flatMap((target) =>
+      return membersOf(to).flatMap((target) =>
         target.kind === 'any' ? [{ to: target, member: from }] : [],
       );
     case 'none':
@@ -186,6 +186,8 @@ function anyConversionsBetween(
 ): readonly Conversion[] {
   return relating.relate(from, to, [], (value, place) => {
     const fit = rules.fitOf(value, place);
-    return fit === undefined ? [] : fitConversions(rules, value, fit, relating);
+    return fit === undefined
+      ? []
+      : fitConversions(rules, { from: value, to: place, fit }, relating);
   });
 }

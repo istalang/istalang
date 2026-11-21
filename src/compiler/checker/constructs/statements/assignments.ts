@@ -203,10 +203,11 @@ function fittedPart(
   if (part.kind === 'unnamed') {
     return { ...part, type: solved(part.type) };
   }
-  const { place, at, ...written } = part;
+  const { at, ...written } = part;
   const type = solved(part.type);
-  const fit = writtenFit(context, part.target, { type, place: solved(place), at });
-  return { ...written, type, fit };
+  const place = solved(part.place);
+  const fit = writtenFit(context, part.target, { type, place, at });
+  return { ...written, type, place, fit };
 }
 
 /**

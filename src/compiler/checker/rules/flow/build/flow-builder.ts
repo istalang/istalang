@@ -179,18 +179,50 @@ export class FlowBuilder {
   }
 
   /**
-   * `value` converted as `fit` says, into a temporary of `type` at `site`; `value` itself where the
-   * fit converts nothing, as lowering's `fittedValue` leaves it.
+   * `value` converted as `fit` says to fit `expected`, as the view the body is read through fits it
+   * (`CheckedBody.fitsOf`), into a temporary of `type` at `site`: one copy per conversion, the last
+   * into that temporary, none where the value keeps its layout, as lowering's `fittedValue` leaves
+   * it. `expected` is `type` but where an assignment converts a part of its value into its place.
    */
   fitted(
     site: NodeOf<string>,
     value: ValueId,
-    { type, fit }: { readonly type: Type | undefined; readonly fit: WrittenFit | undefined },
+    {
+      type,
+      fit,
+      expected = type,
+    }: {
+      readonly type: Type | undefined;
+      readonly fit: WrittenFit | undefined;
+      readonly expected?: Type | undefined;
+    },
   ): ValueId {
-    if (fit === undefined || (fit !== 'intoKeyedField' && isExact(fit))) {
-      return value;
+    const found = this.valueOf(value).type;
+    if (
+      fit === undefined ||
+      fit === 'intoKeyedField' ||
+      found === undefined ||
+      expected === undefined
+    ) {
+      return fit === undefined || (fit !== 'intoKeyedField' && isExact(fit))
+        ? value
+        : this.#copied(site, value, { to: type, fit });
     }
-    const converted = this.temporary(site, type);
+    const steps = this.#body.fitsOf(found, expected, fit);
+    return steps.reduce(
+      (from, step, index) =>
+        this.#copied(site, from, index === steps.length - 1 ? { ...step, to: type } : step),
+      value,
+    );
+  }
+
+  /** `value` copied into a temporary of `to` at `site`, converted as `fit` says. */
+  #copied(
+    site: NodeOf<string>,
+    value: ValueId,
+    { to, fit }: { readonly to: Type | undefined; readonly fit: WrittenFit },
+  ): ValueId {
+    const converted = this.temporary(site, to);
     this.emit({ op: 'copy', site, into: converted, from: value, fit });
     return converted;
   }
