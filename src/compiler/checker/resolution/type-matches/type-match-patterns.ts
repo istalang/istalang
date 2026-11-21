@@ -54,8 +54,6 @@ import type { CasePatternForm, InferVariable } from '../../types/written/type-ma
 import { silentMeets } from '../conformance/conformance.ts';
 import { type Meets, structShortfall } from '../conformance/shortfalls.ts';
 
-/** What matching found: a match, none whatever is substituted, or none decided yet (the banner). */
-
 /** A case's variables, and what they have bound so far. */
 interface Matching {
   readonly checker: CheckerContext;

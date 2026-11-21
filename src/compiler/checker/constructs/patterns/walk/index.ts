@@ -266,12 +266,16 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
     return { shape: anyShape, part, surely: neverType };
   }
   const selection = walk.refutable ? selectionOf(walk.context, node, part) : undefined;
-  if (selection === 'refused') {
+  if (selection === 'refused' || selection === 'undecided') {
     bindAt(walk, node, asTested, errorType);
-    // A downcast is a guard however it goes, the types inside an `any` type being an open set.
-    const shape = asTested.type.kind === 'any' ? undefined : anyShape;
+    // A refused selection was a mistake, taken as anything so it is reported once; a test only an
+    // instantiation decides covers nothing, a guard, as a downcast is however it goes, the types
+    // inside an `any` type being an open set.
+    const guard = selection === 'undecided' || asTested.type.kind === 'any';
+    const shape = guard ? undefined : anyShape;
     return { shape, part: { type: errorType, path: part.path }, surely: neverType, anything: true };
   }
+
   if (selection === undefined) {
     refuseUnwritten(walk, node);
     const taken = takeRest(walk, node, part);
@@ -316,12 +320,24 @@ function takeRest(walk: Walk, node: Pattern | PatternPart, part: ValuePart): Mat
   const cover = coverOf(walk.context, node, ownTypeOf(part));
   const left = cover === undefined ? part : narrowedTo(part, cover.covers, rules);
   // Past its head's own test, a pattern that tests nothing more matches what its head surely does.
-  const beyond = walk.found.length - before - (cover?.tests === true ? 1 : 0);
-  if (shape === undefined || beyond > 0) {
+  const beyond = walk.found
+    .slice(before)
+    .filter((test) => !(cover?.tests === true && isHeadTest(test, part)));
+  if (shape === undefined || beyond.length > 0) {
     return { shape, part: left, surely: neverType };
   }
   const surely = cover === undefined ? left.type : meetOf(left.type, cover.surely, rules);
   return { shape, part: left, surely };
+}
+
+/**
+ * Whether `test` is a pattern's head's own, of `part` itself: a literal's comparison or a variant's
+ * tag, which tests what the head covers; any other is of a part inside, or an alternative's.
+ */
+function isHeadTest(test: PatternTest, part: ValuePart): boolean {
+  return (
+    (test.kind === 'equal' || test.kind === 'variant') && test.path.length === part.path.length
+  );
 }
 
 /**

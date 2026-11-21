@@ -51,11 +51,11 @@ export function selectionOf(
   context: BodyContext,
   node: Pattern | PatternPart,
   part: ValuePart,
-): Selection | 'refused' | undefined {
+): Selection | 'refused' | 'undecided' | undefined {
   const own = ownTypeOf(part);
   const judged = judgedCover(context, node, own);
   if (judged !== undefined) {
-    return judged === 'refused' ? judged : ruledOutSelection(part);
+    return judged === 'undecided' ? judged : ruledOutSelection(part);
   }
   // The rest of an `any` type is laid out as the `any` type, which a downcast tests (Rule 6).
   const laidOut = withoutDifferences(own, context.checker.typeRules);
@@ -77,15 +77,15 @@ export function selectionOf(
 
 /**
  * What the one judge (covers.ts) says of `node` against a part whose own type is `own`, where it
- * decides the selection: `ruledOut` where it covers none of its values; `refused`, after a report,
- * where only an instantiation could tell and a type is tested, not a value compared (B155).
- * Undefined where it covers some, or no type is covered.
+ * decides the selection: `ruledOut` where it covers none of its values; `undecided`, after a
+ * report, where only an instantiation could tell and a type is tested, not a value compared
+ * (B157). Undefined where it covers some, or no type is covered.
  */
 function judgedCover(
   context: BodyContext,
   node: Pattern | PatternPart,
   own: Type,
-): 'ruledOut' | 'refused' | undefined {
+): 'ruledOut' | 'undecided' | undefined {
   const cover = coverOf(context, node, own);
   if (cover === undefined) {
     return undefined;
@@ -98,7 +98,7 @@ function judgedCover(
     context.report(
       checkerDiagnostics.undecidedTest(node.span, typeText(own), typeText(cover.covers)),
     );
-    return 'refused';
+    return 'undecided';
   }
   return undefined;
 }
