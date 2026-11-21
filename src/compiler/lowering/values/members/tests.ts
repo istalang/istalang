@@ -149,8 +149,9 @@ function branchOnAnyVariants(
 /**
  * Goes to `otherwise` from a test no member of which the value may hold, as an instantiation may
  * leave a meet's (`T & String` at `T = Int`, §11.3): by a branch on false, never a jump, so the
- * code it guards, writing what the pattern binds, stays on a path the Definition's rules for
- * registers follow, since an `is` gives its binding to code its value guards (definition.md).
+ * code it guards, writing what the pattern binds, stays on a path, since an `is` gives its binding
+ * to code its value guards and a read needs its register owning on some path
+ * (definition/validation/ownership.ts).
  */
 function heldNone(context: CodeContext, { matched, otherwise }: Branch, span: AnchoredSpan): void {
   context.code.branch(context.constant(false, boolType, span), matched, otherwise, span);
