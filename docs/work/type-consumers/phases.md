@@ -185,17 +185,17 @@ open part). An unguarded downcast and an explicit guard both enter the matrix as
 type Taken =
   | { kind: 'none' }                                            // `taking` takes nothing of part
   | { kind: 'all' }                                             // `taking` takes all of part
-  | { kind: 'members'; members: readonly Type[] }  // part's values taking holds wholly, as members
-  | { kind: 'rows'; rows: readonly (readonly Type[])[] };    // tuple rows `taking` holds, by position
+  | { kind: 'members'; members: readonly { member: Type; taken: Taken }[] }  // per member, what of it
+  | { kind: 'rows'; rows: readonly (readonly Taken[])[] };  // tuple rows, what of each item, by position
 constructorsTaken(part: Type, taking: Type, rules: AlgebraRules): Taken;
 ```
 
 It moves `typeShape`'s rule (per-member containment, literals, `None`, nominals and `any` types of an
 open part) beside `differenceOf`; on an open part it returns the testable values `taking` names, so
-`constructorsTaken(T, None)` is `members: [None]`, and the pattern side keys that member as it keys
+`constructorsTaken(T, None)` is `members: [None: all]`, and the pattern side keys that member as it keys
 `case none`, on any part, not only an optional; for a tuple part it returns the rows `taking` holds and patterns map
 each position, so a partial exclusion survives: `(Bool, Bool) - (true, true)` gives
-`rows: [[true, true]]`, which keeps today's 5422 on `case (true, true)` and leaves `(true, false)`
+`rows: [[members [true], members [true]]]`, which keeps today's 5422 on `case (true, true)` and leaves `(true, false)`
 reachable. `differenceOf`'s per-member filter and `constructorsTaken` share one split of `taking`'s members
 against `part`, so the rule exists once. Its answers read the `'fails'` budget reading. No cache:
 `typeShape` is uncached today; one is added only if the merge's timing row fails, keyed by its
@@ -208,8 +208,8 @@ type Take =
   | { kind: 'typed'; type: Type }                    // a take a type expresses: surely = type
   | { kind: 'shaped'; shape: Shape }                 // a variant or a tested item: surely Never (§11.3)
   | { kind: 'selected'; type: Type; inner: Take }  // a union member selected, or a downcast: same row
-  | { kind: 'alternatives'; takes: readonly Take[] }  // `p | q`: each projection combines its children
-  | { kind: 'guard' };                               // a head no shape describes, never `Shape | undefined`
+  | { kind: 'alternatives'; takes: readonly Take[] };  // `p | q`: each projection combines its children
+// a guard is a `Shape` (`exhaustiveness/shape-forms.ts`), never `Shape | undefined`
 ```
 
 A `typed` take's matrix row is the same `Taken`-to-shape map over `constructorsTaken(part,
