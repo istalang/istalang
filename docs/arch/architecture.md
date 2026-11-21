@@ -232,7 +232,10 @@ src/
                                                                  the type rules it implements: program-type-rules.ts) and one body (body/: its checker, what it
                                                                  records of its nodes, per pass, the types it writes (written-types.ts), its
                                                                  constraint scopes and the scope protocol, one entry per kind of expression
-                                                                 (scope-protocol.ts), and facts/: each fact a CheckedBody answers, read per pass,
+                                                                 (scope-protocol.ts), its open locals: the type arguments a local's uses decide,
+                                                                 one system every later scope copies and hands back to, settled once the body
+                                                                 is checked, its facts read through what they settled to (open-locals.ts),
+                                                                 and facts/: each fact a CheckedBody answers, read per pass,
                                                                  instantiated, and joined for tools (joined-body.ts)); it imports every layer, and no
                                                                  layer imports it
     lowering/           checked program → Definition; lower.ts is the entry, entry-kinds.ts every kind of function-table entry in one typed table (its identity and its entry), context.ts one function's context. Desugaring the checker and lowering share is derived in syntax/; the rest lives here
