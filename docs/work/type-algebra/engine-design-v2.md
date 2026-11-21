@@ -77,7 +77,7 @@ The algebra reads no declaration. What it needs comes through `TypeRules`
 | `qualifierOf(parameter)` | on `Fitting` (`fit/index.ts:132`) | moves here: `function-kinds.ts` reads it, and so do the algebra's function atoms |
 | `partsOf(nominal)` | none (consumers read `checker.fieldsOf`/`variantsOf`) | new: required fields and variants with their payload types, substituted, for emptiness (Rule 8) |
 | `constraintsOf(parameter)` | `knownConstraints` (`traits/known-constraints.ts:68`) | new, over it: a type parameter's `any(…)` bounds (Rule 1's table) and whether its constraint guarantees a product or a member |
-| `boundOf(computed)` | none | new: an unreduced computed type's bound (`keyof(S)` below `String`, B129; `S[K]` below its entry; a type `match` below the union of its cases) |
+| `boundOf(computed)` | none | new: an unreduced computed type's bound (`keyof(S)` below `String`, B129; `S[K]` below what its entries say, phase 8; a type `match` below the union of its cases, open as B139) |
 | `traitImplies(a, b)` | `constraintsImply`, `rulesImply` (`traits/constraint-implication.ts:28`, `known-constraints.ts:374`) | new, over them: for `any(X) & any(Y)` normalizing after inclusion |
 | `associatedType`, `fieldType`, `keysOf`, `mappedType`, `matchType`, `isKeyOf` | as today | unchanged |
 
