@@ -11,6 +11,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import { checkProgram } from '../../check.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';
 import { budgetAnswer, yesAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
@@ -283,12 +284,20 @@ describe('a recursive type', () => {
   });
 
   it('builds a meet and a difference its parameter makes known as their constructors do (B138)', () => {
-    const declarations = ['type L<T> = T & (Int, L<T>)?', 'type D<T> = (T - None, D<T>)?'];
-    const { checker, types } = resolveWrittenTypes(['L<Int>', 'D<Int?>'], declarations);
-    const [meet, difference] = types.map(unfolded);
-    // `Int & ((Int, L) | None)` leaves `(Int, L)`, every value of which needs one of `L`: none.
-    expect(meet?.kind).toBe('tuple');
-    expect(meet === undefined ? undefined : isEmpty(meet, checker.typeRules)).toEqual(yesAnswer);
+    const declarations = [
+      'type L<T> = T & (Int, L<T>)?',
+      'type Q = Int & (Int, Q)?',
+      'type D<T> = (T - None, D<T>)?',
+    ];
+    const { checker, types } = resolveWrittenTypes(['L<Int>', 'Q', 'D<Int?>'], declarations);
+    const [substituted, written, difference] = types.map(unfolded);
+    // Substituting gives what the type written with its argument gives: here no value at all.
+    expect(
+      substituted !== undefined && written !== undefined && sameNormalForm(substituted, written),
+    ).toBe(true);
+    expect(substituted === undefined ? undefined : isEmpty(substituted, checker.typeRules)).toEqual(
+      yesAnswer,
+    );
     const pair =
       difference?.kind === 'union'
         ? difference.members.find((each) => each.kind === 'tuple')
