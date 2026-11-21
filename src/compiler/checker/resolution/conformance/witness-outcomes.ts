@@ -7,11 +7,11 @@
  *   constraint on what they wrap ask the same goals at every level, which would cost exponentially
  *   in their nesting. A search lives for one root check, so what it keeps is read inside the entry
  *   that asked (structures/entries), never across entries.
- * - A struct-constraint or union-member goal reached again while it runs counts as met
- *   (coinductive): a hypothesis. What a goal finds while a hypothesis holds is provisional until
- *   the goal holding it ends. Ended met, what rested on it rests on what that goal rested on, or on
- *   nothing; ended unmet, everything found while it ran is dropped, being found under a falsehood.
- *   A goal is kept by the lowest hypothesis it rests on, as Tarjan's lowlink.
+ * - A struct-constraint, union-member or derived-codec goal reached again while it runs counts as
+ *   met (coinductive): a hypothesis. What a goal finds while a hypothesis holds is provisional
+ *   until the goal holding it ends. Ended met, what rested on it rests on what that goal rested on,
+ *   or on nothing; ended unmet, everything found while it ran is dropped, being found under a
+ *   falsehood. A goal is kept by the lowest hypothesis it rests on, as Tarjan's lowlink.
  * - A goal running when the search reaches the depth bound keeps nothing: what it found depends on
  *   how deep it was asked. Otherwise an answer doesn't, so a goal's answer serves it at any depth.
  */
@@ -122,7 +122,7 @@ export class SearchGoals {
   /** The keys of kept answers resting on a hypothesis, in the order found. */
   readonly #provisional: string[] = [];
   readonly #running: RunningGoal[] = [];
-  /** The struct-constraint and member goals running, met when reached again. */
+  /** The struct-constraint, member and derived-codec goals running, met when reached again. */
   readonly #hypotheses = new Map<string, RunningGoal>();
 
   /** The witnesses of the trait goal `key`: kept, or `find`'s with the goal running. */

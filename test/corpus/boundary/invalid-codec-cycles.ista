@@ -1,0 +1,27 @@
+# error: 5101 at 23:21
+# error: 5101 at 23:35
+# error: 5101 at 24:21
+# error: 5101 at 24:35
+# error: 5101 at 25:19
+# error: 5101 at 25:32
+# A derived codec holding a type that fails has none, however its cycle is entered (proposal 21,
+# B133): `A` lacks one for its `u`, so `B`, holding an `A?`, lacks one too, whether `A` or `B` is
+# asked first, and after a silent probe of `A`. `C` and `D` hold each other and nothing failing,
+# so both cross.
+import Decodable, Encodable from 'json'
+
+struct A { b: B, u: Int | String }
+struct B { a: A? }
+struct C { d: D?, n: Int }
+struct D { c: C }
+
+type Probe = A | any(Encodable)
+
+fn writes<T is Encodable>() -> Int: 1
+fn reads<T is Decodable>() -> Int: 1
+
+fn bFirst() -> Int: writes<B>() + writes<A>()
+fn aFirst() -> Int: writes<A>() + writes<B>()
+fn read() -> Int: reads<B>() + reads<A>()
+fn crossing() -> Int:
+  writes<D>() + reads<C>() + writes<C>() + reads<D>()

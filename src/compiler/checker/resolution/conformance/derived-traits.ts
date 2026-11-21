@@ -26,6 +26,7 @@ import { lackedKind } from '../../types/traits/data-kind.ts';
 import { isInert, isSendable } from '../../types/traits/sendability.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { isWellKnownTrait } from '../../types/type/well-known.ts';
+import type { Meets } from './shortfalls.ts';
 
 /** How a derived trait is met: what it asks of every type, and what it derives for one. */
 export interface Derivation {
@@ -37,9 +38,10 @@ export interface Derivation {
   readonly lacking: (site: UseSite, type: Type, constraint: Constraint) => string | undefined;
   /**
    * The witness of the trait's function derived for `type`, which declares none, or what `type`
-   * lacks to have one; absent for a trait requiring no function.
+   * lacks to have one, its parts judged by `meets` within the search asking; absent for a trait
+   * requiring no function.
    */
-  readonly derive?: (site: UseSite, type: Type) => DerivedCodec;
+  readonly derive?: (site: UseSite, type: Type, meets: Meets) => DerivedCodec;
 }
 
 /** What `type` lacks to be sendable; undefined when it is. */
@@ -56,7 +58,7 @@ function uninert(site: UseSite, type: Type): string | undefined {
 function codecDerivation(direction: JsonDirection): Derivation {
   return {
     lacking: (site, type) => (site.toHost ? undefined : unsendable(site, type)),
-    derive: (site, type) => site.checker.json.derivedOf(site, type, direction),
+    derive: (site, type, meets) => site.checker.json.derivedOf(type, direction, meets),
   };
 }
 

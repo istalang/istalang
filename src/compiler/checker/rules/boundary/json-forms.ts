@@ -18,8 +18,10 @@
  * - A codec declared for a type is a witness found as any is: beside the type, or in the json
  *   module, which declares them for primitives, `Json` and the prelude's containers. Declaring
  *   either leaves nothing derived, so no type is written one way and read another.
- * - A derived codec exists when everything it holds meets the trait. A
- *   recursive type counts as meeting it while its own parts are decided, as Sendable does.
+ * - A derived codec exists when everything it holds meets the trait, judged within the search
+ *   asking (resolution/conformance/), where a type whose codec is being decided counts as having
+ *   it, as Sendable counts a recursive type: a type holding itself crosses, and what was found
+ *   while that held is dropped when the type fails, so no answer depends on which was asked first.
  * - What has no codec says why, in words a diagnostic finishes ("it needs …"): an enum with a field
  *   named as the tag; a function; a handle. A type with nothing more to say lacks the codec itself,
  *   as conformance says.
@@ -40,13 +42,14 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { hostSite, searchSite, silent, type UseSite } from '../../contexts/use-site.ts';
+import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { callWithTypes } from '../../resolution/applying/silent-choice.ts';
 import { witnessesFor } from '../../resolution/conformance/conformance.ts';
 import { declaresWitness } from '../../resolution/conformance/declared-witness.ts';
 import { defaultWitness } from '../../resolution/conformance/default-witness.ts';
 import { isHostType } from '../../surface/host-externs.ts';
 import {
+  type CodecSearch,
   type DerivedCodec,
   type DerivedForm,
   type JsonCodecs,
@@ -59,12 +62,12 @@ import type { FunctionCall, ResolvedCall } from '../../surface/resolved-call.ts'
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/type-parts.ts';
 import { isConfined } from '../../types/properties/handles.ts';
-import { TypeCycle } from '../../types/properties/type-cycle.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownConstraint } from '../../types/traits/constraints.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
 import type {
+  Constraint,
   FieldMember,
   LiteralType,
   NominalType,
@@ -113,8 +116,6 @@ export class JsonForms implements JsonCodecs {
    * (types/identity/type-keys.ts).
    */
   readonly #forms: EntryTable<CheckerNote, string, FormOrNone, Type>;
-  /** The derived codecs being decided, by direction, which count as found meanwhile. */
-  readonly #deciding: Readonly<Record<JsonDirection, TypeCycle>>;
 
   constructor(seams: JsonFormSeams) {
     this.#seams = seams;
@@ -122,8 +123,6 @@ export class JsonForms implements JsonCodecs {
       name: 'json forms',
       compute: (_key, type) => this.#form(type),
     });
-    const { typeKeys } = seams.checker;
-    this.#deciding = { write: new TypeCycle(typeKeys), read: new TypeCycle(typeKeys) };
   }
 
   formOf(type: Type): DerivedForm {
@@ -140,14 +139,13 @@ export class JsonForms implements JsonCodecs {
     return this.#forms.get(this.#seams.checker.typeKeys.spelledKey(unspelled), unspelled);
   }
 
-  derivedOf(site: UseSite, type: Type, direction: JsonDirection): DerivedCodec {
+  derivedOf(type: Type, direction: JsonDirection, search: CodecSearch): DerivedCodec {
     const form = this.#formOf(type);
     if (form.kind === 'none') {
       return { kind: 'lacking', missing: form.reason };
     }
-    const missing = this.#deciding[direction].enter(type, undefined, () =>
-      this.#partMissing(site, form, direction),
-    );
+    const constraint = wellKnownConstraint(this.#seams.checker, jsonTraits[direction]);
+    const missing = search.enter(type, constraint, () => partMissing(form, constraint, search));
     if (missing !== undefined) {
       return { kind: 'lacking', missing };
     }
@@ -156,18 +154,6 @@ export class JsonForms implements JsonCodecs {
 
   skippedDefaultOf(type: Type): ResolvedCall | undefined {
     return defaultWitness(searchSite(this.#seams.checker), type);
-  }
-
-  /** The first part of `form` that doesn't meet the trait of `direction`, said as it lacks. */
-  #partMissing(site: UseSite, form: DerivedForm, direction: JsonDirection): string | undefined {
-    const inner = silent(site);
-    const constraint = wellKnownConstraint(this.#seams.checker, jsonTraits[direction]);
-    const failing = partsOf(form).find(
-      ({ type }) => witnessesFor(inner, type, constraint) === undefined,
-    );
-    return failing === undefined
-      ? undefined
-      : `its ${failing.name} to be ${constraint.trait.name.text}`;
   }
 
   codecOf(type: Type, direction: JsonDirection): ResolvedCall | undefined {
@@ -355,6 +341,18 @@ function literalsForm(union: UnionType): DerivedForm | undefined {
     }
   }
   return { kind: 'literals', type: union, groups };
+}
+
+/** The first part of `form` that doesn't meet `constraint` within `search`, said as it lacks. */
+function partMissing(
+  form: DerivedForm,
+  constraint: Constraint,
+  search: CodecSearch,
+): string | undefined {
+  const failing = partsOf(form).find(({ type }) => !search(type, constraint));
+  return failing === undefined
+    ? undefined
+    : `its ${failing.name} to be ${constraint.trait.name.text}`;
 }
 
 /**
