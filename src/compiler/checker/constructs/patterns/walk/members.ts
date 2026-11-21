@@ -39,6 +39,7 @@ import {
   literalMembers,
   membersOfType,
   patternTypeOf,
+  undecidedMeets,
 } from '../../../types/written/pattern-types.ts';
 import { anyShape } from '../exhaustiveness/exhaustiveness.ts';
 import { memberShape } from '../exhaustiveness/shapes.ts';
@@ -65,13 +66,19 @@ export function memberTaken(
     node.kind === 'AnyPattern' || (node.kind === 'NamePattern' && namesType(context, node));
   // A range takes whole the literals it holds, as a type pattern does those of its base.
   const takesWhole = isTypePattern || node.kind === 'RangePattern';
-  const selected = selectedMembers(context, node, union, !takesWhole);
-  if (selected === undefined) {
+  const decided = selectedMembers(context, node, union, !takesWhole);
+  if (decided === undefined) {
     return undefined;
   }
-  if (selected.length === 0) {
+  if (decided.length === 0) {
     return ruledOutSelection(part);
   }
+  // Beside them, a type or `any(X)` pattern tests what it meets of a member an instantiation decides.
+  const covered = isTypePattern ? coverOf(context, node, union)?.covers : undefined;
+  const selected =
+    covered === undefined
+      ? decided
+      : [...decided, ...undecidedMeets(rules, covered, union.members)];
   const test: PatternTest = { kind: 'member', path: part.path, union, members: selected };
   const [only] = selected;
   if (only === undefined || selected.length > 1) {
