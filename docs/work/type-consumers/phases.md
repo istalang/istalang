@@ -56,24 +56,22 @@ tech-lead, who decides; A1 changes no reading itself.
 
 ## A2. A type over unknowns waits (bugs 5, 6, B163)
 
-One rule: a type whose reduction waits on a type not known yet answers not yet, and its choices wait
-for the instantiation. Today a computed type follows it and a meet (or a difference) over an unknown
-does not.
-- `types/inference/relate.ts` and `equal.ts` answer `pendingAnswer` for a meet or difference holding
-  an unsolved variable, as for a computed type (bug 5).
-- `awaitsInstantiation` (`types/parts/type-parts.ts`) adds a meet over an unknown type. Every caller
-  whose answer changes gets a row; every other caller a line in A2's report saying why it is
-  unchanged: type matches (`type-matches.ts`, `type-match-patterns.ts`: pending, not no),
-  `program-type-rules.ts`' `unsolved`, conformance and witness closing (B163, now in scope),
-  `known-constraints.ts`' mapped values, `sendability.ts`' `'depends'`.
+One rule: a type whose reduction waits on a type not known yet waits for the instantiation where a
+choice depends on it. Each rule follows from what the form means, not by analogy with a computed
+type: a value of a meet is a value of each part.
+- `types/parts` `reducesOnceKnown(type)`: a computed type, or a meet or difference over an unknown.
+  `awaitsInstantiation` is `isOpaque || reducesOnceKnown`; fitting's `layoutDecided` reads it.
+- `equal.ts` answers not yet for a meet or difference over an unsolved variable. `relate.ts` relates a
+  value into a meet through each part, known parts first so a refusal binds nothing (bug 5); a
+  difference stays with fitting's `convertedInto`.
+- Type matches (`matchType`, `matchStruct`, `variableMeets`, `memberReduced`) read
+  `awaitsInstantiation`: not yet, not no (bug 6). Conformance and witness closing read it for a meet.
+- Unchanged, reading `isOpaque`: `unsolved` (a computed type over a meet or difference is refused at
+  its declaration, 5160; B moves it with bug 1), `known-constraints.ts`' mapped values, sendability.
 
-Rows, red first: `first(1, 2)` for `fn first<T>(x: T & Int, y: T) -> T: y` is an `Int`, and
-`first(1, "a")` is refused; the `T - None` analogue stays green; relating and invariant equality each
-get a row; a type match `case Int` on `T & Int` answers not yet and at `T = Int` reduces to that case
-(bug 6); a JSON codec for a meet over `T` is chosen at the instantiation, and a wider instance
-encodes as itself (B163, confirmed red first, else recorded as unchanged). A2 owns `relate.ts`,
-`equal.ts`, `type-parts.ts`' `awaitsInstantiation` and those callers; A1 touches them only for
-collapse sites, and A2 rebases over A1.
+Rows (`test/unions/waiting-on-unknowns.test.ts`, `not-yet.test.ts`): `first(1, 2)` is an `Int`,
+`first(1, "a")` 5100; the `T - None` analogues; each type-match site on a meet and a difference;
+B163 kept as a preservation row (it did not reproduce).
 
 ## B. Value queries
 
@@ -120,7 +118,12 @@ holder; `resolution/choosing/candidates.ts` keeps discovering nested holders and
   (`struct-keys.ts`), `known-constraints.ts`' field and associated rules, `places.ts`,
   `shortfalls.ts` (bug 7), `checked-field.ts`, the editor's hover. Each caller whose answer changes
   gets a row; the others a line in B's report saying why.
-- `awaitsInstantiation`: A2's, read as it leaves it.
+- `awaitsInstantiation` and `reducesOnceKnown`: A2's, read as it leaves them; B builds on
+  `reducesOnceKnown` rather than a second home, and moves `unsolved` to `awaitsInstantiation` with
+  bug 1.
+- Inference (a value into a meet, `relate.ts`) and fitting (a value into a difference,
+  `convertedInto`) decompose by parts too, but answer whether a value fits, not what its fields or
+  items are; B's report states whether they read `askGuaranteed` or why they stay apart.
 - `layoutDecided(type)` moves from `types/fitting` to `types/parts`, unchanged; fitting reads it.
 - `isOpaque` stays only as the plain kind guard; `layoutDecided`'s private copy of it goes.
 

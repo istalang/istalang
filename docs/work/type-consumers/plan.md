@@ -33,7 +33,7 @@ quick suite plus the editor tests they touch; the tech-lead runs the full verify
 | Wave | Phase | Scope | Needs |
 |---|---|---|---|
 | 1 | **A1. Answers and names** | two collapse questions with the budget reading stated at every site; the renames that free each exported name to one meaning; no behaviour change | — |
-| 1 | **A2. Types over unknowns wait** | a meet or difference over an unknown answers not yet and waits for the instantiation, as a computed type does: bugs 5, 6, B163 | — |
+| 1 | **A2. Types over unknowns wait** | a meet or difference over an unknown waits for the instantiation: bugs 5, 6; B163 kept as a row | — |
 | 2 | **B. Value queries** | one combinator for what a meet's or difference's value is; fields, items, keys and writes in one folder; three named layout predicates; typed accessors and a boundary test; bugs 1, 2, 4, 7 | A1, A2 |
 | 2 | **C. What a case takes** | the walk's two answers derived from one; what a difference takes out moved beside `differenceOf`; bug 3 and the coverage rows | A1 |
 | — | **Merge** | merge review, then end-to-end QA | all |
@@ -48,12 +48,12 @@ an answer's kind is left only where a site keeps the question open (returns or d
 5381. The renames in `phases.md` are done, and no exported name means two things. Every existing
 test passes, edited only by mechanical renames of imports and calls.
 
-**A2.** A meet or difference over a type not known yet answers not yet in relating, equality and
-type matches, and waits for the instantiation where a choice depends on it, as a computed type does
-(`awaitsInstantiation` gains the meet). `fn first<T>(x: T & Int, y: T) -> T: y` with `first(1, 2)`
-gives an `Int` (5001 today); `case Int` on `T & Int` is not yet, not no; each changed caller has a
-row and each unchanged one a reason (`phases.md`). Rows red first; the `T - None` analogues stay
-green.
+**A2.** A meet or difference over a type not known yet waits for the instantiation where a choice
+depends on it (`reducesOnceKnown`; `awaitsInstantiation` gains the meet): equality and type matches
+answer not yet; relating takes a value into a meet through each part. `fn first<T>(x: T & Int, y: T)
+-> T: y` with `first(1, 2)` gives an `Int` (5001 before); `case Int` on `T & Int` is not yet, not no;
+each changed caller has a row and each unchanged one a reason (`phases.md`). Rows red first; the
+`T - None` analogues stay green.
 
 **B.** One combinator (`askGuaranteed`, beside `guaranteedTypesOf`) asks a question of each type
 a value of a meet or difference is a value of and combines the answers, replacing the hand-written
