@@ -41,20 +41,16 @@ export function recursiveOf(group: RecursiveGroup): readonly Type[] {
     if (!isBuilt(type, bound)) {
       return type;
     }
-    const children = typeChildren(type).map((child) => merged(child, bound));
+    const written = typeChildren(type);
+    const children = mappedItems(written, (child) => merged(child, bound));
     if (type.kind === 'meet' || type.kind === 'difference') {
       return reducedOnceClosed(type, children, group.rules);
     }
     if (type.kind !== 'union') {
-      return children.every((child, index) => child === typeChildren(type)[index])
-        ? type
-        : withChildrenAsWritten(type, children);
+      return children === written ? type : withChildrenAsWritten(type, children);
     }
     const kept = mergedByInclusion(children, group.rules);
-    return kept.length === type.members.length &&
-      children.every((child, index) => child === type.members[index])
-      ? type
-      : coreUnionOf(kept);
+    return kept.length === written.length && children === written ? type : coreUnionOf(kept);
   };
   if (graph === undefined) {
     return closed.map((type) => merged(type, new Set()));
