@@ -33,7 +33,7 @@ export function mergedUnionOf(types: readonly Type[], rules: AlgebraRules): Type
 }
 
 /** `members` but each below another kept one (the banner). */
-export function mergedByInclusion(members: readonly Type[], rules: AlgebraRules): readonly Type[] {
+function mergedByInclusion(members: readonly Type[], rules: AlgebraRules): readonly Type[] {
   const valued = members.filter(
     (member) => !(emptyByForm(member) && isYes(isEmpty(member, rules))),
   );

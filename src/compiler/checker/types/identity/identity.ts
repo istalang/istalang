@@ -52,7 +52,7 @@ export function literalsBase(type: Type): Type | undefined {
 }
 
 /** Members read as the types they are. */
-export const typeReading: MemberReading<Type> = {
+const typeReading: MemberReading<Type> = {
   typeOf: (type) => type,
   keyOf: (type) => typeKeys.typeKey(type),
   memberOf: (type) => type,
