@@ -55,13 +55,18 @@ export function literal(walk: Reporting, node: LiteralPattern, part: ValuePart):
 
 /**
  * A field compared by an operator: an ordering through `compare`, `==` and `!=` built in, ruled
- * out where the part's type fixes it to fail, and testing nothing where it fixes it to pass.
+ * out where the part's type fixes it to fail, and testing nothing where it fixes it to pass;
+ * refused where its value, or a `compare` call, was reported where it was checked.
  */
-export function comparison(walk: Reporting, item: CompareFieldPattern, part: ValuePart): Leaf {
+export function comparison(
+  walk: Reporting,
+  item: CompareFieldPattern,
+  part: ValuePart,
+): Leaf | 'refused' {
   const { context } = walk;
   const { operator, value } = item;
   if (isImplicitOperator(operator)) {
-    implicitOperatorCall(context, {
+    const called = implicitOperatorCall(context, {
       node: item,
       operator,
       arguments: [
@@ -69,6 +74,9 @@ export function comparison(walk: Reporting, item: CompareFieldPattern, part: Val
         { type: context.expression(value), node: value },
       ],
     });
+    if (called === undefined) {
+      return 'refused';
+    }
     return {
       tests: [
         {
@@ -84,6 +92,9 @@ export function comparison(walk: Reporting, item: CompareFieldPattern, part: Val
   }
   const { negated } = binaryOperators[operator].meaning;
   const type = context.expression(value, part.type);
+  if (type.kind === 'error') {
+    return 'refused';
+  }
   const whole = { type: part.type, node: undefined };
   const { taken, decided } = equalityOf(context, whole, { type, node: value });
   if (decided !== undefined) {

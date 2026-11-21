@@ -12,21 +12,21 @@ import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { intType, isPrimitive } from '../../../../types/type/primitives.ts';
 import type { ValuePart } from '../parts.ts';
-import { failed, type Leaf } from '../pattern-tests.ts';
+import type { Leaf } from '../pattern-tests.ts';
 import type { Reporting } from '../taking.ts';
 
 /** The leaf of the range pattern `node` against `part`. */
-export function rangeLeaf(walk: Reporting, node: RangePattern, part: ValuePart): Leaf {
+export function rangeLeaf(walk: Reporting, node: RangePattern, part: ValuePart): Leaf | 'refused' {
   const { context } = walk;
   const bounds = [node.start, node.end].flatMap((bound) => (bound === undefined ? [] : [bound]));
   const types = bounds.map((bound) => context.expression(bound.value, intType));
   if (part.type.kind === 'error' || types.some((type) => type.kind === 'error')) {
-    return failed;
+    return 'refused';
   }
   const notInt = [part.type, ...types].find((type) => !isPrimitive(type, 'Int'));
   if (notInt !== undefined) {
     walk.report(checkerDiagnostics.notIntRangePattern(node.span, typeText(notInt)));
-    return failed;
+    return 'refused';
   }
   const [start, end] = [node.start, node.end].map((bound) => bound && intValueOf(bound));
   const empty =
