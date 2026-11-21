@@ -186,14 +186,16 @@ describe('the None helpers', () => {
 });
 
 describe('an any type', () => {
-  it('is a set of constraints, each once, in one order', () => {
+  it('is a set of constraints, each once, one type in either order, printed as written', () => {
     const show = named('any(Show)');
     const stringable = named('any(Stringable)');
     if (show.kind !== 'any' || stringable.kind !== 'any') {
       throw new Error('The universe writes any types.');
     }
     const both = [...show.constraints, ...stringable.constraints];
-    expect(typeText(anyOf(both, rules))).toBe(typeText(anyOf([...both].reverse(), rules)));
+    const reversed = anyOf([...both].reverse(), rules);
+    expect(sameNormalForm(anyOf(both, rules), reversed)).toBe(true);
+    expect(typeText(reversed)).toBe('any(Stringable & Show)');
     expect(anyOf([...both, ...both], rules).constraints).toHaveLength(2);
   });
 });

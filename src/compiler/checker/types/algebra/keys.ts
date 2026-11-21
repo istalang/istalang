@@ -11,7 +11,10 @@
  * - A question walks its types in that order wherever it lists them (`canonical`): its positives
  *   and negatives, a union's members, a meet's parts. So one question walks its parts alike in
  *   every run, however it was asked or spelled, and stops at its search's cap alike (Rule 2).
- * - A printed meet or `any` type lists its parts in the same order (`byKey`).
+ * - A set inside a type, a union's members, a meet's parts or an `any` type's traits, keeps the
+ *   order it was written in, which only printing reads; its key sorts it, and of two parts one
+ *   holding the other, its constructor keeps the first in the listing order (`byKey`), never the
+ *   first written, so which parts make the type never depends on how it was spelled.
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';

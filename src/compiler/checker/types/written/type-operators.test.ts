@@ -38,8 +38,7 @@ describe('the call-like forms', () => {
 
   it.each([
     ['any Shows & Sized', 'any(Shows & Sized)'],
-    // An `any` type's traits are a set, listed in one order however they were written (§8.3).
-    ['any(Sized & Shows)?', 'any(Shows & Sized)?'],
+    ['any(Sized & Shows)?', 'any(Sized & Shows)?'],
     ['keyof Point', 'keyof(Point)'],
   ])('%s reads call-like, as %s', (written, spelled) => {
     expect(spelledTypeOf(written, traits)).toBe(spelled);
@@ -67,7 +66,7 @@ describe('written meets and differences (§4.2)', () => {
     ['Bool - true', 'false'],
     ['Int - 0 - 1', 'Int - (0 | 1)'],
     ['Int & Point', 'Never'],
-    ['any Shows & T', 'T & any(Shows)'],
+    ['any Shows & T', 'any(Shows) & T'],
     ['any(Shows) & any(Sized)', 'any(Shows & Sized)'],
     ['(fn(Int) -> Int?) & (fn(String) -> Int)', 'fn(Int | String) -> Int'],
   ])('%s is %s', (written, spelled) => {

@@ -137,7 +137,7 @@ export function meetOfAll(parts: readonly Type[], rules: AlgebraRules): Type {
   }
   return {
     kind: 'meet',
-    parts: [...kept].sort(byKey),
+    parts: kept,
   };
 }
 
@@ -213,28 +213,24 @@ function metAt(
 }
 
 /**
- * `any(…)` of `constraints` (§8.3): a set of them, ordered by key and each once, a constraint the
- * others imply dropped (`traitImplies`), so `any(X & Y)` and `any(Y & X)` are one type.
+ * `any(…)` of `constraints` (§8.3): a set of them, each once, a constraint the others imply dropped
+ * (`traitImplies`), so `any(X & Y)` and `any(Y & X)` are one type; kept in the order written, which
+ * of two implying each other stays decided in the listing order (keys.ts).
  */
 export function anyOf(
   constraints: readonly Constraint[],
   rules: Pick<TypeRules, 'traitImplies'>,
 ): AnyType {
-  const sorted = distinctItems(constraints, sameConstraint)
-    .map((constraint) => ({
-      constraint,
-      alone: anyOfTrait(constraint),
-    }))
-    .sort((one, other) => byKey(one.alone, other.alone))
-    .map(({ constraint }) => constraint);
-  const kept = [...sorted];
-  for (const constraint of sorted) {
-    const others = kept.filter((each) => each !== constraint);
+  const written = distinctItems(constraints, sameConstraint);
+  const listed = [...written].sort((one, other) => byKey(anyOfTrait(one), anyOfTrait(other)));
+  const kept = new Set(listed);
+  for (const constraint of listed) {
+    const others = [...kept].filter((each) => each !== constraint);
     if (others.length > 0 && isYes(rules.traitImplies(others, constraint))) {
-      kept.splice(kept.indexOf(constraint), 1);
+      kept.delete(constraint);
     }
   }
-  return { kind: 'any', constraints: kept };
+  return { kind: 'any', constraints: written.filter((constraint) => kept.has(constraint)) };
 }
 
 /** `any(…)` of `constraint` alone: a set of one, which `anyOf` keeps as it is. */
