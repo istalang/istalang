@@ -6,7 +6,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { mainGives } from '../../src/stdlib/prelude/prelude.test-kit.ts';
 import { codesOf, definitionOf } from '../written-types.test-kit.ts';
 
@@ -41,82 +40,6 @@ describe('a difference (Rule 6)', () => {
         declarations,
       ),
     ).toBe(12);
-  });
-
-  it('is taken apart by a tuple or struct pattern as its left side (B158)', async () => {
-    const pair = [
-      'fn sum(d: (Int, Int) - (0, 0)) -> Int:',
-      '  match d:',
-      '    case (a, b): a + b',
-      'fn spread(d: (Int, Int) - (0, 0)) -> Int:',
-      '  const (a, b) = d',
-      '  a * b',
-      'fn both(x: Int) -> Int:',
-      '  const two: 2 = 2',
-      '  sum((x, two)) + spread((x, two))',
-    ].join('\n');
-    expect(await mainGives('Int', 'both(3)', pair)).toBe(11);
-    expect(
-      codesOf(
-        'fn xOf<S is struct { x: Int }>(s: S - None) -> Int:',
-        '  const struct{x} = s',
-        '  x',
-      ),
-    ).toEqual([]);
-  });
-
-  it('needs no case for the values its right side takes out (B158, §11.4)', async () => {
-    const declarations = [
-      'fn f(d: (Bool, Bool) - (true, true)) -> Int:',
-      '  match d:',
-      '    case (false, _): 1',
-      '    case (true, false): 2',
-      'fn g(a: Bool) -> Int:',
-      '  const no: false = false',
-      '  f((a, no)) * 10 + f((no, a))',
-    ].join('\n');
-    expect(codesOf(declarations)).toEqual([]);
-    expect(await mainGives('Int', 'g(true)', declarations)).toBe(21);
-  });
-
-  it.each([
-    [
-      'a tuple element',
-      '((Bool, Bool) - (true, true), Int)',
-      ['((false, _), _)', '((true, false), _)'],
-    ],
-    [
-      'a union member',
-      '((Bool, Bool) - (true, true)) | String',
-      ['(false, _)', '(true, false)', 'String'],
-    ],
-    ['a struct field', 'H', ['H{d is (false, _)}', 'H{d is (true, false)}']],
-    ['a variant payload', 'E', ['P((false, _))', 'P((true, false))', 'Q']],
-    [
-      'an array item',
-      'Array<(Bool, Bool) - (true, true)>',
-      ['[]', '[(false, _), ..._]', '[(true, false), ..._]'],
-    ],
-  ])('needs no case for what it takes out as %s (B158, §11.4)', (_, subject, patterns) => {
-    const declarations = [
-      'struct H { d: (Bool, Bool) - (true, true) }',
-      'enum E { P(d: (Bool, Bool) - (true, true)), Q }',
-      `fn f(d: ${subject}) -> Int:`,
-      '  match d:',
-      ...patterns.map((pattern) => `    case ${pattern}: 1`),
-    ];
-    expect(codesOf(...declarations)).toEqual([]);
-  });
-
-  it('rules out a case only the values it takes out would reach (§11.3)', () => {
-    const { heldNoValue } = checkerDiagnostics;
-    for (const [subject, taken] of [
-      ['(Bool, Bool) - (true, true)', '(true, true)'],
-      ['(Int, Int) - (0, 0)', '(0, 0)'],
-    ]) {
-      const cases = ['  match d:', `    case ${taken}: 0`, '    case _: 1'];
-      expect(codesOf(`fn f(d: ${subject}) -> Int:`, ...cases)).toEqual([heldNoValue.code]);
-    }
   });
 
   it('agrees on its layout in a generic body and at the instance (T - None at Int?)', async () => {

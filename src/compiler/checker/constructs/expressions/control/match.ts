@@ -97,15 +97,17 @@ export function checkIs(context: BodyContext, node: Is): Type {
   if (refused) {
     return boolType;
   }
-  if (cantMatch(tests)) {
+  const taking = { shape: shape ?? anyShape, guarded: shape === undefined, surely };
+  const whole = unfolded(subject);
+  // Always false where only values outside the subject's type reach the pattern, as a case would.
+  if (cantMatch(tests) || analyzedCases(context.checker, whole, [taking]).ruledOut.length > 0) {
     decideComparison(context, node, false);
-  } else if (!takesAnything) {
+  } else if (
+    !takesAnything &&
+    isPrimitive(remainingOf(context.checker, whole, [taking]), 'Never')
+  ) {
     // Always true where the pattern leaves nothing of its subject, as a case would.
-    const taking = { shape: shape ?? anyShape, guarded: shape === undefined, surely };
-    const left = remainingOf(context.checker, unfolded(subject), [taking]);
-    if (isPrimitive(left, 'Never')) {
-      decideComparison(context, node, true);
-    }
+    decideComparison(context, node, true);
   }
   return boolType;
 }

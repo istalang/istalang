@@ -7,11 +7,14 @@
  *
  * - A right side is shaped within the constructors of the part it takes out of: the whole part,
  *   the members it holds, tuples element by element, the literals of an open type.
- * - A recursive type is read once, so shaping it ends.
+ * - A type is read once on each path, by its key, so shaping a recursive one ends, and once shaped
+ *   for a subject, its shape is kept (`outsides`).
  */
 
+import { memo } from '../../../../../foundation/structures/memo.ts';
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
+import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { isYes } from '../../../types/type/answers.ts';
 import { outerLayoutOf, unfolded } from '../../../types/type/computed-types.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
@@ -33,24 +36,38 @@ export function analyzedCases(
   subject: Type,
   cases: readonly CaseShape[],
 ): Analysis {
-  return analyze(signatureOf(checker), subject, cases, (longer) =>
-    outsideShape(checker, subject, { longer, seen: [] }),
-  );
+  return analyze(signatureOf(checker), subject, cases, (longer) => {
+    const byLength = memo(outsides, subject, () => new Map<number, Outside>());
+    const shaping = { longer, seen: new Set<string>() };
+    return memo(byLength, longer, () => ({ shape: outsideShape(checker, subject, shaping) })).shape;
+  });
 }
 
-/** How far shaping has come: the arrays' length past which they are one, and the types read. */
+/** What lies outside a subject, once shaped: undefined where nothing does. */
+interface Outside {
+  readonly shape: Shape | undefined;
+}
+
+/** What lies outside each subject, by the length past which its arrays are one constructor. */
+const outsides = new WeakMap<Type, Map<number, Outside>>();
+
+/**
+ * How far shaping has come: the arrays' length past which they are one, and the keys of the types
+ * read, an instance of a generic recursive type being a type built anew wherever it is met.
+ */
 interface Shaping {
   readonly longer: number;
-  readonly seen: readonly Type[];
+  readonly seen: ReadonlySet<string>;
 }
 
 /** The values of `type`'s layout outside it, as a shape (the banner); undefined for none. */
 function outsideShape(checker: ShapeChecker, type: Type, shaping: Shaping): Shape | undefined {
   const value = unfolded(type);
-  if (shaping.seen.includes(value)) {
+  const read = typeKeys.typeKey(value);
+  if (shaping.seen.has(read)) {
     return undefined;
   }
-  const inner = { ...shaping, seen: [...shaping.seen, value] };
+  const inner = { ...shaping, seen: new Set([...shaping.seen, read]) };
   if (value.kind === 'difference') {
     const left = outerLayoutOf(value.of);
     const taken = typeShape(checker.typeRules, value.minus, left);
