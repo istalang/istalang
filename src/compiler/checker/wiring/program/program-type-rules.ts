@@ -44,12 +44,7 @@ import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
-import {
-  declaredFieldType,
-  requiredFields,
-  requiredFunctions,
-  requirementType,
-} from '../../types/traits/constraints.ts';
+import { requiredTypes } from '../../types/traits/constraints.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { fieldTypeOf, isKeyWithin, keysOf, mappedTypeOf } from '../../types/traits/struct-keys.ts';
@@ -347,8 +342,8 @@ function partsOf(
     return [given(checker.aliasedType(declaration))];
   }
   if (declaration.kind === 'TraitDeclaration') {
-    const requirements = requiredFunctions(declaration).flatMap((required): HeldPart[] => {
-      const type = requirementType(checker, required);
+    const { functions, fields } = requiredTypes(checker, declaration);
+    const requirements = functions.flatMap(({ declaration: required, type }): HeldPart[] => {
       // A static requirement has no receiver; object safety keeps it from any `any` type.
       const [receiver, ...taken] = required.owner === undefined ? type.parameters : [];
       return receiver === undefined
@@ -358,10 +353,7 @@ function partsOf(
             { type: receiver.type, at: 'invariant' },
           ];
     });
-    const fields = requiredFields(declaration).map((field) =>
-      given(declaredFieldType(checker, declaration, field)),
-    );
-    return [...requirements, ...fields];
+    return [...requirements, ...fields.map(given)];
   }
   const fields =
     declaration.kind === 'StructDeclaration'
