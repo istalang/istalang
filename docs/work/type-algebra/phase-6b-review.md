@@ -501,3 +501,87 @@ Still open from round 1:
 ### ARCHITECTURE DOC
 
 Still accurate.
+
+---
+
+## Round 4
+
+```
+REVIEW: phase 6b, round 4
+VERDICT: changes required (R4-1, small; approve once it lands)
+```
+
+This round covers `f10e55dc..0eb11396`, 2 commits. R3-1, R3-3, R3-4 and R3-5 are fixed. The cache
+added for R3-2 is in the wrong place: it is a module-level map whose answers depend on the checker,
+which breaks the contract the checker's entries keep.
+
+`difference-patterns.test.ts`, `instantiated-tests.test.ts` and `type-operators.test.ts` pass: 68
+tests.
+
+### Round 3, resolved or not
+
+| Round 3 | Status |
+| --- | --- |
+| R3-1. A generic recursive type overflows the stack | **Resolved.** `seen` is now a `Set` of type keys. `Node<T>`, `L<T>`, and `K<T>` holding a difference in a field are tests now. |
+| R3-2. The outside walk on every match | **Resolved the wrong way.** See R4-1. |
+| R3-3. `refused` set by hand | **Resolved.** `refused` is derived from `errorCount()` before and after the walk. The flag that remains covers only a selection refused for an error reported outside the entry (`any(Nope)`, reported where its name is written), and it says so. The four hand-set places are gone, and so is B160: `x is (_, _)` on a `T` value now gives `tupleArity` alone. |
+| R3-4. A bare generic name on a `T` value alone | **Resolved.** `typeLeaf` asks `namedSelection`, and the result is 5154, tested. |
+| R3-5. `is` reached only from outside the type | **Resolved.** `checkIs` decides false from `analyzedCases`' `ruledOut`, tested in three positions. |
+
+### QUALITY — must fix
+
+#### R4-1. A plain memo hides the reads of the checker's seam from the entries
+
+**Where.** `outside-values.ts` keeps `outsides`, a `WeakMap<Type, Map<number, Outside>>` at module
+level, keyed by the subject alone.
+
+**Why it's wrong.** The shape it caches is not a function of the subject alone. `outsideShape`
+reads the declarations through the checker: `keyedConstructorsOf` takes enum variants and struct
+fields through `checker.typeRules`. The project keeps such answers in entries tables, which log
+what they read: "every program-wide result is an entry of the checker's tables, kept with the
+entries it read". The algebra follows that rule. Its rules-free caches are module maps
+(`descriptors`, `depths`, `differencesHeld`), and its answers that read the rules are registered
+entries tables (`algebraTables` in `questions.ts`). This map is a second way of doing the same
+thing, and the wrong one for a value that reads the rules.
+
+**Example of how it goes stale.**
+
+1. Module A has `struct H { d: Pair }`, module C has `type Pair = (Bool, Bool) - (true, true)`, and
+   module B has `fn f(x: H)` matching `case (true, true)` inside.
+2. Only C is edited, dropping the `- (true, true)`. A's tree is unchanged, so the entity `H` and
+   B's resolved `H` type can be taken over as the same object.
+3. Whichever body first shaped `H` logged reading `H`'s fields. Every later body that hit the map
+   logged nothing.
+4. So a body can be taken over with its old 5422 or missing-case reports, even though it depends
+   on C.
+
+**It also barely pays.** Types are built anew at each resolution, which is why R3-1 needed keys, so
+an identity-keyed map rarely hits.
+
+**I own the cause.** R3-2 said "memoize by type key" and didn't say where. That is the same mistake
+I made in the engine design's round 1 and corrected in its R2-1.
+
+**Fix.** Either option works:
+
+- Register an entries table for the outside shape, keyed by the subject's type key and `longer`,
+  when the checker is built, as `algebraTables` does.
+- Drop the cache. Since R3-1 the walk ends, and it reads only declarations the entry asking may
+  read anyway.
+
+Keep a rules-free precheck in a module map, if one is wanted: a subject whose own children hold no
+difference, and none of whose nominal parts can hold one, can't need the walk. Only that part
+derives from the type alone.
+
+### Nits
+
+- **A behaviour change hidden in a refactor** (B.5). Renaming `reportCount` to `errorCount` also
+  changes `explanations.ts`: a warning reported while explaining misfits no longer suppresses
+  `noMatchingOverload`. That is probably right, but it is a behaviour change outside patterns,
+  folded into a `fix(patterns)` commit. Say so in its message, or split it off.
+- Still open from round 1:
+  - The product split is still in `fitting/part-pairs.ts`.
+  - `engine-design-v2.md` §7 and `phases.md` §6 still say an undecided type test is refused (5434).
+
+### ARCHITECTURE DOC
+
+Still accurate.
