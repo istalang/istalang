@@ -125,7 +125,14 @@ function stepRead(
   switch (step.kind) {
     case 'field': {
       const { member, read } = fieldOf(writer, step.of, step.name);
-      return code.structField(value.register, read.index, typed(member.type), span);
+      const type = concreteType(context, member.type);
+      const field = code.structField(
+        value.register,
+        read.index,
+        tables.types.reference(type),
+        span,
+      );
+      return readAs(context, { register: field, type }, result, span);
     }
     case 'variantField': {
       const enumType = laidOutAs(value.type);
