@@ -44,7 +44,7 @@ import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
-import { requiredTypes } from '../../types/traits/constraints.ts';
+import { requiredAssociatedTypes, requiredTypes } from '../../types/traits/constraints.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { fieldTypeOf, isKeyWithin, keysOf, mappedTypeOf } from '../../types/traits/struct-keys.ts';
@@ -59,6 +59,7 @@ import {
   type VariedDeclaration,
 } from '../../types/type/index.ts';
 import { errorType, literalType, stringType } from '../../types/type/primitives.ts';
+import { typesNamedBy } from '../../types/type/struct-constraint-model.ts';
 import type { NominalParts, TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
 import { futuresOf } from '../../types/type/well-known.ts';
@@ -320,7 +321,8 @@ function sameMet(first: MetInstantiation, second: MetInstantiation): boolean {
 /**
  * What `declaration`'s values hold (§8.1): a struct's fields, every variant's fields, the type an
  * alias names; a trait's requirements, each as the function type a call through `any` makes, its
- * receiver apart and exact, and its required fields, which an `any` value gives (§8.3).
+ * receiver apart and exact, its required fields, which an `any` value gives (§8.3), and every type
+ * its associated types' bounds name, exact.
  */
 function partsOf(
   checker: Pick<
@@ -334,6 +336,7 @@ function partsOf(
     | 'moduleOf'
     | 'kindOf'
     | 'wellKnownType'
+    | 'associatedBoundsOf'
   >,
   declaration: DerivedDeclaration,
 ): readonly HeldPart[] {
@@ -353,7 +356,13 @@ function partsOf(
             { type: receiver.type, at: 'invariant' },
           ];
     });
-    return [...requirements, ...fields.map(given)];
+    // A bound says what a witness's associated type is, which no variance of its own relates.
+    const bounds = requiredAssociatedTypes(declaration).flatMap((associated): HeldPart[] => {
+      const { memberOf, ...set } = checker.associatedBoundsOf(associated);
+      const named = memberOf === undefined ? typesNamedBy(set) : [...typesNamedBy(set), memberOf];
+      return named.map((type) => ({ type, at: 'invariant' }));
+    });
+    return [...requirements, ...fields.map(given), ...bounds];
   }
   const fields =
     declaration.kind === 'StructDeclaration'
