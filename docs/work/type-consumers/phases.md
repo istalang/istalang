@@ -48,7 +48,7 @@ comment saying which.
 | `types/properties/value-walk.ts` `partsOf(view, type)` | `heldPartsOf` | `TypeRules.partsOf` (what a nominal value is built from) keeps the name |
 | `src/compiler/lowering/values/members/holdings.ts` `laidOutAs` | deleted for `unfolded` | same function |
 
-**Rows.** Every existing test passes unedited; the merge reviewer checks the truth table at each site.
+**Rows.** Every existing test passes, edited only by mechanical renames of imports and calls (`types/algebra/laws.test.ts`, `naive.test-kit.ts`), assertions unchanged; a unit test runs the truth table against both functions. The two "may hold none" sites (`fitting/unwrapped.ts`, `src/compiler/lowering/flow/operations.ts`) ask different questions and keep their different readings, each stated.
 
 ## A2. Bug 5
 
@@ -61,37 +61,47 @@ rebases over A1.
 
 ## B. Value queries
 
-**Decomposition** (`types/type/`, one kind-keyed table, the only place that splits these kinds):
+**Decomposition** (`types/type/`, one kind-keyed table, the only place that splits these kinds for
+value consumers):
 
 ```ts
 type Decomposed =
-  | { kind: 'laidOut'; type: Type }                        // concrete: struct, shape, tuple, nominal…
-  | { kind: 'parts'; parts: readonly Type[] }               // a meet: read each, met; read only
-  | { kind: 'without'; of: Type; minus: Type }              // a difference: read `of`; writes as below
-  | { kind: 'members'; members: readonly Type[] }           // a union
-  | { kind: 'constrained'; type: Type }                     // a parameter, variable, any(…), computed
+  | { kind: 'laidOut'; type: Type }                         // concrete: struct, shape, tuple, nominal…
+  | { kind: 'parts'; parts: readonly Type[] }                // a meet: read each, met; read only
+  | { kind: 'without'; of: Type; minus: Type }               // a difference: read `of`; writes as below
+  | { kind: 'members'; members: readonly Type[] }            // a union
+  | { kind: 'parameter'; type: TypeParameter | TypeVariable }
+  | { kind: 'any'; type: AnyType }
+  | { kind: 'computed'; type: ComputedType }
   | { kind: 'error' };
-decomposed(type: Type): Decomposed;                         // unfolds recursion first
+decomposed(type: Type): Decomposed;                          // unfolds recursion first
 ```
 
-`guaranteedTypesOf` and `outerLayoutOf` become views of `decomposed` (one level each), not rules of
-their own.
+Each arm carries the narrowed input its fold consumes (`known-constraints.ts` needs different
+evidence for an `any`, a parameter and a computed type). `guaranteedTypesOf` and `outerLayoutOf`
+become views of `decomposed` (one level each), not rules of their own.
 
-**Folds**, each at the layer its question needs:
-- **Fields, items, keys** — `types/traits/known-fields.ts` (with `struct-keys.ts`): `fieldOf` keeps
-  returning `FoundField` and `FieldRead` (position, required, named, keyed), lazy per name; it gains
-  `writable` (false through `parts`, and through `without` where `minus` holds a tuple, unless a
-  struct constraint names the field). `TypeRules.fieldType(of, key: Type)` and `keysOf(of, without)`
-  keep their signatures and read the fold. A `members` decomposition reads no field (§4.2: 5013).
-  `checked-field.ts`'s `namedFieldRead`/`structFieldOf`, `storedFieldOf` and `lookup`'s field listing
-  read the fold; `resolution/calls/places.ts` reads `writable`.
-- **Items** — the tuple items a value reads, in the same fold (`tupleItemsOf` folded in);
-  `rules/flow/build/parts.ts` and `constructs/expressions/literals/tuples.ts` read it.
+**Folds**, each at the layer its question needs, dependencies pointing down:
+- **Fields, items, keys** — the decision lives in `types/traits/known-fields.ts` (with
+  `struct-keys.ts`). `FieldRead`, `FoundField` and their builders stay in `surface/checked-field.ts`,
+  which the fold imports (today's direction); surface code that needs a lookup asks through a
+  `CheckerContext` operation wired to the fold, never by importing it. `fieldOf` stays lazy per name
+  and adds `write: 'allowed' | { refused: 'meet' | 'difference' }` (the reason 5153 reports): refused
+  through `parts`, and through `without` where `minus` holds a tuple, unless a struct constraint names
+  the field. `TypeRules.fieldType(of, key: Type)` and `keysOf(of, without)` keep their signatures and
+  read the fold, including the unnamed remainder a constrained parameter's keys keep (§8.1). A
+  `members` decomposition reads no field (§4.2: 5013). `storedFieldOf`, `namedFieldRead`'s decision,
+  `structFieldOf`'s callers and `lookup`'s field listing read the fold; `resolution/calls/places.ts`
+  reads `write`.
+- **Items** — the tuple items a value reads, in the same fold (`tupleItemsOf` folded in), with the
+  same `write`; `rules/flow/build/` and `constructs/expressions/literals/tuples.ts` read it.
 - **Direct requirements** — `types/traits/known-requirements.ts` answers one holder;
   `resolution/choosing/candidates.ts` keeps discovering holders nested in argument types and
   deduplicating them, reading the fold for each.
-- **Present part** — `types/algebra/` `presentPart` with `unwrapped`'s `any` rule folded in; it stays
-  on the checker surface for lowering and signature help.
+- **Present part** — unchanged in substance: `presentPart` (algebra: the type with `None` taken out;
+  `presentPart(Int)` is `Int`) and `unwrapped` (fitting: what the optional operators take a value apart
+  to; `unwrapped(Int)` is undefined) answer different questions. B documents both contracts in the
+  reuse table and reads each where its question is asked.
 - **Layout awaits an instance** — `isOpaque`, `awaitsInstantiation` and `layoutDecided` answer three
   questions today and disagree on a meet. B writes down each caller's question, keeps one predicate
   per distinct question at the lowest layer its callers share (`types/type` or `types/parts`), and
@@ -99,23 +109,26 @@ their own.
 - **The five tables** (`known-constraints.ts` ×2, `disposable.ts`, `sendability.ts`, `value-walk.ts`)
   read `decomposed` for meet and difference instead of listing them.
 
-**Allow-list test** (`test/type-kinds.test.ts`, in the style of `test/vscode-grammar.test.ts`): fails
-when `kind === 'meet' | 'difference'` (or a `case` of either), `tupleElements` or `decomposed`
-appears outside: `types/type/`, `types/identity/`, `types/text/`, `types/algebra/`, `types/parts/`,
-`types/variance/`, `types/properties/value-walk.ts`, the folds above, `rules/boundary/json-forms.ts`,
-`src/compiler/lowering/synthesized/boundary/`, `src/compiler/lowering/tables/`, `src/definition/`.
+**Boundary test** (`test/type-consumers.test.ts`, in the style of `test/vscode-grammar.test.ts`): the
+value consumers B migrates (the files named under Folds, `lookup/`, and
+`src/editor/language-service/completion/`) read no `meet` or `difference` kind — neither
+`kind === …`, a `case`, nor a `meet:`/`difference:` table entry — and call no `tupleElements`,
+`guaranteedTypesOf` or `outerLayoutOf` directly: only the fold's exports. It names files, so a new
+consumer joins it by being added; files B does not migrate (fitting, inference, lowering's packs,
+patterns) are outside it.
 
 **Rows.** Structure first: every existing test unedited. Then, red first:
-- bug 1: for `fn f<T is struct { a: Int }>(x: T - None)`, `keyof(T - None)` is `"a"` and
-  `(T - None)["a"]` is `Int`; for `{ a: Int } & T`, `keyof` is `"a"`; with `T` unconstrained,
-  `x.a` on `T - None` is 5013;
+- bug 1: for `fn f<T is struct { a: Int }>(x: T - None)`, `"a"` is a member of `keyof(T - None)`
+  and `(T - None)["a"]` is `Int`; instantiated with `struct AB { a: Int, b: String }`, `"b"` is a
+  key too; for `{ a: Int } & T`, `"a"` is a member of its `keyof`; with `T` unconstrained, `x.a` on
+  `T - None` is 5013;
 - bug 2 (editor, `src/editor/language-service/completion/`): `.0` and `.1` offered on a
   `(Int, Int) - (0, 0)` value; `a` offered on a `{ a: Int? } & T` value; on `A | B` with `a: Int`
   each, `a` not offered (5013 stays);
-- bug 4: the flow IR read of `t.0`, `t: (Int, Int) - (0, 0)`, and of a recursive tuple alias, has
-  the item's type;
-- preserved: every write `readOnlyPart` refuses today is still 5153; a field a struct constraint
-  names is still writable.
+- bug 4: in the flow IR, both reads `const (a, b) = t` makes for `t: (Int, Int) - (0, 0)` have type
+  `Int` (undefined today); `t.0` there and on `type List = (Int, List?)` stays `Int` (green control);
+- preserved: every write `readOnlyPart` refuses today is still 5153 with its reason; a field a struct
+  constraint names is still writable.
 
 ## C. What a case takes
 
@@ -123,30 +136,57 @@ appears outside: `types/type/`, `types/identity/`, `types/text/`, `types/algebra
 rules and reconciled only in `remainingOf` (`exhaustiveness/remaining.ts`) through `isTakenWhole`.
 `outside-values.ts` `typeShape` re-derives how a difference's `minus` splits a part, beside the
 algebra's `differenceOf`/`isTestable`, with gaps (`None`, argument-free nominals and `any` types on an
-open part; variants and fields). Evidence: `research-raw/pattern-coverage.md`.
+open part). An unguarded downcast and an explicit guard both enter the matrix as guarded
+(`constructs/expressions/control/match.ts:58-64`). Evidence: `research-raw/pattern-coverage.md`.
 
-**Contract.**
-- **Algebra** (`types/algebra/`, types and answers only): `constructorsOf(type, rules)` stays;
-  `constructorsTaken(part, minus, rules): 'all' | readonly Type[] | undefined` — which constructors
-  of `part` a difference's `minus` takes wholly — moves `typeShape`'s rule beside `differenceOf`,
-  memoized in the checker's dependency-tracked entries (one checker, keyed by spelled key).
-- **Patterns** (`constructs/patterns/`): each head yields one take; `surely` and the shape are both
-  derived from it, so they agree by construction except in the named gaps: a selection that is a
-  guard to exhaustiveness but has a type (a downcast, a literal through an `any`, an undecided test),
-  and a take no type expresses (one variant, a tuple with a tested item), bridged by `isTakenWhole`.
-  `outsideShape` becomes a map from `constructorsTaken` to shapes, memoized per `longer` within one
-  match only. `Signature` reads the decomposed layout before `arrayElement`.
-- `Shape`, witnesses, array lengths, guards, or-rows and the Maranget matrix stay in patterns.
+**Algebra** (`types/algebra/`, types and answers only):
+
+```ts
+type Taken =
+  | { kind: 'none' }                                            // minus takes nothing of part
+  | { kind: 'all' }                                             // minus takes all of part
+  | { kind: 'members'; members: readonly Type[] }               // members of part taken wholly
+  | { kind: 'rows'; rows: readonly (readonly Type[])[] };       // tuple rows minus holds, by position
+constructorsTaken(part: Type, minus: Type, rules: TypeRules): Taken;
+```
+
+It moves `typeShape`'s rule (per-member containment, literals, `None`, nominals and `any` types of an
+open part) beside `differenceOf`; for a tuple part it returns the rows `minus` holds and patterns map
+each position, so a partial exclusion survives: `(Bool, Bool) - (true, true)` gives
+`rows: [[true, true]]`, which keeps today's 5422 on `case (true, true)` and leaves `(true, false)`
+reachable. It is an entry in the checker's dependency-tracked table, keyed by both `part`'s and
+`minus`'s spelled keys.
+
+**Patterns** (`constructs/patterns/`):
+
+```ts
+type Take =
+  | { kind: 'typed'; type: Type }                    // a take a type expresses: surely = type, shape from it
+  | { kind: 'shaped'; shape: Shape }                 // a variant or a tested item: surely Never (§11.3)
+  | { kind: 'test'; type: Type; test: 'downcast' | 'throughAny' | 'undecided' }; // narrows, a test to coverage
+```
+
+Each head yields one `Take`; `surely` and the matrix row are both derived from it, so they agree by
+construction, and the `test` variant is distinct from an explicit guard (`if`), so two identical
+unguarded downcasts are seen as duplicates. `outsideShape` maps `constructorsTaken` to shapes,
+memoized per `longer` within one match only. The array signature reads `outerLayoutOf` (as today's
+other sites do) before `arrayElement`. `Shape`, witnesses, array lengths, guards, or-rows and the
+Maranget matrix stay in patterns. One budget reading (A1's) across `remaining.ts`,
+`outside-values.ts` and `constructors-of.ts`.
 
 **Rows**, red first:
 - bug 3 (editor, `completion/places/patterns/pattern.ts`): downcast completion on an `any(Shows) - Int`
-  value offers a type meeting `Shows`, and not `Int`;
+  value offers a visible type meeting `Shows`, and not `Int`;
 - `fn f<T>(d: (T, Int) - (None, 0))` with `case (none, 0)`: ruled out (5422);
-- `type Rose = Array<Rose>`, `match x: case []: … case [_, ..._]: …`: no missing case;
-- `match x: case Int: 1; case Int: 2; case _: 3` on `any(Shows)`: the second case unreachable;
-- `fn f(d: (Bool, Bool) - (true, true))`, `case (false, _): …; case v: …`: `v` is `(true, false)`;
-- two matches on one array of tuple differences with different pattern lengths, in both orders,
-  give the same missing cases as each alone; every existing pattern and exhaustiveness test passes.
+- `match x: case Int: 1; case Int: 2; case _: 3` on `any(Shows)`: the second case 5401; with
+  `case Int if c: 1` first, the second stays reachable;
+- preserved: `(Bool, Bool) - (true, true)` with `case (true, true)` is 5422 and `case (true, false)`
+  reachable; after `case (false, _)`, a fallback binder keeps the whole difference (§11.3: a pattern
+  testing an item surely matches nothing) while coverage knows only `(true, false)` is left;
+  `type Rose = Array<Rose>` with only `case []` is 5400 with witness `[_, ..._]`, and a repeated `[]`
+  is 5401; two matches on one array of tuple differences with different pattern lengths, in both
+  orders, give the same missing cases as each alone; after editing a declaration the subject reads,
+  coverage equals a fresh checker's; every existing pattern and exhaustiveness test passes.
 
 ## Ownership and observation
 

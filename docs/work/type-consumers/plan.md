@@ -46,7 +46,7 @@ Contracts, truth table, names, file ownership and rows: `phases.md`.
 other collapse; every site reproduces its current answer (the truth table in `phases.md`). Reading
 an answer's kind is left only where a site keeps the question open (returns or defers it) or reports
 5381. The renames in `phases.md` are done, and no exported name means two things. Every existing
-test passes unedited.
+test passes, edited only by mechanical renames of imports and calls.
 
 **A2.** `fn first<T>(x: T & Int, y: T) -> T: y` with `first(1, 2)` gives an `Int` (5001 today, red
 first), an incompatible later argument is still refused, and the equivalent `T - None` row stays
@@ -55,18 +55,19 @@ green.
 **B.** A decomposition of a type (in `types/type`) is the one place that splits meet, difference,
 recursion, union, parameter and `any`; `guaranteedTypesOf` and `outerLayoutOf` become views of it.
 Fields, items and keys are one fold in `types/traits` keeping today's results (`FoundField`,
-`FieldRead`, `fieldType(of, key)`, `keysOf(of, without)`), carrying writability, and keeping §4.2: a
-field read on a union is still 5013. The present part is one function in the algebra (`unwrapped`
-folded in). The layout predicates collapse to one per question asked, at the lowest layer their
+`FieldRead`, `fieldType(of, key)`, `keysOf(of, without)`, a constrained parameter's extra keys),
+carrying whether a write is allowed and why not, keeping §4.2 (a field read on a union is still 5013),
+with dependencies pointing down (surface asks through a checker operation). The layout predicates collapse to one per question asked, at the lowest layer their
 callers share, each named for it. The five tables that hand-list meet and difference read the
-decomposition. Completion reads through `lookup`. A test fails when a meet or difference kind,
-`tupleElements` or the decomposition is read outside its allow-list (`phases.md`). First, structure,
+decomposition. Completion reads through `lookup`. A test fails when a consumer B migrates reads a meet or
+difference kind (including a table entry) or a raw layout helper instead of the fold (`phases.md`). First, structure,
 with every existing test unedited; then bugs 1, 2 and 4, red first. Production code does not grow.
 
-**C.** Each pattern head yields one take, from which both what it surely takes (a type) and its
-shape are derived, so the two agree by construction outside named gaps (`phases.md`). The rule for
-what a difference takes out of a part lives beside `differenceOf`, and `outside-values.ts` maps its
-answer to shapes. These rows hold, red first: bug 3, and C's coverage rows in `phases.md`. Every
+**C.** Each pattern head yields one typed `Take`, from which both what it surely takes and its
+matrix row are derived, so the two agree by construction; a test a downcast makes is distinct from an
+explicit guard (`phases.md`). What a difference takes out of a part (`constructorsTaken`, partial
+tuple rows included) lives beside `differenceOf`, and `outside-values.ts` maps its answer to shapes.
+§11.3's binder rule is unchanged. These rows hold, red first: bug 3, and C's coverage rows in `phases.md`. Every
 existing pattern and exhaustiveness test passes. Production code does not grow.
 
 **Merge.** The merge review approves. End-to-end QA, run by the tech-lead's QA agent, checks every
