@@ -15,7 +15,9 @@
  *   place one is read into outside any scope bounds it as an argument would (`bound`).
  * - A choice made now (Rule 2) settles what it reads first (`settleNow`): a member of a value whose
  *   type one is, or the overload an argument of one chooses, by the uses so far, as settling would;
- *   one nothing decides yet is the error 5300 asks the type to be written for, at its literal.
+ *   one nothing decides yet is the error 5300 asks the type to be written for, at its literal. What
+ *   it settles stays settled, the choice found or not, fixed at the choice's node, so a later use
+ *   disagreeing is reported naming the choice (decisions.md).
  * - Settling follows §8.1's five steps, each variable as its own construct settles it: a mark to the
  *   least its uses allow, `simple` with none, by its call's default. One with no bound and no default
  *   settles to `Never` where its type stays in the body; where it flows out (an inferred result),
@@ -121,20 +123,13 @@ export class OpenLocals {
     return this.#root.matchExactly(type, as) ? this.#root.fixedIn(type) : type;
   }
 
-  /** `type` as `settleNow` would settle it, on a copy of the system, so this one stays as it is. */
-  settledApart(type: Type): Type {
-    const copy = this.copy();
-    copy.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely);
-    return copy.fixedIn(type);
-  }
-
   /**
    * `type`, read by a choice made now (Rule 2), with each variable it holds open settled by the uses
    * so far and fixed; one they can't settle reported as at the body's end (`#reportUnsettled`), read
    * as the error type from here on.
    */
-  settleNow(type: Type): Type {
-    this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely);
+  settleNow(type: Type, site?: NodeOf<string>): Type {
+    this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely, site);
     for (const variable of openKeysIn(this.#root.fixedIn(type))) {
       if (this.#settlings.has(variable)) {
         this.#reportUnsettled(variable, this.#root.usesOf(variable));
@@ -206,9 +201,16 @@ export class OpenLocals {
     }
     const shown = ({ bound }: BoundUse) =>
       typeText('fresh' in bound && bound.fresh === true ? baseOf(bound.type) : bound.type);
+    const chosen = pair.earlier.role === 'chosen';
     report({
-      ...checkerDiagnostics.localUses(at.span, shown(pair.later), shown(pair.earlier)),
-      related: [{ message: 'the earlier use', module, span: earlier.span }],
+      ...checkerDiagnostics.localUses(at.span, shown(pair.later), shown(pair.earlier), chosen),
+      related: [
+        {
+          message: chosen ? 'the choice that settled it' : 'the earlier use',
+          module,
+          span: earlier.span,
+        },
+      ],
     });
   }
 

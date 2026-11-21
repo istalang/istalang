@@ -152,6 +152,18 @@ Settled while building it (phase 7, by the tech-lead, 2026-11-21):
   answer is the same, with one settling point instead of one per block. A receiver takes an open
   argument as an equality (the same variable, not a bound), and finished systems close as before.
   `engine-design-v2.md` 6.2 describes the per-block design.
+- **A choice made now keeps what it settled, even where the choice then fails.** A later use that
+  disagrees is reported naming the choice:
+
+  ```ista
+  let xs = []
+  xs.push(1)
+  const s = xs.nope()  # 5214: Array<Int> has no 'nope'; settles the item as Int
+  xs.push(none)        # 5310: a choice made now (xs.nope()) settled it as Int
+  ```
+
+  The other way, settling on trial and keeping it only where the choice succeeds, would need a
+  commit step at every choice site, for messages about code that is wrong already.
 
 ## Language rules the engine needs settled
 

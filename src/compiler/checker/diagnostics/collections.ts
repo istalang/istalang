@@ -56,7 +56,7 @@ export const collectionTemplates = {
   },
   localUses: {
     code: 5310,
-    message: (found: string, earlier: string) =>
-      `This use gives ${found}, where an earlier use gave ${earlier}: no one type allows both; annotate the local (§7.1).`,
+    message: (found: string, earlier: string, chosen: boolean) =>
+      `This use gives ${found}, where ${chosen ? 'a choice made now settled it as' : 'an earlier use gave'} ${earlier}: no one type allows both; annotate the local (§7.1).`,
   },
 } as const;

@@ -93,7 +93,7 @@ export function walkPattern(
 ): WalkedPattern {
   const walk = newWalk(context, true);
   // Which values a pattern takes is chosen by its subject's type now (Rule 2).
-  const subject = { ...part, type: context.scopes.choosing(part.type) };
+  const subject = { ...part, type: context.scopes.choosing(part.type, pattern) };
   const { shape, surely, anything } = takeMatched(walk, pattern, subject);
   return {
     tests: walk.found,

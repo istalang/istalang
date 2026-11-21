@@ -56,7 +56,10 @@ export function checkEquality(
 ): void {
   // Whether `==` takes its sides is chosen now, what a local's uses still decide of them settled
   // first (proposal 21, Rule 2).
-  const settled = (side: EqualitySide) => ({ ...side, type: context.scopes.settledNow(side.type) });
+  const settled = (side: EqualitySide) => ({
+    ...side,
+    type: context.scopes.settledNow(side.type, side.node),
+  });
   const [first, second] = [settled(left), settled(right)];
   const { taken, decided } = equalityOf(context, first, second);
   for (const [side, other] of [

@@ -45,7 +45,7 @@ import {
   solvedIn,
   tentativeSubstitution,
 } from '../system-reading.ts';
-import { type BoundUse, usesIn, type VariableBounds } from '../variable-bounds.ts';
+import { type BoundUse, fixedBound, usesIn, type VariableBounds } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import {
   expectedChoiceIn,
@@ -105,7 +105,7 @@ export class ConstraintSystem {
     this.#fixing = {
       reading: this.reading,
       view: this.#view,
-      fixAs: (variable, type) => this.fixAs(variable, type),
+      fixAs: (variable, type, site) => this.fixAs(variable, type, site),
     };
     this.#joining = joiningOf(fitting);
     const ops: SystemOperations = {
@@ -215,8 +215,8 @@ export class ConstraintSystem {
   }
 
   /** Settles `variable` now and takes it as found from here on (fixing.ts `fixVariable`). */
-  fix(variable: OpenKey, settlingOf: SettlingOf): void {
-    fixVariable(this.#fixing, variable, settlingOf);
+  fix(variable: OpenKey, settlingOf: SettlingOf, site?: Matching['site']): void {
+    fixVariable(this.#fixing, variable, settlingOf, { site });
   }
 
   /** Fixes what only a default decides of `types` to it (fixing.ts); whether it fixed any. */
@@ -235,8 +235,8 @@ export class ConstraintSystem {
   }
 
   /** Takes `variable` as `type` from here on, as an equality its own call requires. */
-  fixAs(variable: OpenKey, type: Type): void {
-    this.#store.addEqual(variable, { type, advice: false, by: this.#calls.get(variable) });
+  fixAs(variable: OpenKey, type: Type, site?: Matching['site']): void {
+    this.#store.addEqual(variable, fixedBound(type, this.#calls.get(variable), site));
   }
 
   /** What `variable` is taken as found as, given or fixed (../system-reading.ts). */

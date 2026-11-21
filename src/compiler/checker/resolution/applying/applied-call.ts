@@ -109,7 +109,7 @@ export function chooseCall(
     const settled = request.arguments.map((argument) =>
       argument.type === undefined
         ? argument
-        : { ...argument, type: context.scopes.settledNow(argument.type) },
+        : { ...argument, type: context.scopes.settledNow(argument.type, request.site) },
     );
     // One nothing decided yet was reported where it was left open, so the choice says no more.
     if (settled.some(({ type }) => type !== undefined && mentionsError(type))) {
