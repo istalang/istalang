@@ -23,9 +23,10 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { decidedEquality } from '../../types/fitting/equality.ts';
+import { isYes } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import { baseOf, isPrimitive } from '../../types/type/primitives.ts';
+import { baseOf, hasOneValue, isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { writtenLiteral } from '../../types/written/written-literals.ts';
 
@@ -67,7 +68,7 @@ export function equalityOf(
  * field, is compared with another field's name (§11.2).
  */
 export function comparable(first: Type, second: Type, rules: TypeRules): boolean {
-  const same = (one: Type, other: Type) => equivalent(one, other, rules).kind === 'yes';
+  const same = (one: Type, other: Type) => isYes(equivalent(one, other, rules));
   const literals =
     isLiteralLike(first) && isLiteralLike(second) && same(baseOf(first), baseOf(second));
   return unchecked(first) || unchecked(second) || literals || same(first, second);
@@ -86,11 +87,9 @@ function isLiteralLike(type: Type): boolean {
   return type.kind === 'literal' || type.kind === 'keys';
 }
 
-/** Whether `side` is a literal or `none`: written as one, or of a literal type (§4.3). */
+/** Whether `side` is a literal or `none`: of a type with one value, or written as a literal (§4.3). */
 function isLiteralSide({ type, node }: EqualitySide): boolean {
-  const written =
-    node !== undefined && (node.kind === 'NoneLiteral' || writtenLiteral(node) !== undefined);
-  return written || type.kind === 'literal';
+  return hasOneValue(type) || (node !== undefined && writtenLiteral(node) !== undefined);
 }
 
 /**

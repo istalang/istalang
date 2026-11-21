@@ -25,6 +25,7 @@ function comparing(comparison: string): readonly number[] {
     'one: "a"',
     't: T',
     'n: Never',
+    'z: None',
   ].join(', ');
   return reported(`fn f<T>(${parameters}) -> Bool: ${comparison}`).codes;
 }
@@ -56,6 +57,8 @@ describe('== between unrelated types', () => {
     ['t == w', [operatorTypes.code]],
     ['name == w', [operatorTypes.code]],
     ['t == 1.5', [operatorTypes.code]],
+    ['w == z', []],
+    ['z != t', []],
   ])('%s reports %j', (comparison, codes) => {
     expect(comparing(comparison)).toEqual(codes);
   });
@@ -70,8 +73,73 @@ describe('== between unrelated types', () => {
       '  [isFive(5), isFive(6), isFive("x"), isFive(Doc{n: 5}), isNone(missing), isNone(1)]',
     ].join('\n');
     expect(reported(source).codes).toEqual([]);
-    const state = await startToEnd(testRuntime(), compiledEncoded(source));
-    const outcome = state.kind === 'finished' ? decodeJson(String(state.outcome)) : state;
-    expect(outcome).toEqual([true, false, false, false, true, false]);
+    expect(await runSource(source)).toEqual([true, false, false, false, true, false]);
+  });
+
+  it('fits the literal into each instantiation, through a union, an any, a literal type and nesting', async () => {
+    const source = [
+      'struct Box<T> { v: T }',
+      'fn isFive<T>(t: T) -> Bool: t == 5',
+      'fn outer<T>(t: T) -> Bool: isFive(t)',
+      'fn notA<T>(t: T) -> Bool: "a" != t',
+      'fn boxed<T>(b: Box<T>) -> Bool: b.v == 5',
+      'fn anyFive<T>(xs: Array<T>) -> Bool:',
+      '  for x in xs:',
+      '    if x == 5: return true',
+      '  false',
+      'live async fn main() -> Array<Bool>:',
+      '  const u: Int | String = 5',
+      '  const s: any(Stringable) = 5',
+      '  const k: 5 = 5',
+      '  const m: Int? = 5',
+      '  const f: Float = 5.0',
+      '  const a: "a" | "b" = "a"',
+      '  [isFive(u), isFive(s), isFive(k), outer(m), outer(none), isFive(f), notA(a), notA(u),',
+      '    boxed(Box{v: 5}), boxed(Box{v: "5"}), anyFive([none, 5]), anyFive(["x"])]',
+    ].join('\n');
+    expect(reported(source).codes).toEqual([]);
+    expect(await runSource(source)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('runs a comparison its types decide as decided, the example of Rule 14.3', async () => {
+    const source = [
+      'fn cmp(u: Int | String, w: Int) -> Array<Bool>:',
+      '  [u == true, u != true, w == "a", none == w, w != none]',
+      'live async fn main() -> Array<Bool>: cmp(5, 3)',
+    ].join('\n');
+    expect(reported(source).codes).toEqual(new Array(5).fill(decidedCondition.code));
+    expect(await runSource(source)).toEqual([false, true, false, false, true]);
   });
 });
+
+describe('== between unrelated types in a chain (§10.2: each link checked as written alone)', () => {
+  it.each([
+    ['t == 5 == w', []],
+    ['5 == t == 5', []],
+    ['w == 5 == t', []],
+    ['name == "a" == w', [decidedCondition.code]],
+    ['w == none == name', [decidedCondition.code, decidedCondition.code]],
+    ['t == w == 5', [operatorTypes.code]],
+  ])('%s reports %j', (comparison, codes) => {
+    expect(comparing(comparison)).toEqual(codes);
+  });
+});
+
+/** What `source`'s `main` gives, run as a live program. */
+async function runSource(source: string): Promise<unknown> {
+  const state = await startToEnd(testRuntime(), compiledEncoded(source));
+  return state.kind === 'finished' ? decodeJson(String(state.outcome)) : state;
+}
