@@ -131,6 +131,15 @@ describe('Rule 2: a question past its budget', () => {
     expect(areDisjoint(respelled, first, noProgramRules)).toBe(verdict);
   });
 
+  it('decides a question well inside the measure: Int below twenty differences of it', () => {
+    // About forty distinct types, shallow: the budget is their size (measures.ts), never the steps
+    // a search takes over them, and every Int is in all of these differences but one.
+    const each = Array.from({ length: 20 }, (_, value) =>
+      differenceOf(intType, literalType(BigInt(value)), noProgramRules),
+    );
+    expect(isBelow(intType, unionOf(each, noProgramRules), noProgramRules).kind).toBe('yes');
+  });
+
   it('gives one verdict whatever order a union was written in', () => {
     // One type, one key: five Bools against every one-value tuple of them but one.
     const width = 5;
