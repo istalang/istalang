@@ -27,7 +27,7 @@ import {
   type RequirementCall,
 } from '../../surface/resolved-call.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
-import { type PartRules, partPairs } from '../../types/fitting/part-pairs.ts';
+import { type PartRules, partPairs, splitProducts } from '../../types/fitting/part-pairs.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown, mentionsError } from '../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../types/type/index.ts';
@@ -149,6 +149,10 @@ function fitConversions(
     case 'shape':
       return partPairs(rules, from, conversion.to).flatMap(([part, target]) =>
         anyConversionsBetween(rules, part, target, relating),
+      );
+    case 'split':
+      return (splitProducts(from) ?? []).flatMap((product) =>
+        anyConversionsBetween(rules, product, conversion.to, relating),
       );
     case 'undecided':
       // Only the instance knows the value's type: into each `any` it may go into, it is a member

@@ -12,6 +12,12 @@
  *   the future the other gives (§6.4).
  * - Tuples element by element; an array's items, a map's values; another nominal type's fields,
  *   every variant's for an enum, and none of a host's, whose JSON a wider type reads alike.
+ * - A product, a tuple or a shape, whose part is a union splits by it (proposal 21, note 3):
+ *   `(Int, String | Bool)` holds the values of `(Int, String) | (Int, Bool)`, two forms of one set
+ *   only factoring would join, so a value of the first goes where the second is expected as each of
+ *   its products does, told apart by the member its union part holds (`productSplitOf`). A nominal
+ *   type's arguments never split it, its instances being no union of one another (Rule 4's
+ *   variance), and a recursive type isn't read through, so splitting ends.
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
@@ -20,8 +26,15 @@ import type { Checker } from '../../check.ts';
 import { unfolded } from '../type/computed-types.ts';
 import { argumentVariances, type FormVariance, formPositions } from '../type/form-variance.ts';
 import { type ResultFit, resultFitOf } from '../type/function-types.ts';
-import type { FieldMember, FunctionType, NominalType, TupleType, Type } from '../type/index.ts';
-import { typeChildren } from '../type/type-children.ts';
+import type {
+  FieldMember,
+  FunctionType,
+  NominalType,
+  TupleType,
+  Type,
+  UnionType,
+} from '../type/index.ts';
+import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { futuresOf, wellKnownArguments } from '../type/well-known.ts';
 
@@ -151,4 +164,44 @@ function zipped(from: readonly Type[], to: readonly Type[]): readonly PartPair[]
     const other = to[index];
     return other === undefined ? [] : [[part, other]];
   });
+}
+
+/** Where a product's first union part is, a position per product read through, and that union. */
+export interface ProductSplit {
+  readonly path: readonly number[];
+  readonly union: UnionType;
+}
+
+/** The first union part of `type`, a product, as `ProductSplit` says; undefined where it has none. */
+export function productSplitOf(type: Type): ProductSplit | undefined {
+  if (type.kind !== 'tuple' && type.kind !== 'anonymous') {
+    return undefined;
+  }
+  for (const [index, part] of typeChildren(type).entries()) {
+    if (part.kind === 'union') {
+      return { path: [index], union: part };
+    }
+    const inner = productSplitOf(part);
+    if (inner !== undefined) {
+      return { path: [index, ...inner.path], union: inner.union };
+    }
+  }
+  return undefined;
+}
+
+/** `type`, a product, with its part at `path` replaced by `part`. */
+export function withPartAt(type: Type, path: readonly number[], part: Type): Type {
+  const [index, ...inner] = path;
+  if (index === undefined) {
+    return part;
+  }
+  const parts = typeChildren(type);
+  const replaced = parts.map((each, at) => (at === index ? withPartAt(each, inner, part) : each));
+  return withTypeChildren(type, replaced);
+}
+
+/** The products `type` splits into by its first union part, one per member; undefined for none. */
+export function splitProducts(type: Type): readonly Type[] | undefined {
+  const split = productSplitOf(type);
+  return split?.union.members.map((member) => withPartAt(type, split.path, member));
 }
