@@ -1,7 +1,8 @@
 /**
  * What generic code may hold of what its type parameters compute (proposal 8, Rule 3): an
  * associated type of a type not known yet has the kinds its bounds allow, `DataKind<"simple">`
- * where none is written; a type `match` has its cases' kinds. `DataKind<K>` is derived (§8.4), and
+ * where none is written, and so has a field a struct constraint names; a type `match` has its
+ * cases' kinds. `DataKind<K>` is derived (§8.4), and
  * Sendable or a narrower `DataKind` implies it.
  */
 
@@ -11,7 +12,9 @@ import { codesOf, liveResource, reportedMessages } from './kinds.test-kit.ts';
 
 const codes = checkerDiagnostics;
 
-/** A trait whose associated type is bounded `Default` and `bound`, and a type giving it live data. */
+/**
+ * A trait whose associated type is bounded `Default` and `bound`, and a type giving it live data.
+ */
 function liveData(bound = ''): readonly string[] {
   return [
     ...liveResource,
@@ -55,6 +58,18 @@ describe('an associated type of a type not known yet', () => {
   it('is simple when bounded Sendable', () => {
     const source = ['trait HasData { type Data is Default & Sendable }', ...holdingData('fn')];
     expect(codesOf(...source)).toEqual([]);
+  });
+});
+
+describe('a field a struct constraint names (B134)', () => {
+  /** A function of `head`'s mark holding the field `k` of a struct whose entry is `entry`. */
+  const holdingField = (head: string, entry: string) =>
+    `${head} useField<S is struct { k is ${entry} }>(s: S) -> Int:\n  const x = s.k\n  0`;
+
+  it("is of the kinds its entry allows, as an associated type is of its bounds'", () => {
+    expect(codesOf(holdingField('fn', 'DataKind<"live">'))).toEqual([codes.unmarkedHolds.code]);
+    expect(codesOf(holdingField('live fn', 'DataKind<"live">'))).toEqual([]);
+    expect(codesOf(holdingField('fn', 'Sendable'))).toEqual([]);
   });
 });
 

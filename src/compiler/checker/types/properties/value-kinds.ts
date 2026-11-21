@@ -14,8 +14,9 @@
  *   kinds, which no code may handle.
  * - A function is simple data, whatever its mark: holding one isn't calling it (Rule 2).
  * - A type parameter's values are simple where they are handled: generic code passes them through,
- *   and the code that names their type handles them (Rule 3). An associated type of one is named by
- *   no caller, so its kinds are those its bounds allow (traits/data-kind.ts).
+ *   and the code that names their type handles them (Rule 3). An associated type of one, or an
+ *   entry of one (`S[K]`), is named by no caller, so its kinds are those its bounds allow (§9.2,
+ *   traits/data-kind.ts).
  * - An unreduced type `match` may be any of its cases' types, as its arguments instantiate them
  *   (§4.6), what a case takes from a type not known yet passing through as a parameter does.
  * - A type holds what its written types do (value-walk.ts `handledView`): a struct's fields', an
@@ -223,11 +224,11 @@ function mayOwnKind(part: Type): part is NominalType {
 }
 
 /**
- * The kinds a value of `part` is of itself, by what it is, not what it holds: an associated type of
- * a type not known yet those its bounds allow.
+ * The kinds a value of `part` is of itself, by what it is, not what it holds: an associated type or
+ * an entry of a type not known yet those its bounds allow.
  */
 function ownValueKindsOf(checker: CheckerContext, part: Type): readonly Type[] {
-  if (part.kind === 'associated') {
+  if (part.kind === 'associated' || part.kind === 'field') {
     return checker.boundKindsOf(part);
   }
   if (!mayOwnKind(part)) {
