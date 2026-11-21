@@ -13,6 +13,7 @@
  * readable yet, and a member holding no value changes no set.
  */
 
+import { isYes } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { typeChildren } from '../type/type-children.ts';
@@ -25,7 +26,7 @@ import { isBelow } from './questions.ts';
 export function mergedByInclusion(members: readonly Type[], rules: AlgebraRules): readonly Type[] {
   return withoutWithin(
     members,
-    (member, other) => isBelow(member, other, rules).kind === 'yes',
+    (member, other) => isYes(isBelow(member, other, rules)),
     holdersAmong(members),
   );
 }
