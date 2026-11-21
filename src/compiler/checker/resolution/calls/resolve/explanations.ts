@@ -189,14 +189,14 @@ function explainMisfits(
   request: ExplainedCall,
   misfits: readonly Misfit[],
 ): void {
-  const before = context.checker.reportCount();
+  const before = context.checker.errorCount();
   for (const { index, expected } of misfits) {
     const argument = request.arguments[index];
     if (argument !== undefined) {
       explainMisfit(context, argument, expected);
     }
   }
-  if (context.checker.reportCount() === before) {
+  if (context.checker.errorCount() === before) {
     const list = argumentListText(request.arguments);
     context.report(checkerDiagnostics.noMatchingOverload(request.site.span, request.name, list));
   }
