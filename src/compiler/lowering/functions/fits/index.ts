@@ -121,13 +121,7 @@ function convertedValue(
     }
     case 'split': {
       const { to } = conversion;
-      const entry = context.tables.index({ kind: 'converting', from: typed.type, to });
-      const register = emitCall(
-        context,
-        { span, callee: entry, arguments: [typed.register] },
-        context.tables.types.reference(to),
-      );
-      return { register, type: to };
+      return { register: convertingCall(context, typed, to, span), type: to };
     }
     case 'undecided':
       return unreachable('Lowering reads an instance, which fits its own types (`fitsAt`).');
@@ -148,7 +142,6 @@ function partsConverted(
   to: Type,
   span: AnchoredSpan,
 ): Register {
-  const { tables } = context;
   if (!changesLayout(partRulesOf(context), typed.type, to)) {
     return typed.register;
   }
@@ -157,6 +150,17 @@ function partsConverted(
   if (from.kind === 'function' && target.kind === 'function') {
     return wrappedClosure(context, typed.register, { from, to: target }, span);
   }
+  return convertingCall(context, typed, to, span);
+}
+
+/** `typed` made a value of `to` by the entry converting their pair (`convertingEntry`). */
+function convertingCall(
+  context: CodeContext,
+  typed: TypedValue,
+  to: Type,
+  span: AnchoredSpan,
+): Register {
+  const { tables } = context;
   const entry = tables.index({ kind: 'converting', from: typed.type, to });
   return emitCall(
     context,
@@ -280,13 +284,14 @@ function convertedInEntry(
 ): Register {
   const fit = fitBetween(code, typed.type, to);
   const { conversion } = fit;
+  const how = rebuildingIn(code, span);
   if (conversion.kind === 'split') {
     const fitted = (product: TypedValue, into: Type) =>
       appliedFit(code, product, fitBetween(code, product.type, into), span);
-    return splitInto(code, typed, conversion.to, { fitted, span });
+    return splitInto(code, typed, conversion.to, { ...how, fitted });
   }
   return conversion.kind === 'parts' && fit.into === undefined
-    ? rebuilt(code, typed, to, rebuildingIn(code, span))
+    ? rebuilt(code, typed, to, how)
     : appliedFit(code, typed, fit, span);
 }
 
