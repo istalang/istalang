@@ -21,7 +21,7 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { type Produced, producedBy } from '../../../rules/agreement.ts';
 import { type Agreeing, agreedDefault } from '../../../rules/open-agreement.ts';
-import { commonType } from '../../../types/fitting/join.ts';
+import { joinOf } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settle.ts';
@@ -247,7 +247,7 @@ function agreeOnNone(context: BodyContext, items: readonly Item[]): boolean {
   return (
     types.length > 1 &&
     !types.some((type) => context.scopes.holds(type)) &&
-    commonType(types, context.checker) === undefined
+    joinOf(types, context.checker) === undefined
   );
 }
 

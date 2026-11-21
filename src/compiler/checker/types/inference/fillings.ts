@@ -2,13 +2,13 @@
  * What a type given a type parameter bounds it by (§8.1): a pack takes only a tuple, `Unit` or a
  * pack; a member parameter (`T in U`) only a type of one member of `U`, a literal of a member's base
  * as that base, a value of several members being for the caller to narrow. And what its lower
- * bounds join to: a fresh literal taken as its base unless an upper bound holds a literal of that
- * base (§4.3), and for a member parameter the one member they all are.
+ * bounds give it to join (../fitting/join.ts): a fresh literal its base unless an upper bound holds
+ * a literal of that base (§4.3); for a member parameter, the one member they all are.
  */
 
 import { unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
-import { commonType, type Joining } from '../fitting/join.ts';
+import type { Joining } from '../fitting/join.ts';
 import { isOneMember } from '../fitting/member-arguments.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { literalOrBase } from '../parts/literal-types.ts';
@@ -56,15 +56,14 @@ export function fillingOf(
 }
 
 /**
- * The type `lower` bounds join to, as the banner says, for a member parameter when `isMember`;
- * undefined when none.
+ * The types `lower` bounds give their parameter, as the banner says: a fresh literal as its base
+ * unless an upper bound holds a literal of that base.
  */
-export function joinedLower(
-  isMember: boolean,
+export function loweredTypes(
   lower: readonly LowerBound[],
   upper: readonly Bound[],
   joining: Joining,
-): Type | undefined {
+): readonly Type[] {
   const held =
     upper.length === 0
       ? undefined
@@ -72,12 +71,13 @@ export function joinedLower(
           upper.map(({ type }) => type),
           joining.typeRules,
         );
-  const types = lower.map(({ type, fresh }) =>
+  return lower.map(({ type, fresh }) =>
     fresh && type.kind === 'literal' ? literalOrBase(type.value, held, joining.fitting) : type,
   );
-  if (!isMember) {
-    return commonType(types, joining);
-  }
+}
+
+/** The one member a member parameter's lower bounds, of `types`, all are; undefined when they differ. */
+export function sameMember(types: readonly Type[]): Type | undefined {
   const [first] = types;
   return first !== undefined && types.every((type) => sameNormalForm(type, first))
     ? first

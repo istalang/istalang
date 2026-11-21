@@ -1,8 +1,8 @@
 /**
  * The rule that several producers of one value agree on its type (§10.1): the branches of an `if`, a
  * body's tail and its `return`s, or the items of a collection literal. The expected type decides
- * when there is one, widened (types/parts/widening.ts) when only its widening fits them all;
- * otherwise their common type does (types/fitting/join.ts), and when they have none, the
+ * when there is one, widened as an expected type (types/parts/widening.ts) when only its widening
+ * fits them all; otherwise their join does (types/fitting/join.ts), and when they have none, the
  * first producer that may not be `none`, made optional when some may be, against which the others
  * are reported.
  *
@@ -10,12 +10,11 @@
  * diagnostic, which names what disagrees; with one, or when it fits only by the implicit wrap into
  * `T?` (§4.2), it is fitted, which reports the mismatch or records the wrap.
  *
- * A literal type inside another one is a value a container holds, so producers holding different
- * ones can't agree on any of their types as they are: `(k, 1)` and `(k2, 2)` for keys `"a"` and
- * `"b"`. A producer that is a literal of items converts as its items do, though (§3.3), so such
- * producers agree on the first one's type with every literal type in it widened, each converted
- * into it. A later producer is likewise expected to have what those before it agree on with the
- * literal types inside it widened, since they constrain nothing a part could convert into.
+ * Producers holding literal types inside join as their parts' variance widens them (Rule 11):
+ * `(k, 1)` and `(k2, 2)` for keys `"a"` and `"b"` join to `(String, Int)`. A part no conversion
+ * reaches, an invariant one, never joins so; a literal of items is built as its items are, though
+ * (§3.3), so a later producer is expected to have what those before it agree on with what it holds
+ * widened as a value built from literals, which reaches invariant parts too.
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
@@ -27,18 +26,11 @@ import { tailExpressionOf, tailNodeOf } from '../../syntax/statements/readings.t
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import type { ValueSite } from '../surface/checked-body.ts';
+import { optionalOf } from '../types/algebra/index.ts';
 import { type Fit, isExact } from '../types/fitting/fit/index.ts';
-import {
-  commonType,
-  type Joining,
-  joinWidened,
-  optionalOver,
-  orWidened,
-  withinOptional,
-} from '../types/fitting/join.ts';
+import { holdsEach, type Joining, joinOf } from '../types/fitting/join.ts';
 import { heldBesideNone } from '../types/fitting/unwrapped.ts';
-import { mapChildren } from '../types/parts/type-parts.ts';
-import { plainFunctionsWidened, widened } from '../types/parts/widening.ts';
+import { heldWidened, widened } from '../types/parts/widening.ts';
 import type { Type } from '../types/type/index.ts';
 import { isPrimitive } from '../types/type/primitives.ts';
 
@@ -91,9 +83,7 @@ export function agreedType(
   const decided =
     expected === undefined
       ? joinedAgreement(produced, checker)
-      : (orWidened(expected, types, checker, (type, { typeRules }) =>
-          plainFunctionsWidened(type, typeRules),
-        ) ?? expected);
+      : expectedAgreement(expected, types, checker);
   return {
     decided,
     disagreeing:
@@ -102,87 +92,58 @@ export function agreedType(
 }
 
 /**
- * What `produced` agree on with no type expected: their common type; else what those that may not
- * be `none` agree on, rebuilt (`rebuiltAgreement`), made optional when some may be, the others then
- * reported against it. Undefined when none has a value.
+ * What `types` agree on where `expected` is expected: `expected` when it holds them all, else its
+ * widening as an expected type when that does, else `expected`, against which the others are
+ * reported.
+ */
+function expectedAgreement(expected: Type, types: readonly Type[], checker: Joining): Type {
+  const wide = widened(expected, 'expected', checker.typeRules);
+  return holdsEach(expected, types, checker) || !holdsEach(wide, types, checker) ? expected : wide;
+}
+
+/**
+ * What `produced` agree on with no type expected: their join; else the first that may not be
+ * `none`, made optional when some may be, the others then reported against it. Undefined when none
+ * has a value.
  */
 function joinedAgreement(produced: readonly Produced[], checker: Joining): Type | undefined {
   const valued = produced.filter(({ type }) => !isPrimitive(type, 'Never'));
-  const joined = commonType(
-    valued.map(({ type }) => type),
-    checker,
-  );
-  if (joined !== undefined) {
-    return joined;
-  }
-  const present = valued.flatMap((each) => {
-    const part = heldBesideNone(each.type, checker.typeRules);
-    return part === undefined ? [] : [{ ...each, type: part }];
-  });
-  const [first] = present;
-  if (first === undefined) {
-    return undefined;
-  }
-  const base = rebuiltAgreement(present, checker) ?? first.type;
-  const mayBeNone = valued.some(({ type }) => heldBesideNone(type, checker.typeRules) !== type);
-  return mayBeNone ? optionalOver(base, checker) : base;
+  const types = valued.map(({ type }) => type);
+  return joinOf(types, checker) ?? firstPresent(types, checker);
 }
 
 /**
- * The first producer's type, with the literal types inside widened, that every producer agrees
- * with or builds (the banner); undefined when none is.
+ * What the first of `types` that may not be `none` holds beside it, made optional when some may
+ * be; undefined when none holds anything beside it.
  */
-function rebuiltAgreement(produced: readonly Produced[], checker: Joining): Type | undefined {
-  return produced
-    .map(({ type }) => insideWidened(type, checker))
-    .find((inside) => produced.every((each) => agreesOrConverts(checker, each, inside)));
+function firstPresent(types: readonly Type[], checker: Joining): Type | undefined {
+  const { typeRules } = checker;
+  const [first] = types.flatMap((type) => heldBesideNone(type, typeRules) ?? []);
+  const mayBeNone = types.some((type) => heldBesideNone(type, typeRules) !== type);
+  return first !== undefined && mayBeNone ? optionalOf(first, typeRules) : first;
 }
 
 /**
- * `decided`, with every literal type in it widened as joining widens one, when every producer
- * agrees with or builds that type, else widened as a whole (`joinWidened`): what producers
- * whose literal types never decide their own agree on, such as a field comprehension's elements,
- * whatever fields they visit (§10.5).
+ * `decided`, what `produced` agreed on with nothing expected, widened as their values are: as values
+ * built from literals when every one is, else as values joined. So a field comprehension's
+ * elements, whose literal types never decide their own, have one type whatever fields they visit
+ * (§10.5).
  */
-export function wholeWidened(decided: Type, produced: readonly Produced[], checker: Joining): Type {
-  const deep = deeplyWidened(decided, checker);
-  return produced.every((each) => agreesOrConverts(checker, each, deep))
-    ? deep
-    : joinWidened(decided, checker);
-}
-
-/**
- * `type` with every literal type inside it widened as joining widens one (`joinWidened`); a
- * union's members are its own values, not values it holds, so a union is left whole, but for an
- * optional's inner type, widened inside likewise.
- */
-function insideWidened(type: Type, checker: Joining): Type {
-  return withinOptional(
-    type,
-    (present) =>
-      present.kind === 'union'
-        ? present
-        : mapChildren(present, (child) => deeplyWidened(child, checker), checker.typeRules),
-    checker,
-  );
-}
-
-function deeplyWidened(type: Type, checker: Joining): Type {
-  return joinWidened(insideWidened(type, checker), checker);
+export function producedWidened(
+  decided: Type,
+  produced: readonly Produced[],
+  checker: Joining,
+): Type {
+  const built = produced.every(({ isLiteral }) => isLiteral === true);
+  return widened(decided, built ? 'built' : 'joined', checker.typeRules);
 }
 
 /** Whether a producer of `type` agrees with `decided` as it is, or once widened. */
-/** Whether `produced` agrees with `decided`, or converts into it, being a literal of items. */
-function agreesOrConverts(checker: Joining, produced: Produced, decided: Type): boolean {
-  return (
-    agrees(checker, produced.type, decided) ||
-    (produced.isLiteral === true && checker.fitOf(produced.type, decided) !== undefined)
-  );
-}
-
 function agrees(checker: Joining, type: Type, decided: Type): boolean {
   const { fitOf: fits, typeRules: rules } = checker;
-  return fitsExactly(fits(type, decided)) || fitsExactly(fits(widened(type, rules), decided));
+  return (
+    fitsExactly(fits(type, decided)) || fitsExactly(fits(widened(type, 'kept', rules), decided))
+  );
 }
 
 /**
@@ -251,7 +212,9 @@ export function decidedSoFar(
 ): Type | undefined {
   const deciding = produced.filter(({ type }) => !isPrimitive(type, 'None'));
   const { decided } = agreedType(deciding, context.checker);
-  return decided === undefined ? undefined : insideWidened(decided, context.checker);
+  return decided === undefined
+    ? undefined
+    : heldWidened(decided, 'built', context.checker.typeRules);
 }
 
 /** Whether a fit was found, and converts nothing. */

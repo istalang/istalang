@@ -28,7 +28,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import type { ChainLink } from '../../../surface/checked-body.ts';
 import { optionalOf } from '../../../types/algebra/index.ts';
-import { commonType, type Joining } from '../../../types/fitting/join.ts';
+import { type Joining, joinOf } from '../../../types/fitting/join.ts';
 import { unwrapped } from '../../../types/fitting/unwrapped.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -151,7 +151,7 @@ function beside(inner: Type, whole: Type, right: Type, checker: Joining): Type {
   if (checker.fitOf(right, whole) !== undefined) {
     return whole;
   }
-  return commonType([inner, right], checker) ?? inner;
+  return joinOf([inner, right], checker) ?? inner;
 }
 
 /** Reports that `operand`, of `type`, is no optional for `operator` to work on; the error type. */

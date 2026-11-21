@@ -8,7 +8,7 @@
  *   expected type never makes a call inapplicable, while one from the expected type is checked
  *   against every bound, so matching it fails where it disagrees and leaves nothing behind.
  * - Bounds disagreeing is a conflict: a lower bound no equality or upper bound takes, or an
- *   equality another differs from. Lower bounds with no common type are no conflict yet: an upper
+ *   equality another differs from. Lower bounds with no join are no conflict yet: an upper
  *   bound may take them all, as a `Json` one does `1` and `"a"` (settle.ts). Two bounds of which either mentions
  *   a parameter still to be found, as those a joined call's type gives (design.md §4), agree by
  *   bounding what they mention, so `Ok(5)` passed for a `T` expected to be a
