@@ -117,4 +117,17 @@ describe('an any(X) pattern (§11.3)', () => {
     expect(codesOf(...declarations)).toEqual([]);
     expect(await runMain('Int', 'kept(1)', declarations)).toBe(2);
   });
+
+  it('reports traits that do not resolve once, refusing the pattern and nothing after it', () => {
+    expect(codesOf(...shapes, 'fn f(x: A) -> Bool: x is any(Int)')).toEqual([5102]);
+    const matching = [
+      ...shapes,
+      'fn f(x: A | C) -> Int:',
+      '  match x:',
+      '    case any(Nope) as v: 1',
+      '    case _: 2',
+    ];
+    expect(codesOf(...matching)).toEqual([4000]);
+    expect(codesOf(...matching.slice(0, -1))).toEqual([4000]);
+  });
 });

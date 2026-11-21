@@ -99,6 +99,11 @@ export const patternTemplates = {
         ? "This is always true, by its operands' types: a branch it guards always runs (§11.1)."
         : "This is always false, by its operands' types: a branch it guards never runs (§11.1).",
   },
+  takenApartUndecided: {
+    code: 5435,
+    message: (type: string, named: string) =>
+      `A pattern can't take apart a value of ${type} as a ${named}: an instantiation may leave it none to take apart (§11.3).`,
+  },
   heldNoValue: {
     code: 5422,
     severity: 'warning',

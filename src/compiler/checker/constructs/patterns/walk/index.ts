@@ -83,6 +83,11 @@ export interface WalkedPattern {
    * refused after a report, taken as anything so its one mistake is reported once.
    */
   readonly takesAnything: boolean;
+  /**
+   * Whether a part of it was refused after a report: its case covers nothing, and the `match`
+   * reports nothing of what its cases leave, so the one mistake is reported once.
+   */
+  readonly refused: boolean;
 }
 
 /** Walks `pattern`, a `match` case's or an `is`'s, which may fail to match, over a value of `part`. */
@@ -101,6 +106,7 @@ export function walkPattern(
     shape,
     surely,
     takesAnything: anything === true,
+    refused: walk.refused,
   };
 }
 
@@ -135,6 +141,8 @@ interface Walk extends Refusing {
   readonly typed: StructPattern | undefined;
   readonly found: PatternTest[];
   readonly bindings: PartBinding[];
+  /** Whether a part was refused after a report (`WalkedPattern.refused`). */
+  refused: boolean;
   /** A target's `_`s, each holding its part (§4.5); a pattern that may fail holds none. */
   readonly unnamed: (Omit<PartBinding, 'name'> & { readonly name: WildcardPattern })[];
 }
@@ -160,6 +168,7 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
     refutable,
     found: [],
     bindings: [],
+    refused: false,
     unnamed: [],
     take: (node, part) => takeMatched(walk, node, part).shape,
   };
@@ -275,10 +284,10 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
   const selection = walk.refutable ? selectionOf(walk.context, node, part) : undefined;
   if (selection === 'refused') {
     bindAt(walk, node, asTested, errorType);
-    // A refused selection was a mistake, taken as anything so it is reported once, but a downcast,
-    // a guard however it goes, the types inside an `any` type being an open set.
-    const shape = asTested.type.kind === 'any' ? undefined : anyShape;
-    return { shape, part: { type: errorType, path: part.path }, surely: neverType, anything: true };
+    // A refused selection was a mistake, reported once: it takes anything, covering nothing.
+    walk.refused = true;
+    const none = { type: errorType, path: part.path };
+    return { shape: undefined, part: none, surely: neverType, anything: true };
   }
 
   if (selection === undefined) {
@@ -376,6 +385,7 @@ function takeAlternatives(walk: Walk, node: OrPattern, part: ValuePart): Matched
   const alternatives = node.alternatives.map((alternative) => {
     const own = newWalk(walk.context, true, { site: walk.site, typed: undefined });
     const { shape, selected, surely } = takeMatched(own, alternative, part);
+    walk.refused ||= own.refused;
     const bindings = own.bindings.map((binding) => ({
       ...binding,
       name: declaringName(walk, binding.name),
