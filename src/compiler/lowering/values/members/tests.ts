@@ -124,16 +124,30 @@ export function branchOnHeld(
   }
 }
 
-/** Jumps to `matched` when the `any` value `value` holds one of `members`, else to `otherwise`. */
+/**
+ * Jumps to `matched` when the `any` value `value` holds one of `members`, else to `otherwise`: a
+ * type by its variant, an `any` type by every variant so far whose type it may hold, so the entry
+ * is written again once the enum gains one (type-table.ts).
+ */
 function branchOnAnyVariants(
   context: CodeContext,
   { value, members }: { readonly value: TypedValue<AnyType>; readonly members: readonly Type[] },
   branch: Branch,
   span: AnchoredSpan,
 ): void {
-  const variants = members.map((member) => context.tables.types.anyVariant(value.type, member));
-  const test = { register: value.register, variants: variants.map(({ variant }) => variant) };
-  branchOnVariants(context, test, branch, span);
+  const { tables, checker } = context;
+  const variants = members.flatMap((member) =>
+    member.kind === 'any'
+      ? tables.types
+          .anyMembers(value.type)
+          .flatMap((type, variant) => (checker.traitObjects.mayHold(type, member) ? [variant] : []))
+      : [tables.types.anyVariant(value.type, member).variant],
+  );
+  if (variants.length === 0) {
+    context.code.jump(branch.otherwise, span);
+    return;
+  }
+  branchOnVariants(context, { register: value.register, variants }, branch, span);
 }
 
 /** Jumps to `to` when `value` holds a value of `member`, else carries on. */

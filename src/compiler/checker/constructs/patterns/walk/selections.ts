@@ -21,6 +21,7 @@
  */
 
 import {
+  type AnyPattern,
   isTakingApart,
   type LiteralPattern,
   type NamePattern,
@@ -34,7 +35,10 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { meetOf } from '../../../types/algebra/index.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
+import { isBelow } from '../../../types/algebra/questions.ts';
+import { isYes } from '../../../types/type/answers.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { coverJudged, literalMembers, namesOwnType } from '../../../types/written/pattern-types.ts';
 import { coverOf, literalCover } from './covers.ts';
@@ -61,6 +65,9 @@ export function selectionOf(
   const laidOut = withoutDifferences(own, context.checker.typeRules);
   if (laidOut.kind === 'any' && node.kind === 'LiteralPattern') {
     return literalThroughAny(context, node, part, laidOut);
+  }
+  if (laidOut.kind === 'any' && node.kind === 'AnyPattern') {
+    return traitsWithin(context, node, part, laidOut);
   }
   if (laidOut.kind === 'any') {
     return isDowncasting(context, node, laidOut)
@@ -192,6 +199,32 @@ function downcastSelection(
     context.checker.typeRules,
   );
   return { test, part: inside, decided: false, shapeOf: () => undefined };
+}
+
+/**
+ * An `any(X)` pattern against `part`, whose own type is laid out as the `any` type `from` (§11.3):
+ * nothing to test where every value of `from` meets `X`, else a downcast to the values that do,
+ * their meet (`any(A) & any(X)` is `any(A & X)`), which picks out the variants of a type meeting
+ * `X`; a guard for exhaustiveness, since the types inside an `any` type are an open set.
+ */
+function traitsWithin(
+  context: BodyContext,
+  node: AnyPattern,
+  part: ValuePart,
+  from: AnyType,
+): Selection | undefined {
+  const rules = context.checker.typeRules;
+  const covered = coverOf(context, node, from)?.covers;
+  if (covered === undefined || isYes(isBelow(from, covered, rules))) {
+    return undefined;
+  }
+  const to = meetOf(from, covered, rules);
+  return {
+    test: { kind: 'downcast', path: part.path, from, to },
+    part: partWithin(part, to, [...part.path, { kind: 'downcast', to }], rules),
+    decided: true,
+    shapeOf: () => undefined,
+  };
 }
 
 /**

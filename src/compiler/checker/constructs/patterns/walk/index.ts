@@ -183,6 +183,10 @@ const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], Shape 
       : refused(walk, node, part),
   RangePattern: (walk, node, part) =>
     tested(walk, node, part, () => rangeLeaf(walk.context, node, part)),
+  // What it selects of a union or an `any` value comes first (selections.ts); reached here, it
+  // matches every value of its part, as a type pattern naming the part's type does.
+  AnyPattern: (walk, node, part) =>
+    tested(walk, node, part, () => ({ tests: [], shape: anyShape })),
   RestPattern: (walk, node, part) => {
     if (node.target.kind === 'Identifier') {
       walk.bindings.push({ name: node.target, ...part });

@@ -63,6 +63,7 @@ const patternHandlers: Handlers<LocalBinder, Pattern | PatternPart, [Binding], v
     }
   },
   RangePattern: holdsNoNames,
+  AnyPattern: (binder, node, binding) => binder.walk.type(binder, node.type, binding.scope),
   StructPattern: (binder, node, binding) => {
     if (node.type !== undefined) {
       binder.constructedType(node.type, binding.scope);
