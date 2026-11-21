@@ -78,9 +78,7 @@ export class ConstraintSystem {
    * doesn't choose (settle.ts).
    */
   readonly #atTop = new Set<OpenKey>();
-  readonly #notes = new MatchNotes();
-  /** The variable whose bounds disagreed last inside the match being made. */
-  #lastConflict: OpenKey | undefined;
+  readonly #notes: MatchNotes;
   /** The pairs of recursive types being related as they unfold (§4.6). */
   readonly #unfolding = new UnfoldingPairs();
   #matching: Matching = { kind: 'argument', by: undefined, written: undefined };
@@ -107,6 +105,7 @@ export class ConstraintSystem {
       fitting,
     };
     this.#store = new BoundStore(this.#boundRules());
+    this.#notes = new MatchNotes((undo) => this.#store.logged(undo));
     this.#binding = new VariableBinding({
       store: this.#store,
       notes: this.#notes,
@@ -115,9 +114,6 @@ export class ConstraintSystem {
       callOf: (variable) => this.#calls.get(variable),
       tentative: (variables) => tentativeSubstitution(this.reading, variables),
       match: () => this.#matching,
-      disagreed: (variable) => {
-        this.#lastConflict = variable;
-      },
     });
     const relating: Relating = {
       fitting,
@@ -128,7 +124,7 @@ export class ConstraintSystem {
       bindBetween: (lower, upper) => {
         const related = this.#store.relate(lower, upper);
         if (!related) {
-          this.#lastConflict = upper;
+          this.#notes.disagreed(upper);
         }
         return related;
       },
@@ -189,7 +185,7 @@ export class ConstraintSystem {
       if (isPrimitive(given, 'Never') && declared.kind === 'variable') {
         this.#noteNeverAt(declared);
       }
-      return this.#made(() => this.#constrain(given, declared));
+      return this.#notes.made(() => this.#constrain(given, declared));
     });
   }
 
@@ -197,7 +193,7 @@ export class ConstraintSystem {
   matchExactly(declared: Type, given: Type, matching: Matching): boolean {
     return this.#as(matching, () => {
       this.#meetError(declared, given);
-      return this.#made(() => this.#equal(declared, given));
+      return this.#notes.made(() => this.#equal(declared, given));
     });
   }
 
@@ -371,19 +367,6 @@ export class ConstraintSystem {
     const held = probe();
     this.#store.rollback(mark);
     return held;
-  }
-
-  /**
-   * Runs a whole match, noting the variable whose bounds disagreed when it fails for that reason;
-   * a disagreement on a way the match didn't end up taking is no conflict.
-   */
-  #made(match: () => boolean): boolean {
-    this.#lastConflict = undefined;
-    const matched = match();
-    if (!matched && this.#lastConflict !== undefined) {
-      this.#notes.conflict(this.#lastConflict);
-    }
-    return matched;
   }
 
   /** Runs `probe`, undoing every bound it added when it fails. */

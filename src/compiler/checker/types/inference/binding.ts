@@ -4,8 +4,9 @@
  * origin the match is of, and each as its variable is filled (fillings.ts): a pack only by what
  * stands for one, a member variable only by a type of one member of its union. A receiver's match
  * binds exactly; a written literal's base bound gives its literal type, fresh; a struct literal's
- * shape builds what it settles to (§5.2). A bound that disagrees notes its variable, `Never` and
- * the error type are noted where they meet one.
+ * shape builds what it settles to (§5.2). A bound that disagrees, or a value of several members,
+ * tells the system, which notes it where the whole match fails; `Never` and the error type are
+ * noted where they meet one.
  */
 
 import type { Fitting } from '../fitting/fit/index.ts';
@@ -36,8 +37,6 @@ interface BindingTarget {
   readonly tentative: (variables: Iterable<OpenKey>) => Substitution;
   /** The match being made. */
   readonly match: () => Matching;
-  /** Notes `variable` as the last whose bounds disagreed. */
-  readonly disagreed: (variable: OpenKey) => void;
 }
 
 /** Bounds variables by what matches find, as the banner says. */
@@ -125,14 +124,14 @@ export class VariableBinding {
   /** `added`, noting `variable` as the last whose bounds disagreed when it is false. */
   #added(variable: OpenKey, added: boolean): boolean {
     if (!added) {
-      this.#target.disagreed(variable);
+      this.#target.notes.disagreed(variable);
     }
     return added;
   }
 
   /** What `given` fills `variable` with (fillings.ts), several members noted as such. */
   #filling(variable: OpenKey, given: Type): Type | undefined {
-    const { fitting, notes } = this.#target;
+    const { fitting } = this.#target;
     const union = this.#memberUnionOf(variable);
     const filling = fillingOf(
       variable,
@@ -143,7 +142,7 @@ export class VariableBinding {
       fitting,
     );
     if (filling.kind === 'severalMembers') {
-      notes.severalMembersGiven(variable, given);
+      this.#target.notes.severalGiven(variable, given);
     }
     return filling.kind === 'fills' ? filling.type : undefined;
   }
