@@ -28,6 +28,7 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
+import { isNo } from '../type/answers.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
 import { VariableBinding } from './binding.ts';
@@ -136,12 +137,14 @@ export class ConstraintSystem {
     };
     this.#rules = {
       ...fitting,
-      exact: (expected, found) => this.#atomic(() => relatedAsIs(expected, found, relating)),
+      // A relation not decided yet gives nothing now; settling fits it again (Rule 2).
+      exact: (expected, found) => this.#atomic(() => !isNo(relatedAsIs(expected, found, relating))),
       same: (expected, found) => this.#atomic(() => this.#equal(expected, found)),
       ordered: (order, low, high) => this.#atomic(() => orderedAsIs(order, low, high, relating)),
       attempt: (probe) => this.#atomic(probe),
       trial: (probe) => this.#trial(probe),
-      entersAny: (found, target) => this.#atomic(() => convertsIntoAny(target, found, relating)),
+      entersAny: (found, target) =>
+        this.#atomic(() => !isNo(convertsIntoAny(target, found, relating))),
     };
     for (const other of joining) {
       this.adopt(other);
@@ -386,13 +389,15 @@ export class ConstraintSystem {
 
   /** Whether `declared` and `given` are the very same type, a variable either holds equal. */
   #equal(declared: Type, given: Type): boolean {
-    return equalTypes(declared, given, {
-      fitting: this.#fitting,
-      unfolding: this.#unfolding,
-      isUnknown: (key) => this.#calls.has(key),
-      bind: (parameter, type) => this.#binding.equal(parameter, type),
-      meetError: (inDeclared) => this.#meetError(inDeclared, errorType),
-    });
+    return !isNo(
+      equalTypes(declared, given, {
+        fitting: this.#fitting,
+        unfolding: this.#unfolding,
+        isUnknown: (key) => this.#calls.has(key),
+        bind: (parameter, type) => this.#binding.equal(parameter, type),
+        meetError: (inDeclared) => this.#meetError(inDeclared, errorType),
+      }),
+    );
   }
 
   /** Notes `Never` given as `type`, when it is a variable. */

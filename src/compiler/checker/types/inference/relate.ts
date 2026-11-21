@@ -19,8 +19,8 @@
  *   one, relates through the one instantiation of each trait its type may meet (`convertsIntoAny`),
  *   each argument as the trait's variance says, as fitting meets it (§8.2): a `LayoutView<Sc>`
  *   into `any(View<S>)` bounds `S` by `Sc` where `View` takes it, and a witness declared for one
- *   instantiation (`Box<Scope>`) makes the value that one. Several relating give nothing, judged
- *   once the variables settle; none is no conversion.
+ *   instantiation (`Box<Scope>`) makes the value that one. Several relating give nothing, not yet
+ *   decided (Rule 2), judged once the variables settle; none is no conversion.
  * - A type standing for what its parameters make it tells nothing while one is to be found.
  */
 
@@ -34,6 +34,14 @@ import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { constraintOn } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
+import {
+  type Answer,
+  answerFor,
+  everyAnswer,
+  noAnswer,
+  pendingAnswer,
+  yesAnswer,
+} from '../type/answers.ts';
 import { isComputed } from '../type/computed-types.ts';
 import { argumentVariance } from '../type/form-variance.ts';
 import type { AnyType, OpenKey, Type, UnionType } from '../type/index.ts';
@@ -62,36 +70,44 @@ export interface Relating {
   readonly noteNever: (parameter: OpenKey) => void;
 }
 
-/** Whether a value of `found` fits `expected` as it is, as the banner says. */
-export function relatedAsIs(expected: Type, found: Type, relating: Relating): boolean {
+/**
+ * Whether a value of `found` fits `expected` as it is, as the banner says: not yet where it depends
+ * on what a variable settles to (Rule 2), so it gives nothing now and is fitted again once it has.
+ */
+export function relatedAsIs(expected: Type, found: Type, relating: Relating): Answer {
   if (found.kind === 'error') {
     relating.meetError(expected);
-    return true;
+    return yesAnswer;
   }
   if (expected.kind === 'error') {
-    return true;
+    return yesAnswer;
   }
   if (givesNothing(expected)) {
     // Inference never looks through an associated type, but a variable found where one is
     // expected, as a result's where its expected type names one, is bounded by it whole.
     const foundVariable = variableOf(found, relating);
-    return foundVariable === undefined || relating.bindUpper(foundVariable, expected);
+    if (foundVariable === undefined) {
+      return pendingAnswer;
+    }
+    return answerFor(relating.bindUpper(foundVariable, expected));
   }
   const bound = boundVariables(expected, found, relating);
   if (bound !== undefined) {
-    return bound;
+    return answerFor(bound);
   }
   if (!(mentionsVariable(expected, relating) || mentionsVariable(found, relating))) {
-    return fitsAsIs(found, expected, relating.fitting);
+    return answerFor(fitsAsIs(found, expected, relating.fitting));
   }
   if (found.kind === 'union' && mentionsVariable(found, relating)) {
-    return expected.kind === 'union'
-      ? fromUnionHolding(expected, found, relating)
-      : found.members.every((member) => relating.constrain(member, expected));
+    return answerFor(
+      expected.kind === 'union'
+        ? fromUnionHolding(expected, found, relating)
+        : found.members.every((member) => relating.constrain(member, expected)),
+    );
   }
   if (expected.kind === 'union') {
     return mentionsVariable(expected, relating)
-      ? intoUnionHolding(expected, found, relating)
+      ? answerFor(intoUnionHolding(expected, found, relating))
       : intoOneMember(expected, found, relating);
   }
   return relatedByParts(expected, found, relating);
@@ -203,41 +219,40 @@ function fromUnionHolding(expected: UnionType, found: UnionType, relating: Relat
 
 /**
  * A value of `found`, holding variables, into a union without any (§8.1): bounded by the one member
- * it can go into; going into several, it gives nothing, as an expected union naming two
- * instantiations of the result's type does (`Box<Int> | Box<String>`).
+ * it can go into; going into several, it gives nothing, not yet decided, as an expected union naming
+ * two instantiations of the result's type does (`Box<Int> | Box<String>`).
  */
-function intoOneMember(expected: UnionType, found: Type, relating: Relating): boolean {
+function intoOneMember(expected: UnionType, found: Type, relating: Relating): Answer {
   const taking = expected.members.filter((member) =>
     relating.trial(() => relating.constrain(found, member)),
   );
-  const [only] = taking;
-  if (taking.length === 1 && only !== undefined) {
-    return relating.constrain(found, only);
+  const [only, ...others] = taking;
+  if (only === undefined) {
+    return noAnswer;
   }
-  return taking.length > 1;
+  return others.length > 0 ? pendingAnswer : answerFor(relating.constrain(found, only));
 }
 
 /** A type holding variables related part by part, or as the very same type where it must be. */
-function relatedByParts(expected: Type, found: Type, relating: Relating): boolean {
+function relatedByParts(expected: Type, found: Type, relating: Relating): Answer {
   if (found.kind === 'union') {
-    return found.members.every((member) => relating.constrain(member, expected));
+    return answerFor(found.members.every((member) => relating.constrain(member, expected)));
   }
   // A function's parameters relate the other way round, so the variable may stand on either side.
   if (isComputed(expected) || isComputed(found)) {
-    return (
-      mentionsVariable(expected, relating) ||
-      mentionsVariable(found, relating) ||
-      sameNormalForm(expected, found)
-    );
+    // It reduces only once the variables it holds are found.
+    return mentionsVariable(expected, relating) || mentionsVariable(found, relating)
+      ? pendingAnswer
+      : answerFor(sameNormalForm(expected, found));
   }
   if (expected.kind === 'any') {
     // Anything else converts, through what it may meet, by the traits' variance (`convertsIntoAny`).
-    return sameNormalForm(expected, found);
+    return answerFor(sameNormalForm(expected, found));
   }
   if (found.kind === 'any') {
-    return relating.equal(expected, found);
+    return answerFor(relating.equal(expected, found));
   }
-  return fitsByParts(found, expected, partsRelation(relating));
+  return answerFor(fitsByParts(found, expected, partsRelation(relating)));
 }
 
 /** How a type built of others relates part by part, a part fitted as any value is. */
@@ -272,10 +287,10 @@ function partsRelation(relating: Relating): PartsRelation {
  * fitting meets it where neither holds a variable; else through what `found` may meet, bounding
  * the variables, whatever earlier arguments have given them so far.
  */
-export function convertsIntoAny(declared: AnyType, found: Type, relating: Relating): boolean {
+export function convertsIntoAny(declared: AnyType, found: Type, relating: Relating): Answer {
   return mentionsVariable(declared, relating) || mentionsVariable(found, relating)
     ? relatedThroughProposed(declared, found, relating)
-    : entersAny(found, declared, relating.fitting);
+    : answerFor(entersAny(found, declared, relating.fitting));
 }
 
 /**
@@ -285,12 +300,12 @@ export function convertsIntoAny(declared: AnyType, found: Type, relating: Relati
  * relating give nothing, as an expected union naming several instantiations does (`intoOneMember`),
  * and are judged once the variables settle; none is no conversion.
  */
-function relatedThroughProposed(target: AnyType, found: Type, relating: Relating): boolean {
+function relatedThroughProposed(target: AnyType, found: Type, relating: Relating): Answer {
   if (found.kind === 'union') {
-    return found.members.every((member) => relatedThroughProposed(target, member, relating));
+    return everyAnswer(found.members, (member) => relatedThroughProposed(target, member, relating));
   }
   const { fitting } = relating;
-  return target.constraints.every((constraint) => {
+  return everyAnswer(target.constraints, (constraint) => {
     const variances = fitting.varianceOf(constraint.trait).map(argumentVariance);
     const sought = constraintOn(constraint, found, fitting).arguments;
     const relates = ({ self, constraint: met }: ProposedInstantiation) =>
@@ -300,6 +315,9 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
       .proposedInstantiations(found, constraint.trait)
       .filter((each) => relating.trial(() => relates(each)));
     const [only, ...others] = taking;
-    return only !== undefined && (others.length > 0 || relates(only));
+    if (only === undefined) {
+      return noAnswer;
+    }
+    return others.length > 0 ? pendingAnswer : answerFor(relates(only));
   });
 }
