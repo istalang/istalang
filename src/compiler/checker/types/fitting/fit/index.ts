@@ -466,25 +466,6 @@ function intoSeveral(found: Type, expected: Type, fitting: Fitting): boolean {
 }
 
 /**
- * Whether `fit` changes a value's own shape, as a call taking it as it is wouldn't (§6.2): made
- * async, a one-element tuple and its element, a nominal struct's value as its shape, or its parts
- * converted (§8.1).
- */
-export function reshapes(fit: Fit): boolean {
-  return reshapingKinds.has(fit.conversion.kind);
-}
-
-const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
-  'async',
-  'tupled',
-  'untupled',
-  'shape',
-  'parts',
-  // An instance decides how the value converts, so it may reshape it.
-  'undecided',
-]);
-
-/**
  * Whether `found`, a constraint a type meets, stands for `expected` as its trait's variance says
  * (§8.2): `Source<Int>` for `Source<Int?>` where `Source` only gives what it is given for.
  */
