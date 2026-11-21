@@ -25,13 +25,14 @@ import type { Constraint, Type, TypeParameterType, VariableType } from '../type/
 import { keyParameter, membersOf, parameterType, typeParameterOf } from '../type/index.ts';
 import { isPrimitive, literalType } from '../type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
+import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 import { commonRules } from './common-entry-rules.ts';
 import { constraintSubstitution, requiredAssociatedTypes } from './constraints.ts';
 
 /**
  * The constraints `type` meets by what it is, each with `Self` the type itself: a type parameter's,
- * an `any` type's, a computed type's (the module's banner), each part's of a meet; none for any
- * other type.
+ * an `any` type's, a computed type's (the module's banner), and those of each type a value of a
+ * meet or a difference is a value of (Rule 6); none for any other type.
  */
 export function knownConstraints(checker: CheckerContext, type: Type): readonly Constraint[] {
   return handlerOf(constraintsByKind, type)(checker, type, type);
@@ -74,13 +75,8 @@ const constraintsByKind: Handlers<CheckerContext, Type, [self: Type], readonly C
         ? rule.traits.map((trait) => constraintOn(trait, self, checker.typeRules))
         : [],
     ),
-  meet: (checker, type) =>
-    type.parts.flatMap((part) =>
-      part.kind === 'any'
-        ? part.constraints.map((constraint) => constraintOn(constraint, type, checker.typeRules))
-        : knownConstraints(checker, part),
-    ),
-  difference: meetsNothing,
+  meet: (checker, type, self) => guaranteedConstraints(checker, type, self),
+  difference: (checker, type, self) => guaranteedConstraints(checker, type, self),
   primitive: meetsNothing,
   literal: meetsNothing,
   nominal: meetsNothing,
@@ -95,10 +91,21 @@ const constraintsByKind: Handlers<CheckerContext, Type, [self: Type], readonly C
   error: meetsNothing,
 };
 
+/** What each type a value of `type` is a value of meets (Rule 6), `Self` bound to `self`. */
+function guaranteedConstraints(
+  checker: CheckerContext,
+  type: Type,
+  self: Type,
+): readonly Constraint[] {
+  return guaranteedTypesOf(type).flatMap((each) =>
+    handlerOf(constraintsByKind, each)(checker, each, self),
+  );
+}
+
 /**
  * The struct constraints a value of each kind of type meets by what it is (`structConstraintsOn`):
- * a type parameter's, with the one a `for` over its fields meets it by, a computed type's, and a
- * mapped type's by its shape.
+ * a type parameter's, with the one a `for` over its fields meets it by, a computed type's, a mapped
+ * type's by its shape, and those of each type a value of a meet or a difference is a value of.
  */
 const structConstraintsByKind: Handlers<
   CheckerContext,
@@ -121,8 +128,8 @@ const structConstraintsByKind: Handlers<
   field: (checker, type) =>
     entryRules(checker, type).flatMap((rule) => (rule.kind === 'meets' ? rule.structs : [])),
   mapped: (checker, type) => [mappedStructConstraint(checker, type)],
-  meet: meetsNothing,
-  difference: meetsNothing,
+  meet: (checker, type) => guaranteedStructConstraints(checker, type),
+  difference: (checker, type) => guaranteedStructConstraints(checker, type),
   any: meetsNothing,
   primitive: meetsNothing,
   literal: meetsNothing,
@@ -136,6 +143,14 @@ const structConstraintsByKind: Handlers<
   recursive: meetsNothing,
   error: meetsNothing,
 };
+
+/** The struct constraints of each type a value of `type` is a value of (Rule 6). */
+function guaranteedStructConstraints(
+  checker: CheckerContext,
+  type: Type,
+): readonly StructConstraintModel[] {
+  return guaranteedTypesOf(type).flatMap((each) => structConstraintsOn(checker, each));
+}
 
 /**
  * The struct constraint a mapped struct type whose keys aren't known yet meets by its shape

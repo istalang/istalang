@@ -59,6 +59,7 @@ import {
   type Requirement,
   requiredFunctions,
 } from '../../types/traits/constraints.ts';
+import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
@@ -232,9 +233,9 @@ export function callWitnessesFor(
  * The witness of every function `constraint` requires of `type`, in the trait's order, then the
  * getter meeting each field it requires that the type stores none of; a function none is declared
  * for is `unmet`'s, by default the one a derived trait derives, else reported missing. `Never`
- * meets it by never-traits.ts's rule alone. A value of `A - P` has `A`'s guarantees (proposal 21,
- * Rule 6), so it meets a trait no derivation writes for it as `A` does, through `A`'s witnesses:
- * the value is laid out as `A`'s. A derived one, a codec checking its values, is derived for it.
+ * meets it by never-traits.ts's rule alone. A trait no derivation writes is met as the type the
+ * value is laid out as meets it (`outerLayoutOf`), through that type's witnesses: a value of `A - P`
+ * is an `A` (proposal 21, Rule 6). A derived one, a codec checking its values, is derived for it.
  */
 export function conform(
   meeting: Meeting,
@@ -248,8 +249,8 @@ export function conform(
   const { checker } = site;
   const never = isPrimitive(type, 'Never');
   const derivation = never ? undefined : derivationOf(checker, constraint.trait);
-  if (derivation === undefined && type.kind === 'difference') {
-    return conform({ ...meeting, type: type.of }, search, unmet);
+  if (derivation === undefined && outerLayoutOf(type) !== type) {
+    return conform({ ...meeting, type: outerLayoutOf(type) }, search, unmet);
   }
   const missing =
     derivation?.lacking(site, type, constraint) ??
