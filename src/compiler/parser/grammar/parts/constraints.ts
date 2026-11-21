@@ -9,6 +9,8 @@
  * no type is a meet of traits. A union of them, `T is A | B`, is reported once as no constraint,
  * inside `any(…)` suggesting a union of `any`s.
  *
+ * `any(…)` itself is read here too (`parseCalledAnyType`), which the type grammar reads.
+ *
  * A struct constraint is read only here, so it never stands where a type does; `struct { … }` in a
  * type is the shape it spells (§5.2), and an entry only a constraint has (`[_]`, `name is C`) met
  * there is read with `parseConstraintEntry`, then reported. After `any` it is reported too
@@ -19,6 +21,7 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import { isUnnamed } from '../../../../foundation/language/naming.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import type {
+  AnyType,
   ConstraintNode,
   EntryField,
   FieldEntry,
@@ -29,6 +32,7 @@ import { parserDiagnostics } from '../../diagnostics.ts';
 import { type ItemRules, parseItemEntries } from '../../layout/index.ts';
 import { atPostfix, continues, eatContinuing } from '../../layout/item-breaks.ts';
 import type { Parser } from '../../parser.ts';
+import { parseOperands } from './operands.ts';
 
 /** The report of a union of constraints at `span`, its members as written. */
 type UnionReport = (span: Span, members: readonly string[]) => Diagnostic;
@@ -39,7 +43,7 @@ export function parseConstraints(parser: Parser): ConstraintNode[] {
 }
 
 /** The traits `any(…)` holds, joined by `&` as after `is`: `A & B` in `any(A & B)`. */
-export function parseTraitsOfAny(parser: Parser): TypeNode[] {
+function parseTraitsOfAny(parser: Parser): TypeNode[] {
   const unionOf: UnionReport = (span, members) =>
     parserDiagnostics.unionInsideAny(span, members.map((member) => `any(${member})`).join(' | '));
   return parseJoined(parser, unionOf).map((constraint) => traitOnly(parser, constraint));
@@ -129,4 +133,28 @@ function parseEntryField(parser: Parser): EntryField {
   }
   parser.expect(']');
   return { kind: 'OtherFields', span: parser.spanFrom(open.span.start) };
+}
+
+/**
+ * `any(X)` or `any(A & B)`, at `any`: the traits its one operand joins by `&`, read as constraints
+ * after `is` are. `any(A, B)` is reported, and read as `any(A & B)`.
+ */
+export function parseCalledAnyType(parser: Parser): AnyType {
+  const { start } = parser.cursor.advance().span;
+  const operands = parseOperands(
+    parser,
+    start,
+    () => parseTraitsOfAny(parser),
+    (given) => {
+      const written = given.flat().map((trait) => parser.textOfNode(trait));
+      return `any(${written.length === 0 ? 'X' : written.join(' & ')})`;
+    },
+  );
+  const traits = operands.flat();
+  return {
+    kind: 'AnyType',
+    span: parser.spanFrom(start),
+    form: 'call',
+    traits: traits.length === 0 ? [parser.placeholder()] : traits,
+  };
 }
