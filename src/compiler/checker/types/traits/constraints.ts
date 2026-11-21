@@ -25,11 +25,7 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
 import { lastName } from '../../../syntax/tree/node.ts';
-import {
-  type FieldDeclaration,
-  type TypeNode,
-  unparenthesizedType,
-} from '../../../syntax/types/index.ts';
+import type { FieldDeclaration, TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequirementOrigin } from '../../surface/resolved-call.ts';
@@ -103,20 +99,20 @@ export interface ConstraintSite {
 }
 
 /**
- * The trait `constraint` names, parentheses aside, with its arguments for `Self`, each noted for
- * its parameter's bounds as a type's are (§8.1); undefined after a report.
+ * The trait `node` names, with its arguments for `Self`, each noted for its parameter's
+ * bounds as a type's are (§8.1); undefined after a report. One in parentheses is refused, as a
+ * list of them is, since parentheses group types and a trait is no type (§8.3).
  */
 export function resolveConstraint(
   checker: CheckerContext,
   module: ModuleId,
-  constraint: TypeNode,
+  node: TypeNode,
   {
     keyword,
     selfOf,
     argumentType = (argument: TypeNode): Type => checker.resolveType(module, argument),
   }: ConstraintSite,
 ): Constraint | undefined {
-  const node = unparenthesizedType(constraint);
   if (node.kind !== 'NamedType') {
     checker.report(module, checkerDiagnostics.notTrait(node.span, keyword));
     return undefined;
