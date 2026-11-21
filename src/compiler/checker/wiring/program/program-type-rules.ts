@@ -261,7 +261,8 @@ function nominalPartsOf(checker: CheckerContext, type: NominalType): NominalPart
  * The answers of the one search for the instantiations a type meets (`Fitting.metInstantiation`,
  * `Fitting.proposedInstantiations`), kept in `checker`'s entries: fitting, dispatch and a misfit's
  * report ask the first at every conversion into an `any` type, inference the second at every one
- * it relates. A search reached again while it runs searches afresh, as a root goal does.
+ * it relates. A search for the instantiation met reached again while it runs is a cycle, which
+ * meets nothing more (its stand-in); one for those proposed searches afresh, as a root goal does.
  */
 function instantiationsIn(
   checker: CheckerContext,
@@ -271,6 +272,9 @@ function instantiationsIn(
     compute: (_key, { found, constraint }: Sought) =>
       searchMetInstantiation(checker, found, constraint),
     equal: sameMet,
+    // A search reaching its own question again, relating through an `any` type of it, is a cycle,
+    // which meets nothing more.
+    cyclic: { standIn: () => ({ kind: 'none' }) },
   });
   const proposed: EntryTable<CheckerNote, string, readonly ProposedInstantiation[], Proposing> =
     checker.entries.table({
@@ -279,26 +283,15 @@ function instantiationsIn(
       equal: sameItems(sameProposed),
     });
   const { typeKeys: keys } = checker;
-  // The searches made afresh, each for a question whose entry is running: the only state.
-  const searchingAfresh = new Set<string>();
   return {
-    metInstantiation: (found, constraint) => {
-      const key = goalKey(keys, found, constraint, (each) => keys.spelledKey(each));
-      if (!met.running(key)) {
-        return met.get(key, { found, constraint });
-      }
-      // A fresh search reaching its own question again, relating through an `any` type of it,
-      // is a cycle, which meets nothing more.
-      if (searchingAfresh.has(key)) {
-        return { kind: 'none' };
-      }
-      searchingAfresh.add(key);
-      try {
-        return searchMetInstantiation(checker, found, constraint);
-      } finally {
-        searchingAfresh.delete(key);
-      }
-    },
+    metInstantiation: (found, constraint) =>
+      met.get(
+        goalKey(keys, found, constraint, (each) => keys.spelledKey(each)),
+        {
+          found,
+          constraint,
+        },
+      ),
     proposedInstantiations: (found, trait) =>
       proposedInstantiations(checker, { found, trait }, (type) => {
         const key = `${keys.spelledKey(type)} ${keys.identityOf(trait)}`;
