@@ -1,0 +1,225 @@
+---
+description: reviewer's findings on phase 4a (relations onto the algebra) of proposal 21 — read before fixing 4a or merging it into type-algebra
+owner: reviewer
+status: active
+applies_to: istalang
+last_verified: 2026-11-21
+last_updated: 2026-11-21
+tags: [review, proposal-21, type-algebra, phase-4a]
+---
+
+# Phase 4a review: relations
+
+```
+REVIEW: phase 4a (diff 5ce297cc..5118c5ac, branch worktree-ta-p4a)
+VERDICT: changes required
+```
+
+Treat this as a second witness, not an instruction. Check each finding yourself and decide; a
+finding may miss a reason the code holds.
+
+**What landed well.**
+- `meets` is membership, and `absorbs`, `absorbingMember` and `meetsAny` are gone.
+- The core is rules-free, and `TermSource.rules` and `canonicalKey`'s `absorbs: () => false` are
+  gone.
+- `holds`, `assignable.ts`, `functionFits`, `sendFits` and `unions/` are deleted.
+- `UsageWalk` and `partPairs` read the per-form table.
+- The `as-is.ts` split (set question first, then layout) is a clean answer to design open point 3.
+- P59's component grouping keeps `unionOf` near linear, with a test.
+- Typecheck, dependency-cruiser and knip are clean. Biome fails only on the untracked
+  `test/perf-scratch.test.ts` (C2).
+
+## QUALITY — must fix
+
+1. **DRY, No double standards — design 4.3 isn't done, and one name now means two things.**
+   - **Joins.** `fitting/join.ts` still has the eight units design 4.3 folds into one
+     `joinOf(types, fitting)`: `commonType`, `orWidened`, `presentPart`, `optionalOver`,
+     `joinWidened`, `withinOptional`, `presentJoin`, `firstHolder` and `optionalJoin`.
+   - **Agreement.** `rules/agreement.ts` keeps `rebuiltAgreement`, `wholeWidened`, `insideWidened`
+     and `deeplyWidened`.
+   - **Other leftovers.** `inference/fillings.ts` keeps `joinedLower`. `parts/widening.ts` still
+     exports two widenings (`widened`, `plainFunctionsWidened`), and agreement imports both.
+   - **How the rows were fixed instead.** B125 got a `wrapping` tie-break inside `firstHolder`. B132
+     got a new helper `beside` in `access/optionals.ts` that calls `commonType`. Both are patches on
+     the units the design deletes.
+   - **The worse part: two `presentPart`s.**
+     - `join.presentPart(type)` reads the form: `optionalInner(type) ?? type`.
+     - `algebra.presentPart(type, rules)` reads the set: `type - None`.
+     - Example: for a recursive `Json`, which holds `none` (§4.6: `Json?` is `Json`),
+       `join.presentPart(Json)` returns `Json`, meaning "never none". `mayBeNone(Json)` says yes.
+       Which question a caller gets depends on which file it imports from.
+     - **Cost if unfixed:** every later join fix lands in one of nine places, and the next caller
+       picks a `presentPart` by accident.
+   - **Fix:** one `joinOf` as design 4.3 writes it, and one `widened`. Delete `join.presentPart`.
+     Callers that mean the written form say `optionalInner`, and those that mean the set call the
+     algebra.
+
+2. **Contain complexity, one mechanism per problem — cycle handling is now spread across the seam,
+   in three ad-hoc guards beside the entries tables' own stand-in.**
+   - **What the entries module allows.** Its banner sanctions a `running()` probe for a table "that
+     can answer such a reach itself", by other means: `met`'s fresh search is one.
+   - **Variance.** `program-type-rules.ts:148` uses that probe to return a constant, all-`invariant`.
+     A constant is the job of `cyclic.standIn` (`entries/entry.ts` `answerOf`), and the probe gives up
+     what the stand-in brings:
+     - `running()` records no read, so the reader never joins the strongly connected component;
+     - so it isn't known as a cycle member, it can be taken over, and its answer depends on which
+       entry was entered first. The banner's "every member sees every other as its stand-in
+       whichever was entered first" no longer holds.
+   - **`metInstantiation`.** `:282–300` adds a second, mutable guard inside that escape, the
+     `searchingAfresh` set, which answers `{ kind: 'none' }` on re-entry.
+     - That `none` flows into whichever outer answer is being cached (the algebra's `meets` table,
+       through `mayHold`).
+   - **Emptiness.** `emptiness.ts` `traitsDecide` drops a parameter's constraints so that merging
+     `T | None` while `T`'s constraints resolve never asks them. That is a third sidestep of the same
+     cycle.
+   - **Example:** a union holding `any(Tr<S<T>>)`, built while `S`'s variance is being derived,
+     merges under "invariant". The same union built after derivation merges under the real variance.
+     Two checking orders, two normal forms, two keys.
+   - **Cost if unfixed:** answers that depend on checking order, which incremental checking turns
+     into "works cold, wrong after an edit".
+   - **Fix:**
+     - Declare `cyclic: { standIn: … invariant }` on the variance table, and drop the probe. Then
+       readers are cycle members, and the answer doesn't depend on order.
+     - For `met`, keep the sanctioned fresh search, but replace the set with a stand-in, or make the
+       fresh search's result explicitly uncacheable.
+     - Pin it with a shuffled-order test, as phase 5 does for properties.
+
+3. **The docs/reuse one-way rule "recognize well-known types by binder entity, never by declaration
+   name string", plus DRY and Stable dependencies — Rule 14.6 is recognized by name in the
+   representation layer, and encoded twice.**
+   - **By name, in rank 1.** `type/form-variance.ts:150` `isFuture` compares
+     `entity.declaration.name.text` with `wellKnown.future.name`. To do that, rank 1 now imports
+     `compiler/program/program.ts`.
+   - **Encoded twice.** `fitting/as-is.ts:75` `neverFutureInto` recognizes the same rule again,
+     through `awaitedOf`, by entity.
+   - **Read two ways.** Declaration variance is now read two ways:
+     - the algebra and widening read `argumentVariances`, which carries `futureValue`;
+     - `fit/parts.ts` `argumentsFit` reads the raw `varianceOf`.
+   - **Root cause:** `Future` is a declaration, not a structural form, so its addition belongs in the
+     per-declaration answer. The seam's `varianceOf` for `Future`'s entity is the place, and the
+     program already knows that entity (`wellKnownType`).
+   - **Benefit of moving it:** `argumentVariances` and the `futureValue` form kind go away. Today
+     that kind means "same, plus one declaration's exception", which breaks "one representation per
+     meaning".
+   - **Cost if unfixed:** representation hard-codes a std declaration, and the next change to
+     Rule 14.6 has three places to edit.
+
+4. **Normalize at construction (AGENTS) — `substituteAny` bypasses `anyOf`.**
+   - **Where:** `parts/substitution.ts:102` rebuilds an `any` type with `asWritten(mapParts(…))`,
+     so it skips dropping implied constraints.
+   - **Example:** with `Sub<X>` implying `Super<X>` (a supertrait), the type `any(Sub<T> & Super<Int>)` at `T = Int`
+     gives `any(Sub<Int> & Super<Int>)`. `anyOf` would build `any(Sub<Int>)`. The two are
+     equivalent, yet have two keys, so `sameNormalForm`, caches and `agreed` bindings (which require
+     one normal form) disagree.
+   - **Fix:** `substituteAny` ends in `anyOf(…)`, as unions, meets and differences end in theirs.
+
+5. **One representation per meaning (AGENTS "no punning") — phase scope not done: the error type
+   still has meanings 9 and 11.**
+   - **Meaning 9:** `openWhileUnsolved` (`program-type-rules.ts:198`) still reads a rule's
+     `errorType` as "its inputs hold open variables".
+   - **Meaning 11:** `struct-keys.ts` `memberUnionOf` still returns `errorType` for "names one type,
+     bounds nothing".
+   - **Gap:** `phases.md` 4a assigns both, and nothing in the diff touches them.
+   - **Fix:** do them, or move them explicitly to phase 7 in `plan.md`.
+
+6. **Normalize at construction — the trusted constructor design 4.4 deleted came back under a new
+   name.**
+   - **What:** `identity/identity.ts` `coreUnionOf` builds a union by the core alone, with no merge
+     by inclusion, and it is exported. That makes it `unionOfNormalized`'s contract ("members already
+     merged") with no name saying so.
+   - **Callers outside the algebra:** `inference/equal.ts:137`, `parts/type-parts.ts:89`
+     (`unaliased`) and `optionalInner`. Each passes a subset of an already merged union, so each is
+     correct today.
+   - **What it invites:** `coreUnionOf([Box<"s">, Box<String>])` keeps both members, giving a key
+     that `unionOf` never produces.
+   - **Fix:**
+     - Keep it for closing a recursive graph and for the algebra.
+     - `equal.ts` has `equating.fitting`, so it can call `unionOf`.
+     - For "remove members from a merged union", give the operation one named home, which design 4.4
+       maps to `differenceOf`.
+
+## QUALITY — filed as debt
+
+1. Three "holds one value" predicates of different extent:
+   - `algebra/descriptors.ts` `isOneValue`;
+   - `type/primitives.ts` `hasOneValue`;
+   - a local `isOneValue` in `access/names.ts`.
+
+   The algebra's is representation, so its home is `type/primitives.ts` (the R4-3 pattern). → Q94
+2. Function positions are walked by hand:
+   - `usage-walk.ts` and `part-pairs.ts` each compute `result = parameters.length + (pack ? 1 : 0)`;
+   - `fit/parts.ts` `functionFitsByParts` encodes direction by argument order beside
+     `childVariances`.
+
+   One positions helper in `form-variance.ts` would do. → Q95
+3. `entersAny` (`fitting/fit/index.ts`) re-walks trait-objects' `meetsEach`: each member, each
+   constraint, `constraintOn`, then `metInstantiation`. Only the predicate on the result differs.
+   → Q96
+4. An `any`'s traits are sorted at construction, so `any(Sized & Shows)` prints as
+   `any(Shows & Sized)`, while a union keeps its written order and only its key is sorted. That is
+   two rules for "a set inside a type". The banner of `test/computed/spelled-keys.test.ts` still
+   lists the row this phase removed. → Q97
+5. Q93 is not finished. Three inline collapses remain:
+   - `algebra/index.ts:272` (`!== 'yes'`);
+   - `fitting/join.ts:66` (`=== 'no'`);
+   - `lowering/flow/operations.ts:137` (`!== 'no'`).
+
+   The last two count "not yet" as yes, which has no named function, so Rule 2's search can't find
+   them. (Already filed as Q93.)
+
+## CORRECTNESS
+
+1. **B126 is only partly fixed** (found by reading the code, not run).
+   - `inference/equal.ts` `pairedByHead` pairs by head only when heads are unique in both unions.
+     Members that share a head (two tuples, or two instances of one declaration) still pair by
+     position.
+   - Example:
+
+     ```
+     take<A, B>(s: Shared<(A, Int) | (String, B)>)
+     ```
+
+     This accepts `Shared<(Int, Int) | (String, Bool)>` and refuses the same type written
+     `Shared<(String, Bool) | (Int, Int)>`.
+   - Design 4.1 says the pairing by position goes. Matching each open member by `trial` (probes leave
+     no state), unique match wins, removes order entirely, and is no larger than the heuristic.
+2. **No evidence for the performance criterion.**
+   - "At most 10% slower on the golden corpus, and no `budgetAnswer`" has only the untracked
+     `test/perf-scratch.test.ts` behind it.
+   - That file also fails Biome (`useExpect`, `noConsole`, format), so `npm run verify` is red while
+     it sits in the worktree.
+   - Report the numbers (main against branch, same machine), and delete the scratch file before
+     committing.
+3. The equivalent-tuples row (`(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is
+   expected) has no test. `test/unions/relations.test.ts` pins every other 4a row.
+4. **Question, maybe load-bearing:** widening dropped the design's `origin`.
+   - Design 4.3 has invariant parts widen for a value just built from literals. The code and the new
+     §7.1 widen covariant positions only.
+   - So `let s = Slot { v: sendableFn }` now stays `Slot<sendable fn()>`, and a later
+     `s = Slot { v: plainFn }` is refused.
+   - If that is intended, it is a simplification worth keeping. Say so in the design.
+
+## Process
+
+- All 9 commits use `wip:`/`wip(…)` subjects, and several mix structure with behaviour (B.5). Rewrite
+  them as Angular one-liners before the merge.
+
+## Root cause
+
+- Findings 1, 3 and 6, and Q94, share one pattern. Where the design's single answer collided with a
+  layout need (form against set), the code added a reader beside the design's unit instead of naming
+  the split. That gives `optionalInner`, `unwrapped`, `join.presentPart` and `algebra.presentPart`;
+  `neverFutureInto` beside `futureValue`; `coreUnionOf` beside `unionOf`; and `isOneValue` beside
+  `hasOneValue`.
+- The distinction itself is right: layout reads the form, verdicts read the set. It needs to be a
+  rule with one name per side, as design 2.2 did for identity against equivalence, not a habit.
+- Finding 2 is the same reflex applied to cycles: a local guard where the cause surfaced, instead of
+  the one stand-in mechanism the entries tables provide.
+
+## ARCHITECTURE DOC
+
+Needs updates:
+- the `fitting/` line: there is still no single `joinOf`, and the line should say so once finding 1
+  lands;
+- `type/` now imports `program/` (finding 3 removes that);
+- `fitting/unwrapped.ts` joined the checker surface.
