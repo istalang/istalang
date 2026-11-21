@@ -111,6 +111,7 @@ function convertedForm(
       return partsForm({ form, from }, conversion.to, checker);
     case 'any':
     case 'async':
+    case 'split':
       return undefined;
     case 'undecided':
       return unreachable('Computing reads an instance, which fits its own types (`fitsAt`).');

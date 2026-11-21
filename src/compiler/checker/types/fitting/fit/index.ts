@@ -64,6 +64,7 @@ import { baseOf, isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { fitsAsIs, layoutDecided, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
+import { splitProducts } from '../part-pairs.ts';
 import { entersAny } from './any-entry.ts';
 import { asyncFitOf } from './made-async.ts';
 import { singleConversion } from './one-element-tuples.ts';
@@ -78,7 +79,9 @@ import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
  * how: an instantiation may make it nothing, and lowering derives the rest from the two types as
  * the instantiation made them. A value whose layout only an instantiation decides, of a meet or a
  * difference over a type not known yet (`layoutDecided`), converts as each instantiation's two
- * types fit (`undecided`): the body as checked can't tell how, only that it may.
+ * types fit (`undecided`): the body as checked can't tell how, only that it may. A product whose
+ * part is a union goes into the union `to` as each of its products does (`split`, ../part-pairs.ts),
+ * told apart by the member that part holds.
  */
 type Conversion =
   | { readonly kind: 'none' }
@@ -89,6 +92,7 @@ type Conversion =
   | { readonly kind: 'untupled' }
   | { readonly kind: 'base' }
   | { readonly kind: 'parts'; readonly to: Type }
+  | { readonly kind: 'split'; readonly to: UnionType }
   | { readonly kind: 'undecided' };
 
 /**
@@ -269,7 +273,20 @@ function ownConversion(found: Type, expected: Type, rules: Matching): Fit | unde
       ? { conversion: { kind: 'none' }, into: { union: expected } }
       : (intoAnyMember(found, expected, rules) ?? membersConverted(found, expected, rules));
   }
-  return intoOneMember(found, expected, rules);
+  return intoOneMember(found, expected, rules) ?? splitFit(found, expected, rules);
+}
+
+/**
+ * A product whose part is a union, put into the union `expected` as each of its products does,
+ * split by the member that part holds (../part-pairs.ts): `(Int, String | Bool)` fits
+ * `(Int, String) | (Int, Bool)`; undefined where one of them doesn't fit.
+ */
+function splitFit(found: Type, expected: UnionType, rules: Matching): Fit | undefined {
+  const products = splitProducts(found);
+  return products !== undefined &&
+    rules.attempt(() => products.every((product) => rules.fits(product, expected)))
+    ? { conversion: { kind: 'split', to: expected } }
+    : undefined;
 }
 
 /**

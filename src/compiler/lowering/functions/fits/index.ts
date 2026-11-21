@@ -38,6 +38,7 @@ import { asBase, intoUnion } from '../../values/members/index.ts';
 import { rebuiltAs, tupleOf } from '../../values/struct-values.ts';
 import { builtKindOf, codeModeOf } from '../modes.ts';
 import { changesLayout, convertedFuture, partRulesOf, type Rebuilding, rebuilt } from './parts.ts';
+import { splitInto } from './split.ts';
 
 /** `typed`, as the checker fitted it at `site`: converted, then put into a union. */
 export function fittedValue(
@@ -117,6 +118,16 @@ function convertedValue(
     case 'parts': {
       const { to } = conversion;
       return { register: partsConverted(context, typed, to, span), type: to };
+    }
+    case 'split': {
+      const { to } = conversion;
+      const entry = context.tables.index({ kind: 'converting', from: typed.type, to });
+      const register = emitCall(
+        context,
+        { span, callee: entry, arguments: [typed.register] },
+        context.tables.types.reference(to),
+      );
+      return { register, type: to };
     }
     case 'undecided':
       return unreachable('Lowering reads an instance, which fits its own types (`fitsAt`).');
@@ -253,14 +264,30 @@ export function convertingEntry(
   if (value === undefined) {
     unreachable('A conversion takes the value it converts.');
   }
-  const fit = fitBetween(code, from, to);
-  const typed = { register: value, type: from };
-  const result =
-    fit.conversion.kind === 'parts' && fit.into === undefined
-      ? rebuilt(code, typed, to, rebuildingIn(code, at.span))
-      : appliedFit(code, typed, fit, at.span);
-  code.return(result);
+  code.return(convertedInEntry(code, { register: value, type: from }, to, at.span));
   return code.entry(tables.headerAt(conversionName(checker, entry), at.module, at.span));
+}
+
+/**
+ * `typed` made to fit `to` inside the entry converting their pair, which converting it by that
+ * entry would call again: a product split by its union part, or rebuilt part by part, here.
+ */
+function convertedInEntry(
+  code: SynthesizedCode,
+  typed: TypedValue,
+  to: Type,
+  span: AnchoredSpan,
+): Register {
+  const fit = fitBetween(code, typed.type, to);
+  const { conversion } = fit;
+  if (conversion.kind === 'split') {
+    const fitted = (product: TypedValue, into: Type) =>
+      appliedFit(code, product, fitBetween(code, product.type, into), span);
+    return splitInto(code, typed, conversion.to, { fitted, span });
+  }
+  return conversion.kind === 'parts' && fit.into === undefined
+    ? rebuilt(code, typed, to, rebuildingIn(code, span))
+    : appliedFit(code, typed, fit, span);
 }
 
 /**
