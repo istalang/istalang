@@ -25,7 +25,6 @@ import type { MemberConversion, TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { soleConstraint, traitAsAny } from '../../types/algebra/index.ts';
 import { meetsEach } from '../../types/fitting/fit/any-entry.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
@@ -34,6 +33,7 @@ import {
   type Substitution,
   substitute,
   substitutionFor,
+  traitAsAny,
 } from '../../types/parts/substitution.ts';
 import { constraintText, typeText } from '../../types/text/type-text.ts';
 import {
@@ -43,6 +43,7 @@ import {
 } from '../../types/traits/constraints.ts';
 import { type Answer, answerFor, isYes, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
+import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import { meets, witnessesFor } from './conformance.ts';
 import { memberConstraint } from './met-instantiations/index.ts';

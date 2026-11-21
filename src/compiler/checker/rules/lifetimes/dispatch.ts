@@ -26,12 +26,11 @@ import {
   functionCallsWithin,
   type RequirementCall,
 } from '../../surface/resolved-call.ts';
-import { anyOfTrait } from '../../types/algebra/index.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { type PartRules, partPairs } from '../../types/fitting/part-pairs.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown, mentionsError } from '../../types/parts/type-parts.ts';
-import { membersOf, type Type } from '../../types/type/index.ts';
+import { anyOfTrait, membersOf, type Type } from '../../types/type/index.ts';
 import type { Conversion } from './summary.ts';
 
 type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;

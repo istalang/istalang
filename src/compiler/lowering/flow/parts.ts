@@ -18,7 +18,7 @@ import { structFieldOf } from '../../checker/surface/checked-field.ts';
 import type { PartStep } from '../../checker/surface/checked-pattern.ts';
 import type { Part, ValueId } from '../../checker/surface/flow-ir.ts';
 import { variantNamedIn } from '../../checker/surface/named-variants.ts';
-import { traitAsAny } from '../../checker/types/algebra/index.ts';
+import { traitAsAny } from '../../checker/types/parts/substitution.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../checker/types/type/index.ts';
 import { tupleElements } from '../../checker/types/type/primitives.ts';

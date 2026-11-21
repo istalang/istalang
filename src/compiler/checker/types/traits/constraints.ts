@@ -33,9 +33,13 @@ import {
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequirementOrigin } from '../../surface/resolved-call.ts';
-import { traitAsAny } from '../algebra/index.ts';
 import { kindOfFunction } from '../marks/function-kinds.ts';
-import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
+import {
+  type Substitution,
+  substitute,
+  substitutionFor,
+  traitAsAny,
+} from '../parts/substitution.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { Constraint, FunctionType, OpenKey, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';

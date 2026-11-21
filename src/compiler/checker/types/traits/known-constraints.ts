@@ -28,7 +28,7 @@ import type {
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { RequirementOrigin } from '../../surface/resolved-call.ts';
-import { traitAsAny, unionOf } from '../algebra/index.ts';
+import { unionOf } from '../algebra/index.ts';
 import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substituteStructConstraint } from '../parts/struct-constraint.ts';
@@ -37,6 +37,7 @@ import {
   substitute,
   substituteConstraint,
   substitutionFor,
+  traitAsAny,
 } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { aliasedAs } from '../type/alias-uses.ts';

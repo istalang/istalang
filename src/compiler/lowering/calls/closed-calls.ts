@@ -30,8 +30,8 @@ import {
   instanceOf,
   substitutionOf,
 } from '../../checker/surface/witness-closing.ts';
-import { traitAsAny } from '../../checker/types/algebra/index.ts';
 import type { Substitution } from '../../checker/types/parts/substitution.ts';
+import { traitAsAny } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';

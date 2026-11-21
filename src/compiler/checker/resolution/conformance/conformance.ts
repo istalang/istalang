@@ -48,11 +48,10 @@ import { silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall, Witnesses } from '../../surface/resolved-call.ts';
-import { traitAsAny } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settle.ts';
-import { type Substitution, substitute } from '../../types/parts/substitution.ts';
+import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { awaitsInstantiation, mentionsError } from '../../types/parts/type-parts.ts';
 import {
   computedRequirement,

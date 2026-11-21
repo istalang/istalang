@@ -101,6 +101,19 @@ export interface AnyType extends WrittenThrough {
   readonly constraints: readonly Constraint[];
 }
 
+/** `any(…)` of `constraint` alone: a set of one, which `anyOf` keeps as it is. */
+export function anyOfTrait(constraint: Constraint): AnyType {
+  return { kind: 'any', constraints: [constraint] };
+}
+
+/** The one trait of `through`, an `any` type of one trait as `traitAsAny` makes it. */
+export function soleConstraint(through: AnyType): Constraint {
+  const [constraint, ...others] = through.constraints;
+  return constraint !== undefined && others.length === 0
+    ? constraint
+    : unreachable(`An any type of ${through.constraints.length} traits is used through as one.`);
+}
+
 /** A declared struct, shared or not, enum or extern type, with its type arguments. */
 export interface NominalType extends WrittenThrough {
   readonly kind: 'nominal';
