@@ -21,7 +21,6 @@
  */
 
 import {
-  type AnyPattern,
   isTakingApart,
   type LiteralPattern,
   type NamePattern,
@@ -35,14 +34,16 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { meetOf } from '../../../types/algebra/index.ts';
-import { isBelow } from '../../../types/algebra/questions.ts';
+import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { isYes } from '../../../types/type/answers.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
-import { coverJudged, literalMembers, namesOwnType } from '../../../types/written/pattern-types.ts';
-import { coverOf, literalCover } from './covers.ts';
+import {
+  type CoverJudged,
+  literalMembers,
+  namesOwnType,
+} from '../../../types/written/pattern-types.ts';
+import { type JudgedCover, judgedCoverOf, literalCover } from './covers.ts';
 import { downcastOf } from './kinds/downcasts.ts';
 import { memberTaken, selectsMember } from './members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
@@ -59,22 +60,23 @@ export function selectionOf(
   part: ValuePart,
 ): Selection | 'refused' | undefined {
   const { context } = walk;
+  const own = ownTypeOf(part);
+  const cover = judgedCoverOf(context, node, own);
   // An `any(…)` whose traits don't resolve was reported where they are written.
-  if (node.kind === 'AnyPattern' && coverOf(context, node, ownTypeOf(part)) === undefined) {
+  if (node.kind === 'AnyPattern' && cover === undefined) {
     return 'refused';
   }
-  const judged = judgedCover(walk, node, part);
+  const judged = cover === undefined ? undefined : judgedSelection(walk, node, part, cover);
   if (judged !== undefined) {
     return judged;
   }
-  const own = ownTypeOf(part);
   // The rest of an `any` type is laid out as the `any` type, which a downcast tests (Rule 6).
   const laidOut = outerLayoutOf(own);
   if (laidOut.kind === 'any' && node.kind === 'LiteralPattern') {
     return literalThroughAny(context, node, part, laidOut);
   }
-  if (laidOut.kind === 'any' && node.kind === 'AnyPattern') {
-    return traitsWithin(context, node, part, laidOut);
+  if (laidOut.kind === 'any' && node.kind === 'AnyPattern' && cover?.judged.kind === 'met') {
+    return traitsWithin(part, laidOut, cover.judged, context.checker.typeRules);
   }
   if (laidOut.kind === 'any') {
     return isDowncasting(context, node, laidOut)
@@ -90,25 +92,21 @@ export function selectionOf(
 }
 
 /**
- * What the one judge (covers.ts) says of `node` against `part`, where it decides the selection:
- * ruled out where it covers none of its values; `refused`, after a report, where a question it
- * asks runs past its budget (Rule 2); where only an instantiation could tell and a type is tested,
- * not a value compared, the test of its meet, which each instantiation decides (`undecidedTest`),
- * but `refused`, after a report, where the pattern takes the value apart, a value an instantiation
- * may rule out having no parts. Undefined where it covers some, or no type is covered.
+ * What the one judge (covers.ts) says of `node`'s `cover` against `part`, where it decides the
+ * selection: ruled out where it covers none of its values; `refused`, after a report, where a
+ * question it asks runs past its budget (Rule 2); where only an instantiation could tell and a type
+ * is tested, not a value compared, the test of its meet, which each instantiation decides
+ * (`undecidedTest`), but `refused`, after a report, where the pattern takes the value apart, a
+ * value an instantiation may rule out having no parts. Undefined where it covers some.
  */
-function judgedCover(
+function judgedSelection(
   walk: Reporting,
   node: Pattern | PatternPart,
   part: ValuePart,
+  cover: JudgedCover,
 ): Selection | 'refused' | undefined {
   const { context } = walk;
-  const own = ownTypeOf(part);
-  const cover = coverOf(context, node, own);
-  if (cover === undefined) {
-    return undefined;
-  }
-  const judged = coverJudged(own, cover.covers, context.checker.typeRules);
+  const { judged } = cover;
   switch (judged.kind) {
     case 'none':
       return ruledOutSelection(part);
@@ -120,7 +118,7 @@ function judgedCover(
         return undefined;
       }
       return isTakingApart(node)
-        ? refusedApart(walk, node, { own, covered: cover.covers })
+        ? refusedApart(walk, node, { own: ownTypeOf(part), covered: cover.covers })
         : undecidedTest(context, part, judged.type);
     default:
       return undefined;
@@ -202,24 +200,26 @@ function downcastSelection(
   return { test, part: inside, decided: false, shapeOf: () => undefined };
 }
 
+/** What the one judge says of a pattern covering some of its part's values. */
+type MetCover = Extract<CoverJudged, { readonly kind: 'met' }>;
+
 /**
- * An `any(X)` pattern against `part`, whose own type is laid out as the `any` type `from` (§11.3):
- * nothing to test where every value of `from` meets `X`, else a downcast to the values that do,
- * their meet (`any(A) & any(X)` is `any(A & X)`), which picks out the variants of a type meeting
- * `X`; a guard for exhaustiveness, since the types inside an `any` type are an open set.
+ * An `any(X)` pattern against `part`, whose own type is laid out as the `any` type `from` (§11.3),
+ * as the one judge `met` it: nothing to test where every value of the part meets `X`, else a
+ * downcast to the values that do, their meet laid out as the `any` type a downcast tests
+ * (`any(A) & any(X)` is `any(A & X)`), which picks out the variants of a type meeting `X`; a guard
+ * for exhaustiveness, since the types inside an `any` type are an open set.
  */
 function traitsWithin(
-  context: BodyContext,
-  node: AnyPattern,
   part: ValuePart,
   from: AnyType,
+  met: MetCover,
+  rules: AlgebraRules,
 ): Selection | undefined {
-  const rules = context.checker.typeRules;
-  const covered = coverOf(context, node, from)?.covers;
-  if (covered === undefined || isYes(isBelow(from, covered, rules))) {
+  if (met.whole) {
     return undefined;
   }
-  const to = meetOf(from, covered, rules);
+  const to = outerLayoutOf(met.type);
   return {
     test: { kind: 'downcast', path: part.path, from, to },
     part: partWithin(part, to, [...part.path, { kind: 'downcast', to }], rules),

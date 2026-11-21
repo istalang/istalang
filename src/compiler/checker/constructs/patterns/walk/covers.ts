@@ -29,6 +29,8 @@ import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { floatType, neverType, noneType } from '../../../types/type/primitives.ts';
 import {
+  type CoverJudged,
+  coverJudged,
   namesOwnType,
   patternTypeOf,
   variantOwners,
@@ -44,6 +46,26 @@ export interface Cover {
   readonly covers: Type;
   readonly surely: Type;
   readonly tests: boolean;
+}
+
+/** A pattern's cover, with what its one judge says of it against the part's own type. */
+export interface JudgedCover extends Cover {
+  readonly judged: CoverJudged;
+}
+
+/**
+ * What `node` covers of a part whose own type is `own`, judged by the one judge (`coverJudged`);
+ * undefined where it covers no type (`coverOf`).
+ */
+export function judgedCoverOf(
+  context: BodyContext,
+  node: Pattern | PatternPart,
+  own: Type,
+): JudgedCover | undefined {
+  const cover = coverOf(context, node, own);
+  return cover === undefined
+    ? undefined
+    : { ...cover, judged: coverJudged(own, cover.covers, context.checker.typeRules) };
 }
 
 /** What a literal pattern covers (the banner); undefined for a literal written wrong. */
