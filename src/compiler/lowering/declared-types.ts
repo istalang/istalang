@@ -36,7 +36,7 @@ import type {
 import type { CheckedBody, NestedFunction } from '../checker/surface/checked-body.ts';
 import type { FlowFunction } from '../checker/surface/flow-ir.ts';
 import { substitutionOf } from '../checker/surface/witness-closing.ts';
-import { withoutDifferences } from '../checker/types/algebra/index.ts';
+import { withoutDifferences } from '../checker/types/algebra/layout.ts';
 import {
   noSubstitution,
   type Substitution,
