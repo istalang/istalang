@@ -3,24 +3,25 @@
  * pattern written alike covers of a value of the left side (§11.3), so both read one form one way.
  * Literals, `None`, the types patterns name, `any(…)`, and tuples, unions and optionals of these
  * cover the type they write, where a test tells its values apart (the algebra's `isTestable`). A
- * generic type named bare covers the left side's instances of it, as `case Box` selects a union's
- * (`(Box<Int> | Int) - Box` is `Int`), and none of an `any` type's values, whose own type it can't
- * name; a type with its type arguments, the left side's member it names, as only a pattern on a
- * union may give them (`(Box<Int> | Box<String>) - Box<Int>`). A key-indexed or member type,
+ * name selecting members does so by the pattern's own rule (pattern-types.ts `namedSelection`): a
+ * generic type named bare covers the left side's instances of it (`(Box<Int> | Int) - Box` is
+ * `Int`), none of an `any` type's values, whose own type it can't name, nor a type parameter's,
+ * which an instantiation may make one; a type with its type arguments, the member of the left side's
+ * union it names (`(Box<Int> | Box<String>) - Box<Int>`). A key-indexed or member type,
  * `keyof(…)`, a function or struct type, a name giving an associated type, a trait or a type
  * parameter is no pattern's, whatever it reduces to.
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import type { Entity } from '../../../binder/entities.ts';
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isTestable, optionalOf, unionOf } from '../algebra/index.ts';
-import { hasMember } from '../identity/identity.ts';
-import { takenApartAs } from '../type/computed-types.ts';
+import { takenApartAs, unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
-import { errorType, tupleElements, tupleType } from '../type/primitives.ts';
+import { errorType, neverType, tupleElements, tupleType } from '../type/primitives.ts';
 import { namedPathOf } from './named-paths.ts';
-import { namesOwnType, patternTypeOf } from './pattern-types.ts';
+import { kindMembers, namedSelection, type PatternType, patternTypeOf } from './pattern-types.ts';
 import { reportWritten, type Written } from './written.ts';
 
 /** Where a type right of `-` is written: the written place, and how a type written there reads. */
@@ -85,9 +86,9 @@ export function patternCoverOf(covering: Covering, of: Type, node: TypeNode): Ty
 }
 
 /**
- * What a name covers of `of` (the banner): a generic type named bare, `of`'s instances of it; with
- * its type arguments, the member of `of` they name; any other type a pattern names, that type. A
- * name that doesn't resolve was reported, and covers the error type.
+ * What a name covers of `of` (the banner): a generic type named bare, or a type with its type
+ * arguments, what a pattern naming it selects (`selectedCover`); any other type a pattern names,
+ * that type. A name that doesn't resolve was reported, and covers the error type.
  */
 function namedCover(covering: Covering, node: NamedType, of: Type): Type | undefined {
   const { entity, members } = namedPathOf(covering.checker.bindings, covering.module, node);
@@ -95,34 +96,60 @@ function namedCover(covering: Covering, node: NamedType, of: Type): Type | undef
     return covering.resolve(node);
   }
   const named = patternTypeOf(covering.checker, entity);
-  if (members.length > 0 || (named.kind !== 'type' && named.kind !== 'generic')) {
+  if (members.length > 0 || named.kind === 'none') {
     return undefined;
   }
-  if (node.typeArguments.length > 0) {
-    const type = covering.resolve(node);
-    return named.kind === 'generic' && hasMember(of, type) ? type : undefined;
+  const given =
+    node.typeArguments.length === 0 ? undefined : node.typeArguments.map(covering.resolve);
+  if (named.kind === 'generic' || given !== undefined) {
+    return selectedCover(covering, { node, entity, named, given }, unfolded(of));
   }
-  if (named.kind === 'type') {
-    return tested(covering, node, of);
+  return named.kind === 'type' ? tested(covering, node, of) : undefined;
+}
+
+/** A name right of `-` that selects members, as a pattern's does: what it names, and its type arguments. */
+interface SelectingName {
+  readonly node: NamedType;
+  readonly entity: Entity;
+  readonly named: PatternType;
+  readonly given: readonly Type[] | undefined;
+}
+
+/**
+ * The members of `left` a pattern naming `name` selects (`namedSelection`), on a union alone and
+ * some member where it gives type arguments; against an `any` type alone, a bare generic name is an
+ * error, and against a type parameter, which an instantiation may make one, no pattern's.
+ */
+function selectedCover(
+  covering: Covering,
+  { node, entity, named, given }: SelectingName,
+  left: Type,
+): Type | undefined {
+  const { checker } = covering;
+  const held = membersOf(left);
+  if (held.some((member) => member.kind === 'parameter') || (given && left.kind !== 'union')) {
+    return undefined;
   }
-  const held = membersOf(of).map(takenApartAs);
-  if (held.some((member) => member.kind === 'any')) {
+  if (left.kind === 'any' && given === undefined && named.kind === 'generic') {
     const name = named.declaration.name.text;
     reportWritten(covering, checkerDiagnostics.genericDowncast(node.span, name));
     return errorType;
   }
-  const instances = held.filter((member) => namesOwnType(covering.checker, entity, member));
-  return unionOf(instances, covering.checker.typeRules);
+  const selection = namedSelection(checker, entity, given, held);
+  const selected = selection?.kind === 'members' ? selection.members : [];
+  return selected.length > 0 || (selection !== undefined && !given)
+    ? unionOf(selected, checker.typeRules)
+    : undefined;
 }
 
 /**
- * The types the tuples of `count` elements among `of`'s members hold at `index`, against which a
- * tuple written right of `-` reads that element.
+ * The types the tuples of `count` elements among `of`'s members hold at `index` (`kindMembers`),
+ * against which a tuple written right of `-` reads that element.
  */
 function elementsAt(covering: Covering, of: Type, count: number, index: number): Type {
-  const elements = membersOf(of).flatMap((member) => {
-    const items = tupleElements(takenApartAs(member));
-    return items?.length === count ? (items[index] ?? []) : [];
-  });
-  return unionOf(elements, covering.checker.typeRules);
+  const tuples = kindMembers(covering.checker, { kind: 'tuple', count }, membersOf(unfolded(of)));
+  return unionOf(
+    tuples.map((tuple) => tupleElements(takenApartAs(tuple))?.[index] ?? neverType),
+    covering.checker.typeRules,
+  );
 }

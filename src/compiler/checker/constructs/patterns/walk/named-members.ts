@@ -5,7 +5,6 @@
  * pattern, reporting what selects several members where it must select one.
  */
 
-import type { Entity } from '../../../../binder/entities.ts';
 import type { NamePattern } from '../../../../syntax/patterns.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
@@ -15,15 +14,9 @@ import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/primitives.ts';
-import { typeOfEntity } from '../../../types/written/entity-types.ts';
 import {
-  type GenericDeclaration,
-  instancesNamed,
   membersNamed,
-  membersOfType,
-  type PatternType,
-  patternTypeOf,
-  variantEnums,
+  namedSelection,
   variantOwners,
 } from '../../../types/written/pattern-types.ts';
 
@@ -61,56 +54,19 @@ export function namedMembers(
     );
     return undefined;
   }
-  return written.typeArguments.length === 0
-    ? named
-    : instanceNamed(context, entity, written, { named, members });
-}
-
-/**
- * The instances among `named` that `written`'s type arguments give (`instancesNamed`), or among
- * `members` the type a generic alias stands for with them; undefined after reporting arguments
- * what it names doesn't take, or naming a type in error.
- */
-function instanceNamed(
-  context: BodyContext,
-  entity: Entity,
-  written: WrittenName,
-  { named, members }: { readonly named: readonly Type[]; readonly members: readonly Type[] },
-): readonly Type[] | undefined {
-  const pattern = patternTypeOf(context.checker, entity);
-  const given = written.typeArguments.map((argument) => context.resolveType(argument));
-  if (
-    pattern.kind === 'genericAlias' &&
-    given.length === pattern.declaration.typeParameters.length
-  ) {
-    const type = typeOfEntity(context.checker, entity, () => given);
-    return type === undefined || type.kind === 'error'
+  const given =
+    written.typeArguments.length === 0
       ? undefined
-      : membersOfType(context.checker.typeRules, type, members);
+      : written.typeArguments.map((argument) => context.resolveType(argument));
+  const selection = namedSelection(context.checker, entity, given, members);
+  if (selection?.kind !== 'arity') {
+    return selection?.members;
   }
-  if (given.some((type) => type.kind === 'error')) {
-    return undefined;
-  }
-  const instances = instancesNamed(context.checker, entity, named, given);
-  if (instances === undefined) {
-    const { text } = lastName(written.path);
-    const declared = typeParameterCount(pattern, variantEnums(entity, named));
-    context.report(
-      checkerDiagnostics.typeArgumentCount(written.span, text, declared, given.length),
-    );
-  }
-  return instances;
-}
-
-/**
- * How many type arguments what a pattern names takes, as a message says: its declaration's, or a
- * variant's enum's, the first of `enums` (`variantEnums`).
- */
-function typeParameterCount(pattern: PatternType, enums: readonly GenericDeclaration[]): number {
-  if (pattern.kind === 'generic' || pattern.kind === 'genericAlias') {
-    return pattern.declaration.typeParameters.length;
-  }
-  return enums[0]?.typeParameters.length ?? 0;
+  const count = given?.length ?? 0;
+  context.report(
+    checkerDiagnostics.typeArgumentCount(written.span, name.text, selection.declared, count),
+  );
+  return undefined;
 }
 
 /** A name a pattern writes, with the type arguments written after it. */
