@@ -120,14 +120,14 @@ export class OpenLocals {
 
   /**
    * `type`, read by a choice made now (Rule 2), with each variable it holds open settled by the uses
-   * so far and fixed; one nothing decides yet reported at its literal (5300), read as the error type
-   * from here on.
+   * so far and fixed; one they can't settle reported as at the body's end (`#reportUnsettled`), read
+   * as the error type from here on.
    */
   settleNow(type: Type): Type {
     this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely);
     for (const variable of openKeysIn(this.#root.fixedIn(type))) {
       if (this.#settlings.has(variable)) {
-        this.#reportUndecided(variable);
+        this.#reportUnsettled(variable, this.#root.boundsOf(variable));
         this.#root.settleAs(openKeyType(variable), errorType);
       }
     }

@@ -45,13 +45,15 @@ export function takeTargets<Target, Step extends PartStep>(
 /**
  * Takes a value of `part` apart as `destructuring` says, each of its targets taking its part: a
  * tuple of exactly as many elements, or a struct value's fields (parts.ts). A struct whose fields
- * are unknown, after a report or for an error value, has no shape: it acts as a guard.
+ * are unknown, after a report or for an error value, has no shape: it acts as a guard. Which parts
+ * the value has is chosen by its type now (proposal 21, Rule 2).
  */
 export function takeApart<Target, Step extends PartStep>(
   taking: Taking<Target, Step | number | FieldStep>,
   destructuring: Destructuring<Target>,
-  part: ValuePart<Step | number | FieldStep>,
+  whole: ValuePart<Step | number | FieldStep>,
 ): Shape | undefined {
+  const part = { ...whole, type: taking.context.scopes.choosing(whole.type) };
   if (destructuring.kind === 'tuple') {
     const { elements, span } = destructuring;
     const parts = elementParts(taking.context, part, elements.length, span);
