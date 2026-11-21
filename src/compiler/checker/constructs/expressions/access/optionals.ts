@@ -135,6 +135,10 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
   const decided =
     checker.fitOf(right, inner) === undefined ? beside(inner, whole, right, checker) : inner;
   context.fit(right, decided, node.right);
+  if (decided !== inner && decided !== whole) {
+    // Joined: the value inside `a` converts too, as `a` converted to the join's optional.
+    context.fit(whole, optionalOf(decided, checker.typeRules), node.left);
+  }
   return decided;
 }
 
