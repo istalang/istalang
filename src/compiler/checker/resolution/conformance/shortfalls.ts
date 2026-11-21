@@ -42,7 +42,7 @@ import { unfolded } from '../../types/type/computed-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
-import { readsThroughConstraints } from '../../types/type/value-guarantees.ts';
+import { askLaidOut, readsThroughConstraints } from '../../types/type/value-guarantees.ts';
 
 /**
  * Whether `type` meets the trait `constraint` names, as the caller judges it (`conformance.ts`),
@@ -136,7 +136,9 @@ function boundShortfall(
 /**
  * Why `type` doesn't meet the struct constraint `model`, as a clause leading the diagnostic (the
  * field and what it doesn't meet, §8.1); undefined when it meets it. Traits an entry asks for are
- * met as `meets` says, with `(type, model)` active on the stack while its fields are checked.
+ * met as `meets` says, with `(type, model)` active on the stack while its fields are checked. A
+ * value read through constraints meets it by what they say together, or, of a meet or a difference,
+ * as a part laid out as a struct does, the value being one of that part too (proposal 21, Rule 6).
  */
 export function structShortfall(
   checker: CheckerContext,
@@ -147,10 +149,29 @@ export function structShortfall(
   if (type.kind === 'error') {
     return undefined;
   }
-  if (readsThroughConstraints(type)) {
-    return opaqueShortfall(checker, type, model, meets);
+  if (!readsThroughConstraints(type)) {
+    return laidOutShortfall(checker, { type, target: unfolded(type) }, model, meets);
   }
-  const target = unfolded(type);
+  const known = opaqueShortfall(checker, type, model, meets);
+  return known === undefined
+    ? undefined
+    : askLaidOut(
+        type,
+        (part) =>
+          isStructType(part)
+            ? laidOutShortfall(checker, { type, target: part }, model, meets)
+            : known,
+        (shortfalls) => (shortfalls.includes(undefined) ? undefined : shortfalls[0]),
+      );
+}
+
+/** Why `target`, which a value of `type` is laid out as, doesn't meet `model`; as `structShortfall`. */
+function laidOutShortfall(
+  checker: CheckerContext,
+  { type, target }: { readonly type: Type; readonly target: Type },
+  model: StructConstraintModel,
+  meets: Meets,
+): string | undefined {
   if (!isStructType(target)) {
     return `${typeText(type)} is no struct type`;
   }

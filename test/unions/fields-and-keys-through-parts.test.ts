@@ -43,6 +43,25 @@ describe("a meet's keys, as its parts have them", () => {
   });
 });
 
+describe('a meet inside a difference, read through both', () => {
+  const nested = '({ a: Int } & T) - None';
+
+  it('has the keys and the field type of its shape part', () => {
+    const keyed = `fn k<T>(x: ${nested}) -> keyof(${nested}): "a"`;
+    expect(codesOf(keyed, `fn f<T>(v: (${nested})["a"]) -> Int: v`)).toEqual([]);
+  });
+
+  it('offers the field of its shape part', () => {
+    expect(completionNamesAt(`fn f<T>(x: ${nested}) -> Int: x.‸`)).toContain('a');
+  });
+
+  it('passes where a struct constraint its parts meet is required', () => {
+    const need = 'fn need<S is struct { a: Int }>(s: S) -> Int: s.a';
+    const passed = 'fn f<T>(x: (T & { a: Int, b: Int }) - None) -> Int: need(x)';
+    expect(codesOf(need, passed)).toEqual([]);
+  });
+});
+
 describe('what completion offers through the parts (bug 2)', () => {
   it("offers a tuple difference's items", () => {
     const names = completionNamesAt('fn f(t: (Int, Int) - (0, 0)) -> Int: t.‸');
