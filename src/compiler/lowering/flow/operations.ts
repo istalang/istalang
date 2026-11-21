@@ -24,8 +24,8 @@ import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { type ConstantForm, literalTypeForm } from '../../checker/surface/constant-form.ts';
 import type { Argument, Operation, ValueId } from '../../checker/surface/flow-ir.ts';
+import { mayBeNone } from '../../checker/types/algebra/index.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
@@ -134,8 +134,8 @@ function constantOf(
   span: AnchoredSpan,
 ): Register {
   const { context } = writer;
-  const holdsNone = type.kind === 'union' || type.kind === 'any' || isPrimitive(type, 'None');
-  return form.kind === 'primitive' && form.value === null && holdsNone
+  const holdsNone = () => mayBeNone(type, context.checker.typeRules).kind !== 'no';
+  return form.kind === 'primitive' && form.value === null && holdsNone()
     ? noneOf(context, type, span)
     : context.constant(constantValue(context.tables, form), type, span);
 }

@@ -16,6 +16,7 @@ import {
 import { reported } from '../../../check.test-kit.ts';
 import { optionalOf, unionOf } from '../../algebra/index.ts';
 import { optionalInner } from '../../identity/identity.ts';
+import { shows } from '../../identity/recursive-types.test-kit.ts';
 import { functionType, plainSend } from '../../type/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { simpleMark } from '../../type/mark-orders.ts';
@@ -30,7 +31,7 @@ import {
   unitType,
 } from '../../type/primitives.ts';
 import { fittingApart } from './fit.test-kit.ts';
-import { type Fit, fitOf } from './index.ts';
+import { type Fit, type Fitting, fitOf } from './index.ts';
 
 /**
  * How a value of `found` fits `expected`: as it is (0), put into a union (1), or not (undefined).
@@ -318,9 +319,12 @@ describe("a struct's value where its shape is expected (§5.2)", () => {
 
 describe('a union where a union holding an `any` type is expected (§4.2)', () => {
   it('converts whole into the one any member each of its members meets, then goes into it', () => {
-    const any: Type = { kind: 'any', constraints: [] };
+    const any: Type = { kind: 'any', constraints: [{ trait: shows, arguments: [] }] };
     const union = unionOf([intType, stringType], fittingApart);
-    const meeting = { ...fittingApart, meetsAny: () => true };
+    const meeting: Fitting = {
+      ...fittingApart,
+      metInstantiation: (_, constraint) => ({ kind: 'met', constraint }),
+    };
     expect(fitShape(fitOf(union, optionalOf(any, fittingApart), meeting))).toEqual({
       conversion: { kind: 'any', to: any },
       into: true,

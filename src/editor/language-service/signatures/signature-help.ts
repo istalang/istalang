@@ -17,7 +17,7 @@ import {
   parameterOfArgument,
   type ResolvedCall,
 } from '../../../compiler/checker/surface/resolved-call.ts';
-import { presentPart } from '../../../compiler/checker/types/algebra/index.ts';
+import { unwrapped } from '../../../compiler/checker/types/fitting/unwrapped.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
 import type { ModuleId, Program } from '../../../compiler/program/program.ts';
 import { calledName } from '../../../compiler/syntax/expressions/readings.ts';
@@ -60,7 +60,7 @@ function valueCallHelp(
   { call, body, argument }: CallAt,
 ): SignatureHelp | undefined {
   const callee = body.typeOf(calledName(call));
-  const type = call.isOptional && callee ? presentPart(callee, checker.typeRules) : callee;
+  const type = call.isOptional && callee ? unwrapped(callee, checker.typeRules) : callee;
   if (type?.kind !== 'function') {
     return undefined;
   }

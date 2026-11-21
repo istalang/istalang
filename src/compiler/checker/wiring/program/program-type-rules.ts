@@ -279,12 +279,25 @@ function instantiationsIn(
       equal: sameItems(sameProposed),
     });
   const { typeKeys: keys } = checker;
+  // The searches made afresh, each for a question whose entry is running: the only state.
+  const searchingAfresh = new Set<string>();
   return {
     metInstantiation: (found, constraint) => {
       const key = goalKey(keys, found, constraint, (each) => keys.spelledKey(each));
-      return met.running(key)
-        ? searchMetInstantiation(checker, found, constraint)
-        : met.get(key, { found, constraint });
+      if (!met.running(key)) {
+        return met.get(key, { found, constraint });
+      }
+      // A fresh search reaching its own question again, relating through an `any` type of it,
+      // is a cycle, which meets nothing more.
+      if (searchingAfresh.has(key)) {
+        return { kind: 'none' };
+      }
+      searchingAfresh.add(key);
+      try {
+        return searchMetInstantiation(checker, found, constraint);
+      } finally {
+        searchingAfresh.delete(key);
+      }
     },
     proposedInstantiations: (found, trait) =>
       proposedInstantiations(checker, { found, trait }, (type) => {

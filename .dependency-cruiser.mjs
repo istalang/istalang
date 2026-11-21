@@ -222,7 +222,7 @@ const checkerSurface = [
   // The parts a conversion of parts pairs, which lowering rebuilds a value by.
   'types/fitting/part-pairs.ts',
   'types/fitting/expected.ts',
-  'types/unions/unions.ts',
+  'types/fitting/unwrapped.ts',
   // The algebra's one surface: lowering strips a type's differences and asks whether it may be `none`.
   'types/algebra/index.ts',
   'types/identity/recursive-types.ts',
