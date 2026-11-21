@@ -57,7 +57,7 @@ import {
   requiredFunctions,
   traitAsAny,
 } from '../../types/traits/constraints.ts';
-import type { Constraint, Type } from '../../types/type/index.ts';
+import type { AnyType, Constraint, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
@@ -328,19 +328,39 @@ function throughMembers(
   members: MembersMeeting,
   search: Search,
 ): ResolvedCall | Failure {
-  const { site, type, constraint } = meeting;
-  const { checker } = site;
+  const { site, constraint } = meeting;
   const memberMeets = silentMeets(site, search);
   const shortfall = memberMeets.enter(members.union, constraint, () =>
-    membersShortfall(checker, members, memberMeets),
+    membersShortfall(site.checker, members, memberMeets),
   );
   if (shortfall !== undefined) {
     return search.endless === undefined ? lacks(meeting, shortfall) : 'endless';
   }
   const { union, through, declaration } = members;
+  return calledThroughMembers(meeting, { on: union, through, declaration }, search);
+}
+
+/** A required function called on the members of `on`, through its trait as `any` takes it. */
+interface ThroughMembers {
+  readonly on: Type;
+  readonly through: AnyType;
+  readonly declaration: FunctionDeclaration;
+}
+
+/**
+ * The witness calling `declaration` on the members of `on`, a union: the function of whichever
+ * member a value is, called through the trait as `any` takes it.
+ */
+function calledThroughMembers(
+  meeting: Meeting,
+  { on, through, declaration }: ThroughMembers,
+  search: Search,
+): ResolvedCall | Failure {
+  const { site, type, constraint } = meeting;
+  const { checker } = site;
   const index = requiredFunctions(constraint.trait).indexOf(declaration);
   const signature = signatureOf(checker, declaration, constraintSubstitution(constraint, type));
-  const candidate = membersCall(checker.typeRules, union, through, { declaration, member: index });
+  const candidate = membersCall(checker.typeRules, on, through, { declaration, member: index });
   const choice = chooseWitnessAmong(checker, type, [candidate], signature);
   const witness = witnessChosen(site, choice, { type, signature }, search);
   if (witness.kind === 'call') {
