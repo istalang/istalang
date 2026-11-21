@@ -88,7 +88,7 @@ describe("each form's values (Rule 1)", () => {
     expect(below('T & Int', 'T')).toBe('yes');
     expect(below('T & Int', 'Int')).toBe('yes');
     expect(empty('T')).toBe('no');
-    expect(typeText(named('T & Int'))).toBe('Int & T');
+    expect(typeText(named('T & Int'))).toBe('T & Int');
     expect(typeText(named('T - None'))).toBe('T - None');
   });
 
