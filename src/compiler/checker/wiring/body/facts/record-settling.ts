@@ -38,7 +38,8 @@ export function settlingBy(
     type,
     field: (field) => ({ ...field, type: type(field.type) }),
     target: (binding) => instantiatedTarget(binding, substituted),
-    assigned: (part) => instantiatedPart(part, substituted),
+    // An assignment records its conversions once its types have settled (assignments.ts).
+    assigned: (part) => instantiatedPart(part, substituted, (step) => [step]),
     function: (checked) => instantiatedFunction(checked, substituted),
     pattern: (checked) => instantiatedPattern(checked, substituted),
     iteration: (form) => ({ ...form, item: type(form.item) }),

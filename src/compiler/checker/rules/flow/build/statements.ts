@@ -119,8 +119,12 @@ function compound(builder: FlowBuilder, node: Assignment, only: PlacePart): void
  * fits are read against; a target inside a destructuring pattern has no type of its own.
  */
 function fitted(builder: FlowBuilder, part: PlacePart, value: ValueId): ValueId {
-  const type = part.fit === 'intoKeyedField' ? builder.body.typeOf(part.target) : part.type;
-  return builder.fitted(part.target, value, { type, fit: part.fit, expected: part.place });
+  return part.fits === 'intoKeyedField'
+    ? builder.copied(part.target, value, {
+        to: builder.body.typeOf(part.target),
+        fit: 'intoKeyedField',
+      })
+    : builder.converted(part.target, value, part.fits, part.type);
 }
 
 /**

@@ -160,25 +160,31 @@ export interface ChainLink {
 }
 
 /**
- * How a value written to a place converts to fit it (§4.1, §8.2, §6.4): as checked, or, where a key
- * that may name several fields reads the place (§10.2), into whichever field the key names, each
+ * How a value a flow copies converts (§4.1, §8.2, §6.4): as checked, or, where a key that may name
+ * several fields reads the place written (§10.2), into whichever field the key names, each
  * conversion derived from the field types the instantiation makes concrete. A key of several names
  * in a generic body may name one field once instantiated, which then takes the value as that one
  * field's conversion says.
  */
 export type WrittenFit = Fit | 'intoKeyedField';
 
-/** One conversion of a value, into a value of `to`, as `fit` says. */
+/**
+ * One conversion: a value of `from` made a value of `to` as `fit` says (§4.2, §8.2, §6.4), each type
+ * as the view reading the body makes it. A body records one where its check fits a value; an
+ * instantiation fits its own two types again, keeping the member of a union the generic check chose
+ * (wiring/body/facts/instantiated-fits.ts), which may take two.
+ */
 export interface FitStep {
+  readonly from: Type;
   readonly to: Type;
   readonly fit: Fit;
 }
 
 /**
  * A part of an assigned value and where it goes (§4.5): the steps to it in the value (tuple
- * positions and struct fields) and its type; written to the place its target names, of the type
- * `place`, converted to fit it, or held by `_`, a variable with no name, until the assignment's block
- * ends (§16).
+ * positions and struct fields) and its type; written to the place its target names, converted to
+ * fit it, one step per conversion, or into whichever field a key naming several does, or held by
+ * `_`, a variable with no name, until the assignment's block ends (§16).
  */
 export type AssignedPart =
   | {
@@ -186,8 +192,7 @@ export type AssignedPart =
       readonly target: Expression;
       readonly path: readonly TargetStep[];
       readonly type: Type;
-      readonly place: Type;
-      readonly fit: WrittenFit;
+      readonly fits: readonly FitStep[] | 'intoKeyedField';
     }
   | {
       readonly kind: 'unnamed';
@@ -294,8 +299,11 @@ export interface BodyFacts {
   readonly collectionFormOf: (literal: ArrayLiteral | MapLiteral) => CollectionForm;
   /** How an iteration runs: through its cursor, or copied whole (§8.4); undefined if never checked. */
   readonly iterationOf: (iteration: Iteration) => IterationForm | undefined;
-  /** How the value `site` gives is converted to fit where it is used (§4.2, §8.2, §6.4). */
-  readonly fitAt: (site: ValueSite) => Fit;
+  /**
+   * How the value `site` gives is converted to fit where it is used (§4.2, §8.2, §6.4), one step
+   * per conversion; none where it keeps its layout.
+   */
+  readonly fitsAt: (site: ValueSite) => readonly FitStep[];
   /**
    * What the targets of a declaration, or of a loop for each item, bind: each name's part of the
    * value.
@@ -423,13 +431,6 @@ export interface CheckedBody extends BodyFacts {
    */
   readonly concrete: (type: Type) => Type;
   /**
-   * The conversions making a value of `found` fit `expected` where the body recorded `fit`, as this
-   * view reads them, in order; none where it keeps its layout. As checked, the fit recorded; an
-   * instantiation fits its own two types again, keeping the member of a union the body's check put
-   * the value into (wiring/body/facts/instantiated-fits.ts).
-   */
-  readonly fitsOf: (found: Type, expected: Type, fit: Fit) => readonly FitStep[];
-  /**
    * The body read as one with `others`, the other passes of the field loops around a node (§11.2),
    * as tools read the node (contexts/pass-views.ts); with none, the body alone, as tools read it.
    */
@@ -446,6 +447,6 @@ export interface CheckedBody extends BodyFacts {
 
 /**
  * What an instantiation of a body reads of the program: a field by name, the rules types are built
- * by, and how a value fits, its fits being fitted again at its own types (`fitsOf`).
+ * by, and how a value fits, its fits being fitted again at its own types (`FitStep`).
  */
 export type InstantiationReads = Pick<Checker, 'fieldNamed' | 'fitOf' | 'typeRules'>;

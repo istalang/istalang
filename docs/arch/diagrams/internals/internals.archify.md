@@ -155,7 +155,7 @@ A field loop over `{ id: Int, label: String }` checks its body once per field. T
 | Lowering, a declaration | `targetsOf(owner)`, `inCell(name)` | `VariableScope.#targets`, `#inCell`, through `CheckedBody.instantiated` |
 | Lowering, a name read | `entityOf(name)`, then `registerOf(entity.name)` | binder, then lowering's own `#registers` |
 | Lowering, a closure | `functionOf(lambda).captures` | `FunctionScopes.#checked` |
-| Lowering, any value | `typeOf(node)`, `fitAt(site)` | `BodyChecker.#types`, `#fits`, substituted per instance |
+| Lowering, any value | `typeOf(node)`, `fitsAt(site)` | `BodyChecker.#types`, `#fits`, substituted per instance |
 | Hover and inlay hints | `declaredTypeOf(entity.name)` | `bodyHolding(...)` then `VariableScope.#types`[](source:denotations) |
 | Completion | `visibleAt(module, offset)` | `VisibilityNotes` snapshot, then prelude, then variants |
 | The unused-`let` warning | `#types` entries without `#changed` | `VariableScope`, when the body finishes |

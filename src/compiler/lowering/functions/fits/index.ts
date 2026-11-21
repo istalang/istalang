@@ -119,7 +119,7 @@ function convertedValue(
       return { register: partsConverted(context, typed, to, span), type: to };
     }
     case 'undecided':
-      return unreachable('Lowering reads an instance, which fits its own types (`fitsOf`).');
+      return unreachable('Lowering reads an instance, which fits its own types (`fitsAt`).');
     default: {
       const unhandled: never = conversion;
       return unhandled;

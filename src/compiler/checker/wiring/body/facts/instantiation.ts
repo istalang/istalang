@@ -16,6 +16,7 @@ import type {
   ChainLink,
   CheckedFunction,
   FieldPass,
+  FitStep,
   InstantiationReads,
   IterationForm,
 } from '../../../surface/checked-body.ts';
@@ -58,6 +59,7 @@ import type {
 import { membersOf } from '../../../types/type/index.ts';
 import { isPrimitive, literalType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
+import { instantiatedFits } from './instantiated-fits.ts';
 
 /** One instantiation: each kind of part a body records, as it reads it. */
 export interface Instantiation {
@@ -70,6 +72,8 @@ export interface Instantiation {
    * and laid out, a recursive one left as it is.
    */
   readonly declared: (type: Type) => Type;
+  /** The steps a conversion the body records takes here (instantiated-fits.ts). */
+  readonly fits: (step: FitStep) => readonly FitStep[];
   readonly field: (field: FieldMember) => FieldMember;
   readonly fieldRead: (read: FieldRead) => FieldRead;
   readonly target: (binding: TargetBinding) => TargetBinding;
@@ -160,15 +164,18 @@ export function instantiationBy(
   const concreteTypes = new WeakMap<Type, Type>();
   const concrete = (type: Type) =>
     memo(concreteTypes, type, () => unfolded(substituted.type(type)));
+  const fits = (step: FitStep) =>
+    instantiatedFits(step, { concrete: substituted.type, fitOf: checker.fitOf });
   return {
     substitution,
     checker,
     concrete,
     declared: substituted.type,
+    fits,
     field: (field) => ({ ...field, type: concrete(field.type) }),
     fieldRead: (read) => instantiatedRead(checker, read, concrete, substituted),
     target: (binding) => instantiatedTarget(binding, substituted),
-    assigned: (part) => instantiatedPart(part, substituted),
+    assigned: (part) => instantiatedPart(part, substituted, fits),
     function: (checked) => instantiatedFunction(checked, substituted),
     pattern: (checked) => instantiatedPattern(checked, substituted),
     iteration: (form) => ({ ...form, item: concrete(form.item) }),
@@ -243,15 +250,19 @@ function knownFields(
 }
 
 /**
- * A part an assignment writes, its path and type substituted; its fit stays in the body's own types,
- * which an instantiation fits again (`fitsOf`).
+ * A part an assignment writes, its path and type substituted, each conversion it records taking the
+ * steps `fits` gives it.
  */
-export function instantiatedPart(part: AssignedPart, substituted: Substituted): AssignedPart {
+export function instantiatedPart(
+  part: AssignedPart,
+  substituted: Substituted,
+  fits: (step: FitStep) => readonly FitStep[],
+): AssignedPart {
   const path = instantiatedTargetPath(part.path, substituted);
   const type = substituted.type(part.type);
-  return part.kind === 'unnamed'
+  return part.kind === 'unnamed' || part.fits === 'intoKeyedField'
     ? { ...part, path, type }
-    : { ...part, path, type, place: substituted.type(part.place) };
+    : { ...part, path, type, fits: part.fits.flatMap(fits) };
 }
 
 /** A lambda or local function of the body with every type it records substituted. */

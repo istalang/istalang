@@ -57,10 +57,7 @@ export function closeChain(
   if (opened === undefined) {
     return value;
   }
-  const { type: carried } = builder.valueOf(value);
-  const { type } = builder.valueOf(opened.result);
-  const fit = carried && type && builder.inputs.checker.fitOf(carried, type);
-  const wrapped = builder.fitted(node, value, { type, fit });
+  const wrapped = builder.fittedTo(node, value, builder.valueOf(opened.result).type);
   builder.emit({ op: 'copy', site: node, into: opened.result, from: wrapped, fit: undefined });
   builder.continueIn(opened.end);
   return opened.result;

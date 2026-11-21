@@ -348,7 +348,7 @@ export class BodyChecker implements BodyContext {
     this.#expected(site, expected);
     const fit = reportedFit(this, found, expected, { at, site, node: site });
     if (!isExact(fit)) {
-      this.#records.fits.set(site, fit);
+      this.#records.fits.set(site, { from: found, to: expected, fit });
     }
   }
 

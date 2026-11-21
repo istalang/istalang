@@ -95,7 +95,7 @@ type Conversion =
  * How a value fits: converted first, then, where `into` is given, put into that union, as its
  * `member` the converted value is a value of, or member by member from the union it is. A fit says
  * so in the types of the body that recorded it; an instantiation of a generic body fits its own
- * types again, keeping the member (surface/checked-body.ts `fitsOf`).
+ * types again, keeping the member (surface/checked-body.ts `FitStep`).
  */
 export interface Fit {
   readonly conversion: Conversion;
