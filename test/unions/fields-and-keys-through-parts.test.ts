@@ -55,10 +55,14 @@ describe('a meet inside a difference, read through both', () => {
     expect(completionNamesAt(`fn f<T>(x: ${nested}) -> Int: x.‸`)).toContain('a');
   });
 
-  it('passes where a struct constraint its parts meet is required', () => {
-    const need = 'fn need<S is struct { a: Int }>(s: S) -> Int: s.a';
-    const passed = 'fn f<T>(x: (T & { a: Int, b: Int }) - None) -> Int: need(x)';
-    expect(codesOf(need, passed)).toEqual([]);
+  // A meet's part only bounds its value: an instance may narrow the field the constraint would
+  // let the generic write (`{ a: 1, b: Int }` holding `2`, `{ a: Int }` holding `none`).
+  it.each([
+    ['(T & { a: Int, b: Int }) - None', 'struct { a: Int }', '2'],
+    ['{ a: Int? } & T', 'struct { a: Int? }', 'none'],
+  ])('refuses %s where %s, whose field it writes, is required (5134)', (type, model, value) => {
+    const set = `fn set<S is ${model}>(s: S) -> S:\n  let y = s\n  y.a = ${value}\n  y`;
+    expect(codesOf(set, `fn f<T>(x: ${type}) -> Int:\n  set(x)\n  0`)).toContain(5134);
   });
 });
 
