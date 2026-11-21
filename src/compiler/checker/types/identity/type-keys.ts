@@ -40,8 +40,8 @@
  *   parameters, without building them; such keys are computed afresh.
  * - A type's spelled key (`spelledKey`) is its key with everything it is spelled with: the alias,
  *   associated type or keys it was written through, the node each shape, mapped type and field was
- *   written at, an `any`'s constraints and a union's members in written order, and the type
- *   `match` use an error type carries. A recursive type spells its graph by its nodes' spellings
+ *   written at, an `any`'s constraints, a union's members and a meet's parts in written order, and
+ *   the type `match` use an error type carries. A recursive type spells its graph by its nodes' spellings
  *   and labels, `~i` where a node is reached again, so one spelling closed twice, by one checker or
  *   two, spells alike. Two types are alike in every part (`sameNormalFormSpelled`)
  *   exactly when their spelled keys are equal. A result computed from a type's spelling, such as a
