@@ -34,6 +34,7 @@ import {
   requiredFunctions,
 } from '../../types/traits/constraints.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
+import { isYes } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, ParameterKey, Type, UnionType } from '../../types/type/index.ts';
 import { parameterType } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
@@ -182,5 +183,5 @@ function takesSelfFirst(
   const self = parameterType(written.trait);
   const rules = checker.typeRules;
   const taken = substitute(receiver.type, constraintSubstitution(written, self), rules);
-  return equivalent(taken, self, rules).kind === 'yes';
+  return isYes(equivalent(taken, self, rules));
 }

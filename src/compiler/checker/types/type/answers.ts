@@ -35,6 +35,14 @@ export const noAnswer: NoAnswer = Object.freeze({ kind: 'no' });
 export const pendingAnswer: NotYet = Object.freeze({ kind: 'notYet', cause: 'pending' });
 export const budgetAnswer: NotYet = Object.freeze({ kind: 'notYet', cause: 'budget' });
 
+/**
+ * Whether `answer` is a decided yes: where a choice must be made now, "not yet" counts as no, so
+ * every caller treating it so is found by this name (Rule 2).
+ */
+export function isYes(answer: Answer): boolean {
+  return answer.kind === 'yes';
+}
+
 /** The answer a decided question gets. */
 export function answerFor(holds: boolean): Answer {
   return holds ? yesAnswer : noAnswer;
