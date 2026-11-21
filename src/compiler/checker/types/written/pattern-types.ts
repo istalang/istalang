@@ -40,7 +40,7 @@ import { typeOfEntity } from './entity-types.ts';
 import { type Aliases, entityType } from './named-types.ts';
 
 /** A generic type a pattern names: a nominal one. */
-export type GenericDeclaration = NominalDeclaration;
+type GenericDeclaration = NominalDeclaration;
 
 /** The type a pattern naming an entity tests a value for. */
 export type PatternType =
@@ -261,7 +261,7 @@ function instancesWith(
  * arguments `given` instantiate (§11.3): a generic type's instances with them, a variant's its
  * enum's (`variantEnums`); undefined when what `entity` names takes no such arguments.
  */
-export function instancesNamed(
+function instancesNamed(
   checker: Aliases,
   entity: Entity,
   named: readonly Type[],
@@ -337,10 +337,7 @@ function typeParameterCount(pattern: PatternType, enums: readonly GenericDeclara
  * is matched, or the enums among `owners`, the members having a variant of that name, for a bare
  * one; none for an entity naming no variant.
  */
-export function variantEnums(
-  entity: Entity,
-  owners: readonly Type[],
-): readonly GenericDeclaration[] {
+function variantEnums(entity: Entity, owners: readonly Type[]): readonly GenericDeclaration[] {
   switch (entity.kind) {
     case 'variant':
       return [entity.enum];

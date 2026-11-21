@@ -61,7 +61,7 @@ export const tupleKey = 'tuple';
  * The constructors of the checker's types: an array's lengths, else what the algebra splits a type
  * into (types/algebra/constructors-of.ts); undefined for an open type.
  */
-export function signatureOf(checker: ShapeChecker): Signature<Type> {
+function signatureOf(checker: ShapeChecker): Signature<Type> {
   return (type) => {
     const items = arrayElement(checker, type);
     return items === undefined ? keyedConstructorsOf(checker.typeRules, type) : { items };
