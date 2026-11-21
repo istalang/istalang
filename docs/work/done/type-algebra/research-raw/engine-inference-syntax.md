@@ -10,7 +10,7 @@ tags: [type-algebra, research]
 
 # Inference, deferral, locals and type syntax: what exists
 
-Scope: what proposal 21 (`docs/proposals/21-type-algebra.md`) Rules 2, 3, 5, 6 and implementation
+Scope: what proposal 21 (`docs/proposals/done/21-type-algebra.md`) Rules 2, 3, 5, 6 and implementation
 notes 5, 8 and 10 would build on. Paths are under `src/` unless stated; checker paths under
 `src/compiler/checker/` are written from `checker/`.
 
@@ -311,7 +311,7 @@ Limits relevant to Rule 3 (read):
 
 ## 4. The five places that answer "decide later" as `true`
 
-relations-deep L8 (`docs/work/type-algebra/research-raw/relations-deep.md` §4) lists five; located
+relations-deep L8 (`docs/work/done/type-algebra/research-raw/relations-deep.md` §4) lists five; located
 (read):
 
 | # | Where | What it decides | Why `true` |

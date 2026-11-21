@@ -11,7 +11,7 @@ tags: [review, proposal, types, type-algebra]
 # Review: proposal 21, type algebra
 
 ```
-REVIEW: proposal, round 1 (docs/proposals/21-type-algebra.md, uncommitted, 2026-11-20)
+REVIEW: proposal, round 1 (docs/proposals/done/21-type-algebra.md, uncommitted, 2026-11-20)
 VERDICT: changes required
 ```
 

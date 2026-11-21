@@ -10,7 +10,7 @@ tags: [type-algebra, design, proposal-21, proposal-19]
 
 # Type engine: design and implementation path, version 2
 
-This doc is the design behind `docs/proposals/21-type-algebra.md` (the contract) and the base
+This doc is the design behind `docs/proposals/done/21-type-algebra.md` (the contract) and the base
 proposal 19 (`docs/proposals/19-narrowing.md`) builds on. It names the units to build, the API
 other units call, what each existing unit becomes, and what to reuse. It is written to be reviewed
 for DRY and cohesion before any code is written. It supersedes version 1 (`engine-design.md`) and

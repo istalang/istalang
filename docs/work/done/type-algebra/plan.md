@@ -10,7 +10,7 @@ tags: [plan, proposal-21, type-algebra]
 
 # Type algebra — plan
 
-The contract is `docs/proposals/21-type-algebra.md`. It is built from `engine-design-v2.md`
+The contract is `docs/proposals/done/21-type-algebra.md`. It is built from `engine-design-v2.md`
 (approved after four review rounds, `engine-design-review.md`); "design 3.6" means a section of it.
 `phases.md` gives each phase's full scope, behaviour rows, spec sections and docs. This plan answers
 `plan-review.md`.

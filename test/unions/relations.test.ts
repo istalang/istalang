@@ -333,7 +333,7 @@ describe('the one join (Rule 5), its type', () => {
 });
 
 // A tuple of a union where the union of its tuples is expected needs a conversion of its own,
-// which phase 6 adds with its row (docs/work/type-algebra/plan.md).
+// which phase 6 adds with its row (docs/work/done/type-algebra/plan.md).
 describe('two forms of one set (Rule 4, note 3)', () => {
   it('accepts the other way round', () => {
     expect(codesOf('fn give(t: (Int, String) | (Int, Bool)) -> (Int, String | Bool): t')).toEqual(

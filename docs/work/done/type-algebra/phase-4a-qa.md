@@ -11,7 +11,7 @@ tags: [qa, proposal-21, type-algebra, phase-4a]
 # Phase 4a (relations) — QA
 
 Branch `worktree-ta-p4a`, diff `5ce297cc..HEAD` (HEAD `5118c5ac`). Checked against
-`docs/proposals/21-type-algebra.md` (Rules 1, 4, 5, 11, 14.1, 14.6, 14.7), `plan.md` criterion 4
+`docs/proposals/done/21-type-algebra.md` (Rules 1, 4, 5, 11, 14.1, 14.6, 14.7), `plan.md` criterion 4
 and `phases.md` §4a. Programs were run with `ista run` on HEAD's `dist`, beside `5ce297cc` (the
 phase's base) and `main` (`72851af7`).
 
