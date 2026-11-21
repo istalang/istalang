@@ -346,3 +346,137 @@ so it is a question of how friendly the language should be. There are two cheap 
 - or report an entry whose marks meet in nothing (`marksInEvery` gives `[]`) where it is declared.
 
 That is the spec owner's call. Nothing in phase 5 depends on it.
+
+---
+
+# Second follow-up — diff 5430760b..7a37baab (an implied kind counts as written)
+
+```
+VERDICT: changes required (one fix, small)
+```
+
+As before, this is a second opinion: check it yourself.
+
+**What holds:**
+- `withKindBound` is still the one home, and it now takes the whole `ConstraintSet`, so associated
+  types and struct entries follow the same rule.
+- The traits half is sound. `marksAllowedBy(traits) !== undefined` (a `DataKind`, Sendable, or a
+  supertrait implying either) is an upper bound on the marks, so no default is needed.
+- The rows that could never be met before are tests now and pass.
+
+## SF2-1. A struct constraint turns the simple default off, so its unnamed fields escape it (must fix)
+
+**Where:** `traits/data-kind.ts`, in `withKindBound`, the clause `structs.length > 0`.
+
+**What goes wrong:** a struct constraint is open. It names some fields, and any other field is
+unconstrained. So the kinds it implies are a *lower* bound ("it holds at least this"). The default
+`DataKind<"simple">` is an *upper* bound ("it holds nothing kinded"). Dropping the upper bound because
+a lower one exists lets every field the constraint doesn't name through. I checked this on this
+commit's `dist`:
+
+```ista
+extern live struct Socket
+trait Tag {}
+struct Inner { j: Int, s: Socket }
+struct X { k: Inner }
+fn f<S is struct { k is ENTRY }>(s: S) -> Int:
+  const x = s.k            // unmarked code holding an Inner, which holds a Socket
+  0
+live fn main(x: X) -> Int: f(x)
+```
+
+| ENTRY | Result |
+| --- | --- |
+| `Tag` | 5134: X doesn't meet `struct { k is Tag & DataKind<"simple"> }` (correct) |
+| `struct { j is Tag }` | no error |
+| `struct { j: Int }` | no error |
+
+Adding a constraint makes the bound *accept more*. Unmarked `f` then holds live data with no
+diagnostic anywhere: B134's hole, reopened. Associated types have the same hole now:
+`trait HasData { type Data is Default }` refuses `Holder { type Data = Inner }` (5101, naming
+`DataKind<"simple">`), but `type Data is struct { j: Int }` accepts it.
+
+**Fix (small, same single home):** where no trait implies marks, the default should be
+`DataKind<M>`, with M the marks the struct constraints imply (`marksMeeting` over the structs). That
+is `"simple"` when there are none, or none say more. In other words, *what is implied counts as
+written*, as an upper bound, not as no bound. This keeps every row in this commit:
+- `struct { j is DataKind<"live"> }` → `DataKind<"live">`, live, met by `Inner { j: Socket }`, and
+  `{ j: Socket, n: Int }` as well;
+- `struct { j is DataKind<"live" | "simple"> }` → live or simple;
+- `struct { j is Tag }` → `DataKind<"simple">`, which refuses `Inner { j: Int, s: Socket }`, the row
+  that's missing.
+
+Add both probes as tests (an entry, and an associated type) and watch them fail first.
+
+**Root cause:** the decision was implemented as "a struct constraint implies a kind, so it is
+written", where it should be "a struct constraint implies these kinds, so they are written". A
+written `DataKind<X>` bounds a value from above; a struct constraint, being open, only bounds it from
+below. Turning the lower bound into the upper bound is what makes the two mean the same thing.
+
+---
+
+# Second follow-up, round 2 — diff 5430760b..737a9fcd
+
+```
+VERDICT: approve
+```
+
+As before, this is a second opinion: check it yourself.
+
+**SF2-1: resolved.** Where no trait says the kind, `withKindBound` now adds `DataKind<M>`, with M the
+marks `marksMeeting` gives for the struct constraints, and `"simple"` when there are none. The
+implied kind is now an upper bound, as a written `DataKind` is. I ran the probes on the settled
+`dist` (a first run raced a rebuild in progress and is discarded):
+
+| Entry, with `struct Inner { j: Int, s: Socket }` | Result |
+| --- | --- |
+| `k is Tag` | 5134 |
+| `k is struct { j is Tag }` | 5134, naming `DataKind<"simple"> & struct { j is Tag & DataKind<"simple"> }` |
+| `k is struct { j: Int }` | 5134 |
+| `k is struct { j: Socket }` | `DataKind<"live">`: unmarked `f` holding `s.k` is 5609, and a mismatched `j` is 5134 |
+
+So an open constraint now bounds the fields it doesn't name, and the rows that could never be met
+stay met. Associated types follow the same rule (`HasY` refuses `Y`'s live `sock`, 5101). The tests
+in kinds, traits, conformance and properties pass: 290.
+
+**Nit (plan interim):** `data-kind.ts` imports the algebra's `unionOf`, while its siblings
+(`known-constraints.ts`, `member-bounds.ts`, `struct-keys.ts`) use `unions/unions.ts`. The plan's
+bounded interim keeps the algebra's `unionOf` read by nothing until 4a moves every caller at once.
+Either import the old one here (one line), so that 4a's sweep stays the one switch, or tell 4a. For
+mark literals the two agree, so behaviour is unaffected.
+
+---
+
+# Second follow-up, round 3 — diff 5430760b..6ab9683c
+
+```
+VERDICT: approve
+```
+
+As before, this is a second opinion: check it yourself.
+
+**What changed, and why it's right:**
+- **An open constraint no longer narrows a written `DataKind`.** In round 2, `marksMeeting`
+  intersected them, so `DataKind<"live"> & struct { n: Int }` met in nothing and read as simple:
+  unsound for a live bound. Now the traits' marks stand. They lose `"simple"` only where a named
+  field can't be simple, which is §9.1's "holding kinded data at any depth is of its kind".
+- **Several struct constraints unite their named and covered kinds.** For a "may be of" question
+  that is correct: one value holds every field each constraint names.
+- `marksInEvery` is private again, and the old `unionOf` is in use: the round-2 nit is resolved.
+
+**Probes** on the settled `dist`, with `struct Inner { j: Int, s: Socket }`, an unmarked `f` holding
+`s.k`, and a live `g` passing `s.k` to `DataKind<"live">`:
+
+| Entry | `f` | `main(X{k: Inner})` | `g` |
+| --- | --- | --- | --- |
+| `struct { j: Int }` | ok (simple) | 5134 | 5101 |
+| `DataKind<"live"> & struct { j: Int }` | 5609 | ok | ok |
+| `DataKind<"live" \| "simple"> & struct { j: Socket }` | 5609 ("of kind live") | 5134 (`j: Int`) | ok |
+| `struct { j: Int } & struct { m: Socket }` | 5609 | 5134 (no `m`) | ok |
+
+Every answer agrees between the data rule and the trait bound. Two earlier no-error runs raced a
+rebuild of `dist` and are discarded. The tests in kinds, traits, conformance and properties pass:
+293.
+
+Dropping the body hold in QA's associated-type row is right: B143's duplicate 5609 is tracked on
+its own.
