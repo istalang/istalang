@@ -3,9 +3,9 @@
  * it, and its shape for exhaustiveness. Every pattern is walked here: a declaration's or loop's
  * targets, a `match` case's and an `is`'s.
  *
- * - The walk owns the structure every use shares: names and `_`, `as`, tuples, struct field items,
- *   arrays, call patterns' arguments (walk/kinds/variant-calls.ts), or-patterns, and the parts each
- *   reaches (parts.ts). A tuple or struct is taken apart
+ * - The walk owns the structure every use shares: names and `_`, `as`, tuples, struct patterns
+ *   (walk/kinds/struct-fields.ts), arrays, call patterns' arguments (walk/kinds/variant-calls.ts),
+ *   or-patterns, and the parts each reaches (parts.ts). A tuple or struct is taken apart
  *   as an assignment's target is (taking.ts). What could fail to match (a literal, a comparison,
  *   a referring name, a variant, an array's length, a range) is checked by its own kind (kinds/)
  *   in a `match` case or `is`, and refused in a target, which must always match (refusals.ts).
@@ -52,7 +52,7 @@ import {
   type TargetBinding,
 } from '../../../surface/checked-pattern.ts';
 import { meetOf, unionOf } from '../../../types/algebra/index.ts';
-import type { FieldMember, Type } from '../../../types/type/index.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { anyShape, nothingShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
 import { coverOf } from './covers.ts';
@@ -61,13 +61,13 @@ import { takeArray } from './kinds/arrays.ts';
 import { comparison, literal } from './kinds/comparisons.ts';
 import { rangeLeaf } from './kinds/ranges.ts';
 import { reference } from './kinds/references.ts';
-import { isStructNotKnown, restBinding, takeFieldsByName } from './kinds/struct-fields.ts';
+import { takeStruct } from './kinds/struct-fields.ts';
 import { takeVariantCall } from './kinds/variant-calls.ts';
-import { narrowedTo, ownTypeOf, structParts, testedPart, type ValuePart } from './parts.ts';
+import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
 import type { Leaf, Selection } from './pattern-tests.ts';
 import { bindAt, type Refusing, refused, refusedBraces, refusedCall } from './refusals.ts';
 import { refuseTypeArguments, selectionOf } from './selections.ts';
-import { takeApart, takeStructFields, takeTargets } from './taking.ts';
+import { takeApart, takeTargets } from './taking.ts';
 
 /**
  * A pattern as walked, and what of its value it surely matches: values of `surely` pass every test
@@ -415,38 +415,6 @@ function takeAlternatives(walk: Walk, node: OrPattern, part: ValuePart): Matched
 function declaringName(walk: Walk, name: Identifier): Identifier {
   const entity = walk.context.entityOf(name);
   return entity?.kind === 'variable' ? entity.name : name;
-}
-
-/**
- * A struct pattern: a struct value's, which always matches; one naming a variant never reaches it
- * (`refusedBraces`).
- */
-function takeStruct(walk: Walk, node: StructPattern, part: ValuePart): Shape | undefined {
-  const items = node.fields.flatMap((item) =>
-    item.kind === 'Invalid' ? [] : [{ name: item.field, span: item.span, target: item }],
-  );
-  const shape =
-    node.type === undefined && isStructNotKnown(walk.context, part.type)
-      ? takeFieldsByName(walk, items, part)
-      : takeStructFields(walk, items, namedFields(walk, node, part), part);
-  const rest = restBinding(walk.context.checker.typeRules, node, part);
-  if (rest !== undefined) {
-    walk.bindings.push(rest);
-  }
-  return shape;
-}
-
-/** The fields of the struct `node` takes apart, recorded for what tools offer (`structParts`). */
-function namedFields(
-  walk: Walk,
-  node: StructPattern,
-  part: ValuePart,
-): readonly FieldMember[] | undefined {
-  const fields = structParts(walk.context, node.type, part.type, node.span);
-  if (fields !== undefined) {
-    walk.context.patterns.recordFields(node, fields);
-  }
-  return fields;
 }
 
 /** A construct that could fail to match: tested in a pattern that may fail, refused in a target. */

@@ -1,6 +1,6 @@
 /**
- * What a struct pattern takes of a struct whose fields aren't known yet, and its rest
- * (§11.3, §4.5).
+ * Struct patterns (§11.3, §4.5): the fields a struct pattern takes, by the struct's own fields or,
+ * of a struct whose fields aren't known yet, by name, and its rest.
  *
  * - A struct whose fields aren't known yet, a type parameter with a struct constraint or a computed
  *   struct over one (§8.1), gives a pattern the fields its constraints name, each typed as they
@@ -19,17 +19,18 @@ import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { PartBinding } from '../../../../surface/checked-pattern.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
-import { keyParameter, type Type } from '../../../../types/type/index.ts';
+import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
 import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
-import { structFieldStep, type ValuePart } from '../parts.ts';
-import type { Taking } from '../taking.ts';
+import { structFieldStep, structParts, type ValuePart } from '../parts.ts';
+import type { Refusing } from '../refusals.ts';
+import { type Taking, takeStructFields } from '../taking.ts';
 
 /**
  * Whether a pattern takes `type` apart by its fields' names: a struct whose fields aren't known.
  */
-export function isStructNotKnown(context: BodyContext, type: Type): boolean {
+function isStructNotKnown(context: BodyContext, type: Type): boolean {
   return (
     type.kind !== 'error' &&
     context.checker.fieldsOf(type) === undefined &&
@@ -43,7 +44,7 @@ export function isStructNotKnown(context: BodyContext, type: Type): boolean {
  * Matches whatever its items do: anything when they all do, else it guards, as no shape can list
  * fields it doesn't know; a field two items take guards, as for a known struct (../taking.ts).
  */
-export function takeFieldsByName<Target>(
+function takeFieldsByName<Target>(
   taking: Taking<Target>,
   items: readonly (FieldTarget<Target> & { readonly name: Identifier })[],
   part: ValuePart,
@@ -74,7 +75,7 @@ function fieldTypeNamed(context: BodyContext, part: ValuePart, name: Identifier)
  * What `pattern`'s rest binds of `part`, a struct of which its items name some fields: the struct
  * of the others (`restType`), built anew from them by name. No rest, or `..._`, binds nothing.
  */
-export function restBinding(
+function restBinding(
   rules: TypeRules,
   pattern: StructPattern,
   part: ValuePart,
@@ -103,4 +104,40 @@ function restType(rules: TypeRules, of: Type, named: readonly string[], rest: Re
   }
   const value = rules.fieldType(of, keyParameter(rest, keys));
   return rules.mappedType({ origin: rest, named: [], parameter: rest, keys, value });
+}
+
+/**
+ * A struct pattern: a struct value's, which always matches; one naming a variant never reaches it
+ * (`refusedBraces`).
+ */
+export function takeStruct(
+  walk: Refusing,
+  node: StructPattern,
+  part: ValuePart,
+): Shape | undefined {
+  const items = node.fields.flatMap((item) =>
+    item.kind === 'Invalid' ? [] : [{ name: item.field, span: item.span, target: item }],
+  );
+  const shape =
+    node.type === undefined && isStructNotKnown(walk.context, part.type)
+      ? takeFieldsByName(walk, items, part)
+      : takeStructFields(walk, items, namedFields(walk, node, part), part);
+  const rest = restBinding(walk.context.checker.typeRules, node, part);
+  if (rest !== undefined) {
+    walk.bindings.push(rest);
+  }
+  return shape;
+}
+
+/** The fields of the struct `node` takes apart, recorded for what tools offer (`structParts`). */
+function namedFields(
+  walk: Refusing,
+  node: StructPattern,
+  part: ValuePart,
+): readonly FieldMember[] | undefined {
+  const fields = structParts(walk.context, node.type, part.type, node.span);
+  if (fields !== undefined) {
+    walk.context.patterns.recordFields(node, fields);
+  }
+  return fields;
 }
