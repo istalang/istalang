@@ -72,7 +72,7 @@ import {
 import { type Derivation, derivationOf } from './derived-traits.ts';
 import { kindsSettledAt } from './kind-settling.ts';
 import { fieldGetters, lacks, type Meeting, meetingKey, metBy } from './meetings.ts';
-import { runsWithoutValue } from './never-traits.ts';
+import { neverWitness } from './never-traits.ts';
 import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 import { associatedShortfall, type Meets, meetsStructModel } from './shortfalls.ts';
@@ -312,13 +312,10 @@ function undeclaredWitness(
   const { site, type, constraint } = meeting;
   return (declaration) => {
     if (isPrimitive(type, 'Never')) {
-      return runsWithoutValue(site.checker, declaration, constraintSubstitution(constraint, type))
-        ? lacks(meeting, `'${declaration.name.text}' declared for it, as it runs with no value`)
-        : calledThroughMembers(
-            meeting,
-            { on: type, through: traitAsAny(constraint, type), declaration },
-            search,
-          );
+      const through = traitAsAny(constraint, type);
+      return neverWitness(meeting, declaration, () =>
+        calledThroughMembers(meeting, { on: type, through, declaration }, search),
+      );
     }
     if (type.kind === 'union' && derivation?.derive === undefined) {
       const through = traitAsAny(constraint, type);
