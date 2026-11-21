@@ -168,3 +168,128 @@ The phase's own tests already cover the criterion rows, so I added none beside t
 - **Editor support.** Completion inside `case any(…)` (`completion/places/patterns/pattern.ts`) and hover on its binding were not exercised.
 - **A persisted instance.** A snapshot of an instance paused inside an `any(X)` case, then resumed, was not run. The new `anyConversion` entries are written again as the `any` enum grows (`tests.ts` banner), so a deploy that grows the enum after a snapshot is untested.
 - **`ista fmt`.** Only the phase's round-trip test covers `case any(…) as v` and `is any(…)`.
+
+## Round 2 (aeca065c..9dccc3e0)
+
+```
+VERDICT: fail
+```
+
+### Round 1, re-checked
+
+Every round 1 probe was run again on 9dccc3e0, and so was the CLI program for each violation.
+
+| Round 1 | Now |
+| --- | --- |
+| 1. `any(X)` bound from `any(Shows) \| C`, then used | **holds**: `13`, test passes. Also through `f<any(Shows) \| C>`. But see violation 1 below. |
+| 2. `T \| C` against `any(Sized)` at `T = A` | **holds**: `true\|false\|true`. `T \| C \| Int` holds too. |
+| 3. `if x is String as s: s + "!"` at `T = Int` | **holds**: the Definition is valid, `a!\|no\|2\|0`. |
+| 4. `J - Box` for a recursive alias | **holds**: `Int`. |
+| 5. `T - Box` | **holds**: refused, as the spec now says (§4.2, "or a type parameter"). See violation 4 for the message. |
+| 6. `(Bool, Bool) - (true, true)` with 2 cases | **holds** at the top level. Violation 2 covers the nested cases. |
+| 7. 5421 beside an invalid `any(…)` | **holds**: `x is any(Int)` gives 5102 only. |
+| Ambiguity A | settled by the spec: an error, and the code refuses it. |
+| Ambiguity B | settled by the spec ("an `any` type alone"): `(Box<Int> \| any(Stringable)) - Box` is `any(Stringable)`. |
+| Ambiguity C | open, see below. |
+
+These still hold: the round 1 "what holds" probes for equivalent tuples, B157 and B158, and the cross-module `any(X)` program.
+
+### Violations
+
+1. **§11.3 `any(X)` patterns: a downcast no type inside the `any` value meets crashes at run time.**
+   - When it fails: the binding is used, and no type that meets `X` was ever put into the `any(Y)` subject's type. The `is` form, `x is any(Sized)`, gives the right `false`.
+   - It is round 1's violation 1 in another shape: the entry converting into `any(Shows & Sized)` has no case.
+   - repro: `test/unions/any-patterns.test.ts -t "passes over a downcast"`, or with `ista`:
+     ```ista
+     trait Shows:
+       fn show(self: Self) -> String
+     trait Sized:
+       fn size(self: Self) -> Int
+     struct B { n: Int }
+     fn show(self: B) -> String: "B"
+     fn f(x: any(Shows)) -> Int:
+       match x:
+         case any(Sized) as s: s.size()
+         case _: 0
+     live async fn main() -> Int: f(B{n: 1})
+     ```
+   - observed: `SyntaxError: Illegal continue statement`, at `pc = [][r0.variant]; … continue;`
+   - expected: `0`
+
+2. **§11.4, the sentence this round added: "the values its right side takes out are never asked for"; and "Nested patterns count by the same rules".**
+   - The fix covers only a difference that is the whole subject (`analyzedCases`, `excludedShape`).
+   - Where the difference stands inside the subject, `(true, true)` is still asked for:
+     - a tuple element, `((Bool, Bool) - (true, true), Int)`;
+     - a union member, `((Bool, Bool) - (true, true)) | String`, and so `((Bool, Bool) | Int) - (true, true)` too;
+     - a struct field;
+     - a variant payload;
+     - an array item.
+   - repro: `test/unions/written-operators.test.ts -t "needs no case for what it takes out"` (5 rows). With `ista`:
+     ```ista
+     fn f(d: ((Bool, Bool) - (true, true), Int)) -> Int:
+       match d:
+         case ((false, _), n): n
+         case ((true, false), n): n
+     live async fn main() -> Int: 0
+     ```
+   - observed: 5400 `This 'match' doesn't handle ((true, true), _)`. Each other row gives 5400 naming `(true, true)` in its own position.
+   - expected: no diagnostic.
+
+3. **§11.4, also added this round: "A case whose pattern is an error covers nothing, and what the cases leave isn't reported beside it".**
+   - The case: `case R.Ok(v)` with `x: T`. It is refused, and is still taken as covering everything, so the `case _` after it is warned of as unreachable.
+   - A struct pattern there gives 5435 alone, and a tuple pattern gives 5202 alone. Only the variant-call path is still unflagged.
+   - B160 (5421 on `x is R.Ok(_)`) has the same root, and is still open.
+   - repro: `test/unions/instantiated-tests.test.ts -t "reports a variant taking apart"`, or with `ista`, after `enum R { Ok(v: Int), Err(e: String) }`:
+     ```ista
+     fn f<T>(x: T) -> Int:
+       match x:
+         case R.Ok(v): v
+         case _: 0
+     ```
+   - observed: 5001 `Expected Ok, found T.` and 5401 at `case _`.
+   - expected: one error, and no 5401.
+
+4. **§4.2 and Rule 6 ("`P` takes out what a pattern written alike selects"; messages print what can be written): a bare generic name beside a type parameter.**
+   - The case: `fn f<T>(x: T | Box<Int>) -> Bool: x is Box`.
+   - The pattern is accepted. At `T = Box<String>`, `f<Box<String>>(Box{v: "a"})` gives `false`, though the value is a `Box` (Rule 9, a test is membership).
+   - The difference written alike, `(T | Box<Int>) - Box`, is refused. So are `T - Box` and `T? - Box`.
+   - So the pattern and the difference disagree again. One of them must change: refuse the pattern, or test the `T` member at the instance, as `any(X)` and type patterns now do (`undecidedMeets`).
+   - Also, each refusal reports two diagnostics for one mistake:
+     - 5020, `'Box' takes 1 type argument, found 0`, which contradicts the bare form the spec allows;
+     - 5140, `A test can't tell ? apart`, which prints `?`, a type no one can write.
+
+     A bare name against an `any` type gets the single, specific 5154.
+   - repro: `test/unions/instantiated-tests.test.ts -t "never answers false"`. The test passes under either reading of the fix. With `ista`:
+     ```ista
+     struct Box<V> { v: V }
+     fn f<T>(x: T | Box<Int>) -> Bool: x is Box
+     live async fn main() -> Bool: f<Box<String>>(Box{v: "a"})
+     ```
+   - observed: `false`
+   - expected: `true`, or a compile error as for `(T | Box<Int>) - Box`.
+
+### Ambiguity C, still open
+
+A tuple pattern whose values the difference took out is now judged two ways:
+
+- `case (true, true)` on `(Bool, Bool) - (true, true)` gives 5401. Its message, "the cases before it match everything it does", is untrue for a first case.
+- `case (0, 0)` on `(Int, Int) - (0, 0)` gives nothing.
+- `d is (true, true)` gives nothing.
+
+§11.3's ruled-out lead sentence would make each a 5422, and the `is` an always-false 5421. Plan criterion 6 wants exactly the one code design 7 assigns. The spec should say whether these are ruled out.
+
+### Tests added in round 2
+
+Each fails now, one per violation:
+
+- `test/unions/any-patterns.test.ts`: "passes over a downcast no type inside the any value meets, and runs" (violation 1).
+- `test/unions/written-operators.test.ts`: "needs no case for what it takes out as %s (B158, §11.4)", 5 rows (violation 2).
+- `test/unions/instantiated-tests.test.ts`:
+  - "reports a variant taking apart a value an instantiation decides once, covering nothing (§11.4)" (violation 3);
+  - "never answers false for an instance a bare generic name selects beside a type parameter" (violation 4).
+
+The phase committed round 1's six tests unchanged, and all now pass.
+
+### Full run
+
+`npm run test:full` on 9dccc3e0 with these tests: 8 failed and 19020 passed. The 8 are the tests above. B50's totality sample passed this time.

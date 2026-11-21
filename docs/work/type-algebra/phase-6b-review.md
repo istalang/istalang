@@ -255,3 +255,129 @@ after it is called unreachable. This phase adds two places that refuse: this one
 Needs one update. The checker row in `docs/arch/architecture.md` lists the implicit conversions a
 body records, and it leaves out the new one: a product split by its union part into the union of
 its products (`split`, lowered by `lowering/functions/fits/split.ts`).
+
+---
+
+## Round 2
+
+```
+REVIEW: phase 6b, round 2
+VERDICT: changes required (R2-1 and R2-2, both small)
+```
+
+This round covers `aeca065c..9dccc3e0`, 15 commits, with structure and behaviour still in
+separate commits. Every round-1 finding that had to be fixed is fixed. What is left is the error
+path of a written `-`, which still reports the wrong things, and one message that names the wrong
+reason.
+
+I compiled small programs from a temporary test file, now deleted. The probes below are quoted from
+those runs.
+
+### Round 1, resolved or not
+
+| Round 1 | Status |
+| --- | --- |
+| Q1. `-` selects by a second rule | **Resolved, with a residue (R2-1).** `namedSelection` (`pattern-types.ts`) is now the one rule, and the walk and `selectedCover` both read it. `elementsAt` goes through `kindMembers`. The pair alias, the union with an `any` member, and the recursive alias (QA 4) all agree with the pattern. |
+| Q2. `any` holding `any` | **Resolved.** `TraitObjects.holds` is the one predicate, and `holdingMember` and `holdingOf` read it. `mayHold`'s doc now says "as one variant". `heldVariants` is the one variant set, read by both the test and `anyConversionEntry`. |
+| Q3. `split.ts` copies the rebuild | **Resolved.** Each branch rebuilds through `rebuilt`, with a `converted` that puts the member in. `convertingCall` serves both cases. The unchecked field lookup by name is gone. |
+| Q4. The `member` test's doc | **Resolved.** Both docs now say the field can hold a type parameter, with a meet as the member. The field keeps the name `union`, which the doc now explains. |
+| C1. A witness the type excludes | **Resolved** (`analyzedCases`: what the difference takes out is covered first). A message residue is R2-2. |
+| C2. An `any(Nope)` cascade | **Resolved.** It reports only 4000. `x is any(Int)` now reports only 5102 (QA 7). |
+| C3. Wrong reason when taking apart a `T` value | **Resolved.** The new 5435 names the real reason, a refused case covers nothing, and the match's 5400 is suppressed. `case Point{x}` on a `T` value followed by `case _` reports 5435 alone. |
+| Nit: `takenApartAs` | **Resolved.** It is now `outerLayoutOf`, and `selectionOf` reads it. |
+| Nit: the split's module | Open. See the nits below. |
+| Nit: 5140's message | **Resolved.** |
+| Nit: 5434 in the design and phases docs | Open. See the nits below. |
+| Nit: the `joined` helper | **Resolved** (`joinedCalls`). |
+| Architecture doc | **Resolved** (916e4ae9). |
+
+### QUALITY — must fix
+
+#### R2-1. A local `-` error path, and rules from the pattern walk written again: a refused `-` reports the wrong things
+
+**Where.** `patternCoverOf` returns only `Type | undefined`, so the reason it covers nothing is
+lost. `differenceTypeOf` (`resolve-type.ts`) then reports every `undefined` as 5140. It builds the
+message from `typeText(resolve(node.minus))`, which resolves the right side again as an ordinary
+type.
+
+**What that reports (probed):**
+
+| Written | Reported | The pattern written alike |
+| --- | --- | --- |
+| `fn f<T>(x: (T \| Box<Int>) - Box)` | 5020 "'Box' takes 1 type argument, found 0", then 5140 "A test can't tell ? apart" | `case Box` on `T \| Box<Int>` is accepted |
+| `(Box<Int> \| Int) - Box<Int, Int>` | 5020, then 5140 "can't tell ? apart" | `case Box<Int, Int>` reports 5020 alone |
+| `(Int \| String) - Box<Int>` | 5140 "can't tell Box<Int> apart" | ruled out (5422) |
+| `Box<Int> - Box<String>` | 5140 | `refuseTypeArguments` reports `typeArgumentsOutsideUnion` |
+
+Two more problems:
+
+- **A bare name that takes nothing is accepted silently.** `(Int | String) - Box` is accepted, while
+  the same name with type arguments (`- Box<Int>`) is refused.
+- **The rules around the selection are written again.** `selectedCover` restates three rules the
+  walk owns, each with a different message:
+  - no type parameter among the members;
+  - type arguments only on a union;
+  - no bare generic name against an `any` type.
+
+  The walk owns these rules (`refuseTypeArguments`, the downcast's `genericDowncast`).
+
+**The wrong outputs.**
+
+- 5020 says a bare generic name lacks arguments, though §4.2 now allows a bare name.
+- `?` is the error type printed into a message.
+- 5140's "can't tell apart" is the wrong reason where the name is testable but no member matches.
+
+**Fix.**
+
+1. Have `patternCoverOf` say why it covers nothing, one variant per reason, as `namedSelection`
+   does with `arity`.
+2. Report each reason the way the walk reports it.
+3. Build 5140 from the right side's written text, never from a type resolved a second time.
+4. Move the three rules next to `namedSelection`, so the walk and `-` share them.
+
+**Question for the spec (QA ambiguity A, wider).** A type-parameter member beside an instance
+divides the two today:
+
+- the pattern `case Box` on `T | Box<Int>` selects `Box<Int>`;
+- the difference `(T | Box<Int>) - Box` is refused.
+
+Whichever reading the spec takes, it should be one rule, living next to `namedSelection`.
+
+### CORRECTNESS
+
+#### R2-2. A case only the difference excludes is called unreachable for the wrong reason
+
+**Example.** `case (true, true)`, written first on `d: (Bool, Bool) - (true, true)`, reports:
+
+> 5401: No value reaches this case: the cases before it match everything it does.
+
+No case comes before it. `analyzedCases` counts the excluded row as a case.
+
+**What it should report.** §11.3's report for a pattern the subject's type can't hold is the
+ruled-out warning, 5422.
+
+**Fix.** Find the cases that are unreachable with the excluded row but reachable without it, and
+report those as ruled out. That costs a second `analyze`, run only when the subject is a
+difference. It also answers QA ambiguity C for `match`.
+
+### QUALITY — filed as debt
+
+- I filed nothing new.
+- **B160** (filed by QA) can use the new `WalkedPattern.refused` once its refusals set it: the
+  refusals in `refusals.ts` and the target refusals. `checkIs` would then skip deciding a refused
+  pattern, as `checkMatch` already skips 5400.
+
+### Nits
+
+- **`heldNone`'s reason points at the wrong doc** (`values/members/tests.ts`). It cites
+  "definition.md", but the rule it works around lives in the ownership verifier's banner
+  (`definition/validation/ownership.ts`): a read needs the register owning on some path. Point at
+  that file. The workaround itself is fine: it lives in one named place with its reason.
+- Still open from round 1:
+  - The product split is still in `fitting/part-pairs.ts`.
+  - `engine-design-v2.md` §7 and `phases.md` §6 still say an undecided type test is refused
+    (5434).
+
+### ARCHITECTURE DOC
+
+Still accurate.
