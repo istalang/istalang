@@ -293,3 +293,63 @@ The phase committed round 1's six tests unchanged, and all now pass.
 ### Full run
 
 `npm run test:full` on 9dccc3e0 with these tests: 8 failed and 19020 passed. The 8 are the tests above. B50's totality sample passed this time.
+
+## Rounds 3 and 4 (9dccc3e0..f10e55dc..0eb11396)
+
+```
+VERDICT: pass
+```
+
+Round 3's report was never sent, because its full run hung; its finding is folded in here. Each probe from rounds 1 and 2 was run again at f10e55dc and at 0eb11396, and so were the CLI programs.
+
+### Round 2, re-checked
+
+| Round 2 | Now |
+| --- | --- |
+| 1. A downcast no type inside the `any` value meets | **holds**: `0`, test passes |
+| 2. A difference nested in a tuple, union, field, payload or array | **holds**: all 5 rows hold. So do `((Bool, Bool) - (true, true))?`, `Box<…>`'s field, a difference of a difference, and a union on the right. |
+| 3. 5401 after a refused `case R.Ok(v)` on `T` | **holds**: one error |
+| 4. `x is Box` on `T \| Box<Int>` | **holds**: 5154, as for `(T \| Box<Int>) - Box`. `x is Box` and `x is Array` on `T` alone are now 5154 too. Each refusal is now one 5154, with no 5020 and no `?`. |
+| Ambiguity C | settled by the spec (§11.4): `case (true, true)` and `case (0, 0)` give 5422. |
+| B160 | fixed and closed: `x is (_, _)` on `T` gives one 5202. |
+
+### Round 3 (f10e55dc)
+
+- **Violation: §11.1, "`x is` a pattern its subject's type rules out" is decided.**
+  - `d is (true, true)` on `(Bool, Bool) - (true, true)` was not warned. Neither were the `(Int, Int) - (0, 0)` form and the nested `((true, true), _)`.
+  - `x is "c"` on `"a" | "b"` gave 5421.
+  - At 0eb11396 each gives 5421 "always false" (b7a8797d). The test I wrote for it, "decides `is` a pattern only the values it takes out would match always false (§11.1)", was moved by the phase into `test/unions/difference-patterns.test.ts`, and passes.
+- **The full run at f10e55dc never finished.**
+  - One vitest worker spun for over 20 minutes, and I killed the run.
+  - Before that, three tests had failed: the one above, `cut-names.test.ts` "is reported by the parser alone" (12 s), and the completion sweep "at the declared values of the corpus".
+  - That fits the endless reading of a generic recursive type that cd28aef9 fixes. At 0eb11396 both tests pass.
+
+### Round 4 (0eb11396): checked and holding
+
+- **Exhaustiveness over generic recursive types** finishes and is right for:
+  - mutually recursive generic enums: exhaustive, and a missing case gets the witness `X(q: Z(p: X(…)))`;
+  - a recursive alias holding a difference;
+  - the phase's own `Node<T>`, `L<T>` and `K<T>` rows.
+
+  Non-regular recursion (`Nest<(T, T)>`, `G<Array<T>>`) is refused at the declaration (5125), so it never reaches a `match`.
+- **Every earlier probe** gives the same answer as at f10e55dc, apart from the fixes above. The criterion rows hold:
+  - `x is any(X)` and `case any(X) as v`, run;
+  - the equivalent-tuples row, run;
+  - `(Box<Int> | Int) - Box` is `Int`;
+  - B157 at `T = String` and `T = Int`, with no 5434;
+  - a tuple pattern on `(Int, Int) - (0, 0)`, run;
+  - 5381 on a pattern.
+
+### Tests
+
+No tests were added in round 4. Every test from rounds 1 to 3 is in the tree, and each passes.
+
+### Full run
+
+`npm run test:full` on a clean checkout of 0eb11396: 431 files, 19033 passed, 3 expected fail, 376 skipped, 0 failed (380 s).
+
+The run used a clean checkout because, while it ran, the worktree held someone else's uncommitted edit to `exhaustiveness/outside-values.ts`.
+
+### Uncovered
+
+As in round 1, these were not exercised: completion and hover inside `case any(…)`, and a snapshot of an instance paused inside an `any(X)` case, then resumed.
