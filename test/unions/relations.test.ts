@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { codesOf, runMain, spelledTypeOf } from '../written-types.test-kit.ts';
+import { mainGives } from '../../src/stdlib/prelude/prelude.test-kit.ts';
+import { codesOf, hoverCodeAt, runMain, spelledTypeOf } from '../written-types.test-kit.ts';
 
 describe('a union merges members below another (Rule 4)', () => {
   it('through a covariant argument, a function order and trait implication', () => {
@@ -77,9 +78,27 @@ describe('widening (Rule 11)', () => {
         'fn f(k: sendable fn() -> Int) -> Int: k()',
         'fn g(plain: fn() -> Int) -> Int:',
         '  let h = f',
+        '  h = f',
         '  h(plain)',
       ),
-    ).not.toEqual([]);
+    ).toEqual([checkerDiagnostics.typeMismatch.code]);
+  });
+
+  it('widens a literal type in a covariant part, under let and in a join', () => {
+    const declarations = [
+      'struct Box<T> { v: T }',
+      'fn f(c: Bool, xs0: Array<"a">, ys0: Array<"b">, b0: Box<"a">, t0: ("a", Int)):',
+    ];
+    for (const [initializer, widened] of [
+      ['xs0', 'Array<String>'],
+      ['b0', 'Box<String>'],
+      ['t0', '(String, Int)'],
+    ]) {
+      expect(
+        hoverCodeAt(...declarations, `  let ‸w = ${initializer}`, `  w = ${initializer}`),
+      ).toEqual([`(variable) w: ${widened}`]);
+    }
+    expect(codesOf(...declarations, '  const j = if c: xs0 else: ys0', '  _ = j')).toEqual([]);
   });
 });
 
@@ -90,5 +109,216 @@ describe('a mapped type', () => {
         'fn f<S is struct {}>(x: { b: Int, a: Int, [K in keyof(S)]: S[K] }) -> { a: Int, b: Int, [K in keyof(S)]: S[K] }: x',
       ),
     ).toEqual([]);
+  });
+});
+
+/*
+ * QA (phase 4a): the rows above run as programs, lowering included, so a merge, a join or a
+ * relation the checker accepts is also laid out and converted as it decided.
+ */
+
+describe('the relations rows, run', () => {
+  it('runs a merged covariant union, rebuilding a member below the other (Rule 4)', async () => {
+    const declarations = [
+      'struct Box<T> { v: T }',
+      'fn lit(a: Box<"s"> | Box<String>) -> String: a.v',
+      'fn show(x: Box<Int> | Box<Int | String>) -> String:',
+      '  match x.v:',
+      '    case Int as i: "i" + i.toString()',
+      '    case String as s: s',
+    ];
+    expect(
+      await mainGives(
+        'String',
+        [
+          'const s: Box<"s"> = Box{v: "s"}',
+          'const one: Box<Int> = Box{v: 1}',
+          'lit(s) + lit(Box{v: "t"}) + show(one) + show(Box<Int | String>{v: "q"})',
+        ].join('\n'),
+        declarations.join('\n'),
+      ),
+    ).toBe('sti1q');
+  });
+
+  it('runs a merged function union and a merged any union (Rule 4, B135)', async () => {
+    const declarations = [
+      'trait A:\n  fn a(self: Self) -> Int',
+      'trait B:\n  fn b(self: Self) -> Int',
+      'struct X { n: Int }',
+      'fn a(self: X) -> Int: self.n',
+      'fn b(self: X) -> Int: 2',
+      'struct Y { n: Int }',
+      'fn a(self: Y) -> Int: self.n * 10',
+      'fn use(x: any(A & B) | any(A)) -> Int: x.a()',
+      'fn call(f: (sendable fn() -> Int) | (fn() -> Int)) -> Int: f()',
+      'fn hundred() -> Int: 100',
+    ];
+    expect(
+      await mainGives(
+        'Int',
+        [
+          'let k = 1000',
+          'k = k + 1',
+          'use(X{n: 1}) + use(Y{n: 3}) + call(hundred) + call(fn(): k)',
+        ].join('\n'),
+        declarations.join('\n'),
+      ),
+    ).toBe(31 + 100 + 1001);
+  });
+
+  it("runs a struct's keys merged into String (B129) and union members matched as a set (B126)", async () => {
+    const declarations = [
+      'struct P { x: Int, yy: Int }',
+      'fn take(s: String) -> String: s',
+      'fn names<S is struct>(s: S) -> String:',
+      '  let out = ""',
+      '  for K in keyof(S):',
+      '    const u: String | keyof(S) = K',
+      '    out = out + take(u)',
+      '  out',
+      'struct Box<T> { v: T }',
+      'fn take<A, B>(s: Shared<Box<A> | Array<B>>) -> String:',
+      '  match s->value:',
+      '    case Box<A> as b: "box"',
+      '    case Array<B> as a: "arr" + a.length().toString()',
+    ];
+    expect(
+      await mainGives(
+        'String',
+        [
+          'const one = new Shared<Array<Int> | Box<String>>{value: [1, 2]}',
+          'const two = new Shared<Box<String> | Array<Int>>{value: Box{v: "x"}}',
+          'names(P{x: 1, yy: 2}) + take(one) + take(two)',
+        ].join('\n'),
+        declarations.join('\n'),
+      ),
+    ).toBe('xyyarr2box');
+  });
+
+  it('runs a recursive union whose members merge once it is closed (design 2.3)', async () => {
+    const declarations = [
+      'type L = (Int, L) | (Int?, L) | None',
+      'fn len(l: L) -> Int:',
+      '  match l:',
+      '    case (n, rest): 1 + len(rest)',
+      '    case None: 0',
+    ];
+    expect(
+      await mainGives(
+        'Int',
+        'const l: L = (1, (none, (3, none)))\nlen(l)',
+        declarations.join('\n'),
+      ),
+    ).toBe(3);
+  });
+
+  it('runs a generic union that merges once instantiated, its member converted (§4.2 Collapse)', async () => {
+    // At `T = Int`, `Box<T> | Box<Int?>` is `Box<Int?>`: the body's `Box<T>` must reach the caller
+    // as a `Box<Int?>`, its `v` an optional, not the `Box<Int>` laid out as it was.
+    const declarations = [
+      'struct Box<T> { v: T }',
+      'fn wrap<T>(x: Box<T>) -> Box<T> | Box<Int?>: x',
+      'fn each<T>(xs: Array<T>) -> Array<T> | Array<Int?>: xs',
+    ];
+    expect(
+      await mainGives(
+        'Int',
+        '(wrap<Int>(Box{v: 4}).v ?? -1) + (each<Int>([20])[0] ?? -1)',
+        declarations.join('\n'),
+      ),
+    ).toBe(24);
+  });
+});
+
+describe('the one join (Rule 5), its type', () => {
+  // The branches give `a: Int`, `b: (Int,)` and `c: ((Int,),)` in the order written; each run
+  // picks every branch once, so the digits name the branches in that order.
+  it.each([
+    ['a', 'b', 'c', '123'],
+    ['c', 'a', 'b', '312'],
+    ['b', 'c', 'a', '231'],
+  ])(
+    'is the least wrapped type the others convert into: %s, %s, %s',
+    async (first, second, third, digits) => {
+      const declarations = [
+        'fn pick(i: Int, a: Int, b: (Int,), c: ((Int,),)) -> Int:',
+        `  const v = match i:\n    case 0: ${first}\n    case 1: ${second}\n    case _: ${third}`,
+        '  v.0',
+      ];
+      expect(
+        hoverCodeAt(...declarations.map((line) => line.replace('const v', 'const ‸v'))),
+      ).toEqual(['(variable) v: (Int,)']);
+      expect(
+        await runMain(
+          'String',
+          '[0, 1, 2].map(fn(i: Int) -> String: pick(i, 1, (2,), ((3,),)).toString()).join("")',
+          declarations,
+        ),
+      ).toBe(digits);
+    },
+  );
+
+  it('joins ordered positions by their order: simple and ista to ista, live and ista to none', () => {
+    const functions = ['fn s() -> Int: 1', 'ista fn i() -> Int: 2', 'live fn l() -> Int: 3'];
+    for (const branches of ['s else: i', 'i else: s']) {
+      expect(
+        hoverCodeAt(
+          ...functions,
+          'ista fn pick(c: Bool) -> Int:',
+          `  const ‸f = if c: ${branches}`,
+          '  f()',
+        ),
+      ).toEqual(['(variable) f: sendable ista fn() -> Int']);
+    }
+    expect(
+      codesOf(...functions, 'ista fn pick(c: Bool) -> Int:', '  const f = if c: l else: i', '  0'),
+    ).toContain(checkerDiagnostics.branchTypes.code);
+  });
+});
+
+describe('two forms of one set (Rule 4, note 3)', () => {
+  const declarations = [
+    'type SP = (Int, String)',
+    'type BP = (Int, Bool)',
+    'fn take(t: SP | BP) -> String:',
+    '  match t:',
+    '    case SP as p: "s" + p.1',
+    '    case BP as q: "b" + q.1.toString()',
+  ];
+
+  it('accepts (Int, String | Bool) where (Int, String) | (Int, Bool) is expected, and runs it', async () => {
+    expect(codesOf(...declarations, 'fn give(t: (Int, String | Bool)) -> String: take(t)')).toEqual(
+      [],
+    );
+    expect(
+      await runMain('String', 'give((1, "a")) + give((2, true))', [
+        ...declarations,
+        'fn give(t: (Int, String | Bool)) -> String: take(t)',
+      ]),
+    ).toBe('sabtrue');
+  });
+
+  it('accepts the other way round', () => {
+    expect(codesOf('fn give(t: (Int, String) | (Int, Bool)) -> (Int, String | Bool): t')).toEqual(
+      [],
+    );
+  });
+});
+
+describe('Future<Never> (Rule 14.6) and invariance (B123)', () => {
+  it('lets a future of Never stand for any future of its kind, and no other future widen', () => {
+    expect(codesOf('live fn f(x: Future<Never, "live">) -> Future<Int, "live">: x')).toEqual([]);
+    expect(spelledTypeOf('Future<Never, "live"> | Future<Int, "live">')).toBe(
+      'Future<Int, "live">',
+    );
+    expect(codesOf('live fn f(x: Future<Int, "live">) -> Future<Int?, "live">: x')).toEqual([
+      checkerDiagnostics.typeMismatch.code,
+    ]);
+  });
+
+  it('admits no function giving Never for one giving another type at an invariant position', () => {
+    expect(codesOf('fn f(s: Shared<fn() -> Never>) -> Shared<fn() -> Int>: s')).toEqual([
+      checkerDiagnostics.typeMismatch.code,
+    ]);
   });
 });
