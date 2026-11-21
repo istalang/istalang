@@ -64,7 +64,7 @@ import { anyGroupingOf } from './any-grouping.ts';
 import { isFnType, typeOfEntity } from './entity-types.ts';
 import { fieldWritten, keysWritten, structWritten } from './key-types.ts';
 import { namedPathOf } from './named-paths.ts';
-import { patternTypeOf } from './pattern-types.ts';
+import { writtenAsPattern } from './pattern-forms.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
 import { writtenLiteral } from './written-literals.ts';
@@ -345,13 +345,13 @@ function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
 
 /**
  * The difference `node` writes (§4.2): the values of its left side a test of its right side
- * refuses. The right side is what a type pattern writes (Rule 6), so its names give no type
- * arguments, and the type it names is one a test tells apart; the error type, reported, else.
+ * refuses, the right side written as a type pattern writes it, of a type a test tells apart
+ * (Rule 6, the algebra's `isTestable`); the error type, reported, else.
  */
 function differenceTypeOf(resolution: Resolution, node: DifferenceType): Type {
   const of = resolve(resolution, node.of);
   const minus = resolve(resolution, node.minus);
-  if (minus.kind !== 'error' && !(writesTest(resolution, node.minus) && isTestable(minus))) {
+  if (!(writtenAsPattern(resolution, node.minus) && isTestable(minus))) {
     reportWritten(
       resolution,
       checkerDiagnostics.untestedDifference(node.minus.span, typeText(minus)),
@@ -359,41 +359,6 @@ function differenceTypeOf(resolution: Resolution, node: DifferenceType): Type {
     return errorType;
   }
   return differenceOf(of, minus, resolution.checker.typeRules);
-}
-
-/**
- * Whether `node` is written as a type pattern writes a type (§11.3): built of literals, `any(…)`,
- * tuples, unions, `?`, and names giving no type arguments that name a type as a pattern does
- * (`patternTypeOf`), never a generic one by its bare name. A name that doesn't resolve was reported.
- */
-function writesTest(resolution: Resolution, node: TypeNode): boolean {
-  const each = (inner: TypeNode) => writesTest(resolution, inner);
-  switch (node.kind) {
-    case 'NamedType': {
-      const { checker, module } = resolution;
-      const { entity, members } = namedPathOf(checker.bindings, module, node);
-      return (
-        entity === undefined ||
-        (node.typeArguments.length === 0 &&
-          members.length === 0 &&
-          patternTypeOf(checker, entity).kind === 'type')
-      );
-    }
-    case 'LiteralType':
-    case 'AnyType':
-    case 'Missing':
-    case 'Invalid':
-      return true;
-    case 'ParenthesizedType':
-    case 'OptionalType':
-      return each(node.inner);
-    case 'TupleType':
-      return node.elements.every(each);
-    case 'UnionType':
-      return node.members.every(each);
-    default:
-      return false;
-  }
 }
 
 /** Reports the `Args` the `Fn` written `node` names its `type` by where it is no tuple or pack. */

@@ -236,9 +236,6 @@ export function anyOf(
  * apart, else a difference of `of` and the members of `minus` overlapping it.
  */
 export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
-  if (!isTestable(minus)) {
-    unreachable(`A test can't tell ${typeText(minus)} apart, so nothing is left without it.`);
-  }
   if (of.kind === 'error' || isPrimitive(minus, 'Never')) {
     return of;
   }
@@ -263,15 +260,24 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
       rules,
     );
   }
-  const overlapping = membersOf(minus).filter((member) => !isYes(areDisjoint(of, member, rules)));
-  return { kind: 'difference', of, minus: unionOf(overlapping, rules) };
+  const left = unionOf(
+    membersOf(minus).filter((member) => !isYes(areDisjoint(of, member, rules))),
+    rules,
+  );
+  if (!isTestable(left)) {
+    unreachable(`A test can't tell ${typeText(left)} apart, so nothing is left without it.`);
+  }
+  return { kind: 'difference', of, minus: left };
 }
 
 /**
- * Whether a test of a value can tell the values of `type` apart, so it may stand right of a `-`
- * (Rule 6, §11.3): a literal, a primitive, a nominal type by its name, an `any` type, the error
- * type, and tuples and unions of these. Resolving a written `-` checks it (`written/`); narrowing
- * builds only these.
+ * Whether a test of a value can tell the values of `type` apart on their own, so a difference may
+ * leave them out (Rule 6, §11.3): a literal, a primitive, a nominal type by its name with no type
+ * arguments, as a pattern names it, an `any` type, the error type, and tuples and unions of these.
+ * An instance's arguments are no test: `Int? - Array<Int>` is an error. A union's instances are
+ * told apart as its members, so `differenceOf` asks it only of what is left of `minus` once those
+ * are taken out: `Box<String>` is what `Box<Int> | Box<String>` holds without `Box<Int>`.
+ * Resolving a written `-` checks it (`written/`); narrowing builds only these.
  */
 export function isTestable(type: Type): boolean {
   switch (type.kind) {
@@ -279,9 +285,10 @@ export function isTestable(type: Type): boolean {
       return type.members.every(isTestable);
     case 'tuple':
       return type.elements.every(isTestable);
+    case 'nominal':
+      return type.arguments.length === 0;
     case 'primitive':
     case 'literal':
-    case 'nominal':
     case 'any':
     case 'error':
       return true;
