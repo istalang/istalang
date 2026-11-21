@@ -191,3 +191,88 @@ helpers. No debt filed: nothing here is code yet.
 
 **Verdict: approve with changes.** A1 (renames), A2 and C may fork after findings 4, 5(b), 8 and 9
 are one-line edits in `phases.md`. B should not fork until findings 1, 2, 3 and 6 are decided.
+
+# Round 2 (revised plan at a64df5a4)
+
+```
+REVIEW: plan
+VERDICT: approve with changes
+```
+
+Second witness again: validate and decide yourself. Nothing was run.
+
+**Worth the effort now?** Yes. B is a different phase: no parallel view of the kinds, a deletion
+list, one folder for fields, two more real bugs found by answering the deferred question. The
+remaining points are contract precision, not direction.
+
+## Round 1, resolved
+
+- 1 (`Decomposed`): gone; one combinator beside `guaranteedTypesOf`, with the four sites it does not
+  serve named. Resolved.
+- 2 (deletes nothing): "Gone after B" list and "production lines fall". Resolved.
+- 3 (wall): `outerLayoutOf`'s return and `fieldsOf`/`fieldNamed` typed; `tupleElements` kept as a
+  probe with the evidence (packs may be parameters; a guard compiles back to a silent no), plus a
+  small test. The research answers my claim and I accept it. Resolved.
+- 4 (bug 3 seam): C owns `completion/places/patterns/`, outside B's test. Resolved.
+- 5 (deferred contracts): three predicates named with callers; the retry row has no `if`. Resolved.
+- 6 (field home): `types/traits/fields/`, no context operation. Resolved.
+- 7 (A1): intended-reading table in A1's report. Resolved.
+- 8, 9, 10 (caches, `Taken.members`, laws): resolved.
+- Algebra additions: laws, the shared split, `unwrapped` over `mayBeNone` taken. Layout questions
+  in one module declined with a reason (`openKeysIn`'s layer). Fine.
+
+## New — fix before B forks
+
+**R2-1. Contract — `askGuaranteed` does not say how deep it goes.** `ask: (laidOut: Type)`, "each
+laid out (`outerLayoutOf`)". For `(A & B) - P` the one guaranteed type is `A & B`, and laid out it
+is still a meet: `ask` receives the kind the tables no longer have an entry for
+(`Exclude<Kind, 'meet' | 'difference'>`). Either it runs to a fixpoint or each `ask` recurses by
+hand, which is the copy the combinator exists to remove. Direction: state the fixpoint and type it,
+`ask: (laidOut: Exclude<Type, MeetType | DifferenceType | RecursiveType>) => A`; the tables then
+drop `recursive` too. This is the signature every rewritten table depends on.
+
+**R2-2. One meaning per name — `knownByConstraints(type)` beside `knownConstraints(checker, type)`**
+(11 callers). One letter apart, a predicate and a list, read by the same files. A1 exists to remove
+exactly this. Rename the predicate for its question (`readsThroughConstraints`, or similar); it is
+also `askGuaranteed(type, isOpaque, some)`, so say it is derived, not a second rule.
+
+**R2-3. Under-verification — two predicates change for every caller; rows cover three.**
+`awaitsInstantiation` gains the meet and `knownByConstraints` replaces `isOpaque` at about 16
+sites. Rows exist for type matches (bug 6), shortfalls (bug 7) and keys (bug 1). Unrowed and
+changed: conformance and witness closing (`conformance.ts:322`, `witness-closing.ts:140`),
+`program-type-rules.ts`' `unsolved`, `sendability.ts`' `'depends'`, `known-constraints.ts`' field,
+associated and mapped rules, `places.ts:203`, the editor's hover. And B163 is filed out of scope
+while the predicate change alters that very site. Direction: per caller, a row or "answer
+unchanged, because …"; decide B163 in or out and make the code match (a caller kept on the old
+answer needs its own stated reason, not a silent exception).
+
+## Should change
+
+**R2-4. The combinator is stretched at two sites.** `value-walk.ts`' `partsByKind` returns the parts
+themselves; that is `guaranteedTypesOf`, and routing it through ask-and-combine lays the parts out
+first, which changes the nodes on the walk's cycle path. `json-forms.ts` uses it for a meet only (a
+difference keeps its own form), so that table cannot drop `difference`. Leave the first on
+`guaranteedTypesOf`; say the second keeps its difference arm.
+
+**R2-5. Items lost their contract in the rewrite.** The earlier text gave tuple items the same
+`write` answer as fields. Now `tupleItemsOf` moves into the folder with no stated signature, while
+`readOnlyPart` refuses `TupleElement` steps too. State what the item read returns.
+
+**R2-6. Bug 6 is A2's class, not B's.** "A meet over an unknown type answers not yet, never no" is
+bug 5's sentence, in type matches instead of inference; it needs only `awaitsInstantiation`'s meet
+and none of the field folder. B is still the largest phase. Consider moving the predicate change
+and bug 6 into A2 (wave 1); B then starts on predicates already fixed. A suggestion, not a blocker.
+
+**R2-7. The field laws need a universe that has fields.** `universe.test-kit.ts` today builds
+primitives, literals and tuples over `T`; "a field of `A & B` is the meet of the parts' fields"
+quantifies over nothing until structs, shapes and a struct-constrained parameter are in it. Name
+that extension as B's, or the law passes vacuously.
+
+## Process, architecture
+
+Waves and ownership stand; the note that `outerLayoutOf`'s narrower return compiles at C's sites is
+the right seam statement. `architecture.md` before wave 2: add the combinator's fixpoint rule and
+the renamed predicate. No debt filed by me; B162 and B163 are in the tracker.
+
+**Verdict: approve with changes.** A1, A2 and C may fork now. B forks once R2-1, R2-2 and R2-3 are
+written into `phases.md`; R2-4, R2-5 and R2-7 are one-line edits.

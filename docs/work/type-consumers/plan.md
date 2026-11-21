@@ -23,7 +23,7 @@ the engine and stay as they are. Evidence: `research.md`; the reviews: `plan-rev
 it merges, since that branch made the debt.
 
 **Process.** Two waves. Wave 1 is structural: A1 (answers and every rename B and C need, one
-implementer, because both touch the same ~100 files) and A2 (bug 5, inference only) in parallel.
+implementer, because both touch the same ~100 files) and A2 (a meet or difference over an unknown waits, as a computed type does) in parallel.
 Wave 2: B and C in parallel; with the renames done in A1 their files and names are disjoint, and
 neither consumes the other. Each phase is structure first, then behaviour, in separate commits. Every
 phase gets QA and a review (soundness of fields, writes and coverage). After the last merge, a merge
@@ -33,8 +33,8 @@ quick suite plus the editor tests they touch; the tech-lead runs the full verify
 | Wave | Phase | Scope | Needs |
 |---|---|---|---|
 | 1 | **A1. Answers and names** | two collapse questions with the budget reading stated at every site; the renames that free each exported name to one meaning; no behaviour change | — |
-| 1 | **A2. Bug 5** | a meet or difference over an unsolved variable relates as not yet | — |
-| 2 | **B. Value queries** | one combinator for what a meet's or difference's value is; fields, items, keys and writes in one folder; three named layout predicates; typed accessors and a boundary test; bugs 1, 2, 4, 6, 7 | A1 |
+| 1 | **A2. Types over unknowns wait** | a meet or difference over an unknown answers not yet and waits for the instantiation, as a computed type does: bugs 5, 6, B163 | — |
+| 2 | **B. Value queries** | one combinator for what a meet's or difference's value is; fields, items, keys and writes in one folder; three named layout predicates; typed accessors and a boundary test; bugs 1, 2, 4, 7 | A1, A2 |
 | 2 | **C. What a case takes** | the walk's two answers derived from one; what a difference takes out moved beside `differenceOf`; bug 3 and the coverage rows | A1 |
 | — | **Merge** | merge review, then end-to-end QA | all |
 
@@ -48,8 +48,11 @@ an answer's kind is left only where a site keeps the question open (returns or d
 5381. The renames in `phases.md` are done, and no exported name means two things. Every existing
 test passes, edited only by mechanical renames of imports and calls.
 
-**A2.** `fn first<T>(x: T & Int, y: T) -> T: y` with `first(1, 2)` gives an `Int` (5001 today, red
-first), an incompatible later argument is still refused, and the equivalent `T - None` row stays
+**A2.** A meet or difference over a type not known yet answers not yet in relating, equality and
+type matches, and waits for the instantiation where a choice depends on it, as a computed type does
+(`awaitsInstantiation` gains the meet). `fn first<T>(x: T & Int, y: T) -> T: y` with `first(1, 2)`
+gives an `Int` (5001 today); `case Int` on `T & Int` is not yet, not no; each changed caller has a
+row and each unchanged one a reason (`phases.md`). Rows red first; the `T - None` analogues stay
 green.
 
 **B.** One combinator (`askGuaranteed`, beside `guaranteedTypesOf`) asks a question of each type
@@ -57,11 +60,11 @@ a value of a meet or difference is a value of and combines the answers, replacin
 copies; no new view of the kinds. Fields, items, keys and write permission are one folder,
 `types/traits/fields/`, keeping today's results (`FoundField`, `FieldRead`, `fieldType(of, key)`,
 `keysOf(of, without)`, a constrained parameter's extra keys), the reason a write is refused (5153,
-5152), and §4.2 (a field read on a union is still 5013). The layout predicates are the three named in
-`phases.md`, at the layers named there. `outerLayoutOf` and the struct-field accessors are typed to
-refuse a type not yet laid out, and a boundary test guards the migrated value consumers. The exports
+5152), and §4.2 (a field read on a union is still 5013). The layout predicates are named in `phases.md`, at the layers named
+there. `outerLayoutOf` returns a laid-out type, and a boundary test guards the migrated value
+consumers. The exports
 `phases.md` lists as gone are gone, and production lines fall. First, structure (existing tests
-edited only by mechanical renames); then bugs 1, 2, 4, 6 and 7, red first, and the laws.
+edited only by mechanical renames); then bugs 1, 2, 4 and 7, red first, and the laws.
 
 **C.** Each pattern head yields one typed `Take`, from which both what it surely takes and its
 matrix row are derived, so the two agree by construction; a test a downcast makes is distinct from an
@@ -81,8 +84,8 @@ than at `6a51a055`, measured as merge QA measured proposal 21 (CPU time, interle
 | Phase | QA | Review | Note |
 |---|---|---|---|
 | A1 | yes: every collapse site against the truth table | yes | read ts-refactor/tsm first; structural only |
-| A2 | yes: the bug 5 rows | yes | small |
-| B | yes: bugs 1, 2, 4, 6, 7, the laws and the preserved field rules | yes | read ts-refactor/tsm first |
+| A2 | yes: bugs 5, 6, B163 and every changed caller | yes | soundness of choices made now |
+| B | yes: bugs 1, 2, 4, 7, the laws and the preserved field rules | yes | read ts-refactor/tsm first |
 | C | yes: the coverage rows and witnesses | yes | read ts-refactor/tsm first |
 | merge | end-to-end | yes, the whole set | then architecture.md, reuse docs, tracker |
 
@@ -99,4 +102,4 @@ than at `6a51a055`, measured as merge QA measured proposal 21 (CPU time, interle
 
 ## Out of scope (tracker)
 
-Q98, B139's type match, B142, B143, B145, B147, B148, B152, B154, B156, B159, Q89.
+Q98, B139's type match, B142, B143, B145, B147, B148, B152, B154, B156, B159, B162, Q89.

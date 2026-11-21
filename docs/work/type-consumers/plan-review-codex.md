@@ -93,3 +93,26 @@ Reviewed `d7044eea`. The phase split can proceed. Round 2's main objections are 
 The remaining changes fit within B and C. The documented layers and the merge verification can stand. No tracker debt filed. Validate the examples independently when fixing the phase contracts.
 
 **Verdict — approve with changes**
+
+## Round 4
+
+Reviewed `a64df5a4`. Wave 1 can start. A1 now records the current and intended budget reading at each site and preserves behavior during the rename. B accounts for 5152 on a trait-required field. C resolves round 3's findings on alternatives, tested downcasts, `None` on an open part and the coverage budget. The retry research supports the fixed `'fails'` reading. The remaining changes belong before the wave 2 fork.
+
+### Quality — must fix
+
+1. **DRY and cohesion. Share the guaranteed parts at the point where their meaning is the same.** At `phases.md:70–83`, applying `outerLayoutOf` to every part still cannot deliver the promised inputs to tables that omit `meet` and `difference`. I checked the legal parameter type `T & ((Int, Int) - (0, 0))`. It normalizes to `((Int, Int) & T) - (0, 0)`. Its one guaranteed part is a **meet** even after `outerLayoutOf`. Its JSON form is `difference`; the left side's form is `tuple`. The holdings walk also visits the immediate held type itself, so flattening every part recursively would change what its visitor sees. Keep the one-step rule in `guaranteedTypesOf`. Let layout queries descend to the parts they need, keep JSON's explicit difference form, and retain immediate parts in `heldPartsOf`. This avoids each caller having to reconstruct information the shared operation discarded. The research already distinguishes these consumers in §4.
+
+2. **One representation per meaning. Preserve the path from a union member to a value inside it.** At `phases.md:154–187,218–219`, the typed row uses the same projection as an exclusion. For subject `Bool | String` and take `true`, neither union member is wholly taken, yet the algebra's intersection is `true`. The matrix expects the `Bool` member with a `true` child. An empty projection loses the value and a top-level `true` has the wrong key. Today `true`, `false`, `String` in sequence are exhaustive, and a repeated `true` gets 5401. Keep both controls. Specify where the existing member selection supplies that outer constructor and where the projection handles its child. Scope the oracle law to the inputs the projection represents, or give it a way to express the nested selection it promises.
+
+3. **Stable dependencies. Land the shared field signature with its callers.** B narrows `checker.fieldsOf` at `phases.md:112–119`, but C owns three callers that pass a plain `Type`, including `exhaustiveness/shapes.ts:252` and the editor's `patterns/matched-type.ts:81`. The new research identifies all three under “Probes that need a guard.” B alone cannot typecheck with the signature as written. Assign the necessary caller edits and signature to one landing, or keep the existing probe signature across the fork. B and C can otherwise run in parallel.
+
+### Correctness — acceptance rows
+
+- **Optional layout.** At `phases.md:108–110`, keep the layout check in `unwrapped` when reusing `mayBeNone`. On an unconstrained `T`, I measured `mayBeNone(T) = yes` and `unwrapped(T) = undefined`. The source program `fn f<T>(x: T) -> T: x ?? x` gets 5406. Preserve this diagnostic alongside a working `T?` case. The set answer alone would admit an operator the generic body cannot apply.
+- **Normalization.** Restrict B's difference law at `phases.md:141–143` to a result that retains its difference form. With `A = (Int, Int) | String` and `P = String`, I checked that `A` has no tuple items and `A - P` has two `Int` items. Keep this as the complementary control for a subtraction that exposes a more precise layout.
+
+### Architecture and debt
+
+The current layer boundaries support these changes. The remaining issue is which consumers need the original type, its layout, or a constructor relative to its parent. Those distinctions belong in the wave 2 contracts. All findings are in scope for this plan, so no debt was filed. Recheck the examples independently and use that evidence to choose the contracts.
+
+**Verdict — approve with changes**

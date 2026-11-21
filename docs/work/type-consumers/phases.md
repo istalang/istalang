@@ -54,14 +54,26 @@ tech-lead, who decides; A1 changes no reading itself.
 
 **Rows.** Every existing test passes, edited only by mechanical renames of imports and calls (`types/algebra/laws.test.ts`, `naive.test-kit.ts`), assertions unchanged; a unit test runs the truth table against both functions. The two "may hold none" sites (`fitting/unwrapped.ts`, `src/compiler/lowering/flow/operations.ts`) ask different questions and keep their different readings, each stated.
 
-## A2. Bug 5
+## A2. A type over unknowns waits (bugs 5, 6, B163)
 
-`types/inference/relate.ts` and `equal.ts` answer `pendingAnswer` for a computed type holding a
-variable; a meet or difference holding one falls to a definite no. Rows (`test/unions/` or the
-inference tests): `first(1, 2)` for `fn first<T>(x: T & Int, y: T) -> T: y` is an `Int`, red first;
+One rule: a type whose reduction waits on a type not known yet answers not yet, and its choices wait
+for the instantiation. Today a computed type follows it and a meet (or a difference) over an unknown
+does not.
+- `types/inference/relate.ts` and `equal.ts` answer `pendingAnswer` for a meet or difference holding
+  an unsolved variable, as for a computed type (bug 5).
+- `awaitsInstantiation` (`types/parts/type-parts.ts`) adds a meet over an unknown type. Every caller
+  whose answer changes gets a row; every other caller a line in A2's report saying why it is
+  unchanged: type matches (`type-matches.ts`, `type-match-patterns.ts`: pending, not no),
+  `program-type-rules.ts`' `unsolved`, conformance and witness closing (B163, now in scope),
+  `known-constraints.ts`' mapped values, `sendability.ts`' `'depends'`.
+
+Rows, red first: `first(1, 2)` for `fn first<T>(x: T & Int, y: T) -> T: y` is an `Int`, and
 `first(1, "a")` is refused; the `T - None` analogue stays green; relating and invariant equality each
-get a row. A2 owns `relate.ts` and `equal.ts`; A1 touches them only for collapse sites, and A2
-rebases over A1.
+get a row; a type match `case Int` on `T & Int` answers not yet and at `T = Int` reduces to that case
+(bug 6); a JSON codec for a meet over `T` is chosen at the instantiation, and a wider instance
+encodes as itself (B163, confirmed red first, else recorded as unchanged). A2 owns `relate.ts`,
+`equal.ts`, `type-parts.ts`' `awaitsInstantiation` and those callers; A1 touches them only for
+collapse sites, and A2 rebases over A1.
 
 ## B. Value queries
 
@@ -70,24 +82,31 @@ Evidence: `research-raw/predicates-retry-accessors.md`, `plan-review-fable.md`.
 **One combinator, no new union** (`types/type/value-guarantees.ts`, beside `guaranteedTypesOf`):
 
 ```ts
-askGuaranteed<A>(type: Type, ask: (laidOut: Type) => A, combine: (answers: readonly A[]) => A): A;
+type Guaranteed = Exclude<Type, MeetType | DifferenceType>;
+askGuaranteed<A>(type: Type, ask: (part: Guaranteed) => A, combine: (answers: readonly A[]) => A): A;
 ```
 
-It asks `ask` of each type a value of `type` is a value of (a meet's parts, a difference's left
-side, else the type), each laid out (`outerLayoutOf`), and combines. It replaces the hand-written
-copies: `meetFieldType`, `storedFieldOf`'s part test, `tupleItemsOf`'s meet, the two
-`known-constraints.ts` tables, `disposable.ts`, `value-walk.ts`'s holdings and `json-forms.ts`'s
-meet arm; those tables then key on `Exclude<Kind, 'meet' | 'difference'>` plus one call. It does not
-serve, and these stay as they are, each with a banner line saying why: `fieldOf`'s meet over the
-constraints requiring a field (constraints, not parts), the value walk's cycle-aware `fold.meet`,
-the write rule (meet and difference refuse differently), `known-requirements.ts` (an origin).
+It descends through meets and differences to a fixpoint (`T & ((Int, Int) - (0, 0))` normalizes to
+`((Int, Int) & T) - (0, 0)`, whose one left side is a meet: descended again) and asks `ask` of each
+part it reaches, then combines. Layout is the question's business: the field, item and key questions
+lay each part out (`outerLayoutOf`) and descend again where that yields a meet or difference; the
+constraint and disposal tables take the part as it is, recursive parts not laid out, as today.
+`guaranteedTypesOf` stays the one-step rule. `askGuaranteed` replaces: `meetFieldType`,
+`storedFieldOf`'s part test, `tupleItemsOf`'s meet, the two `known-constraints.ts` tables and
+`disposable.ts`, which then key on `Exclude<Kind, 'meet' | 'difference'>` plus one call. It does not
+serve, and these stay as they are, each with a banner line saying why: `heldPartsOf` (the value walk
+visits immediate parts), `json-forms.ts` (a difference keeps its own form; its meet arm stays),
+`fieldOf`'s meet over the constraints requiring a field (constraints, not parts), the value walk's
+cycle-aware `fold.meet`, the write rule (meet and difference refuse differently),
+`known-requirements.ts` (an origin).
 
 **Fields, items and keys: one folder, `types/traits/fields/`.** The decisions move there:
 `fieldOf`, `namedFieldRead`'s and `structFieldOf`'s decisions, `storedFieldOf`, the write rule from
 `resolution/calls/places.ts` (`readOnlyPart`), `tupleItemsOf` (from `algebra/layout.ts`),
 `fieldTypeOf` and `keysOf`. `surface/checked-field.ts` keeps only the types (`FieldRead`,
 `FoundField`) and builders without decisions; no new `CheckerContext` operation. `fieldOf` stays
-lazy per name and returns `write: 'allowed' | { refused: 'meet' | 'difference' | 'required' }`
+lazy per name; a field and a tuple item each carry
+`write: 'allowed' | { refused: 'meet' | 'difference' | 'required' }`
 (5153's reasons, and 5152 from the `required` read: a trait-required field written through
 `&any(Has)` or `&T`, `T is Has`). `TypeRules.fieldType(of, key: Type)` and `keysOf(of, without)`
 keep their signatures and read the folder, including a constrained parameter's unnamed remainder
@@ -95,23 +114,25 @@ keep their signatures and read the folder, including a constrained parameter's u
 holder; `resolution/choosing/candidates.ts` keeps discovering nested holders and deduplicating.
 
 **Layout predicates, fixed:**
-- `knownByConstraints(type)` (`types/type`): parameter, variable, computed: true; meet or
-  difference: true where a guaranteed type is; `any`, tuple, concrete: false. Callers: keys and
-  field types (`struct-keys.ts`), `known-constraints.ts`' field and associated rules, `places.ts`,
-  `shortfalls.ts`, `checked-field.ts`, the editor's hover.
-- `awaitsInstantiation(type)` (`types/parts`): as today, a meet over an unknown type added. Callers:
-  type matches (pending, not no), `program-type-rules.ts`' `unsolved`, conformance and witness
-  closing, `known-constraints.ts`' mapped values, `sendability.ts`' `'depends'`.
+- `readsThroughConstraints(type)` (`types/type`, beside `askGuaranteed`; it is
+  `askGuaranteed(type, isOpaque, some)`): parameter, variable, computed: true; meet or difference:
+  true where a part it reaches is; `any`, tuple, concrete: false. Callers: keys and field types
+  (`struct-keys.ts`), `known-constraints.ts`' field and associated rules, `places.ts`,
+  `shortfalls.ts` (bug 7), `checked-field.ts`, the editor's hover. Each caller whose answer changes
+  gets a row; the others a line in B's report saying why.
+- `awaitsInstantiation`: A2's, read as it leaves it.
 - `layoutDecided(type)` moves from `types/fitting` to `types/parts`, unchanged; fitting reads it.
 - `isOpaque` stays only as the plain kind guard; `layoutDecided`'s private copy of it goes.
 
 **Present part.** `presentPart` (algebra: the type less `None`) and `unwrapped` (fitting: what the
 optional operators take apart; undefined for `Int`) stay two questions; `unwrapped` reads
-`mayBeNone` instead of re-deriving it per member.
+`mayBeNone` instead of re-deriving it per member, and keeps its layout check: on an unconstrained `T`,
+`mayBeNone(T)` is yes while `unwrapped(T)` is undefined, so `x ?? x` on `T` stays 5406.
 
-**Typed where it holds.** `outerLayoutOf` returns `Exclude<Type, RecursiveType | DifferenceType>`;
-`checker.fieldsOf`/`fieldNamed` take `StructValueType | RecursiveType`. `tupleElements` stays a probe
-(packs may be parameters); the value reads that misuse it (`lookup/members.ts`, `rules/flow/build/`,
+**Typed where it holds.** `outerLayoutOf` returns `Exclude<Type, RecursiveType | DifferenceType>`
+(no caller changes). `checker.fieldsOf`/`fieldNamed` and `tupleElements` stay probes on `Type`:
+narrowing them needs about 20 guards that compile back to the silent no (research §3), on the
+checker's surface and in C's files; the value reads that misuse it (`lookup/members.ts`, `rules/flow/build/`,
 `rules/computation/forms.ts`) read the folder. Because a guard can compile back to a silent no, a
 small boundary test (`test/type-consumers.test.ts`) also holds: the migrated value consumers
 (`lookup/`, `src/editor/language-service/completion/places/member.ts`, `rules/flow/build/`,
@@ -132,15 +153,17 @@ the field decisions in `surface/checked-field.ts`. Production lines fall.
   value; `a` on a `{ a: Int? } & T` value; on `A | B` with `a: Int` each, `a` not offered;
 - bug 4: both flow-IR reads `const (a, b) = t` makes for `t: (Int, Int) - (0, 0)` are `Int`;
   `t.0` there and on `type List = (Int, List?)` stays `Int` (green control);
-- bug 6: a type match `case Int` on `T & Int` answers not yet (a definite no today), and at
-  `T = Int` reduces to that case;
 - bug 7: with `T is struct { a: Int }`, a `T - None` value passes where `struct { a: Int }` is
   required (refused today, `shortfalls.ts`);
-- preserved: every write refused today keeps its code and reason (5153, 5152); a field a struct
-  constraint names is still writable;
-- laws (fast-check over `types/algebra/universe.test-kit.ts`): a field of `A & B` is the meet of the
-  parts' fields; fields, items and keys of `A - P` are those of `A`; `k` is a key of `t` exactly
-  where `fieldType(t, k)` is not the error type.
+- preserved: every write refused today keeps its code and reason (5153, 5152), for fields and tuple
+  items; a field a struct constraint names is still writable; `x ?? x` on `T` is 5406 and on `T?`
+  checks; for `T & ((Int, Int) - (0, 0))` the items are `Int, Int` and the JSON form is a
+  difference; constraints and disposal of a meet holding a recursive type are unchanged;
+- laws (fast-check over `types/algebra/universe.test-kit.ts`, which gains structs, shapes and a
+  struct-constrained parameter, so the laws are not vacuous): a field of `A & B` is the meet of the
+  parts' fields; where `A - P` keeps its difference form, its fields, items and keys are those of
+  `A` (control: `A = (Int, Int) | String`, `P = String`: `A` has no items, `A - P` has `Int, Int`);
+  `k` is a key of `t` exactly where `fieldType(t, k)` is not the error type.
 
 ## C. What a case takes
 
@@ -155,17 +178,17 @@ open part). An unguarded downcast and an explicit guard both enter the matrix as
 
 ```ts
 type Taken =
-  | { kind: 'none' }                                            // minus takes nothing of part
-  | { kind: 'all' }                                             // minus takes all of part
+  | { kind: 'none' }                                            // `taking` takes nothing of part
+  | { kind: 'all' }                                             // `taking` takes all of part
   | { kind: 'members'; members: readonly Type[] }  // part's values taking holds wholly, as members
-  | { kind: 'rows'; rows: readonly (readonly Type[])[] };       // tuple rows taking holds, by position
+  | { kind: 'rows'; rows: readonly (readonly Type[])[] };    // tuple rows `taking` holds, by position
 constructorsTaken(part: Type, taking: Type, rules: AlgebraRules): Taken;
 ```
 
 It moves `typeShape`'s rule (per-member containment, literals, `None`, nominals and `any` types of an
 open part) beside `differenceOf`; on an open part it returns the testable values `taking` names, so
 `constructorsTaken(T, None)` is `members: [None]`, and the pattern side keys that member as it keys
-`case none`, on any part, not only an optional; for a tuple part it returns the rows `minus` holds and patterns map
+`case none`, on any part, not only an optional; for a tuple part it returns the rows `taking` holds and patterns map
 each position, so a partial exclusion survives: `(Bool, Bool) - (true, true)` gives
 `rows: [[true, true]]`, which keeps today's 5422 on `case (true, true)` and leaves `(true, false)`
 reachable. `differenceOf`'s per-member filter and `constructorsTaken` share one split of `taking`'s members
@@ -184,7 +207,10 @@ type Take =
 ```
 
 A `typed` take's matrix row is the same `Taken`-to-shape map over `constructorsTaken(part,
-take.type)`, so no second copy of that rule stays in the walk (`walk/members.ts`). A `test` take's
+take.type)`, so no second copy of that rule stays in the walk (`walk/members.ts`). On a union subject
+the existing member selection supplies the outer constructor and the projection runs on the member:
+`true` on `Bool | String` selects the `Bool` member, and `constructorsTaken(Bool, true)` gives its
+child. A `test` take's
 `inner` is what it then tests inside (`case P{x == 0}` on an `any`): duplicates are judged on the
 whole take, never on the downcast's type alone. `alternatives` keeps each child: `surely` is the
 union of the children's, and the row is the children's or-row.
@@ -215,8 +241,11 @@ row pins the reading.
   is 5401; two matches on one array of tuple differences with different pattern lengths, in both
   orders, give the same missing cases as each alone; after editing a declaration the subject reads,
   coverage equals a fresh checker's; every existing pattern and exhaustiveness test passes;
-- laws: `constructorsTaken(part, taking)` agrees with the naive oracle's `part ∩ taking`
-  (`types/algebra/naive.test-kit.ts`); for every `Take`, `surely` is below what its row covers.
+- preserved: on `Bool | String`, `case true`, `case false`, `case String` is exhaustive and a
+  repeated `case true` is 5401;
+- laws: for a part that is one member (not a union), `constructorsTaken(part, taking)` agrees with
+  the naive oracle's `part ∩ taking` (`types/algebra/naive.test-kit.ts`); for every `Take`, `surely`
+  is below what its row covers.
 
 ## Ownership and observation
 
@@ -227,8 +256,7 @@ row pins the reading.
   `types/algebra/index.ts` and `completion/places/patterns/`. B's narrower `outerLayoutOf` return type
   compiles at C's call sites unchanged. `docs/work/tracker.md` is shared; conflicts are line-level.
 - Filed, not in scope: B162, patterns read a meet such as `(Int, Int) & T` as no tuple
-  (`pattern-types.ts`, `pattern-forms.ts`); B163, a JSON codec derived now for a meet over `T`
-  (`conformance.ts`), unverified.
+  (`pattern-types.ts`, `pattern-forms.ts`).
 - Observation points: checker and run rows through `ista check`/`ista run` programs; editor rows
   through the language-service tests (`npm test` skips `src/editor`: run them directly); flow rows
   through the flow IR test kit.
