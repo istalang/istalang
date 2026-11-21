@@ -180,11 +180,11 @@ export function reducesOnceKnown(type: Type): boolean {
 
 /**
  * Whether only an instantiation decides which type `type` is, and so the witnesses it meets traits
- * with: a type not known yet, or a difference over one, which the algebra may reduce once it is
- * (`T - None` at `T = Int` is `Int`).
+ * with and the type `match` case it takes: a type not known yet, or one it reduces
+ * (`reducesOnceKnown`).
  */
 export function awaitsInstantiation(type: Type): boolean {
-  return isOpaque(type) || (type.kind === 'difference' && !isKnown(type));
+  return isOpaque(type) || reducesOnceKnown(type);
 }
 
 /** Whether `type` is, or is built from, the error type. */

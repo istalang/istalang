@@ -1,25 +1,37 @@
 /**
  * What depends on a variable not settled yet answers "not yet" (Rule 2), never a guessed yes: a
  * value holding one into a union several members of which take it, a type computed from one, one
- * written as an associated type, which inference never looks through, and a value into an `any`
- * type several instantiations of whose trait relate to it. It gives nothing now and is fitted again
- * once the variables settle.
+ * written as an associated type, which inference never looks through, a type equal to a meet or a
+ * difference over one, and a value into an `any` type several instantiations of whose trait relate
+ * to it. It gives nothing now and is fitted again once the variables settle. A value into a meet
+ * over one is decided now, part by part, the variable's part bounding it.
  */
 
 import { describe, expect, it } from 'vitest';
 import type { TraitDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
-import { anyOf, unionOf } from '../algebra/index.ts';
+import { anyOf, differenceOf, meetOf, unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { pendingAnswer } from '../type/answers.ts';
+import { noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
 import type { AssociatedOfType } from '../type/computed-types.ts';
-import { type Constraint, type Type, variableOf, variableType } from '../type/index.ts';
+import {
+  type Constraint,
+  type OpenKey,
+  type Type,
+  variableOf,
+  variableType,
+} from '../type/index.ts';
 import { intType, stringType, tupleType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { equalTypes } from './equal.ts';
 import { convertsIntoAny, type Relating, relatedAsIs } from './relate.ts';
 
-const standing = { kind: 'TypeParameter', name: { text: 'T' } } as unknown as TypeParameter;
+/** A type parameter placed at the start of a module, as building a meet over it keys it by place. */
+const standing = {
+  kind: 'TypeParameter',
+  name: { text: 'T' },
+  span: { segment: { kind: 'module' }, from: 0 },
+} as unknown as TypeParameter;
 const unknown = variableOf({ of: 'parameter', standing, site: { kind: 'unsited' } });
 const open = variableType(unknown);
 
@@ -62,6 +74,8 @@ describe('a relation depending on a variable', () => {
 
   it.each([
     ['computed from it', associated(open)],
+    ['that is a meet over it', meetOf(open, intType, noProgramRules)],
+    ['that is a difference over it', differenceOf(open, stringType, noProgramRules)],
     ['written as an associated type', writtenAssociated(stringType)],
   ])('is not yet equal to a type %s', (_case, declared) => {
     const equating = {
@@ -72,6 +86,28 @@ describe('a relation depending on a variable', () => {
       meetError: () => undefined,
     };
     expect(equalTypes(declared, intType, equating)).toBe(pendingAnswer);
+  });
+});
+
+describe('a value into a meet over a variable', () => {
+  /** A relating noting each lower bound it gives a variable in `lower`. */
+  const noting = (lower: Type[]): Relating => ({
+    ...agreeing,
+    bindLower: (_key: OpenKey, type: Type) => lower.push(type) > 0,
+  });
+
+  it('bounds the variable by the value, its other part taking it', () => {
+    const lower: Type[] = [];
+    const meet = meetOf(open, intType, noProgramRules);
+    expect(relatedAsIs(meet, intType, noting(lower))).toBe(yesAnswer);
+    expect(lower).toEqual([intType]);
+  });
+
+  it('is no where its part known now refuses the value, bounding nothing', () => {
+    const lower: Type[] = [];
+    const meet = meetOf(open, stringType, noProgramRules);
+    expect(relatedAsIs(meet, intType, noting(lower))).toBe(noAnswer);
+    expect(lower).toEqual([]);
   });
 });
 
