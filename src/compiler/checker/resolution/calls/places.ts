@@ -52,8 +52,8 @@ import type { AssignedPart } from '../../surface/checked-body.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/known-constraints.ts';
 import { storedFieldOf } from '../../types/traits/known-fields.ts';
-import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
-import type { Type } from '../../types/type/index.ts';
+import { isOpaque, outerLayoutOf, unfolded } from '../../types/type/computed-types.ts';
+import { membersOf, type Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Passing } from '../choosing/call-arguments.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
@@ -107,9 +107,9 @@ function changePlace(context: BodyContext, node: Expression, use: PlaceUse): boo
     );
     return false;
   }
-  const throughMeet = steps.find((step) => meetReadOnly(context, step) !== undefined);
-  if (throughMeet !== undefined) {
-    context.report(meetReadOnly(context, throughMeet) ?? unreachable('A step through a meet.'));
+  const readOnly = steps.find((step) => readOnlyPart(context, step) !== undefined);
+  if (readOnly !== undefined) {
+    context.report(readOnlyPart(context, readOnly) ?? unreachable('A read-only part.'));
     return false;
   }
   if (root.kind === 'Dereference') {
@@ -204,26 +204,40 @@ function holdsFieldByTrait(context: BodyContext, type: Type, name: string): bool
 }
 
 /**
- * Why `step`, a field or item read through a meet's parts, is no place, unless a struct constraint
- * names the field (§4.2, proposal 21 Rule 6): an instance may narrow what a part says it holds, so
- * `y.a = none` on `{ a: Int? } & T` would store `none` where `T = { a: Int }` holds an `Int`.
- * Undefined for any other step.
+ * Why `step`, a field or item of a value of a meet or a difference, read through its layout, is no
+ * place (§4.2, proposal 21 Rule 6); undefined for any other step, and where it may change.
+ *
+ * - Through a difference whose right side holds a tuple, whose values a part's write may reach:
+ *   `y.0 = 0` on `(Int, Int) - (0, 0)` could make the value one the difference takes out. A right
+ *   side of literals, `None`, type names or `any` types holds no value a part's write makes.
+ * - Through a meet's parts, unless a struct constraint names the field: an instance may narrow what
+ *   a part says it holds, so `y.a = none` on `{ a: Int? } & T` would store `none` where
+ *   `T = { a: Int }` holds an `Int`. A struct constraint names a field the value's own type has.
  */
-function meetReadOnly(context: BodyContext, step: PlaceStep): Diagnostic<AnchoredSpan> | undefined {
+function readOnlyPart(context: BodyContext, step: PlaceStep): Diagnostic<AnchoredSpan> | undefined {
   if (step.kind !== 'MemberAccess' && step.kind !== 'TupleElement') {
     return undefined;
   }
-  const meet = outerLayoutOf(context.typeOf(step.target));
-  if (meet.kind !== 'meet') {
+  const [span, part] =
+    step.kind === 'TupleElement'
+      ? [step.span, String(step.element)]
+      : [step.member.span, step.member.text];
+  const type = context.typeOf(step.target);
+  const readOnly = (through: 'meet' | 'difference') =>
+    checkerDiagnostics.readOnlyPart(span, part, typeText(type), through);
+  let laidOut = unfolded(type);
+  while (laidOut.kind === 'difference') {
+    if (membersOf(laidOut.minus).some((member) => outerLayoutOf(member).kind === 'tuple')) {
+      return readOnly('difference');
+    }
+    laidOut = unfolded(laidOut.of);
+  }
+  if (laidOut.kind !== 'meet') {
     return undefined;
   }
-  if (step.kind === 'TupleElement') {
-    return checkerDiagnostics.meetPartChanged(step.span, String(step.element), typeText(meet));
-  }
-  const { member } = step;
-  return storedFieldOf(context.checker, meet, member.text) === 'named'
-    ? undefined
-    : checkerDiagnostics.meetPartChanged(member.span, member.text, typeText(meet));
+  const isNamed =
+    step.kind === 'MemberAccess' && storedFieldOf(context.checker, laidOut, part) === 'named';
+  return isNamed ? undefined : readOnly('meet');
 }
 
 /** What the places a call passes by `&` are checked against: the callee's parameters and kind. */
