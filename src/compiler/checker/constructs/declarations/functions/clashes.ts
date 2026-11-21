@@ -48,7 +48,12 @@ import type {
   SignatureSlot,
 } from '../../../resolution/choosing/call-arguments.ts';
 import type { Candidate } from '../../../resolution/choosing/candidates.ts';
-import { choose, signatureOf } from '../../../resolution/choosing/choice.ts';
+import {
+  type Choice,
+  choose,
+  chosenWithBudgetHolding,
+  signatureOf,
+} from '../../../resolution/choosing/choice.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
@@ -82,8 +87,13 @@ export function checkClashes(checker: CheckerContext, module: ModuleId): void {
     // A call of the name may mean any of them, so any may be the one it prefers.
     const overloads = [...declared, ...prelude].map((declaration) => ({ declaration }));
     const earlier = [...declared.slice(0, declared.indexOf(item)), ...prelude];
-    if (earlier.some((other) => clash(checker, shape(item), shape(other), overloads))) {
-      checker.report(module, checkerDiagnostics.overloadClash(item.name.span, item.name.text));
+    const clashes = earlier.map((other) => clash(checker, shape(item), shape(other), overloads));
+    const { span, text } = item.name;
+    if (clashes.includes('clash')) {
+      checker.report(module, checkerDiagnostics.overloadClash(span, text));
+    } else if (clashes.includes('tooLarge')) {
+      const question = `Whether this '${text}' takes the same parameter types as another`;
+      checker.report(module, checkerDiagnostics.questionTooLarge(span, question));
     }
   }
 }
@@ -123,20 +133,21 @@ interface Shape {
 
 /**
  * Whether some call by position fits both functions and choosing among `overloads`, every function
- * of their name, prefers neither, nor another over both.
+ * of their name, prefers neither, nor another over both: `clash`; `tooLarge` where only a question
+ * past its budget, counted as no, tells them apart (proposal 21, Rule 2); else `apart`.
  */
 function clash(
   checker: CheckerContext,
   first: Shape | undefined,
   second: Shape | undefined,
   overloads: readonly Candidate[],
-): boolean {
+): 'clash' | 'tooLarge' | 'apart' {
   if (
     first === undefined ||
     second === undefined ||
     first.typeParameters.length !== second.typeParameters.length
   ) {
-    return false;
+    return 'apart';
   }
   // Past both functions' fixed parameters, every position takes a rest's items alike.
   const most = Math.min(
@@ -149,18 +160,24 @@ function clash(
       ...first.typeParameters,
       ...second.typeParameters,
     ]);
-    const tied = (callArguments: readonly CallArgument[]) => {
-      const choice = choose(checker, overloads, callArguments, { site: first.declaration });
-      const isTied = (shape: Shape) =>
-        choice.kind === 'several' &&
-        choice.tied.some(({ candidate }) => candidate.declaration === shape.declaration);
-      return isTied(first) && isTied(second);
-    };
-    if (mixedCalls(pairs).some(tied)) {
-      return true;
+    const given = { site: first.declaration };
+    const tiedIn = (choice: Choice | undefined) =>
+      [first, second].every(
+        ({ declaration }) =>
+          choice?.kind === 'several' &&
+          choice.tied.some(({ candidate }) => candidate.declaration === declaration),
+      );
+    const calls = mixedCalls(pairs);
+    if (calls.some((callArguments) => tiedIn(choose(checker, overloads, callArguments, given)))) {
+      return 'clash';
+    }
+    const tiedHolding = (callArguments: readonly CallArgument[]) =>
+      tiedIn(chosenWithBudgetHolding(checker, overloads, callArguments, given));
+    if (calls.some(tiedHolding)) {
+      return 'tooLarge';
     }
   }
-  return false;
+  return 'apart';
 }
 
 /**

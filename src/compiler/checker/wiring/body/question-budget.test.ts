@@ -29,6 +29,19 @@ describe('a choice a question past its budget fails', () => {
     });
   });
 
+  it("is too large to decide: an overload's choice, one candidate past it", () => {
+    // Within the budget both candidates take a `Deep` (ambiguous, 5003); past it, ruling the
+    // difference's candidate out would choose `takes(x: Deep)` on a wrong "no".
+    const both = 'fn takes(x: Deep) -> Int: 2\n';
+    const text = (depth: number) => program(depth, 'takes(d)').replace('fn f(', `${both}fn f(`);
+    const { ambiguousCall, overloadClash } = checkerDiagnostics;
+    expect(reported(text(3)).codes).toEqual([overloadClash.code, ambiguousCall.code]);
+    expect(reported(text(120))).toEqual({
+      codes: [questionTooLarge.code, questionTooLarge.code],
+      spanTexts: ['takes', 'takes(d)'],
+    });
+  });
+
   it("is too large to decide: a local's element read where a difference is taken", () => {
     const reads = 'type Kept = Deep - (Int, Int)\nfn reads(f: fn() -> Kept) -> Int: 1\n';
     const body = 'let xs = []\n  xs.push(d)\n  reads(fn(): xs[0])';

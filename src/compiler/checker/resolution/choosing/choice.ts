@@ -28,12 +28,13 @@ import { isMethod } from '../../../syntax/declarations/methods.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { withinBudget } from '../../types/algebra/measures.ts';
 import { type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { noSubstitution, type Substitution, substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
-import type { TypeRules } from '../../types/type/type-rules.ts';
+import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
 import { type Given, reshapesArguments, type Taken, takenBy } from './applicability.ts';
 import { bindArguments, bindValue } from './binding.ts';
@@ -168,6 +169,28 @@ export function choose(
 }
 
 /**
+ * `choose` asked again with a question past its budget holding (`budgetHolding`), so a choice that
+ * ruled a candidate out on one, counted as no, tells itself from one that didn't (proposal 21, Rule
+ * 2); undefined where the arguments' types are within a question's measure (types/algebra/
+ * measures.ts), as every question about them then is, so most choices are asked once.
+ */
+export function chosenWithBudgetHolding(
+  checker: CheckerContext,
+  candidates: readonly Candidate[],
+  callArguments: readonly CallArgument[],
+  given: Parameters<typeof choose>[3] = {},
+): Choice | undefined {
+  const types = callArguments.flatMap(({ type }) => (type === undefined ? [] : [type]));
+  if (withinBudget(types)) {
+    return undefined;
+  }
+  return choose(checker, candidates, callArguments, {
+    ...given,
+    fitting: budgetHolding(checker.fitting),
+  });
+}
+
+/**
  * Chooses among `candidates` for a function value taking `callArguments`
  * (resolution/choosing/binding.ts), and any type arguments written after its name.
  */
@@ -220,10 +243,12 @@ function chosenAmong(
     const kept = chosen.filter(isPreferred);
     return kept.length > 0 ? kept : chosen;
   }, applications);
+  // Ranked by what the arguments fit by, so a choice asked again ranks as it applies.
+  const ranking = { fitting: given.fitting ?? checker.fitting };
   const specific = preferred.filter(
     (application) =>
       !preferred.some(
-        (other) => other !== application && isMoreSpecific(checker, other, application),
+        (other) => other !== application && isMoreSpecific(ranking, other, application),
       ),
   );
   const kept = specific.length > 0 ? specific : preferred;
