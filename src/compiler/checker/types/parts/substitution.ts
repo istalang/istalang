@@ -3,18 +3,20 @@
  * they appear in. A type parameter is keyed by its declaration, and a trait's `Self` by the trait's
  * (type/index.ts), so instantiating a generic declaration and applying a constraint are one
  * operation. An `any` type binds its traits' `Self`, so a substitution from outside never reaches
- * it. A type written through an alias stays written through it, its arguments substituted alike
- * (type/index.ts). One written as an associated type is that associated type of its owner
- * substituted, built by the rules as every one is (§5.2), never its body substituted apart:
- * expanding one that reaches itself then stops alike however it is reached. The types substitution
- * builds are built by the program's rules (type/type-rules.ts), so a union reached through it is
- * normalized as one written with its arguments in place: `T | any(Stringable)` with `T = String` is
- * `any(Stringable)`. A recursive type's graph closes again from its parts substituted
- * (identity/recursive-types.ts).
+ * it; a constraint it takes is met by a type with that type for `Self`, and maps back the same way,
+ * which is how lowering names the one trait a use of an `any` value goes through. A type written
+ * through an alias stays written through it, its arguments substituted alike (type/index.ts). One
+ * written as an associated type is that associated type of its owner substituted, built by the
+ * rules as every one is (§5.2), never its body substituted apart: expanding one that reaches itself
+ * then stops alike however it is reached. The types substitution builds are built by the program's
+ * rules (type/type-rules.ts), so a union reached through it is normalized as one written with its
+ * arguments in place: `T | any(Stringable)` with `T = String` is `any(Stringable)`. A recursive
+ * type's graph closes again from its parts substituted (identity/recursive-types.ts).
  */
 
 import { type TypeParameters, typeParametersOf } from '../../../syntax/declarations/index.ts';
 import { anyOf } from '../algebra/index.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { aliasedAs, mapAliasUse } from '../type/alias-uses.ts';
 import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-types.ts';
 import type {
@@ -27,6 +29,7 @@ import type {
   TypeParameterType,
   UnionType,
 } from '../type/index.ts';
+import { anyOfTrait, parameterType } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { mapChildren, mapParts } from './type-parts.ts';
@@ -170,4 +173,16 @@ export function substituteConstraint(
 /** `constraint` of an `any` type as met by `type`: its trait's own `Self` replaced by `type`. */
 export function constraintOn(constraint: Constraint, type: Type, rules: TypeRules): Constraint {
   return substituteConstraint(constraint, new Map([[constraint.trait, type]]), rules);
+}
+
+/**
+ * `constraint`, met by `on`, as `any` takes it (§8.3), the way back from `constraintOn`: an argument
+ * that is `on` itself is the trait's own `Self`, so each type `on` may become reads it alike.
+ */
+export function traitAsAny(constraint: Constraint, on: Type): AnyType {
+  const self = parameterType(constraint.trait);
+  const typeArguments = constraint.arguments.map((each) =>
+    sameNormalForm(each, on) ? self : each,
+  );
+  return anyOfTrait({ trait: constraint.trait, arguments: typeArguments });
 }

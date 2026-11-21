@@ -31,13 +31,7 @@ import {
   childVariances,
   type FormVariance,
 } from '../type/form-variance.ts';
-import {
-  type AnyType,
-  type Constraint,
-  membersOf,
-  parameterType,
-  type Type,
-} from '../type/index.ts';
+import { type AnyType, anyOfTrait, type Constraint, membersOf, type Type } from '../type/index.ts';
 import { qualifierMeet } from '../type/mark-orders.ts';
 import { isPrimitive, literalType, neverType, noneType } from '../type/primitives.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
@@ -231,31 +225,6 @@ export function anyOf(
     }
   }
   return { kind: 'any', constraints: written.filter((constraint) => kept.has(constraint)) };
-}
-
-/** `any(…)` of `constraint` alone: a set of one, which `anyOf` keeps as it is. */
-export function anyOfTrait(constraint: Constraint): AnyType {
-  return { kind: 'any', constraints: [constraint] };
-}
-
-/**
- * `constraint`, met by `on`, as `any` takes it (§8.3): an argument that is `on` itself is the
- * trait's own `Self`, so each type `on` may become reads it alike.
- */
-export function traitAsAny(constraint: Constraint, on: Type): AnyType {
-  const self = parameterType(constraint.trait);
-  const typeArguments = constraint.arguments.map((each) =>
-    sameNormalForm(each, on) ? self : each,
-  );
-  return anyOfTrait({ trait: constraint.trait, arguments: typeArguments });
-}
-
-/** The one trait of `through`, an `any` type of one trait as `traitAsAny` makes it. */
-export function soleConstraint(through: AnyType): Constraint {
-  const [constraint, ...others] = through.constraints;
-  return constraint !== undefined && others.length === 0
-    ? constraint
-    : unreachable(`${typeText(through)} is used through as one trait.`);
 }
 
 /**
