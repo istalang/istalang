@@ -9,11 +9,12 @@
 
 import { mappedItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { coreUnionOf, sameNormalForm } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { closeRecursive, type RecursiveGroup, rebuiltFrom } from '../identity/recursive-types.ts';
 import { mapAliasUse } from '../type/alias-uses.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
 import type { DifferenceType, MeetType, ParameterKey, Type } from '../type/index.ts';
+import { membersOf } from '../type/index.ts';
 import {
   boundWithin,
   graphParts,
@@ -23,7 +24,7 @@ import {
   withChildrenAsWritten,
 } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { mergedByInclusion } from './inclusion.ts';
+import { mergedUnionOf } from './inclusion.ts';
 import { differenceOf, meetOfAll } from './index.ts';
 
 /**
@@ -49,8 +50,9 @@ export function recursiveOf(group: RecursiveGroup): readonly Type[] {
     if (type.kind !== 'union') {
       return children === written ? type : withChildrenAsWritten(type, children);
     }
-    const kept = mergedByInclusion(children, group.rules);
-    return kept.length === written.length && children === written ? type : coreUnionOf(kept);
+    const union = mergedUnionOf(children, group.rules);
+    const same = children === written && membersOf(union).length === written.length;
+    return same ? type : union;
   };
   if (graph === undefined) {
     return closed.map((type) => merged(type, new Set()));

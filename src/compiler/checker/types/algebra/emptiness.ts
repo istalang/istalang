@@ -24,6 +24,7 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { typeKeys } from '../identity/type-keys.ts';
 import {
   type Answer,
   budgetAnswer,
@@ -43,7 +44,7 @@ import type { AlgebraRules, Question } from './algebra-rules.ts';
 import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
 import { baseNameOf, type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
-import { canonical, clauseKey, keyOf } from './keys.ts';
+import { canonical, clauseKey } from './keys.ts';
 import { withinBudget } from './measures.ts';
 
 /**
@@ -170,8 +171,8 @@ class EmptinessQuestion implements Question {
     if ([...pos, ...neg].some((atom) => atom.kind === 'error')) {
       return noAnswer;
     }
-    const negatedOpen = new Set(neg.filter(isOpen).map(keyOf));
-    if (pos.some((atom) => isOpen(atom) && negatedOpen.has(keyOf(atom)))) {
+    const negatedOpen = new Set(neg.filter(isOpen).map((type) => typeKeys.typeKey(type)));
+    if (pos.some((atom) => isOpen(atom) && negatedOpen.has(typeKeys.typeKey(atom)))) {
       return yesAnswer;
     }
     if (this.#openWithin(pos, neg)) {

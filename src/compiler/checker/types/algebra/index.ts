@@ -21,7 +21,7 @@
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../identity/folding.ts';
-import { coreUnionOf, sameConstraint, sameNormalForm, typeReading } from '../identity/identity.ts';
+import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';
 import { type Answer, isYes, negatedAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
@@ -36,10 +36,9 @@ import { qualifierMeet } from '../type/mark-orders.ts';
 import { isPrimitive, literalType, neverType, noneType } from '../type/primitives.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { normalizedMembers } from '../type/union-members.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { componentOf } from './descriptors.ts';
-import { mergedByInclusion, withoutWithin } from './inclusion.ts';
+import { mergedUnionOf, withoutWithin } from './inclusion.ts';
 import { byKey } from './keys.ts';
 import { areDisjoint, emptyTogether, equivalent, isBelow, isEmpty } from './questions.ts';
 import { sampleIn } from './samples.ts';
@@ -50,13 +49,11 @@ export function mayBeNone(type: Type, rules: AlgebraRules): Answer {
 }
 
 /**
- * The union of `members` in its normal form: flattened, then the rules-free core
- * (../type/union-members.ts), then every member below another merged into it (Rule 4), an
- * equivalent one into the first listed (inclusion.ts); never a union of fewer than two members.
+ * The union of `members` in its normal form (inclusion.ts `mergedUnionOf`), a recursive type's union
+ * flattened into it; never a union of fewer than two members.
  */
 export function unionOf(members: readonly Type[], rules: AlgebraRules): Type {
-  const core = normalizedMembers(members.flatMap(unionMembers), typeReading);
-  return folded(coreUnionOf(mergedByInclusion(core, rules)));
+  return folded(mergedUnionOf(members.flatMap(unionMembers), rules));
 }
 
 /** The members `type` gives a union: a union's own, those of the union a recursive type is. */

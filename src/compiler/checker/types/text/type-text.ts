@@ -282,7 +282,7 @@ function nominalTypeText(type: NominalType): string {
 function unionText(type: UnionType): string {
   const member = (each: Type) =>
     each.kind === 'function' && each.alias === undefined ? `(${typeText(each)})` : typeText(each);
-  const only = optionalInner(type);
+  const only = soleMemberBesideNone(type);
   if (only === undefined) {
     return type.members.map(member).join(' | ');
   }
@@ -291,7 +291,7 @@ function unionText(type: UnionType): string {
 }
 
 /** What `type` prints `?` after: its one member beside `None`, if that is all it holds. */
-function optionalInner(type: UnionType): Type | undefined {
+function soleMemberBesideNone(type: UnionType): Type | undefined {
   const others = type.members.filter((each) => !isPrimitive(each, 'None'));
   const [only] = others;
   return others.length === 1 ? only : undefined;
@@ -309,7 +309,7 @@ function operandText(type: Type, side: 'meet' | 'of' | 'minus'): string {
   }
   const loose =
     type.kind === 'function' ||
-    (type.kind === 'union' && optionalInner(type) === undefined) ||
+    (type.kind === 'union' && soleMemberBesideNone(type) === undefined) ||
     (printsAsMeet(type) && side !== 'meet') ||
     (type.kind === 'difference' && side === 'minus');
   return loose ? `(${text})` : text;

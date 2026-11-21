@@ -14,6 +14,7 @@
  * yet, and a member holding no value changes no set.
  */
 
+import { coreUnionOf } from '../identity/identity.ts';
 import { isYes } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { holdsOneValueByForm, isPrimitive } from '../type/primitives.ts';
@@ -22,6 +23,14 @@ import type { AlgebraRules } from './algebra-rules.ts';
 import { type Component, componentOf } from './descriptors.ts';
 import { byKey } from './keys.ts';
 import { isBelow, isEmpty } from './questions.ts';
+
+/**
+ * The union of `types` in its normal form: the rules-free core, then every member below another
+ * merged into it (Rule 4), an equivalent one into the first listed (the banner).
+ */
+export function mergedUnionOf(types: readonly Type[], rules: AlgebraRules): Type {
+  return coreUnionOf(types, (members) => mergedByInclusion(members, rules));
+}
 
 /** `members` but each below another kept one (the banner). */
 export function mergedByInclusion(members: readonly Type[], rules: AlgebraRules): readonly Type[] {
