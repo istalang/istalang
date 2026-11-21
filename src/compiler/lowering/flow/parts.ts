@@ -31,7 +31,7 @@ import { readKeyed } from '../values/keyed-fields.ts';
 import { laidOutAs, readHeld } from '../values/members/holdings.ts';
 import { outOfUnion } from '../values/members/index.ts';
 import { insideOptional } from '../values/optionals.ts';
-import { readRequiredField } from '../values/required-fields.ts';
+import { readMetField } from '../values/required-fields.ts';
 import { rebuiltAs } from '../values/struct-values.ts';
 import { concreteType } from './variables.ts';
 import type { FlowWriter } from './writer.ts';
@@ -52,10 +52,9 @@ export function partRead(
     case 'required': {
       const { constraint, field } = part.required;
       if (value.type.kind !== 'any') {
-        const witnesses = () =>
-          context.checker.traitObjects.witnessesMeeting(value.type, constraint);
+        const meeting = context.checker.traitObjects.fieldMeeting(value.type, constraint, field);
         const result = writer.typeOf(into);
-        return readRequiredField(context, { value, field, result }, witnesses, span);
+        return readMetField(context, { value, field, result }, meeting, span);
       }
       const callee = context.tables.index({
         kind: 'anyField',

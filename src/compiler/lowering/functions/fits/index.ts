@@ -186,12 +186,9 @@ function closureOf(
   return dst;
 }
 
-/**
- * `typed` made to fit `to` inside a synthesized entry, as the checker fits the two types, its code
- * pointing at `span`.
- */
+/** `typed` made to fit `to`, as the checker fits the two types, its code pointing at `span`. */
 export function fittedIn(
-  code: SynthesizedCode,
+  code: CodeContext,
   typed: TypedValue,
   to: Type,
   span: AnchoredSpan,

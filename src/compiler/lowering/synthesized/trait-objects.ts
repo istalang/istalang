@@ -44,7 +44,7 @@ import {
 } from '../calls/closed-calls.ts';
 import type { Lowering } from '../context.ts';
 import type { LoweringChecker } from '../declared-types.ts';
-import { fittedArguments, fittedIn, fittedResult } from '../functions/fits/index.ts';
+import { fittedArguments, fittedResult } from '../functions/fits/index.ts';
 import { codeModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
 import { tableKey } from '../tables/names.ts';
@@ -52,7 +52,7 @@ import { parameterTypeOf } from '../tables/parameter-types.ts';
 import { convertedIntoAny } from '../values/into-any.ts';
 import { heldAt, heldStep } from '../values/members/holdings.ts';
 import { outOfUnion } from '../values/members/index.ts';
-import { readRequiredField } from '../values/required-fields.ts';
+import { readMetField } from '../values/required-fields.ts';
 import { SynthesizedCode } from './index.ts';
 
 /**
@@ -188,15 +188,11 @@ export function anyFieldEntry(
       register: heldAt(code, value, { variant, held: type }, code.span),
       type,
     };
-    const witnesses = () => checker.traitObjects.memberWitnesses(on, constraint, type);
-    const types = checker.traitObjects.memberFieldTypes(on, constraint, type, field);
-    const read = { value: member, field, result: types?.met ?? result };
-    const held = readRequiredField(code, read, witnesses, code.span);
-    code.return(
-      types === undefined
-        ? held
-        : fittedIn(code, { register: held, type: types.met }, types.called, code.span),
-    );
+    const meeting = {
+      witnesses: () => checker.traitObjects.memberWitnesses(on, constraint, type),
+      types: checker.traitObjects.memberFieldTypes(on, constraint, type, field),
+    };
+    code.return(readMetField(code, { value: member, field, result }, meeting, code.span));
   });
   const name = `${tableKey(checker, on)}.${field.name.text}`;
   return code.entry(tables.headerAt(name, checker.moduleOf(trait), field.name.span));
