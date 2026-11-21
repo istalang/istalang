@@ -48,7 +48,7 @@ import { type JudgedCover, judgedCoverOf, literalCover } from './covers.ts';
 import { downcastOf } from './kinds/downcasts.ts';
 import { memberTaken, selectsMember } from './members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
-import { ruledOutSelection, type Selection } from './pattern-tests.ts';
+import type { Selection } from './pattern-tests.ts';
 import type { Reporting } from './taking.ts';
 
 /**
@@ -59,7 +59,7 @@ export function selectionOf(
   walk: Reporting,
   node: Pattern | PatternPart,
   part: ValuePart,
-): Selection | 'refused' | undefined {
+): Selection | 'ruledOut' | 'refused' | undefined {
   const { context } = walk;
   const own = ownTypeOf(part);
   const cover = judgedCoverOf(context, node, own);
@@ -105,12 +105,12 @@ function judgedSelection(
   node: Pattern | PatternPart,
   part: ValuePart,
   cover: JudgedCover,
-): Selection | 'refused' | undefined {
+): Selection | 'ruledOut' | 'refused' | undefined {
   const { context } = walk;
   const { judged } = cover;
   switch (judged.kind) {
     case 'none':
-      return ruledOutSelection(part);
+      return 'ruledOut';
     case 'budget':
       walk.report(checkerDiagnostics.questionTooLarge(node.span, 'Whether this pattern matches'));
       return 'refused';
@@ -186,10 +186,10 @@ function downcastSelection(
   node: StructPattern | VariantCallPattern | NamePattern,
   part: ValuePart,
   from: AnyType,
-): Selection | 'refused' {
-  const downcast = downcastOf(walk, node, { type: from, path: part.path });
+): Selection | 'ruledOut' | 'refused' {
+  const downcast = downcastOf(walk, node, { from, own: ownTypeOf(part), path: part.path });
   if (downcast === 'ruledOut') {
-    return ruledOutSelection(part);
+    return 'ruledOut';
   }
   if (downcast === undefined) {
     return 'refused';

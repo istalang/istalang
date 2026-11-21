@@ -35,7 +35,7 @@ import { isBelow, isEmpty } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { budgetAnswer, mustHold } from '../type/answers.ts';
 import { outerLayoutOf, unfolded, unfoldRecursive } from '../type/computed-types.ts';
-import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
+import type { NominalDeclaration, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { isPrimitive, tupleElements } from '../type/primitives.ts';
 import { arrayElement } from '../type/well-known.ts';
@@ -84,15 +84,20 @@ export function patternTypeOf(checker: Aliases, entity: Entity): PatternType {
 type DowncastTarget = PatternType | { readonly kind: 'unheld'; readonly type: Type };
 
 /**
- * What a pattern naming `entity` tests a value of the `any` type `from` for (§8.3): a type that
- * may be inside it. The value inside has its own type, never an `any` one, so an alias of an `any`
- * type names none.
+ * What a pattern naming `entity` tests a value of `type`, laid out as an `any` type, for (§8.3,
+ * Rule 6): a type that may be inside it and that `type` doesn't take out, as a difference does;
+ * none where `type` is laid out as no `any` type. The value inside has its own type, never an `any`
+ * one, so an alias of an `any` type names none. Checking and completion both read it.
  */
 export function downcastTargetOf(
   checker: Pick<Checker, 'aliasedType' | 'typeRules' | 'traitObjects' | 'wellKnownEntity'>,
   entity: Entity,
-  from: AnyType,
+  type: Type,
 ): DowncastTarget {
+  const from = outerLayoutOf(type);
+  if (from.kind !== 'any') {
+    return namesNone;
+  }
   const named = patternTypeOf(
     checker,
     entity.kind === 'variant' ? boundTypeEntity(entity.enum) : entity,
@@ -103,9 +108,10 @@ export function downcastTargetOf(
   if (named.type.kind === 'any') {
     return namesNone;
   }
-  return checker.traitObjects.canHold(named.type, from)
-    ? named
-    : { kind: 'unheld', type: named.type };
+  const held =
+    checker.traitObjects.canHold(named.type, from) &&
+    coverJudged(type, named.type, checker.typeRules).kind !== 'none';
+  return held ? named : { kind: 'unheld', type: named.type };
 }
 
 /**

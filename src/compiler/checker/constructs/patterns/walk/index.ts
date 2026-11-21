@@ -302,7 +302,7 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
     refuseUnwritten(walk, node);
     return takeRest(walk, node, part);
   }
-  return selection.test.kind === 'never'
+  return selection === 'ruledOut'
     ? takeRuledOut(walk, node, part)
     : takeSelected(walk, node, selection);
 }

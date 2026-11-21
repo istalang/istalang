@@ -45,7 +45,7 @@ import { coverOf, literalCover } from './covers.ts';
 import { rangeHolds } from './kinds/ranges.ts';
 import { namedMembers } from './named-members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
-import { ruledOutSelection, type Selection } from './pattern-tests.ts';
+import type { Selection } from './pattern-tests.ts';
 import type { Reporting } from './taking.ts';
 
 /**
@@ -59,7 +59,7 @@ export function memberTaken(
   node: Pattern | PatternPart,
   part: ValuePart,
   union: UnionType,
-): Selection | undefined {
+): Selection | 'ruledOut' | undefined {
   const { context } = walk;
   const rules = context.checker.typeRules;
   const isTypePattern =
@@ -71,7 +71,7 @@ export function memberTaken(
     return undefined;
   }
   if (decided.length === 0) {
-    return ruledOutSelection(part);
+    return 'ruledOut';
   }
   // Beside them, a type or `any(X)` pattern tests what it meets of a member an instantiation decides.
   const covered = isTypePattern ? coverOf(context, node, union)?.covers : undefined;

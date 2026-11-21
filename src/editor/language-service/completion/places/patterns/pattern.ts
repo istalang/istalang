@@ -22,12 +22,10 @@
 import type { Entity } from '../../../../../compiler/binder/entities.ts';
 import type { Checker } from '../../../../../compiler/checker/check.ts';
 import { argumentsReach } from '../../../../../compiler/checker/surface/struct-items.ts';
-import { outerLayoutOf } from '../../../../../compiler/checker/types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../../compiler/checker/types/type/index.ts';
 import { literalType, noneType } from '../../../../../compiler/checker/types/type/primitives.ts';
 import {
-  coverJudged,
   downcastTargetOf,
   literalMembers,
   membersNamed,
@@ -188,16 +186,7 @@ function mayRefer(checker: Checker, entity: Entity, type: Type | undefined): boo
   if (type.kind === 'union') {
     return entity.kind !== 'variants' && membersNamed(checker, entity, type.members).length > 0;
   }
-  // A difference's value is laid out as its left side, which the downcast tests (Rule 6), and
-  // holds none of what it takes out, which the checker rules out as it does here.
-  const laidOut = outerLayoutOf(type);
-  if (laidOut.kind !== 'any') {
-    return false;
-  }
-  const target = downcastTargetOf(checker, entity, laidOut);
-  return (
-    target.kind === 'type' && coverJudged(type, target.type, checker.typeRules).kind !== 'none'
-  );
+  return downcastTargetOf(checker, entity, type).kind === 'type';
 }
 
 /** The fields of the matched type's variant of a name; none for a name no variant has. */
