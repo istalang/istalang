@@ -302,6 +302,14 @@ describe('a pattern selecting several members of a union', () => {
     ).find(({ code }) => code === checkerDiagnostics.severalMembers.code);
     expect(several?.message).toContain("as in 'case Pair as p'");
   });
+
+  it('is refused once: it covers nothing, and the match reports nothing of what it leaves', () => {
+    const declarations = ['struct Box<V> { v: V }', 'fn f(x: Box<Int> | Box<String>) -> Int:'];
+    const cases = ['  match x:', '    case Box{v}: 1', '    case _: 0'];
+    const { severalMembers } = checkerDiagnostics;
+    expect(codesOf(...declarations, ...cases)).toEqual([severalMembers.code]);
+    expect(codesOf(...declarations, ...cases.slice(0, 2))).toEqual([severalMembers.code]);
+  });
 });
 
 describe('a type match stays exact, a type matched whole meeting what it refines (Rule 9)', () => {

@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { codesOf, runMain } from '../written-types.test-kit.ts';
 
 describe('a test only an instantiation decides', () => {
@@ -77,5 +78,16 @@ describe('a test only an instantiation decides', () => {
     const calls =
       '`${tested<None>(none)}|${tested<String>("a")}|${cased<None>(none)}|${cased<String>(1)}`';
     expect(await runMain('String', calls, declarations)).toBe('true|false|none|other');
+  });
+
+  it('refuses taking apart a value an instantiation decides, once (5435)', () => {
+    const declarations = ['struct Point { x: Int }', 'fn f<T>(p: T) -> Int:', '  match p:'];
+    const cases = ['    case Point{x}: x', '    case _: 0'];
+    expect(codesOf(...declarations, ...cases)).toEqual([
+      checkerDiagnostics.takenApartUndecided.code,
+    ]);
+    expect(codesOf(...declarations, ...cases.slice(0, 1))).toEqual([
+      checkerDiagnostics.takenApartUndecided.code,
+    ]);
   });
 });

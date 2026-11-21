@@ -38,13 +38,14 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { isYes } from '../../../types/type/answers.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { coverJudged, literalMembers, namesOwnType } from '../../../types/written/pattern-types.ts';
 import { coverOf, literalCover } from './covers.ts';
 import { downcastOf } from './kinds/downcasts.ts';
 import { memberTaken, selectsMember } from './members.ts';
-import { narrowedTo, otherTypeNamed, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
+import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
 import { ruledOutSelection, type Selection } from './pattern-tests.ts';
 
 /**
@@ -56,6 +57,10 @@ export function selectionOf(
   node: Pattern | PatternPart,
   part: ValuePart,
 ): Selection | 'refused' | undefined {
+  // An `any(…)` whose traits don't resolve was reported where they are written.
+  if (node.kind === 'AnyPattern' && coverOf(context, node, ownTypeOf(part)) === undefined) {
+    return 'refused';
+  }
   const judged = judgedCover(context, node, part);
   if (judged !== undefined) {
     return judged;
@@ -114,7 +119,7 @@ function judgedCover(
         return undefined;
       }
       return isTakingApart(node)
-        ? refusedApart(context, node, own)
+        ? refusedApart(context, node, { own, covered: cover.covers })
         : undecidedTest(context, part, judged.type);
     default:
       return undefined;
@@ -140,20 +145,17 @@ function undecidedTest(context: BodyContext, part: ValuePart, met: Type): Select
 }
 
 /**
- * `refused`, after reporting that `node`, taking apart a value of `own`, names a type `own` isn't
- * (parts.ts `otherTypeNamed`), as a pattern naming another type is.
+ * `refused`, after reporting that `node` takes apart a value of `own` only an instantiation decides
+ * as a value of `covered`, which an instantiation may leave none of (§11.3).
  */
 function refusedApart(
   context: BodyContext,
   node: StructPattern | VariantCallPattern,
-  own: Type,
+  { own, covered }: { readonly own: Type; readonly covered: Type },
 ): 'refused' {
-  const named = patternHead(node);
-  const name = named === undefined ? undefined : lastName(named.path);
-  const entity = name === undefined ? undefined : context.entityOf(name);
-  if (named !== undefined && name !== undefined && entity !== undefined) {
-    context.report(otherTypeNamed(context.checker, entity, { span: named.span, name }, own));
-  }
+  context.report(
+    checkerDiagnostics.takenApartUndecided(node.span, typeText(own), typeText(covered)),
+  );
   return 'refused';
 }
 

@@ -37,10 +37,12 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   const subject = context.settled(node.subject);
   const branches = new Branches(context, node, expected);
   const cases: CoveringCase[] = [];
+  let refused = false;
   for (const matchCase of casesOf(node)) {
     const remaining = remainingOf(context.checker, unfolded(subject), cases);
     const walked = checkPattern(context, matchCase.pattern, subject, remaining);
     const { shape, tests, surely } = walked;
+    refused ||= walked.refused;
     recordPatternKeys(context, matchCase.pattern, keyOwnerOfValue(context, node.subject));
     const ruledOut = cantMatch(tests);
     const { guard } = matchCase;
@@ -68,7 +70,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   if (stopped !== undefined) {
     return stopped;
   }
-  reportCoverage(context, node, subject, cases);
+  reportCoverage(context, { node, subject, refused }, cases);
   return branches.agreedType();
 }
 
@@ -103,15 +105,22 @@ interface CoveringCase extends TakingCase {
   readonly at: AnchoredSpan;
 }
 
+/**
+ * Reports what the cases of `node` leave of `subject`, and those no value reaches; not what they
+ * leave where a case was `refused` after a report, since that depends on what it meant.
+ */
 function reportCoverage(
   context: BodyContext,
-  node: Match,
-  subject: Type,
+  {
+    node,
+    subject,
+    refused,
+  }: { readonly node: Match; readonly subject: Type; readonly refused: boolean },
   cases: readonly CoveringCase[],
 ): void {
   const { checker } = context;
   const { missing, unreachable } = analyzedCases(checker, subject, cases);
-  if (missing.length > 0) {
+  if (missing.length > 0 && !refused) {
     const text = missing.map((shape) => witnessText(checker, shape, subject)).join(', ');
     context.report(checkerDiagnostics.nonExhaustiveMatch(node.subject.span, text));
   }
