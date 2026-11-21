@@ -30,7 +30,7 @@ import { nameNodeOf } from '../../../../types/written/named-types.ts';
 import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
 import { literalShape, memberShape, nullaryShape } from '../../exhaustiveness/shapes.ts';
 import type { ValuePart } from '../parts.ts';
-import { failed, type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
+import { type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
 
 /**
  * A literal compared with its part by `==`, which the part's type may hold: one it can't was ruled
@@ -38,9 +38,10 @@ import { failed, type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
  */
 export function literal(context: BodyContext, node: LiteralPattern, part: ValuePart): Leaf {
   const { value } = node;
-  if (value.kind === 'NoneLiteral') {
+  if (value.kind === 'NoneLiteral' && isPrimitive(part.type, 'None')) {
+    // `none` is the one value of a `None` part, so it matches every value of it.
     context.expect(value, part.type);
-    return isPrimitive(part.type, 'None') ? { tests: [], shape: anyShape } : failed;
+    return { tests: [], shape: anyShape };
   }
   const compared = { type: context.expression(value, part.type), node: value };
   const { taken } = equalityOf(context, { type: part.type, node: undefined }, compared);

@@ -378,6 +378,20 @@ describe('one judge of what a pattern covers (design 7)', () => {
     );
   });
 
+  it('compares none with a union only an instantiation decides, as it runs', async () => {
+    const declarations = [
+      'fn tested<T>(x: T | Int) -> Bool: x is none',
+      'fn cased<T>(x: T | Int) -> String:',
+      '  match x:',
+      '    case none: "none"',
+      '    case _: "other"',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls =
+      '`${tested<None>(none)}|${tested<String>("a")}|${cased<None>(none)}|${cased<String>(1)}`';
+    expect(await runMain('String', calls, declarations)).toBe('true|false|none|other');
+  });
+
   it('is always true for alternatives covering every variant', () => {
     const declarations = ['enum Color { Red, Green }', 'fn f(c: Color) -> Bool: c is Red | Green'];
     expect(codesOf(...declarations)).toEqual([decidedCondition.code]);
