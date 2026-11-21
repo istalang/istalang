@@ -81,6 +81,23 @@ describe('a difference (Rule 6)', () => {
     expect(await mainGives('Int', body, width)).toBe(7);
   });
 
+  it('reduces a meet or difference a recursive alias holds once its parameter is known (B138)', async () => {
+    const declarations = [
+      'type L<T> = (T & any(Stringable), L<T>)?',
+      'type D<T> = (T - None, D<T>)?',
+      'fn total(l: L<Int>) -> Int:',
+      '  match l:',
+      '    case (h, t): h + total(t)',
+      '    case _: 0',
+      'fn count(d: D<Int?>) -> Int:',
+      '  match d:',
+      '    case (h, t): h + count(t)',
+      '    case _: 0',
+    ].join('\n');
+    const body = 'total((1, (2, none))) * 10 + count((3, (4, none)))';
+    expect(await mainGives('Int', body, declarations)).toBe(37);
+  });
+
   it('lays out module constants of unions holding one, none, a value and an argument', async () => {
     const declarations = [
       'const a: (Int - 0)? = none',

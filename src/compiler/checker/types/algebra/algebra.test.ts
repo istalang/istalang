@@ -6,12 +6,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import { checkProgram } from '../../check.ts';
 import { typeText } from '../text/type-text.ts';
-import { budgetAnswer } from '../type/answers.ts';
+import { budgetAnswer, yesAnswer } from '../type/answers.ts';
+import { unfolded } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import {
   intType,
@@ -278,5 +280,19 @@ describe('a recursive type', () => {
     });
     const body = merged?.kind === 'recursive' ? merged.graph.nodes[merged.node] : undefined;
     expect(body?.kind === 'union' ? body.members.length : 0).toBe(2);
+  });
+
+  it('builds a meet and a difference its parameter makes known as their constructors do (B138)', () => {
+    const declarations = ['type L<T> = T & (Int, L<T>)?', 'type D<T> = (T - None, D<T>)?'];
+    const { checker, types } = resolveWrittenTypes(['L<Int>', 'D<Int?>'], declarations);
+    const [meet, difference] = types.map(unfolded);
+    // `Int & ((Int, L) | None)` leaves `(Int, L)`, every value of which needs one of `L`: none.
+    expect(meet?.kind).toBe('tuple');
+    expect(meet === undefined ? undefined : isEmpty(meet, checker.typeRules)).toEqual(yesAnswer);
+    const pair =
+      difference?.kind === 'union'
+        ? difference.members.find((each) => each.kind === 'tuple')
+        : undefined;
+    expect(pair?.kind === 'tuple' ? typeText(pair.elements[0] ?? pair) : undefined).toBe('Int');
   });
 });
