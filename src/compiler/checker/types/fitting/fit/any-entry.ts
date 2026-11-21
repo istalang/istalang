@@ -11,7 +11,7 @@ import type { Fitting } from './index.ts';
 /**
  * Whether each member of `found` meets every constraint of `target` by the instantiation the
  * program's one search finds (`Fitting.metInstantiation`), as `accepts` takes it: entering the
- * `any` type takes one instantiation met, and whether it may hold the value (`TraitObjects.mayHold`)
+ * `any` type takes one instantiation met, and whether it may hold the value (`TraitObjects.canHold`)
  * any found at all.
  */
 export function meetsEach(

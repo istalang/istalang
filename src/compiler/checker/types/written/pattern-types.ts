@@ -103,7 +103,7 @@ export function downcastTargetOf(
   if (named.type.kind === 'any') {
     return namesNone;
   }
-  return checker.traitObjects.mayHold(named.type, from)
+  return checker.traitObjects.canHold(named.type, from)
     ? named
     : { kind: 'unheld', type: named.type };
 }
