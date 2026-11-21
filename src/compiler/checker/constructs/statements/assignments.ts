@@ -73,7 +73,7 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
   const assigning = assigningIn(context, node.value.span);
   takeTargets(assigning, targets, whole, node.span);
   checkDistinctPlaces(context, assigning.parts);
-  context.variables.recordAssigned(node, assigning.parts);
+  recordWritten(context, node, assigning.parts);
 }
 
 /**
@@ -151,8 +151,8 @@ function checkCompound(
       operator: binaryApplied(compoundOperator(operator)),
       operands,
     });
-  const fit = writtenFit(context, target, { type: result, place, at: node.value.span });
-  context.variables.recordAssigned(node, [{ kind: 'place', target, path: [], type: result, fit }]);
+  const at = node.value.span;
+  recordWritten(context, node, [{ kind: 'place', target, path: [], type: result, place, at }]);
 }
 
 /**
@@ -162,6 +162,58 @@ interface Written {
   readonly type: Type;
   readonly place: Type;
   readonly at: AnchoredSpan;
+}
+
+/** A part of an assigned value as taken apart: a place's with what it writes, before it is fitted. */
+type WrittenPart =
+  | (Omit<Extract<AssignedPart, { readonly kind: 'place' }>, 'fit'> & Written)
+  | Extract<AssignedPart, { readonly kind: 'unnamed' }>;
+
+/**
+ * Records `node`'s parts, each place's with how its value fits it: at once, or, where a local's uses
+ * still decide either type, once they have, the value bounding the local now as a value flowing in
+ * (proposal 21, Rule 3), so a later write may still widen it, as the same `setIndex` call does.
+ */
+function recordWritten(
+  context: BodyContext,
+  node: Assignment,
+  parts: readonly WrittenPart[],
+): void {
+  const record = (solved: (type: Type) => Type) =>
+    context.variables.recordAssigned(
+      node,
+      parts.map((part) => fittedPart(context, part, solved)),
+    );
+  const { scopes } = context;
+  const open = parts.filter(
+    (part) =>
+      part.kind === 'place' && (scopes.holdsOpen(part.type) || scopes.holdsOpen(part.place)),
+  );
+  if (open.length === 0) {
+    record((type) => type);
+    return;
+  }
+  for (const part of open) {
+    if (part.kind === 'place') {
+      scopes.writtenInto(part.type, part.place, part.target);
+    }
+  }
+  scopes.whenLocalsSettle(record);
+}
+
+/** `part` with its types as `solved` gives them, a place's fitted to it. */
+function fittedPart(
+  context: BodyContext,
+  part: WrittenPart,
+  solved: (type: Type) => Type,
+): AssignedPart {
+  if (part.kind === 'unnamed') {
+    return { ...part, type: solved(part.type) };
+  }
+  const { place, at, ...written } = part;
+  const type = solved(part.type);
+  const fit = writtenFit(context, part.target, { type, place: solved(place), at });
+  return { ...written, type, fit };
 }
 
 /**
@@ -193,7 +245,7 @@ function writtenFit(
 type AssignedStep = number | FieldStep;
 
 interface Assigning extends Taking<PreparedTarget, AssignedStep> {
-  readonly parts: AssignedPart[];
+  readonly parts: WrittenPart[];
   readonly valueSpan: AnchoredSpan;
 }
 
@@ -202,17 +254,16 @@ function assigningIn(context: BodyContext, valueSpan: AnchoredSpan): Assigning {
     context,
     parts: [],
     valueSpan,
-    take: (target, part) => assignPart(context, assigning, target, part),
+    take: (target, part) => assignPart(assigning, target, part),
   };
   return assigning;
 }
 
 /**
  * A part of the assigned value going to `target`: taken apart further when it destructures, else
- * fitted to the place it names, which takes any value of its type.
+ * written to the place it names, which takes any value of its type (`recordWritten` fits it).
  */
 function assignPart(
-  context: BodyContext,
   assigning: Assigning,
   target: PreparedTarget,
   part: ValuePart<AssignedStep>,
@@ -230,13 +281,13 @@ function assignPart(
       return anyShape;
     case 'place': {
       const at = part.path.length === 0 ? assigning.valueSpan : target.node.span;
-      const fit = writtenFit(context, target.node, { type: part.type, place: target.type, at });
       assigning.parts.push({
         kind: 'place',
         target: target.node,
         path: part.path,
         type: part.type,
-        fit,
+        place: target.type,
+        at,
       });
       return anyShape;
     }

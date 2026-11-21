@@ -88,7 +88,7 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
         given,
         true,
         (unfoldedDeclared, unfoldedGiven) =>
-          !rulesOut(equalTypes(unfoldedDeclared, unfoldedGiven, equating)),
+          !rulesOut(equalTypes(unfoldedDeclared, unfoldedGiven, equating), equating.fitting),
       ),
     );
   }
@@ -144,13 +144,13 @@ function equalFunctions(declared: FunctionType, given: FunctionType, equating: E
   const qualifiers = everyAnswer(qualifierPairs(declared, given), (pair) =>
     equalTypes(pair.declared, pair.given, equating),
   );
-  if (rulesOut(qualifiers)) {
+  if (rulesOut(qualifiers, equating.fitting)) {
     return noAnswer;
   }
   const shape = functionShapeFits(
     declared,
     given,
-    (part, other) => !rulesOut(equalTypes(part, other, equating)),
+    (part, other) => !rulesOut(equalTypes(part, other, equating), equating.fitting),
   );
   return shape ? qualifiers : noAnswer;
 }

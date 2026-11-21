@@ -47,7 +47,7 @@ import {
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
-import { isYes } from '../../type/answers.ts';
+import { holdsNow } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import { argumentVariance } from '../../type/form-variance.ts';
 import type { Futures } from '../../type/function-types.ts';
@@ -241,7 +241,7 @@ function matched(found: Type, expected: Type, rules: Matching): Fit | undefined 
  * converted into `any(Stringable)`.
  */
 function undecidedFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
-  return !layoutDecided(found) && isYes(isBelow(found, expected, rules))
+  return !layoutDecided(found) && holdsNow(isBelow(found, expected, rules), rules)
     ? { conversion: { kind: 'instantiated', from: found, to: expected } }
     : undefined;
 }
@@ -318,7 +318,7 @@ function convertedInto(found: Type, expected: Type, rules: Matching): Conversion
   if (expected.kind !== 'difference') {
     return ownConvertedInto(found, expected, rules);
   }
-  if (!isYes(areDisjoint(found, expected.minus, rules))) {
+  if (!holdsNow(areDisjoint(found, expected.minus, rules), rules)) {
     return undefined;
   }
   return rules.exact(expected.of, found)
@@ -411,12 +411,12 @@ function intoAnyMember(found: UnionType, expected: UnionType, rules: Matching): 
  * undefined.
  */
 function intoMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
+  const holding = (each: Type): each is AnyType =>
+    each.kind === 'any' && holdsNow(isBelow(member, each, rules), rules);
   return (
     ownMember(member, expected, rules) ??
     baseMember(member, expected, rules) ??
-    expected.members.find(
-      (each): each is AnyType => each.kind === 'any' && isYes(isBelow(member, each, rules)),
-    )
+    expected.members.find(holding)
   );
 }
 

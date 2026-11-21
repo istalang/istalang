@@ -7,7 +7,7 @@
 
 import { mayBeNone, presentPart } from '../algebra/index.ts';
 import { optionalInner } from '../identity/identity.ts';
-import { isYes } from '../type/answers.ts';
+import { holdsNow } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
@@ -26,7 +26,8 @@ export function unwrapped(type: Type, rules: TypeRules): Type | undefined {
     return unfolded(inner);
   }
   const takesNone = (member: Type) =>
-    isPrimitive(member, 'None') || (member.kind === 'any' && isYes(mayBeNone(member, rules)));
+    isPrimitive(member, 'None') ||
+    (member.kind === 'any' && holdsNow(mayBeNone(member, rules), rules));
   return membersOf(type).some(takesNone) ? unfolded(presentPart(type, rules)) : undefined;
 }
 

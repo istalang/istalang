@@ -9,6 +9,7 @@
  */
 
 import type { Expression } from '../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { Admits } from '../types/fitting/expected.ts';
 import type { Inference } from '../types/inference/infer.ts';
 import type { Settling } from '../types/inference/settle.ts';
@@ -156,13 +157,10 @@ export interface Scopes {
    */
   readonly choosing: (type: Type) => Type;
   /**
-   * A value of `found` written into `place`: what a local's uses still decide in either bounded by
-   * it, a value flowing in (Rule 3), then settled now, as the write is laid out now; both as settled.
+   * A value of `found` written into `place` by `site`: what a local's uses still decide in either
+   * bounded by it, a value flowing in (Rule 3), so a later write may still widen it.
    */
-  readonly writtenInto: (
-    found: Type,
-    place: Type,
-  ) => { readonly found: Type; readonly place: Type };
+  readonly writtenInto: (found: Type, place: Type, site: NodeOf<string>) => void;
   /** Whether `type` holds a variable a local's uses still decide (`declaringLocal`). */
   readonly holdsOpen: (type: Type) => boolean;
   /**

@@ -28,12 +28,12 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { watchingBudget } from '../../types/algebra/questions.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
+import { budgetHolding } from '../../types/type/type-rules.ts';
 import type { CallArgument, Inapplicability } from '../choosing/call-arguments.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import { type Application, type Choice, choose } from '../choosing/choice.ts';
@@ -98,13 +98,8 @@ export function chooseCall(
 ): Application | undefined {
   const { checker } = context;
   const candidates = metThroughTraits(checker, request.candidates);
-  const { result: choice, ranOut } = watchingBudget(() =>
-    choose(checker, candidates, request.arguments, {
-      written: request.typeArguments,
-      site: request.site,
-      scope: request.scope,
-    }),
-  );
+  const given = { written: request.typeArguments, site: request.site, scope: request.scope };
+  const choice = choose(checker, candidates, request.arguments, given);
   if (choice.kind !== 'chosen' && request.arguments.some(({ type }) => holdsOpen(context, type))) {
     // A choice made now first settles what a local's uses still decide of its arguments (Rule 2).
     const settled = request.arguments.map((argument) =>
@@ -122,7 +117,12 @@ export function chooseCall(
     // An argument of the error type was reported already; it fits anything, so a call it leaves no
     // single function for reports nothing more, and one it leaves one still judges the others.
     if (reports && !request.arguments.some(({ type }) => type?.kind === 'error')) {
-      reportUnchosen(context, request, choice, ranOut);
+      const askedAgain = () =>
+        choose(checker, candidates, request.arguments, {
+          ...given,
+          fitting: budgetHolding(checker.fitting),
+        });
+      reportUnchosen(context, request, choice, askedAgain);
     }
     return undefined;
   }
@@ -132,22 +132,26 @@ export function chooseCall(
 }
 
 /**
- * Reports why `request` chose no function: a question past its budget (`ranOut`), which counted as
- * no, as too large to decide; else several taking it alike, or none.
+ * Reports why `request` chose no function: several taking it alike; else, asked again with a
+ * question past its budget holding (`askedAgain`), as too large to decide where that chooses, or
+ * by why each candidate takes it not, a part decidable failing it.
  */
 function reportUnchosen(
   context: BodyContext,
   request: CallApplication,
   choice: Exclude<Choice, { readonly kind: 'chosen' }>,
-  ranOut: boolean,
+  askedAgain: () => Choice,
 ): void {
-  if (ranOut) {
+  if (choice.kind === 'several') {
+    context.report(ambiguity(context.checker, request, choice.tied));
+    return;
+  }
+  const again = askedAgain();
+  if (again.kind === 'none') {
+    request.none(again.reasons);
+  } else {
     const question = `Which '${request.name}' this calls`;
     context.report(checkerDiagnostics.questionTooLarge(request.span, question));
-  } else if (choice.kind === 'several') {
-    context.report(ambiguity(context.checker, request, choice.tied));
-  } else {
-    request.none(choice.reasons);
   }
 }
 

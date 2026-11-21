@@ -14,9 +14,9 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { explainedCaptures } from '../../resolution/calls/captured-sends.ts';
 import { reportUnmet } from '../../resolution/conformance/trait-objects.ts';
 import type { ValueSite } from '../../surface/checked-body.ts';
-import { watchingBudget } from '../../types/algebra/questions.ts';
-import { exactFit, type Fit, misfitOf } from '../../types/fitting/fit/index.ts';
+import { exactFit, type Fit, fitOf, misfitOf } from '../../types/fitting/fit/index.ts';
 import type { Type } from '../../types/type/index.ts';
+import { budgetHolding } from '../../types/type/type-rules.ts';
 
 /** Where a misfit is reported: its span, and the value it is of, where one is. */
 interface MisfitPlace {
@@ -27,19 +27,17 @@ interface MisfitPlace {
 /** How `found` fits `expected`; as it is after reporting at `place` why not. */
 export function reportedFit(
   context: BodyContext,
-  given: Type,
-  into: Type,
+  found: Type,
+  expected: Type,
   place: MisfitPlace,
 ): Fit {
   const { checker } = context;
-  // Fitted now, what a local's uses still decide of either is bounded by it and settled (Rule 3).
-  const { found, place: expected } = context.scopes.writtenInto(given, into);
-  const { result: fit, ranOut } = watchingBudget(() => checker.fitOf(found, expected));
+  const fit = checker.fitOf(found, expected);
   if (fit !== undefined) {
     return fit;
   }
   const { at, site } = place;
-  if (ranOut) {
+  if (fitOf(found, expected, budgetHolding(checker.fitting)) !== undefined) {
     context.report(checkerDiagnostics.questionTooLarge(at, 'Whether this value fits'));
     return exactFit;
   }

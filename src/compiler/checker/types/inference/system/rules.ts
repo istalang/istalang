@@ -59,12 +59,14 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
   };
   return {
     ...fitting,
-    exact: (expected, found) => atomic(() => !rulesOut(relatedAsIs(expected, found, relating))),
+    exact: (expected, found) =>
+      atomic(() => !rulesOut(relatedAsIs(expected, found, relating), fitting)),
     same: (expected, found) => atomic(() => ops.equal(expected, found)),
     ordered: (order, low, high) => atomic(() => orderedAsIs(order, low, high, relating)),
     attempt: atomic,
     trial,
-    entersAny: (found, target) => atomic(() => !rulesOut(convertsIntoAny(target, found, relating))),
+    entersAny: (found, target) =>
+      atomic(() => !rulesOut(convertsIntoAny(target, found, relating), fitting)),
   };
 }
 

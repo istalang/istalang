@@ -22,7 +22,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Binding } from '../../surface/resolved-call.ts';
-import { reshapes } from '../../types/fitting/fit/index.ts';
+import { type Fitting, reshapes } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { isPlaceholder } from '../../types/inference/variables.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
@@ -44,6 +44,8 @@ export interface Given {
   readonly site?: NodeOf<string> | undefined;
   /** The constraint scope's inference each candidate's system starts as a copy of. */
   readonly scope?: Inference | undefined;
+  /** What the arguments fit by: the checker's, unless a failed choice is asked again. */
+  readonly fitting?: Fitting | undefined;
 }
 
 /**
@@ -65,7 +67,7 @@ export interface Taken {
 export function takenBy(
   checker: CheckerContext,
   takes: Takes,
-  { callArguments, written, binder, site, scope }: Given,
+  { callArguments, written, binder, site, scope, fitting = checker.fitting }: Given,
 ): Taken | Inapplicability {
   const counted = typeArgumentsInapplicability(takes, written);
   if (counted !== undefined) {
@@ -75,12 +77,10 @@ export function takenBy(
   if (!isBinding(binding)) {
     return binding;
   }
-  const inference = new Inference(
-    takes.typeParameters,
-    checker.fitting,
-    writtenFor(takes, written),
-    { site, copying: scope },
-  );
+  const inference = new Inference(takes.typeParameters, fitting, writtenFor(takes, written), {
+    site,
+    copying: scope,
+  });
   const slots = argumentSlotsOf(takes.parameters, binding);
   const packed = packItems(takes, binding);
   const matchPacks = () => packInapplicability(takes, binding, callArguments, inference);

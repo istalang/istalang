@@ -17,6 +17,9 @@
  *   what a nominal value is built from, what bounds a type parameter or a computed type not reduced
  *   yet, and what traits imply of each other. It holds no state: the algebra's own tables are
  *   registered where the checker is built.
+ * - How a question past its budget is decided is the caller's policy (`budgetHolds`), read where an
+ *   answer becomes a choice (answers.ts `holdsNow`, `rulesOut`), never by the algebra, whose
+ *   answers stay the same either way.
  */
 
 import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
@@ -109,6 +112,17 @@ export interface TypeRules {
    * yet while that depends on a type not known yet.
    */
   readonly traitImplies: (given: readonly Constraint[], needed: Constraint) => Answer;
+  /**
+   * Whether a question past its budget holds where a choice is made now: never while deciding, so
+   * it counts as no; only where a failed choice is asked again (`budgetHolding`), so one it alone
+   * failed is reported as too large to decide, not as a mismatch (proposal 21, Rule 2).
+   */
+  readonly budgetHolds?: boolean;
+}
+
+/** `rules` asking a failed choice again, a question past its budget holding (`budgetHolds`). */
+export function budgetHolding<Rules extends TypeRules>(rules: Rules): Rules {
+  return { ...rules, budgetHolds: true };
 }
 
 /**
