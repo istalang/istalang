@@ -255,3 +255,26 @@ VERDICT: approve with debt (Q106, the narrow residual of Q104)
 | QA ambiguity 1 | resolved | Ruled as refused: `T is (X)` and `any((X))` are refused like a list (§8.3 now says "a trait in parentheses"). `constraints.ts` no longer unwraps the parentheses, the test asserting the opposite is deleted, and `type-operators.test.ts` covers both forms. |
 
 No new structural findings. `Reporting` (`walk/taking.ts`) is the narrow interface both the walk and assignments' targets implement. Assignments pass reports straight on, since a target refuses rather than tests.
+
+## Round 5 — partition B rebased over A, and Q106 (`be6cfda0..dcf28b2a`)
+
+```
+REVIEW: partition B rebased over A (git range-diff 01bb0a3a..3f79f624 be6cfda0..dcf28b2a), plus
+        dcf28b2a's answer to Q106
+VERDICT: approve. Q106 is withdrawn: its premise was wrong, and keeping the default is right
+```
+
+**Rebase.**
+- Commits 1, 5 and 6 are unchanged.
+- Commits 2 to 4 differ only in tracker and reuse lines merged with partition A's, plus one code line: `AnyPattern` (`syntax/patterns.ts`) is no longer exported. Since Q103, `traitsWithin` no longer names the type, so nothing imports it. The binder and checker dispatch on its `kind`. That is knip's unused-export rule, and it is fine.
+
+**Q106 — withdrawn; my error.**
+- **What I claimed:** in Q106 (and Q104 item 3) I said that a budget answer in `remainingOf` leaves a member remaining "and the `match` reports 5400".
+- **What the code does:** `remainingOf` has two callers, both in `control/match.ts`.
+  - `checkMatch` passes what is left to the next case's walk, which narrows that case's binder.
+  - `checkIs` decides an `is` true where nothing is left.
+- **What I got wrong:** a missing case (5400) is reported from the constructor shapes (`analyzedCases`), never from `remainingOf`. So a budget answer there costs no wrong message. The member stays among what is left, a later binder is typed wider, and an `is` is left undecided. Both outcomes are sound, and neither reports anything.
+- **Why re-asking would be wrong:** asking again with the budget holding, as a fit or a call choice does, would count as taken a member no case takes. That narrows a binder to a type its value may not have, and decides `d is (a, b, c)` true (a false 5421). givo is right.
+- **Where it stands:** the banner of `remaining.ts` now says why the default is the rule. `question-budget.test.ts` pins all three readings (a later case, a later case's binder, an `is`) as reporting nothing, and the tracker entry is gone.
+
+So the budget rule from round 1 stands, but more precisely: a site that reports from its answer either reports a budget answer or asks again under `budgetHolding`. A site whose answer only narrows decides through `holdsNow`, which is the sound, quiet direction.
