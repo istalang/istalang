@@ -13,7 +13,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Index, MemberAccess } from '../../syntax/expressions/index.ts';
 import type { FieldDeclaration } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
-import { isOpaque } from '../types/type/computed-types.ts';
+import { isOpaque, outerLayoutOf } from '../types/type/computed-types.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 
@@ -72,18 +72,20 @@ export function fieldGetterAmong(
 }
 
 /**
- * How a read of the field `name` reaches it on a value of `type`, which has it: by name on a type
- * known only per instantiation, by position on a struct.
+ * How a read of the field `name` reaches it on a value of `type`, which has it, on the type the
+ * value is laid out as (a difference as its left side, proposal 21 Rule 6): by name on a type known
+ * only per instantiation or a meet over one, by position on a struct.
  */
 export function namedFieldRead(
   checker: Pick<Checker, 'fieldNamed'>,
   type: Type,
   name: string,
 ): FieldRead {
-  if (isOpaque(type)) {
-    return { kind: 'named', on: type, name };
+  const laidOut = outerLayoutOf(type);
+  if (isOpaque(laidOut) || laidOut.kind === 'meet') {
+    return { kind: 'named', on: laidOut, name };
   }
-  const found = structFieldOf(checker, type, name);
+  const found = structFieldOf(checker, laidOut, name);
   if (found === undefined) {
     unreachable(`A type with a field '${name}' its constraints name has none.`);
   }
