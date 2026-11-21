@@ -25,7 +25,7 @@ import type { TypeRules } from '../../../../types/type/type-rules.ts';
 import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
 import { structFieldStep, structParts, takenApart, type ValuePart } from '../parts.ts';
 import type { Refusing } from '../refusals.ts';
-import { type Taking, takeStructFields } from '../taking.ts';
+import { type Reporting, type Taking, takeStructFields } from '../taking.ts';
 
 /**
  * Whether a pattern takes `type` apart by its fields' names: a struct whose fields aren't known.
@@ -54,17 +54,18 @@ function takeFieldsByName<Target>(
   const shapes = items.map(({ name, target }) => {
     takenTwice ||= names.has(name.text);
     names.add(name.text);
-    const type = fieldTypeNamed(taking.context, part, name);
+    const type = fieldTypeNamed(taking, part, name);
     return taking.take(target, { type, path: [...part.path, structFieldStep(part, name.text)] });
   });
   return !takenTwice && shapes.every((shape) => shape === anyShape) ? anyShape : undefined;
 }
 
 /** The type of the field `name` names in `part`'s struct; reported and the error type when none. */
-function fieldTypeNamed(context: BodyContext, part: ValuePart, name: Identifier): Type {
+function fieldTypeNamed(taking: Reporting, part: ValuePart, name: Identifier): Type {
+  const { context } = taking;
   const type = context.checker.typeRules.fieldType(part.type, literalType(name.text));
   if (type.kind === 'error') {
-    context.report(checkerDiagnostics.unknownField(name.span, typeText(part.type), name.text));
+    taking.report(checkerDiagnostics.unknownField(name.span, typeText(part.type), name.text));
   } else {
     context.recordField(name, { name: name.text, type });
   }
@@ -136,7 +137,7 @@ function namedFields(
   node: StructPattern,
   part: ValuePart,
 ): readonly FieldMember[] | undefined {
-  const fields = structParts(walk.context, node.type, part.type, node.span);
+  const fields = structParts(walk, node.type, part.type, node.span);
   if (fields !== undefined) {
     walk.context.patterns.recordFields(node, fields);
   }

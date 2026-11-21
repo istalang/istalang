@@ -56,7 +56,7 @@ import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
 import type { ValuePart } from '../parts.ts';
-import { constructed } from '../taking.ts';
+import { constructed, type Reporting } from '../taking.ts';
 import type { ArrayItems } from './arrays.ts';
 import { type ItemTaking, takeArray } from './arrays.ts';
 import type { VariantPart } from './named-variants.ts';
@@ -108,7 +108,7 @@ export function takeVariantBraces(
     walk.take(item, errorPart);
   }
   const variant = declaresVariant(part.type, braced)
-    ? namedVariant(walk.context, braced.type, braced.named, part)
+    ? namedVariant(walk, braced.type, braced.named, part)
     : undefined;
   if (variant === undefined) {
     return undefined;
@@ -142,16 +142,16 @@ function declaresVariant(type: Type, { named, name }: VariantBraced): boolean {
  * naming nothing, which binding reported.
  */
 export function calledVariant(
-  context: BodyContext,
+  walk: Reporting,
   node: VariantCallPattern,
 ): VariantNaming | undefined {
   const name = lastName(node.callee.path);
-  const naming = context.entityOf(name);
+  const naming = walk.context.entityOf(name);
   if (naming?.kind === 'variant' || naming?.kind === 'variants') {
     return naming;
   }
   if (naming !== undefined) {
-    context.report(checkerDiagnostics.notVariantCalled(node.callee.span, name.text));
+    walk.report(checkerDiagnostics.notVariantCalled(node.callee.span, name.text));
   }
   return undefined;
 }
@@ -179,7 +179,7 @@ export function takeVariantCall(
     return unreachable('A call pattern naming no variant is refused before it is taken.');
   }
   const { given, refused } = callPatternArguments(node.arguments);
-  const variant = namedVariant(walk.context, node.callee, naming, part);
+  const variant = namedVariant(walk, node.callee, naming, part);
   for (const argument of variant === undefined ? [...given, ...refused] : refused) {
     walk.take(argument, { type: errorType, path: part.path });
   }
@@ -197,7 +197,7 @@ export function takeVariantCall(
   const call: BoundCall = { node, given, slots, leavesOthers };
   const binding = bindArguments(slots, given.map(boundArgument));
   if (!isBinding(binding)) {
-    walk.context.report(failureReport(call, variant, binding));
+    walk.report(failureReport(call, variant, binding));
     takeReached(walk, call, variant, part);
     return constructed(
       variant.key,
@@ -224,10 +224,10 @@ function warnEmpty(walk: ItemTaking, node: VariantCallPattern, slots: readonly B
   const { text } = lastName(node.callee.path);
   if (slots.length === 0) {
     if (node.callee.typeArguments.length === 0) {
-      walk.context.report(checkerDiagnostics.fieldlessCalled(node.span, text));
+      walk.report(checkerDiagnostics.fieldlessCalled(node.span, text));
     }
   } else if (slots.every((slot) => slot.hasDefault || slot.rest !== undefined)) {
-    walk.context.report(checkerDiagnostics.defaultsCallPattern(node.span, text));
+    walk.report(checkerDiagnostics.defaultsCallPattern(node.span, text));
   }
 }
 

@@ -16,17 +16,19 @@ import type { FieldMember, NominalDeclaration, Type } from '../../../../types/ty
 import { errorType } from '../../../../types/type/primitives.ts';
 import { chooseVariant } from '../../../../types/written/named-types.ts';
 import type { ValuePart } from '../parts.ts';
+import type { Reporting } from '../taking.ts';
 
 /**
  * The variant `naming` names, written at `at`, among the variants of the part's enum; undefined
  * after a report, or for a part already in error.
  */
 export function namedVariant(
-  context: BodyContext,
+  walk: Reporting,
   at: NamePattern | NamedType,
   naming: VariantNaming,
   part: ValuePart,
 ): VariantPart | undefined {
+  const { context } = walk;
   if (part.type.kind === 'error') {
     return undefined;
   }
@@ -38,7 +40,7 @@ export function namedVariant(
   }
   const found = variantOf(context, { ...part, type: enumOf(part.type, chosen.enum) }, name);
   if (found === undefined) {
-    context.report(checkerDiagnostics.typeMismatch(at.span, name, typeText(part.type)));
+    walk.report(checkerDiagnostics.typeMismatch(at.span, name, typeText(part.type)));
   }
   return found;
 }

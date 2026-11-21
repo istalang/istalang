@@ -31,12 +31,14 @@ import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
 import { literalShape, memberShape, nullaryShape } from '../../exhaustiveness/shapes.ts';
 import type { ValuePart } from '../parts.ts';
 import { type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
+import type { Reporting } from '../taking.ts';
 
 /**
  * A literal compared with its part by `==`, which the part's type may hold: one it can't was ruled
  * out where the pattern selected (../selections.ts, proposal 21 Rule 9).
  */
-export function literal(context: BodyContext, node: LiteralPattern, part: ValuePart): Leaf {
+export function literal(walk: Reporting, node: LiteralPattern, part: ValuePart): Leaf {
+  const { context } = walk;
   const { value } = node;
   if (value.kind === 'NoneLiteral' && isPrimitive(part.type, 'None')) {
     // `none` is the one value of a `None` part, so it matches every value of it.
@@ -46,7 +48,7 @@ export function literal(context: BodyContext, node: LiteralPattern, part: ValueP
   const compared = { type: context.expression(value, part.type), node: value };
   const { taken } = equalityOf(context, { type: part.type, node: undefined }, compared);
   if (!taken) {
-    context.report(typeMismatchOf(node.span, part.type, compared.type));
+    walk.report(typeMismatchOf(node.span, part.type, compared.type));
   }
   return { tests: [equalTest(part, value, false)], shape: valueShape(context, value, part) };
 }
@@ -55,7 +57,8 @@ export function literal(context: BodyContext, node: LiteralPattern, part: ValueP
  * A field compared by an operator: an ordering through `compare`, `==` and `!=` built in, ruled
  * out where the part's type fixes it to fail, and testing nothing where it fixes it to pass.
  */
-export function comparison(context: BodyContext, item: CompareFieldPattern, part: ValuePart): Leaf {
+export function comparison(walk: Reporting, item: CompareFieldPattern, part: ValuePart): Leaf {
+  const { context } = walk;
   const { operator, value } = item;
   if (isImplicitOperator(operator)) {
     implicitOperatorCall(context, {
@@ -87,7 +90,7 @@ export function comparison(context: BodyContext, item: CompareFieldPattern, part
     return decided === negated ? ruledOutLeaf : { tests: [], shape: undefined };
   }
   if (!taken) {
-    context.report(
+    walk.report(
       checkerDiagnostics.operatorTypes(item.span, operator, [typeText(part.type), typeText(type)]),
     );
   }

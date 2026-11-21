@@ -13,7 +13,6 @@
 
 import { arrayPatternFunctions } from '../../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Pattern, PatternPart, RestPattern } from '../../../../../syntax/patterns.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
 import type { ArraySite, PatternTest } from '../../../../surface/checked-pattern.ts';
@@ -24,7 +23,7 @@ import { errorType, intType } from '../../../../types/type/primitives.ts';
 import { arrayElement } from '../../../../types/type/well-known.ts';
 import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
 import { takenApart, type ValuePart } from '../parts.ts';
-import type { Taking } from '../taking.ts';
+import type { Reporting, Taking } from '../taking.ts';
 import { compareFunction } from './ranges.ts';
 
 /** A walk taking an array's items: each takes its part, and its tests are found. */
@@ -40,7 +39,7 @@ export function takeArray(
 ): Shape | undefined {
   const { site, elements, isOpen = false } = items;
   const part = takenApart(whole);
-  const array = arrayTest(walk.context, items, part);
+  const array = arrayTest(walk, items, part);
   const restAt = elements.findIndex((element) => element.kind === 'RestPattern');
   const prefix = restAt < 0 ? elements : elements.slice(0, restAt);
   const later = restAt < 0 ? [] : elements.slice(restAt + 1);
@@ -90,16 +89,17 @@ function isShape(shape: Shape | undefined): shape is Shape {
 }
 
 function arrayTest(
-  context: BodyContext,
+  walk: Reporting,
   { site, elements, isOpen = false }: ArrayItems,
   part: ValuePart,
 ): ArrayPart | undefined {
+  const { context } = walk;
   if (part.type.kind === 'error') {
     return undefined;
   }
   const items = arrayElement(context.checker, part.type);
   if (items === undefined) {
-    context.report(checkerDiagnostics.notArrayPattern(site.span, typeText(part.type)));
+    walk.report(checkerDiagnostics.notArrayPattern(site.span, typeText(part.type)));
     return undefined;
   }
   const matched = elements.filter((element) => element.kind !== 'RestPattern');

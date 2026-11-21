@@ -43,7 +43,7 @@ export function refusedCall(
   node: Pattern | PatternPart,
   part: ValuePart,
 ): Refused | undefined {
-  if (node.kind !== 'VariantCallPattern' || calledVariant(walk.context, node) !== undefined) {
+  if (node.kind !== 'VariantCallPattern' || calledVariant(walk, node) !== undefined) {
     return undefined;
   }
   if (walk.refutable) {
@@ -71,7 +71,7 @@ export function refusedBraces(
   if (braced === undefined) {
     return undefined;
   }
-  walk.context.report(checkerDiagnostics.variantInBracesPattern(node.span, braced.name));
+  walk.report(checkerDiagnostics.variantInBracesPattern(node.span, braced.name));
   if (!walk.refutable) {
     bindAt(walk, node, part, errorType);
     return { shape: anyShape, part };
@@ -85,7 +85,7 @@ export function refusedBraces(
  * target's parts are fields and tuple elements only.
  */
 export function refused(walk: Refusing, node: Pattern | PatternPart, part: ValuePart): Shape {
-  walk.context.report(checkerDiagnostics.refutableTarget(node.span));
+  walk.report(checkerDiagnostics.refutableTarget(node.span));
   bindAt(walk, node, part, errorType);
   return anyShape;
 }

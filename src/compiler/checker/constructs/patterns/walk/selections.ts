@@ -47,21 +47,23 @@ import { downcastOf } from './kinds/downcasts.ts';
 import { memberTaken, selectsMember } from './members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
 import { ruledOutSelection, type Selection } from './pattern-tests.ts';
+import type { Reporting } from './taking.ts';
 
 /**
  * What `node`, a pattern that may fail and doesn't bind, selects of `part`: a selection, `refused`
  * after a report, or undefined when it selects nothing, so it is taken as it is.
  */
 export function selectionOf(
-  context: BodyContext,
+  walk: Reporting,
   node: Pattern | PatternPart,
   part: ValuePart,
 ): Selection | 'refused' | undefined {
+  const { context } = walk;
   // An `any(…)` whose traits don't resolve was reported where they are written.
   if (node.kind === 'AnyPattern' && coverOf(context, node, ownTypeOf(part)) === undefined) {
     return 'refused';
   }
-  const judged = judgedCover(context, node, part);
+  const judged = judgedCover(walk, node, part);
   if (judged !== undefined) {
     return judged;
   }
@@ -76,12 +78,12 @@ export function selectionOf(
   }
   if (laidOut.kind === 'any') {
     return isDowncasting(context, node, laidOut)
-      ? downcastSelection(context, node, part, laidOut)
+      ? downcastSelection(walk, node, part, laidOut)
       : undefined;
   }
   if (own.kind === 'union') {
     return selectsMember(context, node, part)
-      ? (memberTaken(context, node, part, own) ?? 'refused')
+      ? (memberTaken(walk, node, part, own) ?? 'refused')
       : undefined;
   }
   return undefined;
@@ -96,10 +98,11 @@ export function selectionOf(
  * may rule out having no parts. Undefined where it covers some, or no type is covered.
  */
 function judgedCover(
-  context: BodyContext,
+  walk: Reporting,
   node: Pattern | PatternPart,
   part: ValuePart,
 ): Selection | 'refused' | undefined {
+  const { context } = walk;
   const own = ownTypeOf(part);
   const cover = coverOf(context, node, own);
   if (cover === undefined) {
@@ -110,16 +113,14 @@ function judgedCover(
     case 'none':
       return ruledOutSelection(part);
     case 'budget':
-      context.report(
-        checkerDiagnostics.questionTooLarge(node.span, 'Whether this pattern matches'),
-      );
+      walk.report(checkerDiagnostics.questionTooLarge(node.span, 'Whether this pattern matches'));
       return 'refused';
     case 'undecided':
       if (node.kind === 'LiteralPattern') {
         return undefined;
       }
       return isTakingApart(node)
-        ? refusedApart(context, node, { own, covered: cover.covers })
+        ? refusedApart(walk, node, { own, covered: cover.covers })
         : undecidedTest(context, part, judged.type);
     default:
       return undefined;
@@ -149,13 +150,11 @@ function undecidedTest(context: BodyContext, part: ValuePart, met: Type): Select
  * as a value of `covered`, which an instantiation may leave none of (§11.3).
  */
 function refusedApart(
-  context: BodyContext,
+  walk: Pick<Reporting, 'report'>,
   node: StructPattern | VariantCallPattern,
   { own, covered }: { readonly own: Type; readonly covered: Type },
 ): 'refused' {
-  context.report(
-    checkerDiagnostics.takenApartUndecided(node.span, typeText(own), typeText(covered)),
-  );
+  walk.report(checkerDiagnostics.takenApartUndecided(node.span, typeText(own), typeText(covered)));
   return 'refused';
 }
 
@@ -181,12 +180,12 @@ function isDowncasting(
  * `any` type are an open set.
  */
 function downcastSelection(
-  context: BodyContext,
+  walk: Reporting,
   node: StructPattern | VariantCallPattern | NamePattern,
   part: ValuePart,
   from: AnyType,
 ): Selection | 'refused' {
-  const downcast = downcastOf(context, node, { type: from, path: part.path });
+  const downcast = downcastOf(walk, node, { type: from, path: part.path });
   if (downcast === 'ruledOut') {
     return ruledOutSelection(part);
   }
@@ -198,7 +197,7 @@ function downcastSelection(
     part,
     to,
     [...part.path, { kind: 'downcast', to }],
-    context.checker.typeRules,
+    walk.context.checker.typeRules,
   );
   return { test, part: inside, decided: false, shapeOf: () => undefined };
 }
@@ -259,7 +258,7 @@ function literalThroughAny(
  * gives them, to tell apart the members instantiating one generic type (§11.3).
  */
 export function refuseTypeArguments(
-  context: Pick<BodyContext, 'report'>,
+  walk: Pick<Reporting, 'report'>,
   node: Pattern | PatternPart,
 ): void {
   const named = patternHead(node);
@@ -269,7 +268,7 @@ export function refuseTypeArguments(
   const [first] = named.typeArguments;
   const last = named.typeArguments.at(-1);
   if (first !== undefined && last !== undefined) {
-    context.report(
+    walk.report(
       checkerDiagnostics.typeArgumentsOutsideUnion(
         spanAcross(first.span, last.span),
         lastName(named.path).text,

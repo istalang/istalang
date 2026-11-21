@@ -8,7 +8,6 @@
 import type { NamePattern } from '../../../../syntax/patterns.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -20,6 +19,7 @@ import {
   selectionRefused,
   variantOwners,
 } from '../../../types/written/pattern-types.ts';
+import type { Reporting } from './taking.ts';
 
 /**
  * The members a pattern naming a type, variant or constant selects (types/written/pattern-types.ts
@@ -29,10 +29,11 @@ import {
  * qualified instead (§5.3).
  */
 export function namedMembers(
-  context: BodyContext,
+  walk: Reporting,
   written: WrittenName,
   union: UnionType,
 ): readonly Type[] | undefined {
+  const { context } = walk;
   const name = lastName(written.path);
   const entity = context.entityOf(name);
   if (entity === undefined) {
@@ -50,9 +51,7 @@ export function namedMembers(
   if (named.length === 0 && owners.length > 0) {
     const texts = owners.map(typeText);
     const qualified = `qualify it, as in '${texts[0]}.${name.text}'`;
-    context.report(
-      checkerDiagnostics.severalMembers(written.span, typeText(union), texts, qualified),
-    );
+    walk.report(checkerDiagnostics.severalMembers(written.span, typeText(union), texts, qualified));
     return undefined;
   }
   const given =
@@ -64,7 +63,7 @@ export function namedMembers(
     return selection?.members;
   }
   const at = { span: written.span, name: name.text, given: given?.length ?? 0 };
-  context.report(selectionRefused(selection, at));
+  walk.report(selectionRefused(selection, at));
   return undefined;
 }
 

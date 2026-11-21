@@ -2,9 +2,11 @@
  * Taking a value apart into targets (§11.3, §4.5): one target takes it whole, several a tuple of
  * as many, and a tuple or struct destructuring each of its parts. A pattern's walk (walk/index.ts)
  * and an assignment's (constructs/statements/assignments.ts) take apart the same way; only what
- * stands at their leaves differs, which each says through its own `take`.
+ * stands at their leaves differs, and what a mistake does, which each says through its own `take`
+ * and `report`.
  */
 
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Destructuring, FieldTarget } from '../../../../syntax/statements/targets.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
@@ -16,12 +18,20 @@ import { structKey, tupleKey } from '../exhaustiveness/shapes.ts';
 import { elementParts, fieldPart, structParts, takenApart, type ValuePart } from './parts.ts';
 
 /**
+ * Where a value is taken apart: the body checking it, and where a mistake in what takes it apart is
+ * reported, which refuses a pattern (walk/index.ts `WalkedPattern.refused`).
+ */
+export interface Reporting {
+  readonly context: BodyContext;
+  readonly report: (diagnostic: Diagnostic<AnchoredSpan>) => void;
+}
+
+/**
  * How a walk takes the targets a value is taken apart into: where it reports, and each target.
  * `Step` is what its parts' paths are made of: a pattern's may read an array's items or test a
  * member, an assignment's never does, so its paths are positions and fields.
  */
-export interface Taking<Target, Step extends PartStep = PartStep> {
-  readonly context: BodyContext;
+export interface Taking<Target, Step extends PartStep = PartStep> extends Reporting {
   /** The construct taking the value apart, which a choice made now on it names (Rule 2). */
   readonly site: NodeOf<string>;
   /** Takes `target` over the part of the value it reaches; its shape. */
@@ -63,11 +73,11 @@ export function takeApart<Target, Step extends PartStep>(
   });
   if (destructuring.kind === 'tuple') {
     const { elements, span } = destructuring;
-    const parts = elementParts(taking.context, part, elements.length, span);
+    const parts = elementParts(taking, part, elements.length, span);
     const shapes = elements.map((element, index) => taking.take(element, parts[index] ?? part));
     return constructed(tupleKey, shapes);
   }
-  const fields = structParts(taking.context, destructuring.type, part.type, destructuring.span);
+  const fields = structParts(taking, destructuring.type, part.type, destructuring.span);
   return takeStructFields(taking, destructuring.items, fields, part);
 }
 
@@ -98,7 +108,7 @@ function takeFields<Target, Step extends PartStep>(
   const shapes: (Shape | undefined)[] = (fields ?? []).map(() => anyShape);
   const taken = new Set<number>();
   for (const item of items) {
-    const field = fieldPart(taking.context, fields, item, part);
+    const field = fieldPart(taking, fields, item, part);
     const shape = taking.take(item.target, field.part);
     if (field.index >= 0) {
       shapes[field.index] = taken.has(field.index) ? undefined : shape;

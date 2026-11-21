@@ -18,12 +18,12 @@ import {
   type VariantCallPattern,
 } from '../../../../../syntax/patterns.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import type { AnyType, Type } from '../../../../types/type/index.ts';
 import { downcastTargetOf } from '../../../../types/written/pattern-types.ts';
 import type { ValuePart } from '../parts.ts';
+import type { Reporting } from '../taking.ts';
 
 /** A downcast: its test, and the type of the value inside it matches the rest of the pattern against. */
 interface Downcast {
@@ -36,11 +36,11 @@ interface Downcast {
  * it; undefined when it names no type to downcast to.
  */
 export function downcastOf(
-  context: BodyContext,
+  walk: Reporting,
   node: StructPattern | VariantCallPattern | NamePattern,
   { type: from, path }: ValuePart & { readonly type: AnyType },
 ): Downcast | 'ruledOut' | undefined {
-  const to = namedTypeOf(context, node, from);
+  const to = namedTypeOf(walk, node, from);
   return to === undefined || to === 'ruledOut'
     ? to
     : { test: { kind: 'downcast', path, from, to }, to };
@@ -52,10 +52,11 @@ export function downcastOf(
  * or declared.
  */
 function namedTypeOf(
-  context: BodyContext,
+  walk: Reporting,
   node: StructPattern | VariantCallPattern | NamePattern,
   from: AnyType,
 ): Type | 'ruledOut' | undefined {
+  const { context } = walk;
   const path = patternHead(node)?.path;
   const name = path === undefined ? undefined : lastName(path);
   const entity = name === undefined ? undefined : context.entityOf(name);
@@ -70,10 +71,10 @@ function namedTypeOf(
       return 'ruledOut';
     case 'generic':
     case 'genericAlias':
-      context.report(checkerDiagnostics.genericDowncast(node.span, target.declaration.name.text));
+      walk.report(checkerDiagnostics.genericDowncast(node.span, target.declaration.name.text));
       return undefined;
     default:
-      context.report(checkerDiagnostics.notDowncast(node.span));
+      walk.report(checkerDiagnostics.notDowncast(node.span));
       return undefined;
   }
 }
