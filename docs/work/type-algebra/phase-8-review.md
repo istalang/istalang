@@ -245,3 +245,64 @@ None.
 
 Still accurate: the `fitsAt`/`FitStep` contract and `memberWitnesses(through, member)` match the
 code.
+
+---
+
+# Round 3
+
+```
+REVIEW: phase 8, round 3 (fixes 64da32ba..HEAD; whole phase 546fd7bd..HEAD)
+VERDICT: approve with debt (the one open item is the plan's "production code shrinks", the tech-lead's call)
+```
+
+## Round 2 status
+
+| Round 2 | Status |
+| --- | --- |
+| Correctness 1: `holdsOneValue`'s guard counted siblings | **Resolved** (8586b06e). The guard is now per path: a type key is removed once its fields are walked. Keying by type, not entity, also lets `Box<Box<Unit>>` through. It terminates: the expansion rule cuts every endlessly growing generic recursion (`rules/expansion/types.ts`), so the walk meets finitely many instantiations. Tests now cover `(Marker, Marker)`, `Two`, `(Box<Marker>, Box<None>)` and `Box<Box<Unit>>`. |
+| Correctness 2: production code shrinks | **Still unmet**: +50 non-comment lines over the phase. Still the tech-lead's call, and no plan change records one. |
+| Correctness 3: how far 3c3cb24f reaches | **Answered by QA's probes.** `keyof(S)` into `any(Stringable)`, refused before, now runs. No test row pins `keyof(S)` or an associated type yet (a nit, below). |
+| Nit 1: refit steps folded, `expectedOf` unfolded | **Resolved** (eaac54a6). Steps are read through `concrete`, as an expression's type is. |
+| Nit 2: `converted`'s `last` | **Resolved**: its doc says why. Static lifetimes relates an assignment's part to the part of the value it was taken from. |
+| Nit 3: `fittedTo` re-tests | **Resolved**: one early return. |
+
+## New in round 3
+
+f6a4cd46 makes `leftSideFit` apply only where `layoutDecided(found)`. A difference over unknown
+types, such as `T - None`, now fits only where it is below the expected type (`undecidedFit`), and
+never as its left side.
+
+This is the right rule. Rule 6 lays a difference out as its left side only where every
+instantiation does. The generic check now refuses what no instance can fit:
+`fn z<T>(x: T - None) -> (T,): x` at `T = Int?` would put an `Int` into `(Int?,)`, which concrete
+code refuses (5001). Before, it crashed the compiler at `stepInto`. The fits a `T - None` needs
+(`T`, `T?`, `T | String`, an `any` of `T`'s traits, `Array<T>`) are all below, so they still fit.
+
+## QUALITY — must fix
+
+None.
+
+## QUALITY — nits
+
+1. **3c3cb24f's reach is not pinned by a test.** It widened `layoutDecided` from `S[K]` to every
+   computed type over unknown types (`keyof`, associated, mapped, `match`), but its one test pins
+   only `S[K]`. QA's `keyof(S)` probe is not a committed row. Add one row each for `keyof(S)` and
+   an associated type `T.Data` fitted where only `isBelow` relates them. Otherwise a later change
+   to `layoutDecided` could narrow it again unseen.
+
+## QUALITY — filed as debt
+
+None new. B139's type `match` half stays filed.
+
+## CORRECTNESS
+
+1. **Production code shrinks:** still unmet as written (+50 lines). Either the tech-lead records
+   that B139's, Q92's, Q94's and B151's added behaviour excuses it, or it stays a failed
+   criterion. It is not a code defect.
+
+The targeted suites pass on HEAD: `ruled-out-code`, `layout-at-instantiation` and
+`instantiation.test`, 272 tests. Knip is clean.
+
+## ARCHITECTURE DOC
+
+Still accurate.

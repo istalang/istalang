@@ -301,3 +301,71 @@ declaration twice.**
 - `test:full`: 425 of 427 files and 18,980 tests passed. The only failures are the two new tests
   above, failing as reported. Q89's and B137's samples passed this time.
 - `test:std`: 256 passed.
+
+## Round 3
+
+Fixes `3c3cb24f..686f3c1b`; the whole phase is `546fd7bd..686f3c1b`. Round 2's tests are committed
+unedited (`5b32da42`).
+
+```
+VERDICT: fail — on criterion 8's two open items only (production code size, the `undecided` kind),
+both waiting on the tech-lead; no behaviour violation remains
+```
+
+### Round 2's violations
+
+- **1. The crash on a difference tupled at an instance: fixed, by refusing it.** `leftSideFit`
+  now reads a difference as its left side only where every instantiation lays it out so
+  (`layoutDecided`).
+  - The body is refused with 5001 (`Expected (T,), found T - None`), for `(T,)`, `(T,)?`,
+    `(T,) | String` and `(T | String,)`. Concrete code refuses `Int` into `(Int?,)` the same way.
+  - No crash remains. The test passes through its "refused" branch.
+  - None of these, accepted on `2040a7ba`, is newly refused:
+    - `T - None` into `T?`, into `any(Stringable)?` (`T is Stringable`), and through an
+      interpolation;
+    - `Array<T - None>` into `Array<T>`;
+    - `==` against a `T`, a generic call, a closure's result, a map literal;
+    - `(T | Int) - Int` into `T | Int`.
+  - Every round 1 and round 2 instance probe gives the same value as before, `S[K]`, `keyof(S)`
+    and the disposables included.
+- **2. `==` on products naming one declaration twice: fixed.**
+  - `holdsOneValue` now tracks the path by key, so `(Marker, Marker)`, `Two`,
+    `(Box<Marker>, Box<None>)` and `Box<Box<Unit>>` give 5421.
+  - A recursion that grows its arguments can't loop it: `struct G<T> { n: G<(T,)> }` and
+    `enum E<T> { A(next: E<(T,)>) }` stop at 5125, and `==` on them finishes.
+
+### Still open from round 1
+
+- **Production code shrinks:** over the whole phase, raw lines are +712 −591, net +121, and +50
+  without comments and blank lines. The review again leaves this to the tech-lead. No plan or
+  decision records a call.
+- **The `undecided` fit kind:** unchanged since round 1. Lowering and computation still answer it
+  `unreachable`, and no decision to keep it is recorded.
+
+### Ambiguities
+
+- **4 (a difference over an unknown type, converted through its left side):** the code now
+  refuses it, and fits such a difference only by inclusion. §4.2 says only "in a generic body,
+  `T - None` and `T & X` stay as written until `T` is known". Saying that such a value fits only
+  where its values are below the expected type would put this in the spec.
+- **2 (which member a generic value takes at an instance):** still open, as in round 2.
+
+### Tests
+
+None added: round 2's two tests now pass and cover both fixes.
+
+### Full run
+
+`npm run verify`:
+- typecheck, lint and knip: passed;
+- `test:full`: 424 of 427 files and 18,979 tests passed, with 3 failures, all sampled properties
+  already in the tracker:
+  - `completion/places/grammar` "at the declared values of the corpus", seed 1317106772:
+    `test/corpus/computed/recursive-match.ista` offset 932, an indented value after
+    `const small: TreeData<Tree> =`. That is Q89's case, the file unchanged by this phase.
+  - `cut-names.test.ts`, seed -1354569957: a cut `Int.` in a written tuple type, B137.
+  - `recursive-types.test.ts` "substitutes then closes as it closes then substitutes…", seed
+    2124133750: one order keeps an `Int` member that an `any{…}` member takes whole in the
+    other, B152.
+- `verify` stops at `test:full`, so `test:std` didn't run. Round 3 changes no std code or
+  natives.
