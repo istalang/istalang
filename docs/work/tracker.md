@@ -42,7 +42,7 @@ tags: [tracker]
 
 ## Filed
 
-Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P60, Q106, B162. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
+Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P60, Q107, B162. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
 
 Size: easy (one short, local change), medium (several files or a design choice inside one layer), big (cross-layer, or a decision first). Depends on: what must happen first, or "none" when it can be done now.
 
@@ -182,6 +182,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | F39 | `Mock<F>` can't name its calls' type: a struct takes no pack, and a type `match` can't `infer` `Fn`'s parameter tuple (`case Fn<infer A, infer R, infer K is Mark, infer S is Sendability>` fails 5690/5131) nor reduce over a generic `Fn<A, R, M>`. So testing.ista recovers it through a transient rendezvous (`_offer`, `_metCalls`). Either feature lets `Mock` hold `_calls: Shared<Array<ArgsOf<F>>>` and deletes the rendezvous; weigh against the spec cost. | medium | none | b115-mocks review 2026-11-17 |
 | Q103 | A pattern's cover has one judge by its banner (`walk/covers.ts`: `coverJudged`, `types/written/pattern-types.ts`), but two places ask it again: `traitsWithin` (`walk/selections.ts`, its own `isBelow` and `meetOf`) and `isNamedBelow` (`walk/kinds/references.ts`, its own `isBelow`). Neither has `coverJudged`'s budget branch, so a question past its budget there is decided silently instead of reported (5381). Both should read `coverJudged`. | easy | none | merge review of proposal 21, 2026-11-21 |
 | Q104 | "Not yet" is combined and worded outside `answers.ts`. (1) `type-match-patterns.ts` `firstMatched` hand-rolls `someAnswer`, the last "not yet" winning where `answers.ts` says budget wins. (2) `type-matches.ts` `#reduced` treats a budget answer as pending, so a type `match` past its budget stays unreduced with no 5381. (3) `exhaustiveness/remaining.ts` `remainingOf` collapses with `isYes`, so a budget answer reads as a member remaining, reported as a missing case (5400). Settle one rule: a verdict site either reports a budget answer or decides it through `holdsNow`/`rulesOut`, and `isYes` stays inside the algebra. | medium | none | merge review of proposal 21, 2026-11-21 |
+| Q106 | Exhaustiveness words a question past its budget as a missing case. `remainingOf` (`constructs/patterns/exhaustiveness/remaining.ts`) decides whether a member is taken through `holdsNow`, so under the default policy a budget answer leaves the member remaining and the `match` reports 5400. Unlike a fit (`wiring/body/reported-fits.ts`) or a call choice (`choice.ts` `chosenWithBudgetHolding`), it never asks again with the budget holding, which would report 5381 "too large" instead. The residual of Q104, closed in merge-fix partition B. Low risk: the corpus has no budget answers. | easy | none | merge review of proposal 21, round 4, 2026-11-21 |
 
 ### Behaviour and correctness (B)
 

@@ -138,3 +138,120 @@ Needs these updates:
 - `docs/reuse/types-and-fitting.md:38` gives `isHandleType` and `isHandleDeclaration` one path. `isHandleType` is in `types/properties/handles.ts`.
 
 The rest of the checker's folder entries, and the surface list against `.dependency-cruiser.mjs`, match the code.
+
+## Round 2 — merge-fix partition A (`11acc2fa..c41359af`)
+
+```
+REVIEW: merge-fix partition A, against must-fix 1, Q102, Q105, the doc fixes, and merge QA
+        violation 2 and ambiguity 2
+VERDICT: changes required: one new must-fix (R2-1), which the meet half of must-fix 1 opened;
+         everything else is resolved
+```
+
+### Resolved
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Must-fix 1, differences | resolved | Rule 6 has one home, `guaranteedTypesOf` (`types/type/value-guarantees.ts`). `knownConstraints` and `structConstraintsOn` are now `Handlers` tables that read through it, and so do `disposable` and `value-walk`. The round-1 program compiles and runs (`test/unions/known-through-parts.test.ts`), and so do `v.title + "x"` and completion on `v.`. Structure went first (bd033412, a0a689d4), behaviour after. |
+| Q102 | resolved | Each listed switch either became a table or states in its doc comment why its default is the rule, as Q102 allowed. The comments match the code: `namesOpaquely`'s banner now names meets and differences as never opaque, and its default says so. |
+| Q105 | resolved | `soleMemberBesideNone` and `instantiatedCasePattern` replace the homonyms, the `keyOf` forwarder is gone, and the union step is named once (`mergedUnionOf`). `unionOf` and `recursiveOf` both use it, so members are normalized once. `coreUnionOf`'s `merge` callback is the seam that lets the identity layer take the algebra's rule without importing it. That is fine. |
+| Doc fixes | resolved | All four lines are finished or corrected. The new units are indexed in `docs/reuse/types-and-fitting.md`. |
+| QA violation 2 | resolved | `dispatchEntry` switches over the receiver as `concreteIn` lays it out, through lowering's one seam. `(Int - 0) \| String`, `(String - "") \| Int`, a three-member union with two differences, a generic `Stringable` bound and a template all run (my probe printed `3a3truetrue`), and the QA test passes. |
+| QA ambiguity 2 | resolved | Ruled in §4.2: a difference's items and fields read through `A`. `outerLayoutOf` is that reading, and the tuple item, struct field, field getter and `conform` all use it. `t.0` and `t?.1` on `(Int, Int) - (0, 0)` run. |
+
+**Two functions, two questions, which is right:**
+- `guaranteedTypesOf` answers what is known of a value: a meet gives its parts.
+- `outerLayoutOf` answers what the value is laid out as: a meet stays a meet, and a recursive type is unfolded.
+
+Witnesses and positions need the layout, and constraints need the guarantees. Each function has one home, and each user's doc comment says which question it asks.
+
+### QUALITY — must fix
+
+**R2-1. A field read on a meet now checks clean, but its type becomes the error type when instantiated, so lowering crashes.**
+
+**Principle:** fix the cause, not the symptom. The extension turned a refused program into a compiler crash.
+
+`checked-field.ts` now reads a field of a meet by name (`isOpaque(laidOut) || laidOut.kind === 'meet'`), and `structConstraintsOn` answers for a meet. So the program below checks clean. At 11acc2fa it was refused with 5013 "T & any(Marked) has no field 'title'".
+
+```ista
+struct Named { title: String }
+
+trait Marked:
+  fn mark(self: Self) -> Int
+
+fn mark(self: Named) -> Int: 1
+
+fn titleOf<T is struct { title: String }>(x: T) -> String:
+  match x:
+    case any(Marked) as m:
+      const t = m.title
+      t + "x"
+    case _: "plain"
+
+live async fn main() -> String:
+  titleOf(Named { title: "a" })
+```
+
+- **`ista check`** reports nothing.
+- **`ista run`** throws `Unreachable: A error type can't reach lowering.`
+- **Other uses crash the same way.** `m.title + "x"` or `` `${m.title}` `` gives `A Binary at 39 … which checking found a mistake in, is lowered`.
+- **What still runs:** returning `m.title` directly, and `const t: String = m.title`. In both, a fit into the expected type stands in for the read's own type, which hides the problem.
+- **The type of difference reads is fine:** `v.title + "x"` on `T - None` runs.
+- **Where the cause probably is:** the type of a named field read whose receiver is a meet. At an instantiation it does not reduce to the field's type.
+- **Why the test missed it:** the new test, "reads a field the struct constraint of a part names", asserts only `codesOf(...) == []`.
+
+**Fix:** make the named read's type on a meet reduce at an instantiation, as an opaque receiver's does. Add run rows for the program above with an untyped local, a `+` and a template. If that cannot be done in this partition, take `meet` back out of the named read and `structConstraintsOn`. A meet then refuses with 5013, as before, until lowering can read it. Refusing at check is acceptable; crashing at run is not.
+
+**Cost if unfixed:** a program the checker accepts crashes the compiler. That breaks the guarantee that lowering runs only on an error-free program, and this time no diagnostic is shown.
+
+### Debt
+
+None new.
+
+## Round 3 — partition A, R2-1 (`c41359af..62543e73`, rebased on 11acc2fa)
+
+```
+REVIEW: merge-fix partition A, round 3, against R2-1
+VERDICT: approve
+```
+
+`git range-diff` shows the eight round-2 commits unchanged, plus two new ones.
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| R2-1 | resolved | `fieldTypeOf` types a meet's field as the meet of its parts' field types (`struct-keys.ts` `meetFieldType`). It reads the parts through `guaranteedTypesOf`, Rule 6's one home, and builds through `meetOfAll`. So the read's own type reduces at an instantiation. Where an instance reduces the meet to `Never` (`Plain & any(Marked)`), the read is by name on `Never`, and lowering reads nothing, since no value reaches it (`lowering/flow/parts.ts`). The tests now run each form at both instances: an untyped local, `+` and a template. |
+
+My own probes ran, on the round-2 program, at a `Named` instance and at an emptied `Plain` one:
+- the round-2 program itself;
+- a nested field read, `m.inner.n`;
+- a field of a local holding a nested struct;
+- a method call;
+- a field through a generic `id(m)`;
+- a tuple item;
+- `==` in a condition;
+- an array item.
+
+Each prints the expected `…plain`.
+
+The spec commit (f078fc14) puts `-` beside `&` among what makes a type parameter invariant. That matches `usage-walk.ts`, which reads a computed type, a meet and a difference as invariant.
+
+**Watch, not a finding:** `Never` is special-cased in two places, `namedFieldRead` and lowering's field step. Each says why, and both are needed: checking decides the read's form, and lowering emits it. If more operations on an emptied meet need their own case, the general rule "lowering writes no code reading a value of `Never`" should get one home in lowering. The probes above found no such operation.
+
+## Round 4 — merge-fix partition B (`01bb0a3a..3f79f624`)
+
+```
+REVIEW: merge-fix partition B, against must-fix 2 (and B161), Q103, Q104, and merge QA violation 1
+        and ambiguity 1
+VERDICT: approve with debt (Q106, the narrow residual of Q104)
+```
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Must-fix 2, B161 | resolved | The error count is gone from patterns; `errorCount` is left only in the overload explainer, where it was before the branch. A walk's `report` marks it refused on an error, and every report in `walk/` goes through it. A leaf or selection whose mistake was reported where something else checked it (a compared value, a `compare` call, a type that didn't resolve) returns `'refused'`. That is now the one shape: the `failed` leaf is deleted. Structure went first (a40a2109), then behaviour (9405bfc9). B161's field-loop row is a test (`test/computed/field-loops.test.ts`). An unknown name in a case, and a type argument that doesn't resolve, each report one error and nothing more. |
+| Q103 | resolved | `judgedCoverOf` (`walk/covers.ts`) pairs a cover with `coverJudged`'s verdict. `traitsWithin` reads `met.whole` and `met.type`, and `isNamedBelow` became `isWhollyCovered`. Neither asks `isBelow` or `meetOf` any more. The budget case is reported once, in `judgedSelection` (5381), before either is reached. |
+| Q104 (1) and (2) | resolved | `firstHolding` in `answers.ts` is `someAnswer` with the item it found, and `firstMatched` uses it, so budget wins as the rule says. A type `match` past its budget is an unreduced use with cause `'budget'`, reported as 5381 (`reduction-requirements.ts`), and `answers.test.ts` covers the combinators. |
+| Q104 (3) | residual → **Q106** | `remainingOf` now decides through `holdsNow`, which is the rule. But exhaustiveness never asks again with the budget holding, as fits and calls do, so a budget answer is still reported as a missing case (5400), not 5381. Low risk. |
+| QA violation 1 | resolved | `branchOnMembers` (`lowering/values/members/tests.ts`) tests a tuple member holding a literal item by item, recursing through `branchOnMembers` for each item. So the decoder refuses a value its right side holds. I ran each, and each is refused while its near miss is accepted: `(Int, Int) - (0, 0)` on `[0,0]`; `(Int, Int) - (0, Int)` on `[0,7]`; `(Bool, Bool) - (true, true)`; inside an array (`$.code[1]`) and an optional; `(Int - 0, Int) - (1, 1)` on `[1,1]`; a nested `((0, 0), 1)`; and a union item `(0 \| 1, 0)`. |
+| QA ambiguity 1 | resolved | Ruled as refused: `T is (X)` and `any((X))` are refused like a list (§8.3 now says "a trait in parentheses"). `constraints.ts` no longer unwraps the parentheses, the test asserting the opposite is deleted, and `type-operators.test.ts` covers both forms. |
+
+No new structural findings. `Reporting` (`walk/taking.ts`) is the narrow interface both the walk and assignments' targets implement. Assignments pass reports straight on, since a target refuses rather than tests.
