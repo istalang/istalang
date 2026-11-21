@@ -17,6 +17,7 @@ import { budgetAnswer, yesAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import {
+  boolType,
   intType,
   literalType,
   neverType,
@@ -101,6 +102,19 @@ describe("each form's values (Rule 1)", () => {
     const [keyed] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
     const [key] = keyed?.kind === 'FunctionDeclaration' ? checker.parametersOf(keyed) : [];
     expect(key && isBelow(key.type, stringType, checker.typeRules).kind).toBe('yes');
+  });
+
+  it("puts a struct parameter's field below the type its entry gives (B139)", () => {
+    const text =
+      'fn read<S is struct { meta: String, tag: Int }, K in "meta" | "tag">(meta: S[K]): ()\n';
+    const program = stdProgramOf({ 'main.ista': text });
+    const checker = checkProgram(program);
+    const [read] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
+    const [meta] = read?.kind === 'FunctionDeclaration' ? checker.parametersOf(read) : [];
+    expect(meta?.type.kind).toBe('field');
+    const either = unionOf([stringType, intType], checker.typeRules);
+    expect(meta && isBelow(meta.type, either, checker.typeRules).kind).toBe('yes');
+    expect(meta && isBelow(meta.type, boolType, checker.typeRules).kind).toBe('no');
   });
 });
 
