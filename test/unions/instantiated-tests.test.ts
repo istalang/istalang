@@ -89,4 +89,11 @@ describe('a test only an instantiation decides', () => {
       checkerDiagnostics.takenApartUndecided.code,
     ]);
   });
+
+  it('tests the meet of a member an instantiation decides beside one the body decides', async () => {
+    const declarations = ['fn text<T>(x: T | "a") -> Bool: x is String'];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls = ['text<String>("b")', 'text<String>("a")', 'text<Int>(1)', 'text<Int>("a")'];
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('true|true|false|true');
+  });
 });
