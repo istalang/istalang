@@ -11,9 +11,11 @@
  * - Through a meet's parts: an instance may narrow what a part holds, so `y.a = none` on
  *   `{ a: Int? } & T` would store `none` where `T = { a: Int }` holds an `Int`.
  *
- * A field a struct constraint names is the value's own type's, at the type it names exactly, so it
- * may be written. The rule reads the value's exact type (`exactLayoutOf`), never the bounds
- * `askLaidOut` gives, as a struct constraint does (resolution/conformance/shortfalls.ts).
+ * The rule reads the value's exact type (`exactLayoutOf`), as a struct constraint does
+ * (resolution/conformance/shortfalls.ts). One bound is read too: a field a struct constraint names
+ * may be written through a meet, since the naming part fixes its type in every instance (§8.1) and
+ * a direct write has the meet's field type, the narrowest of the parts', so it stays within each.
+ * A generic meeting the constraint would widen it, which is why conformance reads no bound.
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -39,7 +41,7 @@ export function fieldWriteOf(checker: CheckerContext, given: Type, name: string)
   if (exact !== undefined && !isOpaque(exact)) {
     return 'allowed';
   }
-  if (storedFieldOf(checker, outerLayoutOf(given), name) === 'named') {
+  if (storedFieldOf(checker, exact ?? outerLayoutOf(given), name) === 'named') {
     return 'allowed';
   }
   return { refused: exact === undefined ? 'meet' : 'required' };
