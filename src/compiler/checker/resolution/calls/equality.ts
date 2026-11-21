@@ -24,8 +24,7 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { holdsOneValue } from '../../types/algebra/descriptors.ts';
-import { areDisjoint, equivalent } from '../../types/algebra/questions.ts';
+import { areDisjoint, equivalent, holdsOneValue } from '../../types/algebra/questions.ts';
 import { testedFit } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { isYes } from '../../types/type/answers.ts';

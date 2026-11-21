@@ -16,10 +16,10 @@
 
 import { isYes } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
+import { holdsOneValueByForm, isPrimitive } from '../type/primitives.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
-import { type Component, componentOf, holdsOneValueByForm } from './descriptors.ts';
+import { type Component, componentOf } from './descriptors.ts';
 import { byKey } from './keys.ts';
 import { isBelow, isEmpty } from './questions.ts';
 
