@@ -190,7 +190,7 @@ export function startEncodeEntry(lowering: Lowering, startable: Startable): Code
   const { target, outcome } = startable;
   const json = jsonOf(checker);
   const code = new SynthesizedCode(lowering, startSpanOf(target), {
-    parameters: [tables.types.reference(tables.declared.concreteIn(noSubstitution, outcome))],
+    parameters: [tables.types.reference(tables.declared.concrete(outcome))],
     result: tables.types.reference(json),
     mode: 'simple',
   });

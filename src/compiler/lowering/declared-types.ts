@@ -8,7 +8,7 @@
  * checker where lowering is composed (`declaredTypesOf`), reads them.
  *
  * - A read of a concrete type's members (its fields, its variants, a handle's value), which the
- *   checker gives substituted already, passes them through `concreteIn` with no substitution.
+ *   checker gives substituted already, passes them through `concrete`, `concreteIn` with no substitution.
  * - A read of a possibly generic declaration (a function's parameters, its result) takes the
  *   substitution its instance or call makes; a declaration with no type parameters takes the empty
  *   one, which is all an instance of it makes.
@@ -85,6 +85,8 @@ interface WrittenSignature {
 export interface DeclaredTypes {
   /** `type` made concrete for lowering by `substitution`, a call's or an instance's. */
   readonly concreteIn: (substitution: Substitution, type: Type) => Type;
+  /** `type`, substituted already or naming no type parameter, made concrete for lowering. */
+  readonly concrete: (type: Type) => Type;
   /** The fields of the struct type `type`; undefined for a type with none declared. */
   readonly fieldsOf: (type: Type) => readonly FieldMember[] | undefined;
   /** The variants of the enum type `type`, with their fields; undefined for no enum. */
@@ -119,17 +121,17 @@ export interface DeclaredTypes {
 }
 
 /**
- * Fields made concrete by `concreteIn`, with no substitution: the checker gives them substituted,
- * each type's as one array, which never changes, so each array is made concrete once.
+ * Fields made concrete by `concrete`: the checker gives them substituted, each type's as one array,
+ * which never changes, so each array is made concrete once.
  */
 function concreteFieldsBy(
-  concreteIn: DeclaredTypes['concreteIn'],
+  concrete: DeclaredTypes['concrete'],
 ): (fields: readonly FieldMember[]) => readonly FieldMember[] {
-  const concrete = new WeakMap<readonly FieldMember[], readonly FieldMember[]>();
+  const made = new WeakMap<readonly FieldMember[], readonly FieldMember[]>();
   return (fields) =>
-    memo(concrete, fields, () =>
+    memo(made, fields, () =>
       kept(fields, (field) => {
-        const type = concreteIn(noSubstitution, field.type);
+        const type = concrete(field.type);
         return type === field.type ? field : { ...field, type };
       }),
     );
@@ -141,16 +143,18 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
   // strip (proposal 21 design 8).
   const concreteIn = (substitution: Substitution, type: Type): Type =>
     withoutDifferences(substitute(type, substitution, checker.typeRules), checker.typeRules);
-  const concreteFields = concreteFieldsBy(concreteIn);
+  const concrete = (type: Type): Type => concreteIn(noSubstitution, type);
+  const concreteFields = concreteFieldsBy(concrete);
   const concreteConstant = (constant: CheckedConstant | undefined) => {
     if (constant?.type === undefined) {
       return constant;
     }
-    const type = concreteIn(noSubstitution, constant.type);
+    const type = concrete(constant.type);
     return type === constant.type ? constant : { ...constant, type };
   };
   return {
     concreteIn,
+    concrete,
     fieldsOf: (type) => {
       const fields = checker.fieldsOf(type);
       return fields === undefined ? undefined : concreteFields(fields);
