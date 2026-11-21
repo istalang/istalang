@@ -25,7 +25,8 @@ import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { fitOf, singleElement } from './fit/index.ts';
+import { fitOf } from './fit/index.ts';
+import { singleElement } from './fit/one-element-tuples.ts';
 import { heldBesideNone } from './unwrapped.ts';
 
 /** What joining asks of the program: how a type fits another, and how types are built. */

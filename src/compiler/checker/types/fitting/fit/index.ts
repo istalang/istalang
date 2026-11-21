@@ -65,6 +65,7 @@ import type { TypeRules } from '../../type/type-rules.ts';
 import { fitsAsIs, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
 import { entersAny } from './any-entry.ts';
+import { singleConversion } from './one-element-tuples.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
 
 /**
@@ -421,28 +422,6 @@ function intoSeveral(found: Type, expected: Type, fitting: Fitting): boolean {
     ownMember(found, expected, rules) === undefined &&
     membersConverting(found, expected, rules).length > 1
   );
-}
-
-/**
- * How `found` converts to `expected` between a one-element tuple and its element (§4.5): made one
- * where one of it is expected, or taken out where its element is; undefined when neither.
- */
-function singleConversion(
-  found: Type,
-  expected: Type,
-  exact: (expected: Type, found: Type) => boolean,
-): 'tupled' | 'untupled' | undefined {
-  const element = singleElement(expected);
-  if (element !== undefined && exact(element, found)) {
-    return 'tupled';
-  }
-  const inside = singleElement(found);
-  return inside !== undefined && exact(expected, inside) ? 'untupled' : undefined;
-}
-
-/** The element of a one-element tuple type; undefined for any other type. */
-export function singleElement(type: Type): Type | undefined {
-  return type.kind === 'tuple' && type.elements.length === 1 ? type.elements[0] : undefined;
 }
 
 /**
