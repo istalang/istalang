@@ -12,6 +12,7 @@
  *   known struct it is the field's type, and an entry asking an exact type gives that type.
  */
 
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { AssociatedType, RequiredAssociatedType } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionOf } from '../algebra/index.ts';
@@ -20,7 +21,7 @@ import { constraintOn, substitute, substituteConstraint } from '../parts/substit
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isOpaque } from '../type/computed-types.ts';
 import { inFieldOrder } from '../type/field-order.ts';
-import type { Constraint, Type } from '../type/index.ts';
+import type { Constraint, Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { keyParameter, membersOf, parameterType, typeParameterOf } from '../type/index.ts';
 import { isPrimitive, literalType } from '../type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
@@ -33,63 +34,108 @@ import { constraintSubstitution, requiredAssociatedTypes } from './constraints.t
  * other type.
  */
 export function knownConstraints(checker: CheckerContext, type: Type): readonly Constraint[] {
-  switch (type.kind) {
-    case 'any':
-      return type.constraints.map((constraint) =>
-        constraintOn(constraint, type, checker.typeRules),
-      );
-    case 'parameter':
-    case 'variable': {
-      const parameter = typeParameterOf(type);
-      return parameter === undefined ? [] : checker.constraintsOf(parameter);
-    }
-    case 'associated':
-      return boundsOf(checker, type).traits;
-    case 'meet':
-      // A value of a meet is a value of each part, so it meets what each does (Rule 6).
-      return type.parts.flatMap((part) =>
-        part.kind === 'any'
-          ? part.constraints.map((constraint) => constraintOn(constraint, type, checker.typeRules))
-          : knownConstraints(checker, part),
-      );
-    case 'field':
-      return entryRules(checker, type).flatMap((rule) =>
-        rule.kind === 'meets'
-          ? rule.traits.map((trait) => constraintOn(trait, type, checker.typeRules))
-          : [],
-      );
-    default:
-      return [];
-  }
+  return handlerOf(constraintsByKind, type)(checker, type, type);
 }
 
-/** The struct constraints `type` meets by what it is: a type parameter's or a computed type's. */
+/** The struct constraints `type` meets by what it is (`structConstraintsByKind`). */
 export function structConstraintsOn(
   checker: CheckerContext,
   type: Type,
 ): readonly StructConstraintModel[] {
-  switch (type.kind) {
-    case 'parameter':
-    case 'variable': {
-      const parameter = typeParameterOf(type);
-      const meeting = type.kind === 'parameter' ? type.meeting : undefined;
-      return [
-        ...(parameter === undefined ? [] : checker.structConstraintsOf(parameter)),
-        ...(meeting === undefined ? [] : [meeting.constraint]),
-      ];
-    }
-    case 'associated':
-      return boundsOf(checker, type).structs;
-    case 'field':
-      return entryRules(checker, type).flatMap((rule) =>
-        rule.kind === 'meets' ? rule.structs : [],
-      );
-    case 'mapped':
-      return [mappedStructConstraint(checker, type)];
-    default:
-      return [];
-  }
+  return handlerOf(structConstraintsByKind, type)(checker, type);
 }
+
+/** A type that meets nothing by what it is: a known type meets what its witnesses make it. */
+const meetsNothing = (): readonly never[] => [];
+
+/** What a type parameter, or a variable standing for one, is declared to meet. */
+const parameterConstraints = (
+  checker: CheckerContext,
+  type: TypeParameterType | VariableType,
+): readonly Constraint[] => {
+  const parameter = typeParameterOf(type);
+  return parameter === undefined ? [] : checker.constraintsOf(parameter);
+};
+
+/**
+ * The constraints a value of each kind of type meets by what it is (`knownConstraints`), `Self`
+ * bound to `self`, the type the value has: an `any` type's traits and a field's asked traits are
+ * written over `Self`, while a type parameter's name it already.
+ */
+const constraintsByKind: Handlers<CheckerContext, Type, [self: Type], readonly Constraint[]> = {
+  any: (checker, type, self) =>
+    type.constraints.map((constraint) => constraintOn(constraint, self, checker.typeRules)),
+  parameter: parameterConstraints,
+  variable: parameterConstraints,
+  associated: (checker, type) => boundsOf(checker, type).traits,
+  field: (checker, type, self) =>
+    entryRules(checker, type).flatMap((rule) =>
+      rule.kind === 'meets'
+        ? rule.traits.map((trait) => constraintOn(trait, self, checker.typeRules))
+        : [],
+    ),
+  meet: (checker, type) =>
+    type.parts.flatMap((part) =>
+      part.kind === 'any'
+        ? part.constraints.map((constraint) => constraintOn(constraint, type, checker.typeRules))
+        : knownConstraints(checker, part),
+    ),
+  difference: meetsNothing,
+  primitive: meetsNothing,
+  literal: meetsNothing,
+  nominal: meetsNothing,
+  anonymous: meetsNothing,
+  tuple: meetsNothing,
+  function: meetsNothing,
+  union: meetsNothing,
+  keys: meetsNothing,
+  mapped: meetsNothing,
+  match: meetsNothing,
+  recursive: meetsNothing,
+  error: meetsNothing,
+};
+
+/**
+ * The struct constraints a value of each kind of type meets by what it is (`structConstraintsOn`):
+ * a type parameter's, with the one a `for` over its fields meets it by, a computed type's, and a
+ * mapped type's by its shape.
+ */
+const structConstraintsByKind: Handlers<
+  CheckerContext,
+  Type,
+  [],
+  readonly StructConstraintModel[]
+> = {
+  parameter: (checker, type) => {
+    const parameter = typeParameterOf(type);
+    return [
+      ...(parameter === undefined ? [] : checker.structConstraintsOf(parameter)),
+      ...(type.meeting === undefined ? [] : [type.meeting.constraint]),
+    ];
+  },
+  variable: (checker, type) => {
+    const parameter = typeParameterOf(type);
+    return parameter === undefined ? [] : checker.structConstraintsOf(parameter);
+  },
+  associated: (checker, type) => boundsOf(checker, type).structs,
+  field: (checker, type) =>
+    entryRules(checker, type).flatMap((rule) => (rule.kind === 'meets' ? rule.structs : [])),
+  mapped: (checker, type) => [mappedStructConstraint(checker, type)],
+  meet: meetsNothing,
+  difference: meetsNothing,
+  any: meetsNothing,
+  primitive: meetsNothing,
+  literal: meetsNothing,
+  nominal: meetsNothing,
+  anonymous: meetsNothing,
+  tuple: meetsNothing,
+  function: meetsNothing,
+  union: meetsNothing,
+  keys: meetsNothing,
+  match: meetsNothing,
+  recursive: meetsNothing,
+  error: meetsNothing,
+};
 
 /**
  * The struct constraint a mapped struct type whose keys aren't known yet meets by its shape

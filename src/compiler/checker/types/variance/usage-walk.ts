@@ -64,7 +64,7 @@ export class UsageWalk {
         this.#each(typeChildren(type), at);
         return;
       default:
-        // Computed types: no variance.
+        // A computed type, a meet (§8.1) or a difference: invariant.
         this.#each(typeChildren(type), 'invariant');
     }
   }

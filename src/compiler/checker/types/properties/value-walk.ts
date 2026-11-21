@@ -33,6 +33,7 @@ import { typeKeys } from '../identity/type-keys.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { type MatchType, unfolded } from '../type/computed-types.ts';
 import type { FunctionType, NominalType, Type } from '../type/index.ts';
+import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 
 /** How a question reads the parts a declared type, a type `match` and a function hold. */
 export interface ValueView {
@@ -169,8 +170,8 @@ const partsByKind: Handlers<ValueView, Type, [], readonly Type[]> = {
   tuple: (_, type) => type.elements,
   anonymous: (_, type) => type.fields.map((field) => field.type),
   union: (_, type) => type.members,
-  meet: (_, type) => type.parts,
-  difference: (_, type) => [type.of],
+  meet: (_, type) => guaranteedTypesOf(type),
+  difference: (_, type) => guaranteedTypesOf(type),
   nominal: (view, type) => view.nominal(type),
   mapped: (_, type) => [...type.named.map((field) => field.type), type.value],
   match: (view, type) => view.match(type),

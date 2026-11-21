@@ -119,7 +119,10 @@ function matchWhole(matching: Matching, pattern: Type, type: Type): Answer {
   return matchType(matching, pattern, refined);
 }
 
-/** The type `type` refines, matched whole: a literal's base, a difference's left side. */
+/**
+ * The type `type` refines, matched whole: a literal's base, a difference's left side; none for any
+ * other type, a meet's value being a value of every part, not of one it refines.
+ */
 function refinedOf(type: Type): Type | undefined {
   switch (type.kind) {
     case 'literal':

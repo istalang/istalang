@@ -125,7 +125,10 @@ export function baseNameOf(atom: PrimitiveType | LiteralType): string {
   return atom.kind === 'primitive' ? atom.name : literalBase(atom.value);
 }
 
-/** What atoms `atom` can hold one another with; undefined for an `any`, open or error atom. */
+/**
+ * What atoms `atom` can hold one another with; undefined for an `any`, open or error atom, and for
+ * a meet or a difference, which a descriptor splits into atoms and is never one.
+ */
 export function componentOf(atom: Type): Component | undefined {
   switch (atom.kind) {
     case 'primitive':

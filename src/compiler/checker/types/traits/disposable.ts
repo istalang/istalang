@@ -10,6 +10,7 @@ import { disposeFunction } from '../../../../foundation/language/well-known/impl
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Type } from '../type/index.ts';
+import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 import { requiredFunctions } from './constraints.ts';
 import { knownConstraints } from './known-constraints.ts';
 
@@ -18,6 +19,10 @@ const requiresDispose = (checker: CheckerContext, type: Type): boolean =>
   knownConstraints(checker, type).some(({ trait }) =>
     requiredFunctions(trait).some(({ name }) => name.text === disposeFunction),
   );
+
+/** Whether a type a value of `type` is a value of is disposable, so the value is too (Rule 6). */
+const disposableThroughGuarantees = (checker: CheckerContext, type: Type): boolean =>
+  guaranteedTypesOf(type).some((each) => isDisposable(checker, each));
 
 /** A type whose values are never disposable. */
 const neverDisposable = (): boolean => false;
@@ -33,9 +38,8 @@ const disposability: Handlers<CheckerContext, Type, [], boolean> = {
   primitive: neverDisposable,
   literal: neverDisposable,
   union: neverDisposable,
-  // A value of a meet has both types, so it is disposable where either side is.
-  meet: (checker, type) => type.parts.some((part) => isDisposable(checker, part)),
-  difference: (checker, type) => isDisposable(checker, type.of),
+  meet: (checker, type) => disposableThroughGuarantees(checker, type),
+  difference: (checker, type) => disposableThroughGuarantees(checker, type),
   keys: neverDisposable,
   mapped: neverDisposable,
   match: neverDisposable,

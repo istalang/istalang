@@ -83,7 +83,10 @@ const optionalOwner = 'T?';
  */
 export type StaticOwner = NominalDeclaration | PrimitiveName | ShapeKey | typeof optionalOwner;
 
-/** What static functions on `type` are declared on; undefined for a type that has none. */
+/**
+ * What static functions on `type` are declared on; undefined for a type that has none, which is any
+ * other: none is declared on a type parameter, an `any` type, a meet or a difference.
+ */
 export function staticOwnerOf(type: Type | undefined): StaticOwner | undefined {
   switch (type?.kind) {
     case 'primitive':

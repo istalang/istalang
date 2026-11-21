@@ -248,7 +248,8 @@ function ownValueKindsOf(checker: CheckerContext, part: Type): readonly Type[] {
 /**
  * Whether no value of `type` holds anything of a kind, by its form alone: a primitive, a literal, a
  * function (simple data, proposal 8, Rule 2) or a type parameter's value (passed through, Rule 3).
- * Most values a body computes are, so their kinds need no key.
+ * Most values a body computes are, so their kinds need no key. Any other type, a meet or a
+ * difference among them, may hold one, so its kinds are computed.
  */
 function holdsNoKind(type: Type): boolean {
   switch (type.kind) {
