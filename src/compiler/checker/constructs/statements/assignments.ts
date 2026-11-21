@@ -16,7 +16,7 @@
  *   of it or an operator's result, so each part records its own fit. A place a key that may name
  *   several fields reads takes a value fitting each of them (§10.2), which converts into whichever
  *   the key names once its fields are concrete: its part records that, not one conversion
- *   (`WrittenFit`), since an instantiation may leave the key one name or several.
+ *   (`intoKeyedField`), since an instantiation may leave the key one name or several.
  * - `*x = v` writes the value behind the handle `x` whole (§10.2;
  *   constructs/expressions/access/dereference.ts), as its one part.
  * - `_` as a target holds the value without a name, so it records no part to write (§7.1).
@@ -48,13 +48,17 @@ import {
   severalKeyedFields,
 } from '../../resolution/calls/places.ts';
 import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
-import type { AssignedPart, WrittenFit } from '../../surface/checked-body.ts';
+import type { AssignedPart } from '../../surface/checked-body.ts';
 import type { FieldStep } from '../../surface/checked-pattern.ts';
+import { isExact } from '../../types/fitting/fit/index.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, tupleType } from '../../types/type/primitives.ts';
 import { anyShape, type Shape } from '../patterns/exhaustiveness/exhaustiveness.ts';
 import type { ValuePart } from '../patterns/walk/parts.ts';
 import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking.ts';
+
+/** How a place's part of an assigned value converts to fit it. */
+type AssignedFits = Extract<AssignedPart, { readonly kind: 'place' }>['fits'];
 
 export function checkAssignment(context: BodyContext, node: Assignment): void {
   const [only, ...more] = node.targets;
@@ -166,7 +170,7 @@ interface Written {
 
 /** A part of an assigned value as taken apart: a place's with what it writes, before it is fitted. */
 type WrittenPart =
-  | (Omit<Extract<AssignedPart, { readonly kind: 'place' }>, 'fit'> & Written)
+  | (Omit<Extract<AssignedPart, { readonly kind: 'place' }>, 'fits'> & Written)
   | Extract<AssignedPart, { readonly kind: 'unnamed' }>;
 
 /**
@@ -203,11 +207,10 @@ function fittedPart(
   if (part.kind === 'unnamed') {
     return { ...part, type: solved(part.type) };
   }
-  const { at, ...written } = part;
+  const { at, place, ...written } = part;
   const type = solved(part.type);
-  const place = solved(part.place);
-  const fit = writtenFit(context, part.target, { type, place, at });
-  return { ...written, type, place, fit };
+  const fits = writtenFits(context, part.target, { type, place: solved(place), at });
+  return { ...written, type, fits };
 }
 
 /**
@@ -215,14 +218,15 @@ function fittedPart(
  * several fields reads it, fitting each of their types, then converted into whichever the key names
  * as the instantiation makes it concrete.
  */
-function writtenFit(
+function writtenFits(
   context: BodyContext,
   target: Expression,
   { type, place, at }: Written,
-): WrittenFit {
+): AssignedFits {
   const fields = severalKeyedFields(context, target);
   if (fields === undefined) {
-    return context.fitWritten(type, place, target, at);
+    const fit = context.fitWritten(type, place, target, at);
+    return isExact(fit) ? [] : [{ from: type, to: place, fit }];
   }
   for (const field of fields) {
     context.fitWritten(type, field, target, at);

@@ -190,15 +190,12 @@ function valuesIn(value: unknown, seen = new Set<unknown>()): readonly unknown[]
   return [value, ...held];
 }
 
-/**
- * What each typed table of `body` records at `node`. A fit, an assigned part's too, stays in the
- * body's own types, which an instantiation fits its own again (`fitsOf`): its flow's copies hold
- * those fits.
- */
+/** What each typed table of `body` records at `node`. */
 function typedTablesAt(body: CheckedBody, node: SyntaxNode): readonly unknown[] {
   const expression = node as Expression;
   return [
     body.typeOf(expression),
+    body.fitsAt(expression),
     body.chainOf(expression),
     body.patternOf(node as Pattern),
     node.kind === 'MemberAccess' ? body.fieldReadOf(node) : undefined,
@@ -212,9 +209,7 @@ function typedTablesAt(body: CheckedBody, node: SyntaxNode): readonly unknown[] 
     node.kind === 'For' || node.kind === 'Comprehension' || node.kind === 'Spread'
       ? body.iterationOf(node)
       : undefined,
-    node.kind === 'Assignment'
-      ? body.assignedOf(node).map((part) => ({ ...part, fit: undefined }))
-      : undefined,
+    node.kind === 'Assignment' ? body.assignedOf(node) : undefined,
   ];
 }
 
@@ -244,11 +239,7 @@ describe('a generic function instantiated as lowering reads it', () => {
       const { tree } = programModule(program, checker.moduleOf(generic));
       const written = bodyOf(tree, generic);
       const nodes = written === undefined ? [] : nodesUnder(tree, written);
-      const flow = written === undefined ? undefined : instance.flowOf(written, checker);
-      const fits = flow?.blocks.flatMap(({ operations }) =>
-        operations.flatMap((operation) => (operation.op === 'copy' ? [operation.fit] : [])),
-      );
-      return [instance.result, fits, ...nodes.flatMap((node) => typedTablesAt(instance, node))]
+      return [instance.result, ...nodes.flatMap((node) => typedTablesAt(instance, node))]
         .flatMap((each) => valuesIn(each))
         .filter(
           (each) =>

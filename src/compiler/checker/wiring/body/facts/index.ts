@@ -13,10 +13,7 @@ import type { FieldLoopHeader } from '../../../../syntax/expressions/index.ts';
 import type { Pass } from '../../../contexts/passes.ts';
 import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
 import type { BodyFacts, CheckedBody, FieldPass } from '../../../surface/checked-body.ts';
-import { exactFit } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { checkedFits, instantiatedFits } from './instantiated-fits.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import {
   type AcrossPasses,
@@ -139,13 +136,14 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
         units.iterations.formOf(iteration, pass),
     instantiated: (iterationOf, by) => readThrough(iterationOf, by.iteration),
   },
-  fitAt: {
+  fitsAt: {
     at:
       ({ records }, pass) =>
-      (site) =>
-        records.fits.get(site, pass) ?? exactFit,
-    // An instantiation reads a fit in the body's own types, and fits its own again (`fitsOf`).
-    instantiated: asChecked,
+      (site) => {
+        const step = records.fits.get(site, pass);
+        return step === undefined ? [] : [step];
+      },
+    instantiated: (fitsAt, by) => (site) => fitsAt(site).flatMap(by.fits),
   },
   targetsOf: {
     at:
@@ -333,7 +331,6 @@ export function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
   return bodyOf((name) => bodyFacts[name].at(recorded, pass, bodyAt), recorded.flows, {
     substitution: new Map(),
     concrete: (type) => type,
-    fitsOf: (_found, expected, fit) => checkedFits(expected, fit),
   });
 }
 
@@ -344,7 +341,7 @@ export function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
 function bodyOf(
   factOf: <Name extends FactName>(name: Name) => BodyFacts[Name],
   flows: FlowSource,
-  { substitution, concrete, fitsOf }: Pick<CheckedBody, 'substitution' | 'concrete' | 'fitsOf'>,
+  { substitution, concrete }: Pick<CheckedBody, 'substitution' | 'concrete'>,
 ): CheckedBody {
   const answered: Partial<Record<FactName, unknown>> = {};
   for (const name of factNames) {
@@ -356,22 +353,12 @@ function bodyOf(
     ...facts,
     substitution,
     concrete,
-    fitsOf,
     instantiated: (by, checker) => {
       const instantiation = instantiationBy(by, checker);
-      const declared = (type: Type) => instantiation.declared(concrete(type));
       return bodyOf(
         (name) => bodyFacts[name].instantiated(facts[name], instantiation),
         instantiation.flows(flows),
-        {
-          substitution: by,
-          concrete: declared,
-          fitsOf: (found, expected, fit) =>
-            instantiatedFits(
-              { found, expected, fit },
-              { concrete: declared, fitOf: checker.fitOf },
-            ),
-        },
+        { substitution: by, concrete: (type) => instantiation.declared(concrete(type)) },
       );
     },
     joinedWith: (others, rules) => joinedOf([body, ...others], rules, joins),

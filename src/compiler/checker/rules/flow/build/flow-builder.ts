@@ -19,6 +19,7 @@ import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../../../syntax/tree/node.ts';
 import type {
   CheckedBody,
+  FitStep,
   FlowChecker,
   ValueSite,
   WrittenFit,
@@ -172,52 +173,42 @@ export class FlowBuilder {
 
   /** `value`, converted to the type expected at `site`, as checking fitted it there. */
   fit(site: ValueSite, value: ValueId): ValueId {
-    return this.fitted(site, value, {
-      type: this.#body.expectedOf(site),
-      fit: this.#body.fitAt(site),
-    });
+    return this.converted(site, value, this.#body.fitsAt(site));
   }
 
   /**
-   * `value` converted as `fit` says to fit `expected`, as the view the body is read through fits it
-   * (`CheckedBody.fitsOf`), into a temporary of `type` at `site`: one copy per conversion, the last
-   * into that temporary, none where the value keeps its layout, as lowering's `fittedValue` leaves
-   * it. `expected` is `type` but where an assignment converts a part of its value into its place.
+   * `value` converted into `type` at `site`, as checking fits a value of its type there, in the
+   * view the body is read through; `value` itself where either type isn't known.
    */
-  fitted(
+  fittedTo(site: NodeOf<string>, value: ValueId, type: Type | undefined): ValueId {
+    const from = this.valueOf(value).type;
+    const fit =
+      from === undefined || type === undefined ? undefined : this.inputs.checker.fitOf(from, type);
+    return fit === undefined || from === undefined || type === undefined || isExact(fit)
+      ? value
+      : this.converted(site, value, [{ from, to: type, fit }]);
+  }
+
+  /**
+   * `value` converted by each of `steps` at `site`, one copy each into a temporary of the type it
+   * converts into, the last of `last` where given, as lowering's `fittedValue` converts each; `value`
+   * itself for none.
+   */
+  converted(
     site: NodeOf<string>,
     value: ValueId,
-    {
-      type,
-      fit,
-      expected = type,
-    }: {
-      readonly type: Type | undefined;
-      readonly fit: WrittenFit | undefined;
-      readonly expected?: Type | undefined;
-    },
+    steps: readonly FitStep[],
+    last?: Type | undefined,
   ): ValueId {
-    const found = this.valueOf(value).type;
-    if (
-      fit === undefined ||
-      fit === 'intoKeyedField' ||
-      found === undefined ||
-      expected === undefined
-    ) {
-      return fit === undefined || (fit !== 'intoKeyedField' && isExact(fit))
-        ? value
-        : this.#copied(site, value, { to: type, fit });
-    }
-    const steps = this.#body.fitsOf(found, expected, fit);
     return steps.reduce(
-      (from, step, index) =>
-        this.#copied(site, from, index === steps.length - 1 ? { ...step, to: type } : step),
+      (from, { to, fit }, index) =>
+        this.copied(site, from, { to: index === steps.length - 1 ? (last ?? to) : to, fit }),
       value,
     );
   }
 
   /** `value` copied into a temporary of `to` at `site`, converted as `fit` says. */
-  #copied(
+  copied(
     site: NodeOf<string>,
     value: ValueId,
     { to, fit }: { readonly to: Type | undefined; readonly fit: WrittenFit },

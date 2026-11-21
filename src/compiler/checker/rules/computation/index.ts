@@ -53,10 +53,8 @@ import {
   unitForm,
 } from '../../surface/constant-form.ts';
 import type { FunctionCall } from '../../surface/resolved-call.ts';
-import { isExact } from '../../types/fitting/fit/index.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { laidOut } from '../../types/type/field-order.ts';
-import { errorType } from '../../types/type/primitives.ts';
 import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
 
 /** What the walk reads: layouts, field defaults, the constant or annotation checked, and others. */
@@ -166,17 +164,10 @@ class Computation {
     }
   }
 
-  /**
-   * Applies the implicit conversions recorded at `node`, as the view computing reads the body fits
-   * them (`CheckedBody.fitsOf`), or refuses one only the runtime makes.
-   */
+  /** Applies the implicit conversions recorded at `node`, or refuses one only the runtime makes. */
   #fitted(node: Expression, form: ConstantForm): Outcome {
     const { checked, checker } = this.#scope;
-    const found = checked.typeOf(node) ?? errorType;
-    const expected = checked.expectedOf(node);
-    const steps =
-      expected === undefined ? [] : checked.fitsOf(found, expected, checked.fitAt(node));
-    const converted = fittedBy(form, found, steps, checker);
+    const converted = fittedBy(form, checked.fitsAt(node), checker);
     return converted === undefined ? refused(node) : computed(converted);
   }
 
@@ -397,7 +388,7 @@ class Computation {
       return spreading;
     }
     const { kind } = spreading.form;
-    const isExactItems = isExact(this.#scope.checked.fitAt(spread));
+    const isExactItems = this.#scope.checked.fitsAt(spread).length === 0;
     return (kind === 'array' || kind === 'map') && isExactItems ? spreading : refused(spread);
   }
 

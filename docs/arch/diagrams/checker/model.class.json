@@ -249,7 +249,7 @@
           "returns": "ResolvedCall"
         },
         {
-          "name": "fitAt",
+          "name": "fitsAt",
           "parameters": "site",
           "returns": "Fit"
         },
@@ -455,7 +455,7 @@
       "from": "checkedBody",
       "to": "fit",
       "kind": "association",
-      "label": "fitAt"
+      "label": "fitsAt"
     }
   ]
 }

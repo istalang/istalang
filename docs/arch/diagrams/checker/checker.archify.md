@@ -121,7 +121,7 @@ The result type never picks an overload. The expected type only fills type param
 | --- | --- |
 | `typeOf`, `expectedOf` | Lay out registers and values without recomputing a type |
 | `resolved`, `implicitCallOf`, `madeCalls` | Close each call into a function-table entry or a dispatch |
-| `fitAt` | Convert a value once, after computing it |
+| `fitsAt` | Convert a value once, after computing it |
 | `patternOf`, `targetsOf`, `assignedOf` | Emit tests in run order, then bindings along part paths |
 | `inCell`, `functionOf` | Give captured or `&`-passed variables a cell, and build closures |
 | `passesOf` | Emit one copy of a field loop's body per field, from that pass's records[](source:passes) |

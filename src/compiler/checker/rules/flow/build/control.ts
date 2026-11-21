@@ -276,8 +276,7 @@ export function propagate(builder: FlowBuilder, node: Propagate): ValueId {
   builder.resumeIn(failed);
   const passed = readAlong(builder, operand, [payload(resultVariants.err, error)], node);
   const [, returned] = argumentsOf(builder.result);
-  const fit = error && returned && checker.fitOf(error, returned);
-  const converted = builder.fitted(node, passed, { type: returned, fit });
+  const converted = builder.fittedTo(node, passed, returned);
   const err = { site: node, type: builder.result, name: resultVariants.err };
   const value = madeVariant(builder, err, [converted]);
   builder.end({ kind: 'return', value, site: node });

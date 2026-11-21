@@ -1,49 +1,43 @@
 /**
- * How a view of a body reads a fit the body recorded (surface/checked-body.ts `fitsOf`). The body as
- * checked reads the fit recorded. An instantiation of a generic body fits its own two types again,
- * rather than patching the recorded fit: substituting may collapse the union the value went into
- * (`T | Int` at `T = Int`, §8.1), merge its member into a wider one (`(T,) | (Int?,)` at `T = Int`,
- * proposal 21 Rule 4), or decide the layout of a meet or a difference over a type not known yet
- * (`T - None` at `T = Int?`), and only the two types as the instantiation makes them tell what the
- * value converts by. A body is checked once (§8.1), so the member of a union the check chose stays:
- * the value converts into it as its own type now fits it, then the member goes where the value is
- * expected as their two types fit, a member merged into a wider one by its parts.
+ * How an instantiation reads a conversion its generic body recorded (surface/checked-body.ts
+ * `FitStep`): it fits its own two types again, rather than patching the recorded fit, since
+ * substituting may collapse the union the value went into (`T | Int` at `T = Int`, §8.1), merge its
+ * member into a wider one (`(T,) | (Int?,)` at `T = Int`, proposal 21 Rule 4), or decide the layout
+ * of a meet or a difference over a type not known yet (`T - None` at `T = Int?`), and only the two
+ * types as the instantiation makes them tell what the value converts by. A body is checked once
+ * (§8.1), so the member of a union the check chose stays: the value converts into it as its own type
+ * now fits it, then the member goes where the value is expected as their two types fit, a member
+ * merged into a wider one by its parts.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import type { FitStep } from '../../../surface/checked-body.ts';
-import { type Fit, isExact } from '../../../types/fitting/fit/index.ts';
+import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 
-/** The fits of the body as checked: the one recorded, none where it converts nothing. */
-export function checkedFits(expected: Type, fit: Fit): readonly FitStep[] {
-  return isExact(fit) ? [] : [{ to: expected, fit }];
-}
-
 /**
- * The fits of an instantiation (the banner): `fit`, recorded in the generic body's own types, read
- * through `concrete`, `found` and `expected` being the instantiation's. A value the body keeps as it
- * is keeps its layout at every instantiation (fitting/as-is.ts), so it converts at none.
+ * The steps `step`, recorded in the generic body's own types, takes at the instantiation `concrete`
+ * makes types for (the banner). A value the body keeps as it is keeps its layout at every
+ * instantiation (fitting/as-is.ts), so a step converting nothing is none.
  */
 export function instantiatedFits(
-  { found, expected, fit }: { readonly found: Type; readonly expected: Type; readonly fit: Fit },
+  { from, to, fit }: FitStep,
   { concrete, fitOf }: { readonly concrete: (type: Type) => Type } & Pick<Checker, 'fitOf'>,
 ): readonly FitStep[] {
-  if (isExact(fit)) {
-    return [];
-  }
+  const found = concrete(from);
+  const expected = concrete(to);
   const member = fit.into?.member;
   const reached = member === undefined ? found : concrete(member);
   const steps = member === undefined ? [] : [stepInto(found, reached, fitOf)];
-  return [...steps, stepInto(reached, expected, fitOf)].filter(({ fit: step }) => !isExact(step));
+  return [...steps, stepInto(reached, expected, fitOf)].filter((step) => !isExact(step.fit));
 }
 
-/** The fit of a value of `from` into `to`, which the generic body's check makes sure exists. */
+/** The step of a value of `from` into `to`, which the generic body's check makes sure exists. */
 function stepInto(from: Type, to: Type, fitOf: Checker['fitOf']): FitStep {
   const fit =
     fitOf(from, to) ??
     unreachable(`${typeText(from)} fits ${typeText(to)}, as its generic body was checked.`);
-  return { to, fit };
+  return { from, to, fit };
 }

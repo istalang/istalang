@@ -45,26 +45,18 @@ export function refused(part: NodeOf<string>): Outcome {
 type Forming = Pick<CheckerContext, 'fieldsOf' | 'fitOf' | 'wellKnownType'>;
 
 /**
- * `form`, a value of `from`, converted by each of `steps` in turn, as a view of a body fits it
- * (`CheckedBody.fitsOf`); undefined where one is a fit only the runtime makes.
+ * `form` converted by each of `steps` in turn, as the view computing reads the body fits it
+ * (`CheckedBody.fitsAt`); undefined where one is a fit only the runtime makes.
  */
 export function fittedBy(
   form: ConstantForm,
-  from: Type,
   steps: readonly FitStep[],
   checker: Forming,
 ): ConstantForm | undefined {
-  let current = form;
-  let type = from;
-  for (const step of steps) {
-    const converted = fittedForm(current, type, step.fit, checker);
-    if (converted === undefined) {
-      return undefined;
-    }
-    current = converted;
-    type = step.to;
-  }
-  return current;
+  return steps.reduce<ConstantForm | undefined>(
+    (current, { from, fit }) => current && fittedForm(current, from, fit, checker),
+    form,
+  );
 }
 
 /** `form`, a value of `from`, made to fit as `fit` says; undefined for a fit only the runtime makes. */
@@ -121,7 +113,7 @@ function convertedForm(
     case 'async':
       return undefined;
     case 'undecided':
-      return unreachable('Computing reads an instance, which fits its own types (`fitsOf`).');
+      return unreachable('Computing reads an instance, which fits its own types (`fitsAt`).');
     default: {
       const unhandled: never = conversion;
       return unhandled;
