@@ -78,8 +78,29 @@ describe('a choice made now on an open local (Rule 2)', () => {
       'a method of the local whose receiver is concrete',
       inF(['let xs = []', 'xs.push("a")', 'xs.join(",").length()']),
     ],
+    [
+      "a method requiring a trait of the local's argument",
+      inF(['let xs = []', 'xs.push(2)', 'xs.push(1)', 'xs.sort()', 'xs[0]']),
+    ],
+    [
+      'a conversion requiring a trait of an element',
+      inF(['let xs = []', 'xs.push(1)', 'String(xs[0]).length()']),
+    ],
+    [
+      "a generic call requiring a trait of an element's type",
+      inF(
+        ['let xs = []', 'xs.push(1)', 'show(xs[0]).length()'],
+        'fn show<T is Stringable>(x: T) -> String: String(x)\n',
+      ),
+    ],
   ])('settles what it waits on first: %s', (_case, text) => {
     expect(reported(text).codes).toEqual([]);
+  });
+
+  it('asks for the type, once, where an overload chooses on it and nothing decides it yet', () => {
+    const over = 'fn over(a: Array<Int>) -> Int: 1\nfn over(a: Array<String>) -> Int: 2\n';
+    const text = inF(['const xs = []', 'over(xs)'], over);
+    expect(reported(text)).toEqual({ codes: [emptyCollection.code], spanTexts: ['[]'] });
   });
 
   it('asks for the type where a test chooses on it and nothing decides it yet', () => {

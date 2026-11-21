@@ -53,7 +53,10 @@ export function settlingOf(
   };
 }
 
-/** `inference` for `parameters`, settled as `settling` says. */
+/**
+ * `inference` for `parameters`, settled as `settling` says; where a constraint chooses witnesses
+ * for them now, each type argument through its `chosenNow` too (`settledWhereConstrained`).
+ */
 export function completeInference(
   checker: CheckerContext,
   parameters: readonly TypeParameter[],
@@ -67,11 +70,32 @@ export function completeInference(
   if (open !== undefined) {
     return { kind: 'open', parameter: open };
   }
-  return {
-    kind: 'complete',
+  const completion = {
+    kind: 'complete' as const,
     typeArguments: parameters.map((parameter) =>
       substitute(settled.get(parameter) ?? errorType, settled, checker.typeRules),
     ),
     substitution: settled,
+  };
+  return settledWhereConstrained(completion, parameters, settling.chosenNow);
+}
+
+/**
+ * `completion` with its type arguments through `settled` where a constraint on `parameters` chooses
+ * witnesses for them now (proposal 21, Rule 2), as a body's use site settles what its locals' uses
+ * still decide; as it is otherwise.
+ */
+function settledWhereConstrained(
+  completion: Extract<Completion, { kind: 'complete' }>,
+  parameters: readonly TypeParameter[],
+  settled: ((type: Type) => Type) | undefined,
+): Extract<Completion, { kind: 'complete' }> {
+  if (settled === undefined || parameters.every(({ constraints }) => constraints.length === 0)) {
+    return completion;
+  }
+  return {
+    ...completion,
+    typeArguments: completion.typeArguments.map(settled),
+    substitution: new Map([...completion.substitution].map(([key, type]) => [key, settled(type)])),
   };
 }

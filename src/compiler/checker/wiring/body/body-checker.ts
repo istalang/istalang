@@ -241,13 +241,14 @@ export class BodyChecker implements BodyContext {
     });
   }
 
-  settled(node: Expression, expected?: Type): Type {
-    return this.scopes.suspended(() => this.expression(node, expected));
-  }
+  readonly settled = (node: Expression, expected?: Type): Type =>
+    this.scopes.choosing(this.scopes.suspended(() => this.expression(node, expected)));
 
-  expectSettled(node: Expression, expected: Type): Type {
-    return this.scopes.suspended(() => this.expect(node, expected));
-  }
+  readonly placeType = (node: Expression): Type =>
+    this.scopes.suspended(() => this.expression(node));
+
+  readonly expectSettled = (node: Expression, expected: Type): Type =>
+    this.scopes.suspended(() => this.expect(node, expected));
 
   /** Checks `node` by its kind's handler, in whatever scope is current. */
   part(node: Expression, given?: Type): Type {
@@ -351,9 +352,8 @@ export class BodyChecker implements BodyContext {
     }
   }
 
-  fitWritten(found: Type, expected: Type, at: AnchoredSpan): Fit {
-    return reportedFit(this, found, expected, { at });
-  }
+  readonly fitWritten = (found: Type, expected: Type, at: AnchoredSpan): Fit =>
+    reportedFit(this, found, expected, { at });
 
   block(node: Block, expected?: Type): Type {
     return checkBlock(this, node, { kind: 'value', expected });

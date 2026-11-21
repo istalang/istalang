@@ -5,6 +5,11 @@
  * table of records says which kind it holds as it is made (passes.ts `table`), and the body writes
  * every table again at once (`Passes.settleRecords`), so no fact keeps a variable once its body has
  * settled.
+ *
+ * A constraint scope's own variables are written out otherwise, record by record as each scope
+ * settles (`Scopes.recorded`), since a scope settles while the body is still being checked and what
+ * reads a record after it must see it solved. The open locals settle once, after every record is
+ * written, so their tables are written again whole, here.
  */
 
 import type {

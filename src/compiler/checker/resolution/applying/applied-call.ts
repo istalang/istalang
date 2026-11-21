@@ -28,6 +28,7 @@ import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { substitute } from '../../types/parts/substitution.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { CallArgument, Inapplicability } from '../choosing/call-arguments.ts';
@@ -106,6 +107,10 @@ export function chooseCall(
         ? argument
         : { ...argument, type: context.scopes.settledNow(argument.type) },
     );
+    // One nothing decided yet was reported where it was left open, so the choice says no more.
+    if (settled.some(({ type }) => type !== undefined && mentionsError(type))) {
+      return undefined;
+    }
     return chooseCall(context, { ...request, arguments: settled }, { reports });
   }
   // An argument of the error type was reported already; it fits anything, so a call it leaves no

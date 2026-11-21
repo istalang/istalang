@@ -27,6 +27,9 @@ export function bodyRecords(passes: Passes) {
     givenFields: passes.table<FieldGiver, FieldMember>((field, by) => by.field(field)),
     keyOwners: passes.table<StringLiteral, Type>((type, by) => by.type(type)),
     chosenVariants: passes.table<Identifier, VariantEntity>(),
+    // A fit of a type a local's uses still decide waits for them to settle (`Scopes.fitsLater`),
+    // and a field loop's passes are of a subject read settled (`BodyContext.settled`), so neither
+    // records one of their variables.
     fits: passes.table<ValueSite, Fit>(),
     fieldPasses: passes.table<FieldLoopHeader, readonly CheckedPass[]>(),
   };

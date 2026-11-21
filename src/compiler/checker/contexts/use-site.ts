@@ -42,18 +42,33 @@ export interface UseSite {
    * Rule 3); none outside code, where only what fixes one does.
    */
   readonly codeKind?: Type | undefined;
+  /**
+   * `type`, an instantiation's type argument whose constraints choose witnesses now, settled first
+   * where a local's uses still decide it (proposal 21, Rule 2; `Scopes.settledNow`); as it is
+   * outside code.
+   */
+  readonly settled?: ((type: Type) => Type) | undefined;
 }
 
-/** The code a body site stands in: its module, and the kind of the function it is in. */
+/**
+ * The code a body site stands in: its module, the kind of the function it is in, and what its
+ * locals' uses still decide (`Scopes.settledNow`).
+ */
 interface BodyPlace {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
   readonly codeKind: Type;
+  readonly scopes: { readonly settledNow: (type: Type) => Type };
 }
 
 /** The use site `at` in a body's code, reporting in its module, of its function's kind. */
 export function bodySite(place: BodyPlace, at: AnchoredSpan): UseSite {
-  return { ...useSite(place.checker, place.module, at), codeKind: place.codeKind };
+  const { scopes } = place;
+  return {
+    ...useSite(place.checker, place.module, at),
+    codeKind: place.codeKind,
+    settled: (type) => scopes.settledNow(type),
+  };
 }
 
 /** A use site at `at` in `module`, reporting through the module's checker. */
