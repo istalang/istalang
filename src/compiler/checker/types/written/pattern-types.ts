@@ -22,16 +22,19 @@
  *   and a tuple, array or `struct{…}` pattern the members of its kind (`kindMembers`).
  */
 
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { distinctItems, sameItems } from '../../../../foundation/structures/equality.ts';
 import { boundTypeEntity, type Entity } from '../../../binder/entities.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { Checker } from '../../check.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AlgebraRules } from '../algebra/algebra-rules.ts';
 import { meetOf, unionOf } from '../algebra/index.ts';
 import { isBelow, isEmpty } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { budgetAnswer, isYes } from '../type/answers.ts';
-import { outerLayoutOf, unfoldRecursive } from '../type/computed-types.ts';
+import { outerLayoutOf, unfolded, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { isPrimitive, tupleElements } from '../type/primitives.ts';
@@ -292,23 +295,36 @@ function instancesNamed(
 }
 
 /**
- * What a name written in a pattern selects of a union's `members` (§11.3), as `membersNamed` says,
- * and with the type arguments `given` the instances they give (`instancesNamed`), or the members a
- * generic alias stands for with them meets; `arity` where what it names takes `declared` type
- * arguments, not as many; undefined for a type in error, reported where it was written. A pattern
- * and a difference's right side read a name by it alike (pattern-forms.ts).
+ * What a name written in a pattern selects of a value of `part` (§11.3): of a union's members, as
+ * `membersNamed` says, and with the type arguments `given` the instances they give
+ * (`instancesNamed`), or the members a generic alias stands for with them meets. Refused, each as
+ * `selectionRefused` reports it: type arguments off a union (`outsideUnion`), which only a union's
+ * members need; a generic type named bare against an `any` type alone or a type parameter
+ * (`open`), whose values' own types it can't name, an instantiation making one any type; type
+ * arguments of another number than `declared` (`arity`). Undefined for a type in error, reported
+ * where it was written. A pattern and a difference's right side read a name by it alike
+ * (pattern-forms.ts).
  */
 export function namedSelection(
   checker: MemberNaming,
   entity: Entity,
   given: readonly Type[] | undefined,
-  members: readonly Type[],
+  part: Type,
 ): NamedSelection | undefined {
+  const value = unfolded(part);
+  const members = membersOf(value);
+  if (given !== undefined && value.kind !== 'union') {
+    return { kind: 'outsideUnion' };
+  }
+  const pattern = patternTypeOf(checker, entity);
+  const open = value.kind === 'any' || members.some((member) => member.kind === 'parameter');
+  if (given === undefined && pattern.kind === 'generic' && open) {
+    return { kind: 'open' };
+  }
   const named = membersNamed(checker, entity, members);
   if (given === undefined) {
     return { kind: 'members', members: named };
   }
-  const pattern = patternTypeOf(checker, entity);
   if (
     pattern.kind === 'genericAlias' &&
     given.length === pattern.declaration.typeParameters.length
@@ -327,10 +343,31 @@ export function namedSelection(
     : { kind: 'members', members: instances };
 }
 
-/** What `namedSelection` selects: members, or a number of type arguments not taken. */
+/** What `namedSelection` selects: members, or why it selects none. */
 export type NamedSelection =
   | { readonly kind: 'members'; readonly members: readonly Type[] }
-  | { readonly kind: 'arity'; readonly declared: number };
+  | { readonly kind: 'arity'; readonly declared: number }
+  | { readonly kind: 'outsideUnion' }
+  | { readonly kind: 'open' };
+
+/** Why a name selects nothing (`namedSelection`), reported at the name `at` writes. */
+export function selectionRefused(
+  selection: Exclude<NamedSelection, { readonly kind: 'members' }>,
+  at: { readonly span: AnchoredSpan; readonly name: string; readonly given: number },
+): Diagnostic<AnchoredSpan> {
+  switch (selection.kind) {
+    case 'arity':
+      return checkerDiagnostics.typeArgumentCount(at.span, at.name, selection.declared, at.given);
+    case 'outsideUnion':
+      return checkerDiagnostics.typeArgumentsOutsideUnion(at.span, at.name);
+    case 'open':
+      return checkerDiagnostics.genericDowncast(at.span, at.name);
+    default: {
+      const unhandled: never = selection;
+      return unhandled;
+    }
+  }
+}
 
 /**
  * How many type arguments what a pattern names takes, as a message says: its declaration's, or a

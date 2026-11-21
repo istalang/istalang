@@ -7,61 +7,82 @@
  * generic type named bare covers the left side's instances of it (`(Box<Int> | Int) - Box` is
  * `Int`), none of an `any` type's values, whose own type it can't name, nor a type parameter's,
  * which an instantiation may make one; a type with its type arguments, the member of the left side's
- * union it names (`(Box<Int> | Box<String>) - Box<Int>`). A key-indexed or member type,
+ * union it names (`(Box<Int> | Box<String>) - Box<Int>`). Where it covers none, it says why, as
+ * the pattern would be reported (`Covered`). A key-indexed or member type,
  * `keyof(…)`, a function or struct type, a name giving an associated type, a trait or a type
  * parameter is no pattern's, whatever it reduces to.
  */
 
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { Entity } from '../../../binder/entities.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isTestable, optionalOf, unionOf } from '../algebra/index.ts';
 import { outerLayoutOf, unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
-import { errorType, neverType, tupleElements, tupleType } from '../type/primitives.ts';
+import { neverType, tupleElements, tupleType } from '../type/primitives.ts';
 import { namedPathOf } from './named-paths.ts';
-import { kindMembers, namedSelection, type PatternType, patternTypeOf } from './pattern-types.ts';
-import { reportWritten, type Written } from './written.ts';
+import { kindMembers, namedSelection, patternTypeOf, selectionRefused } from './pattern-types.ts';
+import type { Written } from './written.ts';
 
 /** Where a type right of `-` is written: the written place, and how a type written there reads. */
 interface Covering extends Written {
   readonly resolve: (node: TypeNode) => Type;
 }
 
-/** What a node covers of a value of the left side; undefined where no pattern writes it. */
-type Cover = (covering: Covering, node: TypeNode, of: Type) => Type | undefined;
+/** What a type written right of `-` covers of the left side: a type, or why it covers none. */
+export type Covered =
+  | { readonly kind: 'covers'; readonly type: Type }
+  | { readonly kind: 'refused'; readonly why: Diagnostic<AnchoredSpan> };
 
-const refused = (): undefined => undefined;
+/** What a node covers of a value of the left side (`Covered`). */
+type Cover = (covering: Covering, node: TypeNode, of: Type) => Covered;
+
+const covered = (type: Type): Covered => ({ kind: 'covers', type });
+
+/** No test tells the values `node` writes apart, as no type pattern writes them. */
+const refused: Cover = (_, node) => ({
+  kind: 'refused',
+  why: checkerDiagnostics.untestedDifference(node.span),
+});
 
 /** The type `node` writes, where a test tells its values apart. */
-const tested: Cover = (covering, node) => {
+const tested: Cover = (covering, node, of) => {
   const type = covering.resolve(node);
-  return isTestable(type) ? type : undefined;
+  return isTestable(type) ? covered(type) : refused(covering, node, of);
 };
 
+/** The type `build` makes of what each of `parts` covers, or the first reason one covers none. */
+function coveredBy(parts: readonly Covered[], build: (types: readonly Type[]) => Type): Covered {
+  const refusal = parts.find((part) => part.kind === 'refused');
+  return (
+    refusal ?? covered(build(parts.flatMap((part) => (part.kind === 'covers' ? [part.type] : []))))
+  );
+}
+
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-const covers: Handlers<Covering, TypeNode, [Type], Type | undefined> = {
+const covers: Handlers<Covering, TypeNode, [Type], Covered> = {
   NamedType: (covering, node, of) => namedCover(covering, node, of),
   LiteralType: tested,
   AnyType: tested,
-  OptionalType: (covering, node, of) => {
-    const inner = patternCoverOf(covering, of, node.inner);
-    return inner === undefined ? undefined : optionalOf(inner, covering.checker.typeRules);
-  },
+  OptionalType: (covering, node, of) =>
+    coveredBy([patternCoverOf(covering, of, node.inner)], ([inner = neverType]) =>
+      optionalOf(inner, covering.checker.typeRules),
+    ),
   ParenthesizedType: (covering, node, of) => patternCoverOf(covering, of, node.inner),
-  TupleType: (covering, node, of) => {
-    const elements = node.elements.map((element, index) =>
-      patternCoverOf(covering, elementsAt(covering, of, node.elements.length, index), element),
-    );
-    return elements.every((element) => element !== undefined) ? tupleType(elements) : undefined;
-  },
-  UnionType: (covering, node, of) => {
-    const members = node.members.map((member) => patternCoverOf(covering, of, member));
-    return members.every((member) => member !== undefined)
-      ? unionOf(members, covering.checker.typeRules)
-      : undefined;
-  },
+  TupleType: (covering, node, of) =>
+    coveredBy(
+      node.elements.map((element, index) =>
+        patternCoverOf(covering, elementsAt(covering, of, node.elements.length, index), element),
+      ),
+      tupleType,
+    ),
+  UnionType: (covering, node, of) =>
+    coveredBy(
+      node.members.map((member) => patternCoverOf(covering, of, member)),
+      (members) => unionOf(members, covering.checker.typeRules),
+    ),
   // Reported where it was read.
   Missing: tested,
   Invalid: tested,
@@ -77,69 +98,44 @@ const covers: Handlers<Covering, TypeNode, [Type], Type | undefined> = {
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
-/**
- * What the type `node` writes right of `-` covers of `of`, its left side (the banner); undefined
- * where no type pattern writes it, or a test can't tell its values apart.
- */
-export function patternCoverOf(covering: Covering, of: Type, node: TypeNode): Type | undefined {
+/** What the type `node` writes right of `-` covers of `of`, its left side (the banner). */
+export function patternCoverOf(covering: Covering, of: Type, node: TypeNode): Covered {
   return handlerOf(covers, node)(covering, node, of);
 }
 
 /**
  * What a name covers of `of` (the banner): a generic type named bare, or a type with its type
- * arguments, what a pattern naming it selects (`selectedCover`); any other type a pattern names,
- * that type. A name that doesn't resolve was reported, and covers the error type.
+ * arguments, the members of `of` a pattern naming it selects (`namedSelection`), refused as the
+ * pattern is, and with type arguments where it selects none, since no test tells an instance's
+ * values apart off a union's members; any other type a pattern names, that type. A name that
+ * doesn't resolve was reported, and covers the error type.
  */
-function namedCover(covering: Covering, node: NamedType, of: Type): Type | undefined {
-  const { entity, members } = namedPathOf(covering.checker.bindings, covering.module, node);
+function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
+  const { checker } = covering;
+  const { entity, members } = namedPathOf(checker.bindings, covering.module, node);
   if (entity === undefined) {
-    return covering.resolve(node);
+    return covered(covering.resolve(node));
   }
-  const named = patternTypeOf(covering.checker, entity);
-  if (members.length > 0 || named.kind === 'none') {
-    return undefined;
-  }
+  const named = patternTypeOf(checker, entity);
   const given =
     node.typeArguments.length === 0 ? undefined : node.typeArguments.map(covering.resolve);
-  if (named.kind === 'generic' || given !== undefined) {
-    return selectedCover(covering, { node, entity, named, given }, unfolded(of));
+  if (members.length > 0 || named.kind === 'none' || (named.kind !== 'generic' && !given)) {
+    return named.kind === 'type' && members.length === 0
+      ? tested(covering, node, of)
+      : refused(covering, node, of);
   }
-  return named.kind === 'type' ? tested(covering, node, of) : undefined;
-}
-
-/** A name right of `-` that selects members, as a pattern's does: what it names, and its type arguments. */
-interface SelectingName {
-  readonly node: NamedType;
-  readonly entity: Entity;
-  readonly named: PatternType;
-  readonly given: readonly Type[] | undefined;
-}
-
-/**
- * The members of `left` a pattern naming `name` selects (`namedSelection`), on a union alone and
- * some member where it gives type arguments; against an `any` type alone, a bare generic name is an
- * error, and against a type parameter, which an instantiation may make one, no pattern's.
- */
-function selectedCover(
-  covering: Covering,
-  { node, entity, named, given }: SelectingName,
-  left: Type,
-): Type | undefined {
-  const { checker } = covering;
-  const held = membersOf(left);
-  if (held.some((member) => member.kind === 'parameter') || (given && left.kind !== 'union')) {
-    return undefined;
+  const selection = namedSelection(checker, entity, given, of);
+  if (selection === undefined) {
+    return covered(covering.resolve(node));
   }
-  if (left.kind === 'any' && given === undefined && named.kind === 'generic') {
-    const name = named.declaration.name.text;
-    reportWritten(covering, checkerDiagnostics.genericDowncast(node.span, name));
-    return errorType;
+  if (selection.kind !== 'members') {
+    const name = node.path.at(-1)?.text ?? '';
+    const why = selectionRefused(selection, { span: node.span, name, given: given?.length ?? 0 });
+    return { kind: 'refused', why };
   }
-  const selection = namedSelection(checker, entity, given, held);
-  const selected = selection?.kind === 'members' ? selection.members : [];
-  return selected.length > 0 || (selection !== undefined && !given)
-    ? unionOf(selected, checker.typeRules)
-    : undefined;
+  return selection.members.length === 0 && given !== undefined
+    ? refused(covering, node, of)
+    : covered(unionOf(selection.members, checker.typeRules));
 }
 
 /**

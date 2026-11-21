@@ -90,6 +90,21 @@ describe('a test only an instantiation decides', () => {
     ]);
   });
 
+  it('reports a variant taking apart a value an instantiation decides once, covering nothing (§11.4)', () => {
+    const declarations = ['enum R { Ok(v: Int), Err(e: String) }', 'fn f<T>(x: T) -> Int:'];
+    const codes = codesOf(...declarations, '  match x:', '    case R.Ok(v): v', '    case _: 0');
+    expect(codes).toHaveLength(1);
+    expect(codes).not.toContain(checkerDiagnostics.unreachableCase.code);
+  });
+
+  it('never answers false for an instance a bare generic name selects beside a type parameter', async () => {
+    // Either reading holds: refused, as `(T | Box<Int>) - Box` is, or tested at the instance.
+    const declarations = ['struct Box<V> { v: V }', 'fn f<T>(x: T | Box<Int>) -> Bool: x is Box'];
+    const refused = codesOf(...declarations).length > 0;
+    const call = 'f<Box<String>>(Box{v: "a"})';
+    expect(refused || (await runMain('Bool', call, declarations)) === true).toBe(true);
+  });
+
   it('tests the meet of a member an instantiation decides beside one the body decides', async () => {
     const declarations = ['fn text<T>(x: T | "a") -> Bool: x is String'];
     expect(codesOf(...declarations)).toEqual([]);

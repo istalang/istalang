@@ -340,21 +340,19 @@ function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
 /**
  * The difference `node` writes (§4.2): the values of its left side a test of its right side
  * refuses, the right side covering what a type pattern written alike covers of the left side
- * (Rule 6, pattern-forms.ts); the error type, reported, where no test tells them apart.
+ * (Rule 6, pattern-forms.ts); the error type where it covers none, reported as it says why.
  */
 function differenceTypeOf(resolution: Resolution, node: DifferenceType): Type {
   const of = resolve(resolution, node.of);
   const covering = { ...resolution, resolve: (part: TypeNode) => resolve(resolution, part) };
   const minus = patternCoverOf(covering, of, node.minus);
-  if (minus === undefined) {
-    const written = resolve(resolution, node.minus);
-    reportWritten(
-      resolution,
-      checkerDiagnostics.untestedDifference(node.minus.span, typeText(written)),
-    );
+  if (minus.kind === 'refused') {
+    reportWritten(resolution, minus.why);
     return errorType;
   }
-  return minus.kind === 'error' ? minus : differenceOf(of, minus, resolution.checker.typeRules);
+  return minus.type.kind === 'error'
+    ? minus.type
+    : differenceOf(of, minus.type, resolution.checker.typeRules);
 }
 
 /** Reports the `Args` the `Fn` written `node` names its `type` by where it is no tuple or pack. */

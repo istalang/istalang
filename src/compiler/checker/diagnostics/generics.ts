@@ -71,8 +71,8 @@ export const genericTemplates = {
   },
   untestedDifference: {
     code: 5140,
-    message: (type: string) =>
-      `A test can't tell ${type} apart when the program runs, so it can't follow '-': write literals, None, types named as a pattern names them, any(…), or tuples and unions of these (§4.2).`,
+    message: () =>
+      `A test can't tell these values apart when the program runs, so they can't follow '-': write literals, None, types named as a pattern names them, any(…), or tuples and unions of these (§4.2).`,
   },
   noFunctionNamed: {
     code: 5103,
@@ -268,7 +268,7 @@ export const genericTemplates = {
   genericDowncast: {
     code: 5154,
     message: (name: string) =>
-      `'${name}' is generic, and a pattern gives no type arguments, so an 'any' value can't be matched against it.`,
+      `'${name}' is generic, and a pattern gives no type arguments, so an 'any' value, or one of a type parameter, which an instantiation may make one, can't be matched against it (§11.3).`,
   },
   notDowncast: {
     code: 5155,
