@@ -362,8 +362,17 @@ there.
   once) and choosing afresh only the conversion into it.
 - **Deleted:** `Fit.mergedInto`, the `instantiated` fit kind, `substitutedFit`'s patches, and whatever
   of `undecidedFit`, `layoutDecided` and `constantValue`'s special case the refit subsumes.
+- **Then the branch's code-quality debt**, DRY and cohesion first, each in its own commit:
+  - Q91: one "map, keeping the very array" helper;
+  - Q92: one list of a trait's parts for variance and requirements;
+  - Q94: one "holds one value" predicate;
+  - Q96: `entersAny` reads `meetsEach` instead of re-walking it;
+  - Q97: one rule for a set inside a type (an `any`'s traits and a union's members);
+  - B151: one shape for which constraint of an `any` a use goes through;
+  - B139: `boundOf` bounds `S[K]` by its entry (behaviour, its own commit);
+  - every code-quality item phases 6 and 7 file with this phase as owner.
 - **Docs:** design 8 and architecture.md (the checker-to-lowering contract), docs/reuse.
-- **Tracker:** Q99.
+- **Tracker:** Q99, Q91, Q92, Q94, Q96, Q97, B151, B139, and 6's and 7's code-quality items.
 
 ## How the parallel phases run
 
