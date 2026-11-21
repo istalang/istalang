@@ -51,7 +51,7 @@ import {
 } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { differenceOf, isTestable, meetOf, optionalOf, unionOf } from '../algebra/index.ts';
+import { differenceOf, isTestable, meetOfAll, optionalOf, unionOf } from '../algebra/index.ts';
 import { isSimpleMark, writtenKindOf } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
@@ -316,16 +316,10 @@ function unionTypeOf(resolution: Resolution, node: UnionType): Type {
   return unionOf(members, resolution.checker.typeRules);
 }
 
-/** The meet of `first` and `others`, in the order written (§4.2). */
-function metWith(resolution: Resolution, first: Type, others: readonly Type[]): Type {
-  const rules = resolution.checker.typeRules;
-  return others.reduce((met, type) => meetOf(met, type, rules), first);
-}
-
 /** The meet `node` writes (§4.2): the values of every part, reduced by the algebra. */
 function meetTypeOf(resolution: Resolution, node: MeetType): Type {
-  const [first, ...others] = node.parts.map((part) => resolve(resolution, part));
-  return first === undefined ? errorType : metWith(resolution, first, others);
+  const parts = node.parts.map((part) => resolve(resolution, part));
+  return meetOfAll(parts, resolution.checker.typeRules);
 }
 
 /**
@@ -340,7 +334,7 @@ function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
   const traits = node.traits.slice(0, taken);
   const any = checker.anyTypeOf(module, traits, (argument) => resolve(resolution, argument));
   const met = node.traits.slice(traits.length).map((part) => resolve(resolution, part));
-  return metWith(resolution, any, met);
+  return meetOfAll([any, ...met], checker.typeRules);
 }
 
 /**

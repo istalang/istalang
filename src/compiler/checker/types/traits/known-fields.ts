@@ -6,7 +6,7 @@
 
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type FoundField, namedFieldRead, structFieldOf } from '../../surface/checked-field.ts';
-import { meetOf } from '../algebra/index.ts';
+import { meetOfAll } from '../algebra/index.ts';
 import { sameConstraint } from '../identity/identity.ts';
 import { unfolded } from '../type/computed-types.ts';
 import type { Constraint, Type } from '../type/index.ts';
@@ -61,7 +61,7 @@ export function fieldOf(
   return {
     member: {
       name,
-      type: types.reduce((met, each) => meetOf(met, each, checker.typeRules)),
+      type: meetOfAll(types, checker.typeRules),
       declared: {
         node: field,
         module: checker.moduleOf(constraint.trait),
