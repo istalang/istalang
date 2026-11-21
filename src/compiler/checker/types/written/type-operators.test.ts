@@ -84,7 +84,7 @@ describe('written meets and differences (§4.2)', () => {
     expect(codesOf(...traits, `fn f<T>(x: ${written}): ()`)).toEqual([5140]);
   });
 
-  const box = ['struct Box<V> { v: V }'];
+  const box = ['struct Box<V> { v: V }', 'type Pair<V> = (V, V)'];
 
   it.each([
     ['(Box<Int> | Int) - Box', 'Int'],
@@ -92,9 +92,21 @@ describe('written meets and differences (§4.2)', () => {
     ['(Box<Int> | Box<String>) - Box<Int>', 'Box<String>'],
     ['((Box<Int>, Int) | (Int, Int)) - (Box, Int)', '(Int, Int)'],
     ['(Box<Int>? | Int) - Box?', 'Int'],
+    ['(Pair<Int> | Int) - Pair<Int>', 'Int'],
+    ['(Box<Int> | any(Stringable)) - Box', 'any(Stringable)'],
   ])('takes out of %s what a type pattern written alike selects: %s (B150)', (written, left) => {
     expect(codesOf(...box, `fn f(x: ${written}): ()`)).toEqual([]);
     expect(spelledTypeOf(written, box)).toBe(left);
+  });
+
+  it("takes a bare generic name's instances out of a recursive alias's union, as `case Box` selects them (B150)", () => {
+    const declarations = [...box, 'type J = Box<J> | Int'];
+    expect(codesOf(...declarations, 'fn f(x: J - Box) -> Int: x')).toEqual([]);
+  });
+
+  it("never lets a bare generic name right of `-` take nothing out of a type parameter's values (B150)", () => {
+    const declarations = [...box, 'fn f<T>(x: T - Box): ()'];
+    expect(codesOf(...declarations, 'fn g(): f<Box<Int> | Int>(Box{v: 5})')).not.toEqual([]);
   });
 
   it('refuses type arguments off a union, as a pattern gives them only there (§11.3)', () => {

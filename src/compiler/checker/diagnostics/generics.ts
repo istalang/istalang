@@ -72,7 +72,7 @@ export const genericTemplates = {
   untestedDifference: {
     code: 5140,
     message: (type: string) =>
-      `A test can't tell ${type} apart when the program runs, so it can't follow '-': write literals, None, types named without type arguments, any(…), or tuples and unions of these (§4.2).`,
+      `A test can't tell ${type} apart when the program runs, so it can't follow '-': write literals, None, types named as a pattern names them, any(…), or tuples and unions of these (§4.2).`,
   },
   noFunctionNamed: {
     code: 5103,

@@ -36,6 +36,7 @@ import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { isPrimitive, tupleElements } from '../type/primitives.ts';
 import { arrayElement } from '../type/well-known.ts';
+import { typeOfEntity } from './entity-types.ts';
 import { type Aliases, entityType } from './named-types.ts';
 
 /** A generic type a pattern names: a nominal one. */
@@ -272,6 +273,58 @@ export function instancesNamed(
   return pattern.kind === 'generic' && pattern.declaration.typeParameters.length === given.length
     ? instancesWith(named, pattern.declaration, given)
     : undefined;
+}
+
+/**
+ * What a name written in a pattern selects of a union's `members` (§11.3), as `membersNamed` says,
+ * and with the type arguments `given` the instances they give (`instancesNamed`), or the members a
+ * generic alias stands for with them meets; `arity` where what it names takes `declared` type
+ * arguments, not as many; undefined for a type in error, reported where it was written. A pattern
+ * and a difference's right side read a name by it alike (pattern-forms.ts).
+ */
+export function namedSelection(
+  checker: MemberNaming,
+  entity: Entity,
+  given: readonly Type[] | undefined,
+  members: readonly Type[],
+): NamedSelection | undefined {
+  const named = membersNamed(checker, entity, members);
+  if (given === undefined) {
+    return { kind: 'members', members: named };
+  }
+  const pattern = patternTypeOf(checker, entity);
+  if (
+    pattern.kind === 'genericAlias' &&
+    given.length === pattern.declaration.typeParameters.length
+  ) {
+    const type = typeOfEntity(checker, entity, () => given);
+    return type === undefined || type.kind === 'error'
+      ? undefined
+      : { kind: 'members', members: membersOfType(checker.typeRules, type, members) };
+  }
+  if (given.some((type) => type.kind === 'error')) {
+    return undefined;
+  }
+  const instances = instancesNamed(checker, entity, named, given);
+  return instances === undefined
+    ? { kind: 'arity', declared: typeParameterCount(pattern, variantEnums(entity, named)) }
+    : { kind: 'members', members: instances };
+}
+
+/** What `namedSelection` selects: members, or a number of type arguments not taken. */
+export type NamedSelection =
+  | { readonly kind: 'members'; readonly members: readonly Type[] }
+  | { readonly kind: 'arity'; readonly declared: number };
+
+/**
+ * How many type arguments what a pattern names takes, as a message says: its declaration's, or a
+ * variant's enum's, the first of `enums` (`variantEnums`).
+ */
+function typeParameterCount(pattern: PatternType, enums: readonly GenericDeclaration[]): number {
+  if (pattern.kind === 'generic' || pattern.kind === 'genericAlias') {
+    return pattern.declaration.typeParameters.length;
+  }
+  return enums[0]?.typeParameters.length ?? 0;
 }
 
 /**
