@@ -230,8 +230,8 @@ No retry reaches coverage (`checker.typeRules` never has `budgetHolds`;
 row pins the reading.
 
 **Rows**, red first:
-- bug 3 (editor, `completion/places/patterns/pattern.ts`): downcast completion on an `any(Shows) - Int`
-  value offers a visible type meeting `Shows`, and not `Int`;
+- bug 3 (editor, `completion/places/patterns/pattern.ts`): with a declared trait `Shows` met by a
+  struct `P` and by `Int`, downcast completion on an `any(Shows) - Int` value offers `P` and not `Int`;
 - `fn f<T>(d: (T, Int) - (None, 0))` with `case (none, 0)`: ruled out (5422);
 - `match x: case Int: 1; case Int: 2; case _: 3` on `any(Shows)`: the second case 5401; with
   `case Int if c: 1` first, the second stays reachable;
