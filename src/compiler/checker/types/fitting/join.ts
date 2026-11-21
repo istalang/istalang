@@ -3,7 +3,7 @@
  * `if`'s branches, a body's tail and its `return`s, a collection literal's items) decides, and
  * inference's settling will.
  *
- * It is one of the types that holds every other one (types/fitting/holds.ts), the first such, so a
+ * It is one of the types every other one fits (fit/index.ts), the first such, so a
  * written type is kept as it is spelled: `Status` for a `Status` and a `"draft"`, `MaybeInt` for a
  * `MaybeInt` and an `Int`, and `Array<Int?>` for an `Array<Int>` and an `Array<Int?>`, whichever
  * comes first. How each value is then fitted, and what that records, is agreement's to decide.
@@ -21,7 +21,7 @@ import { literalsBase, optionalInner } from '../identity/identity.ts';
 import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { holds } from './holds.ts';
+import { fitOf, singleElement } from './fit/index.ts';
 
 /** What joining asks of the program: how a type fits another, and how types are built. */
 export type Joining = Pick<CheckerContext, 'fitOf' | 'typeRules' | 'fitting'>;
@@ -106,8 +106,21 @@ function presentJoin(types: readonly Type[], joining: Joining): Type | undefined
   return firstHolder(types, joining) ?? firstHolder(widenedTypes, joining);
 }
 
+/**
+ * The first of `types` holding them all, of those the least wrapped in one-element tuples, so the
+ * join doesn't depend on the order of types converting into each other (Rule 5): `Int` and `(Int,)`
+ * join to `Int`, whichever comes first.
+ */
 function firstHolder(types: readonly Type[], joining: Joining): Type | undefined {
-  return types.find((candidate) => holdsAll(candidate, types, joining));
+  const holders = types.filter((candidate) => holdsAll(candidate, types, joining));
+  const least = Math.min(...holders.map(wrapping));
+  return holders.find((holder) => wrapping(holder) === least);
+}
+
+/** How many one-element tuples `type` is wrapped in. */
+function wrapping(type: Type): number {
+  const element = singleElement(type);
+  return element === undefined ? 0 : 1 + wrapping(element);
 }
 
 /**
@@ -124,7 +137,7 @@ function optionalJoin(types: readonly Type[], joining: Joining): Type | undefine
 }
 
 function holdsAll(holder: Type, types: readonly Type[], joining: Joining): boolean {
-  return types.every((type) => holds(holder, type, joining.fitting));
+  return types.every((type) => fitOf(type, holder, joining.fitting) !== undefined);
 }
 
 /** The base a member parameter's union of literals has; undefined for any other type. */
