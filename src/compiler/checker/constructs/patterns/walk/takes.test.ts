@@ -18,9 +18,9 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
-import { anyShape } from '../exhaustiveness/exhaustiveness.ts';
 import { analyzedCases } from '../exhaustiveness/outside-values.ts';
-import { coversOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
+import { anyShape, coveringOf, guardShape, reachingOf } from '../exhaustiveness/shape-forms.ts';
+import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
 
 const { checker, rules, types } = universe();
 const closed = types.filter((each) => isClosed(each, 0));
@@ -76,7 +76,7 @@ function takeOf(part: Type): fc.Arbitrary<Take> {
     ...[typed, selected].flatMap((each) => (each.length > 0 ? [fc.constantFrom(...each)] : [])),
     ...whole,
     fc.constant(shapedTake(anyShape)),
-    fc.constant(shapedTake(undefined)),
+    fc.constant(shapedTake(guardShape)),
   );
   return fc.oneof(
     single,
@@ -112,22 +112,32 @@ function probeOf(take: Take, sample: Type, own: Type): Take | undefined {
  * covers nothing only where it surely matches nothing.
  */
 function coversSurely(part: Type, take: Take, surely: Type): boolean {
-  const row = coversOf(rules, part, take);
-  if (row === undefined) {
+  const row = rowOf(rules, part, take);
+  if (coveringOf(row) === undefined) {
     return mustHold(isEmpty(surely, rules), 'fails');
   }
   const sample = sampleOf(surely, rules);
   const probe = sample === undefined ? undefined : probeOf(take, sample, part);
-  const probeRow = probe === undefined ? undefined : coversOf(rules, part, probe);
-  if (probeRow === undefined) {
+  if (probe === undefined) {
     return true;
   }
-  const taking = [row, probeRow].map((shape) => ({ reaches: shape, covers: shape }));
-  return analyzedCases(checker, part, taking).unreachable.includes(1);
+  const cases = [row, rowOf(rules, part, probe)].map((shape) => ({ shape, guarded: false }));
+  return analyzedCases(checker, part, cases).unreachable.includes(1);
+}
+
+/** Whether every value a case taking `take` of a value of `part` covers may reach it. */
+function reachesCovered(part: Type, take: Take): boolean {
+  const row = rowOf(rules, part, take);
+  const covers = coveringOf(row);
+  if (covers === undefined) {
+    return true;
+  }
+  const cases = [reachingOf(row), covers].map((shape) => ({ shape, guarded: false }));
+  return analyzedCases(checker, part, cases).unreachable.includes(1);
 }
 
 describe('a take', () => {
-  it('surely matches only values its row covers', () => {
+  it('surely matches only values its row covers, each of which may reach it', () => {
     const cases = fc
       .constantFrom(...closed)
       .chain((part) => takeOf(part).map((take) => ({ part, take })));
@@ -136,6 +146,7 @@ describe('a take', () => {
         const surely = surelyOf(rules, take, { own: part, left: part });
         const shown = `${[part, surely].map(typeText).join(' ; ')} (${take.kind})`;
         expect(coversSurely(part, take, surely), shown).toBe(true);
+        expect(reachesCovered(part, take), shown).toBe(true);
       }),
       { numRuns: 800 },
     );

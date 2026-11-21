@@ -57,6 +57,23 @@ describe('what a case takes', () => {
     expect(
       codesOf(...subject, '    case true | S{a > 0}: 1', '    case true: 2', '    case _: 3'),
     ).toEqual([unreachableCase.code]);
+    const nested = ['struct S { a: Int }', 'fn f(x: (Bool | S, Int)) -> Int:', '  match x:'];
+    expect(
+      codesOf(
+        ...nested,
+        '    case (true | S{a > 0}, _): 1',
+        '    case (false, _): 2',
+        '    case (S, _): 3',
+      ),
+    ).toEqual([]);
+    expect(
+      codesOf(
+        ...nested,
+        '    case (true | S{a > 0}, _): 1',
+        '    case (true, 0): 2',
+        '    case _: 3',
+      ),
+    ).toEqual([unreachableCase.code]);
   });
 
   it('warns of a downcast an earlier unguarded one took (§11.1)', () => {

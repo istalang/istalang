@@ -23,11 +23,10 @@ import { implicitOperatorCall } from '../../../../resolution/applying/implicit.t
 import { equalityOf } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
-import { optionalInner } from '../../../../types/identity/identity.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { isPrimitive, noneType } from '../../../../types/type/primitives.ts';
 import { nameNodeOf } from '../../../../types/written/named-types.ts';
-import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
+import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import { literalShape, memberShape, nullaryShape } from '../../exhaustiveness/shapes.ts';
 import type { ValuePart } from '../parts.ts';
 import { type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
@@ -50,7 +49,7 @@ export function literal(walk: Reporting, node: LiteralPattern, part: ValuePart):
   if (!taken) {
     walk.report(typeMismatchOf(node.span, part.type, compared.type));
   }
-  return { tests: [equalTest(part, value, false)], shape: valueShape(context, value, part) };
+  return { tests: [equalTest(part, value, false)], shape: valueShape(context, value) };
 }
 
 /**
@@ -87,7 +86,7 @@ export function comparison(
           relation: binaryOperators[operator].meaning.relation,
         },
       ],
-      shape: undefined,
+      shape: guardShape,
     };
   }
   const { negated } = binaryOperators[operator].meaning;
@@ -98,7 +97,7 @@ export function comparison(
   const whole = { type: part.type, node: undefined };
   const { taken, decided } = equalityOf(context, whole, { type, node: value });
   if (decided !== undefined) {
-    return decided === negated ? ruledOutLeaf : { tests: [], shape: undefined };
+    return decided === negated ? ruledOutLeaf : { tests: [], shape: guardShape };
   }
   if (!taken) {
     walk.report(
@@ -108,18 +107,19 @@ export function comparison(
   const counts = !negated && context.checker.fitOf(type, part.type) !== undefined;
   return {
     tests: [equalTest(part, value, negated)],
-    shape: counts ? valueShape(context, value, part) : undefined,
+    shape: counts ? valueShape(context, value) : guardShape,
   };
 }
 
 /**
  * The shape of a value a part is compared with, by `==` or as a literal pattern: a variant
- * without fields is that variant, a literal is itself, and `none` an optional's `None` member
- * (§11.3). Any other value acts as a guard.
+ * without fields is that variant, a literal is itself, and `none` the `None` member, as what a
+ * type takes of a part keys it (types/algebra/constructors-of.ts) (§11.3). Any other value acts as
+ * a guard.
  */
-function valueShape(context: BodyContext, value: Expression, part: ValuePart) {
+function valueShape(context: BodyContext, value: Expression): Shape {
   if (value.kind === 'NoneLiteral') {
-    return optionalInner(part.type) === undefined ? undefined : memberShape(noneType, anyShape);
+    return memberShape(noneType, anyShape);
   }
   const named = nameNodeOf(value);
   const entity = named === undefined ? undefined : context.entityOf(named);

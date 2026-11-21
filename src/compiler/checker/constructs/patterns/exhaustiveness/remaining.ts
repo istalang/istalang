@@ -18,8 +18,9 @@ import { isBelow } from '../../../types/algebra/questions.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
-import { anyShape, type CaseShape } from './exhaustiveness.ts';
+import type { CaseShape } from './exhaustiveness.ts';
 import { analyzedCases } from './outside-values.ts';
+import { anyShape } from './shape-forms.ts';
 import { memberShape, type ShapeChecker } from './shapes.ts';
 
 /**
@@ -37,7 +38,7 @@ export function remainingOf(
   subject: Type,
   cases: readonly TakingCase[],
 ): Type {
-  const taking = cases.filter(({ covers }) => covers !== undefined);
+  const taking = cases.filter(({ guarded }) => !guarded);
   const rules = checker.typeRules;
   const taken = unionOf(
     cases.map(({ surely }) => surely),
@@ -67,8 +68,10 @@ function isTakenWhole(
   taking: readonly CaseShape[],
   member: Type,
 ): boolean {
-  const shape = subject.kind === 'union' ? memberShape(member, anyShape) : anyShape;
-  const probe = { reaches: shape, covers: shape };
+  const probe = {
+    shape: subject.kind === 'union' ? memberShape(member, anyShape) : anyShape,
+    guarded: false,
+  };
   const { unreachable } = analyzedCases(checker, subject, [...taking, probe]);
   return unreachable.includes(taking.length);
 }

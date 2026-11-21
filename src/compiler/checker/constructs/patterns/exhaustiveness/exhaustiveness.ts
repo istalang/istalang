@@ -2,8 +2,8 @@
  * Which values a `match` leaves unhandled, and which of its cases can never run (§11.3, §11.1): the
  * usefulness algorithm over pattern matrices (Maranget, "Warnings for pattern matching", 2007).
  *
- * - Patterns are reduced to shapes first (shapes.ts): a constructor with its arguments, or
- *   anything. That keeps this module free of syntax and of the checker, so it is tested on its own
+ * - Patterns are reduced to shapes first (shape-forms.ts, shapes.ts): a constructor with its
+ *   arguments, or anything. That keeps this module free of syntax and of the checker, so it is tested on its own
  *   against brute-force enumeration.
  * - A type's constructors come from `Signature`: every variant of an enum, `true` and `false`, the
  *   one shape of a tuple or struct. A type with no finite set of constructors, such as `Int` or
@@ -15,105 +15,33 @@
  *   as many as the longest suffix, with nothing between that a pattern names. A pattern with a
  *   rest is then every length from its fixed count up, one alternative each.
  * - Missing values are reported as a few witnesses, not all of them: enough to say what to add.
+ * - A case is reached as its shape with every guard in it taking anything, and covers what it takes
+ *   with none (shape-forms.ts); a guard written after its pattern makes it cover nothing.
  */
 
-/** A pattern as written, before array patterns are laid out as length constructors. */
-export type Shape = AnyShape | ConstructorShape<Shape, NamedKey> | OrShape<Shape> | ArrayShape;
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import {
+  type AnyShape,
+  type ArrayShape,
+  anyShape,
+  type ConstructorKey,
+  type ConstructorOf,
+  type ConstructorShape,
+  coveringOf,
+  lengthKey,
+  type OrShape,
+  reachingOf,
+  type Shape,
+  type Signature,
+  sameConstructorKey,
+  type WitnessShape,
+} from './shape-forms.ts';
 
 /** A pattern after array shapes are laid out as the length constructors they match. */
 type LaidOutShape =
   | AnyShape
   | ConstructorShape<LaidOutShape, ConstructorKey>
   | OrShape<LaidOutShape>;
-
-/**
- * A missing-value witness: anything, a constructor of witnesses, or a value of a type with no
- * finite set of constructors that is none of the `listed` ones the cases name (`OtherShape`).
- */
-export type WitnessShape = AnyShape | ConstructorShape<WitnessShape, ConstructorKey> | OtherShape;
-
-/** A value of an open type that no case names by its constructor, the ones they do `listed`. */
-interface OtherShape {
-  readonly kind: 'other';
-  readonly listed: readonly ConstructorKey[];
-}
-
-interface AnyShape {
-  readonly kind: 'any';
-}
-
-/** The key of an array constructor: its item count, or that count and longer when `orMore`. */
-interface LengthKey {
-  readonly length: number;
-  readonly orMore: boolean;
-}
-
-/** Tells constructors of one type apart: a named constructor, or an array length. */
-export type ConstructorKey = NamedKey | LengthKey;
-
-/** The key of a constructor no length is: a name, or a literal's value (`LiteralKey`). */
-export type NamedKey = string | LiteralKey;
-
-/** The key of a literal's one constructor: its value, compared as a value is. */
-export interface LiteralKey {
-  readonly literal: string | bigint | boolean;
-}
-
-/** A value built by one constructor, with a shape for each of its arguments. */
-interface ConstructorShape<Child = Shape, Key extends ConstructorKey = NamedKey> {
-  readonly kind: 'constructor';
-  readonly key: Key;
-  readonly arguments: readonly Child[];
-}
-
-/** A value any of `alternatives` matches. */
-interface OrShape<Child = Shape> {
-  readonly kind: 'or';
-  readonly alternatives: readonly Child[];
-}
-
-/** An array: its first and last items, and whether a rest between them takes any number. */
-interface ArrayShape {
-  readonly kind: 'array';
-  readonly prefix: readonly Shape[];
-  readonly suffix: readonly Shape[];
-  readonly hasRest: boolean;
-}
-
-export const anyShape: AnyShape = { kind: 'any' };
-
-/** The shape matching no value: of a pattern its part's type rules out (§11.3). */
-export const nothingShape: Shape = { kind: 'or', alternatives: [] };
-
-/** The key of the constructor of arrays of `length` items, or `length` and more when `orMore`. */
-export function lengthKey(length: number, orMore = false): LengthKey {
-  return { length, orMore };
-}
-
-/** Whether two constructor keys name the same constructor. */
-export function sameConstructorKey(left: ConstructorKey, right: ConstructorKey): boolean {
-  if (typeof left === 'string' || typeof right === 'string') {
-    return left === right;
-  }
-  if ('literal' in left || 'literal' in right) {
-    return 'literal' in left && 'literal' in right && left.literal === right.literal;
-  }
-  return left.length === right.length && left.orMore === right.orMore;
-}
-
-/** One constructor of a type, with its arguments' types. */
-export interface ConstructorOf<T, Key extends ConstructorKey = NamedKey> {
-  readonly key: Key;
-  readonly arguments: readonly T[];
-}
-
-/**
- * The constructors of a type; for an array type, its item type, since its constructors are lengths;
- * undefined when no finite set of them makes up its values.
- */
-export type Signature<T> = (
-  type: T,
-) => readonly ConstructorOf<T>[] | { readonly items: T } | undefined;
 
 /** How many witnesses of missing values are reported at most. */
 const witnessLimit = 3;
@@ -128,13 +56,10 @@ export interface Analysis {
   readonly ruledOut: readonly number[];
 }
 
-/**
- * One case: the values that may reach it, and those it surely takes, none where a guard may refuse
- * any of them; an or-pattern with an alternative acting as a guard surely takes its others.
- */
+/** One case: its pattern's shape, and whether a guard after it may refuse any value (`if`). */
 export interface CaseShape {
-  readonly reaches: Shape;
-  readonly covers: Shape | undefined;
+  readonly shape: Shape;
+  readonly guarded: boolean;
 }
 
 /**
@@ -148,9 +73,7 @@ export function analyze<T>(
   cases: readonly CaseShape[],
   outside?: (longer: number) => Shape | undefined,
 ): Analysis {
-  const longer = longArrays(
-    cases.flatMap(({ reaches, covers }) => (covers === undefined ? [reaches] : [reaches, covers])),
-  );
+  const longer = longArrays(cases.map(({ shape }) => shape));
   const matrix = new Matrix(signature, longer);
   const unreached: number[] = [];
   const ruledOut: number[] = [];
@@ -158,11 +81,12 @@ export function analyze<T>(
   const covering: (readonly LaidOutShape[])[] =
     excluded === undefined ? [] : [[withLengths(excluded, longer)]];
   const written: (readonly LaidOutShape[])[] = [];
-  for (const [index, { reaches, covers }] of cases.entries()) {
-    const reaching = withLengths(reaches, longer);
+  for (const [index, { shape, guarded }] of cases.entries()) {
+    const reaching = withLengths(reachingOf(shape), longer);
     if (!matrix.useful(covering, [reaching], [type])) {
       (matrix.useful(written, [reaching], [type]) ? ruledOut : unreached).push(index);
     }
+    const covers = guarded ? undefined : coveringOf(shape);
     if (covers !== undefined) {
       const taken = withLengths(covers, longer);
       covering.push([taken]);
@@ -191,6 +115,7 @@ export function longArrays(shapes: readonly Shape[]): number {
 function arrayExtents(shape: Shape): readonly ArrayShape[] {
   switch (shape.kind) {
     case 'any':
+    case 'guard':
       return [];
     case 'constructor':
       return shape.arguments.flatMap(arrayExtents);
@@ -247,6 +172,10 @@ function withLengths(shape: Shape, longer: number): LaidOutShape {
       });
       return { kind: 'or', alternatives };
     }
+    case 'guard':
+      return unreachable(
+        'A shape is laid out once its guards are read (`reachingOf`, `coveringOf`).',
+      );
     default: {
       const unhandled: never = shape;
       return unhandled;

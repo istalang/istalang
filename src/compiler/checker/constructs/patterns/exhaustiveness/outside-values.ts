@@ -19,7 +19,8 @@ import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { outerLayoutOf, unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
-import { type Analysis, analyze, anyShape, type CaseShape, type Shape } from './exhaustiveness.ts';
+import { type Analysis, analyze, type CaseShape } from './exhaustiveness.ts';
+import { anyShape, type Shape } from './shape-forms.ts';
 import {
   eitherOf,
   keyedConstructorsOf,

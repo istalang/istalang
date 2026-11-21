@@ -22,7 +22,7 @@ import {
   patternTypeOf,
   selectionRefused,
 } from '../../../../types/written/pattern-types.ts';
-import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
+import { anyShape, guardShape } from '../../exhaustiveness/shape-forms.ts';
 import { judgedCoverOf } from '../covers.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';
 import type { Leaf } from '../pattern-tests.ts';
@@ -59,7 +59,7 @@ export function reference(walk: Reporting, node: NamePattern, part: ValuePart): 
     value: { kind: 'constant', name },
     negated: false,
   };
-  return { tests: [test], shape: undefined };
+  return { tests: [test], shape: guardShape };
 }
 
 /**

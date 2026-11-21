@@ -54,7 +54,7 @@ import {
 } from '../../../../surface/struct-items.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
+import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import type { ValuePart } from '../parts.ts';
 import { constructed, type Reporting } from '../taking.ts';
 import type { ArrayItems } from './arrays.ts';
@@ -97,11 +97,7 @@ export function variantBraced(
  * bind, as the call pattern it stands for would, so nothing more is reported of its `match`;
  * against anything else it covers nothing.
  */
-export function takeVariantBraces(
-  walk: ItemTaking,
-  braced: VariantBraced,
-  part: ValuePart,
-): Shape | undefined {
+export function takeVariantBraces(walk: ItemTaking, braced: VariantBraced, part: ValuePart): Shape {
   const { node } = braced;
   const errorPart = { type: errorType, path: part.path };
   for (const item of [...node.fields, ...(node.rest === undefined ? [] : [node.rest])]) {
@@ -111,7 +107,7 @@ export function takeVariantBraces(
     ? namedVariant(walk, braced.type, braced.named, part)
     : undefined;
   if (variant === undefined) {
-    return undefined;
+    return guardShape;
   }
   walk.found.push(variant.test);
   const bindsOnly =
@@ -121,7 +117,7 @@ export function takeVariantBraces(
         variant.key,
         variant.fields.map(() => anyShape),
       )
-    : undefined;
+    : guardShape;
 }
 
 /** Whether `type` is an enum's that declares the variant `braced` names. */
@@ -173,7 +169,7 @@ export function takeVariantCall(
   walk: ItemTaking,
   node: VariantCallPattern,
   part: ValuePart,
-): Shape | undefined {
+): Shape {
   const naming = walk.context.entityOf(lastName(node.callee.path));
   if (naming?.kind !== 'variant' && naming?.kind !== 'variants') {
     return unreachable('A call pattern naming no variant is refused before it is taken.');
@@ -272,11 +268,7 @@ interface TakenField {
 }
 
 /** The field `taken` names over `part`: its argument, the rest's items, or anything when left. */
-function takeField(
-  walk: ItemTaking,
-  { call, field, source }: TakenField,
-  part: ValuePart,
-): Shape | undefined {
+function takeField(walk: ItemTaking, { call, field, source }: TakenField, part: ValuePart): Shape {
   switch (source?.kind) {
     case 'argument': {
       const argument = call.given[source.index];
@@ -306,7 +298,7 @@ function takeField(
  * The rest field of `part` against the arguments it collects, `items` at their call pattern:
  * anything for none, a lone spread taking it whole, else its items as an array pattern's.
  */
-function takeRestItems(walk: ItemTaking, items: ArrayItems, part: ValuePart): Shape | undefined {
+function takeRestItems(walk: ItemTaking, items: ArrayItems, part: ValuePart): Shape {
   const [only] = items.elements;
   if (only === undefined) {
     return anyShape;

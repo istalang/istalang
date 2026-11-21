@@ -32,13 +32,14 @@ import {
   anyShape,
   type ConstructorKey,
   type ConstructorOf,
+  guardShape,
   type LiteralKey,
   type NamedKey,
   type Shape,
   type Signature,
   sameConstructorKey,
   type WitnessShape,
-} from './exhaustiveness.ts';
+} from './shape-forms.ts';
 
 /** What shapes read of the checker: a type's fields and variants, and whether it is an `Array`. */
 export type ShapeChecker = Pick<Checker, 'fieldsOf' | 'variantsOf' | 'wellKnownType' | 'typeRules'>;
@@ -153,10 +154,10 @@ export function nullaryShape(key: NamedKey): Shape {
   return { kind: 'constructor', key, arguments: [] };
 }
 
-/** The shape a literal gives, undefined for one that acts as a guard; its key is its value. */
-export function literalShape(node: Expression): Shape | undefined {
+/** The shape a literal gives, a guard for one that acts as one; its key is its value. */
+export function literalShape(node: Expression): Shape {
   const key = literalKey(node);
-  return key === undefined ? undefined : nullaryShape(key);
+  return key === undefined ? guardShape : nullaryShape(key);
 }
 
 function literalKey(node: Expression): NamedKey | undefined {

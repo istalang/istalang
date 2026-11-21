@@ -10,8 +10,10 @@
  * - One variant of several, or a tested item (`shaped`), is no type's values, so it surely matches
  *   nothing (§11.3); its row is the shape the walk built.
  * - A selection (`selected`) of a union's member or of a type inside an `any` value is a
- *   constructor of its part, keyed by that type, so two alike are one. Only a pattern comparing by
- *   more than `==`, testing a field twice, or a range (`guard`) covers nothing, as a guard does.
+ *   constructor of its part, keyed by that type, so two alike are one. A pattern comparing by more
+ *   than `==`, testing a field twice, or a range is a guard shape (exhaustiveness.ts), at any depth.
+ * - A typed take the algebra says takes nothing of its part acts as a guard; the walk never builds
+ *   one, as it rules such a pattern out first.
  */
 
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
@@ -19,7 +21,7 @@ import { constructorsTaken } from '../../../types/algebra/constructors-of.ts';
 import { meetOf, unionOf } from '../../../types/algebra/index.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
-import { anyShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
+import { anyShape, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import { memberShape, takenShape } from '../exhaustiveness/shapes.ts';
 
 /** What a pattern takes of its part (the banner). */
@@ -27,81 +29,41 @@ export type Take =
   | { readonly kind: 'typed'; readonly type: Type }
   | { readonly kind: 'shaped'; readonly shape: Shape }
   | { readonly kind: 'selected'; readonly type: Type; readonly inner: Take }
-  | { readonly kind: 'alternatives'; readonly takes: readonly Take[] }
-  | { readonly kind: 'guard' };
+  | { readonly kind: 'alternatives'; readonly takes: readonly Take[] };
 
 /** A take of the values of `type`, one of what a part's own type holds. */
 export function typedTake(type: Type): Take {
   return { kind: 'typed', type };
 }
 
-/** The take of a pattern by `shape`, what no type says; a guard where it has none. */
-export function shapedTake(shape: Shape | undefined): Take {
-  return shape === undefined ? { kind: 'guard' } : { kind: 'shaped', shape };
+/** The take of a pattern by `shape`, what no type says. */
+export function shapedTake(shape: Shape): Take {
+  return { kind: 'shaped', shape };
 }
 
 /**
- * The row of what `take` surely takes for exhaustiveness, of a part whose own type is `own`;
- * undefined for a guard, and for alternatives one of which is, since a part's row is all its
- * parent's shape holds of it. A part in error takes anything: its one mistake was reported where
- * it arose.
+ * The row `take` is for exhaustiveness of a part whose own type is `own`. A part in error takes
+ * anything: its one mistake was reported where it arose.
  */
-export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape | undefined {
+export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape {
   if (own.kind === 'error') {
     return anyShape;
   }
   switch (take.kind) {
     case 'typed':
-      return take.type === own ? anyShape : takenShape(constructorsTaken(own, take.type, rules));
+      return take.type === own
+        ? anyShape
+        : (takenShape(constructorsTaken(own, take.type, rules)) ?? guardShape);
     case 'shaped':
       return take.shape;
-    case 'selected': {
-      const inside = rowOf(rules, take.type, take.inner);
-      return inside === undefined ? undefined : memberShape(take.type, inside);
-    }
-    case 'alternatives': {
-      const rows = take.takes.flatMap((each) => rowOf(rules, own, each) ?? []);
-      return rows.length === take.takes.length ? { kind: 'or', alternatives: rows } : undefined;
-    }
-    case 'guard':
-      return undefined;
+    case 'selected':
+      return memberShape(take.type, rowOf(rules, take.type, take.inner));
+    case 'alternatives':
+      return { kind: 'or', alternatives: take.takes.map((each) => rowOf(rules, own, each)) };
     default: {
       const unhandled: never = take;
       return unhandled;
     }
-  }
-}
-
-/**
- * What a case whose pattern takes `take` surely covers, of a subject whose own type is `own`: its
- * row, an or-pattern's those of its alternatives no guard, so `case true | S{a > 0}` covers `true`
- * (§11.3); undefined where none does.
- */
-export function coversOf(rules: AlgebraRules, own: Type, take: Take): Shape | undefined {
-  if (take.kind !== 'alternatives') {
-    return rowOf(rules, own, take);
-  }
-  const rows = take.takes.flatMap((each) => coversOf(rules, own, each) ?? []);
-  return rows.length > 0 ? { kind: 'or', alternatives: rows } : undefined;
-}
-
-/**
- * The row of the values that may reach `take`, of a part whose own type is `own`: its row, a guard
- * taking anything there, so no case is warned of that a guarded alternative may still match.
- */
-export function reachOf(rules: AlgebraRules, own: Type, take: Take): Shape {
-  switch (take.kind) {
-    case 'selected':
-      return own.kind === 'error'
-        ? anyShape
-        : memberShape(take.type, reachOf(rules, take.type, take.inner));
-    case 'alternatives':
-      return {
-        kind: 'or',
-        alternatives: take.takes.map((each) => reachOf(rules, own, each)),
-      };
-    default:
-      return rowOf(rules, own, take) ?? anyShape;
   }
 }
 
@@ -128,7 +90,6 @@ export function surelyOf(
         rules,
       );
     case 'shaped':
-    case 'guard':
       return neverType;
     default: {
       const unhandled: never = take;
