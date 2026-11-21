@@ -17,11 +17,12 @@ import type { WellKnownDeclaration } from '../../../../foundation/language/well-
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { namesTrait } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
-import type {
-  FunctionDeclaration,
-  RequiredAssociatedType,
-  TraitDeclaration,
-  TypeParameter,
+import {
+  type FunctionDeclaration,
+  type RequiredAssociatedType,
+  type TraitDeclaration,
+  type TypeParameter,
+  typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
 import { lastName } from '../../../syntax/tree/node.ts';
 import {
@@ -157,13 +158,14 @@ export function requiredFields(trait: TraitDeclaration): readonly FieldDeclarati
 
 /**
  * What a trait's requirements hold (§8.2), in its own parameters and `Self`: each required function,
- * as the function type a call through the trait makes, each required field's type, and each required
- * associated type's bounds. The one list of a trait's parts its readers walk.
+ * as the function type a call through the trait makes with the bounds of its own type parameters,
+ * each required field's type, and each required associated type's bounds. The one list of a trait's
+ * parts its readers walk.
  */
 export interface RequirementParts {
   readonly functions: readonly {
-    readonly declaration: FunctionDeclaration;
     readonly type: FunctionType;
+    readonly ownBounds: readonly AssociatedBounds[];
   }[];
   readonly fields: readonly Type[];
   readonly associated: readonly AssociatedBounds[];
@@ -173,14 +175,26 @@ export interface RequirementParts {
 export function requirementParts(
   checker: Pick<
     CheckerContext,
-    'associatedBoundsOf' | 'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
+    | 'associatedBoundsOf'
+    | 'constraintsOf'
+    | 'kindOf'
+    | 'memberUnionOf'
+    | 'moduleOf'
+    | 'parametersOf'
+    | 'resolveType'
+    | 'resultOf'
+    | 'structConstraintsOf'
   >,
   trait: TraitDeclaration,
 ): RequirementParts {
   return {
     functions: requiredFunctions(trait).map((declaration) => ({
-      declaration,
       type: requirementType(checker, declaration),
+      ownBounds: typeParametersOf(declaration.typeParameters).map((own) => ({
+        traits: checker.constraintsOf(own),
+        structs: checker.structConstraintsOf(own),
+        memberOf: checker.memberUnionOf(own),
+      })),
     })),
     fields: requiredFields(trait).map((field) => declaredFieldType(checker, trait, field)),
     associated: requiredAssociatedTypes(trait).map((each) => checker.associatedBoundsOf(each)),
