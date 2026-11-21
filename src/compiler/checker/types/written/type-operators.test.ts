@@ -84,15 +84,25 @@ describe('written meets and differences (§4.2)', () => {
     expect(codesOf(...traits, `fn f<T>(x: ${written}): ()`)).toEqual([5140]);
   });
 
-  // §4.2 and proposal 21: a type pattern names a generic type by its bare name; open as B150.
-  it.fails("takes a generic type by its bare name as a type pattern writes it, a union's instances", () => {
-    const box = ['struct Box<V> { v: V }'];
-    expect(codesOf(...box, 'fn f(x: (Box<Int> | Int) - Box): ()')).toEqual([]);
-    expect(spelledTypeOf('(Box<Int> | Int) - Box', box)).toBe('Int');
+  const box = ['struct Box<V> { v: V }'];
+
+  it.each([
+    ['(Box<Int> | Int) - Box', 'Int'],
+    ['(Box<Int> | Box<String> | Int) - Box', 'Int'],
+    ['(Box<Int> | Box<String>) - Box<Int>', 'Box<String>'],
+    ['((Box<Int>, Int) | (Int, Int)) - (Box, Int)', '(Int, Int)'],
+    ['(Box<Int>? | Int) - Box?', 'Int'],
+  ])('takes out of %s what a type pattern written alike selects: %s (B150)', (written, left) => {
+    expect(codesOf(...box, `fn f(x: ${written}): ()`)).toEqual([]);
+    expect(spelledTypeOf(written, box)).toBe(left);
+  });
+
+  it('refuses type arguments off a union, as a pattern gives them only there (§11.3)', () => {
+    expect(codesOf(...box, 'fn f(x: Box<Int> - Box<String>): ()')).toEqual([5140]);
   });
 
   it('refuses a generic type by its bare name against an `any`, where it names no type', () => {
-    expect(codesOf('struct Box<V> { v: V }', 'fn f(x: any(Stringable) - Box): ()')).not.toEqual([]);
+    expect(codesOf(...box, 'fn f(x: any(Stringable) - Box): ()')).toEqual([5154]);
   });
 
   it('reports an unknown name inside one once, as the binder does', () => {

@@ -51,7 +51,7 @@ import {
 } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { differenceOf, isTestable, meetOfAll, optionalOf, unionOf } from '../algebra/index.ts';
+import { differenceOf, meetOfAll, optionalOf, unionOf } from '../algebra/index.ts';
 import { isSimpleMark, writtenKindOf } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
@@ -64,7 +64,7 @@ import { anyGroupingOf } from './any-grouping.ts';
 import { isFnType, typeOfEntity } from './entity-types.ts';
 import { fieldWritten, keysWritten, structWritten } from './key-types.ts';
 import { namedPathOf } from './named-paths.ts';
-import { writtenAsPattern } from './pattern-forms.ts';
+import { patternCoverOf } from './pattern-forms.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
 import { writtenLiteral } from './written-literals.ts';
@@ -339,20 +339,22 @@ function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
 
 /**
  * The difference `node` writes (§4.2): the values of its left side a test of its right side
- * refuses, the right side written as a type pattern writes it, of a type a test tells apart
- * (Rule 6, the algebra's `isTestable`); the error type, reported, else.
+ * refuses, the right side covering what a type pattern written alike covers of the left side
+ * (Rule 6, pattern-forms.ts); the error type, reported, where no test tells them apart.
  */
 function differenceTypeOf(resolution: Resolution, node: DifferenceType): Type {
   const of = resolve(resolution, node.of);
-  const minus = resolve(resolution, node.minus);
-  if (!(writtenAsPattern(resolution, node.minus) && isTestable(minus))) {
+  const covering = { ...resolution, resolve: (part: TypeNode) => resolve(resolution, part) };
+  const minus = patternCoverOf(covering, of, node.minus);
+  if (minus === undefined) {
+    const written = resolve(resolution, node.minus);
     reportWritten(
       resolution,
-      checkerDiagnostics.untestedDifference(node.minus.span, typeText(minus)),
+      checkerDiagnostics.untestedDifference(node.minus.span, typeText(written)),
     );
     return errorType;
   }
-  return differenceOf(of, minus, resolution.checker.typeRules);
+  return minus.kind === 'error' ? minus : differenceOf(of, minus, resolution.checker.typeRules);
 }
 
 /** Reports the `Args` the `Fn` written `node` names its `type` by where it is no tuple or pack. */
