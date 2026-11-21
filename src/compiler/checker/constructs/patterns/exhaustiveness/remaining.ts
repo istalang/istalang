@@ -7,15 +7,15 @@
  * apart (Rule 6), so a type no test tells apart, as a shape, is taken only with all the subject.
  * The subject keeps its own type: later cases are still judged against it.
  *
- * Whether a member is taken is decided now (`mustHold` with the rules' budget reading, proposal 21
- * Rule 2): one past its budget stays among what is left. What is left only narrows a binder and
- * decides an `is` true, so the wider answer is sound and reports nothing; asked again with the
- * budget holding, it would take a member no case takes and report a program that checks.
+ * Whether a member is taken is decided now (`'fails'`, proposal 21 Rule 2), as all of coverage
+ * reads: one past its budget stays among what is left, even asked again with the budget holding,
+ * so the retry never changes what a match leaves. What is left only narrows a binder and decides
+ * an `is` true, so the wider answer is sound and reports nothing.
  */
 
 import { differenceOf, isTestable, unionOf } from '../../../types/algebra/index.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
-import { budgetReadingOf, mustHold } from '../../../types/type/answers.ts';
+import { mustHold } from '../../../types/type/answers.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { anyShape, type CaseShape } from './exhaustiveness.ts';
@@ -47,12 +47,12 @@ export function remainingOf(
   const left = unionOf(
     members.filter(
       (member) =>
-        !mustHold(isBelow(member, taken, rules), budgetReadingOf(rules)) &&
+        !mustHold(isBelow(member, taken, rules), 'fails') &&
         (taking.length === 0 || !isTakenWhole(checker, subject, taking, member)),
     ),
     rules,
   );
-  if (mustHold(isBelow(left, taken, rules), budgetReadingOf(rules))) {
+  if (mustHold(isBelow(left, taken, rules), 'fails')) {
     return neverType;
   }
   return differenceOf(left, unionOf(membersOf(taken).filter(isTestable), rules), rules);
