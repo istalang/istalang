@@ -33,10 +33,15 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { budgetHolding, notingConflictingUses } from '../../types/type/type-rules.ts';
+import { notingConflictingUses } from '../../types/type/type-rules.ts';
 import type { CallArgument, Inapplicability } from '../choosing/call-arguments.ts';
 import type { Candidate } from '../choosing/candidates.ts';
-import { type Application, type Choice, choose } from '../choosing/choice.ts';
+import {
+  type Application,
+  type Choice,
+  choose,
+  chosenWithBudgetHolding,
+} from '../choosing/choice.ts';
 import { type Instantiation, instantiate } from '../conformance/conformance.ts';
 import { closedThroughMembers, metThroughTraits } from '../conformance/trait-calls.ts';
 import { membersRequirementOf, traitMetBy } from '../conformance/union-traits.ts';
@@ -118,17 +123,40 @@ export function chooseCall(
     // single function for reports nothing more, and one it leaves one still judges the others.
     if (reports && !request.arguments.some(({ type }) => type?.kind === 'error')) {
       const askedAgain = () =>
-        choose(checker, candidates, request.arguments, {
-          ...given,
-          fitting: budgetHolding(checker.fitting),
-        });
+        chosenWithBudgetHolding(checker, candidates, request.arguments, given) ?? choice;
       reportUnchosen(context, request, choice, askedAgain);
+    }
+    return undefined;
+  }
+  if (candidates.length > 1 && choseOnBudget(context, candidates, request, choice)) {
+    if (reports) {
+      const question = `Which '${request.name}' this calls`;
+      context.report(checkerDiagnostics.questionTooLarge(request.span, question));
     }
     return undefined;
   }
   const { application } = choice;
   application.inference.expect(application.signature.result(), request.expected);
   return application;
+}
+
+/**
+ * Whether `choice` may have ruled a candidate out on a question past its budget, counted as no:
+ * asked again with it holding, it chooses otherwise, so no one function is decided (Rule 2).
+ */
+function choseOnBudget(
+  context: BodyContext,
+  candidates: readonly Candidate[],
+  request: CallApplication,
+  choice: Extract<Choice, { readonly kind: 'chosen' }>,
+): boolean {
+  const given = { written: request.typeArguments, site: request.site, scope: request.scope };
+  const again = chosenWithBudgetHolding(context.checker, candidates, request.arguments, given);
+  return (
+    again !== undefined &&
+    (again.kind !== 'chosen' ||
+      again.application.candidate.declaration !== choice.application.candidate.declaration)
+  );
 }
 
 /**
