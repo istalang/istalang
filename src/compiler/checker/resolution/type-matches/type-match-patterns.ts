@@ -38,6 +38,7 @@ import { isStructType } from '../../types/traits/struct-keys.ts';
 import {
   type Answer,
   everyAsked,
+  firstHolding,
   isNo,
   isYes,
   noAnswer,
@@ -287,17 +288,10 @@ function firstMatched(
   pattern: Type,
   candidates: readonly Type[],
 ): { readonly outcome: Answer; readonly index?: number } {
-  let outcome: Answer = noAnswer;
-  for (const [index, candidate] of candidates.entries()) {
-    const each = tried(matching, () => matchType(matching, pattern, candidate));
-    if (isYes(each)) {
-      return { outcome: each, index };
-    }
-    if (each.kind === 'notYet') {
-      outcome = each;
-    }
-  }
-  return { outcome };
+  const { answer, holding } = firstHolding(candidates.entries(), ([, candidate]) =>
+    tried(matching, () => matchType(matching, pattern, candidate)),
+  );
+  return holding === undefined ? { outcome: answer } : { outcome: answer, index: holding[0] };
 }
 
 /** Whether `type` is a variable of the case, standing whole. */

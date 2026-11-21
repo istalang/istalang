@@ -69,6 +69,11 @@ export function failureDiagnostic(
   switch (failure.cause) {
     case 'unmatched':
       return checkerDiagnostics.noCaseMatches(at, spelled(failure.use));
+    case 'budget':
+      return checkerDiagnostics.questionTooLarge(
+        at,
+        `Which case of ${spelled(failure.use)} matches`,
+      );
     case 'itself':
       return checkerDiagnostics.aliasCycle(at, spelled(failure.use));
     case 'holdsItself':

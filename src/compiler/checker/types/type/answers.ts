@@ -106,17 +106,28 @@ export function everyAnswer<Item>(items: Iterable<Item>, answerOf: (item: Item) 
 
 /** Whether some item's answer holds, asking no further once one does. */
 export function someAnswer<Item>(items: Iterable<Item>, answerOf: (item: Item) => Answer): Answer {
+  return firstHolding(items, answerOf).answer;
+}
+
+/**
+ * Whether some item's answer holds, as `someAnswer`, with the first item whose answer does, asking
+ * no further once one does.
+ */
+export function firstHolding<Item>(
+  items: Iterable<Item>,
+  answerOf: (item: Item) => Answer,
+): { readonly answer: Answer; readonly holding?: Item } {
   let open: NotYet | undefined;
   for (const item of items) {
     const answer = answerOf(item);
     if (answer.kind === 'yes') {
-      return yesAnswer;
+      return { answer: yesAnswer, holding: item };
     }
     if (answer.kind === 'notYet') {
       open = moreTelling(open, answer);
     }
   }
-  return open ?? noAnswer;
+  return { answer: open ?? noAnswer };
 }
 
 /** Whether every question `asks` asks holds, asking none after one that doesn't. */
