@@ -40,8 +40,8 @@ export function fieldOf(
     };
   }
   const known = knownConstraints(checker, type);
-  const own = through === undefined ? [] : known.filter((each) => sameConstraint(each, through));
-  for (const constraint of [...own, ...known]) {
+  const isOwn = (each: Constraint) => through !== undefined && sameConstraint(each, through);
+  for (const constraint of [...known.filter(isOwn), ...known.filter((each) => !isOwn(each))]) {
     const field = requiredFields(constraint.trait).find((each) => each.name.text === name);
     if (field !== undefined) {
       return {

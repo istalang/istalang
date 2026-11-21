@@ -96,6 +96,8 @@ function convertedForm(
     case 'any':
     case 'async':
       return undefined;
+    case 'instantiated':
+      return unreachable('Computing reads an instance, whose fits are decided.');
     default: {
       const unhandled: never = conversion;
       return unhandled;

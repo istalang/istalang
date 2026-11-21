@@ -76,7 +76,9 @@ import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
  * type's value, or a union of literals', taken as their base (`base`), or the value's parts each
  * converted into `to`'s (`parts`). A conversion of parts says only what it converts into, never
  * how: an instantiation may make it nothing, and lowering derives the rest from the two types as
- * the instantiation made them.
+ * the instantiation made them. A value whose layout only an instantiation decides, of a meet or a
+ * difference over a type not known yet (`layoutDecided`), fits as the fit of `from` into `to`
+ * the instantiation makes (`instantiated`), which it alone resolves (instantiated-fits.ts).
  */
 type Conversion =
   | { readonly kind: 'none' }
@@ -86,7 +88,8 @@ type Conversion =
   | { readonly kind: 'tupled' }
   | { readonly kind: 'untupled' }
   | { readonly kind: 'base' }
-  | { readonly kind: 'parts'; readonly to: Type };
+  | { readonly kind: 'parts'; readonly to: Type }
+  | { readonly kind: 'instantiated'; readonly from: Type; readonly to: Type };
 
 /**
  * How a value fits: converted first, then, where `mergedInto` is given, converted part by part into
@@ -224,34 +227,25 @@ function matched(found: Type, expected: Type, rules: Matching): Fit | undefined 
   return (
     ownConversion(value, place, rules) ??
     undecidedFit(value, place, rules) ??
-    differenceFit(value, place, rules) ??
+    leftSideFit(value, place, rules) ??
     memberParameterFit(value, place, rules)
   );
 }
 
 /**
  * How a value whose layout an instantiation decides fits (`layoutDecided`): where its type is
- * below `expected`, converted as the two types the instantiation makes say, as a conversion of
- * parts is. `T - None` is an `Int` at `T = Int?`, going into `T` as its member, and
- * `T & any(Stringable)` an `Int` at `T = Int`, converted into `any(Stringable)`.
+ * below `expected`, as the instantiation's two types fit (`instantiated`). `T - None` is an `Int`
+ * at `T = Int?`, going into `T` as its member, and `T & any(Stringable)` an `Int` at `T = Int`,
+ * converted into `any(Stringable)`.
  */
 function undecidedFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
   return !layoutDecided(found) && isYes(isBelow(found, expected, rules))
-    ? { conversion: { kind: 'parts', to: expected } }
+    ? { conversion: { kind: 'instantiated', from: found, to: expected } }
     : undefined;
 }
 
-/**
- * How a value fits where a difference is expected, or is of one (Rule 6). A value of `A - P` is
- * laid out as an `A`, so a value goes into `A - P` as into `A` where it holds none of `P`'s
- * values, and a value of `A - P` fits as an `A` does.
- */
-function differenceFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
-  if (expected.kind === 'difference') {
-    return isYes(areDisjoint(found, expected.minus, rules))
-      ? matched(found, expected.of, rules)
-      : undefined;
-  }
+/** How a value of a difference fits: as a value of its left side, which it is laid out as (Rule 6). */
+function leftSideFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
   return found.kind === 'difference' ? matched(found.of, expected, rules) : undefined;
 }
 
@@ -314,8 +308,24 @@ function memberParameterFit(found: Type, expected: Type, rules: Matching): Fit |
   return matched(union, expected, rules);
 }
 
-/** How `found`, no union, converts into `expected`, no union either; undefined when it can't. */
+/**
+ * How `found`, no union, converts into `expected`, no union either; undefined when it can't. Into
+ * a difference `A - P`, laid out as an `A`, a value holding none of `P`'s goes as into `A` (Rule 6).
+ */
 function convertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
+  if (expected.kind !== 'difference') {
+    return ownConvertedInto(found, expected, rules);
+  }
+  if (!isYes(areDisjoint(found, expected.minus, rules))) {
+    return undefined;
+  }
+  return rules.exact(expected.of, found)
+    ? { kind: 'none' }
+    : convertedInto(found, expected.of, rules);
+}
+
+/** `convertedInto`, `expected` no difference. */
+function ownConvertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
   const made = asyncFitOf(found, expected, rules);
   if (made !== undefined) {
     return { kind: 'async', to: made };
@@ -471,6 +481,8 @@ const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
   'untupled',
   'shape',
   'parts',
+  // An instance decides how the value converts, so it may reshape it.
+  'instantiated',
 ]);
 
 /**

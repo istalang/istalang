@@ -5,9 +5,11 @@
  * into part by part, so lowering never meets a member the union no longer holds.
  */
 
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
 import type { Fit } from '../../../types/fitting/fit/index.ts';
 import { hasMember, literalsBase } from '../../../types/identity/identity.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { isYes } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
@@ -24,6 +26,15 @@ import type { Substituted } from './instantiation.ts';
  * conversion reached it, is recorded as merged into that one, which lowering converts it into.
  */
 export function substitutedFit({ conversion, into }: Fit, substituted: Substituted): Fit {
+  if (conversion.kind === 'instantiated') {
+    // A value whose layout only this instantiation decides fits as its two types now do.
+    const from = substituted.type(conversion.from);
+    const to = substituted.type(conversion.to);
+    return (
+      substituted.fitOf(from, to) ??
+      unreachable(`${typeText(from)} fits ${typeText(to)}, as its generic body was checked.`)
+    );
+  }
   const converted = substitutedConversion(conversion, substituted);
   if (into === undefined) {
     return { conversion: converted };

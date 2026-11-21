@@ -12,6 +12,7 @@
  * their orders decide (Rule 14.1).
  */
 
+import { memo } from '../../../../foundation/structures/memo.ts';
 import { withoutDifferences } from '../algebra/index.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
@@ -68,15 +69,7 @@ export function layoutDecided(type: Type): boolean {
   if (type.kind === 'difference' || type.kind === 'meet') {
     return false;
   }
-  const known = decidedLayouts.get(type);
-  if (known !== undefined) {
-    return known;
-  }
-  // A recursive type reached again is assumed decided while its parts are read.
-  decidedLayouts.set(type, true);
-  const decided = typeChildren(type).every(layoutDecided);
-  decidedLayouts.set(type, decided);
-  return decided;
+  return memo(decidedLayouts, type, () => typeChildren(type).every(layoutDecided));
 }
 
 /**

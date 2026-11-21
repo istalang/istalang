@@ -205,7 +205,8 @@ export function keyTypeText(type: KeyType): string {
 
 /**
  * A type beside `&` or `-` as a key spells it: in parentheses where its own operator or arrow would
- * read as part of the whole, so two types never share a key.
+ * read as part of the whole, so two types never share a key. This is the keys' own rule beside the
+ * checker's type text, which keys can't import and which may change its wording; keep them apart.
  */
 function operandText(type: KeyType): string {
   const text = keyTypeText(type);

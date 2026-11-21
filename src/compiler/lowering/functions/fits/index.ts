@@ -125,6 +125,8 @@ function convertedValue(
       const { to } = conversion;
       return { register: partsConverted(context, typed, to, span), type: to };
     }
+    case 'instantiated':
+      return unreachable('Lowering reads an instance, whose fits are decided.');
     default: {
       const unhandled: never = conversion;
       return unhandled;
@@ -134,9 +136,7 @@ function convertedValue(
 
 /**
  * `typed` converted part by part into `to` (§8.1) where that changes its layout, by the entry of
- * the pair: a function's wraps it, any other's rebuilds it. Where the instantiation made the two
- * types relate otherwise, a value of a difference its left side's instance reduced (`T - None` at
- * `T = Int?` an `Int`, into `T` an `Int?`), the value fits as those two types say.
+ * the pair: a function's wraps it, any other's rebuilds it.
  */
 function partsConverted(
   context: CodeContext,
@@ -145,10 +145,6 @@ function partsConverted(
   span: AnchoredSpan,
 ): Register {
   const { tables } = context;
-  const fit = fitBetween(context, typed.type, to);
-  if (fit.conversion.kind !== 'parts' || fit.into !== undefined) {
-    return appliedFit(context, typed, fit, span);
-  }
   if (!changesLayout(partRulesOf(context), typed.type, to)) {
     return typed.register;
   }
