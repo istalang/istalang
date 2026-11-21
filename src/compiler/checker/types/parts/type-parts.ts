@@ -168,6 +168,17 @@ export function isKnown(type: Type): boolean {
 }
 
 /**
+ * Whether `type` stands for what the types not known yet it holds make it, and so tells nothing
+ * until they are: a type computed from one, or a meet or a difference over one, which the algebra
+ * reduces once it is (`T - None` at `T = Int` is `Int`, `T & Int` at `T = 1 | 2` is `1 | 2`).
+ */
+export function reducesOnceKnown(type: Type): boolean {
+  return (
+    isComputed(type) || ((type.kind === 'meet' || type.kind === 'difference') && !isKnown(type))
+  );
+}
+
+/**
  * Whether only an instantiation decides which type `type` is, and so the witnesses it meets traits
  * with: a type not known yet, or a difference over one, which the algebra may reduce once it is
  * (`T - None` at `T = Int` is `Int`).

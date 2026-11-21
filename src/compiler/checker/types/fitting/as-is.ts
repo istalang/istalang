@@ -16,9 +16,8 @@ import { memo } from '../../../../foundation/structures/memo.ts';
 import { withoutDifferences } from '../algebra/layout.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { openKeysIn, reducesOnceKnown } from '../parts/type-parts.ts';
 import { budgetReadingOf, mustHold } from '../type/answers.ts';
-import { isComputed } from '../type/computed-types.ts';
 import { argumentVariances } from '../type/form-variance.ts';
 import { type Futures, functionShapeFits } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
@@ -70,7 +69,7 @@ export function layoutDecided(type: Type): boolean {
   if (openKeysIn(type).length === 0) {
     return true;
   }
-  if (type.kind === 'difference' || type.kind === 'meet' || isComputed(type)) {
+  if (reducesOnceKnown(type)) {
     return false;
   }
   return memo(decidedLayouts, type, () => typeChildren(type).every(layoutDecided));
