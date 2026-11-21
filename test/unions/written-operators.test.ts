@@ -64,6 +64,20 @@ describe('a difference (Rule 6)', () => {
     ).toEqual([]);
   });
 
+  it('needs no case for the values its right side takes out (B158, §11.4)', async () => {
+    const declarations = [
+      'fn f(d: (Bool, Bool) - (true, true)) -> Int:',
+      '  match d:',
+      '    case (false, _): 1',
+      '    case (true, false): 2',
+      'fn g(a: Bool) -> Int:',
+      '  const no: false = false',
+      '  f((a, no)) * 10 + f((no, a))',
+    ].join('\n');
+    expect(codesOf(declarations)).toEqual([]);
+    expect(await mainGives('Int', 'g(true)', declarations)).toBe(21);
+  });
+
   it('agrees on its layout in a generic body and at the instance (T - None at Int?)', async () => {
     const declarations = [
       'fn present<T>(x: T - None) -> T: x',
