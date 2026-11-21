@@ -9,7 +9,8 @@
  *   seam, answers `pendingAnswer`. Asked with rules no checker registered (a unit test's), a
  *   question is asked afresh each time.
  * - Cheap checks come first (design 3.5): one key is one type; atoms of two components share no
- *   value, and one never empty is below none of the other's.
+ *   value, and one never empty is below none of the other's; two types of one value each
+ *   (`isOneValue`) of two keys share none.
  */
 
 import type { TableOptions } from '../../../../foundation/structures/entries/entry.ts';
@@ -20,7 +21,7 @@ import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { related } from './components.ts';
-import { type Clause, componentOf } from './descriptors.ts';
+import { type Clause, componentOf, isOneValue } from './descriptors.ts';
 import { emptinessQuestion } from './emptiness.ts';
 import { clauseKey, keyOf } from './keys.ts';
 
@@ -81,6 +82,11 @@ export function isBelow(lower: Type, upper: Type, rules: AlgebraRules): Answer {
   return surelyApart(lower, upper) ? noAnswer : emptyTogether([lower], [upper], rules);
 }
 
+/** Whether `first` and `second`, of different keys, each hold one value: never the same one. */
+function oneValueEach(first: Type, second: Type): boolean {
+  return isOneValue(first) && isOneValue(second);
+}
+
 /** Whether `first` and `second` hold the same values: each below the other, the keys first. */
 export function equivalent(first: Type, second: Type, rules: AlgebraRules): Answer {
   if (keyOf(first) === keyOf(second)) {
@@ -103,6 +109,9 @@ export function relatedAt(
 
 /** Whether no value is a value of both `first` and `second`. */
 export function areDisjoint(first: Type, second: Type, rules: AlgebraRules): Answer {
+  if (keyOf(first) !== keyOf(second) && oneValueEach(first, second)) {
+    return yesAnswer;
+  }
   return apartComponents(first, second) ? yesAnswer : emptyTogether([first, second], [], rules);
 }
 
@@ -114,10 +123,13 @@ function apartComponents(first: Type, second: Type): boolean {
 }
 
 /**
- * Whether `lower` is surely not below `upper` by their components alone: apart, `lower` never
- * empty. A tuple, shape or nominal type may be empty (Rule 8), and an empty type is below all.
+ * Whether `lower`, of another key, is surely not below `upper` by their forms alone: each of one
+ * value, or apart, `lower` never empty. A tuple, shape or nominal type may be empty (Rule 8), and an empty type is below all.
  */
 function surelyApart(lower: Type, upper: Type): boolean {
+  if (oneValueEach(lower, upper)) {
+    return true;
+  }
   const neverEmpty =
     (lower.kind === 'primitive' && lower.name !== 'Never') ||
     lower.kind === 'literal' ||
