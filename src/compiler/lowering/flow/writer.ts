@@ -180,12 +180,15 @@ export class FlowWriter {
    * as one name holds each pass's field in a field loop (§11.2).
    */
   typeOf(value: ValueId): Type {
+    return this.recordedTypeOf(value) ?? unreachable(`Value ${value} was never checked.`);
+  }
+
+  /** `value`'s type as `typeOf` reads it; undefined where checking recorded none. */
+  recordedTypeOf(value: ValueId): Type | undefined {
     const flowValue = this.valueOf(value);
-    const type =
-      flowValue.kind === 'variable'
-        ? variableType(this.context, flowValue.entity.name, flowValue.type)
-        : flowValue.type && concreteType(this.context, flowValue.type);
-    return type ?? unreachable(`Value ${value} was never checked.`);
+    return flowValue.kind === 'variable'
+      ? variableType(this.context, flowValue.entity.name, flowValue.type)
+      : flowValue.type && concreteType(this.context, flowValue.type);
   }
 
   /** `value`'s register, and its type. */
