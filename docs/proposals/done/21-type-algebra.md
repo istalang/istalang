@@ -17,9 +17,9 @@ run time. This proposal puts one engine behind every type question, and settles 
 left ambiguous or contradicted. It lands before every other proposal; proposals 6 (literal types),
 12, 19 and 20 build on it.
 
-The questions and the human's answers are in `docs/work/type-algebra/decisions.md`, the research in
-`docs/work/type-algebra/research.md`, and the review this text answers in
-`docs/work/type-algebra/proposal-review.md`. Section numbers refer to the spec (`docs/spec/`).
+The questions and the human's answers are in `docs/work/done/type-algebra/decisions.md`, the research in
+`docs/work/done/type-algebra/research.md`, and the review this text answers in
+`docs/work/done/type-algebra/proposal-review.md`. Section numbers refer to the spec (`docs/spec/`).
 
 ```ista
 type Reply = Box<"ok"> | Box<String>     # one member: Box<String> holds Box<"ok">
@@ -682,8 +682,8 @@ None.
 
 ## Decisions (the human's)
 
-From `docs/work/type-algebra/decisions.md` and the review of this proposal
-(`docs/work/type-algebra/proposal-review.md`), 2026-11-20.
+From `docs/work/done/type-algebra/decisions.md` and the review of this proposal
+(`docs/work/done/type-algebra/proposal-review.md`), 2026-11-20.
 
 1. **A type is a set of values,** with emptiness as the one primitive and conversions and the join
    as layers above (Rule 1), not rules per pair of forms.

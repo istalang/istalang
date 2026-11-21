@@ -15,7 +15,7 @@ Why it says what it says: `decisions.md` and `second-review.md`. Implementation 
 `research.md`, and the research agents' full reports in `research-raw/`. The plan review:
 `plan-review.md`.
 
-**After proposal 21.** Proposal 21 (type algebra, `docs/work/type-algebra/`) is implemented before
+**After proposal 21.** Proposal 21 (type algebra, `docs/work/done/type-algebra/`) is implemented before
 every other proposal, so every batch here starts after it lands. Literal types are built on its
 engine and its one join, and a holder's mark is decided by use through its use-site inference.
 
