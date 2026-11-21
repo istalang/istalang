@@ -6,6 +6,11 @@
  * is the usefulness question exhaustiveness answers. A difference takes only what a test can tell
  * apart (Rule 6), so a type no test tells apart, as a shape, is taken only with all the subject.
  * The subject keeps its own type: later cases are still judged against it.
+ *
+ * Whether a member is taken is decided now (`holdsNow`, proposal 21 Rule 2): one past its budget
+ * stays among what is left. What is left only narrows a binder and decides an `is` true, so the
+ * wider answer is sound and reports nothing; asked again with the budget holding, it would take a
+ * member no case takes and report a program that checks.
  */
 
 import { differenceOf, isTestable, unionOf } from '../../../types/algebra/index.ts';
