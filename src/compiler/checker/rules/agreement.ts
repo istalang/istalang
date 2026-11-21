@@ -34,9 +34,9 @@ import {
   joinWidened,
   optionalOver,
   orWidened,
-  presentPart,
   withinOptional,
 } from '../types/fitting/join.ts';
+import { heldBesideNone } from '../types/fitting/unwrapped.ts';
 import { mapChildren } from '../types/parts/type-parts.ts';
 import { plainFunctionsWidened, widened } from '../types/parts/widening.ts';
 import type { Type } from '../types/type/index.ts';
@@ -116,7 +116,7 @@ function joinedAgreement(produced: readonly Produced[], checker: Joining): Type 
     return joined;
   }
   const present = valued.flatMap((each) => {
-    const part = presentPart(each.type);
+    const part = heldBesideNone(each.type, checker.typeRules);
     return part === undefined ? [] : [{ ...each, type: part }];
   });
   const [first] = present;
@@ -124,7 +124,8 @@ function joinedAgreement(produced: readonly Produced[], checker: Joining): Type 
     return undefined;
   }
   const base = rebuiltAgreement(present, checker) ?? first.type;
-  return valued.some(({ type }) => presentPart(type) !== type) ? optionalOver(base, checker) : base;
+  const mayBeNone = valued.some(({ type }) => heldBesideNone(type, checker.typeRules) !== type);
+  return mayBeNone ? optionalOver(base, checker) : base;
 }
 
 /**
