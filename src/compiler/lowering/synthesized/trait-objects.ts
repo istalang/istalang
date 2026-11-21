@@ -53,8 +53,9 @@ import { readMetField } from '../values/required-fields.ts';
 import { SynthesizedCode } from './index.ts';
 
 /**
- * The entry calling `dispatch`'s function for each type the value it is called on may have; a
- * receiver taken by `&` is passed on by `&` into the variant's value, which the call changes there.
+ * The entry calling `dispatch`'s function for each type the value it is called on may have, as the
+ * value is laid out (`(Int - 0) | String` switches over an `Int | String`, Rule 6); a receiver taken
+ * by `&` is passed on by `&` into the variant's value, which the call changes there.
  */
 export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionDefinition {
   const { checker, tables } = lowering;
@@ -63,6 +64,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   const parameters = tables.declared.parametersOf(required, substitution);
   const references = parameters.map((parameter) => parameter.reference);
   const concrete = (type: Type) => tables.declared.concreteIn(substitution, type);
+  const laidOut = concrete(on);
   // What a member gives converts as what its future gives, so a future is awaited, whatever the
   // head: its written result is asked, and its instance makes what it awaits concrete after.
   const written = tables.declared.writtenSignatureOf(required).result;
@@ -72,7 +74,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   const code = new SynthesizedCode(lowering, required.name.span, {
     parameters: parameters.map((parameter, index) =>
       parameterTypeOf(tables.types, {
-        type: index === 0 ? on : parameter.type,
+        type: index === 0 ? laidOut : parameter.type,
         reference: parameter.reference,
       }),
     ),
@@ -84,8 +86,8 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
     unreachable(`'${required.name.text}' is called through any without its receiver.`);
   }
   // A receiver by `&` is switched on by the value it refers to.
-  const switched = references[0] === true ? loaded(code, receiver, on) : receiver;
-  switchOverMembers(code, on, switched, (type, variant) => {
+  const switched = references[0] === true ? loaded(code, receiver, laidOut) : receiver;
+  switchOverMembers(code, laidOut, switched, (type, variant) => {
     const witness = checker.traitObjects.memberWitnesses(through, type)?.[member];
     if (witness === undefined) {
       unreachable(
@@ -99,7 +101,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
       code.span,
       1,
     );
-    const self = memberReceiver(code, switched, { on, type, variant, references });
+    const self = memberReceiver(code, switched, { on: laidOut, type, variant, references });
     const closed = closeWitness(witness, dispatch, checker);
     const call = code.call(closed, [self, ...passed]);
     const given = givesFuture ? code.await(call, resultOfCall(lowering, closed)) : call;

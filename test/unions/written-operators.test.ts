@@ -73,6 +73,19 @@ describe('a difference (Rule 6)', () => {
     expect(await mainGives('String', body, 'fn id<T>(x: T) -> T: x')).toBe('710');
   });
 
+  // §4.2: a value of `A - P` has `A`'s guarantees, so a union holding one calls a trait function
+  // on it as on `A`, directly, through a generic bound, and in a template.
+  it('calls a trait function on a union holding it as a member, as on its left side', async () => {
+    const declarations = [
+      'fn shown(u: (Int - 0) | String) -> String: u.toString()',
+      'fn bound<T is Stringable>(u: T) -> String: u.toString()',
+      'fn passed(u: (String - "") | Int) -> String: bound(u)',
+      'fn written(u: (Int - 0) | Bool) -> String: `${u}`',
+    ].join('\n');
+    const body = 'shown(3) + shown("a") + passed("b") + passed(4) + written(5) + written(true)';
+    expect(await mainGives('String', body, declarations)).toBe('3ab45true');
+  });
+
   // §4.2: a value of `Int - 0` is a value of the union member `Int - 0`, a literal too.
   it('takes a literal into a union holding it as a member', async () => {
     const body = 'const c: (Int - 0)? = 3\nconst d: Int - 0 | String = 4\n(c ?? 0) + width(d)';
