@@ -56,7 +56,12 @@ import {
 } from '../../../surface/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { anyShape, nothingShape, type Shape } from '../exhaustiveness/exhaustiveness.ts';
+import {
+  anyShape,
+  type CaseShape,
+  nothingShape,
+  type Shape,
+} from '../exhaustiveness/exhaustiveness.ts';
 import { coverOf } from './covers.ts';
 import { partSelected, sameNames } from './kinds/alternatives.ts';
 import { takeArray } from './kinds/arrays.ts';
@@ -69,17 +74,17 @@ import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
 import type { Leaf, Selection } from './pattern-tests.ts';
 import { bindAt, type Refusing, refused, refusedBraces, refusedCall } from './refusals.ts';
 import { refuseTypeArguments, selectionOf } from './selections.ts';
-import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
+import { coversOf, reachOf, rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
 import { takeApart, takeTargets } from './taking.ts';
 
 /**
  * A pattern as walked, and what of its value it surely matches: values of `surely` pass every test
- * it makes, so a case taking them leaves the rest to later cases (Rule 14.4).
+ * it makes, so a case taking them leaves the rest to later cases (Rule 14.4). For exhaustiveness,
+ * the values that may reach it and those it surely covers, as its take says (takes.ts).
  */
-export interface WalkedPattern {
+export interface WalkedPattern extends CaseShape {
   readonly tests: readonly PatternTest[];
   readonly bindings: readonly PartBinding[];
-  readonly shape: Shape | undefined;
   readonly surely: Type;
   /**
    * Whether it takes any value of any type: `_`, or a name it binds, through `as` too; or a pattern
@@ -110,7 +115,8 @@ export function walkPattern(
   return {
     tests: walk.found,
     bindings: walk.bindings,
-    shape: rowOf(rules, own, take),
+    reaches: reachOf(rules, own, take),
+    covers: coversOf(rules, own, take),
     surely: surelyOf(rules, take, { own, left: subject.type }),
     takesAnything: anything === true,
     refused: walk.refused,

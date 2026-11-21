@@ -41,8 +41,10 @@ export function shapedTake(shape: Shape | undefined): Take {
 }
 
 /**
- * The row `take` is for exhaustiveness of a part whose own type is `own`; undefined for a guard. A
- * part in error takes anything: its one mistake was reported where it arose.
+ * The row of what `take` surely takes for exhaustiveness, of a part whose own type is `own`;
+ * undefined for a guard, and for alternatives one of which is, since a part's row is all its
+ * parent's shape holds of it. A part in error takes anything: its one mistake was reported where
+ * it arose.
  */
 export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape | undefined {
   if (own.kind === 'error') {
@@ -67,6 +69,39 @@ export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape | undef
       const unhandled: never = take;
       return unhandled;
     }
+  }
+}
+
+/**
+ * What a case whose pattern takes `take` surely covers, of a subject whose own type is `own`: its
+ * row, an or-pattern's those of its alternatives no guard, so `case true | S{a > 0}` covers `true`
+ * (§11.3); undefined where none does.
+ */
+export function coversOf(rules: AlgebraRules, own: Type, take: Take): Shape | undefined {
+  if (take.kind !== 'alternatives') {
+    return rowOf(rules, own, take);
+  }
+  const rows = take.takes.flatMap((each) => coversOf(rules, own, each) ?? []);
+  return rows.length > 0 ? { kind: 'or', alternatives: rows } : undefined;
+}
+
+/**
+ * The row of the values that may reach `take`, of a part whose own type is `own`: its row, a guard
+ * taking anything there, so no case is warned of that a guarded alternative may still match.
+ */
+export function reachOf(rules: AlgebraRules, own: Type, take: Take): Shape {
+  switch (take.kind) {
+    case 'selected':
+      return own.kind === 'error'
+        ? anyShape
+        : memberShape(take.type, reachOf(rules, take.type, take.inner));
+    case 'alternatives':
+      return {
+        kind: 'or',
+        alternatives: take.takes.map((each) => reachOf(rules, own, each)),
+      };
+    default:
+      return rowOf(rules, own, take) ?? anyShape;
   }
 }
 

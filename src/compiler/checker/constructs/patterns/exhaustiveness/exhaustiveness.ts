@@ -128,10 +128,13 @@ export interface Analysis {
   readonly ruledOut: readonly number[];
 }
 
-/** One case: its pattern's shape, and whether only some values of that shape reach it (a guard). */
+/**
+ * One case: the values that may reach it, and those it surely takes, none where a guard may refuse
+ * any of them; an or-pattern with an alternative acting as a guard surely takes its others.
+ */
 export interface CaseShape {
-  readonly shape: Shape;
-  readonly guarded: boolean;
+  readonly reaches: Shape;
+  readonly covers: Shape | undefined;
 }
 
 /**
@@ -145,7 +148,9 @@ export function analyze<T>(
   cases: readonly CaseShape[],
   outside?: (longer: number) => Shape | undefined,
 ): Analysis {
-  const longer = longArrays(cases.map(({ shape }) => shape));
+  const longer = longArrays(
+    cases.flatMap(({ reaches, covers }) => (covers === undefined ? [reaches] : [reaches, covers])),
+  );
   const matrix = new Matrix(signature, longer);
   const unreached: number[] = [];
   const ruledOut: number[] = [];
@@ -153,14 +158,15 @@ export function analyze<T>(
   const covering: (readonly LaidOutShape[])[] =
     excluded === undefined ? [] : [[withLengths(excluded, longer)]];
   const written: (readonly LaidOutShape[])[] = [];
-  for (const [index, { guarded, ...each }] of cases.entries()) {
-    const shape = withLengths(each.shape, longer);
-    if (!matrix.useful(covering, [shape], [type])) {
-      (matrix.useful(written, [shape], [type]) ? ruledOut : unreached).push(index);
+  for (const [index, { reaches, covers }] of cases.entries()) {
+    const reaching = withLengths(reaches, longer);
+    if (!matrix.useful(covering, [reaching], [type])) {
+      (matrix.useful(written, [reaching], [type]) ? ruledOut : unreached).push(index);
     }
-    if (!guarded) {
-      covering.push([shape]);
-      written.push([shape]);
+    if (covers !== undefined) {
+      const taken = withLengths(covers, longer);
+      covering.push([taken]);
+      written.push([taken]);
     }
   }
   const missing = matrix.missing(covering, [type]).flatMap(([shape]) => shape ?? []);

@@ -37,7 +37,7 @@ export function remainingOf(
   subject: Type,
   cases: readonly TakingCase[],
 ): Type {
-  const taking = cases.filter(({ guarded }) => !guarded);
+  const taking = cases.filter(({ covers }) => covers !== undefined);
   const rules = checker.typeRules;
   const taken = unionOf(
     cases.map(({ surely }) => surely),
@@ -67,10 +67,8 @@ function isTakenWhole(
   taking: readonly CaseShape[],
   member: Type,
 ): boolean {
-  const probe = {
-    shape: subject.kind === 'union' ? memberShape(member, anyShape) : anyShape,
-    guarded: false,
-  };
+  const shape = subject.kind === 'union' ? memberShape(member, anyShape) : anyShape;
+  const probe = { reaches: shape, covers: shape };
   const { unreachable } = analyzedCases(checker, subject, [...taking, probe]);
   return unreachable.includes(taking.length);
 }
