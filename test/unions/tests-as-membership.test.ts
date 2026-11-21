@@ -355,13 +355,19 @@ describe('a type match binds a variable to one type, in any order of members (Ru
 });
 
 describe('one judge of what a pattern covers (design 7)', () => {
-  it('refuses a type test only an instantiation decides, on a union and off one (B155)', () => {
+  it('refuses a type test only an instantiation decides, on a union and off one (B157)', () => {
     const { undecidedTest } = checkerDiagnostics;
     expect(codesOf('fn f<T>(x: T?) -> Bool: x is String')).toEqual([undecidedTest.code]);
     expect(codesOf('fn f<T>(x: T) -> Bool: x is String')).toEqual([undecidedTest.code]);
-    expect(
-      codesOf('fn f<T>(x: T?) -> Int:', '  match x:', '    case String: 1', '    case _: 2')[0],
-    ).toBe(undecidedTest.code);
+  });
+
+  it('leaves the cases after a refused type test reachable: it covers nothing (§11.4)', () => {
+    const { undecidedTest } = checkerDiagnostics;
+    for (const type of ['T', 'T?']) {
+      expect(
+        codesOf(`fn f<T>(x: ${type}) -> Int:`, '  match x:', '    case String: 1', '    case _: 2'),
+      ).toEqual([undecidedTest.code]);
+    }
   });
 
   it('compares a literal with a value only an instantiation decides, as it runs', async () => {
