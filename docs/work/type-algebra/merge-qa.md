@@ -204,3 +204,16 @@ failed at seed -1464729928, path `252:2:0:1:1:2:3:3:3:3:5:5:5:6:5:5:5:15:5:8:7:7
   This QA checked only that 5108, 5434, `sameType`, `sameMark`, `Placeholder`, `mergedInto` and the
   `instantiated` fit kind are gone, and that the probe-purity, shuffled-order and hover tests exist.
 - Proposal 20's names (`(q: Int, r: Int)`) don't parse yet, so Rule 1's names bullet can't be run.
+
+## Round 2 (`dcf28b2a`), partial
+
+Stopped by a usage limit. The rows were rerun; the performance and budget criteria and the full suite were not.
+
+- **Violation 1 is fixed.** `(Int, Int) - (0, 0)` refuses `[0,0]` with `$.code: expected (Int, Int) - (0, 0), found [0,0]`. Every tuple right side refuses, in a field, an array and an optional.
+- **Violation 2 is fixed.** `show(u: (Int - 0) | String)` with `u.toString()` runs `"3"`. Every lowering probe also runs, including the module-constant union that crashed (`g01`: `341206710532`).
+- **Ruling 1 holds.** `T is (X)` and `any((X))` give 5102, as the list forms do.
+- **Ruling 2 holds for differences.** `t.0 + t.1` on `(Int, Int) - (0, 0)` and `t.0.1` on a nested tuple read through the left side, and so does a field of `T? - None` for `T is struct { a: Int }`, `P? - None`, `Box<Int>? - None` and `Array<Int>? - None`.
+  - Open question, not counted: `x.0` on a meet `(Int, Int) & T` is still 5200 ("is not a tuple"). The ruling named only differences.
+- **Every other row** gives the same output as in round 1.
+
+Still to do: the performance and `budgetAnswer` measurements, and the full suite.
