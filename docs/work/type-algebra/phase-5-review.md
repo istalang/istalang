@@ -1,0 +1,309 @@
+---
+description: review of proposal 21's phase 5 (properties — one walker, four folds; B133, B134, B141), diff 20657f23..3db24796 — read before fixing phase 5 or reviewing its fix
+owner: reviewer
+status: active
+applies_to: istalang
+last_verified: 2026-11-21
+last_updated: 2026-11-21
+tags: [review, proposal-21, type-algebra, phase-5]
+---
+
+# Phase 5 review — properties
+
+```
+REVIEW: phase 5
+VERDICT: changes required
+```
+
+This review is a second opinion, not an instruction. Check each finding against the code yourself
+and decide for yourself.
+
+**What holds.**
+- There is one walk, `value-walk.ts`, with three views and every property expressed as a fold over it.
+- Sendability is one entries table, registered when the checker is built. It replaces
+  `lifetime relevance`, so the lifetime rule, Inert and captures all read the same answer.
+- B133 is fixed by reusing the conformance search's hypotheses, which takes away JsonForms' second
+  cycle guard (`#deciding`). It is tested in both orders and after a silent probe.
+- B134 and B141 are fixed and tested.
+- The shuffled-order property runs on fresh, lazy checkers, so it does test the order in which
+  answers are computed.
+- docs/reuse and the architecture doc are updated, and B133, B134 and B141 are closed in the tracker.
+
+## QUALITY — must fix
+
+### 1. DRY: the walk has its own second rule for "expands without end", and it is wrong
+
+**Where:** `value-walk.ts`, in `ValueWalk.step` (the `#nesting` map, `declarationOf` and the depth
+check), together with `depthOf`, newly exported from `algebra/measures.ts`.
+
+**What the code does:** the walk stops at a declared type whose depth is greater than the last
+occurrence of the same declaration on its path. It then answers `again`, the same answer it gives for
+a type reached a second time. The banner justifies this: "only a declaration refused for expanding
+without end grows so".
+
+**Why that's false:** the expansion rule (`rules/expansion/`, the .NET rule) refuses only growth built
+from the declaration's *own* type parameters. A larger argument that is a closed type is finite, so the
+rule accepts it, and the walk cuts it anyway:
+
+```ista
+extern live struct Session
+shared struct Lease { n: Int }
+live fn dispose(self: Lease): ()
+struct Box<T> { v: T }
+struct R<T> { t: T, r: R<Box<Session>>? }    // R<Int> → R<Box<Session>>: deeper, finite, accepted
+struct Q<T> { t: T, r: Q<Box<Lease>>? }
+struct F<T> { t: T, r: F<Box<fn() -> Int>>? }
+fn hold(x: R<Int>) -> Int: 0                 // phase 5: no error;  main: 5609, holds live data
+fn needs<T is Inert>() -> Int: 1
+fn sends<T is Sendable>() -> Int: 1
+… needs<Q<Int>>()                            // phase 5: accepted;  main: 5101
+… sends<F<Int>>()                            // phase 5: accepted;  main: 5101
+```
+
+I ran these with the phase's `dist` (built after 3db24796) and with main's. `R<Box<Session>>`
+itself is still refused. The bug is the cut: `again` returns nothing more (`holdsNothing`,
+`undefined`, `true`).
+
+**What it breaks:** every fold. That covers the data kind (`declaredKindsOf` walks `R<T>` and so
+misses `Session`), Sendable and Inert, relevance (which drives `reachesDisposable` and so lowering's
+disposal counts), handle reach, and must-use. It also puns: `again` now means two things, "reached
+again on my path" (coinductive, which is sound) and "cut because it is deeper" (which is not).
+
+**Fix (smaller than the current code):**
+- Only `handledView` (the written field types) and `caseTypesOf` read types the layout hasn't cut.
+  `heldView` and `laidOutView` read fields through layouts, which already turn an endless field into
+  the error type using the expansion rule (`constructs/declarations/layout/index.ts`,
+  `TypeExpansion.isEndless`).
+- Have `handledView` ask that same verdict for each written field, and the type-match cases ask
+  `rules/expansion/type-matches.ts`, through a checker member on `WrittenReader`.
+- Then delete `#nesting`, `declarationOf`, the depth check and the `depthOf` export.
+
+Once endless fields are cut, a program has only finitely many instantiations, so `TypeCycle` alone
+ends every walk, and `again` keeps its one meaning. Write the three rows above as tests first and
+watch them fail. The `Box<…9…<Session>>` test then passes with no bound at all.
+
+**Cost if unfixed:** unsound Inert and Sendable answers, unsound data kinds, and wrong disposal
+counts at run time, for any generic type that holds a fixed, larger instantiation of itself.
+
+### 2. The phase's own rule, "never a walker or visited set of your own", broken in a file it touched
+
+**Where:** `src/stdlib/natives.test.ts`, in `heldWithin`.
+
+It still recurses with its own `seen` set over `partsOf(heldView(…))`. The phase added that rule to
+docs/reuse and rewired this function's import, but kept the walk. One `foldValue` replaces it:
+- `own`: true if the part is in `held`, false for a handle or an opaque kind;
+- `enters`: not in `held`;
+- `join`: `&&`;
+- `settled`: not ok;
+- `again`: true.
+
+Tests are code (Clean Dev B.6).
+
+## QUALITY — filed as debt
+
+None. Both items above are in the phase's scope.
+
+## CORRECTNESS
+
+1. The rows in finding 1. This is a regression against main, not something new that is missing.
+2. **Question:** is the difference decoder (`decoder.ts` `#difference`) covered by a committed test?
+   - QA's probe (`src/compiler/qa-difference-probe.test.ts`, untracked) exercises it.
+   - If that probe isn't kept, no acceptance criterion decodes a difference: 3b's rows compile and run
+     `code: Int - 0`, but never parse `{"code": 0}`, the row in design 4.6.
+   - Either keep a test here, or add that row to 3b.
+
+## ARCHITECTURE DOC
+
+`architecture.md` is still accurate. After fix 1, two docs need updating:
+- `value-walk.ts`' banner: the paragraph about declarations nesting deeper.
+- The `foldValue` line in `docs/reuse/types-and-fitting.md`, which says "a declaration nesting deeper
+  inside itself ending it". It should say that endless fields are cut by the expansion rule.
+
+Design 4.6 and phases §5 call encodability "a fold". The code decides it in the conformance search
+instead, which is the better choice: a codec is a trait witness, and a declared codec overrides the
+type's structure. Record that in those docs so they stay true.
+
+## Root cause
+
+The walker tries to guarantee its own termination with a heuristic. Before this phase it was a
+count bound of 8, which wrongly cut `Box⁹<Session>`. Now it is a depth bound, which wrongly cuts
+`R<Box<Session>>`. Each heuristic swaps one wrong answer for another, because "expands without end"
+already has one exact home, the expansion rule, and layouts already apply it. The guarantee belongs
+where the fields are read, not in the walk itself. That is "normalize at construction, in one place":
+a view that hands the walk only finite fields makes termination follow from `TypeCycle`, with no
+bound to tune.
+
+---
+
+# Round 2 — diff 20657f23..e976f268
+
+```
+VERDICT: approve (fold N1 in if cheap; not blocking)
+```
+
+As before, this is a second opinion: check it yourself.
+
+## Round 1 findings
+
+| # | Status | How it was checked |
+| --- | --- | --- |
+| 1, the depth cut | **resolved** | `#nesting`, `declarationOf`, the depth check and the `depthOf` export are gone. `handledView` asks `isEndlessField` (the verdict layouts use, now also a `CheckerContext` member), and the type-match cases ask `typeMatches.isEndless`. The `R`, `Q` and `F` rows are tests now. On the rebuilt `dist`, my probes are refused as they are on main (5609, and 5101 for Sendable and for Inert), and `G<(T,)>` still stops at 5125. The banner and the reuse line now say that `TypeCycle` alone ends the walk. |
+| 2, `heldWithin` | **resolved** | It is now one `foldValue`. |
+| The decoder question | **resolved** | `difference-codec.test.ts` runs end to end: it reads 5, refuses 0 as `Int - 0`, and refuses `"x"` with the left side's error. It also caught `_notAmong` being instantiated at a difference, which is now `laidOut`. |
+| Docs: encodability | **open (low)** | Design 4.6 and phases §5 still call encodability "a fold". |
+
+**Also good:** `innerOf`'s worklist and its `seen` set became the `through` hook on the same fold, so
+handle reach is no longer a second walker, which acceptance criterion 5 asks for. The affected test
+folders pass (24 files, 269 tests). A diamond of 18 levels of shared structs checks in the same time
+as on main.
+
+## New
+
+### N1. DRY: laying out a form's part type is repeated per site (should; cheap)
+
+`Encoder.#laidOut` strips at three sites (a struct field, a tuple item, a variant field), and the
+decoder strips once inline. Lowering now spells `concreteIn(noSubstitution, …)` in six places.
+
+This is PR4-1's concern again, through a second channel:
+- The derived JSON form carries checker types into lowering.
+- Choosing a part's codec needs the difference, but laying the part out needs the stripped type.
+- So every read that lays a part out has to remember to strip.
+
+**Fix:** give the strip one name in `lowering/declared-types.ts`, for example `laidOut(type)`, and
+have both classes and the other four sites use it. "A checker type that lowering lays out goes
+through `declared.laidOut`" then has one home.
+
+**Cost if unfixed:** the next form kind, or the next site that reads a part, crashes on a difference
+at layout. That only shows up once phase 3b lets programs write one.
+
+### N2. Commit hygiene (nit, B.5)
+
+`bf8efe01 refactor(checker): fold every property…` also changes behaviour:
+- `Box⁹<Session>` is now live, where the old bound of 8 cut it;
+- handle reach goes through cells;
+- the meet sides, B141.
+
+It also turns six `ProgramChecker` methods into fields. Either type the commit `fix`, or split the
+behaviour fixes into their own commit, so that bisecting finds them.
+
+## Architecture doc
+
+Still accurate. The reuse lines are updated, `isEndlessField` included.
+
+---
+
+# Round 3 — diff 5ce297cc..81bc7adc
+
+```
+VERDICT: changes required (R3-1 only, a few lines; R3-2 should ride along)
+```
+
+As before, this is a second opinion: check it yourself.
+
+## Round 2 findings
+
+| # | Status | How it was checked |
+| --- | --- | --- |
+| N1, the strip spelled at each site | **resolved** | `declared.concrete` is the one name. Every former `concreteIn(noSubstitution, …)` site uses it; the only one left is its definition. |
+| N2, commit hygiene | **resolved** | The commit is now `fix(checker): … (B141)`. |
+| Docs: encodability | **open (low)** | Design 4.6 (line 510) and phases §5 (line 260) still call encodability a fold. |
+
+**What changed and holds:**
+- **The walker's cycle guard.** `TypeCycle` is deleted, and `ValueWalk` keeps its own path with a
+  Tarjan lowlink. It keeps an answer only when that answer rests on no type above it on the path, so
+  answers inside an unfinished cycle are recomputed, never reused. I traced the logic:
+  - `#restsOn` is passed up only when it is below the current depth;
+  - an answer cut short by `settled` or stopped by `enters` is complete;
+  - a `meet`'s sides go through `step`.
+
+  Its lowlink is simpler than `SearchGoals`', which also has to drop answers found under a
+  hypothesis that turns out false. The two needs genuinely differ, so this is not a second answer
+  to one problem.
+- **`marksInEvery`** is extracted from `marksAllowedBy`, so the two share one definition rather
+  than two copies.
+- **Tests:** 52 files and 621 tests pass in the affected folders.
+
+## New
+
+### R3-1. Correctness: a struct entry's simple field makes the entry "live or simple" (should-fix now)
+
+**Where:** `traits/data-kind.ts`, in `marksMeeting`. `simple` is meant to be added only through the
+`each.every(…)` gate, but `each.flat()` already carries `simpleMark` from any field that may be
+simple, because `entryMarks` defaults to `[simpleMark]`. So one surely live field no longer makes
+the struct surely live.
+
+```ista
+extern live struct Socket
+struct K { j: Socket, n: Int }
+fn needs<T is DataKind<"live">>(t: T) -> Int: 1
+live fn f(k: K) -> Int: needs(k)                                                 // accepted
+live fn g<S is struct { k is struct { j: Socket, n: Int } }>(s: S) -> Int: needs(s.k)
+// 5101: S["k"] … needs a kind among "live", not "live" | "simple"
+```
+
+The same happens with `j is DataKind<"live">, n: Int`. The concrete type and the constraint standing
+for it give different answers. That is the inconsistency B134 exists to remove, and the test file's
+banner promises the opposite ("as the concrete type behind it is"). This over-rejects: it is not
+unsound, but it is wrong in code this phase added.
+
+**Fix:**
+- Take both `each.flat()` and `covered` above simple (`aboveBottom(…, simpleMark, …)`), and add
+  `simpleMark` only through the gate.
+- Add the row `['struct { j: Socket, n: Int }', 'live']` to `struct-constraint-kinds.test.ts`, and
+  see it fail first.
+
+### R3-2. B144 is stale before it's committed, and the memo has no test (should)
+
+**Timings** of QA's B144 programs, run on this round's `dist` with `S22`/`H20` as written:
+
+| Program | This round | QA's note, after phase 5 | Main's build |
+| --- | --- | --- | --- |
+| `S0…S22` | 0.46 s | 15 s | — |
+| `S0…S22`, `Encodable`, a failing leaf | 0.49 s | 75 s | 16.4 s |
+| `H0…H20`, `live fn hold` | 0.47 s | 17 s | — |
+
+So the uncommitted row ("never memoizing a part reached again on another path", "15 s / 17 s after
+phase 5") no longer describes the code.
+
+**Fix:**
+- Pin the lowlink with a test that doesn't depend on timing. For example, over the `S0…S22` diamond:
+  `typesHeld` lists 23 types, or a counting `own` is asked 23 times.
+- Then close B144 in this phase, or reword it to whatever remains.
+
+The lowlink is the subtlest code in the phase, and right now only a timing gap QA happened to
+measure stands guard over it.
+
+## Architecture doc
+
+Still accurate. The reuse line now describes the lowlink and drops `TypeCycle`.
+
+---
+
+# Round 4 — diff 5ce297cc..c5aa5d2f
+
+```
+VERDICT: approve
+```
+
+As before, this is a second opinion: check it yourself.
+
+## Round 3 findings
+
+| # | Status | How it was checked |
+| --- | --- | --- |
+| R3-1, a simple field leaking into a struct entry | **resolved** | Simple now enters only through the gate: field marks go through `aboveBottom`, which also removes duplicates. The row `struct { j: Socket, n: Int }` → live is in the test. On the rebuilt `dist`, both of my probes (`j: Socket, n: Int` and `j is DataKind<"live">, n: Int`) meet `DataKind<"live">`, as the concrete `struct K` does. |
+| R3-2, the lowlink without a test, and B144 stale | **resolved** | `value-walk.test.ts` pins the lowlink: over `S0…S22`, `typesHeld` lists each type once. QA's `shared-parts.test.ts` runs 30 levels each for Sendable, codecs, kinds and the lifetime rule. B144 is not filed, since the phase fixed it. QA's three programs check in about 1.2 s, against 15–75 s before. |
+| Docs: encodability | **open (low, not blocking)** | Design 4.6 (line 510) and phases §5 (line 260) still call encodability a fold. Put the one-line correction in this phase's docs commit. |
+
+**Also checked:** handle reach now keeps handles as sets, which shares one set where possible
+(`entitiesOf`), so reach no longer copies arrays down every shared path. The affected folders pass:
+626 tests, 1 skipped.
+
+## New
+
+- **Nit:** `entitiesOf`'s TSDoc says "one of them where it holds the other", but the code reuses one
+  only when the other is empty or the same set. Either say that, or leave the sentence out.
+
+## Architecture doc
+
+Still accurate.
