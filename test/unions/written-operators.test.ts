@@ -299,6 +299,24 @@ describe('a meet (Rule 6)', () => {
     expect(codesOf('fn item<T>(x: T & any(Stringable)) -> Int: x.0')).toEqual([5200]);
   });
 
+  it('reads a field through the part laid out as a shape, the field met with what T gives', async () => {
+    const declarations = [
+      'fn a<T>(x: { a: Int? } & T) -> Int?: x.a',
+      'fn b<T>(x: { a: { b: Int? } } & T) -> Int?: x.a.b',
+    ].join('\n');
+    // `{ a: Int }` narrows the field to an `Int`, read as the `Int?` the body gives.
+    const narrowed = '(a<{ a: Int }>(struct{a: 4}) ?? 0)';
+    const body = `${narrowed} * 100 + (a<{ a: None }>(struct{a: none}) ?? 7) * 10 + (b<{ a: { b: Int } }>(struct{a: struct{b: 5}}) ?? 0)`;
+    expect(await mainGives('Int', body, declarations)).toBe(475);
+    expect(
+      await mainGives('Int', 'a<String>(panic("unreached")) ?? 0', declarations),
+    ).toMatchObject({
+      kind: 'panicked',
+      message: 'unreached',
+    });
+    expect(codesOf('fn c<T>(x: { a: Int? } & T) -> Int: x.b')).toEqual([5013]);
+  });
+
   // §4.2 and §8.3: at `T = Either`, which meets `Takes<String>` only through the trait's variance
   // (as `Takes<Int | String>`), the field read through the meet's any side converts what it takes.
   it('reads its any side through variance at an instance that meets it so', async () => {

@@ -33,7 +33,7 @@ import { meetOfAll, unionOf } from '../algebra/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substitute } from '../parts/substitution.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
-import { isOpaque, type MappedParts } from '../type/computed-types.ts';
+import { isOpaque, type MappedParts, outerLayoutOf } from '../type/computed-types.ts';
 import {
   type MeetType,
   membersOf,
@@ -243,12 +243,12 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
 
 /**
  * The type of the field `key` names in a meet (§4.2, proposal 21 Rule 6): a value of it is a value
- * of each part, so its field is a value of each type a part having it gives the field, their meet;
- * the error type where no part has it.
+ * of each part, so its field is a value of each type a part, as it is laid out, gives the field,
+ * their meet; the error type where no part has it.
  */
 function meetFieldType(checker: CheckerContext, of: MeetType, key: Type): Type {
   const types = guaranteedTypesOf(of)
-    .map((part) => fieldTypeOf(checker, part, key))
+    .map((part) => fieldTypeOf(checker, outerLayoutOf(part), key))
     .filter((type) => type.kind !== 'error');
   return types.length === 0 ? errorType : meetOfAll(types, checker.typeRules);
 }
