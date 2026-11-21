@@ -150,4 +150,22 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
       await mainGives('Int', 'which(tupled<Int>(5)) * 10 + kind(shaped<P>(P{x: 1}))', declarations),
     ).toBe(1052);
   });
+
+  it("runs a struct parameter's field put where its entries' union is expected, laid out per instance (B139)", async () => {
+    const declarations = [
+      'struct R { a: Int, b: String }',
+      'fn get<S is struct { a: Int, b: String }, K in "a" | "b">(x: S[K]) -> Int | String: x',
+      'fn text(v: Int | String) -> String:',
+      '  match v:',
+      '    case Int as n: n.toString()',
+      '    case String as s: s',
+    ];
+    expect(
+      await mainGives(
+        'String',
+        'text(get<R, "a">(4)) + text(get<R, "b">("q"))',
+        declarations.join('\n'),
+      ),
+    ).toBe('4q');
+  });
 });
