@@ -18,7 +18,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../check.ts';
 import { unfolded } from '../type/computed-types.ts';
-import { childVariances } from '../type/form-variance.ts';
+import { argumentVariances, childVariances } from '../type/form-variance.ts';
 import { type ResultFit, resultFitOf } from '../type/function-types.ts';
 import type { FieldMember, FunctionType, NominalType, Type } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
@@ -27,7 +27,7 @@ import { futuresOf, wellKnownArguments } from '../type/well-known.ts';
 
 /** What pairing parts reads of the program. */
 export type PartRules = Pick<Checker, 'fitOf' | 'fieldsOf' | 'variantsOf' | 'wellKnownType'> & {
-  readonly typeRules: Pick<TypeRules, 'varianceOf'>;
+  readonly typeRules: Pick<TypeRules, 'varianceOf' | 'awaitedOf'>;
 };
 
 /** A part of the value converted, and the part of the type it goes into. */
@@ -116,9 +116,9 @@ function collectionPairs(
   if (collection === undefined) {
     return undefined;
   }
-  const variances = rules.typeRules.varianceOf(from.entity.declaration);
+  const variances = argumentVariances(from, rules.typeRules);
   return zipped(from.arguments, to.arguments).filter(
-    (_, index) => variances[index] === 'covariant',
+    (_, index) => variances[index]?.kind === 'covariant',
   );
 }
 
