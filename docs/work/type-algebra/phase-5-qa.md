@@ -316,3 +316,123 @@ passing its own parameter (`h<U is Tag>(w: W<U>)` calling `f(w)`) lets a live ca
 `U` with `Socket`, and unmarked `f` holds it unjudged. `use<B<U>>(d)` is accepted the same way for
 `type Data is Tag`. This needs a spec decision: either a type parameter meets `DataKind<"simple">`
 only when its bounds say so, or the instantiation is judged.
+
+## Second follow-up (5430760b..7a37baab): a kind implied by a bound counts as written
+
+```
+VERDICT: fail
+```
+
+Lozo's rule is that the default `DataKind<"simple">` applies only where nothing written implies a
+kind, and that a `DataKind`, Sendable or *any* struct constraint counts as written. The formerly
+never-met rows now hold: `struct { j is DataKind<"live"> }`, `struct { j: Socket }` and
+`struct { j: Socket, n: Int }` are live, and the two live-or-simple rows are live or simple.
+`struct { j is Tag }` is simple and refuses an `Inner`, and the associated-type row
+`type Data is struct { j: Socket }` takes `Inner`.
+
+### Violation
+
+**7. §9.1 (the data rule; "a value holding kinded data at any depth is of its kind") against the
+new §9.2 sentence ("a struct constraint among such bounds allows the kinds its fields' entries
+do"), with §8.1 ("a struct may have fields the constraint doesn't name"): a struct constraint now
+drops the default, yet it says nothing of the fields it leaves unnamed.** `withKindBound` skips
+the default whenever `structs.length > 0`. `marksMeeting` then reads only the named entries, and
+`[_]` where it is written. So a struct with a live field that the constraint doesn't name meets
+it, and unmarked generic code holds that struct as simple. This is a regression: the first
+follow-up refused all three cases below, adding the default to every entry and every associated type.
+
+- repro:
+  ```sh
+  printf '%s\n' 'extern live struct Socket' 'struct Y { n: Int, sock: Socket }' 'struct X { k: Y }' \
+    'fn f<S is struct { k is struct { n: Int } }>(s: S) -> Int:' '  const x = s.k' '  0' \
+    'live fn main(x: X) -> Int: f(x)' 'fn g(y: Y) -> Int: 0' > unnamed.ista
+  ista check unnamed.ista
+  ```
+- observed: one error, 5609 on `g` (`Y` is live). `f` is unmarked and holds `s.k`, a `Y`, with
+  no error.
+- expected: `Y` is refused where `X` meets the constraint (5134), or `s.k` is live and `f` is
+  refused (5609).
+- The same holds for a bare `k is struct` given an `Inner`. It holds for an associated type
+  `type Data is struct { n: Int }` given `Y`, where unmarked `use<T is HasY>(d: T.Data)` holds
+  `d`.
+- Only a written `[_]` entry is sound today. `struct { n: Int, [_] is Tag }` gets `[_]`'s default
+  and refuses `Y` (5134).
+- The spec sentence needs the unnamed fields. Either a struct constraint implies a kind only for
+  fields it covers, with `[_]` written, and the default still bounds the rest, or a struct
+  constraint without `[_]` is "of any kind". The tech-lead decides which.
+- tests:
+  - `struct-constraint-kinds.test.ts`, "a struct constraint leaving fields unnamed", with
+    `struct { n: Int }` and `struct`;
+  - `data-kind-bounds.test.ts`, "takes no kind for the fields a struct constraint bounding it
+    leaves unnamed".
+
+  Each accepts either refusal (5134/5101 or 5609), since the spec decides which.
+
+### Round 2 (5430760b..737a9fcd, amended)
+
+```
+VERDICT: fail
+```
+
+Violation 7 is **fixed**. Where no trait says the kind, an entry or an associated type's bounds now
+hold a `DataKind` of the kinds their struct constraints imply, else `"simple"`. So the unnamed
+fields of an open constraint are held to those kinds. `unnamed.ista` now refuses `Y` with 5134,
+naming `DataKind<"simple"> & struct { n: Int }`. A bare `k is struct` refuses `Inner`, and
+`type Data is struct { n: Int }` refuses `H` with 5101. The tightened rows pass.
+
+**8. B134's "one kind for one type", with §9.1's data rule: a written `DataKind` beside an open
+struct constraint is narrowed by the fields the constraint names.** `marksMeeting` intersects the
+traits' marks with the struct constraint's, and the struct constraint's come from its named
+entries alone. For `k is DataKind<"live"> & struct { n: Int }`, that is `["live"] ∩ ["simple"]`,
+which is empty. So `boundKindsOf` gives no kind, and the data rule reads `S["k"]` as simple. And
+`lackedKind` finds every mark of none allowed, so `S["k"]` meets `DataKind<"simple">` and
+`DataKind<"live">` alike. Yet the entry is met by `struct Y { n: Int, sock: Socket }`, a live
+value, which unmarked code then holds. The same holds for an associated type
+`type Data is DataKind<"live"> & struct { n: Int }`, and for `DataKind<"live" | "simple">` beside
+it, which comes out simple. This has been there since round 3 brought in `marksMeeting`: my
+round-4 pass missed it.
+
+- repro:
+  ```sh
+  printf '%s\n' 'extern live struct Socket' 'fn needsSimple<T is DataKind<"simple">>(t: T) -> Int: 1' \
+    'fn f<S is struct { k is DataKind<"live"> & struct { n: Int } }>(s: S) -> Int:' '  const x = s.k' '  0' \
+    'live fn b<S is struct { k is DataKind<"live"> & struct { n: Int } }>(s: S) -> Int: needsSimple(s.k)' > open.ista
+  ista check open.ista
+  ```
+- observed: no diagnostics.
+- expected: 5609 at `const x = s.k`, and 5101 at `needsSimple(s.k)`. The written
+  `DataKind<"live">` says the kind, and an open constraint can't narrow it, since its unnamed
+  fields may hold any kind.
+- tests:
+  - `struct-constraint-kinds.test.ts`, rows `DataKind<"live"> & struct { n: Int }` (live) and
+    `DataKind<"live" | "simple"> & struct { n: Int }` (live or simple);
+  - `data-kind-bounds.test.ts`, "keeps the kind its written DataKind says beside an open struct
+    constraint".
+
+### Round 3 (5430760b..6ab9683c, amended)
+
+```
+VERDICT: pass
+```
+
+Violation 8 is **fixed**. An open struct constraint no longer narrows what a written `DataKind`
+allows. It only takes `simple` away where a field it names can't be simple, and several struct
+constraints unite their fields' kinds.
+
+- `open.ista` now gives 5609 at `const x = s.k`, and 5101 at `needsSimple(s.k)`.
+- `DataKind<"live"> & struct { n: Int }` is met by the live `Y` and refuses the simple `Z` (5134).
+- `struct { j: Socket } & struct { n: Int }` is live, so unmarked code holding it gets 5609.
+- `Tag & struct { n: Int }` still gets the `DataKind<"simple">` default and refuses `Y`.
+- Violation 7's cases still refuse: `unnamed.ista` gives 5134.
+- All 84 tests in `rules/kinds/` pass, including the new rows.
+
+The associated-type row now checks only the trait's own refusal (5101). Zufo dropped the body hold
+because B143's duplicate 5609 doubled the code; the body hold is still covered by the struct-entry
+rows.
+
+Full suite: 18440 passed and 2 failed. Both failures are seeded samples of pre-existing, tracked
+issues, and neither touches data kinds:
+- `cut-names.test.ts`: B137.
+- the completion sweep "at the declared values of the corpus": Q89, `for` not offered before
+  `computed/recursive-match.ista`'s indented value. The corpus file and the completion code both
+  predate phase 5.
