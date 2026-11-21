@@ -15,6 +15,7 @@ import type { FieldDeclaration } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
 import { isOpaque, outerLayoutOf } from '../types/type/computed-types.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
+import { isPrimitive } from '../types/type/primitives.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 
 /**
@@ -74,7 +75,8 @@ export function fieldGetterAmong(
 /**
  * How a read of the field `name` reaches it on a value of `type`, which has it, on the type the
  * value is laid out as (a difference as its left side, proposal 21 Rule 6): by name on a type known
- * only per instantiation or a meet over one, by position on a struct.
+ * only per instantiation or a meet over one, and on `Never`, which an instantiation may reduce a
+ * meet to where no value reaches the read; by position on a struct.
  */
 export function namedFieldRead(
   checker: Pick<Checker, 'fieldNamed'>,
@@ -82,7 +84,7 @@ export function namedFieldRead(
   name: string,
 ): FieldRead {
   const laidOut = outerLayoutOf(type);
-  if (isOpaque(laidOut) || laidOut.kind === 'meet') {
+  if (isOpaque(laidOut) || laidOut.kind === 'meet' || isPrimitive(laidOut, 'Never')) {
     return { kind: 'named', on: laidOut, name };
   }
   const found = structFieldOf(checker, laidOut, name);

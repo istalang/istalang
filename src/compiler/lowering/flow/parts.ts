@@ -21,7 +21,7 @@ import { variantNamedIn } from '../../checker/surface/named-variants.ts';
 import { traitAsAny } from '../../checker/types/parts/substitution.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../checker/types/type/index.ts';
-import { tupleElements } from '../../checker/types/type/primitives.ts';
+import { isPrimitive, tupleElements } from '../../checker/types/type/primitives.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/emit-call.ts';
@@ -112,6 +112,10 @@ function stepRead(
   }
   switch (step.kind) {
     case 'field': {
+      // A value of `Never`, a meet an instantiation emptied, is never there to read.
+      if (isPrimitive(step.of, 'Never')) {
+        return value.register;
+      }
       const { member, read } = fieldOf(writer, step.of, step.name);
       return code.structField(value.register, read.index, typed(member.type), span);
     }
