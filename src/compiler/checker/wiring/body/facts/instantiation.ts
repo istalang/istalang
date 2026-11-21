@@ -164,8 +164,8 @@ export function instantiationBy(
   const concreteTypes = new WeakMap<Type, Type>();
   const concrete = (type: Type) =>
     memo(concreteTypes, type, () => unfolded(substituted.type(type)));
-  const fits = (step: FitStep) =>
-    instantiatedFits(step, { concrete: substituted.type, fitOf: checker.fitOf });
+  // Read as an expression's type is, so a step's temporary is of the type its value is read as.
+  const fits = (step: FitStep) => instantiatedFits(step, { concrete, fitOf: checker.fitOf });
   return {
     substitution,
     checker,
