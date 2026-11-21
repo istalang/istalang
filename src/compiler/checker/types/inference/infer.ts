@@ -96,10 +96,8 @@ export class Inference {
     this.#parameters = [...parameters];
     this.#variables = new CallVariables(this.#parameters, fitting, at.site);
     this.#fitting = fitting;
-    this.#system = new ConstraintSystem(
-      fitting,
-      at.copying === undefined ? [] : [at.copying.#system],
-    );
+    const copied = at.copying === undefined ? [] : [at.copying.#system];
+    this.#system = new ConstraintSystem(fitting, copied);
     this.#system.add(this.#variables, written ?? noSubstitution);
   }
 
@@ -286,6 +284,11 @@ export class Inference {
    */
   handBackTo(base: Inference, open: ReadonlySet<OpenKey>): void {
     this.#system.handBack(base.#system, open);
+  }
+
+  /** `variable`'s bounds so far: what a report of it names. */
+  boundsOf(variable: OpenKey): VariableBounds {
+    return this.#system.boundsOf(variable);
   }
 
   /** Each variable solving couldn't settle, with its bounds: what a report of it names. */
@@ -496,13 +499,11 @@ export class Inference {
 
   /** The types given, by parameter. */
   #givenTypes(): Map<OpenKey, Type> {
-    const given = new Map<OpenKey, Type>();
-    for (const parameter of this.#parameters) {
-      const type = this.#givenOf(parameter);
-      if (type !== undefined) {
-        given.set(parameter, type);
-      }
-    }
-    return given;
+    return new Map(
+      this.#parameters.flatMap((parameter) => {
+        const type = this.#givenOf(parameter);
+        return type === undefined ? [] : [[parameter, type] as const];
+      }),
+    );
   }
 }

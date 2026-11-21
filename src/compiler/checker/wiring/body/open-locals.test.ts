@@ -93,9 +93,45 @@ describe('a choice made now on an open local (Rule 2)', () => {
         'fn show<T is Stringable>(x: T) -> String: String(x)\n',
       ),
     ],
+    ['`??` on an element', inF(['let xs = []', 'xs.push(1)', 'xs.push(none)', 'xs[0] ?? 0'])],
+    [
+      'a `match` on an element',
+      inF(['let xs = []', 'xs.push(1)', 'match xs[0]:', '  case 1: 10', '  case n: n']),
+    ],
+    ['`==` on an element', inF(['let xs = []', 'xs.push(1)', 'if xs[0] == 1:', '  return 1', '0'])],
+    [
+      'an element declared apart',
+      inF(['let xs = []', 'xs.push((1, "a"))', 'const (n, s) = xs[0]', 'n + s.length()']),
+    ],
+    [
+      'an iterated item declared apart',
+      inF([
+        'let xs = []',
+        'xs.push((1, "a"))',
+        'let total = 0',
+        'for (n, s) in xs:',
+        '  total += n',
+        'total',
+      ]),
+    ],
+    [
+      'an element assigned apart',
+      inF(['let xs = []', 'xs.push((1, "a"))', 'let n = 0', 'let s = ""', '(n, s) = xs[0]', 'n']),
+    ],
   ])('settles what it waits on first: %s', (_case, text) => {
     expect(reported(text).codes).toEqual([]);
   });
+
+  it.each([
+    ['`??`', inF(['const xs = []', 'const n = xs[0] ?? 0', 'n'])],
+    ['a `match`', inF(['const xs = []', 'match xs[0]:', '  case 1: 10', '  case _: 0'])],
+    ['`==`', inF(['const xs = []', 'if xs[0] == 1:', '  return 1', '0'])],
+  ])(
+    'asks for the type, once, where %s chooses on it and nothing decides it yet',
+    (_case, text) => {
+      expect(reported(text)).toEqual({ codes: [emptyCollection.code], spanTexts: ['[]'] });
+    },
+  );
 
   it('asks for the type, once, where an overload chooses on it and nothing decides it yet', () => {
     const over = 'fn over(a: Array<Int>) -> Int: 1\nfn over(a: Array<String>) -> Int: 2\n';
@@ -106,6 +142,15 @@ describe('a choice made now on an open local (Rule 2)', () => {
   it('asks for the type where a test chooses on it and nothing decides it yet', () => {
     const text = inF(['const xs = []', 'if xs[0] is Int:', '  return 1', '0']);
     expect(reported(text)).toEqual({ codes: [emptyCollection.code], spanTexts: ['[]'] });
+  });
+
+  it('reports uses no one type allows at the later use, as the body settling would', () => {
+    const uses = ['let xs = []', 'xs.push(Box { v: none })', 'xs.push(Box { v: 2 })'];
+    const box = 'struct Box<T> { v: T }\n';
+    const chosen = inF([...uses, 'xs[0].v ?? 0'], box);
+    const settled = inF([...uses, 'xs.length()'], box);
+    expect(reported(chosen)).toEqual(reported(settled));
+    expect(reported(chosen).codes).toEqual([localUses.code]);
   });
 
   it('judges a test on it as settled by the uses so far, as if it were written', () => {
@@ -128,6 +173,12 @@ describe("an open local's uses, as written", () => {
   it("leave a call's type arguments no argument decides to them, as a literal's", () => {
     const make = 'fn make<T>() -> Array<T>: []\n';
     expect(reported(inF(['let xs = make()', 'xs.push(1)', 'xs.length()'], make)).codes).toEqual([]);
+  });
+
+  it("settle a constrained call's other type arguments by later uses", () => {
+    const tag = 'fn tag<T is Stringable, U>(x: T, ys: Array<U>) -> Int: 1\n';
+    const text = inF(['let xs = []', 'tag(1, xs)', 'xs.push("a")', 'xs.length()'], tag);
+    expect(reported(text).codes).toEqual([]);
   });
 
   it('relate one open local assigned to another', () => {

@@ -54,8 +54,8 @@ export function settlingOf(
 }
 
 /**
- * `inference` for `parameters`, settled as `settling` says; where a constraint chooses witnesses
- * for them now, each type argument through its `chosenNow` too (`settledWhereConstrained`).
+ * `inference` for `parameters`, settled as `settling` says; the type argument of each a constraint
+ * chooses witnesses for now through its `chosenNow` too (`settledWhereConstrained`).
  */
 export function completeInference(
   checker: CheckerContext,
@@ -81,21 +81,28 @@ export function completeInference(
 }
 
 /**
- * `completion` with its type arguments through `settled` where a constraint on `parameters` chooses
- * witnesses for them now (proposal 21, Rule 2), as a body's use site settles what its locals' uses
- * still decide; as it is otherwise.
+ * `completion` with the type arguments of `parameters` a constraint chooses witnesses for now
+ * through `settled` (proposal 21, Rule 2), as a body's use site settles what its locals' uses still
+ * decide; the rest as they are.
  */
 function settledWhereConstrained(
   completion: Extract<Completion, { kind: 'complete' }>,
   parameters: readonly TypeParameter[],
   settled: ((type: Type) => Type) | undefined,
 ): Extract<Completion, { kind: 'complete' }> {
-  if (settled === undefined || parameters.every(({ constraints }) => constraints.length === 0)) {
+  const constrained = new Set<OpenKey>(
+    parameters.filter(({ constraints }) => constraints.length > 0),
+  );
+  if (settled === undefined || constrained.size === 0) {
     return completion;
   }
+  const chosen = (key: OpenKey | undefined, type: Type) =>
+    key !== undefined && constrained.has(key) ? settled(type) : type;
   return {
     ...completion,
-    typeArguments: completion.typeArguments.map(settled),
-    substitution: new Map([...completion.substitution].map(([key, type]) => [key, settled(type)])),
+    typeArguments: completion.typeArguments.map((type, index) => chosen(parameters[index], type)),
+    substitution: new Map(
+      [...completion.substitution].map(([key, type]) => [key, chosen(key, type)]),
+    ),
   };
 }
