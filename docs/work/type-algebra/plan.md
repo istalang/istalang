@@ -121,7 +121,11 @@ Each phase also updates the spec sections and docs `phases.md` gives it, in its 
   - two `unionOf`s, from phase 2 (the algebra's, read by nothing) to 4a (the old one deleted);
   - `absorbs` beside `meets`, from phase 2 to 4a;
   - the raw `any` sites on today's constructor, until 4a moves them to `anyOf`;
-  - 5108 `uncheckedTypeOperator` on a written meet or difference, from 3a to 3b.
+  - 5108 `uncheckedTypeOperator` on a written meet or difference, from 3a to 3b;
+  - the old `optionalOf` (`unions/unions.ts`) and `join.ts`' `presentPart` and `presentType`, from
+    phase 2 to 4a;
+  - exhaustiveness' `ownConstructors` and `declaredConstructors` beside `constructorsOf`, from
+    phase 2 to 6.
 - **Shared files** and their owners:
 
 | File | Owner | What the others may do |
