@@ -32,7 +32,7 @@ behaviour, and the risky algebra first.
 | 3 | **5. Properties** | one walker and its four folds | 2, 3a |
 | 4 | **3b. Written operators** | written `&` and `-`, and a bare `any`'s split into a meet, through the algebra | 4a |
 | 4 | **6. Patterns** | covers, selection as meets, remaining as differences, the one 5421/5422 producer, exhaustiveness, type `match`, lowering's test of a selection | 4a, 4b |
-| 4 | **6b. `any` patterns and equivalent tuples** | the `any(X)` pattern with its run-time trait test, the equivalent-tuples conversion with its lowering, and B150 (a bare generic name right of `-`, selected as a pattern selects) | 8 |
+| 4 | **6b. `any` patterns and equivalent tuples** | the `any(X)` pattern with its run-time trait test, the equivalent-tuples conversion with its lowering, B150 (a bare generic name right of `-`, selected as a pattern selects), and B157 (a type test on a type parameter's value runs per instantiation, as its meet) | 8 |
 | 4 | **7. Inference** | "not yet" in the relation and its callers, then use-site inference | 4a |
 | 5 | **8. Layout at instantiation** | a generic body's fit records what goes where, never a layout; lowering fits the concrete types at each instance, keeping the member the generic check chose. `Fit.mergedInto`, the `instantiated` fit kind and `substitutedFit`'s patches go (Q99). Then the branch's own code-quality debt, DRY and cohesion first: Q91, Q92, Q94, Q96, Q97, B151, B139 and whatever 6 and 7 file | 6, 7 |
 | — | **Merge review** | the whole branch against main, then end-to-end QA over every behaviour row | all |
@@ -86,13 +86,16 @@ parameter is fitted by the relations.
    `rest: any(Stringable) - Int` and `Tag<String - "">` hold. "Can't run" reports exactly one of
    5401, 5421 or 5422 per case, as design 7 assigns them. The oracle covers one-element tuples.
    **6b.** `x is any(X)`, `case any(X) as v` and the equivalent-tuples row hold, run as programs, and
-   `(Box<Int> | Int) - Box` means `Int` (B150).
+   `(Box<Int> | Int) - Box` means `Int` (B150). `x is String` with `x: T` compiles and, run at `T = String`
+   and `T = Int`, gives true and false (B157); no 5434 remains.
 8. **Layout at instantiation.** Every existing test passes unedited. No `Fit` field or kind exists
    only for an instantiation, and no lowering module patches a fit recorded in a generic body. The
    instantiation rows of 3b, 4a and 6 run: `T - None` at an optional, Rule 4's merges reached through a
    tuple, a shape and by parts, module constants holding a difference, FormBuilder. Q99, Q91, Q92,
    Q94, Q96, Q97, B151, B139 and every code-quality item 6 and 7 file are closed, and production code
-   shrinks.
+   shrinks. Q94's one predicate is the algebra's: a type holds one value where it is not empty and its
+   values are all equal (a literal, `None`, `Unit`, a fieldless struct, and products of these), and
+   `==`'s decided-true reads it.
 7. **Inference.** Rule 3's rows hold. A failed probe leaves `BoundStore` and the notes unchanged, a
    property test. The four deferred `true`s answer `NotYet`. A sweep over the corpus finds no fact
    table holding a `variable` once its block has settled. The error type means only an error
