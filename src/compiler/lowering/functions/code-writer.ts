@@ -290,8 +290,20 @@ export class CodeWriter {
     this.place(body);
   }
 
-  /** Jumps by the variant of the enum value in `value`: `targets[i]` for variant i (§4.5). */
+  /**
+   * Jumps by the variant of the enum value in `value`: `targets[i]` for variant i (§4.5). An enum of
+   * no variants, an `any` type nothing was converted into, has no value: the switch goes to
+   * `otherwise`, or is unreachable.
+   */
   switch(value: Register, targets: readonly Label[], span: AnchoredSpan, otherwise?: Label): void {
+    if (targets.length === 0) {
+      if (otherwise === undefined) {
+        this.emit({ kind: 'unreachable', span });
+      } else {
+        this.jump(otherwise, span);
+      }
+      return;
+    }
     const instruction: Extract<WrittenInstruction, { kind: 'switch' }> = {
       kind: 'switch',
       span,

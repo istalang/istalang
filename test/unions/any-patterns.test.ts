@@ -115,6 +115,19 @@ describe('an any(X) pattern (§11.3)', () => {
     expect(await runMain('Int', 'kept(1)', declarations)).toBe(2);
   });
 
+  it('passes over a downcast no type inside the any value meets, and runs', async () => {
+    // Only `B`, which doesn't meet `Sized`, is ever put into an `any(Shows)` here.
+    const declarations = [
+      ...shapes,
+      'fn sizeOf(x: any(Shows)) -> Int:',
+      '  match x:',
+      '    case any(Sized) as s: s.size()',
+      '    case _: 0',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    expect(await runMain('Int', 'sizeOf(B{n: 2})', declarations)).toBe(0);
+  });
+
   it('reports traits that do not resolve once, refusing the pattern and nothing after it', () => {
     expect(codesOf(...shapes, 'fn f(x: A) -> Bool: x is any(Int)')).toEqual([5102]);
     const matching = [
