@@ -168,6 +168,15 @@ export function unfolded(type: Type): Type {
   return type.kind === 'recursive' ? unfoldRecursive(type) : type;
 }
 
+/**
+ * `type` as a pattern takes its value apart: `unfolded`, and a difference as its left side, which
+ * its value is laid out as (proposal 21, Rule 6), so `(Int, Int) - (0, 0)` is taken as a pair.
+ */
+export function takenApartAs(type: Type): Type {
+  const value = unfolded(type);
+  return value.kind === 'difference' ? takenApartAs(value.of) : value;
+}
+
 /** Whether `declaration`'s body is a type `match`, whose uses reduce rather than unfold (§4.6). */
 export function isMatchAlias(declaration: AliasDeclaration): boolean {
   return declaration.type.kind === 'TypeMatch';

@@ -24,7 +24,7 @@ import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
+import { takenApartAs, unfolded } from '../../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { namesOwnType, patternTypeOf } from '../../../types/written/pattern-types.ts';
@@ -42,6 +42,14 @@ export interface ValuePart<Step extends PartStep = PartStep> {
    * tests are judged against and what lowering reads the value as, while what binds has `type`.
    */
   readonly own?: Type | undefined;
+}
+
+/**
+ * `part` as a pattern or target takes it apart into its elements, fields or items: of its type as
+ * `takenApartAs` says, a difference as its left side (proposal 21, Rule 6).
+ */
+export function takenApart<Step extends PartStep>(part: ValuePart<Step>): ValuePart<Step> {
+  return { ...part, type: takenApartAs(part.type) };
 }
 
 /** The type of the value at `part`'s path, as tested and laid out (`ValuePart.own`). */

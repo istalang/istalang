@@ -30,8 +30,8 @@ import type { AlgebraRules } from '../algebra/algebra-rules.ts';
 import { meetOf, unionOf } from '../algebra/index.ts';
 import { isBelow, isEmpty } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { isYes } from '../type/answers.ts';
-import { unfolded, unfoldRecursive } from '../type/computed-types.ts';
+import { budgetAnswer, isYes } from '../type/answers.ts';
+import { takenApartAs, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { isPrimitive, tupleElements } from '../type/primitives.ts';
@@ -198,35 +198,42 @@ export function membersOfType(
     if (judged.kind !== 'met') {
       return [];
     }
-    return isYes(isBelow(member, type, rules)) ? [member] : membersOf(judged.type);
+    return judged.whole ? [member] : membersOf(judged.type);
   });
   return distinctItems(selected, sameNormalForm);
 }
 
 /**
  * What a pattern covering `covered` matches of a value of `type` (proposal 21, Rule 9; its one judge,
- * constructs/patterns/walk/covers.ts): none, the members of their meet that reduce, or `undecided`
- * where only an instantiation tells, every part of the meet staying unreduced (a type parameter's,
- * `T & String`). Undecided never rules a pattern out. A member that doesn't reduce beside one that
- * does, the `T` of a `T | String` against `case String`, is left to the instantiation, which
- * collapses the union (§4.2).
+ * constructs/patterns/walk/covers.ts): none; the members of their meet that reduce, `whole` where
+ * that is every value of `type`; `undecided` where only an instantiation tells, every part of the
+ * meet staying unreduced (a type parameter's, `T & String`); or `budget` where a question it asks
+ * runs past its budget (Rule 2). Undecided never rules a pattern out. A member that doesn't reduce
+ * beside one that does, the `T` of a `T | String` against `case String`, is left to the
+ * instantiation, which collapses the union (§4.2).
  */
 export function coverJudged(type: Type, covered: Type, rules: AlgebraRules): CoverJudged {
   const met = meetOf(type, covered, rules);
-  if (isYes(isEmpty(met, rules))) {
+  const empty = isEmpty(met, rules);
+  if (isYes(empty)) {
     return { kind: 'none' };
+  }
+  const whole = isBelow(type, covered, rules);
+  if (empty === budgetAnswer || whole === budgetAnswer) {
+    return { kind: 'budget' };
   }
   const reduced = membersOf(met).filter((member) => member.kind !== 'meet');
   return reduced.length > 0
-    ? { kind: 'met', type: unionOf(reduced, rules) }
+    ? { kind: 'met', type: unionOf(reduced, rules), whole: isYes(whole) }
     : { kind: 'undecided' };
 }
 
 /** What `coverJudged` says a pattern matches of a value. */
 export type CoverJudged =
   | { readonly kind: 'none' }
-  | { readonly kind: 'met'; readonly type: Type }
-  | { readonly kind: 'undecided' };
+  | { readonly kind: 'met'; readonly type: Type; readonly whole: boolean }
+  | { readonly kind: 'undecided' }
+  | { readonly kind: 'budget' };
 
 /**
  * Of the generic type `declaration`'s instances among `members`, the one instantiating it with
@@ -333,15 +340,15 @@ type PatternKind =
   | { readonly kind: 'shape'; readonly fields: readonly string[] };
 
 /**
- * The members a pattern of `pattern`'s kind selects, as `PatternKind` says, each read as what it
- * unfolds to where it is a recursive type (§4.6).
+ * The members a pattern of `pattern`'s kind selects, as `PatternKind` says, each read as it is taken
+ * apart (`takenApartAs`): a recursive type as what it unfolds to (§4.6), a difference as its left side.
  */
 export function kindMembers(
   checker: Pick<Checker, 'wellKnownType' | 'typeRules'>,
   pattern: PatternKind,
   members: readonly Type[],
 ): readonly Type[] {
-  return members.filter((member) => isOfKind(checker, pattern, unfolded(member)));
+  return members.filter((member) => isOfKind(checker, pattern, takenApartAs(member)));
 }
 
 function isOfKind(

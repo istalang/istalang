@@ -42,6 +42,28 @@ describe('a difference (Rule 6)', () => {
     ).toBe(12);
   });
 
+  it('is taken apart by a tuple or struct pattern as its left side (B158)', async () => {
+    const pair = [
+      'fn sum(d: (Int, Int) - (0, 0)) -> Int:',
+      '  match d:',
+      '    case (a, b): a + b',
+      'fn spread(d: (Int, Int) - (0, 0)) -> Int:',
+      '  const (a, b) = d',
+      '  a * b',
+      'fn both(x: Int) -> Int:',
+      '  const two: 2 = 2',
+      '  sum((x, two)) + spread((x, two))',
+    ].join('\n');
+    expect(await mainGives('Int', 'both(3)', pair)).toBe(11);
+    expect(
+      codesOf(
+        'fn xOf<S is struct { x: Int }>(s: S - None) -> Int:',
+        '  const struct{x} = s',
+        '  x',
+      ),
+    ).toEqual([]);
+  });
+
   it('agrees on its layout in a generic body and at the instance (T - None at Int?)', async () => {
     const declarations = [
       'fn present<T>(x: T - None) -> T: x',

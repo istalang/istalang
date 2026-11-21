@@ -23,7 +23,7 @@ import type { Type } from '../../../../types/type/index.ts';
 import { errorType, intType } from '../../../../types/type/primitives.ts';
 import { arrayElement } from '../../../../types/type/well-known.ts';
 import { anyShape, type Shape } from '../../exhaustiveness/exhaustiveness.ts';
-import type { ValuePart } from '../parts.ts';
+import { takenApart, type ValuePart } from '../parts.ts';
 import type { Taking } from '../taking.ts';
 import { compareFunction } from './ranges.ts';
 
@@ -33,8 +33,13 @@ export interface ItemTaking extends Taking<Pattern | PatternPart> {
 }
 
 /** `items` over `part`: its length test, then its items and rest; its shape. */
-export function takeArray(walk: ItemTaking, items: ArrayItems, part: ValuePart): Shape | undefined {
+export function takeArray(
+  walk: ItemTaking,
+  items: ArrayItems,
+  whole: ValuePart,
+): Shape | undefined {
   const { site, elements, isOpen = false } = items;
+  const part = takenApart(whole);
   const array = arrayTest(walk.context, items, part);
   const restAt = elements.findIndex((element) => element.kind === 'RestPattern');
   const prefix = restAt < 0 ? elements : elements.slice(0, restAt);
