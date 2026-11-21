@@ -68,6 +68,10 @@ describe('an invariant position', () => {
     for (const written of ['Box<String> | Array<Int>', 'Array<Int> | Box<String>']) {
       expect(codesOf(...declarations, `fn f(s: Shared<${written}>) -> Int: take(s)`)).toEqual([]);
     }
+    const tuples = 'fn pair<A, B>(s: Shared<(A, Int) | (String, B)>) -> Int: 0';
+    for (const written of ['(Bool, Int) | (String, Float)', '(String, Float) | (Bool, Int)']) {
+      expect(codesOf(tuples, `fn f(s: Shared<${written}>) -> Int: pair(s)`)).toEqual([]);
+    }
   });
 });
 

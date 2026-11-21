@@ -137,30 +137,55 @@ function equalUnion(declared: UnionType, given: Type, equating: Equating): boole
   if (open.length <= 1) {
     return only !== undefined && equalTypes(only, unionOf(left, equating.fitting), equating);
   }
-  const pairs = pairedByHead(open, left);
+  const pairs = pairedByShape(open, left, equating);
   return pairs?.every(([member, other]) => equalTypes(member, other, equating)) ?? false;
 }
 
 /**
- * `open` and `given`, members of two unions, paired by what each is built as (a nominal type's
- * declaration, else its kind), so neither union's order decides (B126); by position where heads
- * don't tell them apart; undefined for two numbers of members.
+ * `open` and `given`, members of two unions, each open member paired with the one given member it
+ * could equal, its unknown variables standing for anything, so neither union's order decides
+ * (B126): `(A, Int) | (String, B)` against `(String, Bool) | (Char, Int)`. By position only where
+ * that leaves a member two partners or none; undefined for two numbers of members.
  */
-function pairedByHead(
+function pairedByShape(
   open: readonly Type[],
   given: readonly Type[],
+  equating: Equating,
 ): readonly (readonly [Type, Type])[] | undefined {
   if (open.length !== given.length) {
     return undefined;
   }
-  const headOf = (type: Type): unknown => (type.kind === 'nominal' ? type.entity : type.kind);
-  const unique = (types: readonly Type[]) => new Set(types.map(headOf)).size === types.length;
-  const byHead = unique(open) && unique(given);
+  const partners = open.map((member) =>
+    given.filter((other) => couldEqual(member, other, equating)),
+  );
+  const chosen = partners.map((each) => (each.length === 1 ? each[0] : undefined));
+  const distinct = new Set(chosen).size === chosen.length;
   return open.map((member, index) => [
     member,
-    (byHead ? given.find((other) => headOf(other) === headOf(member)) : undefined) ??
-      (given[index] as Type),
+    (distinct ? chosen[index] : undefined) ?? (given[index] as Type),
   ]);
+}
+
+/**
+ * Whether `declared` could be `given` once its unknown variables are found: the same structure
+ * wherever `declared` holds no unknown variable. Binds nothing.
+ */
+function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
+  if (declared.kind === 'variable' && equating.isUnknown(declared.variable)) {
+    return true;
+  }
+  if (!openKeysIn(declared).some(equating.isUnknown)) {
+    return sameNormalForm(declared, given);
+  }
+  const children = typeChildren(declared);
+  const others = typeChildren(given);
+  return (
+    declared.kind === given.kind &&
+    (declared.kind !== 'nominal' ||
+      (given.kind === 'nominal' && declared.entity === given.entity)) &&
+    children.length === others.length &&
+    children.every((child, index) => couldEqual(child, others[index] as Type, equating))
+  );
 }
 
 /** Each of `declared`'s constraints matched by one of `given`'s, a set like it (§8.2). */
