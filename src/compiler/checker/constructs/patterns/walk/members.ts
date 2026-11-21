@@ -33,7 +33,7 @@ import { unionOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
-import { hasOneValue, intType } from '../../../types/type/primitives.ts';
+import { intType, isLiteralOrNone } from '../../../types/type/primitives.ts';
 import {
   kindMembers,
   literalMembers,
@@ -85,10 +85,10 @@ export function memberTaken(
   }
   return {
     test,
-    part: hasOneValue(only)
+    part: isLiteralOrNone(only)
       ? narrowedTo(part, only, rules)
       : partWithin(part, only, [...part.path, { kind: 'member', union, member: only }], rules),
-    decided: isTypePattern || hasOneValue(only),
+    decided: isTypePattern || isLiteralOrNone(only),
     shapeOf: (inside) => (inside === undefined ? undefined : memberShape(only, inside)),
   };
 }

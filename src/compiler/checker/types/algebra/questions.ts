@@ -10,7 +10,7 @@
  *   question is asked afresh each time.
  * - Cheap checks come first (design 3.5): one key is one type; atoms of two components share no
  *   value, and one never empty is below none of the other's; two types of one value each
- *   (`isOneValue`) of two keys share none.
+ *   (`holdsOneValueByForm`) of two keys share none.
  */
 
 import type { TableOptions } from '../../../../foundation/structures/entries/entry.ts';
@@ -21,7 +21,7 @@ import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { related } from './components.ts';
-import { type Clause, componentOf, isOneValue } from './descriptors.ts';
+import { type Clause, componentOf, holdsOneValueByForm } from './descriptors.ts';
 import { emptinessQuestion } from './emptiness.ts';
 import { clauseKey, keyOf } from './keys.ts';
 
@@ -82,9 +82,12 @@ export function isBelow(lower: Type, upper: Type, rules: AlgebraRules): Answer {
   return surelyApart(lower, upper) ? noAnswer : emptyTogether([lower], [upper], rules);
 }
 
-/** Whether `first` and `second`, of different keys, each hold one value: never the same one. */
+/**
+ * Whether `first` and `second`, of different keys, each hold one value by their forms: never the
+ * same one.
+ */
 function oneValueEach(first: Type, second: Type): boolean {
-  return isOneValue(first) && isOneValue(second);
+  return holdsOneValueByForm(first) && holdsOneValueByForm(second);
 }
 
 /** Whether `first` and `second` hold the same values: each below the other, the keys first. */

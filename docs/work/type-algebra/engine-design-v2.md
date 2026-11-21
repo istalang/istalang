@@ -456,7 +456,7 @@ review).
 | `unionOf`, `unionOfNormalized`, `distinctMembers`, `mergedLiterals` | `algebra.unionOf` over the core. `unionOfNormalized` goes: a constructor that trusts its caller breaks normalizing at construction (its 8 callers move) |
 | `normalizedMembers`, `absorbingMember` | move down to `type/` unchanged in step 1; step 4 drops the absorbing step and the `rules` parameter, and the merge joins `unionOf`'s merge by inclusion (2.3) |
 | `literalBase`, `baseOf` | move down to `type/primitives.ts` in step 1, with the core that calls them (2.3) |
-| `hasOneValue` | moves down to `type/primitives.ts`, beside `literalBase` and `baseOf`: only `type/` imports it, and it touches neither the descriptor nor the seam |
+| `hasOneValue` | moves down to `type/primitives.ts`, beside `literalBase` and `baseOf`, as `isLiteralOrNone` (phase 8, Q94); whether a type holds one value is the algebra's `holdsOneValue` |
 | `hasMember`, `literalsBase` | move down to `identity/identity.ts`, beside `sameNormalForm`: they compare by `typeKeys`, so `identity/` is their lowest home. Neither touches the descriptor or the seam |
 | `writtenLiteral` (`unions/unions.ts:120`) | `written/`: it reads syntax (`Expression`) |
 | `literalOrBase` (`unions/unions.ts:134`) | `types/parts/literal-types.ts` (rank 5): a literal's type given what is expected is construction. Its callers include inference (`types/inference/fillings.ts:18`, `infer.ts:44`), so its home sits inside `types/`, below every caller |

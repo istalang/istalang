@@ -78,9 +78,20 @@ export function sendType(sendability: Sendability): Type {
   return literalType(sendability);
 }
 
-/** Whether `member` has one value only, a literal's or `none`, so a union's tag alone says it. */
-export function hasOneValue(member: Type): boolean {
-  return member.kind === 'literal' || isPrimitive(member, 'None');
+/**
+ * Whether `type` is a literal type or `None`: a union's tag alone says such a member's value, which
+ * lowering lays out holding nothing, and §10.2 takes such a side of `==` between unrelated types.
+ */
+export function isLiteralOrNone(type: Type): boolean {
+  return type.kind === 'literal' || isPrimitive(type, 'None');
+}
+
+/**
+ * Whether `type` is a literal type, or the keys of a struct not known yet, each instantiation a
+ * String literal (§5.2).
+ */
+export function isLiteralLike(type: Type): boolean {
+  return type.kind === 'literal' || type.kind === 'keys';
 }
 
 /** The base type of a literal of `value`: `Int`, `String` or `Bool`. */
