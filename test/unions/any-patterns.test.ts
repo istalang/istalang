@@ -67,6 +67,26 @@ describe('an any(X) pattern (§11.3)', () => {
     expect(await runMain('String', joined(calls), declarations)).toBe('true|false|true');
   });
 
+  it('binds a union member meeting its traits in part as their meet, which reads through both', async () => {
+    const declarations = [
+      ...shapes,
+      'fn sizeOf(x: any(Shows) | C) -> Int:',
+      '  match x:',
+      '    case any(Sized) as s: s.size()',
+      '    case _: 0',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls = ['sizeOf(A{n: 1})', 'sizeOf(B{n: 2})', 'sizeOf(C{n: 3})'];
+    expect(await runMain('String', joined(calls), declarations)).toBe('1|0|3');
+  });
+
+  it("tests a type parameter's member beside one the body decides, per instantiation", async () => {
+    const declarations = [...shapes, 'fn sized<T>(x: T | C) -> Bool: x is any(Sized)'];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls = ['sized<A>(A{n: 1})', 'sized<B>(B{n: 2})', 'sized<B>(C{n: 3})'];
+    expect(await runMain('String', joined(calls), declarations)).toBe('true|false|true');
+  });
+
   it("is decided by any other value's type, as always true or always false", () => {
     const decided = (type: string, traits: string) =>
       diagnosedAt(
