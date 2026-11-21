@@ -361,3 +361,44 @@ Nothing deeper is left. Both round-2 fixes went the simple way: reuse an existin
 ### ARCHITECTURE DOC
 
 Still accurate.
+
+## Round 4
+
+```
+REVIEW: phase 4a, round 4 (diff 7bbe9308..32b93f30; whole phase 48bc03d4..32b93f30)
+VERDICT: approve with debt
+```
+
+As before, this is a second witness. Check each item yourself.
+
+### What changed
+
+Commit `5fa51a80` answers the question I left under Q99 in round 2, which QA's round 3 confirmed as a failure:
+- **The bug:** a member that entered by a conversion other than `none`, and that an instantiation then merges into a wider member, kept its old target.
+- **The fix:** `Fit` gains an optional `mergedInto`. Lowering converts into it part by part, between the conversion and putting the value into the union.
+- **Readers:** `reshapes`, `isExact` and `appliedFit` read the new field. No other reader of `.conversion` sees instantiated fits. The other one in lowering, `conversionEntry`, fits concrete types afresh.
+- **Test:** the new one covers tupling, shape and parts.
+
+At `32b93f30`, typecheck, Biome, dependency-cruiser and knip are clean. `test/unions`, lowering's `functions/` and the checker's `wiring/` pass: 15 files, 427 tests.
+
+### QUALITY — must fix
+
+None.
+
+### QUALITY — filed as debt
+
+1. **Contracts carry semantics, never premature layout; one representation per meaning (AGENTS). Updated Q99.**
+   - **The patch now reaches the contract.** Q99's patch after substitution used to rewrite a fit with the fields `Fit` already had. Now `Fit`, which lowering reads, carries a slot that only an instantiation fills.
+   - **Two encodings of one meaning.** "Convert part by part into T" can be written as `conversion: { kind: 'parts' }` or as `mergedInto`, and a fit may now chain both.
+   - **It will grow.** The next reshape at instantiation needs another slot or another reader.
+   - **The evidence that refitting works is already in lowering.** `fits/index.ts` `fitBetween` calls `checker.fitOf(from, to)` on concrete types for conversion entries. Fitting the instantiated value into the substituted union would delete `widerHolder`, `mergedInto` and the collapse branches together.
+   - **Caveat, and why this stays debt:** a generic body is checked once (§8.1), so where a value could enter several members, the member the generic check chose is the semantics. A refit has to keep that choice: it can choose afresh only how the value is converted into that member. That is a design decision, not a one-line change.
+   - The fix as written is correct, small and tested, so it doesn't block.
+
+### CORRECTNESS
+
+Nothing new. B148, where two pairings of a union's members give 5001 instead of 5100, stays open as debt.
+
+### ARCHITECTURE DOC
+
+Still accurate.
