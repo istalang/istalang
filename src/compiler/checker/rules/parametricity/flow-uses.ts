@@ -8,7 +8,8 @@
  *   apart by: a part's step, a test, a variant built, a conversion of parts.
  * - A conversion of parts naming the parameter keeps it concrete whatever it converts through:
  *   lowering derives the rebuild from the two types each instantiation makes (lowering/functions/
- *   fits/), which a stand-in would lay out otherwise.
+ *   fits/), which a stand-in would lay out otherwise; so does `==` between a side naming it and one
+ *   that doesn't, which each instantiation may fit one into the other's type.
  * - Calls, waits included, are read where they are reached (surface/reach.ts), never here.
  * - A `transient` variable, one per instance (§7.1), keeps every parameter concrete.
  */
@@ -68,8 +69,8 @@ type OperationHandlers = {
 };
 
 const operations: OperationHandlers = {
-  compute: (judge, { computation, into }) =>
-    handlerOf(computations, computation)(judge, computation, into),
+  compute: (judge, { computation, into, operands }) =>
+    handlerOf(computations, computation)(judge, computation, into, operands),
   make: (judge, { made }) => handlerOf(makes, made)(judge, made),
   copy: (judge, { fit, from, into }) =>
     fit === undefined ||
@@ -91,9 +92,17 @@ function operationOpaque(judge: FlowJudge, operation: Operation): boolean {
   return handler(judge, operation);
 }
 
-const computations: Handlers<FlowJudge, Computation, [into: ValueId], boolean> = {
+const computations: Handlers<
+  FlowJudge,
+  Computation,
+  [into: ValueId, operands: readonly ValueId[]],
+  boolean
+> = {
   constant: () => true,
-  equal: () => true,
+  // A side naming the parameter against one that doesn't, as `t == 5`, is fitted into the other's
+  // type where an instantiation fits it (lowering/flow/operations.ts `comparedAlike`).
+  equal: (judge, _, _into, [left, right]) =>
+    left === undefined || right === undefined || judge.valueNamed(left) === judge.valueNamed(right),
   not: () => true,
   order: () => true,
   // The one value its type holds: a literal per instantiation.
