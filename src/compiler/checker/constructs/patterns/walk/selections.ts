@@ -36,10 +36,10 @@ import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
-import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isYes } from '../../../types/type/answers.ts';
+import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { coverJudged, literalMembers, namesOwnType } from '../../../types/written/pattern-types.ts';
 import { coverOf, literalCover } from './covers.ts';
@@ -67,7 +67,7 @@ export function selectionOf(
   }
   const own = ownTypeOf(part);
   // The rest of an `any` type is laid out as the `any` type, which a downcast tests (Rule 6).
-  const laidOut = withoutDifferences(own, context.checker.typeRules);
+  const laidOut = outerLayoutOf(own);
   if (laidOut.kind === 'any' && node.kind === 'LiteralPattern') {
     return literalThroughAny(context, node, part, laidOut);
   }

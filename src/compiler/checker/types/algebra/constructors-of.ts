@@ -4,7 +4,7 @@
  */
 
 import { isYes } from '../type/answers.ts';
-import { takenApartAs } from '../type/computed-types.ts';
+import { outerLayoutOf } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { literalType } from '../type/primitives.ts';
 import type { NominalVariant } from '../type/type-rules.ts';
@@ -28,7 +28,7 @@ export function constructorsOf(type: Type, rules: AlgebraRules): Constructors {
       return { kind: 'members', members: type.members };
     case 'recursive':
     case 'difference':
-      return constructorsOf(takenApartAs(type), rules);
+      return constructorsOf(outerLayoutOf(type), rules);
     case 'literal':
       return { kind: 'members', members: [type] };
     case 'tuple':

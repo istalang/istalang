@@ -25,7 +25,7 @@ import { isBelow } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isYes } from '../../../types/type/answers.ts';
-import { takenApartAs, unfolded } from '../../../types/type/computed-types.ts';
+import { outerLayoutOf, unfolded } from '../../../types/type/computed-types.ts';
 import {
   type FieldMember,
   type LiteralValue,
@@ -98,7 +98,7 @@ export function analyzedCases(
 function excludedShape(rules: TypeRules, subject: Type): Shape | undefined {
   const value = unfolded(subject);
   return value.kind === 'difference'
-    ? typeShape(rules, value.minus, takenApartAs(value.of))
+    ? typeShape(rules, value.minus, outerLayoutOf(value.of))
     : undefined;
 }
 

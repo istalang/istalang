@@ -31,7 +31,7 @@ import { meetOf, unionOf } from '../algebra/index.ts';
 import { isBelow, isEmpty } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { budgetAnswer, isYes } from '../type/answers.ts';
-import { takenApartAs, unfoldRecursive } from '../type/computed-types.ts';
+import { outerLayoutOf, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { isPrimitive, tupleElements } from '../type/primitives.ts';
@@ -399,14 +399,14 @@ type PatternKind =
 
 /**
  * The members a pattern of `pattern`'s kind selects, as `PatternKind` says, each read as it is taken
- * apart (`takenApartAs`): a recursive type as what it unfolds to (§4.6), a difference as its left side.
+ * apart (`outerLayoutOf`): a recursive type as what it unfolds to (§4.6), a difference as its left side.
  */
 export function kindMembers(
   checker: Pick<Checker, 'wellKnownType' | 'typeRules'>,
   pattern: PatternKind,
   members: readonly Type[],
 ): readonly Type[] {
-  return members.filter((member) => isOfKind(checker, pattern, takenApartAs(member)));
+  return members.filter((member) => isOfKind(checker, pattern, outerLayoutOf(member)));
 }
 
 function isOfKind(
