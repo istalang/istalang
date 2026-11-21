@@ -132,6 +132,12 @@ class EmptinessQuestion implements Question {
     }
     const split = neg[index] as Type;
     const rest = neg.filter((_, at) => at !== index);
+    // A branching split doubles the work per negative split so: where the negatives already atoms
+    // empty the clause, every branch is empty, and none is walked.
+    const branches = split.kind === 'meet' || split.kind === 'difference';
+    if (branches && this.#atomsEmpty(pos, neg.filter(isAtom)).kind === 'yes') {
+      return yesAnswer;
+    }
     switch (split.kind) {
       case 'union':
         return this.#clauseEmpty(pos, [...rest, ...split.members]);
