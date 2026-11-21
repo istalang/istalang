@@ -1,0 +1,85 @@
+/**
+ * The associated type a type has by name (§5.2): on a known type, that type's own, an alias
+ * substituted for the type's arguments; on a type not known yet, the opaque type naming it, which
+ * meets what its requirements' bounds say (known-constraints.ts). One whose body is no type `match`
+ * and reaches itself again while expanded can't be a type (§5.2): it and every one on the cycle
+ * back to it is the error type carrying it, where it would otherwise expand without end, however it
+ * is reached (types/parts/substitution.ts), which each instantiation reaching it reports
+ * (resolution/type-matches/reduction-requirements.ts).
+ */
+
+import { withPushed } from '../../../../foundation/structures/stack.ts';
+import type { AssociatedType, RequiredAssociatedType } from '../../../syntax/declarations/index.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { typeKeys } from '../identity/type-keys.ts';
+import { substitutionFor } from '../parts/substitution.ts';
+import { aliasedAs } from '../type/alias-uses.ts';
+import { isMatchAlias } from '../type/computed-types.ts';
+import type { Type } from '../type/index.ts';
+import { errorType, isPrimitive } from '../type/primitives.ts';
+import { aliasInstance } from '../written/type-match.ts';
+import { associatedDeclarationsOn } from './known-constraints.ts';
+
+/**
+ * The associated type `name` of `of` (§5.2): a known nominal type's own, its declaration's alias
+ * substituted for the type's arguments and written through it; on a type not known yet, the opaque
+ * type naming it when one of its constraints requires it; `Never`'s is `Never`, which has no value
+ * to give one (§8.2); else the error type.
+ */
+export function associatedTypeOf(
+  checker: CheckerContext,
+  of: Type,
+  name: string,
+  underWay: Expansion[],
+): Type {
+  if (of.kind === 'error' || isPrimitive(of, 'Never')) {
+    return of;
+  }
+  const declared = associatedDeclarationOf(checker, of, name);
+  if (declared === undefined) {
+    return errorType;
+  }
+  if (of.kind !== 'nominal' || declared.kind !== 'AssociatedType') {
+    return { kind: 'associated', of, name };
+  }
+  const substitution = substitutionFor(of.entity.declaration.typeParameters, of.arguments);
+  const aliased = checker.aliasedType(declared);
+  const instance = () => aliasInstance(declared, aliased, substitution, checker.typeRules);
+  const use = { kind: 'associated', of, name } as const;
+  if (isMatchAlias(declared)) {
+    // A type `match` body finds its own recursion as it reduces
+    // (resolution/type-matches/type-matches.ts).
+    return aliasedAs(instance(), use);
+  }
+  const failure: Type = { kind: 'error', unreduced: { use, cause: 'expandsItself' } };
+  const key = `${typeKeys.typeKey(of)}.${name}`;
+  const again = underWay.findIndex((each) => each.key === key);
+  if (again >= 0) {
+    for (const each of underWay.slice(again)) {
+      each.reachesItself = true;
+    }
+    return failure;
+  }
+  const expansion: Expansion = { key, reachesItself: false };
+  const type = withPushed(underWay, expansion, instance);
+  return expansion.reachesItself ? failure : aliasedAs(type, use);
+}
+
+/**
+ * An associated type being expanded (§5.2), by owner and name, and whether expanding it reached it
+ * again: each one expanded between its two uses is on that cycle, so none of them is a type, while
+ * one that only holds them is, an error type in place of each.
+ */
+export interface Expansion {
+  readonly key: string;
+  reachesItself: boolean;
+}
+
+/** What declares the associated type `name` of `of` (§5.2); undefined when it has none. */
+function associatedDeclarationOf(
+  checker: CheckerContext,
+  of: Type,
+  name: string,
+): AssociatedType | RequiredAssociatedType | undefined {
+  return associatedDeclarationsOn(checker, of).find((each) => each.name.text === name);
+}
