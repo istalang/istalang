@@ -35,6 +35,17 @@ describe('what a case takes', () => {
     ).toEqual([heldNoValue.code]);
   });
 
+  it('rules out a case only what a difference takes out of part of a member reaches (§11.3)', () => {
+    expect(
+      codesOf(
+        'fn f(d: (Int?, Bool) - (0, false)) -> Int:',
+        '  match d:',
+        '    case (0, false): 0',
+        '    case _: 1',
+      ),
+    ).toEqual([heldNoValue.code]);
+  });
+
   it('warns of a downcast an earlier unguarded one took (§11.1)', () => {
     const cases = ['    case Int: 2', '    case _: 3'];
     expect(

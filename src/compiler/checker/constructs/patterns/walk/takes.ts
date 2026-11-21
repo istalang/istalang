@@ -50,9 +50,7 @@ export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape | undef
   }
   switch (take.kind) {
     case 'typed':
-      return take.type === own
-        ? anyShape
-        : takenShape(rules, own, constructorsTaken(own, take.type, rules));
+      return take.type === own ? anyShape : takenShape(constructorsTaken(own, take.type, rules));
     case 'shaped':
       return take.shape;
     case 'selected': {

@@ -58,8 +58,7 @@ function outsideShape(checker: ShapeChecker, type: Type, shaping: Shaping): Shap
   const inner = { ...shaping, seen: new Set([...shaping.seen, read]) };
   if (value.kind === 'difference') {
     const left = outerLayoutOf(value.of);
-    const rules = checker.typeRules;
-    const taken = takenShape(rules, left, constructorsTaken(left, value.minus, rules));
+    const taken = takenShape(constructorsTaken(left, value.minus, checker.typeRules));
     return eitherOf(
       [taken, outsideShape(checker, left, inner)].filter((shape) => shape !== undefined),
     );

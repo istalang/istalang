@@ -90,35 +90,53 @@ function declaredConstructors(
 export type Taken =
   | { readonly kind: 'none' }
   | { readonly kind: 'all' }
-  /** The part's members, or the values of an open part, the type holds wholly. */
-  | { readonly kind: 'members'; readonly members: readonly Type[] }
-  /** The tuples of the part's size the type holds, each by its items, position by position. */
-  | { readonly kind: 'rows'; readonly rows: readonly (readonly Type[])[] };
+  /** The part's members, or the values of an open part, each by what the type takes of it. */
+  | { readonly kind: 'members'; readonly members: readonly TakenMember[] }
+  /** The tuples of the part's size the type holds, each by what it takes of each item. */
+  | { readonly kind: 'rows'; readonly rows: readonly (readonly Taken[])[] };
+
+/** A member of a part, and what a type takes of it. */
+interface TakenMember {
+  readonly member: Type;
+  readonly taken: Taken;
+}
 
 const takesNone: Taken = { kind: 'none' };
+const takesAll: Taken = { kind: 'all' };
 
 /**
- * What `taking` takes of `part`, by the constructors `part` splits into: all of it, the members it
- * holds wholly, the values a test tells apart it names of an open part (a literal, `None`, a type
- * by its name, an `any` type), or the tuples of the part's size it holds, which each position
- * takes apart again; none where it takes nothing so (the banner).
+ * What `taking` takes of `part`, by the constructors `part` splits into: all of it; of each member,
+ * what it takes of that member; the values a test tells apart it names of an open part (a literal,
+ * `None`, a type by its name, an `any` type); or the tuples of the part's size it holds, by what
+ * each takes of each item. None where it takes nothing so (the banner).
  */
 export function constructorsTaken(part: Type, taking: Type, rules: AlgebraRules): Taken {
   if (mustHold(isBelow(part, taking, rules), 'fails')) {
-    return { kind: 'all' };
+    return takesAll;
   }
   const split = constructorsOf(part, rules);
   switch (split.kind) {
     case 'members':
+      // A part that is its one member, a literal, is taken all or none.
       return takenMembers(
-        split.members.filter((member) => mustHold(isBelow(member, taking, rules), 'fails')),
+        split.members.map((member) => ({
+          member,
+          taken: member === part ? takesNone : constructorsTaken(member, taking, rules),
+        })),
       );
     case 'open':
-      return takenMembers(membersSharing(part, taking, rules).filter(isTestable));
+      return takenMembers(
+        membersSharing(part, taking, rules)
+          .filter(isTestable)
+          .map((member) => ({ member, taken: takesAll })),
+      );
     case 'tuple': {
       const rows = membersSharing(part, taking, rules).flatMap((member) => {
         const items = tupleElements(member);
-        return items?.length === split.items.length ? [items] : [];
+        const row = (items?.length === split.items.length ? items : []).map((item, at) =>
+          constructorsTaken(split.items[at] ?? item, item, rules),
+        );
+        return row.length > 0 && row.every(takesSome) ? [row] : [];
       });
       return rows.length === 0 ? takesNone : { kind: 'rows', rows };
     }
@@ -127,6 +145,11 @@ export function constructorsTaken(part: Type, taking: Type, rules: AlgebraRules)
   }
 }
 
-function takenMembers(members: readonly Type[]): Taken {
-  return members.length === 0 ? takesNone : { kind: 'members', members };
+function takenMembers(members: readonly TakenMember[]): Taken {
+  const some = members.filter(({ taken }) => takesSome(taken));
+  return some.length === 0 ? takesNone : { kind: 'members', members: some };
+}
+
+function takesSome(taken: Taken): boolean {
+  return taken.kind !== 'none';
 }
