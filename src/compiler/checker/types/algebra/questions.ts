@@ -17,8 +17,9 @@ import type { TableOptions } from '../../../../foundation/structures/entries/ent
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
 import type { FormVariance } from '../type/form-variance.ts';
-import type { Type } from '../type/index.ts';
+import type { NominalEntity, Type } from '../type/index.ts';
 import { holdsOneValueAs, holdsOneValueByForm, isPrimitive } from '../type/primitives.ts';
+import type { NominalParts } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { related } from './components.ts';
 import { type Clause, componentOf } from './descriptors.ts';
@@ -142,15 +143,33 @@ function surelyApart(lower: Type, upper: Type): boolean {
 
 /**
  * Whether `type` holds one value: it is not empty and its values are all equal, named by its type.
- * A literal, `None`, `Unit`, a struct with no field (a shared struct's value is a handle, one of
- * many), and a tuple of these. Two such types of different keys share no value and hold no other's.
+ * A literal, `None`, `Unit`, and a product whose every part holds one: a tuple, a shape, a struct
+ * (a shared struct's value is a handle, one of many), an enum of one variant. Two such types of
+ * different keys share no value and hold no other's. A declaration reached again inside its own
+ * parts holds more than one, or none.
  */
 export function holdsOneValue(type: Type, rules: Pick<AlgebraRules, 'partsOf'>): boolean {
-  return holdsOneValueAs(type, (leaf) => {
-    if (leaf.kind !== 'nominal' || leaf.entity.declaration.kind !== 'StructDeclaration') {
+  const reached = new Set<NominalEntity>();
+  const ofDeclared = (leaf: Type): boolean => {
+    if (
+      leaf.kind !== 'nominal' ||
+      leaf.entity.declaration.kind === 'SharedStructDeclaration' ||
+      reached.has(leaf.entity)
+    ) {
       return false;
     }
-    const parts = rules.partsOf(leaf);
-    return parts.kind === 'fields' && parts.fields.length === 0;
-  });
+    reached.add(leaf.entity);
+    const fields = productFields(rules.partsOf(leaf));
+    return fields?.every((field) => holdsOneValueAs(field, ofDeclared)) === true;
+  };
+  return holdsOneValueAs(type, ofDeclared);
+}
+
+/** The fields of a nominal type's values where it is one product: a struct's, or one variant's. */
+function productFields(parts: NominalParts): readonly Type[] | undefined {
+  if (parts.kind === 'fields') {
+    return parts.fields;
+  }
+  const [only, ...others] = parts.kind === 'variants' ? parts.variants : [];
+  return others.length === 0 ? only?.fields : undefined;
 }

@@ -238,6 +238,21 @@ describe('a member parameter compared with a literal no member is', () => {
 });
 
 describe('== between two types of one value each, the same one (Q94)', () => {
+  it('is always true for a struct, a shape and an enum of one variant whose parts each hold one', () => {
+    const declarations = [
+      'struct W { u: Unit }',
+      'struct Tagged { kind: "a" }',
+      'enum One { A }',
+      'struct Chain { next: Chain? }',
+      'fn ws(a: W, b: W) -> Bool: a == b',
+      'fn tags(a: Tagged, b: Tagged) -> Bool: a == b',
+      'fn ones(a: One, b: One) -> Bool: a == b',
+      'fn shapes(a: { kind: "a" }, b: { kind: "a" }) -> Bool: a == b',
+      'fn chains(a: Chain, b: Chain) -> Bool: a == b',
+    ];
+    expect(codesOf(...declarations)).toEqual([5421, 5421, 5421, 5421]);
+  });
+
   it('is always true for a struct with no field, Unit and a tuple of literals, never a shared struct', () => {
     const declarations = [
       'struct Marker',
