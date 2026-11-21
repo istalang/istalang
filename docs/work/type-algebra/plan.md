@@ -4,7 +4,7 @@ owner: tech-lead
 status: approved
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-21
 tags: [plan, proposal-21, type-algebra]
 ---
 
@@ -15,7 +15,7 @@ The contract is `docs/proposals/21-type-algebra.md`. It is built from `engine-de
 `phases.md` gives each phase's full scope, behaviour rows, spec sections and docs. This plan answers
 `plan-review.md`.
 
-**Process.** Nine phases in four waves. A phase is split off only where it can be tested on the code
+**Process.** Ten phases in four waves. A phase is split off only where it can be tested on the code
 as it stands, or runs beside another in separate folders. The rewrite that deletes the old
 relations is one phase, tested at its end. This follows the design's order (§12): structure before
 behaviour, and the risky algebra first.
@@ -32,6 +32,7 @@ behaviour, and the risky algebra first.
 | 3 | **5. Properties** | one walker and its four folds | 2, 3a |
 | 4 | **3b. Written operators** | written `&` and `-`, and a bare `any`'s split into a meet, through the algebra | 4a |
 | 4 | **6. Patterns** | covers, selection as meets, remaining as differences, the one 5421/5422 producer, exhaustiveness, type `match`, lowering's test of a selection | 4a, 4b |
+| 4 | **6b. `any` patterns and equivalent tuples** | the `any(X)` pattern with its run-time trait test, and the equivalent-tuples conversion with its lowering | 6 |
 | 4 | **7. Inference** | "not yet" in the relation and its callers, then use-site inference | 4a |
 | — | **Merge review** | the whole branch against main, then end-to-end QA over every behaviour row | all |
 
@@ -81,8 +82,9 @@ parameter is fitted by the relations.
    `reachesDisposable` aside).
 6. **Patterns.** Rows B130, B131 (run as a program, not only warned), B136, `b: false` after
    `case true`, `Result<Int, Never>` needing no `Err`, `any(T)` needing `_`,
-   `rest: any(Stringable) - Int`, `Tag<String - "">`, `x is any(X)`, `case any(X) as v` and the equivalent-tuples row (run) hold. "Can't run" reports exactly one of
+   `rest: any(Stringable) - Int` and `Tag<String - "">` hold. "Can't run" reports exactly one of
    5401, 5421 or 5422 per case, as design 7 assigns them. The oracle covers one-element tuples.
+   **6b.** `x is any(X)`, `case any(X) as v` and the equivalent-tuples row hold, run as programs.
 7. **Inference.** Rule 3's rows hold. A failed probe leaves `BoundStore` and the notes unchanged, a
    property test. The four deferred `true`s answer `NotYet`. A sweep over the corpus finds no fact
    table holding a `variable` once its block has settled. The error type means only an error
@@ -100,6 +102,7 @@ Each phase also updates the spec sections and docs `phases.md` gives it, in its 
 | 4a | yes, lowering included (programs run) | yes | the rewrite; examiners once, at its end |
 | 4b, 5 | yes | yes | beside 4a, in other folders |
 | 6, 7 | yes | yes | beside each other |
+| 6b | yes | yes | after 6, beside 7 |
 | merge | end-to-end QA after the last merge | yes, the whole branch | then the tracker and the architecture doc |
 
 ## Contracts between phases
