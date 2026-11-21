@@ -15,6 +15,7 @@
 
 import type { TableOptions } from '../../../../foundation/structures/entries/entry.ts';
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import { typeKeys } from '../identity/type-keys.ts';
 import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
 import type { FormVariance } from '../type/form-variance.ts';
 import type { Type } from '../type/index.ts';
@@ -24,7 +25,7 @@ import type { AlgebraRules } from './algebra-rules.ts';
 import { related } from './components.ts';
 import { type Clause, componentOf } from './descriptors.ts';
 import { emptinessQuestion } from './emptiness.ts';
-import { clauseKey, keyOf } from './keys.ts';
+import { clauseKey } from './keys.ts';
 
 /** How a checker makes an entries table (foundation/structures/entries/). */
 export type TableFactory = <Key, Value, Context>(
@@ -73,7 +74,7 @@ export function isEmpty(type: Type, rules: AlgebraRules): Answer {
  */
 export function isBelow(lower: Type, upper: Type, rules: AlgebraRules): Answer {
   if (
-    keyOf(lower) === keyOf(upper) ||
+    typeKeys.typeKey(lower) === typeKeys.typeKey(upper) ||
     lower.kind === 'error' ||
     upper.kind === 'error' ||
     isPrimitive(lower, 'Never')
@@ -93,7 +94,7 @@ function oneValueEach(first: Type, second: Type): boolean {
 
 /** Whether `first` and `second` hold the same values: each below the other, the keys first. */
 export function equivalent(first: Type, second: Type, rules: AlgebraRules): Answer {
-  if (keyOf(first) === keyOf(second)) {
+  if (typeKeys.typeKey(first) === typeKeys.typeKey(second)) {
     return yesAnswer;
   }
   return everyAnswer([false, true], (back) =>
@@ -113,7 +114,7 @@ export function relatedAt(
 
 /** Whether no value is a value of both `first` and `second`. */
 export function areDisjoint(first: Type, second: Type, rules: AlgebraRules): Answer {
-  if (keyOf(first) !== keyOf(second) && oneValueEach(first, second)) {
+  if (typeKeys.typeKey(first) !== typeKeys.typeKey(second) && oneValueEach(first, second)) {
     return yesAnswer;
   }
   return apartComponents(first, second) ? yesAnswer : emptyTogether([first, second], [], rules);
@@ -151,7 +152,7 @@ function surelyApart(lower: Type, upper: Type): boolean {
 export function holdsOneValue(type: Type, rules: Pick<AlgebraRules, 'partsOf'>): boolean {
   const reached = new Set<string>();
   const ofDeclared = (leaf: Type): boolean => {
-    const key = keyOf(leaf);
+    const key = typeKeys.typeKey(leaf);
     if (
       leaf.kind !== 'nominal' ||
       leaf.entity.declaration.kind === 'SharedStructDeclaration' ||

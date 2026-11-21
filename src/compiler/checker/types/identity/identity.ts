@@ -70,14 +70,18 @@ export function optionalInner(type: Type): Type | undefined {
 }
 
 /**
- * The union of `types`, their members flattened, by the rules-free core alone
- * (../type/union-members.ts), merging none by inclusion: what closing a recursive graph builds, the
- * shape the algebra's `unionOf` gives the members it merged, and an already merged union's members
- * respelled or read apart (`optionalInner`, `unaliased`). Every other union is the algebra's
- * `unionOf`. Never a union of fewer than two.
+ * The union of `types`, their members flattened, by the rules-free core (../type/union-members.ts),
+ * then `merge`, which the algebra passes to merge members by inclusion (../algebra/inclusion.ts
+ * `mergedUnionOf`), since that reads the program's rules; merging none, it is what closing a
+ * recursive graph builds and an already merged union's members respelled or read apart
+ * (`optionalInner`, `unaliased`). Every other union is the algebra's `unionOf`. Never a union of
+ * fewer than two.
  */
-export function coreUnionOf(types: readonly Type[]): Type {
-  const members = normalizedMembers(types.flatMap(membersOf), typeReading);
+export function coreUnionOf(
+  types: readonly Type[],
+  merge: (members: readonly Type[]) => readonly Type[] = (members) => members,
+): Type {
+  const members = merge(normalizedMembers(types.flatMap(membersOf), typeReading));
   const [only] = members;
   return members.length <= 1 ? (only ?? neverType) : { kind: 'union', members };
 }

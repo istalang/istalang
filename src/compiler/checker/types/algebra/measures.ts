@@ -9,9 +9,9 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
+import { typeKeys } from '../identity/type-keys.ts';
 import type { Type } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
-import { keyOf } from './keys.ts';
 
 /** How many distinct types a question's types may be built from. */
 const mostTypes = 20_000;
@@ -36,7 +36,7 @@ export function withinBudget(types: readonly Type[]): boolean {
   const seen = new Set<string>();
   const waiting = [...types];
   for (let type = waiting.pop(); type !== undefined; type = waiting.pop()) {
-    const key = keyOf(type);
+    const key = typeKeys.typeKey(type);
     if (!seen.has(key)) {
       seen.add(key);
       if (seen.size > mostTypes) {

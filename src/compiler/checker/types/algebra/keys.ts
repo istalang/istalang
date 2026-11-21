@@ -23,18 +23,13 @@ import { type IdentitySpelling, typeKeys } from '../identity/type-keys.ts';
 import type { ParameterKey, Type, Variable } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
 
-/** The identity key of `type`. */
-export function keyOf(type: Type): string {
-  return typeKeys.typeKey(type);
-}
-
 /** The key of the question whether `pos` without `neg` is empty. */
 export function clauseKey(pos: readonly Type[], neg: readonly Type[]): string {
   return JSON.stringify([sortedKeys(pos), sortedKeys(neg)]);
 }
 
 function sortedKeys(types: readonly Type[]): readonly string[] {
-  return [...new Set(types.map(keyOf))].sort(ordinal);
+  return [...new Set(types.map((type) => typeKeys.typeKey(type)))].sort(ordinal);
 }
 
 /**
@@ -89,14 +84,17 @@ function stableKeyOf(type: Type): string {
 
 /** Two types in the listing order (the banner). */
 export function byKey(first: Type, second: Type): number {
-  return ordinal(stableKeyOf(first), stableKeyOf(second)) || ordinal(keyOf(first), keyOf(second));
+  return (
+    ordinal(stableKeyOf(first), stableKeyOf(second)) ||
+    ordinal(typeKeys.typeKey(first), typeKeys.typeKey(second))
+  );
 }
 
 /** `types` in the listing order, each type once (the banner). */
 export function canonical(types: readonly Type[]): readonly Type[] {
   const keys = new Set<string>();
   return [...types].sort(byKey).filter((type) => {
-    const key = keyOf(type);
+    const key = typeKeys.typeKey(type);
     if (keys.has(key)) {
       return false;
     }

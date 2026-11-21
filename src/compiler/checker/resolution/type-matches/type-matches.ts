@@ -279,7 +279,7 @@ export class TypeMatchReductions {
       (each) =>
         matchCase(
           checker,
-          instantiatedPattern(checker, each, substitution),
+          instantiatedCasePattern(checker, each, substitution),
           each.variables,
           subject,
         ).outcome.kind === 'yes',
@@ -339,7 +339,7 @@ export class TypeMatchReductions {
     for (const each of form.cases) {
       const { outcome, bound } = matchCase(
         checker,
-        instantiatedPattern(checker, each, substitution),
+        instantiatedCasePattern(checker, each, substitution),
         each.variables,
         member,
       );
@@ -400,7 +400,7 @@ function holdingItself({ declaration, typeArguments }: MatchUse, field: string):
 }
 
 /** A case's pattern with its declaration's parameters given their arguments. */
-function instantiatedPattern(
+function instantiatedCasePattern(
   checker: CheckerContext,
   { pattern }: CaseForm,
   substitution: Substitution,
