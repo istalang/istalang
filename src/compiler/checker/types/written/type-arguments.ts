@@ -112,18 +112,28 @@ export function constrainArguments(checker: CheckerContext, module: ModuleId, li
 /**
  * Notes every argument of a constrained parameter in a complete list for its constraints: in a
  * type `match` case's pattern too, which must be a well-formed type, its `infer` variables meeting
- * what their places imply (resolution/type-matches/implied-constraints.ts).
+ * what their places imply (resolution/type-matches/implied-constraints.ts), and in a trait bound,
+ * its trait's `Self` standing for `self`.
  */
 export function noteConstraints(
   checker: CheckerContext,
   module: ModuleId,
-  { at, declaration, types: typeArguments }: ArgumentList,
+  { at, declaration, types: typeArguments, self }: ArgumentList,
 ): void {
-  const substitution = substitutionFor(declaration.typeParameters, typeArguments);
+  const substitution = new Map(substitutionFor(declaration.typeParameters, typeArguments));
+  if (self !== undefined && declaration.kind === 'TraitDeclaration') {
+    substitution.set(declaration, self);
+  }
   const checked = typeParametersOf(declaration.typeParameters).filter(
     (each) => each.constraints.length > 0 || each.memberOf !== undefined,
   );
   for (const parameter of checked) {
-    checker.constrainLater(module, { kind: 'meets', at, parameter, typeArguments: substitution });
+    checker.constrainLater(module, {
+      kind: 'meets',
+      at,
+      declaration,
+      parameter,
+      typeArguments: substitution,
+    });
   }
 }

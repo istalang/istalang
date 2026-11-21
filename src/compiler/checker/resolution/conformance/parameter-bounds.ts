@@ -9,9 +9,19 @@
  *   which also says what an unmet bound with no witness fails as.
  * - A probe whose inference left parameters open judges only a parameter whose bounds mention none
  *   of them (`boundParameters`); the call's own instantiation judges the rest once they are given.
+ * - A trait bound gives a member parameter none of its trait's requirements mentions a union of
+ *   members too, meaning any of them (proposal 21 Rule 14.2): no call through the trait reads which
+ *   member it is, so `DataKind<"live" | "simple">` bounds a kind to either. Each member is judged
+ *   as the one member it may be (`givenMembers`). One a requirement mentions takes one member, or a
+ *   call through the trait would have no one type.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import {
+  type GenericDeclaration,
+  type TraitDeclaration,
+  type TypeParameter,
+  typeParametersOf,
+} from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
@@ -26,7 +36,14 @@ import {
   substituteConstraint,
 } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
-import type { Constraint, OpenKey, Type } from '../../types/type/index.ts';
+import {
+  declaredFieldType,
+  requiredAssociatedTypes,
+  requiredFields,
+  requiredFunctions,
+  requirementType,
+} from '../../types/traits/constraints.ts';
+import { type Constraint, membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
 import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 import type { ArgumentGoals } from './root-goals.ts';
 import { type Failure, isFailure } from './witness-outcomes.ts';
@@ -59,12 +76,12 @@ export function parameterBounds(
   };
 }
 
-/** The type parameters `bounds` mention. */
+/** The type parameters `bounds` mention, a type parameter's or an associated type's. */
 export function boundParameters({
   memberOf,
   structs,
   traits,
-}: ParameterBounds): readonly OpenKey[] {
+}: Omit<ParameterBounds, 'parameter'>): readonly OpenKey[] {
   return [
     ...(memberOf === undefined ? [] : openKeysIn(memberOf)),
     ...structs.flatMap(parametersInStructConstraint),
@@ -100,4 +117,43 @@ export function boundWitnesses(
     met.push(witnesses);
   }
   return met;
+}
+
+/**
+ * What `argument`, given `parameter` of `declaration`, stands for, each judged against its bounds:
+ * each member of a union a trait's member parameter none of its requirements mentions takes, else
+ * `argument` itself.
+ */
+export function givenMembers(
+  checker: CheckerContext,
+  declaration: GenericDeclaration,
+  parameter: TypeParameter,
+  argument: Type,
+): readonly Type[] {
+  const takesUnion =
+    declaration.kind === 'TraitDeclaration' &&
+    parameter.memberOf !== undefined &&
+    !requirementsMention(checker, declaration, parameter);
+  return takesUnion ? membersOf(argument) : [argument];
+}
+
+/** Whether a requirement of `trait`, a function, a field or an associated type, mentions `key`. */
+function requirementsMention(
+  checker: CheckerContext,
+  trait: TraitDeclaration,
+  key: TypeParameter,
+): boolean {
+  const functions = requiredFunctions(trait).flatMap((required) => [
+    ...openKeysIn(requirementType(checker, required)),
+    ...typeParametersOf(required.typeParameters).flatMap((own) =>
+      boundParameters(parameterBounds(checker, own, new Map())),
+    ),
+  ]);
+  const fields = requiredFields(trait).flatMap((field) =>
+    openKeysIn(declaredFieldType(checker, trait, field)),
+  );
+  const associated = requiredAssociatedTypes(trait).flatMap((requirement) =>
+    boundParameters(checker.associatedBoundsOf(requirement)),
+  );
+  return [...functions, ...fields, ...associated].includes(key);
 }

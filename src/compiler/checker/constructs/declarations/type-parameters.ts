@@ -29,7 +29,11 @@ import type {
   Instantiable,
 } from '../../contexts/context.ts';
 import { useSite } from '../../contexts/use-site.ts';
-import { boundWitnesses, parameterBounds } from '../../resolution/conformance/parameter-bounds.ts';
+import {
+  boundWitnesses,
+  givenMembers,
+  parameterBounds,
+} from '../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../resolution/conformance/root-goals.ts';
 import { impliedConstraints } from '../../resolution/type-matches/implied-constraints.ts';
 import {
@@ -175,13 +179,15 @@ export class TypeParameters {
       }
       return;
     }
-    const { parameter, typeArguments } = check;
+    const { declaration, parameter, typeArguments } = check;
     const argument = typeArguments.get(parameter);
     if (argument === undefined) {
       return;
     }
     const bounds = parameterBounds(this.#checker, parameter, typeArguments);
-    boundWitnesses(site, argument, bounds, rootGoalsAt(site));
+    for (const given of givenMembers(this.#checker, declaration, parameter, argument)) {
+      boundWitnesses(site, given, bounds, rootGoalsAt(site));
+    }
   }
 }
 
