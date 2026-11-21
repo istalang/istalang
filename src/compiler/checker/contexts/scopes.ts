@@ -151,6 +151,11 @@ export interface Scopes {
    */
   readonly settledNow: (type: Type) => Type;
   /**
+   * `type` as `settledNow` would settle it, leaving what a local's uses decide as it is, so a probe
+   * that then finds nothing fixes nothing; what nothing decides yet stays open in it.
+   */
+  readonly settledTentatively: (type: Type) => Type;
+  /**
    * `type`, a value's read to choose by it now (a member, a pattern, `??`): settled first where it
    * is itself what a local's uses still decide (`settledNow`), as `xs[0]` of an open `xs` is; a type
    * holding one further in, as `xs` itself, stays open for its uses.
