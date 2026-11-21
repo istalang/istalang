@@ -19,7 +19,12 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Checker } from '../../../check.ts';
-import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
+import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
+import {
+  constructorsOf,
+  constructorsTaken,
+  type Taken,
+} from '../../../types/algebra/constructors-of.ts';
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -28,6 +33,7 @@ import { isLiteralOrNone, literalType } from '../../../types/type/primitives.ts'
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import {
+  anyShape,
   type ConstructorKey,
   type ConstructorOf,
   type LiteralKey,
@@ -100,6 +106,47 @@ export function memberShape(member: Type, inside: Shape): Shape {
     key: memberKey(member),
     arguments: isLiteralOrNone(member) ? [] : [inside],
   };
+}
+
+/**
+ * The shape of what a type takes of a value of `part`, as the algebra splits it
+ * (`constructorsTaken`): anything, its members as their constructors, each tuple row position by
+ * position; undefined where it takes nothing so.
+ */
+export function takenShape(rules: AlgebraRules, part: Type, taken: Taken): Shape | undefined {
+  switch (taken.kind) {
+    case 'none':
+      return undefined;
+    case 'all':
+      return anyShape;
+    case 'members':
+      return eitherOf(taken.members.map((member) => memberShape(member, anyShape)));
+    case 'rows': {
+      const split = constructorsOf(part, rules);
+      const items = split.kind === 'tuple' ? split.items : [];
+      return eitherOf(
+        taken.rows.flatMap((row) => {
+          const shapes = row.flatMap((taking, at) => {
+            const item = items[at] ?? taking;
+            return takenShape(rules, item, constructorsTaken(item, taking, rules)) ?? [];
+          });
+          return shapes.length === row.length
+            ? [{ kind: 'constructor', key: tupleKey, arguments: shapes }]
+            : [];
+        }),
+      );
+    }
+    default: {
+      const unhandled: never = taken;
+      return unhandled;
+    }
+  }
+}
+
+/** One of `shapes`, or undefined for none. */
+export function eitherOf(shapes: readonly Shape[]): Shape | undefined {
+  const [only] = shapes;
+  return shapes.length > 1 ? { kind: 'or', alternatives: shapes } : only;
 }
 
 /** A constructor taking no arguments: a variant without fields, or a literal, by its key. */
