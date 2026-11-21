@@ -27,7 +27,8 @@ import { fittedIn } from '../functions/fits/index.ts';
 
 /**
  * `field` read on `value`, a value of a member meeting its trait as `meeting` says (§8.2): as the
- * member holds it, then converted into what the read through the trait gives, where they differ.
+ * member holds it, then converted into what the read gives, where they differ: the trait's field
+ * type, or the meet of several traits' requiring it.
  */
 export function readMetField(
   context: CodeContext,
@@ -43,7 +44,7 @@ export function readMetField(
   );
   return types === undefined
     ? held
-    : fittedIn(context, { register: held, type: types.met }, types.called, span);
+    : fittedIn(context, { register: held, type: types.met }, read.result, span);
 }
 
 /**
