@@ -17,14 +17,36 @@
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
+import { constraintSubstitution } from '../../types/traits/constraints.ts';
+import { isYes } from '../../types/type/answers.ts';
+import { lacks, type Meeting } from './meetings.ts';
+import type { Failure } from './witness-outcomes.ts';
+
+/**
+ * The witness of `required`, a function `meeting`'s trait requires of `Never` and no function is
+ * declared for: the call through members `throughMembers` makes where it can't run, else the
+ * failure reported, since it would run.
+ */
+export function neverWitness(
+  meeting: Meeting,
+  required: FunctionDeclaration,
+  throughMembers: () => ResolvedCall | Failure,
+): ResolvedCall | Failure {
+  const { site, type, constraint } = meeting;
+  const substitution = constraintSubstitution(constraint, type);
+  return runsWithoutValue(site.checker, required, substitution)
+    ? lacks(meeting, `'${required.name.text}' declared for it, as it runs with no value`)
+    : throughMembers();
+}
 
 /**
  * Whether `required`, with its trait's parameters and `Self` as `substitution` maps them for
  * `Never`, can be called: none of its parameters is empty.
  */
-export function runsWithoutValue(
+function runsWithoutValue(
   checker: CheckerContext,
   required: FunctionDeclaration,
   substitution: Substitution,
@@ -32,5 +54,5 @@ export function runsWithoutValue(
   const rules = checker.typeRules;
   return !checker
     .parametersOf(required)
-    .some(({ type }) => isEmpty(substitute(type, substitution, rules), rules).kind === 'yes');
+    .some(({ type }) => isYes(isEmpty(substitute(type, substitution, rules), rules)));
 }
