@@ -240,7 +240,7 @@ function resolveAssociatedBounds(
   const self: Type = { kind: 'associated', of: parameterType(trait), name: requirement.name.text };
   const bounds = resolveConstraintSet(checker, module, requirement.constraints, () => self);
   if (requirement.memberOf === undefined) {
-    return { ...bounds, traits: withKindBound(checker, bounds.traits), memberOf: undefined };
+    return { ...bounds, traits: withKindBound(checker, bounds), memberOf: undefined };
   }
   // Its members say its kind, and a union of no known members bounds nothing (`namesOneType`).
   const written = checker.resolveType(module, requirement.memberOf);

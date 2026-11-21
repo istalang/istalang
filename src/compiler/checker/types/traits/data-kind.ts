@@ -6,12 +6,13 @@
  *
  * - A type parameter's values pass through generic code, and the code naming its type handles them,
  *   so a parameter is of no kind of its own. An associated type of one is named by no caller: its
- *   bounds are all that gives it a kind (`boundKindsOf`). An associated type's bounds hold
- *   `DataKind<"simple">` where none is written (`withKindBound`), as simple is never written, so a
- *   type giving it data of a kind fails where it meets the trait, naming the bound to widen; one
- *   bounded to members instead is of their kinds, which the members say. A field a struct
- *   constraint names, `S["k"]`, is named by no caller either: its entry is all that gives it a
- *   kind, the fields that entry's own struct constraints name included (§9.1, §9.2).
+ *   bounds are all that gives it a kind (`boundKindsOf`). A field a struct constraint names,
+ *   `S["k"]`, is named by no caller either: its entry is all that gives it a kind, the fields that
+ *   entry's own struct constraints name included (§9.1, §9.2). Where no trait says their kind,
+ *   both hold a `DataKind` of the kinds their struct constraints imply, else `"simple"`
+ *   (`withKindBound`), as simple is never written, so a type giving one data of another kind fails
+ *   where it meets the trait or the constraint, naming the bound to widen; an associated type
+ *   bounded to members instead is of their kinds, which the members say.
  * - A type known by its constraints is of the marks they allow (constraint-implication.ts); any
  *   other is of the kinds its values hold.
  */
@@ -26,7 +27,8 @@ import { membersOf } from '../type/index.ts';
 import { aboveBottom, simpleMark } from '../type/mark-orders.ts';
 import type { ConstraintSet, EntryRule } from '../type/struct-constraint-model.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
-import { marksAllowedBy, marksInEvery } from './constraint-implication.ts';
+import { unionOf } from '../unions/unions.ts';
+import { marksAllowedBy } from './constraint-implication.ts';
 import { knownConstraints, structConstraintsOn } from './known-constraints.ts';
 
 /**
@@ -69,26 +71,32 @@ function boundMarksOf(checker: CheckerContext, type: Type): readonly Type[] | un
 
 /**
  * The marks a value meeting `constraints` may be of; undefined where nothing bounds them. Its
- * traits allow some (constraint-implication.ts); each struct constraint makes it of the marks its
- * fields' entries may be of, a value holding kinded data at any depth being of its kind (§9.1),
- * simple only where every field it names may be, the fields `[_]` covers being possibly none. The
- * value meets them all, so it is of the marks every one allows.
+ * traits allow some (constraint-implication.ts). Its struct constraints say the kinds of the fields
+ * they name or cover, a value holding kinded data at any depth being of its kind (§9.1), so it may
+ * be of any of those, and simple only where every field they name may be. A struct constraint is
+ * open, though: the fields it doesn't name may hold more, so it never narrows what the traits
+ * allow, but takes simple from them where a field it names can't be simple.
  */
 function marksMeeting(
   checker: CheckerContext,
-  constraints: ConstraintSet,
+  { traits, structs }: ConstraintSet,
 ): readonly Type[] | undefined {
-  const byTraits = marksAllowedBy(checker, constraints.traits);
-  return marksInEvery([
-    ...(byTraits === undefined ? [] : [byTraits]),
-    ...constraints.structs.map(({ named, others }) => {
-      const each = named.map(({ rule }) => entryMarks(checker, rule));
-      const simple = each.every((marks) => marks.some(isSimpleMark)) ? [simpleMark] : [];
-      const covered = others === undefined ? [] : entryMarks(checker, others);
-      const kinds = aboveBottom([...each.flat(), ...covered], simpleMark, sameNormalForm);
-      return [...kinds, ...simple];
-    }),
-  ]);
+  const byTraits = marksAllowedBy(checker, traits);
+  const named = structs.flatMap((model) =>
+    model.named.map(({ rule }) => entryMarks(checker, rule)),
+  );
+  const covered = structs.flatMap(({ others }) =>
+    others === undefined ? [] : entryMarks(checker, others),
+  );
+  const maySimple = named.every((marks) => marks.some(isSimpleMark));
+  if (byTraits !== undefined) {
+    return maySimple ? byTraits : byTraits.filter((mark) => !isSimpleMark(mark));
+  }
+  if (structs.length === 0) {
+    return undefined;
+  }
+  const kinds = aboveBottom([...named.flat(), ...covered], simpleMark, sameNormalForm);
+  return maySimple ? [...kinds, simpleMark] : kinds;
 }
 
 /**
@@ -102,21 +110,26 @@ function entryMarks(checker: CheckerContext, rule: EntryRule): readonly Type[] {
 }
 
 /**
- * An associated type's or a struct constraint entry's written bounds, `DataKind<"simple">` among
- * them where none is written.
+ * The traits of an associated type's or a struct constraint entry's written bounds, a `DataKind`
+ * among them where no trait bounds its kind (`marksAllowedBy`), as a `DataKind` or Sendable does:
+ * the marks its struct constraints imply (`marksMeeting`), else `"simple"`. A struct constraint is
+ * open, its fields' entries saying the kinds only of the fields it names, so the bound holds every
+ * other field to those kinds too.
  */
 export function withKindBound(
   checker: CheckerContext,
-  bounds: readonly Constraint[],
+  { traits, structs }: ConstraintSet,
 ): readonly Constraint[] {
   const entity = checker.wellKnownEntity(wellKnown.dataKind);
-  if (entity?.kind !== 'type' || entity.declaration.kind !== 'TraitDeclaration') {
-    return bounds;
+  if (
+    entity?.kind !== 'type' ||
+    entity.declaration.kind !== 'TraitDeclaration' ||
+    marksAllowedBy(checker, traits) !== undefined
+  ) {
+    return traits;
   }
-  const trait = entity.declaration;
-  return bounds.some((each) => isWellKnownTrait(checker, each.trait, wellKnown.dataKind))
-    ? bounds
-    : [...bounds, { trait, arguments: [simpleMark] }];
+  const marks = marksMeeting(checker, { traits: [], structs }) ?? [simpleMark];
+  return [...traits, { trait: entity.declaration, arguments: [unionOf(marks, checker.typeRules)] }];
 }
 
 /**
