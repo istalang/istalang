@@ -6,6 +6,7 @@
  * The system's own methods are these (index.ts).
  */
 
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { substitute } from '../../parts/substitution.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { fixingToward } from '../fixing-toward.ts';
@@ -32,7 +33,7 @@ import { mentionedBy } from '../variable-bounds.ts';
 export interface Fixing {
   readonly reading: SystemReading;
   readonly view: SettlingView;
-  readonly fixAs: (variable: OpenKey, type: Type) => void;
+  readonly fixAs: (variable: OpenKey, type: Type, site?: NodeOf<string>) => void;
 }
 
 /** Rule 2 alone for `variable` (settle.ts): what the expected type chooses for it, if anything. */
@@ -53,20 +54,23 @@ export function fixVariable(
   fixing: Fixing,
   variable: OpenKey,
   settlingOf: SettlingOf,
-  fixed = new Set<OpenKey>(),
+  {
+    site,
+    fixed = new Set<OpenKey>(),
+  }: { readonly site?: NodeOf<string> | undefined; fixed?: Set<OpenKey> } = {},
 ): void {
   const { reading, view, fixAs } = fixing;
   fixed.add(variable);
   for (const other of settledBefore(variable, reading)) {
     if (!fixed.has(other)) {
-      fixVariable(fixing, other, settlingOf, fixed);
+      fixVariable(fixing, other, settlingOf, { site, fixed });
     }
   }
   // It reads what is fixed so far, as settling them all reads what it settled before.
   const known = fixedSubstitution(reading, reading.variables());
   const settled = settleOne(variable, known, view, settlingOf(variable));
   if (settled !== undefined) {
-    fixAs(variable, settled);
+    fixAs(variable, settled, site);
   }
 }
 

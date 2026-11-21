@@ -242,10 +242,10 @@ export class BodyChecker implements BodyContext {
   }
 
   readonly settled = (node: Expression, expected?: Type): Type =>
-    this.scopes.choosing(this.scopes.suspended(() => this.expression(node, expected)));
+    this.scopes.choosing(this.placeType(node, expected), node);
 
-  readonly placeType = (node: Expression): Type =>
-    this.scopes.suspended(() => this.expression(node));
+  readonly placeType = (node: Expression, expected?: Type): Type =>
+    this.scopes.suspended(() => this.expression(node, expected));
 
   readonly expectSettled = (node: Expression, expected: Type): Type =>
     this.scopes.suspended(() => this.expect(node, expected));

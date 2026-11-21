@@ -149,18 +149,13 @@ export interface Scopes {
    * an argument of it chooses), with what a local's uses still decide in it settled first by the
    * uses so far; one nothing decides yet is reported at its literal, read as the error type.
    */
-  readonly settledNow: (type: Type) => Type;
-  /**
-   * `type` as `settledNow` would settle it, leaving what a local's uses decide as it is, so a probe
-   * that then finds nothing fixes nothing; what nothing decides yet stays open in it.
-   */
-  readonly settledTentatively: (type: Type) => Type;
+  readonly settledNow: (type: Type, site?: NodeOf<string>) => Type;
   /**
    * `type`, a value's read to choose by it now (a member, a pattern, `??`): settled first where it
    * is itself what a local's uses still decide (`settledNow`), as `xs[0]` of an open `xs` is; a type
    * holding one further in, as `xs` itself, stays open for its uses.
    */
-  readonly choosing: (type: Type) => Type;
+  readonly choosing: (type: Type, site?: NodeOf<string>) => Type;
   /**
    * A value of `found` written into `place` by `site`: what a local's uses still decide in either
    * bounded by it, a value flowing in (Rule 3), so a later write may still widen it.

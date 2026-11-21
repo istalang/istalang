@@ -1,9 +1,10 @@
 /**
  * Which two uses of a body's local a report of uses no one type allows names (proposal 21, Rule
  * 3): in code order, the later is the first whose bound leaves the uses so far with no one type,
- * and the earlier is the first of those it can't share one with alone. A bound no use wrote, as
- * the fix a choice made now settled, counts toward both, though neither names it; advice, which an
- * expected type gives and which only advises (types/inference/bounds.ts), counts toward neither.
+ * and the earlier is the first of those it can't share one with alone. What a choice made now
+ * settled is a use at the choice's node (role `chosen`), named as the choice; a bound no use wrote
+ * counts toward both, though neither names it; advice, which an expected type gives and which only
+ * advises (types/inference/bounds.ts), counts toward neither.
  *
  * - Uses have one type where their lower bounds join, an equality being both a lower and an upper
  *   bound, and the join fits every upper bound, as settling would find it

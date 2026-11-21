@@ -351,9 +351,9 @@ export class Inference {
   }
 
   /** Settles and fixes each variable `type`, open, mentions, as `settlingOf` says (settle.ts). */
-  fixIn(type: Type, settlingOf: SettlingOf): void {
+  fixIn(type: Type, settlingOf: SettlingOf, site?: NodeOf<string>): void {
     for (const variable of openIn(type, this.#system.reading)) {
-      this.#system.fix(variable, settlingOf);
+      this.#system.fix(variable, settlingOf, site);
     }
   }
 

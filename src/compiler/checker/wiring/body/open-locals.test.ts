@@ -5,27 +5,25 @@
  * its literal where it flows out, and uses no one type allows are an error at the later one, naming
  * the earlier. A choice made now on one (an operator, a member, an overload, a test) settles what
  * it waits on first (Rule 2): one nothing decides yet asks for the type to be written.
- * `push(&xs, 1)` and `xs.push(1)` are one call (§6.2), and so bound alike. Once a body has settled
- * them, no fact it answers holds one, in any of its tables.
+ * `push(&xs, 1)` and `xs.push(1)` are one call (§6.2), and so bound alike. That no fact holds one
+ * once a body has settled them is settled-records.test.ts'.
  */
 
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../../../test/corpus/programs.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../../../compile.test-kit.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import { programModule } from '../../../program/program.ts';
-import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
-import { bodyOf, nodesUnder } from '../../../syntax/tree/index.ts';
 import { relatedReported, reported } from '../../check.test-kit.ts';
-import { checkProgram } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { inF } from './open-locals.test-kit.ts';
 
 const { emptyCollection, localUses, noMember } = checkerDiagnostics;
 
-/** `body`'s lines as the body of `fn f() -> Int`, after `prelude`. */
-const inF = (body: readonly string[], prelude = '') =>
-  `${prelude}fn f() -> Int:\n${body.map((line) => `  ${line}`).join('\n')}`;
+/** The messages reported for `text` as module `main.ista`. */
+function messagesOf(text: string): readonly string[] {
+  const program = stdProgramOf({ 'main.ista': text });
+  checkedAfterStd(program);
+  return diagnosedAt(program, 'main.ista').diagnostics.map(({ message }) => message);
+}
 
 describe("a local's open type arguments", () => {
   it.each([
@@ -147,18 +145,39 @@ describe('a choice made now on an open local (Rule 2)', () => {
   ])(
     'names %s by what its uses so far settle it to, where it has no such member',
     (_case, text, settled) => {
-      const program = stdProgramOf({ 'main.ista': text });
-      checkedAfterStd(program);
-      const messages = diagnosedAt(program, 'main.ista').diagnostics.map(({ message }) => message);
-      expect(messages).toEqual([
+      expect(messagesOf(text)).toEqual([
         expect.stringContaining(`${settled} has no field or method 'nope'`),
       ]);
     },
   );
 
-  it('leaves the local to its later uses where a member it lacks is looked up', () => {
+  it('fixes the local where a member found by what its uses so far settle it to is chosen', () => {
+    // `join` takes only an `Array<String>`: a later `none` widening it would break the choice made.
+    const text = inF([
+      'let xs = []',
+      'xs.push("a")',
+      'const s = xs.join(",")',
+      'xs.push(none)',
+      '0',
+    ]);
+    expect(reported(text)).toEqual({ codes: [localUses.code], spanTexts: ['xs.push(none)'] });
+    expect(relatedReported(text)).toEqual([['xs.join(",")']]);
+  });
+
+  it('names a choice made now as one where it settled what a later use disagrees with', () => {
+    const text = inF(['let xs = []', 'xs.push(1)', 'const n = xs[0] + 1', 'xs.push(none)', 'n']);
+    expect(messagesOf(text)).toEqual([
+      expect.stringContaining('where a choice made now settled it as Int'),
+    ]);
+  });
+
+  it('keeps what looking up a member settled, naming it where a later use disagrees', () => {
     const text = inF(['let xs = []', 'xs.push(1)', 'const s = xs.nope()', 'xs.push(none)', '0']);
-    expect(reported(text)).toEqual({ codes: [noMember.code], spanTexts: ['nope'] });
+    expect(reported(text)).toEqual({
+      codes: [noMember.code, localUses.code],
+      spanTexts: ['nope', 'xs.push(none)'],
+    });
+    expect(relatedReported(text)).toEqual([[], ['xs.nope()']]);
   });
 
   it('asks for the type where a test chooses on it and nothing decides it yet', () => {
@@ -247,7 +266,7 @@ describe("an open local's uses, as written", () => {
     [
       'a choice made now fixing it',
       ['let xs = []', 'xs.push(1)', 'const n = xs[0] + 1', 'xs.push(none)', 'n'],
-      ['xs.push(none)', 'xs.push(1)'],
+      ['xs.push(none)', 'xs[0] + 1'],
     ],
     [
       'a call taking it as no type the earlier allows',
@@ -298,104 +317,5 @@ describe("an open local's uses, as written", () => {
   it('report entries written under keys no one type allows at the later write', () => {
     const text = inF(['let m = [:]', 'm["a"] = 1', 'm[2] = 1', 'm.size()']);
     expect(reported(text)).toEqual({ codes: [localUses.code], spanTexts: ['m[2]'] });
-  });
-});
-
-/** Programs whose open locals reach the body's other tables: a lambda, a loop, targets, a literal. */
-const reachingPrograms = [
-  {
-    name: 'open locals through every construct',
-    text: [
-      'struct Box<T> { v: T }',
-      'fn total(xs: Array<Int>) -> Int: xs.length()',
-      inF([
-        'let xs = []',
-        'const add = fn(x: Int): xs.push(x)',
-        'add(1)',
-        'let ys = []',
-        'for x in xs:',
-        '  ys.push(x)',
-        'const (a, b) = (ys, 1)',
-        'const box = Box { v: a }',
-        'let zs = []',
-        'zs = [2]',
-        'match box.v.length():',
-        '  case 0: 0',
-        '  case n: total(box.v) + n + b + zs.length()',
-      ]),
-    ].join('\n'),
-  },
-];
-
-/** What a body is besides its fact tables. */
-const notFacts = new Set(['substitution', 'instantiated', 'concrete', 'joinedWith', 'flowOf']);
-
-/**
- * Where in `value`, as `path` reaches it, a type holds an inference variable. A syntax node (one
- * with a span) holds no type, so it isn't entered.
- */
-function variablesIn(value: unknown, path: string, seen = new Set<object>()): readonly string[] {
-  if (typeof value !== 'object' || value === null || seen.has(value)) {
-    return [];
-  }
-  seen.add(value);
-  if ('kind' in value && value.kind === 'variable' && 'variable' in value) {
-    return [path];
-  }
-  if ('span' in value) {
-    return [];
-  }
-  const parts: readonly (readonly [string | number, unknown])[] =
-    value instanceof Map || value instanceof Set || Array.isArray(value)
-      ? [...value.values()].map((part, index) => [index, part] as const)
-      : Object.entries(value);
-  return parts.flatMap(([key, part]) => variablesIn(part, `${path}.${key}`, seen));
-}
-
-/** What `fact` answers of `node`, or nothing where it is no question of such a node. */
-function askedOf(fact: unknown, node: unknown): unknown {
-  try {
-    if (typeof fact === 'function') {
-      return fact(node);
-    }
-    return typeof fact === 'object' &&
-      fact !== null &&
-      'get' in fact &&
-      typeof fact.get === 'function'
-      ? fact.get(node)
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-describe('a settled body', () => {
-  it.each([...runPrograms, ...reachingPrograms])(
-    'holds no open variable in any fact table: $name',
-    ({ text }) => {
-      const program = stdProgramOf({ main: text });
-      const checker = checkProgram(program);
-      const { tree } = programModule(program, idOf('main'));
-      const open = functionsOf(tree.root).flatMap((declaration) => {
-        const body = checker.bodyOf(declaration);
-        const written = bodyOf(tree, declaration);
-        if (body === undefined || written === undefined) {
-          return [];
-        }
-        const nodes = nodesUnder(tree, written);
-        return Object.entries(body)
-          .filter(([name]) => !notFacts.has(name))
-          .flatMap(([name, fact]) =>
-            typeof fact === 'function' && fact.length === 0
-              ? variablesIn(fact(), name)
-              : nodes.flatMap((node) => variablesIn(askedOf(fact, node), `${name}(${node.kind})`)),
-          );
-      });
-      expect(open).toEqual([]);
-    },
-  );
-
-  it.each(reachingPrograms)('is checked without errors: $name', ({ text }) => {
-    expect(reported(text).codes).toEqual([]);
   });
 });

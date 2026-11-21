@@ -62,6 +62,15 @@ export interface Bound extends BoundRole {
    * Rule 3 names an earlier use by it).
    */
   readonly site?: NodeOf<string> | undefined;
+  /** Whether a choice made now at its site fixed it so (proposal 21, Rule 2; system/fixing.ts). */
+  readonly chosen?: boolean | undefined;
+}
+
+/** The equality fixing a variable as `type`, made at `site` where a choice made now fixed it. */
+export function fixedBound(type: Type, by: CallVariables | undefined, site?: Bound['site']): Bound {
+  return site === undefined
+    ? { type, advice: false, by }
+    : { type, advice: false, by, site, chosen: true };
 }
 
 /** What one parameter is bound by. */
@@ -73,14 +82,17 @@ export interface VariableBounds {
 
 /** A bound in its role, as a use of a body's local gave it: what a report of the local names. */
 export interface BoundUse {
-  readonly role: 'lower' | 'upper' | 'equal';
+  /** How it bounds: from below, above, exactly, or exactly as a choice made now fixed it. */
+  readonly role: 'lower' | 'upper' | 'equal' | 'chosen';
   readonly bound: Bound;
 }
 
 /** `bounds` as the uses that gave them, each in its role. */
 export function usesIn({ equal, lower, upper }: VariableBounds): readonly BoundUse[] {
   return [
-    ...(equal === undefined ? [] : [{ role: 'equal' as const, bound: equal }]),
+    ...(equal === undefined
+      ? []
+      : [{ role: equal.chosen === true ? 'chosen' : 'equal', bound: equal } as const]),
     ...lower.map((bound) => ({ role: 'lower' as const, bound })),
     ...upper.map((bound) => ({ role: 'upper' as const, bound })),
   ];

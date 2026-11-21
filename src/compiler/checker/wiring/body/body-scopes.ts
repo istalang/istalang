@@ -157,16 +157,12 @@ export class BodyScopes implements Scopes {
    * itself what a local's uses still decide, as `xs[0]` of an open `xs`; a type holding one
    * further in, as `xs` itself, stays open for its uses.
    */
-  choosing(type: Type): Type {
-    return type.kind === 'variable' ? this.settledNow(type) : type;
+  choosing(type: Type, site?: NodeOf<string>): Type {
+    return type.kind === 'variable' ? this.settledNow(type, site) : type;
   }
 
-  settledNow(type: Type): Type {
-    return this.#locals?.holds(type) === true ? this.#locals.settleNow(type) : type;
-  }
-
-  settledTentatively(type: Type): Type {
-    return this.#locals?.holds(type) === true ? this.#locals.settledApart(type) : type;
+  settledNow(type: Type, site?: NodeOf<string>): Type {
+    return this.#locals?.holds(type) === true ? this.#locals.settleNow(type, site) : type;
   }
 
   /** Whether `type` holds a variable of the body's open locals. */
