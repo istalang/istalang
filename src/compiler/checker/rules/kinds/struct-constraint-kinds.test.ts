@@ -4,7 +4,8 @@
  * give the same answer, and an entry whose struct holds kinded data at any depth is of that kind
  * (§9.1), as the concrete type behind it is. An entry some of whose values are simple is live or
  * simple, however it is written: `DataKind<"live">` is met only by a type all of whose values are
- * live (§8.4).
+ * live (§8.4). An entry writing no `DataKind` is `DataKind<"simple">`, as an associated type's
+ * bounds are (§9.2), so a struct whose field holds data of a kind fails the constraint.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -22,28 +23,38 @@ const entries: readonly (readonly [string, Kinds])[] = [
   ['DataKind<"live" | "simple">', 'live or simple'],
   ['DataKind<"simple">', 'simple'],
   ['Sendable', 'simple'],
-  ['struct { j is DataKind<"live"> }', 'live'],
-  ['struct { j: Socket }', 'live'],
+  ['Tag', 'simple'],
+  ['DataKind<"live"> & struct { j is DataKind<"live"> }', 'live'],
+  ['DataKind<"live"> & struct { j: Socket }', 'live'],
   // A simple field beside a live one leaves the struct live, as a concrete struct holding both is.
-  ['struct { j: Socket, n: Int }', 'live'],
-  ['struct { j is DataKind<"live" | "simple"> }', 'live or simple'],
+  ['DataKind<"live"> & struct { j: Socket, n: Int }', 'live'],
+  ['DataKind<"live" | "simple"> & struct { j is DataKind<"live" | "simple"> }', 'live or simple'],
   // A struct with no field but those the constraint names meets the entry with simple data.
-  ['struct { [_] is DataKind<"live"> }', 'live or simple'],
+  ['DataKind<"live" | "simple"> & struct { [_] is DataKind<"live"> }', 'live or simple'],
+  ['struct { j is DataKind<"live" | "simple"> }', 'simple'],
 ];
+
+/** The declarations every source here holds: a live host type, and a trait saying no kind. */
+const declarations = [socket, 'trait Tag {}'];
 
 /** `S is struct { k is <entry> }`. */
 const bounded = (entry: string) => `S is struct { k is ${entry} }`;
 
 /** Whether unmarked code holding `s.k` is refused for holding live data. */
 function heldAsLive(entry: string): boolean {
-  const source = [socket, `fn f<${bounded(entry)}>(s: S) -> Int:`, '  const x = s.k', '  0'];
+  const source = [
+    ...declarations,
+    `fn f<${bounded(entry)}>(s: S) -> Int:`,
+    '  const x = s.k',
+    '  0',
+  ];
   return codesOf(...source).includes(codes.unmarkedHolds.code);
 }
 
 /** Whether `s.k` meets `DataKind<marks>` in live code, which may hold either kind. */
 function meets(entry: string, marks: string): boolean {
   const source = [
-    socket,
+    ...declarations,
     `fn needs<T is DataKind<${marks}>>(t: T) -> Int: 1`,
     `live fn f<${bounded(entry)}>(s: S) -> Int: needs(s.k)`,
   ];
@@ -65,4 +76,30 @@ describe('a field a struct constraint names (B134)', () => {
       });
     },
   );
+});
+
+describe('a struct constraint entry writing no DataKind', () => {
+  /** The codes a live caller gives `S` as a struct whose field `k` is `type`. */
+  const callingWith = (entry: string, type: string) =>
+    codesOf(
+      ...declarations,
+      'struct Inner { j: Socket }',
+      `struct X { k: ${type} }`,
+      `fn f<${bounded(entry)}>(s: S) -> Int:`,
+      '  const x = s.k',
+      '  0',
+      'live fn main(x: X) -> Int: f(x)',
+    );
+
+  it.each([
+    ['Tag', 'Socket'],
+    ['struct { j: Socket }', 'Inner'],
+  ])('is simple, refusing a field of %s holding live data (%s)', (entry, type) => {
+    expect(callingWith(entry, type)).toEqual([codes.unmetStructConstraint.code]);
+  });
+
+  it('is met by a field of simple data, and widened by a written DataKind', () => {
+    expect(callingWith('Tag', 'Int')).toEqual([]);
+    expect(callingWith('DataKind<"live"> & Tag', 'Socket')).toEqual([codes.unmarkedHolds.code]);
+  });
 });

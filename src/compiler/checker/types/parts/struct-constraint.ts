@@ -81,7 +81,7 @@ export function sameStructConstraint(
   );
 }
 
-/** `model` as source would write it, for messages. */
+/** `model` as source would write it, with the `DataKind<"simple">` an entry implies, for messages. */
 export function structConstraintText(model: StructConstraintModel): string {
   const entries = [
     ...model.named.map((entry) => `${entry.name}${ruleText(entry.rule)}`),
