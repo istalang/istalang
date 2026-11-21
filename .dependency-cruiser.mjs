@@ -223,6 +223,8 @@ const checkerSurface = [
   'types/fitting/unwrapped.ts',
   // The algebra's one surface: lowering strips a type's differences and asks whether it may be `none`.
   'types/algebra/index.ts',
+  // What the algebra answers, and how a caller deciding now reads a "not yet".
+  'types/type/answers.ts',
   'types/identity/recursive-types.ts',
   'types/identity/folding.ts',
   'types/identity/type-keys.ts',

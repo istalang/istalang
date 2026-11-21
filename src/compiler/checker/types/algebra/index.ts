@@ -263,9 +263,7 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
       rules,
     );
   }
-  const overlapping = membersOf(minus).filter(
-    (member) => areDisjoint(of, member, rules).kind !== 'yes',
-  );
+  const overlapping = membersOf(minus).filter((member) => !isYes(areDisjoint(of, member, rules)));
   return { kind: 'difference', of, minus: unionOf(overlapping, rules) };
 }
 

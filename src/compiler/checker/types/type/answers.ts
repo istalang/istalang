@@ -43,6 +43,14 @@ export function isYes(answer: Answer): boolean {
   return answer.kind === 'yes';
 }
 
+/**
+ * Whether `answer` is a decided no: where a choice must be made now, "not yet" counts as yes, so
+ * every caller treating it so is found by this name (Rule 2).
+ */
+export function isNo(answer: Answer): boolean {
+  return answer.kind === 'no';
+}
+
 /** The answer a decided question gets. */
 export function answerFor(holds: boolean): Answer {
   return holds ? yesAnswer : noAnswer;
