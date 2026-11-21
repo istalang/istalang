@@ -65,6 +65,7 @@ import type {
   Type,
   TypeParameterType,
   UnreducedUse,
+  VariableType,
 } from '../type/index.ts';
 import { literalText } from '../type/primitives.ts';
 import { holdsRecursion } from '../type/type-children.ts';
@@ -130,6 +131,8 @@ export interface IdentitySpelling {
    * type's constraint names.
    */
   readonly parameter: (type: TypeParameterType, key: (part: Type) => string) => string;
+  /** A variable of an open system, its parts keyed by `key`. */
+  readonly variable: (type: VariableType, key: (part: Type) => string) => string;
   /**
    * A type only a checker meets, which an instantiation reduces: a mapped struct type not reduced
    * yet, or a use of a type `match` alias, its parts keyed by `key`.
@@ -211,8 +214,7 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   primitive: (_, type) => type.name,
   error: () => '?',
   parameter: ({ spelling, key }, type) => spelling.parameter(type, key),
-  variable: ({ key }, type) =>
-    `'${identityOf(type.variable)}${type.within === undefined ? '' : `in ${key(type.within)}`}`,
+  variable: ({ spelling, key }, type) => spelling.variable(type, key),
   mapped: ({ spelling, key }, type) => spelling.unreduced(type, key),
   match: ({ spelling, key }, type) => spelling.unreduced(type, key),
   nominal: ({ spelling, key }, type) =>
@@ -255,6 +257,8 @@ function numberedAt(positions: ReadonlyMap<ParameterKey, number> | undefined): I
     entity: (entity) => String(identityOf(entity)),
     trait: (trait) => String(identityOf(trait)),
     parameter: (type, key) => parameterKeyOf(type, positions, key),
+    variable: (type, key) =>
+      `'${identityOf(type.variable)}${type.within === undefined ? '' : `in ${key(type.within)}`}`,
     unreduced: (type, key) =>
       type.kind === 'mapped' ? mappedKeyOf(type, positions) : useKeyOf(type, key),
   };

@@ -15,8 +15,9 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { type IdentitySpelling, typeKeys } from '../identity/type-keys.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import type { ParameterKey, Type, Variable } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
 
 /** The identity key of `type`. */
@@ -33,18 +34,47 @@ function sortedKeys(types: readonly Type[]): readonly string[] {
   return [...new Set(types.map(keyOf))].sort(ordinal);
 }
 
-/** Declarations spelled by their module and name, the same in every run (the banner). */
+/**
+ * Declarations spelled by their module and name, the same in every run (the banner): a trait and a
+ * type parameter, which know no module, by their name and where they are written; a variable by
+ * the parameter it stands for and the node it stands at, never by when it was made.
+ */
 const namedIdentities: IdentitySpelling = {
   entity: (entity) => `${entity.module}.${entity.declaration.name.text}`,
-  trait: (trait) => trait.name.text,
-  parameter: (type, key) =>
-    `'${nameOf(type.declaration)}${type.within === undefined ? '' : ` in ${key(type.within)}`}`,
+  trait: (trait) => placed(trait.name.text, trait),
+  parameter: (type, key) => `'${parameterName(type.declaration)}${within(type, key)}`,
+  variable: (type, key) => `?${variableName(type.variable)}${within(type, key)}`,
   unreduced: (type, key) => `${type.kind}(${typeChildren(type).map(key).join(',')})`,
 };
 
-/** How a type parameter's key is written, as far as a name tells it: else by its kind. */
-function nameOf(declaration: ParameterKey): string {
-  return 'name' in declaration ? declaration.name.text : declaration.kind;
+/**
+ * `name` at where `node` is written: its segment's kind and its offset there, which no run changes;
+ * the segment itself has no name a key could spell.
+ */
+function placed(name: string, node: NodeOf<string>): string {
+  return `${name}@${node.span.segment.kind}:${node.span.from}`;
+}
+
+/** How a type parameter is spelled: by its name where it is written, else by its kind. */
+function parameterName(declaration: ParameterKey): string {
+  return 'name' in declaration
+    ? placed(declaration.name.text, declaration)
+    : placed(declaration.kind, declaration);
+}
+
+/** How a variable is spelled: by the parameter it stands for at its site, or by its expression. */
+function variableName({ origin }: Variable): string {
+  if (origin.of === 'expression') {
+    return placed(origin.node.kind, origin.node);
+  }
+  const { site } = origin;
+  const standing = parameterName(origin.standing);
+  return site.kind === 'unsited' ? standing : `${standing}:${placed(site.node.kind, site.node)}`;
+}
+
+/** The ` in …` naming the union a parameter or variable stands for one member of, if any. */
+function within(type: { readonly within?: Type | undefined }, key: (part: Type) => string): string {
+  return type.within === undefined ? '' : ` in ${key(type.within)}`;
 }
 
 const stableKeys = new WeakMap<Type, string>();
