@@ -187,7 +187,8 @@ function typeMembers(
  * The members of a union a pattern naming `type` selects (`membersNamed`, proposal 21 Rule 9): each
  * member all of whose values are `type`'s; else what of a member meeting it a value of `type` is,
  * a test looking inside: the literals of a base (`case Status` against `String | Int`) or a type
- * inside an `any` member (`case Int` against `Plain | any(Shows)`), the downcast through it.
+ * inside an `any` member (`case Int` against `Plain | any(Shows)`), the downcast through it; and
+ * of a member only an instantiation decides, their meet, which each instantiation tests (§11.3).
  */
 export function membersOfType(
   rules: AlgebraRules,
@@ -196,10 +197,14 @@ export function membersOfType(
 ): readonly Type[] {
   const selected = members.flatMap((member) => {
     const judged = coverJudged(member, type, rules);
-    if (judged.kind !== 'met') {
-      return [];
+    switch (judged.kind) {
+      case 'met':
+        return judged.whole ? [member] : membersOf(judged.type);
+      case 'undecided':
+        return [judged.type];
+      default:
+        return [];
     }
-    return judged.whole ? [member] : membersOf(judged.type);
   });
   return distinctItems(selected, sameNormalForm);
 }
