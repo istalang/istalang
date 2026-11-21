@@ -43,11 +43,11 @@ import { isMethod } from '../../../syntax/declarations/methods.ts';
 import type { MemberAccess } from '../../../syntax/expressions/index.ts';
 import { isPlace } from '../../../syntax/expressions/places.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { anyTypesIn, computedTypesIn, openKeysIn } from '../../types/parts/type-parts.ts';
+import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
 import type { Requirement } from '../../types/traits/constraints.ts';
 import { requirementsOn } from '../../types/traits/known-constraints.ts';
 import { type ComputedType, isComputed } from '../../types/type/computed-types.ts';
-import type { AnyType, Type } from '../../types/type/index.ts';
+import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
 import { type StaticOwner, staticOwnerOf } from '../../types/written/named-types.ts';
 import { traitCallsOn } from '../conformance/union-traits.ts';
 
@@ -384,21 +384,19 @@ function declaringModule(checker: CheckerContext, type: Type): ModuleId | undefi
 }
 
 /** What brings the functions its constraints require as candidates (§8.2). */
-type RequirementHolder = TypeParameter | AnyType | ComputedType;
+type RequirementHolder = TypeParameter | AnyType | ComputedType | MeetType;
 
-/** The type parameters, `any` types and computed types `type` mentions. */
+/** The type parameters, `any` types, computed types and meets `type` mentions. */
 function requirementHoldersIn(type: Type): readonly RequirementHolder[] {
   return [
     ...openKeysIn(type).filter((parameter) => parameter.kind === 'TypeParameter'),
     ...anyTypesIn(type),
     ...computedTypesIn(type),
+    ...meetsIn(type),
   ];
 }
 
-/**
- * The functions `wanted` that constraints require on the type parameters, `any` types and computed
- * types the arguments mention; static ones are called through their type instead.
- */
+/** What `wanted` constraints require on the arguments' holders; a static one is called by type. */
 function requirementCandidates(
   checker: CheckerContext,
   wanted: Wanted,
@@ -417,20 +415,16 @@ function requirementCandidate(requirement: Requirement): Candidate {
 
 /**
  * Every function the constraints require on the type parameters, `any` types and computed types
- * `types` mention, in that order, each holder once (an `any` or computed type by its key).
+ * `types` mention, in that order, each holder once (an `any`, computed or meet type by its key).
  */
 function requirementsMentioned(
   checker: CheckerContext,
   types: readonly Type[],
 ): readonly Requirement[] {
   const holders = types.flatMap(requirementHoldersIn);
-  if (holders.length === 0) {
-    // Most calls' arguments mention none; every call asks.
-    return [];
-  }
   const parameters = new Set<TypeParameter>();
   const anyTypes = new Map<string, AnyType>();
-  const computed = new Map<string, ComputedType>();
+  const computed = new Map<string, ComputedType | MeetType>();
   for (const holder of holders) {
     if (holder.kind === 'TypeParameter') {
       parameters.add(holder);

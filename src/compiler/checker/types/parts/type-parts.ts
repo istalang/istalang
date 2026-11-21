@@ -50,6 +50,9 @@ const mentionedAnyTypes = new WeakMap<Type, readonly AnyType[]>();
 /** Each type's computed types (`computedTypesIn`). */
 const mentionedComputed = new WeakMap<Type, readonly ComputedType[]>();
 
+/** Each type's meets (`meetsIn`). */
+const mentionedMeets = new WeakMap<Type, readonly MeetType[]>();
+
 /**
  * Whether two types are alike in every part: their spelled keys are equal (identity/type-keys.ts),
  * so they are the same type, written alike at every level, at the same nodes. A checker result
@@ -141,6 +144,16 @@ export function anyTypesIn(type: Type): readonly AnyType[] {
 export function computedTypesIn(type: Type): readonly ComputedType[] {
   return memo(mentionedComputed, type, () =>
     isComputed(type) ? [type] : typeChildren(type).flatMap(computedTypesIn),
+  );
+}
+
+/**
+ * The meets `type` is or is built from, outermost first: each of a type not known yet, since the
+ * algebra reduces any other (Rule 6).
+ */
+export function meetsIn(type: Type): readonly MeetType[] {
+  return memo(mentionedMeets, type, () =>
+    type.kind === 'meet' ? [type] : typeChildren(type).flatMap(meetsIn),
   );
 }
 

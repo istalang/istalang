@@ -42,7 +42,7 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { type ComputedType, isMatchAlias, isOpaque } from '../type/computed-types.ts';
 import { inFieldOrder } from '../type/field-order.ts';
-import type { AnyType, Constraint, Type } from '../type/index.ts';
+import type { AnyType, Constraint, MeetType, Type } from '../type/index.ts';
 import { keyParameter, membersOf, parameterType, typeParameterOf } from '../type/index.ts';
 import { errorType, isPrimitive, literalType } from '../type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
@@ -58,7 +58,8 @@ import {
 
 /**
  * The constraints `type` meets by what it is, each with `Self` the type itself: a type parameter's,
- * an `any` type's, a computed type's (the module's banner); none for any other type.
+ * an `any` type's, a computed type's (the module's banner), each part's of a meet; none for any
+ * other type.
  */
 export function knownConstraints(checker: CheckerContext, type: Type): readonly Constraint[] {
   switch (type.kind) {
@@ -73,6 +74,13 @@ export function knownConstraints(checker: CheckerContext, type: Type): readonly 
     }
     case 'associated':
       return boundsOf(checker, type).traits;
+    case 'meet':
+      // A value of a meet is a value of each part, so it meets what each does (Rule 6).
+      return type.parts.flatMap((part) =>
+        part.kind === 'any'
+          ? part.constraints.map((constraint) => constraintOn(constraint, type, checker.typeRules))
+          : knownConstraints(checker, part),
+      );
     case 'field':
       return entryRules(checker, type).flatMap((rule) =>
         rule.kind === 'meets'
@@ -165,11 +173,12 @@ function fieldRule(checker: CheckerContext, type: Type): EntryRule {
 /**
  * Every function the constraints on `on` require: on a type parameter, on an `any` type, where
  * each is the function its value's own type meets it with (§8.3), or on a type computed from
- * types not known yet.
+ * types not known yet or a meet of one, each the function the type an instance makes it meets it
+ * with.
  */
 export function requirementsOn(
   checker: CheckerContext,
-  on: TypeParameter | AnyType | ComputedType,
+  on: TypeParameter | AnyType | ComputedType | MeetType,
 ): readonly Requirement[] {
   const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
   return knownConstraints(checker, type).flatMap((constraint, constraintIndex) => {

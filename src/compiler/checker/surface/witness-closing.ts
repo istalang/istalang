@@ -123,7 +123,8 @@ export function closedInside(
   if (origin.kind === 'computed') {
     const on = substitute(origin.on, substitution, program.typeRules);
     const through = substituteAny(origin.through, substitution, program.typeRules);
-    if (isOpaque(on)) {
+    // A meet stays one only while a part isn't known yet (Rule 6), as a computed type does.
+    if (isOpaque(on) || on.kind === 'meet') {
       return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
     }
     const witness =

@@ -1,12 +1,13 @@
 /**
  * Proposal 21's written operators (phase 3b, Rule 6): a meet and a difference written in a type
  * check and run end to end, a difference laid out as its left side, and an `any` type met from two
- * holding one trait twice read through each.
+ * holding one trait twice read through each. A value its right side holds is refused wherever a
+ * difference is expected, and an extern spells a difference in its key, which stores keep.
  */
 
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../src/stdlib/prelude/prelude.test-kit.ts';
-import { codesOf } from '../written-types.test-kit.ts';
+import { codesOf, definitionOf } from '../written-types.test-kit.ts';
 
 describe('a difference (Rule 6)', () => {
   const retryable = 'fn retryable(code: Int - 0) -> Bool: code >= 500';
@@ -48,6 +49,104 @@ describe('a difference (Rule 6)', () => {
     ].join('\n');
     expect(await mainGives('Int', '(present<Int?>(5) ?? 0) + kept<Int?>(2)', declarations)).toBe(7);
   });
+
+  it('lays out a generic field and payload of T - None at Int? as an Int', async () => {
+    const declarations = [
+      'struct Kept<T> { v: T - None }',
+      'enum Held<T>:',
+      '  Some(x: T - None)',
+      'fn heldOf(h: Held<Int?>) -> Int:',
+      '  match h:',
+      '    case Some(x): x',
+    ].join('\n');
+    const body = 'const h: Held<Int?> = Held.Some(x: 3)\nKept<Int?>{v: 4}.v + heldOf(h)';
+    expect(await mainGives('Int', body, declarations)).toBe(7);
+  });
+
+  it('goes into an any, a collection and a generic function as its left side', async () => {
+    const body = [
+      'const c: Int - 0 = 7',
+      'const xs: Array<Int - 0> = [c, 3]',
+      'const s: any(Stringable) = c',
+      's.toString() + String(id(c) + xs[1])',
+    ].join('\n');
+    expect(await mainGives('String', body, 'fn id<T>(x: T) -> T: x')).toBe('710');
+  });
+
+  // §4.2: a value of `Int - 0` is a value of the union member `Int - 0`, a literal too.
+  it('takes a literal into a union holding it as a member', async () => {
+    const body = 'const c: (Int - 0)? = 3\nconst d: Int - 0 | String = 4\n(c ?? 0) + width(d)';
+    const width =
+      'fn width(v: Int - 0 | String) -> Int:\n  match v:\n    case String: 0\n    case _: 4';
+    expect(await mainGives('Int', body, width)).toBe(7);
+  });
+});
+
+describe('what a written operator refuses (§4.2)', () => {
+  const retryable = 'fn retryable(code: Int - 0) -> Int: 1';
+  const outcome = ['enum Outcome:', '  Failed(code: Int - 0)', '  Done'];
+  const apply = 'fn apply(f: (fn(Int) -> Int?) & (fn(String) -> Int)) -> Int: f(1)';
+
+  it.each([
+    ['a literal its right side holds, as an argument', [retryable, 'fn g() -> Int: retryable(0)']],
+    ['a value that may be one', [retryable, 'fn g(n: Int) -> Int: retryable(n)']],
+    ['one into a constant', ['fn g() -> Int:', '  const b: Int - 0 = 0', '  1']],
+    ['one into a field', ['struct F { code: Int - 0 }', 'fn g() -> F: F{code: 0}']],
+    ['one into a payload', [...outcome, 'fn g() -> Outcome: Outcome.Failed(code: 0)']],
+    [
+      'a value of the right side of an any',
+      ['fn f(x: any(Stringable) - Int) -> Int: 1', 'fn g() -> Int: f(5)'],
+    ],
+    [
+      'none into T - None at Int?',
+      ['fn p<T>(x: T - None) -> T: x', 'fn g() -> Int?: p<Int?>(none)'],
+    ],
+    [
+      'a function meeting one side of a function meet',
+      [apply, 'fn one(v: Int) -> Int?: v', 'fn g() -> Int: apply(one)'],
+    ],
+    [
+      'a function taking a difference where its left side is passed',
+      [
+        'fn h(f: fn(Int) -> Int) -> Int: f(0)',
+        'fn nz(n: Int - 0) -> Int: n',
+        'fn g() -> Int: h(nz)',
+      ],
+    ],
+  ])('refuses %s (5001)', (_case, lines) => {
+    expect(codesOf(...lines)).toEqual([5001]);
+  });
+
+  it('takes a function taking its left side where one taking the difference is expected', () => {
+    const lines = ['fn h(f: fn(Int - 0) -> Int) -> Int: f(1)', 'fn id(n: Int) -> Int: n'];
+    expect(codesOf(...lines, 'fn g() -> Int: h(id)')).toEqual([]);
+  });
+});
+
+describe('an extern taking a difference', () => {
+  /** The keys of `main`'s externs, `declaration` called by `call` from a live `main`. */
+  function keysOf(declaration: string, call: string): readonly string[] {
+    const main = [
+      "import * as runtime from 'runtime'",
+      "import * as json from 'json'",
+      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+      'ista async fn _main() -> Int:',
+    ].join('\n');
+    const definition = definitionOf(declaration, main, `  ${call}`);
+    return definition.functions.flatMap((each) =>
+      each.kind === 'extern' && each.key.startsWith('main.') ? [each.key] : [],
+    );
+  }
+
+  it('spells it in its key, written or generic', () => {
+    expect(keysOf('extern fn nz(code: Int - 0) -> Int', 'nz(3)')).toEqual(['main.nz(Int - 0)']);
+    expect(keysOf('extern fn ns(s: String - "") -> Int', 'ns("a")')).toEqual([
+      'main.ns(String - "")',
+    ]);
+    expect(keysOf('extern fn em<T is json.Encodable>(x: T - None) -> Int', 'em<Int?>(3)')).toEqual([
+      'main.em(T - None)',
+    ]);
+  });
 });
 
 describe('a meet (Rule 6)', () => {
@@ -60,6 +159,7 @@ describe('a meet (Rule 6)', () => {
       '    case String: 10',
     ].join('\n');
     expect(await mainGives('Int', 'apply(either)', declarations)).toBe(11);
+    expect(await mainGives('Int', 'apply(fn(v): 2)', declarations)).toBe(4);
   });
 
   it("of a bare any and a type parameter has both sides' guarantees", async () => {
@@ -69,6 +169,15 @@ describe('a meet (Rule 6)', () => {
     ].join('\n');
     const body = 'shown<Int>(5) + shown<Bool>(true) + kept<String>("s")';
     expect(await mainGives('String', body, declarations)).toBe('5trues');
+  });
+
+  // §4.2: `any(Stringable) & T` is "a `T` meeting `Stringable`", so it meets a bound (B149).
+  it('meets the trait of its any side where a generic bound asks for it', async () => {
+    const declarations = [
+      'fn named<U is Stringable>(u: U) -> String: u.toString()',
+      'fn passed<T>(x: any Stringable & T) -> String: named(x)',
+    ].join('\n');
+    expect(await mainGives('String', 'passed<Int>(5)', declarations)).toBe('5');
   });
 
   it("of two instantiations of one trait reads each one's field through it (B140)", async () => {
