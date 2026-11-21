@@ -51,6 +51,15 @@ export function isNo(answer: Answer): boolean {
   return answer.kind === 'no';
 }
 
+/**
+ * Whether `answer` rules a relation out now: a no, or a question past its budget, which counts as
+ * no where something is decided, so the choice it fails reports the question too large; a
+ * `pending` one only waits on a variable, whose settling decides it again (Rule 2).
+ */
+export function rulesOut(answer: Answer): boolean {
+  return answer.kind === 'no' || answer === budgetAnswer;
+}
+
 /** The answer a decided question gets. */
 export function answerFor(holds: boolean): Answer {
   return holds ? yesAnswer : noAnswer;

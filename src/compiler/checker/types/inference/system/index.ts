@@ -28,7 +28,7 @@ import type { Joining } from '../../fitting/join.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
-import { isNo } from '../../type/answers.ts';
+import { rulesOut } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { VariableBinding } from '../binding.ts';
@@ -393,7 +393,7 @@ export class ConstraintSystem {
 
   /** Whether `declared` and `given` are the very same type, a variable either holds equal. */
   #equal(declared: Type, given: Type): boolean {
-    return !isNo(
+    return !rulesOut(
       equalTypes(declared, given, {
         fitting: this.#fitting,
         unfolding: this.#unfolding,
