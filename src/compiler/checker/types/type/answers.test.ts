@@ -1,7 +1,7 @@
 /**
  * Answers combine as Kleene's three-valued logic (proposal 21, Rule 2): a "yes" decides a
  * disjunction and a "no" a conjunction, and of two "not yet"s the budget's is the one kept, in
- * whatever order they come; collapsed where a choice is made now by `mustHold` and `mayHold`, past
+ * whatever order they come; collapsed where a choice is made now by `mustHold` and `canHold`, past
  * the budget as the site reads it.
  */
 
@@ -69,17 +69,18 @@ describe('answers combined', () => {
 describe('answers collapsed', () => {
   const readings: readonly BudgetReading[] = ['holds', 'fails'];
   const table = [
-    { answer: yesAnswer, must: () => true, may: () => true },
-    { answer: noAnswer, must: () => false, may: () => false },
-    { answer: pendingAnswer, must: () => false, may: () => true },
+    { name: 'yes', answer: yesAnswer, must: () => true, may: () => true },
+    { name: 'no', answer: noAnswer, must: () => false, may: () => false },
+    { name: 'pending', answer: pendingAnswer, must: () => false, may: () => true },
     {
+      name: 'budget',
       answer: budgetAnswer,
       must: (budget: BudgetReading) => budget === 'holds',
       may: (budget: BudgetReading) => budget === 'holds',
     },
   ];
 
-  it.each(table)('read $answer.kind ($answer.cause) as the truth table says', (row) => {
+  it.each(table)('read a $name answer as the truth table says', (row) => {
     for (const budget of readings) {
       expect(mustHold(row.answer, budget)).toBe(row.must(budget));
       expect(mayHold(row.answer, budget)).toBe(row.may(budget));

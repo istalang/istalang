@@ -7,7 +7,7 @@
  *   member's own, its literal's base, whose value a literal is, or the `any` member it is inside.
  * - An `any` type's value is the variant of its enum holding a concrete type's value, its base's
  *   for a literal. Whether an `any` type, alone or a union's member, holds a type is the checker's
- *   one rule (`TraitObjects.mayHold`, variance included, §8.2), which a type test asks too, so a
+ *   one rule (`TraitObjects.canHold`, variance included, §8.2), which a type test asks too, so a
  *   test never names a variant for a type the `any` type can't hold: it jumps past it. An `any`
  *   type whose values it holds all of (`any(A & B)` in `any(A)`, an `any(X)` pattern's) is the
  *   variants it may hold, read converted into it (`anyConverted`).
@@ -77,7 +77,7 @@ export function heldVariants(context: CodeContext, from: AnyType, member: Type):
   return member.kind === 'any'
     ? tables.types
         .anyMembers(from)
-        .flatMap((type, variant) => (checker.traitObjects.mayHold(type, member) ? [variant] : []))
+        .flatMap((type, variant) => (checker.traitObjects.canHold(type, member) ? [variant] : []))
     : [tables.types.anyVariant(from, member).variant];
 }
 

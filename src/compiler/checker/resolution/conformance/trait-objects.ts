@@ -11,7 +11,7 @@
  * through the instantiation it meets, with the types what a call takes and gives converts between
  * (`traitObjectsOf`).
  *
- * Membership in an `any` type is one rule, `mayHold`, which sees variance (proposal 21, Rule 1): the
+ * Membership in an `any` type is one rule, `canHold`, which sees variance (proposal 21, Rule 1): the
  * algebra reads it through the seam (`membership`, `TypeRules.meets`), so an `any` member of a
  * union takes whole every member whose values it holds, through variance too (Rule 4), and a type
  * test through an `any` type, alone or as a union's member, finds a value converted into it through
@@ -116,7 +116,7 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
         types: memberFieldTypes(through, type, field),
       };
     },
-    mayHold: (type, target) => mustHold(checker.typeRules.meets(type, target), 'fails'),
+    canHold: (type, target) => mustHold(checker.typeRules.meets(type, target), 'fails'),
     holds: (type, target) => holds(checker, type, target),
     holdingMember: (members, type) =>
       members.find(
@@ -136,19 +136,19 @@ function holds(checker: CheckerContext, type: Type, target: AnyType): boolean {
 
 /**
  * Whether every value of `type` is a value of `target` (`TypeRules.meets`, proposal 21, Rule 1):
- * as `mayHold` decides it, but not yet while either holds a variable not found yet.
+ * as `canHold` decides it, but not yet while either holds a variable not found yet.
  */
 export function membership(checker: CheckerContext, type: Type, target: AnyType): Answer {
   return mentionsAnyVariable(type) || mentionsAnyVariable(target)
     ? pendingAnswer
-    : answerFor(mayHold(checker, type, target));
+    : answerFor(canHold(checker, type, target));
 }
 
 /**
- * Whether a value of `type` may be inside `target` (`TraitObjects.mayHold`): a literal's as its
+ * Whether a value of `type` may be inside `target` (`TraitObjects.canHold`): a literal's as its
  * base's; never an `any` type's, which converts into another entry by entry.
  */
-function mayHold(checker: CheckerContext, type: Type, target: AnyType): boolean {
+function canHold(checker: CheckerContext, type: Type, target: AnyType): boolean {
   const meetsAll = (found: Type) =>
     meetsEach({ found, target }, checker.fitting, (met) => met.kind !== 'none');
   return type.kind !== 'any' && (meetsAll(type) || meetsAll(baseOf(type)));

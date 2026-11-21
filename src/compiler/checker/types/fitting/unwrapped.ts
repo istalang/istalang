@@ -25,8 +25,7 @@ export function unwrapped(type: Type, rules: TypeRules): Type | undefined {
   if (inner !== undefined) {
     return unfolded(inner);
   }
-  // Unwraps only an `any` member that surely may hold `none`: a chain over one still waiting wraps
-  // it.
+  // Unwraps only an `any` member surely able to hold `none`; a chain over a waiting one wraps it.
   const takesNone = (member: Type) =>
     isPrimitive(member, 'None') ||
     (member.kind === 'any' && mustHold(mayBeNone(member, rules), budgetReadingOf(rules)));

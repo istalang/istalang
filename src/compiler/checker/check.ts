@@ -319,9 +319,9 @@ export interface TraitObjects {
    * meets its traits at instantiations none closer, as a value another `any` type took may. An
    * `any` type is never one variant.
    */
-  readonly mayHold: (type: Type, target: AnyType) => boolean;
+  readonly canHold: (type: Type, target: AnyType) => boolean;
   /**
-   * Whether `target` holds every value of `type`: a type it may hold (`mayHold`), or an `any` type
+   * Whether `target` holds every value of `type`: a type it may hold (`canHold`), or an `any` type
    * whose values it holds all of, in the variants it may hold (`any(A & B)` in `any(A)`).
    */
   readonly holds: (type: Type, target: AnyType) => boolean;
