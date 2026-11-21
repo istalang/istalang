@@ -20,6 +20,7 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -47,7 +48,7 @@ import {
 export interface CallApplication {
   readonly span: AnchoredSpan;
   /** The call's node, which its variables stand at (types/inference/variables.ts), if written. */
-  readonly site?: object | undefined;
+  readonly site?: NodeOf<string> | undefined;
   /** The function's name, or the operator, as an ambiguity names the call. */
   readonly name: string;
   readonly candidates: readonly Candidate[];

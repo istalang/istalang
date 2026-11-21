@@ -59,6 +59,7 @@ import type {
 } from '../../../syntax/declarations/index.ts';
 import type { Expression, FieldHeader, StructLiteral } from '../../../syntax/expressions/index.ts';
 import type { RestPattern } from '../../../syntax/patterns.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { StructConstraint, StructType } from '../../../syntax/types/index.ts';
 import type { AliasUse, AssociatedUse } from './alias-uses.ts';
 import type {
@@ -230,9 +231,18 @@ export type ParameterKey =
 export interface Variable {
   readonly kind: 'Variable';
   readonly origin:
-    | { readonly of: 'parameter'; readonly standing: ParameterKey; readonly site: object }
+    | { readonly of: 'parameter'; readonly standing: ParameterKey; readonly site: VariableSite }
     | { readonly of: 'expression'; readonly node: Expression };
 }
+
+/**
+ * Where a call's variable stands: the node of the call, literal or function named as a value
+ * inferring it; or, for an inference with no site of its own (a trait requirement's instantiation),
+ * none, one variable per parameter.
+ */
+export type VariableSite =
+  | { readonly kind: 'at'; readonly node: NodeOf<string> }
+  | { readonly kind: 'unsited' };
 
 /** What a substitution replaces: a type parameter, or a variable of an open system. */
 export type OpenKey = ParameterKey | Variable;

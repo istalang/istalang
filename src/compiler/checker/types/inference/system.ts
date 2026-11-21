@@ -62,7 +62,7 @@ import {
 import { mentionedBy, type VariableBounds } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
-export class CallSystem {
+export class ConstraintSystem {
   /** Each variable's call: the variables it is one of. */
   readonly #calls = new Map<OpenKey, CallVariables>();
   readonly #fitting: Fitting;
@@ -97,7 +97,7 @@ export class CallSystem {
   readonly #view: SettlingView;
 
   /** A system holding no variables yet, but those of each of `joining`, as they are bound. */
-  constructor(fitting: Fitting, joining: readonly CallSystem[] = []) {
+  constructor(fitting: Fitting, joining: readonly ConstraintSystem[] = []) {
     this.#fitting = fitting;
     this.reading = this.#readingOf();
     this.#view = settlingViewOf(this.reading, this.#atTop);
@@ -350,7 +350,7 @@ export class CallSystem {
   }
 
   /** Takes on `other`'s variables, the types given them, their bounds, and the notes made. */
-  adopt(other: CallSystem): void {
+  adopt(other: ConstraintSystem): void {
     for (const [variable, call] of other.#calls) {
       this.#calls.set(variable, call);
     }
