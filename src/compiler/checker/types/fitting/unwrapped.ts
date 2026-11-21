@@ -29,3 +29,12 @@ export function unwrapped(type: Type, rules: TypeRules): Type | undefined {
     isPrimitive(member, 'None') || (member.kind === 'any' && isYes(mayBeNone(member, rules)));
   return membersOf(type).some(takesNone) ? unfolded(presentPart(type, rules)) : undefined;
 }
+
+/**
+ * What a value of `type` holds beside `none`, as joining reads it: `unwrapped`'s, or `type` itself
+ * where it never holds `none`; undefined for `None`, which holds nothing beside it.
+ */
+export function heldBesideNone(type: Type, rules: TypeRules): Type | undefined {
+  const part = unwrapped(type, rules) ?? type;
+  return isPrimitive(part, 'Never') ? undefined : part;
+}

@@ -22,6 +22,7 @@ import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { fitOf, singleElement } from './fit/index.ts';
+import { heldBesideNone } from './unwrapped.ts';
 
 /** What joining asks of the program: how a type fits another, and how types are built. */
 export type Joining = Pick<CheckerContext, 'fitOf' | 'typeRules' | 'fitting'>;
@@ -50,14 +51,6 @@ export function orWidened(
   const wide = widen(candidate, joining);
   const widenedTypes = types.map((type) => joinWidened(type, joining));
   return holdsAll(wide, widenedTypes, joining) ? wide : undefined;
-}
-
-/**
- * What `type` holds beside `none`: nothing for `None`, an optional's inner type, else `type`
- * itself.
- */
-export function presentPart(type: Type): Type | undefined {
-  return isPrimitive(type, 'None') ? undefined : (optionalInner(type) ?? type);
 }
 
 /** `type` made optional, or `type` itself when it already holds `none`. */
@@ -128,10 +121,11 @@ function wrapping(type: Type): number {
  * undefined when none may be, or what they hold has no common type.
  */
 function optionalJoin(types: readonly Type[], joining: Joining): Type | undefined {
-  if (types.every((type) => presentPart(type) === type)) {
+  const { typeRules } = joining;
+  if (types.every((type) => heldBesideNone(type, typeRules) === type)) {
     return undefined;
   }
-  const present = types.flatMap((type) => presentPart(type) ?? []);
+  const present = types.flatMap((type) => heldBesideNone(type, typeRules) ?? []);
   const base = presentJoin(present, joining);
   return base === undefined ? undefined : optionalOver(base, joining);
 }
