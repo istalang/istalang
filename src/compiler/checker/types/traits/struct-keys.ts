@@ -144,7 +144,7 @@ function mappedKeys(checker: CheckerContext, holding: StructType, union: Type): 
  * (5135), after which its uses report nothing more, and nothing follows it round a cycle.
  * Its union is resolved as `resolve` says: where it is written, or in a pass binding a loop's key.
  */
-export function memberUnionOf(
+export function declaredMemberUnionOf(
   checker: CheckerContext,
   parameter: TypeParameter,
   resolve: (node: TypeNode) => Type = (node) =>

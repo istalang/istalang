@@ -7,27 +7,29 @@
 
 import { mayBeNone, presentPart } from '../algebra/index.ts';
 import { optionalInner } from '../identity/identity.ts';
-import { holdsNow } from '../type/answers.ts';
+import { budgetReadingOf, mustHold } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /**
- * What a value of `type` is where it isn't `none` (§4.2, §10.4), as `??`, `?.` and `!` take it apart,
- * a recursive type unfolded, as a value of it is taken apart (§4.6): an optional's own inner type,
- * `T` of `T?`, which every instantiation lays out alike; `Never` for `None`; `type - None` where an
- * `any` type it is, or holds, takes `none`; undefined for any other type, a type parameter's too,
- * which every instantiation lays out as it is, so a chain over it wraps it (`T?`).
+ * What a value of `type` is where it isn't `none` (§4.2, §10.4), as `??`, `?.` and `!` take it
+ * apart, a recursive type unfolded, as a value of it is taken apart (§4.6): an optional's own inner
+ * type, `T` of `T?`, which every instantiation lays out alike; `Never` for `None`; `type - None`
+ * where an `any` type it is, or holds, takes `none`; undefined for any other type, a type
+ * parameter's too, which every instantiation lays out as it is, so a chain over it wraps it (`T?`).
  */
 export function unwrapped(type: Type, rules: TypeRules): Type | undefined {
   const inner = optionalInner(type);
   if (inner !== undefined) {
     return unfolded(inner);
   }
+  // Unwraps only an `any` member that surely may hold `none`: a chain over one still waiting wraps
+  // it.
   const takesNone = (member: Type) =>
     isPrimitive(member, 'None') ||
-    (member.kind === 'any' && holdsNow(mayBeNone(member, rules), rules));
+    (member.kind === 'any' && mustHold(mayBeNone(member, rules), budgetReadingOf(rules)));
   return membersOf(type).some(takesNone) ? unfolded(presentPart(type, rules)) : undefined;
 }
 

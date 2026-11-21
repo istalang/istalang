@@ -1,9 +1,9 @@
 /**
  * What building a type needs of the program it belongs to (§4.2, §8.1): the rules types/ can't
  * judge alone, since they look at declarations, conformance among them, which resolution/ owns
- * above this layer. The checker implements them once (../../wiring/program/program-type-rules.ts) and
- * hands them to every constructor that needs them, so a type is normalized alike however it was reached: written,
- * substituted, joined by inference, made optional or widened.
+ * above this layer. The checker implements them once (../../wiring/program/program-type-rules.ts)
+ * and hands them to every constructor that needs them, so a type is normalized alike however it was
+ * reached: written, substituted, joined by inference, made optional or widened.
  *
  * - The rules are passed where a type is built, never stored in what describes one: a type or a
  *   substitution is data a later checker may take over (foundation/structures/entries/), while the
@@ -18,7 +18,7 @@
  *   yet, and what traits imply of each other. It holds no state: the algebra's own tables are
  *   registered where the checker is built.
  * - How a question past its budget is decided is the caller's policy (`budgetHolds`), read where an
- *   answer becomes a choice (answers.ts `holdsNow`, `rulesOut`), never by the algebra, whose
+ *   answer becomes a choice (answers.ts `budgetReadingOf`), never by the algebra, whose
  *   answers stay the same either way.
  */
 
@@ -75,8 +75,8 @@ export interface TypeRules {
   readonly isKeyOf: (key: Type, of: Type) => boolean;
   /**
    * The union a type standing for one member stands for one member of (§8.1): a member parameter's,
-   * the one it carries or its declared one; an associated type's of a type not known yet, the one it
-   * is bounded by (`type Mode in U`); undefined for any other type.
+   * the one it carries or its declared one; an associated type's of a type not known yet, the one
+   * it is bounded by (`type Mode in U`); undefined for any other type.
    */
   readonly memberUnionOf: (type: Type) => Type | undefined;
   /**
@@ -94,13 +94,17 @@ export interface TypeRules {
    */
   readonly meets: (type: Type, target: AnyType) => Answer;
   /**
-   * What awaiting a value of `type` gives, where it is a future (§6.4), the program's `Future` known
-   * by its entity; undefined for any other type. A future of `Never` is one of every value (Rule 14.6).
+   * What awaiting a value of `type` gives, where it is a future (§6.4), the program's `Future`
+   * known by its entity; undefined for any other type. A future of `Never` is one of every value
+   * (Rule 14.6).
    */
   readonly awaitedOf: (type: Type) => AwaitedType | undefined;
   /** What a value of `type` is built from, its type arguments substituted (Rule 8). */
   readonly partsOf: (type: NominalType) => NominalParts;
-  /** The constraints after `is` on the type parameter `type` stands for, `Self` it; none for any other. */
+  /**
+   * The constraints after `is` on the type parameter `type` stands for, `Self` it; none for any
+   * other.
+   */
   readonly constraintsOf: (type: TypeParameterType | VariableType) => readonly Constraint[];
   /**
    * The type every reduction of `type`, a computed type not reduced yet, is below (Rule 1):
@@ -122,8 +126,9 @@ export interface TypeRules {
 
 /**
  * `rules` asking a failed choice again, a question past its budget holding (`budgetHolds`). Only
- * what reads the rules it is given asks so; rules a checker captured on its own (an instantiation's)
- * still count it as no, so the choice errs toward the ordinary report, never a wrong "too large".
+ * what reads the rules it is given asks so; rules a checker captured on its own (an
+ * instantiation's) still count it as no, so the choice errs toward the ordinary report, never a
+ * wrong "too large".
  */
 export function budgetHolding<Rules extends TypeRules>(rules: Rules): Rules {
   return { ...rules, budgetHolds: true };

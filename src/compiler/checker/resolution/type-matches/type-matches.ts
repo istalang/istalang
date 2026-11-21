@@ -50,7 +50,7 @@ import { substituteStructConstraint } from '../../types/parts/struct-constraint.
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
-import { budgetAnswer, isYes, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
+import { budgetAnswer, mustHold, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { isOpaque, type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
@@ -276,14 +276,16 @@ export class TypeMatchReductions {
     }
     const substitution = substitutionFor(form.parameters, typeArguments);
     const subject = instantiated(checker, form.subject, substitution);
-    const picked = form.cases.find(
-      (each) =>
+    const picked = form.cases.find((each) =>
+      mustHold(
         matchCase(
           checker,
           instantiatedCasePattern(checker, each, substitution),
           each.variables,
           subject,
-        ).outcome.kind === 'yes',
+        ).outcome,
+        'fails',
+      ),
     );
     const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
     return subject.kind !== 'union' && written?.kind === 'StructType' ? written : undefined;
@@ -307,6 +309,7 @@ export class TypeMatchReductions {
     const reduced: Type[] = [];
     for (const member of members) {
       const each = this.#memberReduced(declaration, form, substitution, member);
+      // Kept open: a not yet leaves the use unreduced, saying why, rather than deciding it now.
       if (each === budgetAnswer) {
         return unreducedUse({ declaration, typeArguments }, 'budget');
       }
@@ -347,10 +350,11 @@ export class TypeMatchReductions {
         each.variables,
         member,
       );
+      // Kept open: a not yet is returned, for the use to stay unreduced until it is decided.
       if (outcome.kind === 'notYet') {
         return outcome;
       }
-      if (isYes(outcome)) {
+      if (mustHold(outcome, 'fails')) {
         const caseType = checker.typeMatches.caseTypeOf(declaration, each.node);
         const type = instantiated(checker, caseType, new Map([...inCase, ...bound]));
         return { kind: 'reduced', type };

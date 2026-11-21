@@ -51,7 +51,7 @@ const noMembers: TypeMembers = {
   associatedTypes: [],
 };
 
-export function membersOf(
+export function accessibleMembersOf(
   checker: CheckerContext,
   module: ModuleId,
   type: Type,

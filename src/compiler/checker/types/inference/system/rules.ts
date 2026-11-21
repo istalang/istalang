@@ -9,7 +9,7 @@ import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
 import { fitOf } from '../../fitting/fit/index.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { rulesOut } from '../../type/answers.ts';
+import { budgetReadingOf, mayHold } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import type { VariableBinding } from '../binding.ts';
 import type { BoundRules } from '../bounds.ts';
@@ -40,7 +40,8 @@ export interface SystemOperations {
 /**
  * How fitting meets a type holding the system's variables: related as it is where no conversion
  * applies, each relation waiting on a variable giving nothing now, for settling to fit again, and
- * one past its budget ruled out, for the choice it fails to report (Rule 2, `rulesOut`).
+ * one past its budget ruled out, for the choice it fails to report (Rule 2, `mayHold` with the
+ * rules' budget reading).
  */
 export function conversionRulesOf(ops: SystemOperations): ConversionRules {
   const { fitting, atomic, trial } = ops;
@@ -60,13 +61,13 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
   return {
     ...fitting,
     exact: (expected, found) =>
-      atomic(() => !rulesOut(relatedAsIs(expected, found, relating), fitting)),
+      atomic(() => mayHold(relatedAsIs(expected, found, relating), budgetReadingOf(fitting))),
     same: (expected, found) => atomic(() => ops.equal(expected, found)),
     ordered: (order, low, high) => atomic(() => orderedAsIs(order, low, high, relating)),
     attempt: atomic,
     trial,
     entersAny: (found, target) =>
-      atomic(() => !rulesOut(convertsIntoAny(target, found, relating), fitting)),
+      atomic(() => mayHold(convertsIntoAny(target, found, relating), budgetReadingOf(fitting))),
   };
 }
 

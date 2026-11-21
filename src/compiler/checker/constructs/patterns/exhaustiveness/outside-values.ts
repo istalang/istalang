@@ -15,7 +15,7 @@
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
-import { isYes } from '../../../types/type/answers.ts';
+import { mustHold } from '../../../types/type/answers.ts';
 import { outerLayoutOf, unfolded } from '../../../types/type/computed-types.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { tupleElements } from '../../../types/type/primitives.ts';
@@ -102,7 +102,7 @@ function outsideShape(checker: ShapeChecker, type: Type, shaping: Shaping): Shap
  * element by element, or the literals of an open type; undefined where it covers none so.
  */
 function typeShape(rules: TypeRules, type: Type, part: Type): Shape | undefined {
-  if (isYes(isBelow(part, type, rules))) {
+  if (mustHold(isBelow(part, type, rules), 'fails')) {
     return anyShape;
   }
   const split = constructorsOf(part, rules);
@@ -110,7 +110,7 @@ function typeShape(rules: TypeRules, type: Type, part: Type): Shape | undefined 
     case 'members':
       return eitherOf(
         split.members
-          .filter((member) => isYes(isBelow(member, type, rules)))
+          .filter((member) => mustHold(isBelow(member, type, rules), 'fails'))
           .map((member) => memberShape(member, anyShape)),
       );
     case 'open':

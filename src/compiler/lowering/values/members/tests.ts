@@ -9,6 +9,7 @@
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
+import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import {
   type AnyType,
   type LiteralType,
@@ -23,7 +24,7 @@ import type { Branch, Label } from '../../functions/code-writer.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { equal } from '../operators.ts';
 import { branchOnVariants } from '../variant-values.ts';
-import { heldAt, heldVariants, holdingOf, laidOutAs, readHeld } from './holdings.ts';
+import { heldAt, heldVariants, holdingOf, readHeld } from './holdings.ts';
 
 /** What a member test tests: a value, and the members it passes for. */
 interface MembersTest {
@@ -43,7 +44,7 @@ export function branchOnMembers(
   span: AnchoredSpan,
 ): void {
   const { code } = context;
-  const holder = laidOutAs(value.type);
+  const holder = unfolded(value.type);
   const tested = { register: value.register, type: holder };
   const isOwn = (member: Type) =>
     holder.kind === 'union' ? hasMember(holder, member) : sameNormalForm(holder, member);
@@ -115,7 +116,7 @@ function branchOnValue(
 /** The tuples of `member`'s arity a value of `type` may hold: it, or members of its union. */
 function tuplesHolding(type: Type, member: TupleType): readonly TupleType[] {
   const arity = member.elements.length;
-  return membersOf(laidOutAs(type)).filter(
+  return membersOf(unfolded(type)).filter(
     (each): each is TupleType => each.kind === 'tuple' && each.elements.length === arity,
   );
 }
@@ -155,7 +156,7 @@ export function branchOnHeld(
   span: AnchoredSpan,
 ): void {
   const { code } = context;
-  const type = laidOutAs(value.type);
+  const type = unfolded(value.type);
   const held = members.flatMap((member) => {
     const holding = holdingOf(context, type, member);
     return holding === undefined ? [] : [{ member, holding }];

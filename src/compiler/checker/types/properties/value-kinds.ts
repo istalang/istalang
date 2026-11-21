@@ -47,7 +47,7 @@ import {
 import { aboveBottom, markOrder } from '../type/mark-orders.ts';
 import { markType } from '../type/primitives.ts';
 import { isConfined, staysInProcess } from './handles.ts';
-import { handledView, partsOf, typesHeld } from './value-walk.ts';
+import { handledView, heldPartsOf, typesHeld } from './value-walk.ts';
 
 /**
  * What the values of a nominal type's declaration hold of kinds, its own type parameters standing
@@ -150,7 +150,7 @@ export function composedKindsOf(
   if (type.kind !== 'nominal') {
     return distinctKinds([
       ...ownValueKindsOf(checker, type),
-      ...partsOf(handledView(checker), type).flatMap((part) => checker.valueKindsOf(part)),
+      ...heldPartsOf(handledView(checker), type).flatMap((part) => checker.valueKindsOf(part)),
     ]);
   }
   const declared = kept.declaredOf(type.entity);

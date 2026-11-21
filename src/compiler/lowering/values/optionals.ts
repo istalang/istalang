@@ -16,12 +16,12 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../checker/types/type/index.ts';
 import { isPrimitive, noneType } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code-writer.ts';
-import { laidOutAs } from './members/holdings.ts';
 import { oneValueIn, outOfUnion } from './members/index.ts';
 import { jumpIfHeld } from './members/tests.ts';
 
@@ -64,7 +64,7 @@ export function insideOptional(
  * the `any` type an instantiation collapsed it into.
  */
 function optionalType(given: Type): UnionType | AnyType {
-  const type = laidOutAs(given);
+  const type = unfolded(given);
   if (type.kind !== 'union' && type.kind !== 'any') {
     unreachable(`Expected an optional, not a ${type.kind} type; the checker should have said so.`);
   }

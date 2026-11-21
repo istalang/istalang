@@ -39,8 +39,7 @@ import {
   type Answer,
   everyAsked,
   firstHolding,
-  isNo,
-  isYes,
+  mustHold,
   noAnswer,
   pendingAnswer,
   yesAnswer,
@@ -114,7 +113,8 @@ function matchPattern(matching: Matching, pattern: CasePatternForm, type: Type):
 function matchWhole(matching: Matching, pattern: Type, type: Type): Answer {
   const outcome = tried(matching, () => matchType(matching, pattern, type));
   const refined = refinedOf(type);
-  if (!isNo(outcome) || refined === undefined) {
+  // Kept open: a yes or a not yet is returned as it is, only a no is asked of the refined type.
+  if (outcome.kind !== 'no' || refined === undefined) {
     return outcome;
   }
   return matchType(matching, pattern, refined);
@@ -139,7 +139,7 @@ function refinedOf(type: Type): Type | undefined {
 function tried(matching: Matching, attempt: () => Answer): Answer {
   const before = new Map(matching.bound);
   const outcome = attempt();
-  if (!isYes(outcome)) {
+  if (!mustHold(outcome, 'fails')) {
     matching.bound.clear();
     for (const [variable, bound] of before) {
       matching.bound.set(variable, bound);

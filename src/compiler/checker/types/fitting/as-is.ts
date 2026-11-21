@@ -17,7 +17,7 @@ import { withoutDifferences } from '../algebra/layout.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import { holdsNow } from '../type/answers.ts';
+import { budgetReadingOf, mustHold } from '../type/answers.ts';
 import { isComputed } from '../type/computed-types.ts';
 import { argumentVariances } from '../type/form-variance.ts';
 import { type Futures, functionShapeFits } from '../type/function-types.ts';
@@ -34,7 +34,8 @@ export function fitsAsIs(found: Type, expected: Type, rules: AsIsRules): boolean
   return (
     explained(found, expected) ||
     isPrimitive(found, 'Never') ||
-    (laidOutAlike(found, expected, rules) && holdsNow(isBelow(found, expected, rules), rules))
+    (laidOutAlike(found, expected, rules) &&
+      mustHold(isBelow(found, expected, rules), budgetReadingOf(rules)))
   );
 }
 
@@ -46,7 +47,8 @@ export function fitsAsIs(found: Type, expected: Type, rules: AsIsRules): boolean
 export function standsAsIs(found: Type, expected: Type, rules: AsIsRules): boolean {
   return (
     explained(found, expected) ||
-    (laidOutAlike(found, expected, rules) && holdsNow(equivalent(found, expected, rules), rules))
+    (laidOutAlike(found, expected, rules) &&
+      mustHold(equivalent(found, expected, rules), budgetReadingOf(rules)))
   );
 }
 

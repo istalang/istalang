@@ -22,7 +22,7 @@ import {
   budgetAnswer,
   everyAnswer,
   everyAsked,
-  isYes,
+  mustHold,
   negatedAnswer,
   noAnswer,
   someAnswer,
@@ -79,10 +79,11 @@ function productSplit(
     return budgetAnswer;
   }
   const misses = (each: readonly Type[]) =>
-    isYes(
+    mustHold(
       someAnswer(items.entries(), ([index, item]) =>
         question.nested([...item.pos, each[index] as Type], item.neg),
       ),
+      'fails',
     );
   return someAsked([
     () => someAnswer(items, (item) => question.nested(item.pos, item.neg)),

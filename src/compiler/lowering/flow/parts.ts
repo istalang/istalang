@@ -29,7 +29,7 @@ import type { CodeContext, TypedValue } from '../context.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { readKeyed } from '../values/keyed-fields.ts';
-import { laidOutAs, readHeld } from '../values/members/holdings.ts';
+import { readHeld } from '../values/members/holdings.ts';
 import { outOfUnion } from '../values/members/index.ts';
 import { insideOptional } from '../values/optionals.ts';
 import { readMetField } from '../values/required-fields.ts';
@@ -124,7 +124,7 @@ function stepRead(
   }
   switch (step.kind) {
     case 'field': {
-      const { member, read } = fieldOf(writer, step.of, step.name);
+      const { member, read } = laidOutFieldOf(writer, step.of, step.name);
       const type = concreteType(context, member.type);
       const field = code.structField(
         value.register,
@@ -135,7 +135,7 @@ function stepRead(
       return readAs(context, { register: field, type }, result, span);
     }
     case 'variantField': {
-      const enumType = laidOutAs(value.type);
+      const enumType = unfolded(value.type);
       const variant =
         enumType.kind === 'nominal'
           ? variantNamedIn(writer.context.tables.declared, enumType, step.variant)?.index
@@ -211,7 +211,7 @@ function readAs(
 }
 
 /** The field `name` of the struct `type`, at its position in the layout the instantiation made. */
-export function fieldOf(
+export function laidOutFieldOf(
   writer: FlowWriter,
   type: Type,
   name: string,
@@ -236,7 +236,7 @@ function keyedRead(
   const name = key.type.kind === 'literal' ? key.type.value : undefined;
   const { code, tables } = context;
   if (typeof name === 'string') {
-    const { member, read } = fieldOf(writer, container.type, name);
+    const { member, read } = laidOutFieldOf(writer, container.type, name);
     return code.structField(
       container.register,
       read.index,

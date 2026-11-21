@@ -83,7 +83,7 @@ import { type Fit, type Fitting, fitOf } from '../../types/fitting/fit/index.ts'
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { resolveAnyType } from '../../types/traits/any-types.ts';
 import { boundKindsOf } from '../../types/traits/data-kind.ts';
-import { memberUnionOf } from '../../types/traits/struct-keys.ts';
+import { declaredMemberUnionOf } from '../../types/traits/struct-keys.ts';
 import {
   type Constraint,
   isNominalEntity,
@@ -332,7 +332,7 @@ export class ProgramChecker implements CheckerContext {
   }
 
   memberUnionOf(parameter: TypeParameter, resolve?: (node: TypeNode) => Type): Type | undefined {
-    return memberUnionOf(this, parameter, resolve);
+    return declaredMemberUnionOf(this, parameter, resolve);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {

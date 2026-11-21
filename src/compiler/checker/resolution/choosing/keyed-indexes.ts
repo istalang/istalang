@@ -17,7 +17,7 @@ import type { ModuleId } from '../../../program/program.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import { isKeyWithin, keyName, memberUnionOf } from '../../types/traits/struct-keys.ts';
+import { declaredMemberUnionOf, isKeyWithin, keyName } from '../../types/traits/struct-keys.ts';
 import { membersOf, type Type } from '../../types/type/index.ts';
 import { isPrimitive, literalType } from '../../types/type/primitives.ts';
 import type { SignatureSlot } from './call-arguments.ts';
@@ -90,7 +90,7 @@ function keyedIndexOf(
     keyType?.kind === 'parameter' && keyType.declaration.kind === 'TypeParameter'
       ? keyType.declaration
       : undefined;
-  const union = key && memberUnionOf(checker, key);
+  const union = key && declaredMemberUnionOf(checker, key);
   const inference = union && metSelfInference(checker, candidate, receiver);
   if (key === undefined || union === undefined || inference === undefined) {
     return undefined;
