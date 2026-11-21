@@ -6,7 +6,8 @@
  *
  * - A tuple's items and a shape's fields are covariant: a tuple of `Int`s is a tuple of `Int?`s.
  * - A function type's parameters, its pack among them, are contravariant and its result covariant:
- *   a function taking any `Int?` serves where one taking an `Int` is called.
+ *   a function taking any `Int?` serves where one taking an `Int` is called. A parameter taken by
+ *   `&` is the same set, since the callee may write a value of its type back.
  * - Its mark and its sendability are ordered by their qualifier orders (mark-orders.ts): a simple
  *   function serves where a live one is called, a sendable one where a plain one is.
  * - A parameter's passing (a reference against a value) and the arity, a pack against fixed
@@ -51,6 +52,8 @@ const formVariance = {
   /** A tuple's item, a shape's field. */
   item: covariant,
   parameter: contravariant,
+  /** A parameter taken by `&`, which the callee may write back. */
+  reference: same,
   pack: contravariant,
   result: covariant,
   mark: { kind: 'ordered', order: markOrder },
@@ -81,7 +84,9 @@ function ownVariances(form: StructuralForm): readonly FormVariance[] {
       return form.fields.map(() => formVariance.item);
     default:
       return [
-        ...form.parameters.map(() => formVariance.parameter),
+        ...form.parameters.map((parameter) =>
+          parameter.reference ? formVariance.reference : formVariance.parameter,
+        ),
         ...(form.pack === undefined ? [] : [formVariance.pack]),
         formVariance.result,
         formVariance.mark,

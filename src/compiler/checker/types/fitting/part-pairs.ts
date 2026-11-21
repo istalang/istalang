@@ -7,8 +7,9 @@
  * - A union's value converts as the member it holds: each member into the whole type.
  * - A struct's or a shape's value into a shape, field by field, by index in the one name order
  *   every struct lays its fields out in (types/type/field-order.ts).
- * - A function: what the other takes into what it takes, but a `&`, passed on as it is; what it
- *   gives into what the other gives, or into the value of the future the other gives (§6.4).
+ * - A function, as the per-form table relates its parts: what the other takes into what it takes,
+ *   but a `&`, passed on as it is; what it gives into what the other gives, or into the value of
+ *   the future the other gives (§6.4).
  * - Tuples element by element; an array's items, a map's values; another nominal type's fields,
  *   every variant's for an enum, and none of a host's, whose JSON a wider type reads alike.
  */
@@ -17,8 +18,10 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../check.ts';
 import { unfolded } from '../type/computed-types.ts';
+import { childVariances } from '../type/form-variance.ts';
 import { type ResultFit, resultFitOf } from '../type/function-types.ts';
 import type { FieldMember, FunctionType, NominalType, Type } from '../type/index.ts';
+import { typeChildren } from '../type/type-children.ts';
 import { futuresOf, wellKnownArguments } from '../type/well-known.ts';
 
 /** What pairing parts reads of the program. */
@@ -61,21 +64,38 @@ export function resultFitBetween(
   );
 }
 
-/** A function's parameters paired the other way round, `to`'s into its own, and its results. */
+/**
+ * A function's parts paired as the per-form table relates them (../type/form-variance.ts): a
+ * contravariant one the other way round, `to`'s into its own, a covariant one, its result, into
+ * `to`'s, and none that relates only the same set (a `&` parameter) or by an order (its mark and
+ * sendability), which no conversion changes.
+ */
 function functionPairs(
   rules: PartRules,
   from: FunctionType,
   to: FunctionType,
 ): readonly PartPair[] {
-  const parameters = from.parameters.flatMap((parameter, index): readonly PartPair[] => {
-    const other = to.parameters[index];
-    return parameter.reference || other === undefined ? [] : [[other.type, parameter.type]];
+  const variances = childVariances(from);
+  const others = typeChildren(to);
+  const result = from.parameters.length + (from.pack === undefined ? 0 : 1);
+  return typeChildren(from).flatMap((part, index): PartPair[] => {
+    const other = others[index];
+    if (other === undefined) {
+      return [];
+    }
+    if (index === result) {
+      const fit = resultFitBetween(rules, from, to);
+      return [fit.kind === 'value' ? [part, other] : [fit.value, fit.into]];
+    }
+    switch (variances[index]?.kind) {
+      case 'contravariant':
+        return [[other, part]];
+      case 'covariant':
+        return [[part, other]];
+      default:
+        return [];
+    }
   });
-  const result = resultFitBetween(rules, from, to);
-  return [
-    ...parameters,
-    result.kind === 'value' ? [from.result, to.result] : [result.value, result.into],
-  ];
 }
 
 /** An array's items, or a map's values, paired; undefined for any other type. */
