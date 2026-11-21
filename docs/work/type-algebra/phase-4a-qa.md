@@ -463,3 +463,33 @@ read in lowering) is not on the checker's hot path. Mean of the three, +3.0%; wi
 
 `test/unions/relations.test.ts`, "runs a generic union that merges once instantiated, its member
 entered by a conversion": adds a member reached as an array literal's item.
+
+## Round 5
+
+Diff `f940380d..2f96ade5` (the variance refactor, its docs, and the follow-up nits commit).
+
+### Verdict: pass on what was checked; the suite, budget and timing are not finished (below)
+
+- **Variance (the last open item):** `fitsByParts` (tuples and shapes through `childVariances`;
+  parameters through `parameterVariance`; the result through `roleVariance`), `partPairs` (tuples,
+  functions and shape fields through `formPositions`) and the usage walk (`formPositions`, a
+  future's other arguments by `Future`'s own variance) now read the per-form table. No
+  position-index arithmetic or by-hand direction is left outside `form-variance.ts`. The `switch`es
+  on `FormVariance.kind` that remain read table entries. `partsOf`'s field-covariant and
+  receiver-invariant inputs (`program-type-rules.ts:345`) feed the per-declaration fixpoint and are
+  older than this phase (Q92). Closed.
+- **No behaviour change found:** derived variance through a tuple, shape, function parameter, `&`
+  and future result matches `f940380d`'s. By-parts conversions run alike: tuple, shape, function
+  and an array of tuples, `"1,2,3,4,10,5,6"`. Every earlier probe program gives the same output as
+  on `f940380d`.
+- **Tests at `2f96ade5`:** `test/unions`, fitting, variance and `type/` give 264 passed across 21
+  files.
+- **Design changes recorded:** `VariableBinding.join` now stays (design 4.3: it has callers), which
+  closes that question. `let` widening is recorded as a simplification of Rule 11.
+
+### Not finished (usage limit)
+
+- `npm run test:full` and the `budgetAnswer` scan were not run at `2f96ade5`.
+- Corpus timing at `0d537306` (CPU, five rounds each, main beside head): +0.5% (load 11–22), then
+  +11.2% (load 17–19, falling). Too noisy to rule on. It needs a rerun at low load; round 4 at
+  load 4–10 was −4.4% and +1.4%.
