@@ -16,11 +16,10 @@
  *   call through the trait would have no one type.
  */
 
-import {
-  type GenericDeclaration,
-  type TraitDeclaration,
-  type TypeParameter,
-  typeParametersOf,
+import type {
+  GenericDeclaration,
+  TraitDeclaration,
+  TypeParameter,
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
@@ -139,11 +138,9 @@ function requirementsMention(
 ): boolean {
   const { functions, fields, associated } = requirementParts(checker, trait);
   return [
-    ...functions.flatMap(({ declaration, type }) => [
+    ...functions.flatMap(({ type, ownBounds }) => [
       ...openKeysIn(type),
-      ...typeParametersOf(declaration.typeParameters).flatMap((own) =>
-        boundParameters(parameterBounds(checker, own, new Map())),
-      ),
+      ...ownBounds.flatMap(boundParameters),
     ]),
     ...fields.flatMap(openKeysIn),
     ...associated.flatMap(boundParameters),
