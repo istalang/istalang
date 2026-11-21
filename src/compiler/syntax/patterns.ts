@@ -15,7 +15,7 @@ import type { Expression, Unary } from './expressions/index.ts';
 import type { Literal } from './expressions/literals/literals.ts';
 import type { ComparisonOperator } from './expressions/operators.ts';
 import type { Identifier, Invalid, Missing, NodeOf, QualifiedName } from './tree/node.ts';
-import type { NamedType, TypeNode } from './types/index.ts';
+import type { AnyType, NamedType, TypeNode } from './types/index.ts';
 
 export type WildcardPattern = NodeOf<'WildcardPattern'>;
 
@@ -128,6 +128,14 @@ export interface RangePattern extends NodeOf<'RangePattern'> {
   readonly end: LiteralPattern | undefined;
 }
 
+/**
+ * `any(X)`: a value whose type meets `X` (§11.3), as the type `any(X)` holds it; only the
+ * call-like form, since a bare `any` in a pattern is a name that binds.
+ */
+export interface AnyPattern extends NodeOf<'AnyPattern'> {
+  readonly type: AnyType;
+}
+
 /** `Pattern as name`: binds the whole matched value. */
 export interface AsPattern extends NodeOf<'AsPattern'> {
   readonly pattern: Pattern;
@@ -142,6 +150,7 @@ export type Pattern =
   | ParenthesizedPattern
   | StructPattern
   | VariantCallPattern
+  | AnyPattern
   | AsPattern
   | OrPattern
   | ArrayPattern
@@ -180,6 +189,7 @@ const targetLeafHandlers: Handlers<undefined, Pattern | PatternPart, [], readonl
   ArrayPattern: (_, node) => node.elements.flatMap(targetLeaves),
   RestPattern: (_, node) => [node.target],
   RangePattern: () => [],
+  AnyPattern: () => [],
   WildcardPattern: (_, node) => [node],
   LiteralPattern: () => [],
   CompareFieldPattern: () => [],

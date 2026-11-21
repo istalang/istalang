@@ -6,11 +6,9 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import { sameNormalForm } from '../../checker/types/identity/identity.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { emitCall } from '../calls/emit-call.ts';
 import type { CodeContext } from '../context.ts';
-import { heldInAny, type IntoAny } from './members/holdings.ts';
+import { anyConverted, heldInAny, type IntoAny } from './members/holdings.ts';
 import { eachMember } from './members/index.ts';
 
 /** The value `conversion` converts, in the `any` type it converts into. */
@@ -19,15 +17,8 @@ export function convertedIntoAny(
   { value, from, to }: IntoAny,
   span: AnchoredSpan,
 ): Register {
-  const { tables } = context;
   if (from.kind === 'any') {
-    return sameNormalForm(from, to)
-      ? value
-      : emitCall(
-          context,
-          { span, callee: tables.index({ kind: 'anyConversion', from, to }), arguments: [value] },
-          tables.types.reference(to),
-        );
+    return anyConverted(context, { value, from, to }, span);
   }
   if (from.kind === 'union') {
     return eachMember(context, { register: value, type: from }, { result: to, span }, (member) =>

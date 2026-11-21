@@ -321,7 +321,8 @@ export interface TraitObjects {
   readonly mayHold: (type: Type, target: AnyType) => boolean;
   /**
    * The `any` member of `members` a value of `type` is inside: the one that took it whole (§4.2),
-   * where its values land, else the first that may hold it (`mayHold`).
+   * where its values land, else the first that may hold it (`mayHold`); for an `any` type, the
+   * first whose values hold all of its, a test of which picks out the variants it holds.
    */
   readonly holdingMember: (members: readonly Type[], type: Type) => AnyType | undefined;
 }

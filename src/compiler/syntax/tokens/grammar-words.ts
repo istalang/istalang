@@ -147,8 +147,11 @@ export const typeWords = [
 
 export type TypeWord = (typeof typeWords)[number];
 
-/** What starts a pattern (§11.3): an anonymous struct's, and the literals spelled as words. */
-const patternWords = ['struct', 'true', 'false', 'none'] as const satisfies readonly Word[];
+/**
+ * What starts a pattern (§11.3): an anonymous struct's, the literals spelled as words, and the
+ * call-like `any(X)`.
+ */
+const patternWords = ['struct', 'true', 'false', 'none', 'any'] as const satisfies readonly Word[];
 
 export type PatternWord = (typeof patternWords)[number];
 

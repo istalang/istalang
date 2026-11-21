@@ -150,11 +150,13 @@ function fieldLabels(
 /**
  * The words a pattern starts with (`PatternWord`, syntax/tokens/grammar-words.ts, which the
  * parser's pattern table is keyed by) and `_`, each with the literal it writes, `_` none, as it
- * matches any value. A struct's value is matched through its type's name, offered where it fits, so
- * `struct{…}` is offered nowhere.
+ * matches any value, and `any` none, as `any(X)` matches the values of a type meeting its traits.
+ * A struct's value is matched through its type's name, offered where it fits, so `struct{…}` is
+ * offered nowhere.
  */
 const startWordLiterals = {
   _: undefined,
+  any: undefined,
   true: literalType(true),
   false: literalType(false),
   none: noneType,

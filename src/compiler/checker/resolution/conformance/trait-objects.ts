@@ -25,6 +25,7 @@ import type { MemberConversion, TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { isBelow } from '../../types/algebra/questions.ts';
 import { meetsEach } from '../../types/fitting/fit/any-entry.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
@@ -119,7 +120,12 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     holdingMember: (members, type) =>
       members.find(
         (member): member is AnyType =>
-          member.kind === 'any' && isYes(checker.typeRules.meets(type, member)),
+          member.kind === 'any' &&
+          isYes(
+            type.kind === 'any'
+              ? isBelow(type, member, checker.typeRules)
+              : checker.typeRules.meets(type, member),
+          ),
       ),
   };
 }

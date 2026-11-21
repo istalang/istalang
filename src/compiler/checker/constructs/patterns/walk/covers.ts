@@ -10,6 +10,7 @@
  * - A variant covers its enum's values against a part of that enum where it holds a value (Rule 8),
  *   surely all of them only where no other variant holds one, since the values of one variant are
  *   no type.
+ * - An `any(X)` pattern covers its `any` type, surely: every value of a type meeting `X` (§11.3).
  * - A tuple, array or `struct{…}` pattern covers no type: what it selects of a union is the members
  *   of its kind (members.ts), and a referring constant, a range and a comparison test values.
  */
@@ -72,6 +73,10 @@ export function coverOf(
 ): Cover | undefined {
   if (node.kind === 'LiteralPattern') {
     return literalCover(node);
+  }
+  if (node.kind === 'AnyPattern') {
+    const type = context.resolveType(node.type);
+    return type.kind === 'any' ? { covers: type, surely: type, tests: false } : undefined;
   }
   const named = patternHead(node);
   const entity = named === undefined ? undefined : context.entityOf(lastName(named.path));

@@ -46,6 +46,7 @@ import { parserDiagnostics } from '../diagnostics.ts';
 import { atPostfix, continues } from '../layout/item-breaks.ts';
 import type { Parser } from '../parser.ts';
 import { nested } from './nesting.ts';
+import { parseCalledAnyType } from './parts/constraints.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/levels.ts';
 import {
   literalFrom,
@@ -56,7 +57,7 @@ import {
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
 import { spreadOpener } from './parts/spreads.ts';
 import { afterStructKeyword } from './parts/structs.ts';
-import type { StartParselets } from './word-parselets.ts';
+import { type StartParselets, type WordParselets, wordParseletAt } from './word-parselets.ts';
 
 /** `pattern`, or `pattern as name` binding the whole when `as` follows it. */
 function withAsName(parser: Parser, pattern: Pattern): Pattern {
@@ -103,6 +104,20 @@ const patternParselets: Partial<Record<CursorKind, PatternParselet>> = {
   false: parseLiteralPattern,
   none: parseLiteralPattern,
 } satisfies StartParselets<PatternWord, PatternParselet>;
+
+/**
+ * The contextual words starting a pattern, read where a name stands: `any(X)` (§11.3), whose type
+ * the type grammar reads; a bare `any` is a name, which binds.
+ */
+const patternWordParselets = {
+  any: (parser) => {
+    if (parser.cursor.kindAt(1) !== '(') {
+      return;
+    }
+    const type = parseCalledAnyType(parser);
+    return { kind: 'AnyPattern', span: type.span, type };
+  },
+} satisfies WordParselets<PatternWord, (parser: Parser) => Pattern | undefined>;
 
 /**
  * The pattern grammar over `starts`: a pattern, its alternatives, ranges and `as name`, every
@@ -237,6 +252,10 @@ function parseNamedPattern(parser: Parser, inner: NestedPattern): Pattern {
   const wildcard = parseWildcard(parser);
   if (wildcard !== undefined) {
     return wildcard;
+  }
+  const word = wordParseletAt(parser, patternWordParselets)?.(parser);
+  if (word !== undefined) {
+    return word;
   }
   const path = parseQualifiedName(parser);
   const start = parser.startOf(path[0]);

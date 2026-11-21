@@ -27,6 +27,9 @@ describe('pattern forms', () => {
     ['()', '(TuplePattern [])'],
     ['(a)', '(ParenthesizedPattern (NamePattern [a] []))'],
     ['Expired as e', '(AsPattern (NamePattern [Expired] []) e)'],
+    ['any(A & B)', '(AnyPattern (AnyType call [(NamedType [A] []) (NamedType [B] [])]))'],
+    ['any', '(NamePattern [any] [])'],
+    ['any(A) as v', '(AsPattern (AnyPattern (AnyType call [(NamedType [A] [])])) v)'],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('pattern', text)).toBe(tree);
   });

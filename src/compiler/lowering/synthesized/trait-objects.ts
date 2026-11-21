@@ -6,8 +6,8 @@
  *
  * - A conversion from a concrete type builds its variant, a literal type's its base's, whose value
  *   it is (§4.3), so a downcast to the base finds it. From another `any` type, whose constraints
- *   include the target's, it calls an entry converting variant by variant; from the same `any`
- *   type, it is the value itself. From a union, each member's value converts as a value of that
+ *   include the target's or whose variants an `any(X)` pattern's test picked out, it calls an entry
+ *   converting variant by variant; from the same `any` type, it is the value itself. From a union, each member's value converts as a value of that
  *   member, so a value of `A | B` inside an `any` type is an `A` or a `B`.
  * - A dispatch entry takes what the required function takes, its receiver first, and is async when
  *   the function gives a future, async or not (§6.4), awaiting the call it makes, so what a member
@@ -113,7 +113,11 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   return code.entry(header);
 }
 
-/** The entry converting a value of the `any` type `from` into `to`, whose constraints it has. */
+/**
+ * The entry converting a value of the `any` type `from` into `to`, variant by variant: each type
+ * `to` may hold, all of them where `to`'s constraints are among `from`'s; any other is never passed,
+ * a test having made sure (an `any(X)` pattern's, members/tests.ts).
+ */
 export function anyConversionEntry(
   lowering: Lowering,
   from: AnyType,
@@ -135,6 +139,10 @@ export function anyConversionEntry(
     unreachable('A conversion takes the value it converts.');
   }
   switchOverMembers(code, from, value, (type, variant) => {
+    if (!checker.traitObjects.mayHold(type, to)) {
+      code.code.emit({ kind: 'unreachable', span: code.span });
+      return;
+    }
     const held = heldAt(code, value, { variant, held: type }, code.span);
     code.return(convertedIntoAny(code, { value: held, from: type, to }, span));
   });

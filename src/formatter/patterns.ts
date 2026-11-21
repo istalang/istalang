@@ -72,6 +72,7 @@ export const patternPrinters: Printers<PatternKind> = {
     node.isInclusive ? '..=' : '..',
     node.end === undefined ? '' : printer.print(node.end),
   ],
+  AnyPattern: (printer, node) => printer.print(node.type),
   AsPattern: (printer, node) => [printer.print(node.pattern), ' as ', printer.print(node.name)],
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.

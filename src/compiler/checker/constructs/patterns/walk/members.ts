@@ -42,7 +42,7 @@ import {
 } from '../../../types/written/pattern-types.ts';
 import { anyShape } from '../exhaustiveness/exhaustiveness.ts';
 import { memberShape } from '../exhaustiveness/shapes.ts';
-import { literalCover } from './covers.ts';
+import { coverOf, literalCover } from './covers.ts';
 import { rangeHolds } from './kinds/ranges.ts';
 import { namedMembers } from './named-members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
@@ -61,7 +61,8 @@ export function memberTaken(
   union: UnionType,
 ): Selection | undefined {
   const rules = context.checker.typeRules;
-  const isTypePattern = node.kind === 'NamePattern' && namesType(context, node);
+  const isTypePattern =
+    node.kind === 'AnyPattern' || (node.kind === 'NamePattern' && namesType(context, node));
   // A range takes whole the literals it holds, as a type pattern does those of its base.
   const takesWhole = isTypePattern || node.kind === 'RangePattern';
   const selected = selectedMembers(context, node, union, !takesWhole);
@@ -109,6 +110,7 @@ export function selectsMember(
     case 'ArrayPattern':
     case 'StructPattern':
     case 'VariantCallPattern':
+    case 'AnyPattern':
       return true;
     case 'NamePattern': {
       const name = lastName(node.path);
@@ -247,6 +249,12 @@ function candidates(
       return kindMembers(context.checker, { kind: 'tuple', count: node.elements.length }, members);
     case 'ArrayPattern':
       return kindMembers(context.checker, { kind: 'array' }, members);
+    case 'AnyPattern': {
+      const covered = coverOf(context, node, union)?.covers;
+      return covered === undefined
+        ? []
+        : membersOfType(context.checker.typeRules, covered, members);
+    }
     case 'NamePattern':
       return namedMembers(context, node, union);
     case 'VariantCallPattern':
