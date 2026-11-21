@@ -16,11 +16,14 @@ import type { Program } from '../../../program/program.ts';
 import { lower } from '../../lower.ts';
 import { StdLowering } from '../../tables/std-lowering.ts';
 
-/** The outcome of reading `text` as an `S`, written back as JSON, or the error reading it gave. */
-async function parsed(text: string) {
+/**
+ * The outcome of reading `text` as an `S` whose field `code` is of `type`, written back as JSON,
+ * or the error reading it gave.
+ */
+async function parsed(text: string, type = 'Int - 0') {
   const main = [
     "import * as json from 'json'",
-    'struct S { code: Int - 0 }',
+    `struct S { code: ${type} }`,
     'live async fn main() -> String:',
     `  match json.parse<S>(${JSON.stringify(text)}):`,
     '    case Ok(s): json.stringify(s)',
@@ -28,6 +31,9 @@ async function parsed(text: string) {
   ].join('\n');
   return await startToEnd(testRuntime(), encodeDefinition(mainDefinition(main)));
 }
+
+/** A reading's error, naming the field and what it expected. */
+const refusal = /^\$\.code.*: expected /u;
 
 describe('a field of a difference type crossing as JSON', () => {
   it('reads and writes a value of its left side its right side lacks', async () => {
@@ -42,6 +48,29 @@ describe('a field of a difference type crossing as JSON', () => {
       kind: 'finished',
       outcome: JSON.stringify('$.code: expected Int - 0, found 0'),
     });
+  });
+
+  it.for([
+    ['(Int, Int) - (0, 0)', '[0,0]'],
+    ['(Int, Int) - (0, Int)', '[0,7]'],
+    ['(Bool, Bool) - (true, true)', '[true,true]'],
+    ['Array<(Int, Int) - (0, 0)>', '[[1,2],[0,0]]'],
+    ['((Int, Int) - (0, 0))?', '[0,0]'],
+    ['(Int - 0, Int) - (1, 1)', '[1,1]'],
+    ['(Int, Int) - ((0, 0) | (1, Int))', '[1,5]'],
+  ])('refuses a value a tuple on its right side holds: %s reading %s', async ([type, json]) => {
+    const read = await parsed(`{"code":${json}}`, type);
+    expect(read).toMatchObject({ kind: 'finished' });
+    expect(JSON.parse((read as { outcome: string }).outcome)).toMatch(refusal);
+  });
+
+  it.for([
+    ['(Int, Int) - (0, 0)', '[0,1]'],
+    ['(Int, Int) - ((0, 0) | (1, Int))', '[2,0]'],
+    ['((Int, Int) - (0, 0))?', '[1,0]'],
+  ])('reads a value no tuple on its right side holds: %s reading %s', async ([type, json]) => {
+    const text = `{"code":${json}}`;
+    expect(await parsed(text, type)).toEqual({ kind: 'finished', outcome: JSON.stringify(text) });
   });
 
   it("refuses what its left side's codec refuses", async () => {

@@ -3,11 +3,19 @@
  * a `switch` on the union's variants, then on the variants of an `any` type that took a member
  * whole. An instantiation may have collapsed the union into one type, which a member of that type
  * passes and no other, or merged a literal member into its base, whose value is then compared
- * with the literal.
+ * with the literal; a tuple holding a literal, as a difference's right side may be (proposal 21,
+ * Rule 6), is tested item by item.
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
-import type { AnyType, LiteralType, Type } from '../../../checker/types/type/index.ts';
+import {
+  type AnyType,
+  type LiteralType,
+  membersOf,
+  type TupleType,
+  type Type,
+} from '../../../checker/types/type/index.ts';
 import { baseOf, boolType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
@@ -24,8 +32,9 @@ interface MembersTest {
 }
 
 /**
- * Jumps to `matched` when `value` holds one of `members`, else to `otherwise`, a literal merged
- * into its base passing where the base's value equals it (the banner).
+ * Jumps to `matched` when `value` holds one of `members`, else to `otherwise`. A member the value
+ * doesn't hold whole and whose values are only some of what holds them, a literal or a tuple holding
+ * one, passes where the value read is among them (`branchOnValue`).
  */
 export function branchOnMembers(
   context: CodeContext,
@@ -38,27 +47,100 @@ export function branchOnMembers(
   const tested = { register: value.register, type: holder };
   const isOwn = (member: Type) =>
     holder.kind === 'union' ? hasMember(holder, member) : sameNormalForm(holder, member);
-  const merged = members.filter(
-    (member): member is LiteralType => member.kind === 'literal' && !isOwn(member),
+  const compared = members.filter(
+    (member): member is ComparedMember => isComparedByValue(member) && !isOwn(member),
   );
-  const held = members.filter((member) => !merged.includes(member as LiteralType));
-  let next = merged.length === 0 ? otherwise : code.newLabel();
+  const held = members.filter((member) => !compared.includes(member as ComparedMember));
+  let next = compared.length === 0 ? otherwise : code.newLabel();
   branchOnHeld(context, { value: tested, members: held }, { matched, otherwise: next }, span);
-  for (const [index, literal] of merged.entries()) {
+  for (const [index, member] of compared.entries()) {
     code.place(next);
-    next = index === merged.length - 1 ? otherwise : code.newLabel();
-    const holdsBase = code.newLabel();
-    const base = baseOf(literal);
+    next = index === compared.length - 1 ? otherwise : code.newLabel();
+    branchOnValue(context, { value: tested, member }, { matched, otherwise: next }, span);
+  }
+}
+
+/** A member whose values are only some of those of what holds them (`branchOnMembers`). */
+type ComparedMember = LiteralType | TupleType;
+
+function isComparedByValue(member: Type): member is ComparedMember {
+  return (
+    member.kind === 'literal' ||
+    (member.kind === 'tuple' &&
+      member.elements.some((element) => membersOf(element).some(isComparedByValue)))
+  );
+}
+
+/**
+ * Jumps to `matched` when `value` holds a value of `member`, else to `otherwise`: what holds the
+ * member's values read, a literal's base or a tuple of its arity the value may hold, then a
+ * literal's value compared, or each item of a tuple tested against the member's item.
+ */
+function branchOnValue(
+  context: CodeContext,
+  { value, member }: { readonly value: TypedValue; readonly member: ComparedMember },
+  { matched, otherwise }: Branch,
+  span: AnchoredSpan,
+): void {
+  const { code } = context;
+  const layouts = member.kind === 'literal' ? [baseOf(member)] : tuplesHolding(value.type, member);
+  if (layouts.length === 0) {
+    heldNone(context, { matched, otherwise }, span);
+    return;
+  }
+  for (const [index, layout] of layouts.entries()) {
+    const failed = index === layouts.length - 1 ? otherwise : code.newLabel();
+    const holds = code.newLabel();
     branchOnHeld(
       context,
-      { value: tested, members: [base] },
-      { matched: holdsBase, otherwise: next },
+      { value, members: [layout] },
+      { matched: holds, otherwise: failed },
       span,
     );
-    code.place(holdsBase);
-    const inside = readHeld(context, tested, base, span);
-    const constant = emitConstant(context, literal.value, literal, span);
-    code.branch(equal(context, span, [inside, constant]), matched, next, span);
+    code.place(holds);
+    const inside = readHeld(context, value, layout, span);
+    if (member.kind === 'literal') {
+      const constant = emitConstant(context, member.value, member, span);
+      code.branch(equal(context, span, [inside, constant]), matched, failed, span);
+    } else if (layout.kind === 'tuple') {
+      const items = { register: inside, type: layout };
+      branchOnItems(context, { value: items, member }, { matched, otherwise: failed }, span);
+    }
+    if (failed !== otherwise) {
+      code.place(failed);
+    }
+  }
+}
+
+/** The tuples of `member`'s arity a value of `type` may hold: it, or members of its union. */
+function tuplesHolding(type: Type, member: TupleType): readonly TupleType[] {
+  const arity = member.elements.length;
+  return membersOf(laidOutAs(type)).filter(
+    (each): each is TupleType => each.kind === 'tuple' && each.elements.length === arity,
+  );
+}
+
+/**
+ * Jumps to `matched` when each item of the tuple `value` holds a value of `member`'s item there,
+ * else to `otherwise`.
+ */
+function branchOnItems(
+  context: CodeContext,
+  { value, member }: { readonly value: TypedValue<TupleType>; readonly member: TupleType },
+  { matched, otherwise }: Branch,
+  span: AnchoredSpan,
+): void {
+  const { code, tables } = context;
+  const { elements } = value.type;
+  for (const [index, type] of elements.entries()) {
+    const passed = index === elements.length - 1 ? matched : code.newLabel();
+    const item = code.tupleItem(value.register, index, tables.types.reference(type), span);
+    const members = membersOf(member.elements[index] ?? unreachable('A tuple of another arity.'));
+    const tested = { value: { register: item, type }, members };
+    branchOnMembers(context, tested, { matched: passed, otherwise }, span);
+    if (passed !== matched) {
+      code.place(passed);
+    }
   }
 }
 
