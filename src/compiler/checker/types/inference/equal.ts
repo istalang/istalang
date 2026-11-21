@@ -5,8 +5,9 @@
  *
  * - A union matches as its members do: those written without a variable take theirs among the
  *   given ones, and its one member with variables takes what is left, so `none` given for a `T?`
- *   leaves `T` to be found elsewhere. Several members with variables take what is left member by
- *   member, in the order written.
+ *   leaves `T` to be found elsewhere. Several members with variables take what is left, each the
+ *   one given member it could equal, where that pairing is the only one; with several, they don't
+ *   match, and the type arguments are written.
  * - A recursive type is matched as what it unfolds to, on either side, a pair met again holding
  *   (types/identity/unfolding-pairs.ts).
  * - A type standing for what its parameters make it (an associated type, a field, keys, a mapped
@@ -142,10 +143,11 @@ function equalUnion(declared: UnionType, given: Type, equating: Equating): boole
 }
 
 /**
- * `open` and `given`, members of two unions, each open member paired with the one given member it
- * could equal, its unknown variables standing for anything, so neither union's order decides
- * (B126): `(A, Int) | (String, B)` against `(String, Bool) | (Char, Int)`. By position only where
- * that leaves a member two partners or none; undefined for two numbers of members.
+ * `open` and `given`, members of two unions, each open member paired with a given member it could
+ * equal, its unknown variables standing for anything, where that pairing is the only one, so neither
+ * union's order decides (B126): `(A, Int) | (String, B)` against `(Bool, Int) | (String, Int)`.
+ * Undefined where there is none, or several, as `Box<A> | Box<B>` against `Box<Int> | Box<String>`,
+ * whose type arguments are then written.
  */
 function pairedByShape(
   open: readonly Type[],
@@ -155,15 +157,43 @@ function pairedByShape(
   if (open.length !== given.length) {
     return undefined;
   }
-  const partners = open.map((member) =>
-    given.filter((other) => couldEqual(member, other, equating)),
+  const edges = open.flatMap((member) =>
+    given
+      .filter((other) => couldEqual(member, other, equating))
+      .map((other) => [member, other] as const),
   );
-  const chosen = partners.map((each) => (each.length === 1 ? each[0] : undefined));
-  const distinct = new Set(chosen).size === chosen.length;
-  return open.map((member, index) => [
-    member,
-    (distinct ? chosen[index] : undefined) ?? (given[index] as Type),
-  ]);
+  return onlyPairing(edges, open.length);
+}
+
+/**
+ * The one way to pair `size` members with as many others along `edges`, each member and other in
+ * one pair; undefined for none or several. A member or other with one edge left is paired along it:
+ * where the pairing is the only one, such a member or other is always left (Kotzig), so taking
+ * them finds it, and where none is left, the pairing isn't the only one.
+ */
+function onlyPairing(
+  edges: readonly (readonly [Type, Type])[],
+  size: number,
+): readonly (readonly [Type, Type])[] | undefined {
+  if (size === 0) {
+    return [];
+  }
+  const forced = forcedEdge(edges);
+  if (forced === undefined) {
+    return undefined;
+  }
+  const [member, other] = forced;
+  const rest = onlyPairing(
+    edges.filter(([each, another]) => each !== member && another !== other),
+    size - 1,
+  );
+  return rest === undefined ? undefined : [forced, ...rest];
+}
+
+/** An edge of `edges` whose member or other has no other edge; undefined where none has. */
+function forcedEdge(edges: readonly (readonly [Type, Type])[]): readonly [Type, Type] | undefined {
+  const edgesOf = (side: 0 | 1, end: Type) => edges.filter((edge) => edge[side] === end).length;
+  return edges.find(([member, other]) => edgesOf(0, member) === 1 || edgesOf(1, other) === 1);
 }
 
 /**
