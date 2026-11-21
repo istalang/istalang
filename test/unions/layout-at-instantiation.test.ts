@@ -10,6 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../src/stdlib/prelude/prelude.test-kit.ts';
+import { codesOf } from '../written-types.test-kit.ts';
 
 /** A reshaping instance reached through one construct: its declarations, `_main`'s body, its result. */
 interface Reached {
@@ -167,5 +168,49 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
         declarations.join('\n'),
       ),
     ).toBe('4q');
+  });
+
+  it('releases a disposable an instance converts in two steps once, when its holder goes', async () => {
+    // At `T = Deferred`, `x` goes into `(T,)` by tupling, then into the optional, and `(T,)` merges
+    // into the wider `(Deferred?,)`: each step copies, and only the last value holds the deferred.
+    const declarations = [
+      'struct Box<T> { v: T }',
+      'fn wrap<T>(x: T) -> (T,)?: x',
+      'fn merge<T>(x: T) -> (T,) | (Deferred<"simple">?,): x',
+      'fn boxed<T>(x: Box<T>) -> Box<T> | Box<Deferred<"simple">?>: x',
+      'fn note(log: Shared<String>, s: String): log->value = log->value + s',
+    ].join('\n');
+    const body = [
+      'const log = new Shared{value: ""}',
+      'const wrapped = wrap(defer(fn(): note(log, "w")))',
+      'const merged = merge<Deferred<"simple">>(defer(fn(): note(log, "m")))',
+      'const box = boxed<Deferred<"simple">>(Box{v: defer(fn(): note(log, "b"))})',
+      'note(log, "1")',
+      'drop wrapped',
+      'note(log, "2")',
+      'drop merged',
+      'note(log, "3")',
+      'drop box',
+      'log->value',
+    ].join('\n');
+    expect(await mainGives('String', body, declarations)).toBe('1w2m3b');
+  });
+
+  // Concrete code refuses `Int` where `(Int?,)` is expected (a conversion takes a value once), and
+  // `T - None` at `T = Int?` is that `Int`: whether the body is refused or the instance runs is the
+  // spec's to say, but the compiler must not crash on it (phase 8 QA, round 2).
+  it("refuses or runs a difference tupled into its left side's tuple at an instance taking none out, never crashing", async () => {
+    const declarations = [
+      'fn tupled<T>(x: T - None) -> (T,): x',
+      'fn either<T>(x: T - None) -> (T,) | String: x',
+      'fn first(v: (Int?,) | String) -> Int:',
+      '  match v:',
+      '    case (n,): n ?? -1',
+      '    case _: -2',
+    ];
+    const body = '(tupled<Int?>(3).0 ?? -1) + first(either<Int?>(40))';
+    const refused = codesOf(...declarations, 'fn use() -> Int:', `  ${body}`).length > 0;
+    const outcome = refused ? 'refused' : await mainGives('Int', body, declarations.join('\n'));
+    expect(['refused', 43]).toContain(outcome);
   });
 });

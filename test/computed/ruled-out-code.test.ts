@@ -238,6 +238,20 @@ describe('a member parameter compared with a literal no member is', () => {
 });
 
 describe('== between two types of one value each, the same one (Q94)', () => {
+  // §11.1: a declaration that holds one value does so wherever it stands, beside itself too.
+  it('is always true for products naming one declaration twice', () => {
+    const declarations = [
+      'struct Marker',
+      'struct Two { a: Marker, b: Marker }',
+      'struct Box<T> { v: T }',
+      'fn pairs(a: (Marker, Marker), b: (Marker, Marker)) -> Bool: a == b',
+      'fn twos(a: Two, b: Two) -> Bool: a == b',
+      'fn boxes(a: (Box<Marker>, Box<None>), b: (Box<Marker>, Box<None>)) -> Bool: a == b',
+      'fn nested(a: Box<Box<Unit>>, b: Box<Box<Unit>>) -> Bool: a == b',
+    ];
+    expect(codesOf(...declarations)).toEqual([5421, 5421, 5421, 5421]);
+  });
+
   it('is always true for a struct, a shape and an enum of one variant whose parts each hold one', () => {
     const declarations = [
       'struct W { u: Unit }',
