@@ -25,6 +25,7 @@ import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/emit-call.ts';
 import type { TypedValue } from '../context.ts';
+import { constraintIndexOf } from '../synthesized/trait-objects.ts';
 import { constantValue } from '../tables/constants.ts';
 import { readKeyed } from '../values/keyed-fields.ts';
 import { laidOutAs, readHeld } from '../values/members/holdings.ts';
@@ -59,7 +60,8 @@ export function partRead(
       const callee = context.tables.index({
         kind: 'anyField',
         on: value.type,
-        required: part.required,
+        constraint: constraintIndexOf(context.checker, value.type, constraint),
+        field,
         result: writer.typeOf(into),
       });
       return emitCall(context, { span, callee, arguments: [value.register] }, resultType());

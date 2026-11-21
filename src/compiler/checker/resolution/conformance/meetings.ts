@@ -64,7 +64,7 @@ export function fieldGetters(
     const name = field.name.text;
     const fieldType = requiredFieldType(checker, constraint, field, type);
     const lacking = () => lacks(meeting, `a field '${name}: ${typeText(fieldType)}'`);
-    const stored = fieldOf(checker, type, name);
+    const stored = fieldOf(checker, type, name, constraint);
     if (stored !== undefined && !sameNormalForm(stored.member.type, fieldType)) {
       return lacking();
     }

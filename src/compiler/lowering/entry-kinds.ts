@@ -121,7 +121,8 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
     entry: (lowering, { from, to }) => anyConversionEntry(lowering, from, to),
   },
   anyField: {
-    identity: (keys, { on, required }) => `${keys.type(on)}.${required.field.name.text}`,
+    identity: (keys, { on, constraint, field }) =>
+      `${keys.type(on)}.${constraint}.${field.name.text}`,
     closing: true,
     entry: anyFieldEntry,
   },

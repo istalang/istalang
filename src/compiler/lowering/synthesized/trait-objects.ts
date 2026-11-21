@@ -29,9 +29,11 @@ import type { Argument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { RequiredField } from '../../checker/surface/checked-field.ts';
+import { sameConstraint } from '../../checker/types/identity/identity.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
-import type { AnyType, Type } from '../../checker/types/type/index.ts';
+import { constraintOn } from '../../checker/types/parts/substitution.ts';
+import { constraintText, typeText } from '../../checker/types/text/type-text.ts';
+import type { AnyType, Constraint, Type } from '../../checker/types/type/index.ts';
 import { hasOneValue, isPrimitive } from '../../checker/types/type/primitives.ts';
 import { awaitedOf } from '../../checker/types/type/well-known.ts';
 import {
@@ -41,8 +43,10 @@ import {
   resultOfCall,
 } from '../calls/closed-calls.ts';
 import type { Lowering } from '../context.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import { fittedArguments, fittedIn, fittedResult } from '../functions/fits/index.ts';
 import { codeModeOf } from '../functions/modes.ts';
+import type { EntryOf } from '../tables/entries.ts';
 import { tableKey } from '../tables/names.ts';
 import { parameterTypeOf } from '../tables/parameter-types.ts';
 import { convertedIntoAny } from '../values/into-any.ts';
@@ -142,20 +146,34 @@ export function anyConversionEntry(
 }
 
 /**
- * The entry reading `required`'s field, which a trait of `on` requires, from a value of `on`: each
- * member's stored field, or its getter's call (§8.2).
+ * Which of `on`'s constraints `constraint` is, its `Self` as `on`: found by the constraint itself,
+ * never by its trait, since an `any` type met from two holds one trait twice
+ * (`any(Conv<Int>) & any(Conv<String>)`).
+ */
+export function constraintIndexOf(
+  checker: Pick<LoweringChecker, 'typeRules'>,
+  on: AnyType,
+  constraint: Constraint,
+): number {
+  const index = on.constraints.findIndex((each) =>
+    sameConstraint(constraintOn(each, on, checker.typeRules), constraint),
+  );
+  return index === -1
+    ? unreachable(`${typeText(on)} has no constraint ${constraintText(constraint)}.`)
+    : index;
+}
+
+/**
+ * The entry reading `field`, which `on`'s `constraint`-th constraint requires, from a value of
+ * `on`: each member's stored field, or its getter's call (§8.2).
  */
 export function anyFieldEntry(
   lowering: Lowering,
-  {
-    on,
-    required,
-    result,
-  }: { readonly on: AnyType; readonly required: RequiredField; readonly result: Type },
+  { on, constraint, field, result }: Omit<EntryOf<'anyField'>, 'kind'>,
 ): FunctionDefinition {
   const { checker, tables } = lowering;
-  const { trait } = required.constraint;
-  const { field } = required;
+  const { trait } =
+    on.constraints[constraint] ?? unreachable(`${typeText(on)} has no constraint ${constraint}.`);
   const code = new SynthesizedCode(lowering, field.name.span, {
     parameters: [tables.types.reference(on)],
     result: tables.types.reference(result),
@@ -165,7 +183,6 @@ export function anyFieldEntry(
   if (value === undefined) {
     unreachable('A field read takes the value it reads.');
   }
-  const constraint = on.constraints.findIndex((each) => each.trait === trait);
   switchOverMembers(code, on, value, (type, variant) => {
     const member = {
       register: heldAt(code, value, { variant, held: type }, code.span),
