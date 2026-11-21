@@ -64,7 +64,7 @@ import { reference } from './kinds/references.ts';
 import { takeStruct } from './kinds/struct-fields.ts';
 import { takeVariantCall } from './kinds/variant-calls.ts';
 import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
-import type { Leaf, Selection } from './pattern-tests.ts';
+import { failed, type Leaf, type Selection } from './pattern-tests.ts';
 import { bindAt, type Refusing, refused, refusedBraces, refusedCall } from './refusals.ts';
 import { refuseTypeArguments, selectionOf } from './selections.ts';
 import { takeApart, takeTargets } from './taking.ts';
@@ -84,8 +84,9 @@ export interface WalkedPattern {
    */
   readonly takesAnything: boolean;
   /**
-   * Whether a part of it was refused after a report: its case covers nothing, and the `match`
-   * reports nothing of what its cases leave, so the one mistake is reported once.
+   * Whether a part of it was refused after a report, a selection or a construct that could fail:
+   * its case covers nothing, and neither the `match` reports what its cases leave nor an `is` its
+   * decided value, so the one mistake is reported once.
    */
   readonly refused: boolean;
 }
@@ -141,8 +142,6 @@ interface Walk extends Refusing {
   readonly typed: StructPattern | undefined;
   readonly found: PatternTest[];
   readonly bindings: PartBinding[];
-  /** Whether a part was refused after a report (`WalkedPattern.refused`). */
-  refused: boolean;
   /** A target's `_`s, each holding its part (§4.5); a pattern that may fail holds none. */
   readonly unnamed: (Omit<PartBinding, 'name'> & { readonly name: WildcardPattern })[];
 }
@@ -441,6 +440,7 @@ function tested(
   }
   const leaf = check();
   walk.found.push(...leaf.tests);
+  walk.refused ||= leaf === failed;
   return leaf.shape;
 }
 
