@@ -75,17 +75,10 @@ export function judgedCall(
 ): ResolvedCall {
   const call = callMade(made.application, made.instantiation);
   const { typeArguments } = made.instantiation;
-  if (typeArguments.some((type) => context.scopes.holdsOpen(type))) {
-    // A type argument a local's uses still decide, as `holder()`'s mark: judged once they have.
-    context.scopes.whenLocalsSettle((solved) =>
-      judgeCall(context, made, {
-        ...made.instantiation,
-        typeArguments: typeArguments.map(solved),
-      }),
-    );
-    return call;
-  }
-  judgeCall(context, made, made.instantiation);
+  // A type argument a local's uses still decide, as `holder()`'s mark: judged once they have.
+  context.scopes.settledFor(typeArguments, (solved) =>
+    judgeCall(context, made, { ...made.instantiation, typeArguments: typeArguments.map(solved) }),
+  );
   return call;
 }
 
@@ -197,14 +190,15 @@ export function checkCallKind(
   context: Pick<BodyContext, 'report' | 'scopes'>,
   call: CallOfKind,
 ): void {
+  // A mark a local's uses still decide, as `holder()`'s: judged once they have (Rule 3).
+  context.scopes.settledFor([call.calleeKind], (solved) =>
+    judgeCallKind(context, { ...call, calleeKind: solved(call.calleeKind) }),
+  );
+}
+
+/** Judges `call`, its callee's kind settled, as `checkCallKind` says. */
+function judgeCallKind(context: Pick<BodyContext, 'report'>, call: CallOfKind): void {
   const { at, frame, calleeKind, callee } = call;
-  if (context.scopes.holdsOpen(calleeKind)) {
-    // A mark a local's uses still decide, as `holder()`'s: judged once they have (Rule 3).
-    context.scopes.whenLocalsSettle((solved) =>
-      checkCallKind(context, { ...call, calleeKind: solved(calleeKind) }),
-    );
-    return;
-  }
   const caller = frame.codeKind;
   if (!isSimpleMark(calleeKind)) {
     frame.relyOnKind();
