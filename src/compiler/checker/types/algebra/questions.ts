@@ -18,10 +18,10 @@ import type { EntryTable } from '../../../../foundation/structures/entries/index
 import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
 import type { FormVariance } from '../type/form-variance.ts';
 import type { Type } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
+import { holdsOneValueAs, holdsOneValueByForm, isPrimitive } from '../type/primitives.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { related } from './components.ts';
-import { type Clause, componentOf, holdsOneValueByForm } from './descriptors.ts';
+import { type Clause, componentOf } from './descriptors.ts';
 import { emptinessQuestion } from './emptiness.ts';
 import { clauseKey, keyOf } from './keys.ts';
 
@@ -138,4 +138,19 @@ function surelyApart(lower: Type, upper: Type): boolean {
     lower.kind === 'literal' ||
     lower.kind === 'function';
   return neverEmpty && apartComponents(lower, upper);
+}
+
+/**
+ * Whether `type` holds one value: it is not empty and its values are all equal, named by its type.
+ * A literal, `None`, `Unit`, a struct with no field (a shared struct's value is a handle, one of
+ * many), and a tuple of these. Two such types of different keys share no value and hold no other's.
+ */
+export function holdsOneValue(type: Type, rules: Pick<AlgebraRules, 'partsOf'>): boolean {
+  return holdsOneValueAs(type, (leaf) => {
+    if (leaf.kind !== 'nominal' || leaf.entity.declaration.kind !== 'StructDeclaration') {
+      return false;
+    }
+    const parts = rules.partsOf(leaf);
+    return parts.kind === 'fields' && parts.fields.length === 0;
+  });
 }

@@ -119,3 +119,29 @@ export function baseOf(type: Type): Type {
 
 /** The primitive a literal's value is a value of. */
 type LiteralBase = 'Int' | 'String' | 'Bool';
+
+/**
+ * Whether `type` holds one value by its form alone, reading no declaration, as building a union
+ * may not: a literal, `None`, `Unit`, or a tuple of these. Two such types of different keys share no
+ * value and hold no other's.
+ */
+export function holdsOneValueByForm(type: Type): boolean {
+  return holdsOneValueAs(type, () => false);
+}
+
+/**
+ * Whether `type` holds one value, as `holdsOneValueByForm` says, a type no form tells deciding by
+ * `ofLeaf`.
+ */
+export function holdsOneValueAs(type: Type, ofLeaf: (leaf: Type) => boolean): boolean {
+  switch (type.kind) {
+    case 'literal':
+      return true;
+    case 'primitive':
+      return type.name === 'None' || type.name === 'Unit';
+    case 'tuple':
+      return type.elements.every((element) => holdsOneValueAs(element, ofLeaf));
+    default:
+      return ofLeaf(type);
+  }
+}

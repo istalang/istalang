@@ -24,7 +24,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { unfoldRecursive } from '../type/computed-types.ts';
 import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../type/index.ts';
 import { literalBase, literalType } from '../type/primitives.ts';
-import type { TypeRules } from '../type/type-rules.ts';
 import { canonical } from './keys.ts';
 
 /** The values of every atom of `pos` that are of no type of `neg`. */
@@ -142,42 +141,5 @@ export function componentOf(atom: Type): Component | undefined {
       return 'function';
     default:
       return undefined;
-  }
-}
-
-/**
- * Whether `type` holds one value: it is not empty and its values are all equal, named by its type.
- * A literal, `None`, `Unit`, a struct with no field (a shared struct's value is a handle, one of
- * many), and a tuple of these. Two such types of different keys share no value and hold no other's.
- */
-export function holdsOneValue(type: Type, rules: Pick<TypeRules, 'partsOf'>): boolean {
-  return oneValued(type, (leaf) => {
-    if (leaf.kind !== 'nominal' || leaf.entity.declaration.kind !== 'StructDeclaration') {
-      return false;
-    }
-    const parts = rules.partsOf(leaf);
-    return parts.kind === 'fields' && parts.fields.length === 0;
-  });
-}
-
-/**
- * Whether `type` holds one value by its form alone (`holdsOneValue`), reading no declaration, as
- * building a union may not: a struct with no field isn't told.
- */
-export function holdsOneValueByForm(type: Type): boolean {
-  return oneValued(type, () => false);
-}
-
-/** Whether `type` holds one value, a type no form tells deciding by `ofLeaf`. */
-function oneValued(type: Type, ofLeaf: (leaf: Type) => boolean): boolean {
-  switch (type.kind) {
-    case 'literal':
-      return true;
-    case 'primitive':
-      return type.name === 'None' || type.name === 'Unit';
-    case 'tuple':
-      return type.elements.every((element) => oneValued(element, ofLeaf));
-    default:
-      return ofLeaf(type);
   }
 }
