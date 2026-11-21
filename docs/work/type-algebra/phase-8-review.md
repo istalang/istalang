@@ -167,3 +167,81 @@ closed only partly.
 
 Needs one update: the `memberWitnesses` signature (QUALITY 6). The new checker-to-lowering fit
 contract it states is accurate.
+
+---
+
+# Round 2
+
+```
+REVIEW: phase 8, round 2 (fixes 2040a7ba..HEAD; whole phase 546fd7bd..HEAD)
+VERDICT: changes required (one small correctness fix; the rest resolved or nits)
+```
+
+## Round 1 status
+
+| Round 1 | Status |
+| --- | --- |
+| Quality 1: recorded fits reachable from an instance | **Resolved.** The record is a `FitStep { from, to, fit }`. Each view answers `fitsAt`, and an assigned part answers its `fits`, in its own types. No raw `Fit` is reachable from an instance. Both readers compose nothing, and the dead branches are gone. The property test covers `fitsAt` and whole assigned parts again. |
+| Quality 2: Q92 two lists | **Resolved.** `requiredTypes` holds the associated bounds. `typesNamedBy` is the one walk of a bound's types, `memberOf` included. `boundParameters` reads it, and `parametersInStructConstraint` is deleted. |
+| Quality 3: Q91 fifth copy | **Resolved.** `recursion.ts` maps through `mappedItems`. |
+| Quality 4: `holdsOneValue` in the descriptor file | **Resolved.** The form walk lives in `type/primitives.ts`, and `holdsOneValue` in `questions.ts`. Nothing outside the algebra imports `descriptors.ts`. |
+| Quality 5: helpers in `algebra/` for the allow-list | **Resolved.** `traitAsAny` sits beside `constraintOn` (`parts/substitution.ts`), and `anyOfTrait` and `soleConstraint` beside `AnyType`. |
+| Quality 6: stale docs | **Resolved.** The reuse index, `architecture.md`'s `memberWitnesses`, `requiredTypes` and `typesNamedBy` in the reuse index, and the spelled-key banner are all updated. |
+| Debt: B139's type `match` half | **Kept**: the row is committed, and design 1.2 marks the half open. |
+| Correctness 1: production code shrinks | **Still unmet**: +43 non-comment lines (was +77); raw lines +698 −590. Still the tech-lead's call. |
+| Correctness 2: `givenWitness` swallows `-1` | **Resolved**, with a test. |
+| Correctness 3: Q94 products | **Implemented**, but see the new correctness item 1. |
+| Correctness 4: two refit copies with a disposable value | QA is adding that case (in progress in the worktree). |
+
+## QUALITY — must fix
+
+None.
+
+## QUALITY — nits
+
+1. **Two forms of one type in one view.**
+   - On an instance view, `instantiatedFits` reads a step's types through `substituted.type`, which
+     leaves a recursive type folded.
+   - `expectedOf` and the flow's values read through `by.concrete`, which unfolds it.
+   - So a refit copy's temporary is now typed folded, where both before the phase and in round 1
+     it was typed as `expectedOf` (unfolded). `Instantiation`'s own doc says an expression's type
+     is read as `concrete`.
+   - It runs: I checked generic functions returning a recursive alias (`Tree<T>`, `List<T>`) at
+     instances.
+   - Read the steps through `concrete`, or say in `instantiated-fits.ts` why the declared form is
+     the one to read (local reasoning; one representation per meaning).
+2. **`FlowBuilder.converted`'s `last` parameter exists for one caller.** It types an assignment's
+   last temporary as the part's type, not the place's type the value now holds. The typing
+   predates the phase, but it is now an API parameter. Say why in its doc, or drop it and type the
+   temporary by the step's `to`.
+3. **`FlowBuilder.fittedTo` re-tests `from === undefined || type === undefined`** after computing
+   `fit` from the same test. One early return reads more simply.
+
+## CORRECTNESS
+
+1. **Must fix: `holdsOneValue`'s guard counts siblings as recursion** (`types/algebra/questions.ts`).
+   - **Defect.** The `reached` set is filled for the whole walk and never emptied. So the second
+     time one declaration appears, even beside itself rather than inside itself, it reads as
+     "reached again" and holds "more than one, or none".
+   - **Verified.** With `struct W { u: Unit }`, `W == W` gives 5421. But `(W, W) == (W, W)` and
+     `Pair == Pair`, for `struct Pair { a: W, b: W }`, are not decided.
+   - **Against the spec.** Round 2's own sentence in §11.1 says tuples, and structs whose fields
+     each hold one value, are decided.
+   - **Fix.** Guard the path, not the walk: remove the entity once its fields are walked, or
+     memoize per entity.
+   - QA's in-progress test "products naming one declaration twice" reproduces it.
+2. **Production code shrinks**: still unmet as written (above).
+3. **Question: does 3c3cb24f reach further than its title?**
+   - **The change.** `layoutDecided` is now false for every computed type over unknown types
+     (`associated`, `keys`, `mapped`, `match`), not only the `S[K]` the commit names.
+   - **Effect.** Such a type now fits by `isBelow`, with an `undecided` conversion, wherever
+     `ownConversion` fails. It fits as it is only where the expected type is the very same type.
+   - **Possibly right more widely:** `keyof(S)` at an instance is a union of literals, laid out by
+     tag, so its old as-is fit into `String` looks like a latent layout bug.
+   - **Ask.** The commit and its one test pin only `S[K]`. A row for `keyof(S)` into `String` and
+     one for an associated type would pin how far it reaches.
+
+## ARCHITECTURE DOC
+
+Still accurate: the `fitsAt`/`FitStep` contract and `memberWitnesses(through, member)` match the
+code.
