@@ -7,11 +7,11 @@
  *
  * - A right side is shaped within the constructors of the part it takes out of: the whole part,
  *   the members it holds, tuples element by element, the literals of an open type.
- * - A type is read once on each path, by its key, so shaping a recursive one ends, and once shaped
- *   for a subject, its shape is kept (`outsides`).
+ * - A type is read once on each path, by its key, so shaping a recursive one ends. Its declarations
+ *   are read through the checker, which records each read in the entry asking, so nothing is kept
+ *   apart from them.
  */
 
-import { memo } from '../../../../../foundation/structures/memo.ts';
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
@@ -36,20 +36,10 @@ export function analyzedCases(
   subject: Type,
   cases: readonly CaseShape[],
 ): Analysis {
-  return analyze(signatureOf(checker), subject, cases, (longer) => {
-    const byLength = memo(outsides, subject, () => new Map<number, Outside>());
-    const shaping = { longer, seen: new Set<string>() };
-    return memo(byLength, longer, () => ({ shape: outsideShape(checker, subject, shaping) })).shape;
-  });
+  return analyze(signatureOf(checker), subject, cases, (longer) =>
+    outsideShape(checker, subject, { longer, seen: new Set() }),
+  );
 }
-
-/** What lies outside a subject, once shaped: undefined where nothing does. */
-interface Outside {
-  readonly shape: Shape | undefined;
-}
-
-/** What lies outside each subject, by the length past which its arrays are one constructor. */
-const outsides = new WeakMap<Type, Map<number, Outside>>();
 
 /**
  * How far shaping has come: the arrays' length past which they are one, and the keys of the types
