@@ -39,3 +39,19 @@ export interface AssociatedBounds extends ConstraintSet {
 export type EntryRule =
   | { readonly kind: 'type'; readonly type: Type }
   | ({ readonly kind: 'meets' } & ConstraintSet);
+
+/** Every type `set` names: its traits' arguments and its entries' types, at any depth. */
+export function typesNamedBy(set: ConstraintSet): readonly Type[] {
+  const ofRule = (rule: EntryRule | undefined): readonly Type[] => {
+    if (rule === undefined) {
+      return [];
+    }
+    return rule.kind === 'type' ? [rule.type] : typesNamedBy(rule);
+  };
+  return [
+    ...set.traits.flatMap((trait) => trait.arguments),
+    ...set.structs.flatMap((model) =>
+      [...model.named.map((entry) => entry.rule), model.others].flatMap(ofRule),
+    ),
+  ];
+}

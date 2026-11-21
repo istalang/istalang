@@ -45,6 +45,11 @@ describe('a declaration’s variance (§8.1)', () => {
     ['struct Node<T> { value: T, children: Array<Node<T>> }', 'Node', ['covariant']],
     ['struct Loop<T> { f: fn(Loop<T>) -> Unit }', 'Loop', ['invariant']],
     [
+      'trait Tagged<S> { fn tag(self: Self) -> S }\ntrait Keyed<S> { type Key is Tagged<S> }',
+      'Keyed',
+      ['invariant'],
+    ],
+    [
       'struct Phantom<T> { n: Int }\nstruct Outer<T> { p: Phantom<T>, f: fn(T) -> Unit }',
       'Outer',
       ['invariant'],
