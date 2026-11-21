@@ -425,12 +425,29 @@ replacement in the same commit.
 | --- | --- |
 | `commonType`, `presentJoin`, `firstHolder`, `optionalJoin`, `orWidened`, `joinWidened`, `withinOptional`, `optionalOver` (`unions/common-type.ts`) | **one** `joinOf(types, fitting: Fitting)` in `fitting/join.ts`, over all the types at once (B125). It gives the type every other one is below or converts into, the least wrapped winning, with §4.2's `None` exception and ordered positions joined by their order |
 | `rebuiltAgreement`, `wholeWidened`, `insideWidened`, `deeplyWidened` (`rules/agreement.ts:134–171`) | `joinOf` and `widened` |
-| `joinedLower` (`inference/fillings.ts:63`), `VariableBinding.join` (`binding.ts:107`, no caller) | `joinOf`; delete `VariableBinding.join` |
+| `joinedLower` (`inference/fillings.ts:63`), `VariableBinding.join` (`binding.ts:107`) | `joinOf`, called by `VariableBinding.join`, which stays: inference's system calls it, so it has callers. It joins an ordered position by `QualifierOrder.join`, a member parameter's bounds to the one member they all are, and any other's through `joinOf`, its fresh literals read against the upper bounds first (`loweredTypes`) |
 | `QualifierOrder.join` (3 callers) | stays, called by `joinOf` for ordered positions |
-| `widened`, `plainFunctionsWidened` (`unions/widening.ts`) | **one** `widened(type, origin, rules)` in `parts/widening.ts`, by variance (Rule 11): covariant parts widen, contravariant ones never, and invariant ones only for a value just built from literals (`origin`). This fixes B128 |
+| `widened`, `plainFunctionsWidened` (`unions/widening.ts`) | **one** `widened(type, origin, rules)` in `parts/widening.ts`, by variance (Rule 11): covariant parts widen, contravariant ones never, and invariant ones only for a value just built from literals (`origin`). This fixes B128. The origins below |
 
 `??` joins through `joinOf` (B132). §4.3's agreeing values, settled type arguments (6.2) and `let`
-all call `widened`.
+all call `widened`. Where a value comes from decides how far it widens, its **origin**:
+
+- **`kept`**, a value held as it is, as a `let` holds its initializer: lone literal types and
+  sendable function types at the whole and its covariant parts. A tag (a union of literals) stays,
+  since it is laid out apart from its base and widening it would convert the value.
+- **`joined`**, a value converted into a join: also a tag and a member parameter standing for one
+  to their base, and an optional's inner type, kept optional.
+- **`built`**, a value just built from literals of items: `joined` at invariant parts too. No fit
+  converts an invariant part, so a join never takes such a widening: it only shapes what later items
+  of a literal are expected to have (`decidedSoFar`) and a comprehension's elements. Rule 11's
+  clause for joins is B147.
+- **`expected`**, an expected type, not a value's: only its function types are made plain, since
+  its literal types name what is expected. Widening them would move `const s: "a" = if c: "a" else:
+  "b"`'s error from `"b"` to the whole `if`.
+
+**`let` is a simplification of Rule 11:** it widens its initializer as a value kept as it is, never
+reaching an invariant part, even where the initializer was just built from literals (phase 4a's
+review).
 
 ### 4.4 Unions, differences and what leaves `types/unions/`
 
@@ -660,6 +677,13 @@ Today's code is in engine-narrowing-consumers §1–§2.
   first gives `Int? - None`, which reduces to `Int` (4.5), and then the strip has nothing to do. So
   the frame's parameter and the body's reading of it are both `Int`. Stripping first would give
   `T`, substituted to `Int?`, a layout disagreeing with the body's.
+- **A member an instantiation merges.** An instantiation may merge the member a value went into
+  into a wider one (Rule 4): `(T,) | (Int?,)` at `T = Int` is `(Int?,)`. The instantiated `Fit`
+  then records `mergedInto`, the wider member, whatever conversion reached the old one, and lowering
+  converts the value into it part by part after that conversion (`substitutedFit`,
+  `functions/fits/index.ts`). Only an instantiation fills it. It patches a recorded layout after
+  substitution; the clean end state re-fits at the instantiation, keeping the member the generic
+  check chose and choosing afresh only the conversion into it (Q99).
 - **The instantiation entrance.** Lowering reads checked types one
   instantiation at a time, through `instantiationBy` (`wiring/body/facts/instantiation.ts:73`).
   Today only some of its paths go through its one `concrete` reading (types, expected types,
