@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-21
 tags: [type-algebra, decisions]
 ---
 
@@ -125,6 +125,33 @@ With other answers:
   open argument is rebuilt through its constructor when it settles.
 - **Widening:** a settled argument of a `let` widens as `let` does, so `let xs = []` followed by
   `xs.push(1)` gives `Array<Int>`, not `Array<1>`.
+
+Settled while building it (phase 7, by the tech-lead, 2026-11-21):
+
+- **A choice made now on an argument nothing bounds yet asks for the type.** The choice settles
+  what the uses so far say; with no use yet, it is error 5300 at the literal, as before Rule 3:
+
+  ```ista
+  const xs = []
+  if xs[0] == 1: …     # 5300 at the []: nothing says what xs holds yet
+  ```
+- **A call's type arguments no argument decides stay open,** as an empty literal's do, and the
+  local's uses decide them (option A, not marks only):
+
+  ```ista
+  fn make<T>() -> Array<T>: []
+  let xs = make()      # T open
+  xs.push(1)           # xs is Array<Int>
+  ```
+- **An argument that met only the error type settles to the error type,** so one mistake is
+  reported once, not again as "can't infer".
+- **The facts recorded while an argument was open are rewritten once it settles,** so a hover, the
+  rules run after checking and lowering read settled types, never a variable.
+- **One system per function body, settled once the whole body is checked,** not one per block
+  settled where its last local leaves scope. No use can follow the end of a local's scope, so the
+  answer is the same, with one settling point instead of one per block. A receiver takes an open
+  argument as an equality (the same variable, not a bound), and finished systems close as before.
+  `engine-design-v2.md` 6.2 describes the per-block design.
 
 ## Language rules the engine needs settled
 
