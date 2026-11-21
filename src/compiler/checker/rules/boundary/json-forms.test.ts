@@ -1,9 +1,9 @@
 /**
- * Which types cross as JSON (§8.4, §17.4): those with codecs, declared or derived. A struct, an enum,
- * a tuple and a recursive type derive theirs from what they hold, and a literal type or a union of
- * literals its literals, and a host type its host's JSON when its type arguments cross; a type
- * declaring one codec has the other neither derived nor otherwise; a function, a handle, a map whose
- * keys aren't Stringable and a union that is neither optional nor of literals have none.
+ * Which types cross as JSON (§8.4, §17.4): those with codecs, declared or derived. A struct, an
+ * enum, a tuple and a recursive type derive theirs from what they hold, and a literal type or a
+ * union of literals its literals, and a host type its host's JSON when its type arguments cross; a
+ * type declaring one codec has the other neither derived nor otherwise; a function, a handle, a map
+ * whose keys aren't Stringable and a union that is neither optional nor of literals have none.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -124,5 +124,31 @@ describe('a union crossing as JSON', () => {
     expect(unmet?.message).toBe(
       "Int | String doesn't satisfy Encodable: it needs a JSON form, which a union has only as an optional or as literals.",
     );
+  });
+});
+
+describe('a derived codec holding a type that fails (B133)', () => {
+  /** `A` derives no codec, failing at `u` after `b` reaches it again through `B`. */
+  const failing = [
+    "import Encodable from 'json'",
+    'struct A { b: B, u: Int | String }',
+    'struct B { a: A? }',
+    'fn writes<T is Encodable>() -> Int: 1',
+  ];
+  const unmet = checkerDiagnostics.notConforming.code;
+
+  it.each([
+    ['A, then B', 'writes<A>() + writes<B>()'],
+    ['B, then A', 'writes<B>() + writes<A>()'],
+  ])('fails for both, whichever is asked first: %s', (_order, calls) => {
+    expect(reported([...failing, `fn main() -> Int: ${calls}`].join('\n')).codes).toEqual([
+      unmet,
+      unmet,
+    ]);
+  });
+
+  it('fails for what holds it after a silent probe of it', () => {
+    const probed = [...failing, 'type Probe = A | any(Encodable)', 'fn main() -> Int: writes<B>()'];
+    expect(reported(probed.join('\n')).codes).toEqual([unmet]);
   });
 });

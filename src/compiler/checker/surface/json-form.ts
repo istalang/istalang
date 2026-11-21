@@ -11,8 +11,8 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../foundation/language/well-known/index.ts';
-import type { UseSite } from '../contexts/use-site.ts';
 import type {
+  Constraint,
   LiteralType,
   NominalType,
   StructValueType,
@@ -48,8 +48,8 @@ export interface JsonField {
 }
 
 /**
- * The key naming an enum value's variant in its JSON object (§17.4), which the json module's helpers
- * are given, so no field of a variant may take it.
+ * The key naming an enum value's variant in its JSON object (§17.4), which the json module's
+ * helpers are given, so no field of a variant may take it.
  */
 export const variantTagKey = '_type';
 
@@ -109,13 +109,28 @@ export type DerivedCodec =
   | { readonly kind: 'derived'; readonly call: FunctionCall }
   | { readonly kind: 'lacking'; readonly missing: string | undefined };
 
+/**
+ * How the search meeting a codec trait judges a derived codec (resolution/conformance/): whether a
+ * part meets a trait within it, and deciding a type's codec, which counts as found while it is
+ * decided (coinductive), so a type holding itself crosses, and nothing found while that holds
+ * outlives the type failing.
+ */
+export interface CodecSearch {
+  (type: Type, constraint: Constraint): boolean;
+  readonly enter: (
+    type: Type,
+    goal: Constraint,
+    step: () => string | undefined,
+  ) => string | undefined;
+}
+
 /** What meeting `Encodable` and `Decodable` asks, beside what later phases do. */
 export interface JsonCodecs extends JsonFormQueries {
-  /** The codec derived for `type` where `site` meets the trait, found for no declared one. */
-  readonly derivedOf: (site: UseSite, type: Type, direction: JsonDirection) => DerivedCodec;
+  /** The codec derived for `type`, which declares none, its parts judged within `search`. */
+  readonly derivedOf: (type: Type, direction: JsonDirection, search: CodecSearch) => DerivedCodec;
   /**
-   * What a `@JsonSkip` field of `type` reads back as, never written (§17.4): its type's `default()`;
-   * undefined when it has none, where the annotation may not stand.
+   * What a `@JsonSkip` field of `type` reads back as, never written (§17.4): its type's
+   * `default()`; undefined when it has none, where the annotation may not stand.
    */
   readonly skippedDefaultOf: (type: Type) => ResolvedCall | undefined;
 }

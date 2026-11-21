@@ -20,10 +20,11 @@
  * - A trait the compiler derives (derived-traits.ts) asks what its rule asks of every type first,
  *   and a required function no function is declared for is met by the witness it derives. On a
  *   union, any other trait's is met through its members (union-traits.ts, §8.2).
- * - Struct-constraint field checks (shortfalls.ts) and union-member checks (`throughMembers`) are
- *   coinductive on the active search stack for concrete types: a `(struct, struct constraint)` or
- *   `(union, constraint)` goal already active counts as met (`silentMeets`). A search judges each
- *   goal once (witness-outcomes.ts `SearchGoals`), finding a failure again where its site reports.
+ * - Struct-constraint field checks (shortfalls.ts), union-member checks (`throughMembers`) and a
+ *   derived codec's parts are coinductive on the active search stack for concrete types: a
+ *   `(struct, struct constraint)`, `(union, constraint)` or `(type, codec trait)` goal already
+ *   active counts as met (`silentMeets`). A search judges each goal once (witness-outcomes.ts
+ *   `SearchGoals`), finding a failure again where its site reports.
  * - A goal asked at the root, a trait's or a struct constraint's, is searched once per program
  *   (`rootSearches`, kept by root-goals.ts), each site asking making its reports again. A call's
  *   instantiation asks its type arguments' goals there too (`rootGoalsAt`), so every call made with
@@ -294,9 +295,14 @@ function conform(
  * ones.
  */
 export function silentMeets(site: UseSite, search: Search = startSearch()): Meets {
+  return meetsWithin(site, search, deeper(search));
+}
+
+/** `silentMeets`, each trait searched in `within`, `search` or a level deeper. */
+function meetsWithin(site: UseSite, search: Search, within: Search): Meets {
   return meetsWith(site, search, (type, constraint) => {
     const meeting = { site: silent(site), type, constraint };
-    return search.goals.witnesses(meetingKey(meeting), () => conform(meeting, deeper(search)));
+    return search.goals.witnesses(meetingKey(meeting), () => conform(meeting, within));
   });
 }
 
@@ -321,7 +327,9 @@ function undeclaredWitness(
       const through = traitAsAny(constraint, type);
       return throughMembers(meeting, { union: type, through, declaration }, search);
     }
-    const derived = derivation?.derive?.(site, type);
+    // A derived codec's parts are judged within the search at its own depth: each is smaller than
+    // the type or reached again, where the codec, decided coinductively, ends the search.
+    const derived = derivation?.derive?.(site, type, meetsWithin(site, search, search));
     if (derived?.kind === 'derived') {
       return derived.call;
     }

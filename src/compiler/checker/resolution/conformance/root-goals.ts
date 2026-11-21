@@ -13,11 +13,9 @@
  *   goal also by whether only calls on its values need it.
  * - A search reports only at its root site, so it searches through a site recording its reports,
  *   and each site asking makes them again at its own span: a silent one makes none.
- * - A goal reached again while its own entry runs, as deriving a codec asks of a type's parts, or
- *   as an entry its own read recomputes while it is taken over, is searched afresh there, outside
- *   its entry: an entry reached while it runs would answer a stand-in for its whole cycle, and no
- *   stand-in is what a search finds. The derived codec decided
- *   meanwhile (rules/boundary/json-forms.ts) is what ends that recursion.
+ * - A goal reached again while its own entry runs, as an entry its own read recomputes while it is
+ *   taken over, is searched afresh there, outside its entry: an entry reached while it runs would
+ *   answer a stand-in for its whole cycle, and no stand-in is what a search finds.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
