@@ -32,8 +32,29 @@ interface ElementWrite {
   readonly failure: () => Diagnostic<AnchoredSpan>;
 }
 
-/** Makes the `setIndex` call writing an element; false after a report. */
+/**
+ * Makes the `setIndex` call writing an element; false after a report. One written into a local
+ * whose uses still decide its type, as `m["a"] = 1` into an open `[:]`, is made once they have, so
+ * what is written bounds the local rather than settling it first (proposal 21, Rule 3).
+ */
 export function writeElement(context: BodyContext, write: ElementWrite): boolean {
+  const { container, key, element } = write;
+  if (![container, key, element].some((type) => context.scopes.holdsOpen(type))) {
+    return madeElementWrite(context, write);
+  }
+  context.scopes.whenLocalsSettle((solved) =>
+    madeElementWrite(context, {
+      ...write,
+      container: solved(container),
+      key: solved(key),
+      element: solved(element),
+    }),
+  );
+  return true;
+}
+
+/** Makes the `setIndex` call writing an element as it now stands; false after a report. */
+function madeElementWrite(context: BodyContext, write: ElementWrite): boolean {
   const { node, role, container, key, element } = write;
   const name = collectionFunctions.setIndex;
   const made = implicitCall(context, {
