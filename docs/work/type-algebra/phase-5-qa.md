@@ -284,3 +284,35 @@ Criterion 5 holds on this head:
 - The difference codec, run end to end.
 
 Full suite (`npm run test:full`): 18424 passed, 3 expected failures, 374 skipped, 0 failed.
+
+## Follow-up (dab5e47e..bcf25b3e): an entry writing no `DataKind` is simple
+
+```
+VERDICT: pass
+```
+
+Lozo's decision closes ambiguity 2. An entry writing no `DataKind` is `DataKind<"simple">`, as an
+associated type's bounds are, and §9.2 now says so.
+
+- **Callers are refused.** `struct X { k: Socket }` given to `S is struct { k is Tag }` gives 5134:
+  "Field 'k: Socket' doesn't meet DataKind, so X doesn't meet
+  struct { k is Tag & DataKind<"simple"> }". So the message names the bound to widen. `[_] is Tag`
+  does the same. `tag.ista` is refused now.
+- **Writing the bound widens it.** `DataKind<"live"> & Tag` accepts the `Socket` and refuses
+  unmarked code holding `s.k` (5609). An `Int` field still meets `Tag`.
+- **Implication follows.** `T is struct { k is Tag }` meets `S is struct { k is Tag }`, and
+  `T is struct { k is DataKind<"live"> & Tag }` doesn't (5134).
+- **Nested entries need the bound too.** The bound now applies to the entry, so
+  `k is struct { j is DataKind<"live"> }` becomes simple, and so live data never meets it: `Outer`
+  holding `Inner { j: Socket }` is refused with 5134. The test rows now write
+  `DataKind<"live"> & struct { … }`. Nothing reports such an entry where it is written. The spec
+  asks for no report, so this is only a note.
+- **Full suite:** 18428 passed and 1 failed: `cut-names.test.ts`, whose seed 1687527061 sampled the cut
+  `Int.` in a tuple type. That is B137, open and predating proposal 21, and unrelated to this commit.
+
+Filed: **B145**, which predates this phase and has the same shape for associated types. The
+`DataKind<"simple">` default is met by a type parameter, which passes through. So generic code
+passing its own parameter (`h<U is Tag>(w: W<U>)` calling `f(w)`) lets a live caller instantiate
+`U` with `Socket`, and unmarked `f` holds it unjudged. `use<B<U>>(d)` is accepted the same way for
+`type Data is Tag`. This needs a spec decision: either a type parameter meets `DataKind<"simple">`
+only when its bounds say so, or the instantiation is judged.
