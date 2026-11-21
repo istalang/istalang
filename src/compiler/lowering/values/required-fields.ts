@@ -13,6 +13,7 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { MetField } from '../../checker/check.ts';
 import { fieldGetterAmong, structFieldOf } from '../../checker/surface/checked-field.ts';
 import type { ResolvedCall } from '../../checker/surface/resolved-call.ts';
 import type { Type } from '../../checker/types/type/index.ts';
@@ -22,12 +23,34 @@ import type { FieldDeclaration } from '../../syntax/types/index.ts';
 import { closeCall } from '../calls/closed-calls.ts';
 import { emitFunctionCall } from '../calls/emit-call.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
+import { fittedIn } from '../functions/fits/index.ts';
+
+/**
+ * `field` read on `value`, a value of a member meeting its trait as `meeting` says (§8.2): as the
+ * member holds it, then converted into what the read through the trait gives, where they differ.
+ */
+export function readMetField(
+  context: CodeContext,
+  read: { readonly value: TypedValue; readonly field: FieldDeclaration; readonly result: Type },
+  { witnesses, types }: MetField,
+  span: AnchoredSpan,
+): Register {
+  const held = readRequiredField(
+    context,
+    { ...read, result: types?.met ?? read.result },
+    witnesses,
+    span,
+  );
+  return types === undefined
+    ? held
+    : fittedIn(context, { register: held, type: types.met }, types.called, span);
+}
 
 /**
  * `field` read on `value`, as its type stores it or meets it with a getter among `witnesses`,
  * asked only where it stores none.
  */
-export function readRequiredField(
+function readRequiredField(
   context: CodeContext,
   {
     value,

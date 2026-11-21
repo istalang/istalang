@@ -197,4 +197,22 @@ describe('a meet (Rule 6)', () => {
     ].join('\n');
     expect(await mainGives('Int', body, declarations)).toBe(21);
   });
+
+  // §4.2 and §8.3: at `T = Either`, which meets `Takes<String>` only through the trait's variance
+  // (as `Takes<Int | String>`), the field read through the meet's any side converts what it takes.
+  it('reads its any side through variance at an instance that meets it so', async () => {
+    const declarations = [
+      'trait Takes<T> { take: fn(T) -> Int }',
+      'struct Either { take: fn(Int | String) -> Int }',
+      'fn pick(v: Int | String) -> Int:',
+      '  match v:',
+      '    case Int: 1',
+      '    case String: 2',
+      'fn takesString<T is Takes<String>>(x: T) -> Int: x.take("s")',
+      'fn read<T>(x: any(Takes<String>) & T) -> Int: x.take("s")',
+      'fn passed<T>(x: any(Takes<String>) & T) -> Int: takesString(x)',
+    ].join('\n');
+    const body = 'const e = Either{take: pick}\nread<Either>(e) * 10 + passed<Either>(e)';
+    expect(await mainGives('Int', body, declarations)).toBe(22);
+  });
 });

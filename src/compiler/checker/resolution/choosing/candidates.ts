@@ -424,17 +424,17 @@ function requirementsMentioned(
   const holders = types.flatMap(requirementHoldersIn);
   const parameters = new Set<TypeParameter>();
   const anyTypes = new Map<string, AnyType>();
-  const computed = new Map<string, ComputedType | MeetType>();
+  const madeKnown = new Map<string, ComputedType | MeetType>();
   for (const holder of holders) {
     if (holder.kind === 'TypeParameter') {
       parameters.add(holder);
     } else if (holder.kind === 'any') {
       anyTypes.set(checker.typeKeys.typeKey(holder), holder);
     } else {
-      computed.set(checker.typeKeys.typeKey(holder), holder);
+      madeKnown.set(checker.typeKeys.typeKey(holder), holder);
     }
   }
-  return [...parameters, ...anyTypes.values(), ...computed.values()].flatMap((holder) =>
+  return [...parameters, ...anyTypes.values(), ...madeKnown.values()].flatMap((holder) =>
     requirementsOn(checker, holder),
   );
 }

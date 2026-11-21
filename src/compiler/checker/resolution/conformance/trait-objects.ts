@@ -38,6 +38,7 @@ import {
   constraintSubstitution,
   requiredFieldType,
   requirementType,
+  traitAsAny,
 } from '../../types/traits/constraints.ts';
 import { type Answer, answerFor, isYes, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
@@ -92,14 +93,19 @@ export function reportUnmet(site: UseSite, found: Type, target: AnyType): boolea
 
 /** How `checker`'s program calls, reads and takes apart values of `any` types (`TraitObjects`). */
 export function traitObjectsOf(checker: CheckerContext): TraitObjects {
+  const memberWitnesses: TraitObjects['memberWitnesses'] = (type, constraint, member) => {
+    if (!meetsMember(checker, { type, constraint, member })) {
+      return;
+    }
+    const { met } = memberConstraints(checker, { type, constraint, member });
+    return witnessesFor(searchSite(checker), member, met);
+  };
+  const memberFieldTypes: TraitObjects['memberFieldTypes'] = (type, constraint, member, field) =>
+    converting(memberConstraints(checker, { type, constraint, member }), (each) =>
+      requiredFieldType(checker, each, field, member),
+    );
   return {
-    memberWitnesses: (type, constraint, member) => {
-      if (!meetsMember(checker, { type, constraint, member })) {
-        return;
-      }
-      const { met } = memberConstraints(checker, { type, constraint, member });
-      return witnessesFor(searchSite(checker), member, met);
-    },
+    memberWitnesses,
     memberSignatures: (type, constraint, member, call) => {
       const signature = requirementType(checker, call.required);
       return converting(memberConstraints(checker, { type, constraint, member }), (each) =>
@@ -119,11 +125,15 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
         on,
         call,
       ),
-    witnessesMeeting: (type, constraint) => witnessesFor(searchSite(checker), type, constraint),
-    memberFieldTypes: (type, constraint, member, field) =>
-      converting(memberConstraints(checker, { type, constraint, member }), (each) =>
-        requiredFieldType(checker, each, field, member),
-      ),
+    memberFieldTypes,
+    // Read as an `any` value of the trait alone reads it, through the instantiation the type meets.
+    fieldMeeting: (type, constraint, field) => {
+      const through = traitAsAny(constraint, type);
+      return {
+        witnesses: () => memberWitnesses(through, 0, type),
+        types: memberFieldTypes(through, 0, type, field),
+      };
+    },
     mayHold: (type, target) => isYes(checker.typeRules.meets(type, target)),
     holdingMember: (members, type) =>
       members.find(

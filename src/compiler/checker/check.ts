@@ -260,6 +260,15 @@ export function checkProgram(
  * constraint's place, which the trait's variance may let differ, what is taken and given then
  * converting between the two (resolution/conformance/met-instantiations/index.ts).
  */
+/**
+ * How a member reads a field a trait requires: the calls it meets the trait with, asked only where
+ * it stores none of the field, and the types the read converts between, where they differ.
+ */
+export interface MetField {
+  readonly witnesses: () => readonly ResolvedCall[] | undefined;
+  readonly types: MemberConversion<Type> | undefined;
+}
+
 export interface TraitObjects {
   /**
    * The calls a value of `member` inside `type` is called through for its `constraint`-th
@@ -305,14 +314,11 @@ export interface TraitObjects {
     field: FieldDeclaration,
   ) => MemberConversion<Type> | undefined;
   /**
-   * The calls a value of `type` meets `constraint` with, as conformance found them once for the
-   * program (coherence, §8.2): its trait's functions', then the getters meeting the fields the
-   * type stores none of; undefined where it doesn't meet it.
+   * A read of `field`, which `constraint` requires, on a value of `type` known where it is read,
+   * which meets the trait itself or, a meet's instance, only through its variance (§8.2): as an
+   * `any` value of the one trait reads it, through the instantiation the type meets.
    */
-  readonly witnessesMeeting: (
-    type: Type,
-    constraint: Constraint,
-  ) => readonly ResolvedCall[] | undefined;
+  readonly fieldMeeting: (type: Type, constraint: Constraint, field: FieldDeclaration) => MetField;
   /**
    * Whether a value of `type` may be inside `target`, which every type test through an `any` type
    * asks, alone or as a union's member: it converts into it, through variance too, or meets its
