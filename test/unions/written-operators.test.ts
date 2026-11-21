@@ -238,6 +238,13 @@ describe('a meet (Rule 6)', () => {
     expect(await mainGives('Int', body, declarations)).toBe(21);
   });
 
+  // §4.2 Collapse: a recursive alias's meet at its argument is the one written with it (B138).
+  it('reduces in a recursive alias at its argument as written with it', () => {
+    const declarations = ['type Q = Int & (Int, Q)?', 'type L<T> = T & (Int, L<T>)?'];
+    expect(codesOf(...declarations, 'fn f(x: Q) -> String: x')).toEqual([]);
+    expect(codesOf(...declarations, 'fn f(x: L<Int>) -> String: x')).toEqual([]);
+  });
+
   it('reads a field both sides require as the meet of their field types', async () => {
     const declarations = [
       'trait Takes<T> { take: fn(T) -> Int }',

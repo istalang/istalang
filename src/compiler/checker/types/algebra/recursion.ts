@@ -9,11 +9,11 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { coreUnionOf } from '../identity/identity.ts';
+import { coreUnionOf, sameNormalForm } from '../identity/identity.ts';
 import { closeRecursive, type RecursiveGroup, rebuiltFrom } from '../identity/recursive-types.ts';
 import { mapAliasUse, type RecursiveLabel } from '../type/alias-uses.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
+import type { DifferenceType, MeetType, ParameterKey, Type } from '../type/index.ts';
 import {
   boundWithin,
   graphParts,
@@ -42,13 +42,8 @@ export function recursiveOf(group: RecursiveGroup): readonly Type[] {
       return type;
     }
     const children = typeChildren(type).map((child) => merged(child, bound));
-    // A meet or a difference holding the recursion reduces only now, the graph closed.
-    if (type.kind === 'meet') {
-      return meetOfAll(children, group.rules);
-    }
-    if (type.kind === 'difference') {
-      const [of = type.of, minus = type.minus] = children;
-      return differenceOf(of, minus, group.rules);
+    if (type.kind === 'meet' || type.kind === 'difference') {
+      return reducedOnceClosed(type, children, group.rules);
     }
     if (type.kind !== 'union') {
       return children.every((child, index) => child === typeChildren(type)[index])
@@ -86,6 +81,22 @@ export function recursiveOf(group: RecursiveGroup): readonly Type[] {
   return closed.map(
     (type) => reclosed[nodeOf(type) ?? graph.nodes.length + holding.indexOf(type)] ?? type,
   );
+}
+
+/**
+ * `type`, a meet or a difference holding the recursion, built again from `children` by its
+ * constructor, which only a closed graph lets reduce; `type` itself where nothing reduced, so its
+ * group needn't close again.
+ */
+function reducedOnceClosed(
+  type: MeetType | DifferenceType,
+  children: readonly Type[],
+  rules: TypeRules,
+): Type {
+  const [of = type, minus = type] = children;
+  const rebuilt =
+    type.kind === 'meet' ? meetOfAll(children, rules) : differenceOf(of, minus, rules);
+  return sameNormalForm(rebuilt, type) ? type : rebuilt;
 }
 
 /**
