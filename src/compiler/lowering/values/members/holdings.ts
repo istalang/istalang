@@ -55,7 +55,7 @@ export function holdingOf(context: CodeContext, given: Type, member: Type): Hold
     if (sameNormalForm(holder, member) || sameNormalForm(holder, baseOf(member))) {
       return { kind: 'itself' };
     }
-    return holder.kind === 'any' && traitObjects.holdingMember([holder], member) !== undefined
+    return holder.kind === 'any' && traitObjects.holds(member, holder)
       ? { kind: 'inAny', any: holder }
       : undefined;
   }
@@ -69,6 +69,21 @@ export function holdingOf(context: CodeContext, given: Type, member: Type): Hold
   return inside === undefined
     ? undefined
     : { kind: 'variantInAny', union: holder, variant: inside };
+}
+
+/**
+ * The variants of the `any` type `from` holding values of `member`: a type's own, its base's for a
+ * literal; for an `any` type, every one so far whose type it may hold, so code naming them is
+ * written again once the enum gains one (type-table.ts). A test and a conversion of an `any(X)`
+ * pattern's value both read it, so they pick out the same variants.
+ */
+export function heldVariants(context: CodeContext, from: AnyType, member: Type): readonly number[] {
+  const { tables, checker } = context;
+  return member.kind === 'any'
+    ? tables.types
+        .anyMembers(from)
+        .flatMap((type, variant) => (checker.traitObjects.mayHold(type, member) ? [variant] : []))
+    : [tables.types.anyVariant(from, member).variant];
 }
 
 /** Borrows the value of `held` the `variant`-th variant of the union or `any` value holds. */

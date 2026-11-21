@@ -47,7 +47,7 @@ import type { EntryOf } from '../tables/entries.ts';
 import { tableKey } from '../tables/names.ts';
 import { parameterTypeOf } from '../tables/parameter-types.ts';
 import { convertedIntoAny } from '../values/into-any.ts';
-import { heldAt, heldStep } from '../values/members/holdings.ts';
+import { heldAt, heldStep, heldVariants } from '../values/members/holdings.ts';
 import { outOfUnion } from '../values/members/index.ts';
 import { readMetField } from '../values/required-fields.ts';
 import { SynthesizedCode } from './index.ts';
@@ -138,8 +138,9 @@ export function anyConversionEntry(
   if (value === undefined) {
     unreachable('A conversion takes the value it converts.');
   }
+  const kept = heldVariants(code, from, to);
   switchOverMembers(code, from, value, (type, variant) => {
-    if (!checker.traitObjects.mayHold(type, to)) {
+    if (!kept.includes(variant)) {
       code.code.emit({ kind: 'unreachable', span: code.span });
       return;
     }

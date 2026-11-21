@@ -117,17 +117,20 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
       };
     },
     mayHold: (type, target) => isYes(checker.typeRules.meets(type, target)),
+    holds: (type, target) => holds(checker, type, target),
     holdingMember: (members, type) =>
       members.find(
-        (member): member is AnyType =>
-          member.kind === 'any' &&
-          isYes(
-            type.kind === 'any'
-              ? isBelow(type, member, checker.typeRules)
-              : checker.typeRules.meets(type, member),
-          ),
+        (member): member is AnyType => member.kind === 'any' && holds(checker, type, member),
       ),
   };
+}
+
+/** Whether `target` holds every value of `type` (`TraitObjects.holds`). */
+function holds(checker: CheckerContext, type: Type, target: AnyType): boolean {
+  const { typeRules } = checker;
+  return isYes(
+    type.kind === 'any' ? isBelow(type, target, typeRules) : typeRules.meets(type, target),
+  );
 }
 
 /**
@@ -145,9 +148,9 @@ export function membership(checker: CheckerContext, type: Type, target: AnyType)
  * base's; never an `any` type's, which converts into another entry by entry.
  */
 function mayHold(checker: CheckerContext, type: Type, target: AnyType): boolean {
-  const holds = (found: Type) =>
+  const meetsAll = (found: Type) =>
     meetsEach({ found, target }, checker.fitting, (met) => met.kind !== 'none');
-  return type.kind !== 'any' && (holds(type) || holds(baseOf(type)));
+  return type.kind !== 'any' && (meetsAll(type) || meetsAll(baseOf(type)));
 }
 
 /**

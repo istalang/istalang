@@ -15,7 +15,7 @@ import type { Branch, Label } from '../../functions/code-writer.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { equal } from '../operators.ts';
 import { branchOnVariants } from '../variant-values.ts';
-import { heldAt, holdingOf, laidOutAs, readHeld } from './holdings.ts';
+import { heldAt, heldVariants, holdingOf, laidOutAs, readHeld } from './holdings.ts';
 
 /** What a member test tests: a value, and the members it passes for. */
 interface MembersTest {
@@ -125,9 +125,8 @@ export function branchOnHeld(
 }
 
 /**
- * Jumps to `matched` when the `any` value `value` holds one of `members`, else to `otherwise`: a
- * type by its variant, an `any` type by every variant so far whose type it may hold, so the entry
- * is written again once the enum gains one (type-table.ts).
+ * Jumps to `matched` when the `any` value `value` holds one of `members`, else to `otherwise`, by
+ * the variants holding them (`heldVariants`).
  */
 function branchOnAnyVariants(
   context: CodeContext,
@@ -135,14 +134,7 @@ function branchOnAnyVariants(
   branch: Branch,
   span: AnchoredSpan,
 ): void {
-  const { tables, checker } = context;
-  const variants = members.flatMap((member) =>
-    member.kind === 'any'
-      ? tables.types
-          .anyMembers(value.type)
-          .flatMap((type, variant) => (checker.traitObjects.mayHold(type, member) ? [variant] : []))
-      : [tables.types.anyVariant(value.type, member).variant],
-  );
+  const variants = members.flatMap((member) => heldVariants(context, value.type, member));
   if (variants.length === 0) {
     context.code.jump(branch.otherwise, span);
     return;
