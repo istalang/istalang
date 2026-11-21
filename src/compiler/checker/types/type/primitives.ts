@@ -122,8 +122,8 @@ type LiteralBase = 'Int' | 'String' | 'Bool';
 
 /**
  * Whether `type` holds one value by its form alone, reading no declaration, as building a union
- * may not: a literal, `None`, `Unit`, or a tuple of these. Two such types of different keys share no
- * value and hold no other's.
+ * may not: a literal, `None`, `Unit`, or a tuple or shape of these. Two such types of different keys
+ * share no value and hold no other's.
  */
 export function holdsOneValueByForm(type: Type): boolean {
   return holdsOneValueAs(type, () => false);
@@ -141,6 +141,8 @@ export function holdsOneValueAs(type: Type, ofLeaf: (leaf: Type) => boolean): bo
       return type.name === 'None' || type.name === 'Unit';
     case 'tuple':
       return type.elements.every((element) => holdsOneValueAs(element, ofLeaf));
+    case 'anonymous':
+      return type.fields.every((field) => holdsOneValueAs(field.type, ofLeaf));
     default:
       return ofLeaf(type);
   }
