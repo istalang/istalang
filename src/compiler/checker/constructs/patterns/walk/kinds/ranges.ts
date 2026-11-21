@@ -6,7 +6,6 @@
 import { signedNumberOf } from '../../../../../syntax/expressions/literals/numbers.ts';
 import { binaryOperators, type Relation } from '../../../../../syntax/expressions/operators.ts';
 import type { LiteralPattern, RangePattern } from '../../../../../syntax/patterns.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
@@ -14,9 +13,11 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import { intType, isPrimitive } from '../../../../types/type/primitives.ts';
 import type { ValuePart } from '../parts.ts';
 import { failed, type Leaf } from '../pattern-tests.ts';
+import type { Reporting } from '../taking.ts';
 
 /** The leaf of the range pattern `node` against `part`. */
-export function rangeLeaf(context: BodyContext, node: RangePattern, part: ValuePart): Leaf {
+export function rangeLeaf(walk: Reporting, node: RangePattern, part: ValuePart): Leaf {
+  const { context } = walk;
   const bounds = [node.start, node.end].flatMap((bound) => (bound === undefined ? [] : [bound]));
   const types = bounds.map((bound) => context.expression(bound.value, intType));
   if (part.type.kind === 'error' || types.some((type) => type.kind === 'error')) {
@@ -24,14 +25,14 @@ export function rangeLeaf(context: BodyContext, node: RangePattern, part: ValueP
   }
   const notInt = [part.type, ...types].find((type) => !isPrimitive(type, 'Int'));
   if (notInt !== undefined) {
-    context.report(checkerDiagnostics.notIntRangePattern(node.span, typeText(notInt)));
+    walk.report(checkerDiagnostics.notIntRangePattern(node.span, typeText(notInt)));
     return failed;
   }
   const [start, end] = [node.start, node.end].map((bound) => bound && intValueOf(bound));
   const empty =
     start !== undefined && end !== undefined && (node.isInclusive ? start > end : start >= end);
   if (empty) {
-    context.report(checkerDiagnostics.emptyRangePattern(node.span));
+    walk.report(checkerDiagnostics.emptyRangePattern(node.span));
   }
   for (const bound of bounds) {
     preludeCall(context, {

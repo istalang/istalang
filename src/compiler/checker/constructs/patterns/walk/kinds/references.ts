@@ -28,31 +28,32 @@ import {
 import { anyShape } from '../../exhaustiveness/exhaustiveness.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';
 import { failed, type Leaf } from '../pattern-tests.ts';
-import { constructed } from '../taking.ts';
+import { constructed, type Reporting } from '../taking.ts';
 import { namedVariant, type VariantPart } from './named-variants.ts';
 
-export function reference(context: BodyContext, node: NamePattern, part: ValuePart): Leaf {
+export function reference(walk: Reporting, node: NamePattern, part: ValuePart): Leaf {
+  const { context } = walk;
   const name = lastName(node.path);
   const entity = context.entityOf(name);
   if (entity?.kind === 'variant' || entity?.kind === 'variants') {
-    const chosen = namedVariant(context, node, entity, part);
+    const chosen = namedVariant(walk, node, entity, part);
     if (chosen !== undefined && !holdsNothing(chosen)) {
-      context.report(checkerDiagnostics.bareVariantPattern(node.span, name.text));
+      walk.report(checkerDiagnostics.bareVariantPattern(node.span, name.text));
     }
     return chosen === undefined ? failed : variantLeaf(chosen);
   }
   if (entity !== undefined && patternTypeOf(context.checker, entity).kind !== 'none') {
-    return typeLeaf(context, node, entity, part);
+    return typeLeaf(walk, node, entity, part);
   }
   const constant = context.checker.constantNamed(context.module, name);
   if (constant === undefined) {
     if (entity !== undefined) {
-      context.report(checkerDiagnostics.notPatternName(node.span, name.text));
+      walk.report(checkerDiagnostics.notPatternName(node.span, name.text));
     }
     return failed;
   }
   if (!comparable(constant.type, part.type)) {
-    context.report(typeMismatchOf(node.span, part.type, constant.type));
+    walk.report(typeMismatchOf(node.span, part.type, constant.type));
   }
   const test: PatternTest = {
     kind: 'equal',
@@ -69,7 +70,8 @@ export function reference(context: BodyContext, node: NamePattern, part: ValuePa
  * nothing is tested and it covers the type (§11.4). A generic type takes its type arguments from
  * the part; a generic alias stands for no one type, so it names none.
  */
-function typeLeaf(context: BodyContext, node: NamePattern, entity: Entity, part: ValuePart): Leaf {
+function typeLeaf(walk: Reporting, node: NamePattern, entity: Entity, part: ValuePart): Leaf {
+  const { context } = walk;
   if (part.type.kind === 'error') {
     return failed;
   }
@@ -77,7 +79,7 @@ function typeLeaf(context: BodyContext, node: NamePattern, entity: Entity, part:
   const selection = namedSelection(context.checker, entity, undefined, part.type);
   if (selection !== undefined && selection.kind !== 'members') {
     const at = { span: node.span, name: lastName(node.path).text, given: 0 };
-    context.report(selectionRefused(selection, at));
+    walk.report(selectionRefused(selection, at));
     return failed;
   }
   if (
@@ -87,7 +89,7 @@ function typeLeaf(context: BodyContext, node: NamePattern, entity: Entity, part:
     return { tests: [], shape: anyShape };
   }
   const named = { span: node.span, name: lastName(node.path) };
-  context.report(otherTypeNamed(context.checker, entity, named, part.type));
+  walk.report(otherTypeNamed(context.checker, entity, named, part.type));
   return failed;
 }
 

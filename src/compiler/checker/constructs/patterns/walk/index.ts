@@ -173,6 +173,7 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
     bindings: [],
     refused: false,
     unnamed: [],
+    report: (diagnostic) => context.report(diagnostic),
     take: (node, part) => takeMatched(walk, node, part).shape,
   };
   return walk;
@@ -193,8 +194,7 @@ const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], Shape 
     walk.refutable
       ? takeArray(walk, { site: node, elements: node.elements }, part)
       : refused(walk, node, part),
-  RangePattern: (walk, node, part) =>
-    tested(walk, node, part, () => rangeLeaf(walk.context, node, part)),
+  RangePattern: (walk, node, part) => tested(walk, node, part, () => rangeLeaf(walk, node, part)),
   // What it selects of a union or an `any` value comes first (selections.ts); reached here, it
   // matches every value of its part, as a type pattern naming the part's type does.
   AnyPattern: (walk, node, part) =>
@@ -210,10 +210,9 @@ const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], Shape 
     if (isMissingName(lastName(node.path))) {
       return;
     }
-    return tested(walk, node, part, () => reference(walk.context, node, part));
+    return tested(walk, node, part, () => reference(walk, node, part));
   },
-  LiteralPattern: (walk, node, part) =>
-    tested(walk, node, part, () => literal(walk.context, node, part)),
+  LiteralPattern: (walk, node, part) => tested(walk, node, part, () => literal(walk, node, part)),
   ParenthesizedPattern: () => unreachable('Parenthesized patterns are unwrapped before dispatch.'),
   AsPattern: () => unreachable('An as-pattern is taken before dispatch.'),
   TuplePattern: (walk, node, part) =>
@@ -229,7 +228,7 @@ const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], Shape 
   },
   NestedFieldPattern: (walk, item, part) => walk.take(item.pattern, part),
   CompareFieldPattern: (walk, item, part) =>
-    tested(walk, item, part, () => comparison(walk.context, item, part)),
+    tested(walk, item, part, () => comparison(walk, item, part)),
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
@@ -284,7 +283,7 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
     bindAt(walk, node, asTested, neverType);
     return { shape: anyShape, part, surely: neverType };
   }
-  const selection = walk.refutable ? selectionOf(walk.context, node, part) : undefined;
+  const selection = walk.refutable ? selectionOf(walk, node, part) : undefined;
   if (selection === 'refused') {
     bindAt(walk, node, asTested, errorType);
     // A refused selection was a mistake, reported once: it takes anything, covering nothing.
@@ -306,7 +305,7 @@ function takeSelecting(walk: Walk, node: Pattern | PatternPart, part: ValuePart)
 /** Refuses type arguments `node` gives, unless they write its value's own type (`typed`). */
 function refuseUnwritten(walk: Walk, node: Pattern | PatternPart): void {
   if (node !== walk.typed) {
-    refuseTypeArguments(walk.context, node);
+    refuseTypeArguments(walk, node);
   }
 }
 
@@ -315,7 +314,7 @@ function refuseUnwritten(walk: Walk, node: Pattern | PatternPart): void {
  */
 function takeSelected(walk: Walk, node: Pattern | PatternPart, selection: Selection): Matched {
   if (selection.test.kind !== 'member') {
-    refuseTypeArguments(walk.context, node);
+    refuseTypeArguments(walk, node);
   }
   walk.found.push(selection.test);
   const { part } = selection;
@@ -403,7 +402,7 @@ function takeAlternatives(walk: Walk, node: OrPattern, part: ValuePart): Matched
   const rules = walk.context.checker.typeRules;
   for (const other of others) {
     if (!sameNames(first.bindings, other.bindings)) {
-      walk.context.report(checkerDiagnostics.differentAlternatives(other.span));
+      walk.report(checkerDiagnostics.differentAlternatives(other.span));
     }
   }
   walk.found.push({

@@ -48,6 +48,7 @@ import { rangeHolds } from './kinds/ranges.ts';
 import { namedMembers } from './named-members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
 import { ruledOutSelection, type Selection } from './pattern-tests.ts';
+import type { Reporting } from './taking.ts';
 
 /**
  * The member `node` selects of `part`, a part whose own type is `union`; undefined after a report.
@@ -56,17 +57,18 @@ import { ruledOutSelection, type Selection } from './pattern-tests.ts';
  * as far as earlier cases left them.
  */
 export function memberTaken(
-  context: BodyContext,
+  walk: Reporting,
   node: Pattern | PatternPart,
   part: ValuePart,
   union: UnionType,
 ): Selection | undefined {
+  const { context } = walk;
   const rules = context.checker.typeRules;
   const isTypePattern =
     node.kind === 'AnyPattern' || (node.kind === 'NamePattern' && namesType(context, node));
   // A range takes whole the literals it holds, as a type pattern does those of its base.
   const takesWhole = isTypePattern || node.kind === 'RangePattern';
-  const decided = selectedMembers(context, node, union, !takesWhole);
+  const decided = selectedMembers(walk, node, union, !takesWhole);
   if (decided === undefined) {
     return undefined;
   }
@@ -168,20 +170,20 @@ function namesType(context: BodyContext, node: NamePattern): boolean {
  * (`single`).
  */
 function selectedMembers(
-  context: BodyContext,
+  walk: Reporting,
   node: Pattern | PatternPart,
   union: UnionType,
   single: boolean,
 ): readonly Type[] | undefined {
-  const members = candidates(context, node, union);
+  const members = candidates(walk, node, union);
   if (members === undefined) {
     return undefined;
   }
   const text = typeText(union);
   if (single && members.length > 1) {
     const texts = members.map(typeText);
-    const how = variantTelling(context, node, members) ?? telling(node, texts);
-    context.report(checkerDiagnostics.severalMembers(node.span, text, texts, how));
+    const how = variantTelling(walk.context, node, members) ?? telling(node, texts);
+    walk.report(checkerDiagnostics.severalMembers(node.span, text, texts, how));
     return undefined;
   }
   return members;
@@ -238,10 +240,11 @@ function variantTelling(
 
 /** The members `node` may select, as its kind says; undefined for a name naming nothing. */
 function candidates(
-  context: BodyContext,
+  walk: Reporting,
   node: Pattern | PatternPart,
   union: UnionType,
 ): readonly Type[] | undefined {
+  const { context } = walk;
   const { members } = union;
   switch (node.kind) {
     case 'LiteralPattern':
@@ -263,12 +266,12 @@ function candidates(
         : membersOfType(context.checker.typeRules, covered, members);
     }
     case 'NamePattern':
-      return namedMembers(context, node, union);
+      return namedMembers(walk, node, union);
     case 'VariantCallPattern':
-      return namedMembers(context, node.callee, union);
+      return namedMembers(walk, node.callee, union);
     case 'StructPattern': {
       if (node.type !== undefined) {
-        return namedMembers(context, node.type, union);
+        return namedMembers(walk, node.type, union);
       }
       const fields = node.fields.flatMap((item) =>
         item.kind === 'Invalid' ? [] : [item.field.text],

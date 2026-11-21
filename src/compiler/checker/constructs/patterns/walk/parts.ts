@@ -16,7 +16,6 @@ import { type Identifier, lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { Checker } from '../../../check.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
 import { itemField } from '../../../surface/struct-items.ts';
@@ -28,6 +27,7 @@ import { outerLayoutOf, unfolded } from '../../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { namesOwnType, patternTypeOf } from '../../../types/written/pattern-types.ts';
+import type { Reporting } from './taking.ts';
 
 /**
  * A part of a value being taken apart: its type, and the steps to it from the whole value; `Step`
@@ -97,7 +97,7 @@ export function knownAs<Step extends PartStep>(
  * (§4.6), at `span`; each of the error type, after a report, when it is anything else.
  */
 export function elementParts<Step extends PartStep>(
-  context: Pick<BodyContext, 'report' | 'checker'>,
+  taking: Pick<Reporting, 'report'>,
   part: ValuePart<Step | number>,
   count: number,
   span: AnchoredSpan,
@@ -105,7 +105,7 @@ export function elementParts<Step extends PartStep>(
   const type = unfolded(part.type);
   const fits = type.kind === 'error' || (type.kind === 'tuple' && type.elements.length === count);
   if (!fits) {
-    context.report(checkerDiagnostics.tupleArity(span, count, typeText(type)));
+    taking.report(checkerDiagnostics.tupleArity(span, count, typeText(type)));
   }
   return Array.from({ length: count }, (_, index) => ({
     type: type.kind === 'tuple' && fits ? (type.elements[index] ?? errorType) : errorType,
@@ -121,21 +121,22 @@ export function elementParts<Step extends PartStep>(
  * takes a variant apart itself.
  */
 export function structParts(
-  context: BodyContext,
+  taking: Reporting,
   named: NamedType | undefined,
   type: Type,
   span: AnchoredSpan,
 ): readonly FieldMember[] | undefined {
+  const { context } = taking;
   const entity = named === undefined ? undefined : context.entityOf(lastName(named.path));
   if (entity?.kind === 'variant' || entity?.kind === 'variants') {
-    context.report(checkerDiagnostics.refutableTarget(span));
+    taking.report(checkerDiagnostics.refutableTarget(span));
     return undefined;
   }
   if (type.kind === 'error' || (named !== undefined && entity === undefined)) {
     return undefined;
   }
   if (named !== undefined && entity !== undefined && !namesOwnType(context.checker, entity, type)) {
-    context.report(
+    taking.report(
       otherTypeNamed(
         context.checker,
         entity,
@@ -147,7 +148,7 @@ export function structParts(
   }
   const fields = context.checker.fieldsOf(type);
   if (fields === undefined) {
-    context.report(checkerDiagnostics.notStructValue(span, typeText(type)));
+    taking.report(checkerDiagnostics.notStructValue(span, typeText(type)));
   }
   return fields;
 }
@@ -178,7 +179,7 @@ export function structFieldStep(part: ValuePart<PartStep>, name: string): FieldS
  * and its part has the error type.
  */
 export function fieldPart<Step extends PartStep>(
-  context: Pick<BodyContext, 'report' | 'recordField'>,
+  taking: Reporting,
   fields: readonly FieldMember[] | undefined,
   item: { readonly name: Identifier | undefined; readonly span: AnchoredSpan },
   part: ValuePart<Step | FieldStep>,
@@ -186,11 +187,11 @@ export function fieldPart<Step extends PartStep>(
   const index = fields === undefined ? -1 : itemField(item.name, fields);
   const field = fields?.[index];
   if (field !== undefined && item.name !== undefined) {
-    context.recordField(item.name, field);
+    taking.context.recordField(item.name, field);
   }
   if (fields !== undefined && field === undefined) {
     const type = typeText(part.type);
-    context.report(
+    taking.report(
       item.name === undefined
         ? checkerDiagnostics.positionalNeedsOneField(item.span, type, fields.length)
         : checkerDiagnostics.unknownField(item.name.span, type, item.name.text),

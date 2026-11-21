@@ -250,6 +250,7 @@ interface Assigning extends Taking<PreparedTarget, AssignedStep> {
 function assigningIn(context: BodyContext, node: Assignment): Assigning {
   const assigning: Assigning = {
     context,
+    report: (diagnostic) => context.report(diagnostic),
     site: node,
     parts: [],
     valueSpan: node.value.span,
