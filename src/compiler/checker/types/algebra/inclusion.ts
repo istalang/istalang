@@ -15,6 +15,7 @@
 
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
+import { typeChildren } from '../type/type-children.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { type Component, componentOf, isOneValue } from './descriptors.ts';
 import { byKey } from './keys.ts';
@@ -50,12 +51,7 @@ export function withoutWithin(
 
 /** Whether `type` is a tuple or shape holding `Never` as an item, at any depth: empty by its form. */
 function holdsNever(type: Type): boolean {
-  const items =
-    type.kind === 'tuple'
-      ? type.elements
-      : type.kind === 'anonymous'
-        ? type.fields.map((field) => field.type)
-        : [];
+  const items = type.kind === 'tuple' || type.kind === 'anonymous' ? typeChildren(type) : [];
   return items.some((item) => isPrimitive(item, 'Never') || holdsNever(item));
 }
 

@@ -37,6 +37,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { TraitDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { isBelow } from '../../algebra/questions.ts';
 import {
   hasMember,
   literalsBase,
@@ -367,14 +368,15 @@ function intoAnyMember(found: UnionType, expected: UnionType, rules: Matching): 
 /**
  * A member of `expected` that `member`, a member of a union found, goes into: its own, its base
  * when it is a literal or a member parameter standing for one (`literalsBase`), or an `any`
- * member it enters (§4.2), which holds it as its own type; or undefined.
+ * member holding its values (§4.2, the algebra's `isBelow`), which holds it as its own type; or
+ * undefined.
  */
 function intoMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
   return (
     ownMember(member, expected, rules) ??
     baseMember(member, expected, rules) ??
     expected.members.find(
-      (each): each is AnyType => each.kind === 'any' && rules.entersAny(member, each),
+      (each): each is AnyType => each.kind === 'any' && isBelow(member, each, rules).kind === 'yes',
     )
   );
 }

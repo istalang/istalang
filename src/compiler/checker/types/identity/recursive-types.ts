@@ -26,7 +26,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { RecursiveLabel } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
 import { isComputed, type RecursiveGraph, type RecursiveType } from '../type/computed-types.ts';
-import { membersOf, type Type } from '../type/index.ts';
+import type { Type } from '../type/index.ts';
 import {
   holdsRecursion,
   namesNodeOf,

@@ -8,6 +8,7 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { coreUnionOf } from '../identity/identity.ts';
 import { closeRecursive, type RecursiveGroup, rebuiltFrom } from '../identity/recursive-types.ts';
 import { mapAliasUse, type RecursiveLabel } from '../type/alias-uses.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
@@ -16,6 +17,7 @@ import {
   boundWithin,
   graphParts,
   graphPlaceOf,
+  isLeafType,
   typeChildren,
   withChildrenAsWritten,
 } from '../type/type-children.ts';
@@ -30,11 +32,11 @@ import { mergedByInclusion } from './inclusion.ts';
 export function recursiveOf(group: RecursiveGroup): readonly Type[] {
   const closed = closeRecursive(group);
   const graph = closed.find((type) => type.kind === 'recursive')?.graph;
-  if (graph === undefined) {
-    return closed;
-  }
-  const merged = (type: Type, bound: Parameters<typeof graphPlaceOf>[2]): Type => {
-    if (graphPlaceOf(type, graph, bound) !== 'built') {
+  // A group whose recursion closed away gives plain types, every union in them built by the core.
+  const isBuilt = (type: Type, bound: ReadonlySet<ParameterKey>) =>
+    graph === undefined ? !isLeafType(type) : graphPlaceOf(type, graph, bound) === 'built';
+  const merged = (type: Type, bound: ReadonlySet<ParameterKey>): Type => {
+    if (!isBuilt(type, bound)) {
       return type;
     }
     const children = typeChildren(type).map((child) => merged(child, bound));
@@ -47,21 +49,33 @@ export function recursiveOf(group: RecursiveGroup): readonly Type[] {
     return kept.length === type.members.length &&
       children.every((child, index) => child === type.members[index])
       ? type
-      : { kind: 'union', members: kept };
+      : coreUnionOf(kept);
   };
-  const bodies = graph.nodes.map((body) => merged(body, new Set()));
-  if (bodies.every((body, index) => body === graph.nodes[index])) {
-    return closed;
+  if (graph === undefined) {
+    return closed.map((type) => merged(type, new Set()));
   }
   const nodeOf = (type: Type) =>
     type.kind === 'recursive' && type.graph === graph ? type.node : undefined;
+  // A body may close to a type holding the graph rather than to one of its nodes (`Int | A`), which
+  // merges as the nodes do and closes again with them.
+  const holding = closed.filter((type) => nodeOf(type) === undefined);
+  const bodies = [...graph.nodes, ...holding].map((body) => merged(body, new Set()));
+  if (
+    bodies.every(
+      (body, index) => body === (graph.nodes[index] ?? holding[index - graph.nodes.length]),
+    )
+  ) {
+    return closed;
+  }
   const reclosed = closeRecursive({
     bodies,
     placeholderOf: nodeOf,
-    labels: graph.labels,
+    labels: [...graph.labels, ...holding.map(() => undefined)],
     rules: group.rules,
   });
-  return closed.map((type) => reclosed[nodeOf(type) ?? -1] ?? type);
+  return closed.map(
+    (type) => reclosed[nodeOf(type) ?? graph.nodes.length + holding.indexOf(type)] ?? type,
+  );
 }
 
 /**

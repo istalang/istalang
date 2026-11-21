@@ -20,6 +20,7 @@ import type {
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
 import { unionOf } from '../algebra/index.ts';
+import { recursiveOf } from '../algebra/recursion.ts';
 import { answerFor } from '../type/answers.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
@@ -27,7 +28,6 @@ import { simpleMark } from '../type/mark-orders.ts';
 import { baseOf, boolType, intType, neverType, stringType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { closeRecursive } from './recursive-types.ts';
 
 /** A body as generated: a union of leaves and parts, or a part. */
 export type Spec =
@@ -295,9 +295,9 @@ export function bodiesOf(
   );
 }
 
-/** `bodies` closed as one group, by `showingRules`. */
+/** `bodies` built as one recursive group, as construction builds it (`recursiveOf`), by `showingRules`. */
 export function closed(bodies: readonly Type[]): readonly Type[] {
-  return closeRecursive({
+  return recursiveOf({
     bodies,
     placeholderOf: (type) =>
       type.kind === 'parameter' && type.declaration.kind === 'TypeAliasDeclaration'

@@ -50,13 +50,12 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): boo
     return true;
   }
   const mentionsUnknown = (type: Type) => openKeysIn(type).some(equating.isUnknown);
-  if (!mentionsUnknown(declared) && mentionsUnknown(given)) {
-    // Equality is symmetric: the side holding the variables is matched as the declared one, as the
-    // expected type matches a result's (infer.ts `expect`).
-    return equalTypes(given, declared, equating);
-  }
   if (!mentionsUnknown(declared)) {
-    return standsAsIs(given, declared, equating.fitting);
+    // Equality is symmetric: the side holding the variables is matched as the declared one, as the
+    // expected type matches a result's (infer.ts `expect`); two holding none are the same set.
+    return mentionsUnknown(given)
+      ? equalTypes(given, declared, equating)
+      : standsAsIs(given, declared, equating.fitting);
   }
   if (declared.kind === 'recursive' || given.kind === 'recursive') {
     return equating.unfolding.relate(declared, given, true, (unfoldedDeclared, unfoldedGiven) =>
@@ -74,7 +73,8 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): boo
     return equating.bind(given.variable, declared);
   }
   if (isComputed(declared)) {
-    return mentionsUnknown(declared) || sameNormalForm(declared, given);
+    // It holds a variable not found yet, so it reduces only once that is found.
+    return true;
   }
   return declared.kind === 'union'
     ? equalUnion(declared, given, equating)

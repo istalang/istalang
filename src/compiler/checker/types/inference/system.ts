@@ -142,8 +142,7 @@ export class CallSystem {
       ...fitting,
       exact: (expected, found) => this.#atomic(() => relatedAsIs(expected, found, relating)),
       same: (expected, found) => this.#atomic(() => this.#equal(expected, found)),
-      ordered: (order, lower, upper) =>
-        this.#atomic(() => orderedAsIs(order, lower, upper, relating)),
+      ordered: (order, low, high) => this.#atomic(() => orderedAsIs(order, low, high, relating)),
       attempt: (probe) => this.#atomic(probe),
       trial: (probe) => this.#trial(probe),
       entersAny: (found, target) => this.#atomic(() => convertsIntoAny(target, found, relating)),
