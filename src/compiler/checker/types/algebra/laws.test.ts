@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { typeKeys } from '../identity/type-keys.ts';
 import { typeText } from '../text/type-text.ts';
-import { type Answer, isYes } from '../type/answers.ts';
+import { type Answer, mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { neverType } from '../type/primitives.ts';
 import { differenceOf, isTestable, meetOf, unionOf } from './index.ts';
@@ -28,7 +28,7 @@ function decided(answer: Answer): boolean {
   if (answer.kind === 'notYet') {
     throw new Error(`A question over the universe was not decided (${answer.cause}).`);
   }
-  return isYes(answer);
+  return mustHold(answer, 'fails');
 }
 
 const below = (lower: Type, upper: Type) => decided(isBelow(lower, upper, rules));

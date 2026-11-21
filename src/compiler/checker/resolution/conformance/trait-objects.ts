@@ -42,7 +42,7 @@ import {
   requiredFieldType,
   requirementType,
 } from '../../types/traits/constraints.ts';
-import { type Answer, answerFor, isYes, pendingAnswer } from '../../types/type/answers.ts';
+import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
 import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
@@ -116,7 +116,7 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
         types: memberFieldTypes(through, type, field),
       };
     },
-    mayHold: (type, target) => isYes(checker.typeRules.meets(type, target)),
+    mayHold: (type, target) => mustHold(checker.typeRules.meets(type, target), 'fails'),
     holds: (type, target) => holds(checker, type, target),
     holdingMember: (members, type) =>
       members.find(
@@ -128,8 +128,9 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
 /** Whether `target` holds every value of `type` (`TraitObjects.holds`). */
 function holds(checker: CheckerContext, type: Type, target: AnyType): boolean {
   const { typeRules } = checker;
-  return isYes(
+  return mustHold(
     type.kind === 'any' ? isBelow(type, target, typeRules) : typeRules.meets(type, target),
+    'fails',
   );
 }
 

@@ -34,7 +34,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { referenceTo } from '../calls/emit-call.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { eachKeyedField, type KeyedField, writeKeyed } from '../values/keyed-fields.ts';
-import { fieldOf } from './parts.ts';
+import { laidOutFieldOf } from './parts.ts';
 import type { FlowWriter } from './writer.ts';
 
 /**
@@ -219,7 +219,7 @@ function stepped(
 ): Located {
   const { checker } = writer.context;
   const field = (name: string) => {
-    const { member, read } = fieldOf(writer, type, name);
+    const { member, read } = laidOutFieldOf(writer, type, name);
     return {
       location: deeper(location, [{ kind: 'field', field: read.index }]),
       type: member.type,

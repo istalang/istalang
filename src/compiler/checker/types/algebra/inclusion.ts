@@ -15,7 +15,7 @@
  */
 
 import { coreUnionOf } from '../identity/identity.ts';
-import { isYes } from '../type/answers.ts';
+import { mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { holdsOneValueByForm, isPrimitive } from '../type/primitives.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
@@ -35,11 +35,11 @@ export function mergedUnionOf(types: readonly Type[], rules: AlgebraRules): Type
 /** `members` but each below another kept one (the banner). */
 function mergedByInclusion(members: readonly Type[], rules: AlgebraRules): readonly Type[] {
   const valued = members.filter(
-    (member) => !(emptyByForm(member) && isYes(isEmpty(member, rules))),
+    (member) => !(emptyByForm(member) && mustHold(isEmpty(member, rules), 'fails')),
   );
   return withoutWithin(
     valued,
-    (member, other) => isYes(isBelow(member, other, rules)),
+    (member, other) => mustHold(isBelow(member, other, rules), 'fails'),
     holdersAmong(valued),
   );
 }

@@ -36,19 +36,37 @@ export const pendingAnswer: NotYet = Object.freeze({ kind: 'notYet', cause: 'pen
 export const budgetAnswer: NotYet = Object.freeze({ kind: 'notYet', cause: 'budget' });
 
 /**
- * Whether `answer` is a decided yes: where a choice must be made now, "not yet" counts as no, so
- * every caller treating it so is found by this name (Rule 2).
+ * What a question past its budget reads as at a site deciding now: failing, while deciding, so a
+ * choice errs toward the ordinary report; holding only where a failed choice is asked again, so one
+ * it alone failed is reported as too large (`budgetReadingOf`). Each site states its reading.
  */
-export function isYes(answer: Answer): boolean {
-  return answer.kind === 'yes';
+export type BudgetReading = 'holds' | 'fails';
+
+/** Whether `answer` surely holds now: a yes; past its budget, as `budget` reads; never pending. */
+export function mustHold(answer: Answer, budget: BudgetReading): boolean {
+  switch (answer.kind) {
+    case 'yes':
+      return true;
+    case 'no':
+      return false;
+    default:
+      return answer.cause === 'budget' && budget === 'holds';
+  }
 }
 
 /**
- * Whether `answer` is a decided no: where a choice must be made now, "not yet" counts as yes, so
- * every caller treating it so is found by this name (Rule 2).
+ * Whether `answer` may still hold: not a no; a pending one, whose settling decides it again; past
+ * its budget, as `budget` reads.
  */
-export function isNo(answer: Answer): boolean {
-  return answer.kind === 'no';
+export function mayHold(answer: Answer, budget: BudgetReading): boolean {
+  switch (answer.kind) {
+    case 'yes':
+      return true;
+    case 'no':
+      return false;
+    default:
+      return answer.cause === 'pending' || budget === 'holds';
+  }
 }
 
 /** How a caller decides a question past its budget where a choice is made now (`TypeRules`). */
@@ -56,20 +74,9 @@ interface BudgetPolicy {
   readonly budgetHolds?: boolean | undefined;
 }
 
-/**
- * Whether `answer` holds where a choice is made now: a yes; a question past its budget only where
- * `rules` say it holds, as a failed choice asked again does (Rule 2).
- */
-export function holdsNow(answer: Answer, rules: BudgetPolicy): boolean {
-  return answer.kind === 'yes' || (answer === budgetAnswer && rules.budgetHolds === true);
-}
-
-/**
- * Whether `answer` rules a relation out now: a no; a question past its budget unless `rules` say
- * it holds; never a `pending` one, which only waits on a variable, whose settling decides it again.
- */
-export function rulesOut(answer: Answer, rules: BudgetPolicy): boolean {
-  return answer.kind === 'no' || (answer === budgetAnswer && rules.budgetHolds !== true);
+/** The budget reading of `rules`: holding only where they ask a failed choice again. */
+export function budgetReadingOf(rules: BudgetPolicy): BudgetReading {
+  return rules.budgetHolds === true ? 'holds' : 'fails';
 }
 
 /** The answer a decided question gets. */

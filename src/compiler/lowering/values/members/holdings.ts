@@ -21,7 +21,7 @@ import type { PlaceStep } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
-import { unfoldRecursive } from '../../../checker/types/type/computed-types.ts';
+import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf, isLiteralOrNone } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -42,15 +42,10 @@ export type Holding =
   | { readonly kind: 'variant'; readonly union: UnionType; readonly variant: Type }
   | { readonly kind: 'variantInAny'; readonly union: UnionType; readonly variant: AnyType };
 
-/** `type` as its values are laid out: what a recursive type unfolds to (the banner). */
-export function laidOutAs(type: Type): Type {
-  return type.kind === 'recursive' ? unfoldRecursive(type) : type;
-}
-
 /** Where `holder` holds a value of `member` (`Holding`); undefined when it holds none. */
 export function holdingOf(context: CodeContext, given: Type, member: Type): Holding | undefined {
   const { traitObjects } = context.checker;
-  const holder = laidOutAs(given);
+  const holder = unfolded(given);
   if (holder.kind !== 'union') {
     if (sameNormalForm(holder, member) || sameNormalForm(holder, baseOf(member))) {
       return { kind: 'itself' };

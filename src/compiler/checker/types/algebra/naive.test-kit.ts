@@ -13,7 +13,7 @@
  */
 
 import { typeKeys } from '../identity/type-keys.ts';
-import { isYes } from '../type/answers.ts';
+import { mustHold } from '../type/answers.ts';
 import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, FunctionType, LiteralValue, NominalType, Type } from '../type/index.ts';
 import { literalBase } from '../type/primitives.ts';
@@ -171,10 +171,13 @@ export class NaiveTwin {
     if (concrete.length === 0) {
       const given = anys.flatMap((atom) => atom.constraints);
       return negativeAnys.some((target) =>
-        target.constraints.every((needed) => isYes(this.#rules.traitImplies(given, needed))),
+        target.constraints.every((needed) =>
+          mustHold(this.#rules.traitImplies(given, needed), 'fails'),
+        ),
       );
     }
-    const meets = (atom: Type, target: AnyType) => isYes(this.#rules.meets(atom, target));
+    const meets = (atom: Type, target: AnyType) =>
+      mustHold(this.#rules.meets(atom, target), 'fails');
     if (anys.some((target) => concrete.some((atom) => !meets(atom, target)))) {
       return true;
     }

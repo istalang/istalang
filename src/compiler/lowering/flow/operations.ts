@@ -26,7 +26,7 @@ import { type ConstantForm, literalTypeForm } from '../../checker/surface/consta
 import type { Argument, Operation, ValueId } from '../../checker/surface/flow-ir.ts';
 import { mayBeNone } from '../../checker/types/algebra/index.ts';
 import { testedFit } from '../../checker/types/fitting/fit/index.ts';
-import { isNo } from '../../checker/types/type/answers.ts';
+import { mayHold } from '../../checker/types/type/answers.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
@@ -136,7 +136,8 @@ function constantOf(
   span: AnchoredSpan,
 ): Register {
   const { context } = writer;
-  const holdsNone = () => !isNo(mayBeNone(type, context.checker.typeRules));
+  // A `null` is `none` wherever `none` may be held: a layout never decides past a not yet.
+  const holdsNone = () => mayHold(mayBeNone(type, context.checker.typeRules), 'holds');
   return form.kind === 'primitive' && form.value === null && holdsNone()
     ? noneOf(context, type, span)
     : context.constant(constantValue(context.tables, form), type, span);
@@ -303,11 +304,11 @@ function copied(writer: FlowWriter, operation: Of<'copy'>): void {
 /**
  * The two sides `==` compares, as values of one type (§10.2). Checking records the conversion of a
  * side it knows the type of, a flow `copy` that owns and releases what it makes; one it knows only
- * per instantiation, as `t == 5` on a `T`, it can't (checker/resolution/calls/equality.ts), so where
- * an instance leaves the sides of two types, the one fitting the other's converts into it, the right
- * side first as checking tries it, by `==`'s own fit (`testedFit`: no one-element tuple is made or
- * taken apart). Sides neither fits compare as they are, never equal; what a literal converts into is
- * never disposed of.
+ * per instantiation, as `t == 5` on a `T`, it can't (checker/resolution/calls/equality.ts), so
+ * where an instance leaves the sides of two types, the one fitting the other's converts into it,
+ * the right side first as checking tries it, by `==`'s own fit (`testedFit`: no one-element tuple
+ * is made or taken apart). Sides neither fits compare as they are, never equal; what a literal
+ * converts into is never disposed of.
  */
 function comparedAlike(
   writer: FlowWriter,

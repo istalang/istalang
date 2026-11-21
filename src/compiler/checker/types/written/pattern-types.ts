@@ -33,7 +33,7 @@ import type { AlgebraRules } from '../algebra/algebra-rules.ts';
 import { meetOf, unionOf } from '../algebra/index.ts';
 import { isBelow, isEmpty } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { budgetAnswer, isYes } from '../type/answers.ts';
+import { budgetAnswer, mustHold } from '../type/answers.ts';
 import { outerLayoutOf, unfolded, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, NominalDeclaration, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
@@ -235,16 +235,17 @@ export function undecidedMeets(
 export function coverJudged(type: Type, covered: Type, rules: AlgebraRules): CoverJudged {
   const met = meetOf(type, covered, rules);
   const empty = isEmpty(met, rules);
-  if (isYes(empty)) {
+  if (mustHold(empty, 'fails')) {
     return { kind: 'none' };
   }
   const whole = isBelow(type, covered, rules);
+  // Read as it is: past its budget is reported (5381), neither a yes nor a no.
   if (empty === budgetAnswer || whole === budgetAnswer) {
     return { kind: 'budget' };
   }
   const reduced = membersOf(met).filter((member) => member.kind !== 'meet');
   return reduced.length > 0
-    ? { kind: 'met', type: unionOf(reduced, rules), whole: isYes(whole) }
+    ? { kind: 'met', type: unionOf(reduced, rules), whole: mustHold(whole, 'fails') }
     : { kind: 'undecided', type: met };
 }
 

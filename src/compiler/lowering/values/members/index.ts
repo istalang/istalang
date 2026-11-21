@@ -28,20 +28,13 @@ import type { Value } from '../../../../definition/values/values.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
+import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { AnyType, LiteralType, Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf, isLiteralOrNone, isPrimitive } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { emitConstant } from '../../tables/constants.ts';
-import {
-  anyConverted,
-  heldAt,
-  heldIn,
-  holdingOf,
-  laidOutAs,
-  memberValue,
-  readHeld,
-} from './holdings.ts';
+import { anyConverted, heldAt, heldIn, holdingOf, memberValue, readHeld } from './holdings.ts';
 import { branchOnHeld } from './tests.ts';
 
 /** The value of `holder` that is the one value of `member`, a literal or `None`. */
@@ -67,7 +60,7 @@ export function intoUnion(
   span: AnchoredSpan,
 ): Register {
   const { register } = value;
-  const type = laidOutAs(value.type);
+  const type = unfolded(value.type);
   if (sameNormalForm(type, union)) {
     return register;
   }
@@ -94,8 +87,8 @@ export function outOfUnion(
   span: AnchoredSpan,
 ): Register {
   const { register } = value;
-  const type = laidOutAs(value.type);
-  const to = laidOutAs(given);
+  const type = unfolded(value.type);
+  const to = unfolded(given);
   if (sameNormalForm(to, type)) {
     return register;
   }
@@ -160,7 +153,7 @@ function outOfAny(
  * since it is its base's value already, and the tag's literal for a union.
  */
 export function asBase(context: CodeContext, value: TypedValue, span: AnchoredSpan): Register {
-  const type = laidOutAs(value.type);
+  const type = unfolded(value.type);
   if (type.kind !== 'union') {
     return value.register;
   }

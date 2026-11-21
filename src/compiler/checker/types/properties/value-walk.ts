@@ -5,7 +5,7 @@
  * (value-kinds.ts), handle reach (rules/lifetimes/type-reach.ts), finiteness (finiteness.ts) and
  * opaque layouts (rules/parametricity/opaque-types.ts).
  *
- * - A type holds what its parts hold, one level down by its kind (`partsOf`): a tuple's elements,
+ * - A type holds what its parts hold, one level down by its kind (`heldPartsOf`): a tuple's elements,
  *   an anonymous struct's fields, a union's members, a mapped type's fields and value, and a
  *   declared type's parts as the question's view reads them (`ValueView`). A value of a meet is a
  *   value of each side, and one of a difference a value of its `of`, so those are its parts, and
@@ -164,9 +164,9 @@ function caseTypesOf(reader: WrittenReader, type: MatchType): readonly Type[] {
   );
 }
 
-/** The parts a value of each kind of type holds one level down (`partsOf`). */
+/** The parts a value of each kind of type holds one level down (`heldPartsOf`). */
 const partsByKind: Handlers<ValueView, Type, [], readonly Type[]> = {
-  recursive: (view, type) => partsOf(view, unfolded(type)),
+  recursive: (view, type) => heldPartsOf(view, unfolded(type)),
   tuple: (_, type) => type.elements,
   anonymous: (_, type) => type.fields.map((field) => field.type),
   union: (_, type) => type.members,
@@ -188,7 +188,7 @@ const partsByKind: Handlers<ValueView, Type, [], readonly Type[]> = {
 };
 
 /** What a value of `type` holds one level down, as `view` reads it (the banner). */
-export function partsOf(view: ValueView, type: Type): readonly Type[] {
+export function heldPartsOf(view: ValueView, type: Type): readonly Type[] {
   return handlerOf(partsByKind, type)(view, type);
 }
 
@@ -278,7 +278,7 @@ class ValueWalk<A> {
       return fold.join(own, fold.meet(type.parts.map((side) => this.step(side))));
     }
     let answer = own;
-    for (const part of partsOf(this.#view, type)) {
+    for (const part of heldPartsOf(this.#view, type)) {
       const held = this.step(part);
       answer = fold.join(answer, fold.through?.(type, held) ?? held);
       if (fold.settled?.(answer) === true) {

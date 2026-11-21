@@ -20,7 +20,7 @@ import type { Constraint, Type } from '../types/type/index.ts';
 import { denotationsOf } from './denotations/index.ts';
 import { itemHolding } from './holders.ts';
 import { keyDenotationsOf } from './key-denotations.ts';
-import { membersOf } from './members.ts';
+import { accessibleMembersOf } from './members.ts';
 
 export class Lookup implements LookupQueries {
   readonly #checker: CheckerContext;
@@ -49,7 +49,7 @@ export class Lookup implements LookupQueries {
   }
 
   membersOf(module: ModuleId, type: Type, access?: MemberAccess): TypeMembers {
-    return membersOf(this.#checker, module, type, access);
+    return accessibleMembersOf(this.#checker, module, type, access);
   }
 
   constraintsOf(type: Type): readonly Constraint[] {

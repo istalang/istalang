@@ -3,7 +3,7 @@
  * reading of each kind: an enum's variants that hold no value (Rule 8) are none of them.
  */
 
-import { isYes } from '../type/answers.ts';
+import { mustHold } from '../type/answers.ts';
 import { outerLayoutOf } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { literalType } from '../type/primitives.ts';
@@ -67,7 +67,7 @@ function declaredConstructors(
       return {
         kind: 'variants',
         variants: parts.variants.filter(
-          ({ fields }) => !fields.some((field) => isYes(isEmpty(field, rules))),
+          ({ fields }) => !fields.some((field) => mustHold(isEmpty(field, rules), 'fails')),
         ),
       };
     case 'fields':

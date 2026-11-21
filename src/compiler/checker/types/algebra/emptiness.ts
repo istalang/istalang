@@ -29,7 +29,7 @@ import {
   type Answer,
   budgetAnswer,
   everyAnswer,
-  isYes,
+  mustHold,
   negatedAnswer,
   noAnswer,
   pendingAnswer,
@@ -137,7 +137,7 @@ class EmptinessQuestion implements Question {
     // A branching split doubles the work per negative split so: where the negatives already atoms
     // empty the clause, every branch is empty, and none is walked.
     const branches = split.kind === 'meet' || split.kind === 'difference';
-    if (branches && isYes(this.#atomsEmpty(pos, neg.filter(isAtom)))) {
+    if (branches && mustHold(this.#atomsEmpty(pos, neg.filter(isAtom)), 'fails')) {
       return yesAnswer;
     }
     switch (split.kind) {
@@ -208,7 +208,9 @@ class EmptinessQuestion implements Question {
     return pos.some(
       (atom) =>
         isOpen(atom) &&
-        targets.some((target) => this.#read(1) && isYes(this.rules.meets(atom, target))),
+        targets.some(
+          (target) => this.#read(1) && mustHold(this.rules.meets(atom, target), 'fails'),
+        ),
     );
   }
 

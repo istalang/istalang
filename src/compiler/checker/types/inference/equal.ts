@@ -27,10 +27,11 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import {
   type Answer,
   answerFor,
+  budgetReadingOf,
   everyAnswer,
+  mayHold,
   noAnswer,
   pendingAnswer,
-  rulesOut,
   someAnswer,
   yesAnswer,
 } from '../type/answers.ts';
@@ -83,12 +84,11 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
   if (declared.kind === 'recursive' || given.kind === 'recursive') {
     // A pair met again holds; one not decided yet holds while unfolding, as it binds nothing.
     return answerFor(
-      equating.unfolding.relate(
-        declared,
-        given,
-        true,
-        (unfoldedDeclared, unfoldedGiven) =>
-          !rulesOut(equalTypes(unfoldedDeclared, unfoldedGiven, equating), equating.fitting),
+      equating.unfolding.relate(declared, given, true, (unfoldedDeclared, unfoldedGiven) =>
+        mayHold(
+          equalTypes(unfoldedDeclared, unfoldedGiven, equating),
+          budgetReadingOf(equating.fitting),
+        ),
       ),
     );
   }
@@ -144,13 +144,11 @@ function equalFunctions(declared: FunctionType, given: FunctionType, equating: E
   const qualifiers = everyAnswer(qualifierPairs(declared, given), (pair) =>
     equalTypes(pair.declared, pair.given, equating),
   );
-  if (rulesOut(qualifiers, equating.fitting)) {
+  if (!mayHold(qualifiers, budgetReadingOf(equating.fitting))) {
     return noAnswer;
   }
-  const shape = functionShapeFits(
-    declared,
-    given,
-    (part, other) => !rulesOut(equalTypes(part, other, equating), equating.fitting),
+  const shape = functionShapeFits(declared, given, (part, other) =>
+    mayHold(equalTypes(part, other, equating), budgetReadingOf(equating.fitting)),
   );
   return shape ? qualifiers : noAnswer;
 }

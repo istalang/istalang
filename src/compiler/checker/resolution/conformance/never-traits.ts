@@ -21,7 +21,7 @@ import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { constraintSubstitution } from '../../types/traits/constraints.ts';
-import { isYes } from '../../types/type/answers.ts';
+import { mustHold } from '../../types/type/answers.ts';
 import { lacks, type Meeting } from './meetings.ts';
 import type { Failure } from './witness-outcomes.ts';
 
@@ -54,5 +54,5 @@ function runsWithoutValue(
   const rules = checker.typeRules;
   return !checker
     .parametersOf(required)
-    .some(({ type }) => isYes(isEmpty(substitute(type, substitution, rules), rules)));
+    .some(({ type }) => mustHold(isEmpty(substitute(type, substitution, rules), rules), 'fails'));
 }

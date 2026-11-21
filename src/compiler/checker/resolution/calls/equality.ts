@@ -27,7 +27,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { areDisjoint, equivalent, holdsOneValue } from '../../types/algebra/questions.ts';
 import { testedFit } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { isYes } from '../../types/type/answers.ts';
+import { mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import {
@@ -91,12 +91,12 @@ function decidedEquality(
   if (unchecked(one) || unchecked(other)) {
     return undefined;
   }
-  if (isYes(areDisjoint(one, other, rules))) {
+  if (mustHold(areDisjoint(one, other, rules), 'fails')) {
     return false;
   }
   return holdsOneValue(one, rules) &&
     holdsOneValue(other, rules) &&
-    isYes(equivalent(one, other, rules))
+    mustHold(equivalent(one, other, rules), 'fails')
     ? true
     : undefined;
 }
