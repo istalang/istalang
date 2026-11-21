@@ -17,8 +17,9 @@
  *   side is takes the other side.
  */
 
+import { unionOf } from '../algebra/index.ts';
 import { type AsIsRules, standsAsIs } from '../fitting/as-is.ts';
-import { coreUnionOf, sameNormalForm } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
@@ -134,7 +135,7 @@ function equalUnion(declared: UnionType, given: Type, equating: Equating): boole
   }
   const [only] = open;
   if (open.length <= 1) {
-    return only !== undefined && equalTypes(only, coreUnionOf(left), equating);
+    return only !== undefined && equalTypes(only, unionOf(left, equating.fitting), equating);
   }
   const pairs = pairedByHead(open, left);
   return pairs?.every(([member, other]) => equalTypes(member, other, equating)) ?? false;

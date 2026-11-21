@@ -72,6 +72,7 @@ export function partRulesOf({ checker, tables }: Lowering): PartRules {
       checker.wellKnownType(declaration, typeArguments),
     fieldsOf: tables.declared.fieldsOf,
     variantsOf: tables.declared.variantsOf,
+    typeRules: checker.typeRules,
   };
 }
 
