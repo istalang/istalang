@@ -25,7 +25,6 @@ import {
   constraintText,
   writtenAndNamedText,
 } from '../../compiler/checker/types/text/type-text.ts';
-import { isOpaque } from '../../compiler/checker/types/type/computed-types.ts';
 import type { Type } from '../../compiler/checker/types/type/index.ts';
 import type { ModuleId, Program } from '../../compiler/program/program.ts';
 import { fieldsFunctionOf } from '../../compiler/syntax/declarations/field-defaults.ts';
@@ -175,7 +174,7 @@ function argumentHover(
  */
 function shownText(checker: Checker, type: Type): string {
   const text = writtenAndNamedText(type);
-  const bounds = isOpaque(type) ? checker.lookup.constraintsOf(type) : [];
+  const bounds = checker.lookup.boundsOf(type);
   return bounds.length === 0 ? text : `${text} is ${bounds.map(constraintText).join(' & ')}`;
 }
 

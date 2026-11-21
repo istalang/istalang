@@ -1,24 +1,31 @@
 /**
- * A field of a value by what its type is (§4.2, §8.1, §8.2; proposal 21, Rule 6): a struct's, or, on
- * a type known only per instantiation or a meet, one it stores (stored-fields.ts), else one a trait
- * of its constraints requires; how a read reaches it (surface/checked-field.ts `FieldRead`) and
- * whether it may be written (writes.ts). One rule for a field read, a field called, conformance and
- * what tools list. A union has no field (§4.2): a value of it is a value of one member.
+ * A value's fields and tuple items by what its type is (§4.2, §4.5, §8.1, §8.2; proposal 21, Rule 6):
+ * a struct's field, or, on a type known only per instantiation or a meet, one it stores, else one a
+ * trait of its constraints requires; how a read reaches it (surface/checked-field.ts `FieldRead`) and
+ * whether it may be written (writes.ts); the items of the tuple it is laid out as, a meet's parts'
+ * met. One rule for a read, a call, conformance, a flow and what tools list. A union has no field
+ * (§4.2): a value of it is a value of one member.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { type FieldRead, type FoundField, structFieldOf } from '../../../surface/checked-field.ts';
+import {
+  type FieldRead,
+  type FoundField,
+  type PartWrite,
+  structFieldOf,
+} from '../../../surface/checked-field.ts';
+import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { meetOfAll } from '../../algebra/index.ts';
 import { sameConstraint } from '../../identity/identity.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
-import type { Constraint, FieldMember, Type } from '../../type/index.ts';
-import { isPrimitive, literalType, tupleElements } from '../../type/primitives.ts';
+import type { Constraint, FieldMember, TupleType, Type } from '../../type/index.ts';
+import { isPrimitive, literalType } from '../../type/primitives.ts';
+import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { requiredFields, requiredFieldType } from '../constraints.ts';
 import { knownConstraints, structConstraintsOn } from '../known-constraints.ts';
-import { storedFieldOf } from './stored-fields.ts';
-import { fieldWriteOf } from './writes.ts';
+import { fieldWriteOf, itemWriteOf, storedFieldOf } from './writes.ts';
 
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
@@ -122,24 +129,55 @@ export function keyedFieldRead(
 }
 
 /**
- * A struct's fields, a tuple's elements, or what the constraints on `type` require or its struct
- * constraints name, as read.
+ * The fields a value of `type` has, as tools list them: the items of the tuple it is laid out as,
+ * named by position (§4.5); else each part's (Rule 6), a struct's own and those its constraints
+ * require or its struct constraints name, each read as `fieldOf` reads it. A union has none (§4.2).
  */
 export function fieldMembersOf(checker: CheckerContext, type: Type): readonly FieldMember[] {
-  const elements = tupleElements(type);
-  if (elements !== undefined) {
-    return elements.map((element, index) => ({ name: String(index), type: element }));
+  const tuple = tupleItemsOf(type, checker.typeRules);
+  if (tuple !== undefined) {
+    return tuple.tuple.elements.map((item, index) => ({ name: String(index), type: item }));
   }
-  const names = [
-    ...knownConstraints(checker, type).flatMap(({ trait }) =>
+  const names = askLaidOut(
+    type,
+    (part) => fieldNamesOn(checker, part),
+    (each) => each.flat(),
+  );
+  return [...new Set(names)].flatMap((name) => fieldOf(checker, type, name)?.member ?? []);
+}
+
+/** The names of the fields a value of `part` has, as `fieldMembersOf` lists them. */
+function fieldNamesOn(checker: CheckerContext, part: LaidOutPart): readonly string[] {
+  const own = checker.fieldsOf(part);
+  if (own !== undefined) {
+    return own.map((field) => field.name);
+  }
+  return [
+    ...knownConstraints(checker, part).flatMap(({ trait }) =>
       requiredFields(trait).map(({ name }) => name.text),
     ),
-    ...structConstraintsOn(checker, type).flatMap((model) =>
+    ...structConstraintsOn(checker, part).flatMap((model) =>
       model.named.map((entry) => entry.name),
     ),
   ];
-  const constrained = names.flatMap((name) => fieldOf(checker, type, name)?.member ?? []);
-  return (
-    checker.fieldsOf(type) ?? [...new Map(constrained.map((each) => [each.name, each])).values()]
+}
+
+/** The tuple a value of a type is laid out as, its parts met, and whether an item may be written. */
+export interface TupleItems {
+  readonly tuple: TupleType;
+  readonly write: PartWrite;
+}
+
+/**
+ * The items of the tuple a value of `type` is laid out as at its outer level (the banner); a part of
+ * no tuple form, a type parameter, tells nothing. Undefined where none is a tuple.
+ */
+export function tupleItemsOf(type: Type, rules: AlgebraRules): TupleItems | undefined {
+  const tuples = askLaidOut(
+    type,
+    (part): readonly TupleType[] => (part.kind === 'tuple' ? [part] : []),
+    (answers) => answers.flat(),
   );
+  const met = tuples.length === 0 ? undefined : meetOfAll(tuples, rules);
+  return met?.kind === 'tuple' ? { tuple: met, write: itemWriteOf(type) } : undefined;
 }

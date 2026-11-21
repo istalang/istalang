@@ -38,10 +38,11 @@ import { rulesImply } from '../../types/traits/common-entry-rules.ts';
 import { constraintSubstitution, requiredAssociatedTypes } from '../../types/traits/constraints.ts';
 import { structConstraintsOn } from '../../types/traits/known-constraints.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
-import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
+import { unfolded } from '../../types/type/computed-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
+import { readsThroughConstraints } from '../../types/type/value-guarantees.ts';
 
 /**
  * Whether `type` meets the trait `constraint` names, as the caller judges it (`conformance.ts`),
@@ -146,7 +147,7 @@ export function structShortfall(
   if (type.kind === 'error') {
     return undefined;
   }
-  if (isOpaque(type)) {
+  if (readsThroughConstraints(type)) {
     return opaqueShortfall(checker, type, model, meets);
   }
   const target = unfolded(type);

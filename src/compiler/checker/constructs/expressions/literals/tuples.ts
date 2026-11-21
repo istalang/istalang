@@ -2,7 +2,7 @@
  * Tuples (§4.5): `(a, b)` builds one, `()` is `Unit`, and `t.0` reads an element by position,
  * also as a link of an optional chain (access/optionals.ts), of the tuple the value is laid out as:
  * a value of `(Int, Int) - (0, 0)` is a pair, and one of `(Int, Int) & T` too (proposal 21, Rule 6;
- * §4.2, types/traits/fields/tuple-items.ts `tupleItemsOf`).
+ * §4.2, types/traits/fields/field-reads.ts `tupleItemsOf`).
  *
  * An expected tuple of the same size guides each element, and an element that fits its guide,
  * by the implicit wrap into `T?` included (§4.2), takes the guide's type: `(1, none)` is an
@@ -19,8 +19,7 @@ import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { expectedTuple } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { tupleItemsOf } from '../../../types/traits/fields/tuple-items.ts';
-import { outerLayoutOf } from '../../../types/type/computed-types.ts';
+import { tupleItemsOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, tupleType, unitType } from '../../../types/type/primitives.ts';
 
@@ -62,9 +61,9 @@ export function checkTupleElement(context: BodyContext, node: TupleElement): Typ
     );
     return errorType;
   }
-  const element = items.items[node.element];
+  const element = items.tuple.elements[node.element];
   if (element === undefined) {
-    const text = typeText(outerLayoutOf(target));
+    const text = typeText(items.tuple);
     context.report(checkerDiagnostics.noTupleElement(node.span, text, node.element));
     return errorType;
   }

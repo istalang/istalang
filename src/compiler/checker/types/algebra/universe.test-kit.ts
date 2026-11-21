@@ -5,7 +5,8 @@
  * shape it converts into, two spellings of one set no merge joins, an enum with an empty variant,
  * an empty struct, extern types, functions differing in passing, arity, marks, sendability and
  * packs, `any` types with trait sets and a trait ordering its instances by variance, type
- * parameters (a member one among them), a recursive type, and meets and differences.
+ * parameters (a member one and a struct-constrained one among them), a recursive type, and meets
+ * and differences, over tuples and structs too.
  */
 
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
@@ -39,6 +40,7 @@ trait Conv<T>:
 type L = None | (Int, L)
 type M = None | (Int?, M)
 fn generic<T, U is Show, ...A>(t: T, u: U, h: fn(Int, ...A) -> Int, k: fn(Int, ...A) -> Int?): ()
+fn shaped<S is struct { x: Int }>(s: S): ()
 fn member<K in Mark>(k: K): ()
 `;
 
@@ -81,6 +83,7 @@ const spellings = [
   'Sink<String>',
   'Pixel',
   '{ x: Int, y: Int }',
+  '{ x: Int }',
   'IntSource',
   'Res<Int, Never>',
   'Res<Int, String>',
@@ -152,6 +155,11 @@ export function universe(): Universe {
       item.kind === 'FunctionDeclaration' && item.name.text === 'member',
   ) as FunctionDeclaration;
   const [mark] = checker.parametersOf(member).map((parameter) => parameter.type) as Type[];
+  const shaped = items.find(
+    (item): item is FunctionDeclaration =>
+      item.kind === 'FunctionDeclaration' && item.name.text === 'shaped',
+  ) as FunctionDeclaration;
+  const [s] = checker.parametersOf(shaped).map((parameter) => parameter.type) as Type[];
   const { typeRules: rules } = checker;
   const byName = new Map<string, Type>(
     spellings.map((spelling, index) => [spelling, alias(`U${index}`)]),
@@ -167,6 +175,10 @@ export function universe(): Universe {
     ['(T, Int)', { kind: 'tuple', elements: [t as Type, intType] }],
     ['T & Int', meetOf(t as Type, intType, rules)],
     ['T - None', differenceOf(t as Type, noneType, rules)],
+    ['S', s as Type],
+    ['S - None', differenceOf(s as Type, noneType, rules)],
+    ['{ x: Int } & S', meetOf(written('{ x: Int }'), s as Type, rules)],
+    ['(Int?, Bool) & T', meetOf(written('(Int?, Bool)'), t as Type, rules)],
     ['Int - 0', differenceOf(intType, written('0'), rules)],
     ['String - ""', differenceOf(stringType, written('""'), rules)],
     ['any(Show) - Int', differenceOf(written('any(Show)'), intType, rules)],

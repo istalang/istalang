@@ -1,0 +1,74 @@
+/**
+ * The laws of a value's fields, items and keys over the algebra's universe (proposal 21, Rule 6):
+ * a field of a meet is the meet of its parts' fields; a difference keeping its form has its left
+ * side's fields, items and keys; and a key is one exactly where the field it names has a type.
+ */
+
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { differenceOf, isTestable, meetOf, meetOfAll, unionOf } from '../../algebra/index.ts';
+import { universe } from '../../algebra/universe.test-kit.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
+import { typeText } from '../../text/type-text.ts';
+import type { Type } from '../../type/index.ts';
+import { errorType, intType, literalType, stringType, tupleType } from '../../type/primitives.ts';
+import { tupleItemsOf } from './field-reads.ts';
+
+const { rules, types } = universe();
+const type = fc.constantFrom(...types);
+const testable = fc.constantFrom(...types.filter(isTestable));
+const name = fc.constantFrom('x', 'y', 'v', 'n', 'put');
+
+/** `type`'s identity, or `-` for none. */
+const keyOf = (each: Type | undefined) => (each === undefined ? '-' : typeKeys.typeKey(each));
+const fieldOf = (of: Type, field: string) => rules.fieldType(of, literalType(field));
+const itemsOf = (of: Type) => tupleItemsOf(of, rules)?.tuple.elements.map(keyOf);
+
+describe("a value's fields through its parts", () => {
+  it("are a meet's parts' fields, met", () => {
+    fc.assert(
+      fc.property(type, type, name, (a, b, field) => {
+        const met = meetOf(a, b, rules);
+        fc.pre(met.kind === 'meet');
+        const found = [fieldOf(a, field), fieldOf(b, field)].filter(
+          (each) => each.kind !== 'error',
+        );
+        const expected = found.length === 0 ? errorType : meetOfAll(found, rules);
+        expect(keyOf(fieldOf(met, field)), typeText(met)).toBe(keyOf(expected));
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("are a difference's left side's, where it keeps its form", () => {
+    fc.assert(
+      fc.property(type, testable, name, (a, p, field) => {
+        const left = differenceOf(a, p, rules);
+        fc.pre(left.kind === 'difference');
+        const shown = typeText(left);
+        expect(keyOf(fieldOf(left, field)), shown).toBe(keyOf(fieldOf(a, field)));
+        expect(keyOf(rules.keysOf(left, [])), shown).toBe(keyOf(rules.keysOf(a, [])));
+        expect(itemsOf(left), shown).toEqual(itemsOf(a));
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('read a difference that reduces as what it reduces to (the control)', () => {
+    const pair = tupleType([intType, intType]);
+    const a = unionOf([pair, stringType], rules);
+    expect(itemsOf(a)).toBeUndefined();
+    expect(itemsOf(differenceOf(a, stringType, rules))).toEqual([keyOf(intType), keyOf(intType)]);
+  });
+
+  it('name a key exactly where the field it names has a type', () => {
+    fc.assert(
+      fc.property(type, name, (of, field) => {
+        const keys = rules.keysOf(of, []);
+        const isKey = keys.kind !== 'error' && rules.isKeyOf(literalType(field), of);
+        expect(isKey, typeText(of)).toBe(fieldOf(of, field).kind !== 'error');
+      }),
+      { numRuns: 300 },
+    );
+  });
+});

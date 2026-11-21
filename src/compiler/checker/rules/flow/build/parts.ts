@@ -27,14 +27,9 @@ import type {
 } from '../../../surface/checked-pattern.ts';
 import type { ConstantForm } from '../../../surface/constant-form.ts';
 import type { BlockId, BranchTest, ValueId } from '../../../surface/flow-ir.ts';
+import { tupleItemsOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
-import {
-  boolType,
-  errorType,
-  intType,
-  literalType,
-  tupleElements,
-} from '../../../types/type/primitives.ts';
+import { boolType, errorType, intType, literalType } from '../../../types/type/primitives.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall } from './implicit-calls.ts';
 
@@ -140,7 +135,7 @@ function partTypeAt(
   within: Type | undefined,
 ): Type | undefined {
   if (typeof step === 'number') {
-    return within && tupleElements(within)?.[step];
+    return within && tupleItemsOf(within, builder.inputs.checker.typeRules)?.tuple.elements[step];
   }
   switch (step.kind) {
     case 'field':

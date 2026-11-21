@@ -17,9 +17,10 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { FitStep } from '../../surface/checked-body.ts';
 import { type ConstantForm, formSemantics } from '../../surface/constant-form.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
+import { tupleItemsOf } from '../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { StructValueType, Type } from '../../types/type/index.ts';
-import { errorType, tupleElements } from '../../types/type/primitives.ts';
+import { errorType } from '../../types/type/primitives.ts';
 import { arrayElement, wellKnownArguments } from '../../types/type/well-known.ts';
 
 /**
@@ -42,7 +43,7 @@ export function refused(part: NodeOf<string>): Outcome {
 }
 
 /** What converting a form reads of the checker. */
-type Forming = Pick<CheckerContext, 'fieldsOf' | 'fitOf' | 'wellKnownType'>;
+type Forming = Pick<CheckerContext, 'fieldsOf' | 'fitOf' | 'typeRules' | 'wellKnownType'>;
 
 /**
  * `form` converted by each of `steps` in turn, as the view computing reads the body fits it
@@ -163,8 +164,8 @@ function partsForm(
     case 'tuple': {
       const elements = allFitted(
         form.elements,
-        (index) => tupleElements(value)?.[index] ?? errorType,
-        (index) => tupleElements(target)?.[index],
+        (index) => tupleItemsOf(value, checker.typeRules)?.tuple.elements[index] ?? errorType,
+        (index) => tupleItemsOf(target, checker.typeRules)?.tuple.elements[index],
         checker,
       );
       return elements === undefined ? undefined : { kind: 'tuple', elements };

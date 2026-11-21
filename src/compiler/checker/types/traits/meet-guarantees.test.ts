@@ -21,6 +21,7 @@ import type { Type } from '../type/index.ts';
 import { intType, literalType, noneType, tupleType } from '../type/primitives.ts';
 import { wellKnownConstraint } from './constraints.ts';
 import { isDisposable } from './disposable.ts';
+import { knownConstraints } from './known-constraints.ts';
 import { isSendable } from './sendability.ts';
 
 const program = stdProgramOf({
@@ -34,6 +35,8 @@ const program = stdProgramOf({
     'live fn leased(lease: Lease): ()',
     'extern live struct Session',
     'fn held(session: Session, result: Result<Int, String>): ()',
+    'type Chain = (Lease, Chain?)',
+    'fn chained(chain: Chain): ()',
   ].join('\n'),
 });
 const checker = new ProgramChecker(program);
@@ -42,6 +45,7 @@ const parametersOf = (name: string) => parameterTypesOf(checker, program, name);
 const [plain, sendable, kept, disposable] = parametersOf('sides') as [Type, Type, Type, Type];
 const [lease] = parametersOf('leased') as [Type];
 const [session, result] = parametersOf('held') as [Type, Type];
+const [chain] = parametersOf('chained') as [Type];
 const { typeRules: rules } = checker;
 
 describe('a meet', () => {
@@ -55,6 +59,13 @@ describe('a meet', () => {
     expect(isDisposable(checker, disposable)).toBe(true);
     expect(isDisposable(checker, meetOf(kept, disposable, rules))).toBe(true);
     expect(isDisposable(checker, meetOf(disposable, kept, rules))).toBe(true);
+  });
+
+  it('reads a recursive part as itself, not unfolded: it meets nothing and is no handle', () => {
+    const held = meetOf(kept, chain, rules);
+    expect([chain.kind, held.kind]).toEqual(['recursive', 'meet']);
+    expect(knownConstraints(checker, held)).toEqual([]);
+    expect(isDisposable(checker, held)).toBe(false);
   });
 
   it('holds what either side holds: a disposable inside one is found', () => {

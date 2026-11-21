@@ -12,9 +12,9 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf } from '../../algebra/index.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { isOpaque } from '../../type/computed-types.ts';
-import type { MeetType, Type } from '../../type/index.ts';
+import type { DifferenceType, MeetType, Type } from '../../type/index.ts';
 import { errorType, isPrimitive, literalType, neverType } from '../../type/primitives.ts';
-import { askLaidOut } from '../../type/value-guarantees.ts';
+import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { entryRules, structConstraintsOn } from '../known-constraints.ts';
 import {
   isKeyWithin,
@@ -27,14 +27,32 @@ import {
 /**
  * The keys of `of` but those `without` names (../struct-keys.ts): a known struct type's literals,
  * `Never` for none; one not known yet's named literals beside its opaque other keys; a mapped
- * struct type's named fields' beside its own keys. The error type for any other type.
+ * struct type's named fields' beside its own keys; a meet's or a difference's those of the parts
+ * having keys (Rule 6), a meet of structs with other keys being empty. The error type for any
+ * other type.
  */
 export function keysOf(checker: CheckerContext, of: Type, without: readonly string[]): Type {
-  const rules = checker.typeRules;
-  const left = (name: string) => !without.includes(name);
   if (of.kind === 'error') {
     return of;
   }
+  return askLaidOut(
+    of,
+    (part) => partKeysOf(checker, part, without),
+    (keys) => {
+      const found = keys.filter((each) => each.kind !== 'error');
+      const [only] = found;
+      if (only === undefined) {
+        return errorType;
+      }
+      return found.length === 1 ? only : unionOf(found, checker.typeRules);
+    },
+  );
+}
+
+/** The keys of `of`, no meet, but those `without` names, as `keysOf` says. */
+function partKeysOf(checker: CheckerContext, of: LaidOutPart, without: readonly string[]): Type {
+  const rules = checker.typeRules;
+  const left = (name: string) => !without.includes(name);
   if (isStructType(of)) {
     const fields = (checker.fieldsOf(of) ?? []).filter((field) => left(field.name));
     const keys = unionOf(
@@ -69,8 +87,8 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
   if (of.kind === 'error' || key.kind === 'error') {
     return errorType;
   }
-  if (of.kind === 'meet') {
-    return meetFieldType(checker, of, key);
+  if (of.kind === 'meet' || of.kind === 'difference') {
+    return partsFieldType(checker, of, key);
   }
   if (key.kind === 'union') {
     const types = key.members.map((member) => fieldTypeOf(checker, of, member));
@@ -105,11 +123,11 @@ function inNameOrder(names: readonly string[]): readonly string[] {
 }
 
 /**
- * The type of the field `key` names in a meet (§4.2, proposal 21 Rule 6): a value of it is a value
- * of each part, so its field is a value of each type a part, as it is laid out, gives the field,
- * their meet; the error type where no part has it.
+ * The type of the field `key` names in a meet or a difference (§4.2, proposal 21 Rule 6): a value
+ * of it is a value of each part, so its field is a value of each type a part, as it is laid out,
+ * gives the field, their meet; the error type where no part has it.
  */
-function meetFieldType(checker: CheckerContext, of: MeetType, key: Type): Type {
+function partsFieldType(checker: CheckerContext, of: MeetType | DifferenceType, key: Type): Type {
   return askLaidOut(
     of,
     (part) => fieldTypeOf(checker, part, key),

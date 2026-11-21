@@ -4,11 +4,9 @@
  *
  * - A place is a variable, or a field, tuple element or indexed element of one, at any depth
  *   (syntax `isPlace`, by which the parser reports a target or `&` argument that is none). A field
- *   a trait requires, read through an `any` value or a type parameter, which may be an `any` type,
- *   is no place: its value's own type, which holds the field, is known only when the program runs
- *   (§6.4); nor is a field or item read through a meet's parts, unless a struct constraint names
- *   the field, since an instance may narrow what a part holds (§4.2); nor a getter, whose value is
- *   computed on each read (§5.2), nor a keyed read, a call of `index` (§10.2). Its root decides: a
+ *   or item whose write its value's type refuses is no place (types/traits/fields/writes.ts), nor
+ *   a getter, whose value is computed on each read (§5.2), nor a keyed read, a call of `index`
+ *   (§10.2). Its root decides: a
  *   `let` may change, and so may a reference parameter, which changes the caller's place. A
  *   by-value parameter is as if declared `const` (§6.1), and a `const`, top-level or local, is
  *   deeply immutable, so no part of either may change; neither may a pattern's or loop's binding
@@ -50,8 +48,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/checked-body.ts';
 import type { PartWrite } from '../../surface/checked-field.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { fieldOf } from '../../types/traits/fields/field-reads.ts';
-import { tupleItemsOf } from '../../types/traits/fields/tuple-items.ts';
+import { fieldOf, tupleItemsOf } from '../../types/traits/fields/field-reads.ts';
 import { keyMembers } from '../../types/traits/known-constraints.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';

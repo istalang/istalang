@@ -42,7 +42,11 @@ import type {
 import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
-import { mentionsError, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import {
+  awaitsInstantiation,
+  mentionsError,
+  sameNormalFormSpelled,
+} from '../../types/parts/type-parts.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
 import { requiredTypes } from '../../types/traits/constraints.ts';
@@ -50,12 +54,7 @@ import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
 import { entryRules, keyMembers } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { isKeyWithin, mappedTypeOf } from '../../types/traits/struct-keys.ts';
-import {
-  type FieldOfType,
-  isOpaque,
-  type KeysType,
-  unfolded,
-} from '../../types/type/computed-types.ts';
+import { type FieldOfType, type KeysType, unfolded } from '../../types/type/computed-types.ts';
 import { functionType } from '../../types/type/function-types.ts';
 import {
   type AnonymousStructType,
@@ -186,14 +185,15 @@ function computedReductions(
 }
 
 /**
- * Whether a computed type of `inputs` reduces only once they are found: one is a type not known yet
- * holding a call's variables still to be found (types/inference/variables.ts), as a signature
+ * Whether a computed type of `inputs` reduces only once they are found: one awaits its
+ * instantiation (`awaitsInstantiation`: a type not known yet, or a meet, a difference or a computed
+ * type over one) and holds a call's variables still to be found (types/inference/variables.ts), as a signature
  * checked against its constraints, opened with some of its parameters given, is, and none holds a
  * mistake. A known type holding them, `Array<T>`, reduces now: it has no keys whatever `T` is.
  */
 function unsolved(inputs: readonly Type[]): boolean {
   return (
-    inputs.some((input) => isOpaque(input) && mentionsAnyVariable(input)) &&
+    inputs.some((input) => awaitsInstantiation(input) && mentionsAnyVariable(input)) &&
     !inputs.some((input) => mentionsError(input))
   );
 }

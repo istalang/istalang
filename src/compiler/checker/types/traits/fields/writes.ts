@@ -1,27 +1,27 @@
 /**
- * Whether a field or a tuple item read through a value may be written (§4.2, §7.1, §8.2; proposal
- * 21, Rule 6): the one rule `PartWrite` records (surface/checked-field.ts), which a changed place
- * reports (resolution/calls/places.ts).
+ * How a value stores a field and whether a field or tuple item read through it may be written
+ * (§4.2, §7.1, §8.1, §8.2; proposal 21, Rule 6), recorded as a `PartWrite` (surface/checked-field.ts)
+ * and reported by a changed place (resolution/calls/places.ts). A write is refused:
  *
  * - Through a difference whose right side holds a tuple, whose values a part's write may reach:
  *   `y.0 = 0` on `(Int, Int) - (0, 0)` could make the value one the difference takes out. A right
  *   side of literals, `None`, type names or `any` types holds no value a part's write makes.
- * - A field a trait requires, on an `any` type or a type known only per instantiation, unless a
- *   struct constraint names it: its value's own type, which holds the field, is known only when the
- *   program runs (§6.4).
- * - Through a meet's parts, unless a struct constraint names the field: an instance may narrow what
- *   a part says it holds, so `y.a = none` on `{ a: Int? } & T` would store `none` where
- *   `T = { a: Int }` holds an `Int`. A struct constraint names a field the value's own type has.
+ * - For a field a trait requires, on an `any` type or a type known only per instantiation: its
+ *   value's own type, which holds the field, is known only when the program runs (§6.4).
+ * - Through a meet's parts: an instance may narrow what a part holds, so `y.a = none` on
+ *   `{ a: Int? } & T` would store `none` where `T = { a: Int }` holds an `Int`.
  *
- * The rule reads a meet and a difference apart, not through `askLaidOut`, since each refuses for a
- * reason of its own.
+ * A field a struct constraint names is the value's own type's, so it may be written. The rule reads
+ * a meet and a difference apart, not through `askLaidOut`, since each refuses for its own reason.
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { PartWrite } from '../../../surface/checked-field.ts';
+import { type PartWrite, structFieldOf } from '../../../surface/checked-field.ts';
 import { isOpaque, outerLayoutOf, unfolded } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
-import { storedFieldOf } from './stored-fields.ts';
+import { askLaidOut } from '../../type/value-guarantees.ts';
+import { structConstraintsOn } from '../known-constraints.ts';
+import { isStructType } from '../struct-keys.ts';
 
 /** Whether the field `name` of a value of `given` may be written (the banner). */
 export function fieldWriteOf(checker: CheckerContext, given: Type, name: string): PartWrite {
@@ -59,4 +59,29 @@ function takesOutTuples(given: Type): boolean {
     type = unfolded(type.of);
   }
   return false;
+}
+
+/**
+ * How a value of `type`, known only per instantiation or a meet, stores the field `name`: `named`
+ * where a struct constraint names it; `part` where only a part laid out as a struct or shape has it,
+ * so `x.a` on `{ a: Int? } & T` reads it, but no write, since an instance may narrow it
+ * (`{ a: Int }`); undefined where it stores none.
+ */
+export function storedFieldOf(
+  checker: CheckerContext,
+  type: Type,
+  name: string,
+): 'named' | 'part' | undefined {
+  const named = structConstraintsOn(checker, type).some((model) =>
+    model.named.some((entry) => entry.name === name),
+  );
+  if (named) {
+    return 'named';
+  }
+  const inPart = askLaidOut(
+    type,
+    (part) => isStructType(part) && structFieldOf(checker, part, name) !== undefined,
+    (answers) => answers.some(Boolean),
+  );
+  return inPart ? 'part' : undefined;
 }

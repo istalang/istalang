@@ -17,6 +17,7 @@ import type { Denotation, JoinedBody, LookupQueries, TypeMembers } from '../surf
 import { isSimpleKindBound } from '../types/traits/data-kind.ts';
 import { knownConstraints } from '../types/traits/known-constraints.ts';
 import type { Constraint, Type } from '../types/type/index.ts';
+import { readsThroughConstraints } from '../types/type/value-guarantees.ts';
 import { denotationsOf } from './denotations/index.ts';
 import { itemHolding } from './holders.ts';
 import { keyDenotationsOf } from './key-denotations.ts';
@@ -52,7 +53,10 @@ export class Lookup implements LookupQueries {
     return accessibleMembersOf(this.#checker, module, type, access);
   }
 
-  constraintsOf(type: Type): readonly Constraint[] {
+  boundsOf(type: Type): readonly Constraint[] {
+    if (!readsThroughConstraints(type)) {
+      return [];
+    }
     // Simple is never written (proposal 8, Rule 2), so neither is it shown.
     return knownConstraints(this.#checker, type).filter(
       (each) => !isSimpleKindBound(this.#checker, each),
