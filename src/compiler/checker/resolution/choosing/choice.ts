@@ -25,6 +25,7 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
 import { isMethod } from '../../../syntax/declarations/methods.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { fitOf } from '../../types/fitting/fit/index.ts';
@@ -148,7 +149,7 @@ export function choose(
     scope,
   }: {
     readonly written?: readonly Type[] | undefined;
-    readonly site?: object | undefined;
+    readonly site?: NodeOf<string> | undefined;
     /** The constraint scope's inference each candidate's system starts as a copy of. */
     readonly scope?: Inference | undefined;
   } = {},
@@ -175,7 +176,7 @@ export function chooseAsValue(
     site,
   }: {
     readonly written?: readonly Type[] | undefined;
-    readonly site?: object;
+    readonly site?: NodeOf<string> | undefined;
   } = {},
 ): Choice {
   return chosenAmong(checker, candidates, {

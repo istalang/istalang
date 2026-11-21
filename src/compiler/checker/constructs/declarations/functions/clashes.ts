@@ -150,7 +150,7 @@ function clash(
       ...second.typeParameters,
     ]);
     const tied = (callArguments: readonly CallArgument[]) => {
-      const choice = choose(checker, overloads, callArguments, { site: {} });
+      const choice = choose(checker, overloads, callArguments, { site: first.declaration });
       const isTied = (shape: Shape) =>
         choice.kind === 'several' &&
         choice.tied.some(({ candidate }) => candidate.declaration === shape.declaration);

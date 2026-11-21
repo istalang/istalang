@@ -19,6 +19,7 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Binding } from '../../surface/resolved-call.ts';
 import { reshapes } from '../../types/fitting/fit/index.ts';
@@ -40,7 +41,7 @@ export interface Given {
   readonly written: readonly Type[] | undefined;
   readonly binder: Binder;
   /** The call's own site, which its variables stand at (types/inference/variables.ts). */
-  readonly site?: object | undefined;
+  readonly site?: NodeOf<string> | undefined;
   /** The constraint scope's inference each candidate's system starts as a copy of. */
   readonly scope?: Inference | undefined;
 }

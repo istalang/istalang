@@ -35,6 +35,7 @@
  *   argument the chosen function decides) reads it as open.
  */
 
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { unionOf } from '../algebra/index.ts';
 import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
@@ -46,7 +47,7 @@ import { membersOf } from '../type/index.ts';
 import { fixingToward } from './fixing-toward.ts';
 import type { Matching, MatchKind, Written } from './matching.ts';
 import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settle.ts';
-import { CallSystem } from './system.ts';
+import { ConstraintSystem } from './system.ts';
 import {
   expectationOf,
   fixedIn,
@@ -61,7 +62,7 @@ import { CallVariables } from './variables.ts';
 /** Where an inference stands: its call's site, and the system it infers in. */
 interface InferenceSite {
   /** The call's own site, which its variables stand at (variables.ts). */
-  readonly site?: object | undefined;
+  readonly site?: NodeOf<string> | undefined;
   /**
    * A scope's inference (wiring/body/constraint-scope.ts): this one's system starts as a copy of its
    * system, as a candidate's does, so probing it leaves the scope untouched (`commitTo`).
@@ -79,7 +80,7 @@ export class Inference {
   readonly #parameters: readonly OpenKey[];
   readonly #variables: CallVariables;
   readonly #fitting: Fitting;
-  #system: CallSystem;
+  #system: ConstraintSystem;
   /** What the match being made is, a receiver's matching as an argument's does otherwise. */
   #kind: MatchKind = 'argument';
 
@@ -97,7 +98,10 @@ export class Inference {
     this.#parameters = [...parameters];
     this.#variables = new CallVariables(this.#parameters, fitting, at.site);
     this.#fitting = fitting;
-    this.#system = new CallSystem(fitting, at.copying === undefined ? [] : [at.copying.#system]);
+    this.#system = new ConstraintSystem(
+      fitting,
+      at.copying === undefined ? [] : [at.copying.#system],
+    );
     this.#system.add(this.#variables, written ?? noSubstitution);
   }
 
@@ -188,7 +192,7 @@ export class Inference {
 
   /**
    * Gives the error type where `type`, open in this system, goes, and so to every variable it reaches
-   * (`CallSystem.abandon`).
+   * (`ConstraintSystem.abandon`).
    */
   abandon(type: Type): void {
     this.#system.abandon(this.#prepared(type));
@@ -322,7 +326,7 @@ export class Inference {
     return fixing.size > 0;
   }
 
-  /** Fixes what only a default decides of `types`, open, to it (`CallSystem.fixDefaults`). */
+  /** Fixes what only a default decides of `types`, open, to it (`ConstraintSystem.fixDefaults`). */
   fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
     return this.#system.fixDefaults(types, settlingOf);
   }

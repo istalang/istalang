@@ -19,6 +19,7 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
@@ -28,18 +29,29 @@ import {
   parameterType,
   type Type,
   type Variable,
+  type VariableSite,
   type VariableType,
   variableOf,
   variableType,
 } from '../type/index.ts';
 import type { Settling } from './settle.ts';
 
-/** Each parameter's variables, by the site they stand at. */
-const variablesAt = new WeakMap<object, Map<ParameterKey, Variable>>();
+/** Each parameter's variables, by the node of the site they stand at. */
+const variablesAt = new WeakMap<NodeOf<string>, Map<ParameterKey, Variable>>();
 
-/** The variable standing for `parameter` while a call at `site` infers it. */
-function variableAt(parameter: ParameterKey, site: object): Variable {
-  const atSite = memo(variablesAt, site, () => new Map<ParameterKey, Variable>());
+/** Each parameter's one variable for inferences with no site of their own. */
+const unsitedVariables = new WeakMap<ParameterKey, Variable>();
+
+/** The variable standing for `parameter` while a call at `node`, if any, infers it. */
+function variableAt(parameter: ParameterKey, node: NodeOf<string> | undefined): Variable {
+  if (node === undefined) {
+    const site: VariableSite = { kind: 'unsited' };
+    return memo(unsitedVariables, parameter, () =>
+      variableOf({ of: 'parameter', standing: parameter, site }),
+    );
+  }
+  const atSite = memo(variablesAt, node, () => new Map<ParameterKey, Variable>());
+  const site: VariableSite = { kind: 'at', node };
   return memo(atSite, parameter, () => variableOf({ of: 'parameter', standing: parameter, site }));
 }
 
@@ -72,11 +84,11 @@ export class CallVariables {
   readonly #inferred = new Map<Variable, OpenKey>();
 
   /** `site` is the call's own, if it has one; without, each parameter has one variable (the banner). */
-  constructor(inferred: Iterable<OpenKey>, fitting: Fitting, site?: object) {
+  constructor(inferred: Iterable<OpenKey>, fitting: Fitting, site?: NodeOf<string>) {
     this.#fitting = fitting;
     const unions = new Map<ParameterKey, Type>();
     for (const key of inferred) {
-      const variable = key.kind === 'Variable' ? key : variableAt(key, site ?? key);
+      const variable = key.kind === 'Variable' ? key : variableAt(key, site);
       this.#inferred.set(variable, key);
       this.#renaming.set(key, variableType(variable));
       const union = key.kind === 'Variable' ? undefined : fitting.memberUnionOf(parameterType(key));
