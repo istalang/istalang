@@ -111,13 +111,18 @@ export function marksAllowedBy(
   given: readonly Constraint[],
 ): readonly Type[] | undefined {
   const sendable = meetsOneOf(checker, given, sendableTraits) ? [[simpleMark]] : [];
-  const [first, ...rest] = [
+  return marksInEvery([
     ...sendable,
     ...given.flatMap((each) => {
       const marks = marksOf(checker, each);
       return marks === undefined ? [] : [marks];
     }),
-  ];
+  ]);
+}
+
+/** The marks every one of `bounds` allows, each bound a list of marks; undefined for no bound. */
+export function marksInEvery(bounds: readonly (readonly Type[])[]): readonly Type[] | undefined {
+  const [first, ...rest] = bounds;
   const inEvery = (mark: Type) =>
     rest.every((marks) => marks.some((each) => sameNormalForm(each, mark)));
   return first?.filter(inEvery);
