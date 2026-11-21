@@ -20,7 +20,7 @@ import {
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { substitute, substitutionFor } from '../parts/substitution.ts';
+import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import type { OpenKey, ParameterKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { reportWritten, type Written } from './written.ts';
@@ -112,18 +112,34 @@ export function constrainArguments(checker: CheckerContext, module: ModuleId, li
 /**
  * Notes every argument of a constrained parameter in a complete list for its constraints: in a
  * type `match` case's pattern too, which must be a well-formed type, its `infer` variables meeting
- * what their places imply (resolution/type-matches/implied-constraints.ts), and in a trait bound,
- * its trait's `Self` standing for `self`.
+ * what their places imply (resolution/type-matches/implied-constraints.ts).
  */
 export function noteConstraints(
   checker: CheckerContext,
   module: ModuleId,
-  { at, declaration, types: typeArguments, self }: ArgumentList,
+  { at, declaration, types: typeArguments }: ArgumentList,
 ): void {
-  const substitution = new Map(substitutionFor(declaration.typeParameters, typeArguments));
-  if (self !== undefined && declaration.kind === 'TraitDeclaration') {
-    substitution.set(declaration, self);
-  }
+  const substitution = substitutionFor(declaration.typeParameters, typeArguments);
+  noteChecks(checker, module, { at, declaration, substitution });
+}
+
+/**
+ * Notes `declaration`'s constrained parameters for their bounds, given arguments as `substitution`
+ * maps them, a trait's `Self` too where a trait bound gives one.
+ */
+export function noteChecks(
+  checker: CheckerContext,
+  module: ModuleId,
+  {
+    at,
+    declaration,
+    substitution,
+  }: {
+    readonly at: AnchoredSpan;
+    readonly declaration: GenericDeclaration;
+    readonly substitution: Substitution;
+  },
+): void {
   const checked = typeParametersOf(declaration.typeParameters).filter(
     (each) => each.constraints.length > 0 || each.memberOf !== undefined,
   );

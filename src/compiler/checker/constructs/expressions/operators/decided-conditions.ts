@@ -19,7 +19,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { type EqualitySide, equalityOf } from '../../../resolution/calls/equality.ts';
-
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue } from '../../../types/traits/struct-keys.ts';
 
