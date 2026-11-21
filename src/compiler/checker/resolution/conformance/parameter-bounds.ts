@@ -25,10 +25,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { standsForMember } from '../../types/fitting/member-arguments.ts';
-import {
-  parametersInStructConstraint,
-  substituteStructConstraint,
-} from '../../types/parts/struct-constraint.ts';
+import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import {
   type Substitution,
   substitute,
@@ -37,7 +34,10 @@ import {
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { requirementParts } from '../../types/traits/constraints.ts';
 import { type Constraint, membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
-import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
+import {
+  type StructConstraintModel,
+  typesNamedBy,
+} from '../../types/type/struct-constraint-model.ts';
 import type { ArgumentGoals } from './root-goals.ts';
 import { type Failure, isFailure } from './witness-outcomes.ts';
 
@@ -70,16 +70,8 @@ export function parameterBounds(
 }
 
 /** The type parameters `bounds` mention, a type parameter's or an associated type's. */
-export function boundParameters({
-  memberOf,
-  structs,
-  traits,
-}: Omit<ParameterBounds, 'parameter'>): readonly OpenKey[] {
-  return [
-    ...(memberOf === undefined ? [] : openKeysIn(memberOf)),
-    ...structs.flatMap(parametersInStructConstraint),
-    ...traits.flatMap((trait) => trait.arguments.flatMap(openKeysIn)),
-  ];
+export function boundParameters(bounds: Omit<ParameterBounds, 'parameter'>): readonly OpenKey[] {
+  return typesNamedBy(bounds).flatMap(openKeysIn);
 }
 
 /**

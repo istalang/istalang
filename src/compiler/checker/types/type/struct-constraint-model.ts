@@ -40,8 +40,13 @@ export type EntryRule =
   | { readonly kind: 'type'; readonly type: Type }
   | ({ readonly kind: 'meets' } & ConstraintSet);
 
-/** Every type `set` names: its traits' arguments and its entries' types, at any depth. */
-export function typesNamedBy(set: ConstraintSet): readonly Type[] {
+/**
+ * Every type `set` names: the member union it is bounded by, its traits' arguments and its entries'
+ * types, at any depth. The one walk of a bound's types.
+ */
+export function typesNamedBy(
+  set: ConstraintSet & { readonly memberOf?: Type | undefined },
+): readonly Type[] {
   const ofRule = (rule: EntryRule | undefined): readonly Type[] => {
     if (rule === undefined) {
       return [];
@@ -49,6 +54,7 @@ export function typesNamedBy(set: ConstraintSet): readonly Type[] {
     return rule.kind === 'type' ? [rule.type] : typesNamedBy(rule);
   };
   return [
+    ...(set.memberOf === undefined ? [] : [set.memberOf]),
     ...set.traits.flatMap((trait) => trait.arguments),
     ...set.structs.flatMap((model) =>
       [...model.named.map((entry) => entry.rule), model.others].flatMap(ofRule),
