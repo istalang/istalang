@@ -1,0 +1,20 @@
+# error: 5300 at 10:13
+# error: 5300 at 11:24
+# error: 5300 at 14:14
+# error: 5310 at 20:3
+# A local's uses decide its open type arguments (proposal 21, Rule 3), but an empty literal whose
+# type flows out of its function with no use bounding it, into an inferred result or a parameter's
+# default, still needs its type written (5300); and uses no one type allows are an error at the
+# later one, naming the earlier.
+
+fn fresh(): []
+fn append(x: Int, xs = []): xs
+
+fn make():
+  const xs = []
+  xs
+
+fn queried():
+  let xs = []
+  const found = xs.includes("a")
+  xs.push(1)

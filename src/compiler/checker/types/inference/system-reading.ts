@@ -17,6 +17,7 @@ import { hasBounds, type Settling, type SettlingView, waitedOn } from './settle.
 import {
   type Bound,
   isAdvice,
+  isRelated,
   type LowerBound,
   mentionedBy,
   type Related,
@@ -380,5 +381,25 @@ export function settledAmong(
       const type = solved.get(variable);
       return type === undefined ? [] : [[variable, type] as const];
     }),
+  );
+}
+
+/**
+ * The ordered variables (a mark, a sendability) `type` mentions that nothing bounds, gives, relates
+ * or noted in the system `reading` reads: what a local's initializer leaves to the local's uses
+ * (proposal 21, Rule 3), as `holder()`'s mark. A type argument settles where its call is, by its
+ * default where it has one.
+ */
+export function unboundIn(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
+  return new Set(
+    openKeysIn(type).filter(
+      (variable) =>
+        reading.isVariable(variable) &&
+        reading.fitting.qualifierOf(variable) !== undefined &&
+        reading.givenOf(variable) === undefined &&
+        reading.fallbackOf(variable) === undefined &&
+        !hasBounds(reading.boundsOf(variable)) &&
+        !isRelated(reading.relatedOf(variable)),
+    ),
   );
 }

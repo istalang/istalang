@@ -27,17 +27,23 @@
  * - Settling judges every placeholder, those joining while that runs included, then solves every
  *   variable together, writes each record that waited, solved, and completes each member in the
  *   order they joined, what it was given before it. One pass writes every record.
+ * - A body's open locals (open-locals.ts) stay open: the scope's system starts as a copy of theirs,
+ *   leaves them unsolved, and hands back what it learned of them. A local's initializer's scope
+ *   leaves open what nothing bounds in its type, for the local's uses to decide (Rule 3).
  */
 
 import type { PostponedMember, ScopeMember } from '../../contexts/scopes.ts';
 import { builtFrom, expectedFunction } from '../../types/fitting/expected.ts';
+import { fixToward } from '../../types/inference/fixing.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import type { SettlingOf } from '../../types/inference/settle.ts';
+import { unboundIn } from '../../types/inference/system-reading.ts';
 import { computedTypesIn } from '../../types/parts/type-parts.ts';
 import { formDecidedBy, isComputed } from '../../types/type/computed-types.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/primitives.ts';
+import type { OpenLocals } from './open-locals.ts';
 
 /** What settling a scope does through the body context. */
 export interface ScopeSettling {
@@ -45,7 +51,18 @@ export interface ScopeSettling {
   readonly suspended: (check: () => void) => void;
 }
 
+/**
+ * A local's initializer's scope (Rule 3): its type, and the body's open locals, which take the
+ * variables in it nothing bounds, left to the local's uses (open-locals.ts).
+ */
+export interface LocalOpening {
+  readonly type: Type;
+  readonly locals: () => OpenLocals;
+}
+
 export class ConstraintScope {
+  /** The body's open locals, if any were opened before the scope: its system starts as a copy. */
+  readonly #locals: OpenLocals | undefined;
   #root: Inference | undefined;
   readonly #members: ScopeMember[] = [];
   readonly #postponed: PostponedMember[] = [];
@@ -53,9 +70,15 @@ export class ConstraintScope {
   /** What waits for the scope to be solved: records written open, reports of calls not made. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
 
+  constructor(locals?: OpenLocals) {
+    this.#locals = locals;
+    this.#root = locals?.copy();
+  }
+
   /**
    * The inference holding the scope's system, which every member's lives in: the first member's,
-   * so a scope only one call joins builds no system of its own; undefined before any joins.
+   * so a scope only one call joins builds no system of its own; undefined before any joins. Where
+   * the body holds open locals, a copy of their system, so its members see their variables.
    */
   get root(): Inference | undefined {
     return this.#root;
@@ -115,9 +138,9 @@ export class ConstraintScope {
    * Judges every member's postponed arguments while the scope is still current, so what a lambda's
    * body gives joins it; then solves, and completes each member with no scope current.
    */
-  settle(through: ScopeSettling): void {
+  settle(through: ScopeSettling, opening?: LocalOpening): void {
     this.#judgeAll();
-    this.#root?.solveJointly(this.#members);
+    this.#solve(opening);
     const solve = (type: Type) => this.solved(type);
     through.suspended(() => {
       for (const write of this.#waiting) {
@@ -127,6 +150,28 @@ export class ConstraintScope {
         member.complete();
       }
     });
+  }
+
+  /**
+   * Solves every variable but those held open (open-locals.ts): the body's, and, for a local's
+   * initializer, those in its type nothing bounds; then hands back what it learned of them.
+   */
+  #solve(opening: LocalOpening | undefined): void {
+    const root = this.#root;
+    if (root === undefined) {
+      return;
+    }
+    const held = this.#locals?.held() ?? new Set<OpenKey>();
+    const opened = new Set(
+      opening === undefined
+        ? []
+        : [...unboundIn(opening.type, root.system.reading)].filter(
+            (variable) => !held.has(variable),
+          ),
+    );
+    root.solveJointly(this.#members, new Set([...held, ...opened]));
+    const locals = opened.size > 0 ? (this.#locals ?? opening?.locals()) : this.#locals;
+    locals?.takeBack(root, opened, this.#settlingOf());
   }
 
   /**
@@ -160,12 +205,15 @@ export class ConstraintScope {
   #readyOf(waiting: readonly PostponedMember[]): PostponedMember | undefined {
     const isReady = (member: PostponedMember) => this.#isReady(member, waiting);
     const ready = waiting.find(isReady);
+    const root = this.#root;
     const fixed =
       ready === undefined &&
-      this.#root?.fixToward(
+      root !== undefined &&
+      fixToward(
+        root.system,
         waiting.map(({ type }) => type),
         this.#settlingOf(),
-      ) === true;
+      );
     return fixed ? waiting.find(isReady) : ready;
   }
 

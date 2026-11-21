@@ -129,4 +129,26 @@ export interface Scopes {
    * where the scope holds it: a lambda's function, recorded as its body gave it.
    */
   readonly recorded: (type: Type, write: (solved: Type) => void) => void;
+  /**
+   * Checks `initializer`, a local's declared with no annotation, by `check`, leaving open what
+   * nothing decides of its type, for the local's uses to settle (proposal 21, Rule 3): its type.
+   */
+  readonly declaringLocal: (initializer: Expression, check: () => Type) => Type;
+  /**
+   * Holds `inference`'s variables open for the uses of the local `node`, an empty literal, is the
+   * initializer of; false where it is none, and `inference` stays the literal's own.
+   */
+  readonly openLocal: (node: Expression, inference: Inference) => boolean;
+  /** Whether `type` holds a variable a local's uses still decide (`declaringLocal`). */
+  readonly holdsOpen: (type: Type) => boolean;
+  /**
+   * `type` where a use takes it exactly as `as`, a choice made now (Rule 2): what a local's uses
+   * still decide in either equated, `type` as it is then fixed; `type` itself where neither holds
+   * any.
+   */
+  readonly exactly: (type: Type, as: Type) => Type;
+  /** Notes that `type` flows out of its function, as an inferred result does (Rule 3). */
+  readonly escapes: (type: Type) => void;
+  /** Runs `work` once what the locals' uses decide has settled, with types as they settled. */
+  readonly whenLocalsSettle: (work: (solved: (type: Type) => Type) => void) => void;
 }

@@ -65,7 +65,7 @@ function callsChosenBy(call: ResolvedCall): readonly ResolvedCall[] {
  * for a construct (an operator's function, `iterate`, `toString`).
  */
 export function judgedCall(
-  context: Pick<BodyContext, 'report' | 'checker'>,
+  context: Pick<BodyContext, 'report' | 'checker' | 'scopes'>,
   made: {
     readonly at: AnchoredSpan;
     readonly frame: FunctionFrame;
@@ -74,6 +74,30 @@ export function judgedCall(
   },
 ): ResolvedCall {
   const call = callMade(made.application, made.instantiation);
+  const { typeArguments } = made.instantiation;
+  if (typeArguments.some((type) => context.scopes.holdsOpen(type))) {
+    // A type argument a local's uses still decide, as `holder()`'s mark: judged once they have.
+    context.scopes.whenLocalsSettle((solved) =>
+      judgeCall(context, made, {
+        ...made.instantiation,
+        typeArguments: typeArguments.map(solved),
+      }),
+    );
+    return call;
+  }
+  judgeCall(context, made, made.instantiation);
+  return call;
+}
+
+/** Judges each call `made` makes, as `instantiation` settles it, by the call rule. */
+function judgeCall(
+  context: Pick<BodyContext, 'report' | 'checker' | 'scopes'>,
+  made: { readonly at: AnchoredSpan; readonly frame: FunctionFrame } & {
+    readonly application: Pick<Application, 'candidate' | 'binding'>;
+  },
+  instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>,
+): void {
+  const call = callMade(made.application, instantiation);
   for (const each of callsChosenBy(call)) {
     checkCallKind(context, {
       at: made.at,
@@ -85,7 +109,6 @@ export function judgedCall(
       handledBy(context.checker, made.frame, type);
     }
   }
-  return call;
 }
 
 /**
@@ -170,8 +193,18 @@ interface CallOfKind {
  * Reports `call` where its code's kind refuses it; a callee of a kind makes the code depend on its
  * own.
  */
-export function checkCallKind(context: Pick<BodyContext, 'report'>, call: CallOfKind): void {
+export function checkCallKind(
+  context: Pick<BodyContext, 'report' | 'scopes'>,
+  call: CallOfKind,
+): void {
   const { at, frame, calleeKind, callee } = call;
+  if (context.scopes.holdsOpen(calleeKind)) {
+    // A mark a local's uses still decide, as `holder()`'s: judged once they have (Rule 3).
+    context.scopes.whenLocalsSettle((solved) =>
+      checkCallKind(context, { ...call, calleeKind: solved(calleeKind) }),
+    );
+    return;
+  }
   const caller = frame.codeKind;
   if (!isSimpleMark(calleeKind)) {
     frame.relyOnKind();

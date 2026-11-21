@@ -44,7 +44,7 @@ import { noSubstitution, type Substitution, substitute } from '../parts/substitu
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { fixingToward } from './fixing-toward.ts';
+import { expectedChoiceFor, fixDefaults, fixVariable } from './fixing.ts';
 import type { Matching, MatchKind, Written } from './matching.ts';
 import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settle.ts';
 import { ConstraintSystem } from './system.ts';
@@ -52,7 +52,6 @@ import {
   expectationOf,
   fixedIn,
   openIn,
-  settlingViewOf,
   tentativeIn,
   tentativeOf,
   waitsOn,
@@ -238,7 +237,7 @@ export class Inference {
       const choice =
         variable === undefined
           ? undefined
-          : this.#system.expectedChoiceFor(variable, this.#variables.settlingFor(settling));
+          : expectedChoiceFor(this.#system, variable, this.#variables.settlingFor(settling));
       const guiding = choice ?? open;
       if (guiding !== undefined) {
         guide.set(parameter, guiding);
@@ -264,10 +263,16 @@ export class Inference {
 
   /**
    * Settles every variable of this inference's system at once, each as the call of `calls` it
-   * stands for settles it (design.md §4); each call then settles to what this chose (`settle`).
+   * stands for settles it (design.md §4), but those of `open`, standing for themselves
+   * (`ConstraintSystem.solve`); each call then settles to what this chose (`settle`).
    */
-  solveJointly(calls: readonly InferringCall[]): void {
-    this.#system.solve(Inference.settlingsOf(calls));
+  solveJointly(calls: readonly InferringCall[], open?: ReadonlySet<OpenKey>): void {
+    this.#system.solve(Inference.settlingsOf(calls), open);
+  }
+
+  /** The system of variables it speaks for, which what works on variables themselves reads. */
+  get system(): ConstraintSystem {
+    return this.#system;
   }
 
   /**
@@ -311,24 +316,9 @@ export class Inference {
     return waitsOn(inputs, given, this.#system.reading);
   }
 
-  /**
-   * Fixes what the placeholders `waiting`, open, wait on, by what bounds it that mentions no
-   * variable (fixing-toward.ts `fixingToward`); whether anything was.
-   */
-  fixToward(waiting: readonly Type[], settlingOf: SettlingOf): boolean {
-    const variables = waiting.flatMap((type) => (type.kind === 'variable' ? [type.variable] : []));
-    const { reading } = this.#system;
-    const view = settlingViewOf(reading, new Set());
-    const fixing = fixingToward(variables, reading, view, settlingOf);
-    for (const [variable, type] of fixing) {
-      this.#system.fixAs(variable, type);
-    }
-    return fixing.size > 0;
-  }
-
-  /** Fixes what only a default decides of `types`, open, to it (`ConstraintSystem.fixDefaults`). */
+  /** Fixes what only a default decides of `types`, open, to it (fixing.ts `fixDefaults`). */
   fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
-    return this.#system.fixDefaults(types, settlingOf);
+    return fixDefaults(this.#system, types, settlingOf);
   }
 
   /**
@@ -344,7 +334,7 @@ export class Inference {
   /** Settles and fixes each variable `type`, open, mentions, as `settlingOf` says (settle.ts). */
   fixIn(type: Type, settlingOf: SettlingOf): void {
     for (const variable of openIn(type, this.#system.reading)) {
-      this.#system.fix(variable, settlingOf);
+      fixVariable(this.#system, variable, settlingOf);
     }
   }
 
@@ -361,7 +351,7 @@ export class Inference {
     const fixed = fixedIn(type, this.#system.reading);
     const guide = new Map<OpenKey, Type>();
     for (const variable of openIn(fixed, this.#system.reading)) {
-      const choice = this.#system.expectedChoiceFor(variable, settlingOf(variable));
+      const choice = expectedChoiceFor(this.#system, variable, settlingOf(variable));
       if (choice !== undefined) {
         guide.set(variable, choice);
       }
@@ -384,7 +374,7 @@ export class Inference {
     for (const [variable, type] of settled) {
       const parameter = this.#variables.parameterOf(variable);
       if (parameter !== undefined) {
-        restored.set(parameter, this.#variables.restored(type));
+        restored.set(parameter, this.#variables.restored(type, this.#system.open));
       }
     }
     return restored;
@@ -432,7 +422,9 @@ export class Inference {
   solution(): Substitution {
     return this.#found((parameter) => {
       const open = this.#variables.typeOf(parameter);
-      return open === undefined ? undefined : this.#variables.restored(this.#system.solved(open));
+      return open === undefined
+        ? undefined
+        : this.#variables.restored(this.#system.solved(open), this.#system.open);
     });
   }
 
@@ -458,15 +450,22 @@ export class Inference {
     return substitute(declared, settled, this.#fitting);
   }
 
-  /** The types given, then for each parameter left what `read` finds for it. */
+  /**
+   * The types given, then for each parameter left what `read` finds for it; one whose variable
+   * solving left open (a local's uses decide it) reads as that variable.
+   */
   #found(read: (parameter: OpenKey, variable: OpenKey) => Type | undefined): Map<OpenKey, Type> {
     const found = this.#givenTypes();
+    const { open } = this.#system;
     for (const variable of this.#variables.variables) {
       const parameter = this.#variables.parameterOf(variable);
-      const type =
-        parameter === undefined || found.has(parameter) ? undefined : read(parameter, variable);
-      if (parameter !== undefined && type !== undefined) {
-        found.set(parameter, type);
+      if (parameter !== undefined && !found.has(parameter)) {
+        const type = open.has(variable)
+          ? this.#variables.typeOf(parameter)
+          : read(parameter, variable);
+        if (type !== undefined) {
+          found.set(parameter, type);
+        }
       }
     }
     return found;

@@ -173,6 +173,33 @@ export class BoundStore {
     );
   }
 
+  /**
+   * Adds `variable`'s bounds here, and its relations to others of `held`, to `into`, each type as
+   * `mapped` makes it, as `into` adds any (system.ts `handBack`): those it has already stay one.
+   */
+  handTo(
+    into: BoundStore,
+    variable: OpenKey,
+    held: readonly OpenKey[],
+    mapped: (type: Type) => Type,
+  ): void {
+    const { equal, lower, upper } = this.of(variable);
+    for (const bound of lower) {
+      into.addLower(variable, { ...bound, type: mapped(bound.type) });
+    }
+    for (const bound of upper) {
+      into.addUpper(variable, { ...bound, type: mapped(bound.type) });
+    }
+    if (equal !== undefined) {
+      into.addEqual(variable, { ...equal, type: mapped(equal.type) });
+    }
+    for (const above of this.relatedOf(variable).above) {
+      if (held.includes(above)) {
+        into.relate(variable, above);
+      }
+    }
+  }
+
   /** Adds a lower bound; false when it disagrees with the bounds it is checked against. */
   addLower(parameter: OpenKey, bound: LowerBound): boolean {
     const bounds = this.of(parameter);

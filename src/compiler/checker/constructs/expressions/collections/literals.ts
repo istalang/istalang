@@ -31,6 +31,7 @@ import {
 } from '../../../types/type/well-known.ts';
 import { iteratedItem } from '../../loops/iteration.ts';
 import { agreeOn, checkDeclaredLiteral, itemsOf, pairOf, producedValue } from './collections.ts';
+import { openCollection } from './empty-collections.ts';
 
 export function checkMapLiteral(
   context: BodyContext,
@@ -45,6 +46,10 @@ export function checkMapLiteral(
   const [expectedKey, expectedValue] = map?.arguments ?? [];
   const { keys, values, spreads } = entriesOf(context, node, map);
   if (node.entries.length === 0 && target === undefined) {
+    const open = openCollection(context, node, wellKnown.map);
+    if (open !== undefined) {
+      return open;
+    }
     if (!expectsError(expected)) {
       context.report(checkerDiagnostics.emptyCollection(node.span, '[:]'));
     }
@@ -171,6 +176,10 @@ export function checkArrayLiteral(
   const expectedItem = target?.kind === 'array' ? target.item : undefined;
   const produced = elementsProduced(context, node.elements, expectedItem);
   if (produced.length === 0 && expectedItem === undefined) {
+    const open = openCollection(context, node, wellKnown.array);
+    if (open !== undefined) {
+      return open;
+    }
     if (!expectsError(expected)) {
       context.report(checkerDiagnostics.emptyCollection(node.span, '[]'));
     }

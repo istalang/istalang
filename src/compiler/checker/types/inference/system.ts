@@ -29,7 +29,7 @@ import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isNo } from '../type/answers.ts';
-import type { OpenKey, Type } from '../type/index.ts';
+import { type OpenKey, openKeyType, type Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
 import { VariableBinding } from './binding.ts';
 import { type BoundRules, BoundStore } from './bounds.ts';
@@ -37,30 +37,20 @@ import { equalTypes } from './equal.ts';
 import { expectedMatch, type Matching, relatingMatch } from './matching.ts';
 import { MatchNotes } from './notes.ts';
 import { convertsIntoAny, orderedAsIs, type Relating, relatedAsIs } from './relate.ts';
-import {
-  expectedChoiceOf,
-  type Settling,
-  type SettlingOf,
-  type SettlingView,
-  settleAll,
-  settleOne,
-} from './settle.ts';
+import { type Settling, type SettlingOf, type SettlingView, settleAll } from './settle.ts';
 import {
   abandonedFrom,
   atTopOf,
-  defaultsIn,
   fixedByBounds,
-  fixedSubstitution,
   type SystemReading,
   settledAmong,
-  settledBefore,
   settlingViewOf,
   shapeTaking,
   solvedIn,
   takesShape,
   tentativeSubstitution,
 } from './system-reading.ts';
-import { mentionedBy, type VariableBounds } from './variable-bounds.ts';
+import type { VariableBounds } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
 export class ConstraintSystem {
@@ -74,6 +64,8 @@ export class ConstraintSystem {
   readonly #given = new Map<OpenKey, Type>();
   /** What every variable settled to, once the system is solved (`solve`). */
   #solved: ReadonlyMap<OpenKey, Type> | undefined;
+  /** The variables solving left open (`solve`). */
+  #open: ReadonlySet<OpenKey> = new Set();
   /**
    * The variables standing at the top of their own construct's result (`yields`), where rule 2
    * doesn't choose (settle.ts).
@@ -93,13 +85,13 @@ export class ConstraintSystem {
   /** What reading the variables needs of this system (system-reading.ts). */
   readonly reading: SystemReading;
   /** What settling reads of this system. */
-  readonly #view: SettlingView;
+  readonly view: SettlingView;
 
   /** A system holding no variables yet, but those of each of `joining`, as they are bound. */
   constructor(fitting: Fitting, joining: readonly ConstraintSystem[] = []) {
     this.#fitting = fitting;
     this.reading = this.#readingOf();
-    this.#view = settlingViewOf(this.reading, this.#atTop);
+    this.view = settlingViewOf(this.reading, this.#atTop);
     this.#joining = {
       fitOf: (found, expected) => fitOf(found, expected, fitting),
       typeRules: fitting,
@@ -123,6 +115,11 @@ export class ConstraintSystem {
       bindLower: (variable, type) => this.#binding.lower(variable, type),
       bindUpper: (variable, type) => this.#binding.upper(variable, type),
       bindBetween: (lower, upper) => {
+        // A receiver gives the callee's own parameter what it meets as it is, an open variable
+        // included, so the call's other arguments bound that variable (Rule 3).
+        if (this.#matching.kind === 'receiver') {
+          return this.#binding.equal(upper, openKeyType(lower));
+        }
         const related = this.#store.relate(lower, upper);
         if (!related) {
           this.#notes.disagreed(upper);
@@ -219,46 +216,9 @@ export class ConstraintSystem {
     return this.#store.of(variable);
   }
 
-  /** Rule 2 alone for `variable` (settle.ts): what the expected type chooses for it, if anything. */
-  expectedChoiceFor(variable: OpenKey, settling: Settling): Type | undefined {
-    const told = tentativeSubstitution(this.reading, mentionedBy(this.boundsOf(variable)));
-    return expectedChoiceOf(variable, told, this.#view, settling);
-  }
-
-  /**
-   * Settles `variable` now and takes it as found from here on, after what it waits on, in the order
-   * settling all of them would (design.md §4, `settledBefore`); each as `settlingOf` says.
-   */
-  fix(variable: OpenKey, settlingOf: SettlingOf, fixing = new Set<OpenKey>()): void {
-    fixing.add(variable);
-    for (const other of settledBefore(variable, this.reading)) {
-      if (!fixing.has(other)) {
-        this.fix(other, settlingOf, fixing);
-      }
-    }
-    // It reads what is fixed so far, as settling them all reads what it settled before.
-    const fixed = fixedSubstitution(this.reading, this.#calls.keys());
-    const settled = settleOne(variable, fixed, this.#view, settlingOf(variable));
-    if (settled !== undefined) {
-      this.fixAs(variable, settled);
-    }
-  }
-
   /** Takes `variable` as `type` from here on, as an equality its own call requires. */
   fixAs(variable: OpenKey, type: Type): void {
     this.#store.addEqual(variable, { type, advice: false, by: this.#calls.get(variable) });
-  }
-
-  /**
-   * Fixes what only a default decides of `types` to it (`defaultsIn`): what settling would make of
-   * it, nothing else bounding it; whether it fixed any.
-   */
-  fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
-    const fixing = types.flatMap((type) => [...defaultsIn(type, this.reading, settlingOf)]);
-    for (const [variable, type] of fixing) {
-      this.fixAs(variable, type);
-    }
-    return fixing.length > 0;
   }
 
   /** What `variable` is taken as found as, given or fixed (system-reading.ts). */
@@ -272,17 +232,57 @@ export class ConstraintSystem {
   settle(variables: readonly OpenKey[], settling: Settling): ReadonlyMap<OpenKey, Type> {
     const solved = this.#solved;
     if (solved === undefined) {
-      return settleAll(variables, this.#given, this.#view, settling);
+      return settleAll(variables, this.#given, this.view, settling);
     }
     return settledAmong(solved, variables);
   }
 
-  /** Settles every variable together, each as `settlingOf` says its call's (design.md §4). */
-  solve(settlingOf: SettlingOf): void {
-    this.#solved = settleAll([...this.#calls.keys()], this.#given, this.#view, {
+  /**
+   * Settles every variable together, each as `settlingOf` says its call's (design.md §4), but those
+   * of `open`, which stand for themselves: a body's open locals', which only their uses settle, as
+   * the body does (Rule 3).
+   */
+  solve(settlingOf: SettlingOf, open: ReadonlySet<OpenKey> = new Set()): void {
+    const own = [...this.#calls.keys()].filter((variable) => !open.has(variable));
+    const solved = settleAll(own, this.#given, this.view, {
       admits: (variable, type) => settlingOf(variable).admits(variable, type),
       defaultOf: (variable, settled) => settlingOf(variable).defaultOf(variable, settled),
     });
+    for (const variable of open) {
+      solved.set(variable, openKeyType(variable));
+    }
+    this.#solved = solved;
+    this.#open = open;
+  }
+
+  /** The variables solving left open (`solve`), which stand for themselves. */
+  get open(): ReadonlySet<OpenKey> {
+    return this.#open;
+  }
+
+  /**
+   * Hands `base`, the system this one began as a copy of, what it learned of `base`'s variables and
+   * of those of its own it leaves `open` (Rule 3): their bounds and relations, the types given them
+   * and the notes made, each with what this system solved in place; the rest stays its own. Bounds
+   * are added as `base` adds any, so what `base` learned meanwhile is kept, and joins them.
+   */
+  handBack(base: ConstraintSystem, open: ReadonlySet<OpenKey>): void {
+    for (const variable of open) {
+      const call = this.#calls.get(variable);
+      if (call !== undefined) {
+        base.#calls.set(variable, call);
+      }
+    }
+    base.#changes += 1;
+    const held = [...base.#calls.keys()];
+    for (const variable of held) {
+      const given = this.#given.get(variable);
+      if (given !== undefined && !base.#given.has(variable)) {
+        base.give(variable, this.solved(given));
+      }
+      this.#store.handTo(base.#store, variable, held, (type) => this.solved(type));
+    }
+    base.#notes.adopt(this.#notes);
   }
 
   /** `type` with every variable as solved, the error type for one that couldn't be (`solve`). */

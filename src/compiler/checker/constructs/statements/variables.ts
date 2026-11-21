@@ -4,6 +4,8 @@
  * - A declaration's type is its annotation, which the initializer must fit, or else the
  *   initializer's own type, widened for a `let`, which later values may replace
  *   (types/parts/widening.ts). Its targets take that value apart (constructs/patterns/targets.ts).
+ *   What nothing decides of an initializer's type (an empty `[]`, a call no argument decides) is
+ *   left open for the local's uses (proposal 21, Rule 3; wiring/body/open-locals.ts).
  * - A `let` that nothing reassigns or changes gets a warning once the whole body has been seen
  *   (§7.1), so the body's VariableScope keeps which ones were, as assignments and places note
  *   them (assignments.ts, resolution/calls/places.ts).
@@ -62,11 +64,17 @@ export class VariableScope implements Variables {
 
   /** What is told of each type a name is declared at: what the function declaring it handles. */
   readonly #handles: (type: Type) => void;
+  /** Writes a type again once what it holds open has settled (`Scopes.recorded`). */
+  readonly #recorded: (type: Type, write: (solved: Type) => void) => void;
 
   /** What it recorded, over its tables alone (`VariableRecords`). */
   readonly recorded: VariableRecords;
 
-  constructor(passes: Passes, handles: (type: Type) => void = () => undefined) {
+  constructor(
+    passes: Passes,
+    handles: (type: Type) => void = () => undefined,
+    recorded: (type: Type, write: (solved: Type) => void) => void = () => undefined,
+  ) {
     const types = passes.table<Identifier, Type>();
     const inCell = this.#inCell;
     const targets = passes.table<TargetOwner, readonly TargetBinding[]>();
@@ -75,6 +83,7 @@ export class VariableScope implements Variables {
     this.#targets = targets;
     this.#assigned = assigned;
     this.#handles = handles;
+    this.#recorded = recorded;
     this.recorded = {
       declaredTypeOf: (name, pass) => types.get(name, pass),
       declaredTypes: () => types.entries(),
@@ -87,6 +96,7 @@ export class VariableScope implements Variables {
   declare(name: Identifier, type: Type): void {
     this.#types.set(name, type);
     this.#handles(type);
+    this.#recorded(type, (solved) => this.#types.set(name, solved));
   }
 
   /** Declares a parameter's name, if it has one; its pattern's are declared as targets are. */
@@ -188,7 +198,12 @@ export function checkVariableDeclaration(context: BodyContext, node: VariableDec
     checkHoldScope(context, node.hold);
   }
   const declared = node.type === undefined ? undefined : context.resolveType(node.type);
-  const initial = context.expect(node.initializer, declared);
+  const initial =
+    declared === undefined
+      ? context.scopes.declaringLocal(node.initializer, () =>
+          context.expect(node.initializer, undefined),
+        )
+      : context.expect(node.initializer, declared);
   const held =
     declared ?? (node.isMutable ? widened(initial, 'kept', context.checker.typeRules) : initial);
   declareTargets(context, node, held);

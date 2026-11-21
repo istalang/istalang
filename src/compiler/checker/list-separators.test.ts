@@ -51,11 +51,11 @@ describe('empty [] and [:] literals against union types (§3)', () => {
     expect(await mainGives('(Bool, Bool)', body)).toEqual([true, true]);
   });
 
-  it('still reports 5300 when [] or [:] has no expected type or fits multiple array/map members', () => {
-    expect(reported('fn f():\n  const xs = []')).toEqual(
+  it('still reports 5300 when [] or [:] flows out with nothing to say its type, or fits multiple array/map members', () => {
+    expect(reported('fn f():\n  const xs = []\n  xs')).toEqual(
       reportedOnce(checkerDiagnostics.emptyCollection.code, '[]'),
     );
-    expect(reported('fn f():\n  const m = [:]')).toEqual(
+    expect(reported('fn f(): [:]')).toEqual(
       reportedOnce(checkerDiagnostics.emptyCollection.code, '[:]'),
     );
     expect(reported('fn f():\n  const xs: Array<Int> | Array<String> = []').codes).toContain(
