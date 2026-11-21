@@ -122,6 +122,28 @@ export class CallVariables {
     return variable.kind === 'Variable' ? this.#inferred.get(variable) : undefined;
   }
 
+  /**
+   * `given`, then for each parameter it leaves what `read` finds of its variable; one solving left
+   * `open`, which a local's uses decide, reads as that variable (proposal 21, Rule 3).
+   */
+  found(
+    given: ReadonlyMap<OpenKey, Type>,
+    open: ReadonlySet<OpenKey>,
+    read: (parameter: OpenKey, variable: OpenKey) => Type | undefined,
+  ): Map<OpenKey, Type> {
+    const found = new Map(given);
+    for (const variable of this.variables) {
+      const parameter = this.parameterOf(variable);
+      if (parameter !== undefined && !found.has(parameter)) {
+        const type = open.has(variable) ? this.typeOf(parameter) : read(parameter, variable);
+        if (type !== undefined) {
+          found.set(parameter, type);
+        }
+      }
+    }
+    return found;
+  }
+
   /** The variables, in their parameters' order. */
   get variables(): readonly Variable[] {
     return [...this.#inferred.keys()];

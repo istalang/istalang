@@ -45,6 +45,7 @@ import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts'
 import type { Matching, MatchKind, Written } from './matching.ts';
 import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settle.ts';
 import { ConstraintSystem } from './system/index.ts';
+import { usesOf } from './system/uses.ts';
 import {
   expectationOf,
   fixedIn,
@@ -284,7 +285,13 @@ export class Inference {
 
   /** The uses that bound `variable`, a refused one among them: what a report of it names. */
   usesOf(variable: OpenKey): readonly BoundUse[] {
-    return this.#system.usesOf(variable);
+    return usesOf(this.#system.reading, variable);
+  }
+
+  /** Whether `uses`, as bounds of `parameter`, agree and settle it, as the system decides that. */
+  settlesOn(parameter: OpenKey, uses: readonly BoundUse[]): boolean {
+    const variable = this.#variables.variableOf(parameter);
+    return variable !== undefined && this.#system.settlesOn(variable, uses);
   }
 
   /** The variables solving couldn't settle. */
@@ -453,24 +460,9 @@ export class Inference {
     return substitute(declared, settled, this.#fitting);
   }
 
-  /**
-   * The types given, then for each parameter left what `read` finds for it; one whose variable
-   * solving left open (a local's uses decide it) reads as that variable.
-   */
+  /** The types given, then for each parameter left what `read` finds for it (`CallVariables`). */
   #found(read: (parameter: OpenKey, variable: OpenKey) => Type | undefined): Map<OpenKey, Type> {
-    const found = this.#givenTypes();
-    for (const variable of this.#variables.variables) {
-      const parameter = this.#variables.parameterOf(variable);
-      if (parameter !== undefined && !found.has(parameter)) {
-        const type = this.#system.open.has(variable)
-          ? this.#variables.typeOf(parameter)
-          : read(parameter, variable);
-        if (type !== undefined) {
-          found.set(parameter, type);
-        }
-      }
-    }
-    return found;
+    return this.#variables.found(this.#givenTypes(), this.#system.open, read);
   }
 
   /** The match this inference makes now, its given type as `written` reads it. */

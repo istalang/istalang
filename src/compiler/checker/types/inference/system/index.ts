@@ -23,7 +23,7 @@
 import { RevisionMemo } from '../../../../../foundation/structures/revision-memo.ts';
 import type { Admits } from '../../fitting/expected.ts';
 import { type ConversionRules, type Fitting, matchConversion } from '../../fitting/fit/index.ts';
-import { type Joining, joiningOf } from '../../fitting/join.ts';
+import { joiningOf } from '../../fitting/join.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
@@ -45,7 +45,7 @@ import {
   solvedIn,
   tentativeSubstitution,
 } from '../system-reading.ts';
-import { type BoundUse, fixedBound, usesIn, type VariableBounds } from '../variable-bounds.ts';
+import { type BoundUse, fixedBound, type VariableBounds } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import {
   expectedChoiceIn,
@@ -57,6 +57,7 @@ import {
 } from './fixing.ts';
 import { boundRulesOf, conversionRulesOf, type SystemOperations } from './rules.ts';
 import { Solution } from './solution.ts';
+import { settlesOn } from './uses.ts';
 
 /** What a system starts from: one it copies, and whether it notes a use refused (binding.ts). */
 interface Starting {
@@ -68,7 +69,6 @@ export class ConstraintSystem {
   /** Each variable's call: the variables it is one of. */
   readonly #calls = new Map<OpenKey, CallVariables>();
   readonly #fitting: Fitting;
-  readonly #joining: Joining;
   readonly #store: BoundStore;
   readonly #binding: VariableBinding;
   /** The types given, by variable: written type arguments, and what a receiver gave. */
@@ -105,9 +105,9 @@ export class ConstraintSystem {
     this.#fixing = {
       reading: this.reading,
       view: this.#view,
-      fixAs: (variable, type, site) => this.fixAs(variable, type, site),
+      fixAs: (variable, type, site) =>
+        this.#store.addEqual(variable, fixedBound(type, this.#calls.get(variable), site)),
     };
-    this.#joining = joiningOf(fitting);
     const ops: SystemOperations = {
       fitting,
       unfolding: this.#unfolding,
@@ -128,7 +128,7 @@ export class ConstraintSystem {
       store: this.#store,
       notes: this.#notes,
       fitting,
-      joining: this.#joining,
+      joining: joiningOf(fitting),
       callOf: (variable) => this.#calls.get(variable),
       isHeldOpen: (variable) => this.#heldOpen.has(variable),
       notesConflictingUses,
@@ -234,11 +234,6 @@ export class ConstraintSystem {
     return guidedThrough(this.#fixing, type, settlingOf);
   }
 
-  /** Takes `variable` as `type` from here on, as an equality its own call requires. */
-  fixAs(variable: OpenKey, type: Type, site?: Matching['site']): void {
-    this.#store.addEqual(variable, fixedBound(type, this.#calls.get(variable), site));
-  }
-
   /** What `variable` is taken as found as, given or fixed (../system-reading.ts). */
   fixedOf(variable: OpenKey): Type | undefined {
     // Met again while its own is found, a variable is on a cycle of equalities: none is fixed.
@@ -271,9 +266,9 @@ export class ConstraintSystem {
     return this.#solution?.unsettledOf(this.#calls.keys()) ?? [...this.#calls.keys()];
   }
 
-  /** The uses that bound `variable`, each bound in its role, a use it refused among them. */
-  usesOf(variable: OpenKey): readonly BoundUse[] {
-    return [...usesIn(this.#store.of(variable)), ...(this.#notes.refusedUses.get(variable) ?? [])];
+  /** Whether `uses` agree as bounds of `variable` and settle it (uses.ts). */
+  settlesOn(variable: OpenKey, uses: readonly BoundUse[]): boolean {
+    return settlesOn({ store: this.#store, view: this.#view }, variable, uses);
   }
 
   /** The variables solving left open (`solve`), which stand for themselves. */
@@ -346,6 +341,7 @@ export class ConstraintSystem {
       relatedOf: (variable) => this.#store.relatedOf(variable),
       join: (variable, lower, upper) => this.#binding.join(variable, lower, upper),
       fallbackOf: (variable) => this.#notes.fallbackOf(variable),
+      refusedOf: (variable) => this.#notes.refusedUses.get(variable) ?? [],
       variables: () => this.#calls.keys(),
     };
   }
