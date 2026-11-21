@@ -45,6 +45,31 @@ describe('a member parameter in a trait bound', () => {
     ]);
   });
 
+  it.each([
+    ['a field', 'trait M<S in Status> { s: S }'],
+    ['a nested type', 'trait M<S in Status> { fn m(self: Self) -> Array<S> }'],
+    ['an associated type bound', 'trait M<S in Status> { type K is Tagged<S> }'],
+    [
+      "a generic requirement's bound",
+      'trait M<S in Status> { fn m<X is Tagged<S>>(self: Self, x: X) -> Int }',
+    ],
+  ])('takes one member where %s mentions it', (_, trait) => {
+    expect(codesOf(trait, 'fn f<T is M<"draft" | "sent">>(x: T) -> T: x')).toEqual([
+      notMemberArgument.code,
+    ]);
+  });
+
+  it('is judged alike after any, in a struct bound and through an alias', () => {
+    expect(codesOf('fn f(x: any(Named<"draft" | "sent">)) -> Int: 1')).toEqual([]);
+    for (const refused of [
+      'fn f(x: any(Tagged<"draft" | "sent">)) -> Int: 1',
+      'struct Hold<T is Tagged<"draft" | "sent">> { v: T }',
+      'fn f<T is Tagged<Status>>(x: T) -> T: x',
+    ]) {
+      expect(codesOf(refused), refused).toEqual([notMemberArgument.code]);
+    }
+  });
+
   it('takes no type outside its union, alone or in a union', () => {
     expect(codesOf('fn f<T is Tagged<Int>>(x: T) -> T: x')).toEqual([notMemberArgument.code]);
     expect(codesOf('fn f<T is Named<"draft" | "lost">>(x: T) -> T: x')).toEqual([
@@ -79,5 +104,15 @@ describe("a trait bound's other arguments", () => {
     expect(codesOf(shown, 'struct Bar { n: Int }', 'fn f<X is Shown<Bar>>(x: X) -> X: x')).toEqual([
       notConforming.code,
     ]);
+  });
+
+  it('meet them after any and in a struct bound too (§8.1: wherever it appears)', () => {
+    const shown = 'trait Shown<T is Stringable> { fn shown(self: Self) -> T }';
+    for (const use of [
+      'fn f(x: any(Shown<Bar>)) -> Int: 1',
+      'struct Hold<X is Shown<Bar>> { v: X }',
+    ]) {
+      expect(codesOf(shown, 'struct Bar { n: Int }', use), use).toEqual([notConforming.code]);
+    }
   });
 });

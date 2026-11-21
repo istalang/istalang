@@ -94,6 +94,28 @@ describe('Never meets a trait', () => {
     expect(codesOf(source)).toEqual([]);
   });
 
+  it('called through a variant it fills, converted into an any, and by std code', async () => {
+    const source = [
+      'trait Shape { fn area(self: Self) -> Int }',
+      'fn describe<E is Stringable>(r: Result<Int, E>) -> String:',
+      '  match r:',
+      '    case Ok(v): v.toString()',
+      '    case Err(e): e.toString()',
+      'fn shapes<T is Shape>(xs: Array<T>) -> Array<any(Shape)>: [for x in xs: x]',
+      'live async fn main() -> (String, Int, Int, String):',
+      '  const ok: Result<Int, Never> = Ok(1)',
+      '  let xs: Array<Never> = []',
+      '  xs.sort()',
+      '  (describe(ok), shapes(xs).length(), xs.length(), show<Never>([]))',
+      'fn show<T is Stringable & Comparable>(xs: Array<T>) -> String:',
+      '  let out = ""',
+      '  for x in xs: out = out + x.toString()',
+      '  out',
+    ].join('\n');
+    expect(codesOf(source)).toEqual([]);
+    expect(await runSource(source)).toEqual(['1', 0, 0, '']);
+  });
+
   it('requiring a field, which no value of it is there to read', async () => {
     const source = givenNever(
       'trait Named { name: String }',
@@ -119,6 +141,14 @@ describe("Never doesn't meet a trait", () => {
     }
   });
 
+  it("whose associated type's bound Never doesn't meet, as Default", () => {
+    const source = givenNever(
+      'trait Keyed { type Key is Default, fn key(self: Self) -> Self.Key }',
+      'fn use<T is Keyed>(xs: Array<T>) -> Int: xs.length()',
+    );
+    expect(codesOf(source)).toEqual([notConforming.code]);
+  });
+
   it('requiring a member-bounded associated type, since Never gives no member', () => {
     const source = givenNever(
       'trait Moded { type Mode in Persistence, fn run(self: Self) -> Int }',
@@ -136,6 +166,10 @@ const parameterTypes = [
   ['Int', false],
   ['Self?', false],
   ['Array<Self>', false],
+  ['Box<Self>', true],
+  ['Result<Self, Int>', false],
+  ['Map<Self, Int>', false],
+  ['fn(Self) -> Int', false],
 ] as const;
 
 describe('a requirement runs without a value', () => {
@@ -151,7 +185,7 @@ describe('a requirement runs without a value', () => {
           return `fn f${index}(${written}) -> Int`;
         });
         const source = givenNever(
-          `trait Shaped { ${functions.join(', ')} }`,
+          `struct Box<T> { v: T }\ntrait Shaped { ${functions.join(', ')} }`,
           'fn use<T is Shaped>(xs: Array<T>) -> Int: xs.length()',
         );
         const met = shapes.every((parameters) => parameters.some(([, empty]) => empty));
