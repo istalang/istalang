@@ -8,6 +8,7 @@ import {
   type ConstructorOf,
   lengthKey,
   longArrays,
+  type NamedKey,
   type Shape,
   type Signature,
   sameConstructorKey,
@@ -113,7 +114,7 @@ function constructedValue(key: ConstructorKey, values: readonly WitnessShape[]):
   return { kind: 'constructor', key, arguments: values };
 }
 
-function constructed(key: string, values: readonly Shape[]): Shape {
+function constructed(key: NamedKey, values: readonly Shape[]): Shape {
   return { kind: 'constructor', key, arguments: values };
 }
 

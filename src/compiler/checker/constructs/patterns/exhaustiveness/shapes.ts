@@ -27,12 +27,15 @@ import type { FieldMember, LiteralValue, Type } from '../../../types/type/index.
 import { hasOneValue, literalType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
-import type {
-  ConstructorKey,
-  ConstructorOf,
-  Shape,
-  Signature,
-  WitnessShape,
+import {
+  type ConstructorKey,
+  type ConstructorOf,
+  type LiteralKey,
+  type NamedKey,
+  type Shape,
+  type Signature,
+  sameConstructorKey,
+  type WitnessShape,
 } from './exhaustiveness.ts';
 
 /** What shapes read of the checker: a type's fields and variants, and whether it is an `Array`. */
@@ -84,7 +87,7 @@ function keyedConstructorsOf(
  * The key of a union's member among its constructors: a literal's is its value's, as a literal
  * pattern's shape is, so `case true` takes the `true` of a `Bool` and of a `Bool | Int` alike.
  */
-function memberKey(member: Type): string {
+function memberKey(member: Type): NamedKey {
   return member.kind === 'literal'
     ? literalValueKey(member.value)
     : `member:${typeKeys.typeKey(member)}`;
@@ -100,7 +103,7 @@ export function memberShape(member: Type, inside: Shape): Shape {
 }
 
 /** A constructor taking no arguments: a variant without fields, or a literal, by its key. */
-export function nullaryShape(key: string): Shape {
+export function nullaryShape(key: NamedKey): Shape {
   return { kind: 'constructor', key, arguments: [] };
 }
 
@@ -110,7 +113,7 @@ export function literalShape(node: Expression): Shape | undefined {
   return key === undefined ? undefined : nullaryShape(key);
 }
 
-function literalKey(node: Expression): string | undefined {
+function literalKey(node: Expression): NamedKey | undefined {
   switch (node.kind) {
     case 'BooleanLiteral':
     case 'StringLiteral':
@@ -133,37 +136,16 @@ function literalKey(node: Expression): string | undefined {
  * names none.
  */
 function otherWitness(rules: TypeRules, listed: readonly ConstructorKey[], type: Type): string {
-  const taken = listed.flatMap((key) => {
-    const literal = typeof key === 'string' ? literalOfKey(key) : undefined;
-    return literal === undefined ? [] : [literal];
-  });
+  const taken = listed.flatMap((key) =>
+    typeof key !== 'string' && 'literal' in key ? [literalType(key.literal)] : [],
+  );
   const sample = sampleOf(differenceOf(type, unionOf(taken, rules), rules), rules);
   return sample === undefined ? '_' : typeText(sample);
 }
 
-/** The literal type whose value `key` keys (`literalValueKey`); undefined for any other key. */
-function literalOfKey(key: string): Type | undefined {
-  if (key === 'true' || key === 'false') {
-    return literalType(key === 'true');
-  }
-  const [kind, ...rest] = key.split(':');
-  const value = rest.join(':');
-  if (kind === 'StringLiteral') {
-    return literalType(value);
-  }
-  return kind === 'IntegerLiteral' ? literalType(BigInt(value)) : undefined;
-}
-
 /** The key of a literal's value, which a literal type's one constructor has too. */
-function literalValueKey(value: LiteralValue): string {
-  switch (typeof value) {
-    case 'boolean':
-      return String(value);
-    case 'string':
-      return `StringLiteral:${value}`;
-    default:
-      return `IntegerLiteral:${value}`;
-  }
+function literalValueKey(value: LiteralValue): LiteralKey {
+  return { literal: value };
 }
 
 /** A shape of a value of `type` written as the pattern that would match it. */
@@ -178,15 +160,15 @@ export function witnessText(checker: ShapeChecker, shape: WitnessShape, type: Ty
   if (signed !== undefined && 'items' in signed) {
     return arrayWitness(checker, shape, signed.items);
   }
-  if (typeof shape.key !== 'string') {
-    unreachable('An array length constructor was produced for a non-array type.');
-  }
-  const { key } = shape;
   const split = constructorsOf(type, checker.typeRules);
   if (split.kind === 'members') {
     return memberWitness(checker, shape, { type, members: split.members });
   }
-  const made = signed?.find((option) => option.key === key);
+  const { key } = shape;
+  if (typeof key !== 'string') {
+    unreachable('A length or a literal keys a constructor of no array or type of literals.');
+  }
+  const made = signed?.find((option) => sameConstructorKey(option.key, key));
   const parts = shape.arguments.map((argument, index) =>
     witnessText(checker, argument, made?.arguments[index] ?? type),
   );
@@ -239,7 +221,7 @@ function arrayWitness(
   shape: Extract<WitnessShape, { kind: 'constructor' }>,
   items: Type,
 ): string {
-  const orMore = typeof shape.key !== 'string' && shape.key.orMore;
+  const orMore = typeof shape.key !== 'string' && 'orMore' in shape.key && shape.key.orMore;
   const written = shape.arguments.map((argument) => witnessText(checker, argument, items));
   return `[${[...written, ...(orMore ? ['..._'] : [])].join(', ')}]`;
 }
@@ -253,7 +235,7 @@ function memberWitness(
   shape: Extract<WitnessShape, { kind: 'constructor' }>,
   { type, members }: { readonly type: Type; readonly members: readonly Type[] },
 ): string {
-  const member = members.find((each) => memberKey(each) === shape.key) ?? type;
+  const member = members.find((each) => sameConstructorKey(memberKey(each), shape.key)) ?? type;
   const [inside] = shape.arguments;
   const text = inside === undefined ? '_' : witnessText(checker, inside, member);
   return text === '_' ? typeText(member) : text;

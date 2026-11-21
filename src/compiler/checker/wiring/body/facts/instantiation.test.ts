@@ -126,9 +126,9 @@ describe('an instantiated body', () => {
       body
         ?.instantiated(substitutionFor(boxed.typeParameters, [typeArgument]), checker)
         .patternOf(taken.pattern)
-        ?.bindings.map(({ path, narrowedFrom }) => ({
+        ?.bindings.map(({ path, own }) => ({
           path: path.map(stepRead),
-          narrowed: narrowedFrom !== undefined,
+          narrowed: own !== undefined,
         }));
     expect(read(stringType)).toEqual([
       { path: ['into its member', '.value'], narrowed: false },

@@ -22,6 +22,7 @@
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { areDisjoint, equivalent } from '../../types/algebra/questions.ts';
 import { testedFit } from '../../types/fitting/fit/index.ts';
@@ -95,7 +96,7 @@ function decidedEquality(
 
 /** The type a side's value has: a literal's own where it is written as one, else its type's. */
 function sideType({ type, node }: EqualitySide): Type {
-  return (node === undefined ? undefined : writtenLiteral(node)) ?? type;
+  return (node === undefined ? undefined : writtenLiteral(unparenthesized(node))) ?? type;
 }
 
 /**
@@ -123,9 +124,12 @@ function isLiteralLike(type: Type): boolean {
   return type.kind === 'literal' || type.kind === 'keys';
 }
 
-/** Whether `side` is a literal or `none`: of a type with one value, or written as a literal (§4.3). */
+/**
+ * Whether `side` is a literal or `none`: of a type with one value, or written as a literal, in
+ * parentheses or not (§4.3).
+ */
 function isLiteralSide({ type, node }: EqualitySide): boolean {
-  return hasOneValue(type) || (node !== undefined && isWrittenLiteralOrNone(node));
+  return hasOneValue(type) || (node !== undefined && isWrittenLiteralOrNone(unparenthesized(node)));
 }
 
 /**

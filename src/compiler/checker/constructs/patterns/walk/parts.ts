@@ -41,12 +41,12 @@ export interface ValuePart<Step extends PartStep = PartStep> {
    * The value's own type at `path`, when `type` holds only some of its values (`ownTypeOf`): what
    * tests are judged against and what lowering reads the value as, while what binds has `type`.
    */
-  readonly narrowedFrom?: Type | undefined;
+  readonly own?: Type | undefined;
 }
 
-/** The type of the value at `part`'s path, as tested and laid out (`ValuePart.narrowedFrom`). */
+/** The type of the value at `part`'s path, as tested and laid out (`ValuePart.own`). */
 export function ownTypeOf(part: ValuePart): Type {
-  return part.narrowedFrom ?? part.type;
+  return part.own ?? part.type;
 }
 
 /** `part` as tests take it: of its own type, whatever earlier cases left of it. */
@@ -81,9 +81,7 @@ export function knownAs<Step extends PartStep>(
   type: Type,
   own: Type,
 ): ValuePart<Step> {
-  return type === own || sameNormalForm(type, own)
-    ? { type: own, path }
-    : { type, path, narrowedFrom: own };
+  return type === own || sameNormalForm(type, own) ? { type: own, path } : { type, path, own };
 }
 
 /**
