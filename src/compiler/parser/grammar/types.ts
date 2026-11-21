@@ -35,7 +35,6 @@
 import type { TypeParameter } from '../../syntax/declarations/index.ts';
 import type { TypeWord } from '../../syntax/tokens/grammar-words.ts';
 import { headForms, qualifiersOf } from '../../syntax/tokens/modifiers.ts';
-import type { Invalid } from '../../syntax/tree/node.ts';
 import {
   type FunctionType,
   type LiteralType,
@@ -51,15 +50,16 @@ import { parserDiagnostics } from '../diagnostics.ts';
 import { atPostfix, continues } from '../layout/item-breaks.ts';
 import type { Parser } from '../parser.ts';
 import {
+  parseCalledAnyType,
   parseConstraints,
   parseStructConstraint,
-  parseTraitsOfAny,
   traitOnly,
 } from './parts/constraints.ts';
 import { headAhead, parseHead } from './parts/heads.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/levels.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
+import { parseOperands } from './parts/operands.ts';
 import { spreadOpener } from './parts/spreads.ts';
 import { afterStructKeyword, parseFieldEntries } from './parts/structs.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from './word-parselets.ts';
@@ -241,25 +241,6 @@ function parseKeyofType(parser: Parser): TypeNode {
 }
 
 /**
- * The operands `parseOperand` reads between a call-like type operator's parentheses, at the `(`.
- * Other than one is reported from `start`, its word, suggesting what `suggest` makes of them.
- */
-function parseOperands<Operand>(
-  parser: Parser,
-  start: number,
-  parseOperand: () => Operand,
-  suggest: (operands: readonly (Operand | Invalid)[]) => string,
-): readonly (Operand | Invalid)[] {
-  const operands = parseDelimited(parser, '(', parseOperand).items;
-  if (operands.length !== 1) {
-    parser.report(
-      parserDiagnostics.operatorOperands(parser.textSpanFrom(start), suggest(operands)),
-    );
-  }
-  return operands;
-}
-
-/**
  * `infer T`, or `infer T is C & D`, at `infer` (§4.6): its variable is a type parameter, whose
  * constraints are read as any type parameter's are. Where it may stand is the checker's to judge.
  */
@@ -330,30 +311,6 @@ function parseRestType(parser: Parser): RestType {
   const { start } = parser.cursor.advance().span;
   const type = parser.type();
   return { kind: 'RestType', span: parser.spanFrom(start), type };
-}
-
-/**
- * `any(X)` or `any(A & B)`, at `any`: the traits its one operand joins by `&`, read as constraints
- * after `is` are (grammar/parts/constraints.ts). `any(A, B)` is reported, and read as `any(A & B)`.
- */
-function parseCalledAnyType(parser: Parser): TypeNode {
-  const { start } = parser.cursor.advance().span;
-  const operands = parseOperands(
-    parser,
-    start,
-    () => parseTraitsOfAny(parser),
-    (given) => {
-      const written = given.flat().map((trait) => parser.textOfNode(trait));
-      return `any(${written.length === 0 ? 'X' : written.join(' & ')})`;
-    },
-  );
-  const traits = operands.flat();
-  return {
-    kind: 'AnyType',
-    span: parser.spanFrom(start),
-    form: 'call',
-    traits: traits.length === 0 ? [parser.placeholder()] : traits,
-  };
 }
 
 /**
