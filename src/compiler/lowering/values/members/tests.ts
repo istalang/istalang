@@ -16,6 +16,7 @@ import {
   membersOf,
   type TupleType,
   type Type,
+  type UnionType,
 } from '../../../checker/types/type/index.ts';
 import { baseOf, boolType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -24,7 +25,7 @@ import type { Branch, Label } from '../../functions/code-writer.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { equal } from '../operators.ts';
 import { branchOnVariants } from '../variant-values.ts';
-import { heldAt, heldVariants, holdingOf, readHeld } from './holdings.ts';
+import { heldAt, heldVariants, holdingOf, readHeld, unionsHolding } from './holdings.ts';
 
 /** What a member test tests: a value, and the members it passes for. */
 interface MembersTest {
@@ -222,11 +223,67 @@ function branchOnAnyVariants(
   span: AnchoredSpan,
 ): void {
   const variants = members.flatMap((member) => heldVariants(context, value.type, member));
+  const unions = members.flatMap((member) =>
+    unionsHolding(context, value.type, member).map((each) => ({ ...each, member })),
+  );
+  if (unions.length > 0) {
+    branchIntoUnions(context, { value, variants, unions }, branch, span);
+    return;
+  }
   if (variants.length === 0) {
     heldNone(context, branch, span);
     return;
   }
   branchOnVariants(context, { register: value.register, variants }, branch, span);
+}
+
+/** An `any` value's variants holding a tested member, and those holding a union holding one. */
+interface AnyHoldings {
+  readonly value: TypedValue<AnyType>;
+  readonly variants: readonly number[];
+  readonly unions: readonly {
+    readonly variant: number;
+    readonly union: UnionType;
+    readonly member: Type;
+  }[];
+}
+
+/**
+ * Jumps to `matched` when the `any` value holds a tested member in its own variant, or inside a
+ * union's variant holding one (`unionsHolding`), tested there for the members it may hold.
+ */
+function branchIntoUnions(
+  context: CodeContext,
+  { value, variants, unions }: AnyHoldings,
+  { matched, otherwise }: Branch,
+  span: AnchoredSpan,
+): void {
+  const { code, tables } = context;
+  const inside = [...new Set(unions.map(({ variant }) => variant))].map((variant) => ({
+    variant,
+    label: code.newLabel(),
+    held: unions.filter((each) => each.variant === variant),
+  }));
+  const targets = tables.types.anyMembers(value.type).map((_, variant) => {
+    if (variants.includes(variant)) {
+      return matched;
+    }
+    return inside.find((each) => each.variant === variant)?.label ?? otherwise;
+  });
+  code.switch(value.register, targets, span, otherwise);
+  for (const { variant, label, held } of inside) {
+    code.place(label);
+    const [first] = held;
+    const union = first?.union ?? unreachable('A union variant holds a tested member.');
+    const register = heldAt(context, value.register, { variant, held: union }, span);
+    const members = held.map(({ member }) => member);
+    branchOnHeld(
+      context,
+      { value: { register, type: union }, members },
+      { matched, otherwise },
+      span,
+    );
+  }
 }
 
 /**

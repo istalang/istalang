@@ -8,7 +8,8 @@
  *   it is (§4.3), so a downcast to the base finds it. From another `any` type, whose constraints
  *   include the target's or whose variants an `any(X)` pattern's test picked out, it calls an entry
  *   converting variant by variant; from the same `any` type, it is the value itself. From a union, each member's value converts as a value of that
- *   member, so a value of `A | B` inside an `any` type is an `A` or a `B`.
+ *   member, so a value of `A | B` inside an `any` type is an `A` or a `B`; a union entering whole
+ *   (`TraitObjects.enteredAs`) is held in its own variant, whose functions the dispatch calls.
  * - A dispatch entry takes what the required function takes, its receiver first, and is async when
  *   the function gives a future, async or not (§6.4), awaiting the call it makes, so what a member
  *   gives converts as the value of the future the call gives. On a union, a member with one value

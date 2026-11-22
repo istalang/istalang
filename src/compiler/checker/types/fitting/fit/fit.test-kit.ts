@@ -6,6 +6,7 @@
 
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
+import { membersOf } from '../../type/index.ts';
 import { noProgramRules } from '../../type/type-rules.test-kit.ts';
 import { futuresOf } from '../../type/well-known.ts';
 import type { Fitting } from './index.ts';
@@ -16,6 +17,7 @@ export const fittingApart: Fitting = {
   ...futuresOf(checkedApart(stdProgramOf({ 'main.ista': '' }))),
   metInstantiation: () => ({ kind: 'none' }),
   proposedInstantiations: () => [],
+  enteredAs: (found) => membersOf(found),
   shapeOf: () => undefined,
   memberUnionOf: () => undefined,
   qualifierOf: () => undefined,
