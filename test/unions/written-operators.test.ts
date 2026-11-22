@@ -62,6 +62,44 @@ describe('a difference (Rule 6)', () => {
     expect(codesOf(pair, 'fn main() -> Int: f((0, 0))')).toEqual([5001]);
   });
 
+  // §6.2: a method call is the plain call, so a receiver of literals settles as an argument does.
+  it.each([
+    ['fn first<A, B>(self: (A, B)) -> A: self.0', 'const y = (1, 2).first()', 'm[3]'],
+    ['fn id<T>(self: T) -> T: self', 'const y = (1, 2).id()', 'm[(3, 4)]'],
+  ])('widens a receiver of literals as an argument: %s', (declaration, receiving, read) => {
+    const body = `fn main() -> Int:\n  ${receiving}\n  const m = [y: 1]\n  ${read}`;
+    expect(codesOf(declaration, body)).toEqual([]);
+  });
+
+  it.each([
+    ['fn keyed<T>(self: T) -> Map<T, Int>: [:]', 'takes((1, 2).keyed())'],
+    ['fn keyed<T>(self: T) -> Map<T, Int>: [:]', 'takes(keyed((1, 2)))'],
+  ])('infers a receiver of literals as an argument: %s', (declaration, call) => {
+    const takes = 'fn takes(m: Map<(Int, Int), Int>) -> Int: 0';
+    expect(codesOf(declaration, takes, `fn main() -> Int: ${call}`)).toEqual([]);
+  });
+
+  it('gives a receiver of literals and an argument beside it one type', () => {
+    const first = 'fn first<T>(self: T, y: T) -> T: self';
+    expect(codesOf(first, 'fn main() -> (Int, Int): (1, 2).first((3, 4))')).toEqual([]);
+  });
+
+  it.each([
+    ['fn m(self: &Int) -> Int: 0', '1.m()'],
+    ['fn m(self: &(Int, Int)) -> Int: 0', '(1, 2).m()'],
+  ])(
+    'reports a literal receiver of a function changing it as no place: %s',
+    (declaration, call) => {
+      expect(codesOf(declaration, `fn main() -> Int: ${call}`)).toEqual([5210]);
+    },
+  );
+
+  it('takes a pair of literals where a union holds the difference', () => {
+    expect(
+      codesOf('fn f(d: ((Int, Int) - (0, 0)) | String) -> Int: 0', 'fn main() -> Int: f((1, 2))'),
+    ).toEqual([]);
+  });
+
   it('takes a pair of literals where a difference is expected', () => {
     const body = 'fn main() -> Int:\n  const d: (Int, Int) - (0, 0) = (1, 2)\n  0';
     expect(codesOf(body)).toEqual([]);

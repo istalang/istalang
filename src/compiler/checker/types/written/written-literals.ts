@@ -3,7 +3,7 @@
  * pattern and an `==` operand each ask of an expression.
  */
 
-import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Expression, Tuple } from '../../../syntax/expressions/index.ts';
 import { signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { LiteralType, Type } from '../type/index.ts';
@@ -44,8 +44,14 @@ export function literalsWrittenAs(node: Expression): Type | undefined {
   if (bare.kind !== 'Tuple') {
     return writtenLiteral(bare);
   }
-  const elements = bare.elements.map(literalsWrittenAs);
-  return elements.every((element) => element !== undefined) && elements.length > 0
-    ? tupleType(elements as readonly Type[])
+  const elements = elementLiteralsOf(bare);
+  return elements === undefined ? undefined : tupleType(elements);
+}
+
+/** The types of `tuple`'s elements, each written of literals alone (`literalsWrittenAs`). */
+export function elementLiteralsOf(tuple: Tuple): readonly Type[] | undefined {
+  const elements = tuple.elements.map(literalsWrittenAs);
+  return elements.length > 0 && elements.every((element) => element !== undefined)
+    ? (elements as readonly Type[])
     : undefined;
 }

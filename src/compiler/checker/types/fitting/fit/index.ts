@@ -70,7 +70,7 @@ import { fitsAsIs, isValueOf, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
 import { splitProducts } from '../part-pairs.ts';
 import { entersAny } from './any-entry.ts';
-import { type Conversion, convertedValueOf } from './conversion.ts';
+import { type Conversion, madeValueOf } from './conversion.ts';
 import { asyncFitOf } from './made-async.ts';
 import { singleConversion } from './one-element-tuples.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
@@ -329,15 +329,15 @@ function convertedInto(found: Type, expected: Type, rules: Matching): Conversion
   let conversion: Conversion | undefined;
   const held = rules.attempt(() => {
     conversion = rules.exact(of, found) ? { kind: 'none' } : convertedInto(found, of, rules);
-    const value = conversion === undefined ? undefined : convertedValueOf(found, conversion);
-    if (value === undefined) {
+    if (conversion === undefined) {
       return false;
     }
     // Another value the conversion makes goes into the difference as any value does (Rule 6), so a
     // literal it holds open is held by the difference, which keeps it (§4.3).
-    return value === found
-      ? rules.holds(areDisjoint(value, minus, rules))
-      : rules.fits(value, expected);
+    const made = madeValueOf(found, conversion);
+    return made === undefined
+      ? rules.holds(areDisjoint(found, minus, rules))
+      : rules.fits(made, expected);
   });
   return held ? conversion : undefined;
 }
