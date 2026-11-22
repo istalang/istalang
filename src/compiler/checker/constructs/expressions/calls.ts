@@ -82,7 +82,7 @@ import {
   valuedMember,
 } from './access/member-access.ts';
 import { writtenArgument } from './call-arguments.ts';
-import { receiverArgument, receiverMembers } from './method-receivers.ts';
+import { readReceiver, receiverArgument } from './method-receivers.ts';
 import { checkVariantCall } from './structs/variants.ts';
 
 /**
@@ -202,17 +202,13 @@ function calledValue(context: BodyContext, node: Call): CalledValue | undefined 
       return undefined;
     case 'member': {
       const { access } = read;
-      const { receiver, members } = receiverMembers(
-        context,
-        access,
-        context.chains.target(context, node),
-      );
+      const { receiver, given, members } = readReceiver(context, node, access);
       const clash = callClash(access.member, receiver, members);
       const reading = { link: node, access, receiver, expected: undefined };
       const reads = stops(receiver) || clash !== undefined ? undefined : valuedMember(members);
       return {
         type: calledMemberType(context, reading, members, reads),
-        member: { receiver, members, clash },
+        member: { receiver, given, members, clash },
       };
     }
     default:
@@ -257,6 +253,8 @@ interface CalledValue {
 /** What `x.f(…)` reads before its arguments: the receiver's type, what `f` means on it, and why two. */
 interface MemberRead {
   readonly receiver: Type;
+  /** The type the receiver is given to the call as (method-receivers.ts `readReceiver`). */
+  readonly given: Type;
   readonly members: NamedMembers;
   readonly clash: Diagnostic<AnchoredSpan> | undefined;
 }
@@ -277,6 +275,7 @@ function callMethod(
   const receiver = callee.target;
   const {
     receiver: receiverType,
+    given,
     members,
     clash,
   } = read?.member ?? unreachable('A method call reads its member before its arguments.');
@@ -297,7 +296,7 @@ function callMethod(
     return checkValueCall(context, call, callee, value);
   }
   const name = callee.member.text;
-  const written = [receiverArgument(context, receiver, receiverType), ...call.written];
+  const written = [receiverArgument(context, receiver, given), ...call.written];
   const lookup = { name, receiverType, written: call.written, site: call.node };
   const { methods, receiving } = methodsFor(context, lookup);
   const candidates = callableThrough(checker, callee, methods);

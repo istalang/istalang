@@ -33,7 +33,6 @@ import { unfolded } from '../type/computed-types.ts';
 import type { Futures } from '../type/function-types.ts';
 import {
   type FunctionType,
-  membersOf,
   type NominalDeclaration,
   type NominalEntity,
   type NominalType,
@@ -88,26 +87,6 @@ export function expectedTuple(
   return target?.kind === 'tuple' && target.elements.length === length
     ? target.elements
     : undefined;
-}
-
-/**
- * The left side's element types of a difference over a tuple of `length` elements `expected` takes,
- * itself or as a union's member; undefined where it takes none. A tuple written of literals alone
- * keeps them there, the whole tested against what it takes out (§4.3), as `(1, 2)` goes into
- * `(Int, Int) - (0, 0)`.
- */
-export function tupleDifferenceLeft(
-  expected: Type | undefined,
-  length: number,
-): readonly Type[] | undefined {
-  const target = builtFrom(expected);
-  for (const member of target === undefined ? [] : membersOf(target)) {
-    const left = member.kind === 'difference' ? expectedTuple(member.of, length) : undefined;
-    if (left !== undefined) {
-      return left;
-    }
-  }
-  return undefined;
 }
 
 /** The function type `expected` asks a lambda or a function value for. */

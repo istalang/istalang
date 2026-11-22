@@ -78,14 +78,20 @@ export class VariableBinding {
     return this.#added(variable, store.addLower(variable, bound), { role: 'lower', bound });
   }
 
-  /** Bounds `variable` above by `expected`; whether its bounds agree. */
+  /**
+   * Bounds `variable` above by `expected`; whether its bounds agree. A receiver gives the callee's
+   * own parameter what it meets as it is (`between`); a variable of the receiver's own, as a literal
+   * it holds open, is bounded as an argument's is, so it settles as the `self` taking it says.
+   */
   upper(variable: OpenKey, expected: Type): boolean {
     if (isPack(openKeyType(variable)) && !fillsPack(expected)) {
       return false;
     }
     const { store } = this.#target;
     const bound = this.#bound(expected);
-    const role = this.#target.match().kind === 'receiver' ? 'equal' : 'upper';
+    const { kind, by } = this.#target.match();
+    const own = by !== undefined && this.#target.callOf(variable) === by;
+    const role = kind === 'receiver' && own ? 'equal' : 'upper';
     return this.#added(
       variable,
       role === 'equal' ? store.addEqual(variable, bound) : store.addUpper(variable, bound),
