@@ -489,3 +489,88 @@ needs its own way to fake an argument meeting it:
 The spec's own definition is a satisfiability question over the two bound sets. Answering it
 directly would replace the trials' per-kind workarounds. Weigh that when B178 or B180 come up,
 before adding a fourth.
+
+# Round 5: whole feature at c367084b
+
+REVIEW: merge (A1, A2, B, C and Follow-up D, D8 included)
+VERDICT: changes required, small. No structural blocker: four cheap fixes, then approve with debt.
+R3-1/B175 is settled by D8. This is a second witness: verify each item yourself before acting.
+
+Earlier rounds covered 9e9e0b1e..e0a7424f; this round re-reads the delta e0a7424f..c367084b
+(D8, the literal-tuple and literal-receiver fixes) against the whole feature.
+
+Checks at c367084b: tsc, biome, depcruise green. Quick suite 9436 passed, 1 failed:
+`cut-names.test.ts` at seed 425498706, `5020 'Array' takes 0 type arguments` at `Int.\n  Array`,
+which is B167 (pre-existing, random-seed corpus, Q114); it passes on rerun.
+
+## D8 (B175) — resolved
+
+D8 is the right fix for round 3's root cause (a dispatch choice encoded in the value layout).
+`entersWhole`, `unionsHolding`, `switchIntoUnions` and the `readInAny` switch are gone from
+fitting, conformance, lowering and `definition.md`, with no leftovers (grep clean); lowering is
+about 150 lines smaller. The overlap check (5141) chooses each member's witness through
+`chooseWitness` itself, so "tie" has one definition. Probes (run, then deleted): a `-> Self`
+requirement met through `pick(self: Int?) -> Int?` is refused for `Int` (5101), so the covering
+rule is sound there.
+
+## QUALITY — must fix
+
+1. **AGENTS.md 400-line rule** — `checker/diagnostics/generics.ts` crossed the limit in this delta
+   (387 at the base, 402 now, from the 5141 entry).
+   cost if unfixed: the rule erodes one tolerated file at a time.
+2. **DRY / one definition of membership** — `holdsAsMember` (`conformance/declared-witness.ts`)
+   re-encodes "a union holds this member, a literal by its base", which `holdingOf`
+   (`lowering/values/members/holdings.ts`, the `hasMember` then `hasMember(baseOf)` pair) already
+   encodes, and with a different equality (`sameNormalForm` there, `typeKey` in `hasMember`).
+   Give `identity.ts` the one predicate and call it from both.
+   cost if unfixed: the two drift (a recursive or keyed member), and conformance then covers a
+   member lowering can't find a variant for.
+3. **Reuse index names a unit that doesn't exist** — `docs/reuse/types-and-fitting.md` lists
+   `takesTupleDifference`; the unit is `tupleDifferenceLeft` (`fitting/expected.ts`).
+4. **Tracker accuracy** — B181's parenthetical cites `coversMember` (gone; `coveredUnion`) and says
+   its banner and the code disagree on `None` meeting through `T?`. Both the code and §8.2 now say
+   it doesn't, so B181 is only the leaked 5100. (The next-ids header also still read B180 with
+   B180–B182 filed; corrected to Q119, B183.)
+
+## QUALITY — filed as debt
+
+1. B159's interim spreads one syntactic test over six sites, and §4.3 now states it as language
+   -> Q118 (filed, depends on B159).
+
+## CORRECTNESS
+
+1. **Spec gap, §8.2 Unions/Coherence** — "a function declared for a union … is one for each of its
+   members too, the member's value passed as the union's" doesn't say that only the receiver widens.
+   The code keeps `Self` exact elsewhere: `same(self: Int?, other: Int?)` doesn't make `None` meet
+   `trait Same { fn same(self: Self, other: Self) -> Bool }` (5101). That is defensible, since the
+   result must stay `Self`, but say it in §8.2.
+2. **A question, not a defect** — after D8, `m.describe()` on `m: Int?` runs the union's function,
+   and the same value through `any(Describe)` runs the member's. §8.2 and §8.3 now state that
+   carve-out, and it is the human's decision. Noted only because it is the one place coherence no
+   longer means "one function per value".
+
+## INTEGRATION
+
+1. D7→D8 seam: clean. Every layer that knew a union held whole has dropped it in the same delta.
+2. Literal tuples and receivers: the one-element-tuple rule (D4) and the new
+   "written of literals alone" rule agree on `(1,)`. B182 (a literal receiver and its plain call
+   choosing differently) is filed and stays open; it is Q118's product.
+
+## ARCHITECTURE DOC
+
+Still accurate. `definition.md`'s `any` row matches D8. `witness-overlaps.ts` sits in an existing
+folder, so no layer change.
+
+## Root causes (round 5)
+
+- **An implementation interim written into the spec.** Round 2 found spec gaps settled in code
+  first. Here it runs the other way: the literal-tuple interim (literals typed by syntax, because
+  inference doesn't keep a tuple element's literal open) went into §4.3 as a language rule, with a
+  user-visible cliff between `(1, 2)` and `(1, if c: 0 else: 2)`. A spec sentence is a promise.
+  Mark interim rules as interim, or keep them in the tracker.
+- **Witness choice grows by post-passes and mode flags.** `chooseWitness` now runs "own, else
+  covering", with `asMember` switching argument 0's exactness. The spec states that order, so it is
+  faithful, but it is the same shape as Q117 (a rank, then its exception elsewhere). When Q117 is
+  fixed, fold "own before covering" into the same rank.
+- **Fixed since round 3:** layout no longer encodes dispatch (D8). The value model is one
+  representation per value again.
