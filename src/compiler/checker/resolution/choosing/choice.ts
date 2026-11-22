@@ -255,14 +255,15 @@ export function chooseAsValue(
 }
 
 /**
- * Whether choosing prefers the candidates whose found type arguments meet their bounds
- * (`foundMeetBounds`), as a call and a function value's reference do. A witness search leaves them
- * to the conformance judging them coinductively (conformance/conformance.ts), which a search of its
- * own from within it would never end; a clash check, to some argument meeting both functions',
- * which the types it tries stand for (constructs/declarations/functions/clashes.ts). Ranking as
- * declared judges them always (specificity.ts).
+ * How choosing judges each candidate's bounds (`foundMeetBounds`): `judged`, as a call and a
+ * function value's reference do, preferring the candidates whose found type arguments meet them and
+ * ranking as declared by them (specificity.ts); `ranked`, by the declared rank only, as a clash check
+ * does, whose trial types stand for any argument meeting both functions' bounds
+ * (constructs/declarations/functions/clashes.ts); `left`, not at all, as a witness search does,
+ * leaving them to the conformance judging them coinductively (conformance/conformance.ts), since a
+ * search of its own from within it would never end.
  */
-export type Bounds = 'judged' | 'left';
+export type Bounds = 'judged' | 'ranked' | 'left';
 
 function chosenAmong(
   checker: CheckerContext,
@@ -271,7 +272,7 @@ function chosenAmong(
   bounds: Bounds,
 ): Choice {
   const meetsBounds = ({ signature, inference }: Pick<Ranked, 'signature' | 'inference'>) =>
-    foundMeetBounds(checker, signature.typeParameters, inference);
+    bounds === 'left' || foundMeetBounds(checker, signature.typeParameters, inference);
   const applied = candidates.map((candidate) => applicationOf(checker, candidate, given));
   // Among several that apply, a relation not yet decided counts for none: an argument fitting only
   // so must fit once what the others found stands in for its parameters. One applying alone is
@@ -289,7 +290,7 @@ function chosenAmong(
   // Each rank only breaks a tie the ranks before it leave, so one left over is never ranked
   // further.
   const preferred = [
-    (application: Application) => bounds === 'left' || meetsBounds(application),
+    (application: Application) => bounds !== 'judged' || meetsBounds(application),
     ({ candidate }: Application) => membersRequirementOf(candidate) === undefined,
     ({ signature }: Application) => signature.typeParameters.length === 0,
     ({ signature }: Application) => !signature.parameters.some((slot) => slot.rest !== undefined),

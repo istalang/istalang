@@ -359,6 +359,20 @@ describe('coinductive struct-constraint and union-member conformance', () => {
   });
 });
 
+// Ranking two overloads as declared judges their bounds, never by a witness search that chooses
+// between the same two again.
+describe('two overloads bounded by the trait they witness', () => {
+  it('rank without searching for their witness forever', () => {
+    const declarations = [
+      'trait Bad { fn act(self: Self) -> Int }',
+      'struct Box<T> { value: T }',
+      'fn act<T is Bad>(self: T) -> Int: 0',
+      'fn act<U is Bad>(self: Box<U>) -> Int: 1',
+    ].join('\n');
+    expect(reported(declarations).codes).toEqual([]);
+  });
+});
+
 describe('a type a requirement names exactly', () => {
   // Equivalent types may be laid out apart, and a met requirement's value is used as it is.
   const pairs = '(Int, Bool) | (String, Bool)';

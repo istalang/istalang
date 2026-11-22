@@ -119,6 +119,18 @@ const cases: readonly ChoiceCase[] = [
     chosen: 'String',
   },
   {
+    rule: 'a struct literal whose settled field type misses the struct constraint takes the other',
+    overloads: ['fn f<S is struct { x: Int }>(s: S) -> String: "s"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f(struct{x: "a"})',
+    chosen: 'Bool',
+  },
+  {
+    rule: 'a struct literal missing the field a struct constraint names takes the other',
+    overloads: ['fn f<S is struct { x: Int }>(s: S) -> String: "s"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f(struct{y: 1})',
+    chosen: 'Bool',
+  },
+  {
     rule: 'a receiver whose found type argument misses its bound counts for none another takes',
     overloads: [
       'fn f<T is Stringable>(self: T) -> String: "bounded"',
