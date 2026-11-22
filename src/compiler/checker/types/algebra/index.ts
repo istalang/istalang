@@ -19,10 +19,8 @@
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../identity/folding.ts';
 import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
-import { typeText } from '../text/type-text.ts';
 import { type Answer, mustHold, negatedAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
 import {
@@ -33,7 +31,13 @@ import {
 } from '../type/form-variance.ts';
 import { type AnyType, anyOfTrait, type Constraint, membersOf, type Type } from '../type/index.ts';
 import { qualifierMeet } from '../type/mark-orders.ts';
-import { isPrimitive, literalType, neverType, noneType } from '../type/primitives.ts';
+import {
+  isPrimitive,
+  literalType,
+  neverType,
+  noneType,
+  tupleElements,
+} from '../type/primitives.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
@@ -227,8 +231,9 @@ export function anyOf(
 }
 
 /**
- * The values of `of` that aren't values of `minus`, a union of types a test can tell apart (the
- * banner): `Never` where `of` is below it, `of` where they share none, each member of a union
+ * The values of `of` that aren't values of `minus` (the banner): what a test tells apart where it is
+ * written or narrowed (`isTestable`), anything an instantiation or inference makes of a type
+ * parameter there (§4.2): `Never` where `of` is below it, `of` where they share none, each member of a union
  * apart, else a difference of `of` and the members of `minus` overlapping it.
  */
 export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
@@ -256,11 +261,7 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
       rules,
     );
   }
-  const left = unionOf(membersSharing(of, minus, rules), rules);
-  if (!isTestable(left)) {
-    unreachable(`A test can't tell ${typeText(left)} apart, so nothing is left without it.`);
-  }
-  return { kind: 'difference', of, minus: left };
+  return { kind: 'difference', of, minus: unionOf(membersSharing(of, minus, rules), rules) };
 }
 
 /**
@@ -276,10 +277,10 @@ export function membersSharing(part: Type, taking: Type, rules: AlgebraRules): r
  * leave them out (Rule 6, §11.3): a literal, a primitive, a nominal type by its name with no type
  * arguments, as a pattern names it, a type parameter, tested for the type each instantiation gives
  * it, an `any` type, the error type, and tuples and unions of these.
- * An instance's arguments are no test: `Int? - Array<Int>` is an error. A union's instances are
- * told apart as its members, so `differenceOf` asks it only of what is left of `minus` once those
- * are taken out: `Box<String>` is what `Box<Int> | Box<String>` holds without `Box<Int>`.
- * Resolving a written `-` checks it (`written/`); narrowing builds only these.
+ * An instance's arguments are no test: `Int? - Array<Int>` is an error, but a union's instances are
+ * told apart as its members: `(Box<Int> | Box<String>) - Box<Int>` is `Box<String>`. Resolving a
+ * written `-` checks it (`written/`) and narrowing builds only these; `differenceOf` keeps any right
+ * side, since an instantiation or inference may make a type parameter one no test tells apart.
  */
 export function isTestable(type: Type): boolean {
   switch (type.kind) {
@@ -307,4 +308,19 @@ export function isTestable(type: Type): boolean {
  */
 export function sampleOf(type: Type, rules: AlgebraRules): Type | undefined {
   return mustHold(isEmpty(type, rules), 'fails') ? undefined : sampleIn([type], []);
+}
+
+/**
+ * Whether a test tells the values of `type` apart now (`isTestable`): one holding a type parameter,
+ * as a member or a tuple's item, tests what each instantiation gives it, so takes nothing until
+ * then (§11.3).
+ */
+export function isTestedNow(type: Type): boolean {
+  return isTestable(type) && !holdsParameter(type);
+}
+
+function holdsParameter(type: Type): boolean {
+  return membersOf(type).some(
+    (member) => member.kind === 'parameter' || (tupleElements(member) ?? []).some(holdsParameter),
+  );
 }
