@@ -14,6 +14,7 @@ import { intType, isPrimitive } from '../../../../types/type/primitives.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
 import type { ValuePart } from '../parts.ts';
 import type { Leaf } from '../pattern-tests.ts';
+import { shapedTake } from '../takes.ts';
 import type { Reporting } from '../taking.ts';
 
 /** The leaf of the range pattern `node` against `part`. */
@@ -54,7 +55,7 @@ export function rangeLeaf(walk: Reporting, node: RangePattern, part: ValuePart):
     ...(node.start === undefined ? [] : [test(node.start, 'greaterOrEqual')]),
     ...(node.end === undefined ? [] : [test(node.end, node.isInclusive ? 'lessOrEqual' : 'less')]),
   ];
-  return { tests, shape: guardShape };
+  return { tests, take: shapedTake(guardShape) };
 }
 
 /**

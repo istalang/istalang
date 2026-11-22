@@ -39,13 +39,11 @@ import { writtenLiteral } from '../../../types/written/written-literals.ts';
 
 /**
  * What a pattern covers (the banner): the values it may match, and those its head surely does,
- * which all of it does where the rest of it tests nothing; `tests` where the head makes a test of
- * its own, a literal's comparison or a variant's tag.
+ * which all of it does where every part it takes apart takes all of its own (takes.ts).
  */
 export interface Cover {
   readonly covers: Type;
   readonly surely: Type;
-  readonly tests: boolean;
 }
 
 /** A pattern's cover, with what its one judge says of it against the part's own type. */
@@ -72,15 +70,13 @@ export function judgedCoverOf(
 export function literalCover(node: LiteralPattern): Cover | undefined {
   const { value } = node;
   if (value.kind === 'NoneLiteral') {
-    return { covers: noneType, surely: noneType, tests: true };
+    return { covers: noneType, surely: noneType };
   }
   const literal = writtenLiteral(value);
   if (literal !== undefined) {
-    return { covers: literal, surely: literal, tests: true };
+    return { covers: literal, surely: literal };
   }
-  return signedNumberOf(value) === undefined
-    ? undefined
-    : { covers: floatType, surely: neverType, tests: true };
+  return signedNumberOf(value) === undefined ? undefined : { covers: floatType, surely: neverType };
 }
 
 /**
@@ -98,7 +94,7 @@ export function coverOf(
   }
   if (node.kind === 'AnyPattern') {
     const type = context.resolveType(node.type);
-    return type.kind === 'any' ? { covers: type, surely: type, tests: false } : undefined;
+    return type.kind === 'any' ? { covers: type, surely: type } : undefined;
   }
   const named = patternHead(node);
   const entity = named === undefined ? undefined : context.entityOf(lastName(named.path));
@@ -141,13 +137,13 @@ function typeCover(
 ): Cover | undefined {
   const naming = patternTypeOf(context.checker, entity);
   if (naming.kind === 'type') {
-    return { covers: naming.type, surely: naming.type, tests: false };
+    return { covers: naming.type, surely: naming.type };
   }
   if (naming.kind !== 'generic' || nominal === undefined) {
     return undefined;
   }
   const covered = namesOwnType(context.checker, entity, nominal) ? nominal : neverType;
-  return { covers: covered, surely: covered, tests: false };
+  return { covers: covered, surely: covered };
 }
 
 /**
@@ -166,6 +162,5 @@ function variantCover(
   return {
     covers: holds ? own : neverType,
     surely: holds && holding.length === 1 ? own : neverType,
-    tests: true,
   };
 }

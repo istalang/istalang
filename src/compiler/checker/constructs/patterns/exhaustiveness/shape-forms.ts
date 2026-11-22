@@ -174,23 +174,3 @@ export function coveringOf(shape: Shape): Shape {
     }
   }
 }
-
-/** Whether `shape` holds a guard, at any depth. */
-export function holdsGuard(shape: Shape): boolean {
-  switch (shape.kind) {
-    case 'any':
-      return false;
-    case 'guard':
-      return true;
-    case 'constructor':
-      return shape.arguments.some(holdsGuard);
-    case 'or':
-      return shape.alternatives.some(holdsGuard);
-    case 'array':
-      return [...shape.prefix, ...shape.suffix].some(holdsGuard);
-    default: {
-      const unhandled: never = shape;
-      return unhandled;
-    }
-  }
-}

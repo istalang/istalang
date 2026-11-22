@@ -15,6 +15,7 @@ import { comparable } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
 import {
   namedSelection,
@@ -26,10 +27,15 @@ import { anyShape, guardShape } from '../../exhaustiveness/shape-forms.ts';
 import { judgedCoverOf } from '../covers.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';
 import type { Leaf } from '../pattern-tests.ts';
+import { type HeadedPart, headedTake, shapedTake, typedTake } from '../takes.ts';
 import { constructed, type Reporting } from '../taking.ts';
 import { namedVariant, type VariantPart } from './named-variants.ts';
 
-export function reference(walk: Reporting, node: NamePattern, part: ValuePart): Leaf | 'refused' {
+export function reference(
+  walk: Reporting,
+  node: NamePattern,
+  { part, head }: HeadedPart,
+): Leaf | 'refused' {
   const { context } = walk;
   const name = lastName(node.path);
   const entity = context.entityOf(name);
@@ -38,10 +44,10 @@ export function reference(walk: Reporting, node: NamePattern, part: ValuePart): 
     if (chosen !== undefined && !holdsNothing(chosen)) {
       walk.report(checkerDiagnostics.bareVariantPattern(node.span, name.text));
     }
-    return chosen === undefined ? 'refused' : variantLeaf(chosen);
+    return chosen === undefined ? 'refused' : variantLeaf(context, chosen, head);
   }
   if (entity !== undefined && patternTypeOf(context.checker, entity).kind !== 'none') {
-    return typeLeaf(walk, node, entity, part);
+    return typeLeaf(walk, node, entity, { part, head });
   }
   const constant = context.checker.constantNamed(context.module, name);
   if (constant === undefined) {
@@ -59,7 +65,7 @@ export function reference(walk: Reporting, node: NamePattern, part: ValuePart): 
     value: { kind: 'constant', name },
     negated: false,
   };
-  return { tests: [test], shape: guardShape };
+  return { tests: [test], take: shapedTake(guardShape) };
 }
 
 /**
@@ -72,7 +78,7 @@ function typeLeaf(
   walk: Reporting,
   node: NamePattern,
   entity: Entity,
-  part: ValuePart,
+  { part, head }: HeadedPart,
 ): Leaf | 'refused' {
   const { context } = walk;
   if (part.type.kind === 'error') {
@@ -86,7 +92,7 @@ function typeLeaf(
     return 'refused';
   }
   if (namesOwnType(context.checker, entity, part.type) || isWhollyCovered(context, node, part)) {
-    return { tests: [], shape: anyShape };
+    return { tests: [], take: typedTake(head) };
   }
   const named = { span: node.span, name: lastName(node.path) };
   walk.report(otherTypeNamed(context.checker, entity, named, part.type));
@@ -101,15 +107,14 @@ function holdsNothing(variant: VariantPart): boolean {
   return variant.fields.every((field) => sameNormalForm(field.type, unitType));
 }
 
-/** A variant named alone: its test, and whatever its fields hold. */
-function variantLeaf({ test, key, fields }: VariantPart): Leaf {
-  return {
-    tests: [test],
-    shape: constructed(
+/** A variant named alone, its head surely taking `head`: its test, and whatever its fields hold. */
+function variantLeaf(context: BodyContext, { test, key, fields }: VariantPart, head: Type): Leaf {
+  const shaped = () =>
+    constructed(
       key,
       fields.map(() => anyShape),
-    ),
-  };
+    );
+  return { tests: [test], take: headedTake(context.checker.typeRules, { head, shaped }) };
 }
 
 /** Whether the one judge says `node` covers every value of `part` (../covers.ts). */
