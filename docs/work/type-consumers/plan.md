@@ -114,6 +114,7 @@ Each item changes the spec text and the code together, red first, on `type-algeb
 | D4 | A tuple literal's elements keep their literal types where the expected type reaches them through a conversion (TypeScript): `(1,)` into `Int - 0` and `3` into `(Int,) - (0,)` pass (Q110, §4.3). | A2 |
 | D5 | `name: Type` in a struct constraint is exact, so a meet meets it when its field comes out exactly that type: `T & U`, both `a: Int`, passes; `T & { a: 1 }` stays 5134 (Q109, §8.1). | B |
 | D6 | A type parameter may head a case, with no warning on a case it overlaps for some instantiation (C#, Swift): `case T` then `case Int` on `T \| Int` (Q107, §11). | C |
+| D7 | A union meets a trait by one rule, used by conformance and by conversion into `any` alike (Swift, Rust): its own function where one is declared (`describe(self: Int?)`), else each member's; `const d: any(Describe) = m` for `m: Int?` converts, and `g<Int?>(5)` no longer crashes (B174). | B |
 
 ## Out of scope (tracker)
 
