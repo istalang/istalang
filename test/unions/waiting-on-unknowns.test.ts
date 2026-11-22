@@ -112,24 +112,32 @@ describe('a meet or a difference over a type not known yet', () => {
     expect(await mainGives('Int', 'f(1) * 10 + f("a")', declarations)).toBe(1);
   });
 
-  // An invariant argument asks equality, which waits on the meet inside a function type or a
-  // recursive alias as it does at the top, so the candidate counts for none (§6.3).
+  // §4.2: wherever it stands, its variable takes what the variable alone would take there, as
+  // TypeScript infers: an invariant argument equates it, a function's parameter gives it its type.
   it.each([
-    ['a function type', 'fn(Int) -> Int', 'fn(T & Int) -> Int'],
-    ['a recursive alias', 'List<Int>', 'List<T & Int>'],
-  ])(
-    'counts for no overload where an invariant argument holds it in %s',
-    async (_case, given, held) => {
-      const declarations = [
-        'type List<T> = (T, List<T>)?',
-        'struct Cell<T> { put: fn(T) -> T }',
-        `fn c() -> Cell<${given}>: Cell{put: fn g: g}`,
-        `fn f<T, V>(x: Cell<${held}>, v: V) -> Int: 0`,
-        'fn f<U>(x: Cell<U>, v: Int) -> Int: 1',
-      ].join('\n');
-      expect(await mainGives('Int', 'f(c(), 2)', declarations)).toBe(1);
-    },
-  );
+    ['an invariant argument', 'Cell<T & Int>', 'Cell<Int>'],
+    ['an invariant difference', 'Cell<T - None>', 'Cell<Int>'],
+    ['a function type held invariantly', 'Cell<fn(T & Int) -> Int>', 'Cell<fn(Int) -> Int>'],
+    ['a recursive alias held invariantly', 'Cell<List<T & Int>>', 'Cell<List<Int>>'],
+    ["a function's parameter", 'fn(T & Int) -> Int', 'fn(Int) -> Int'],
+  ])('infers its variable through %s', (_case, held, given) => {
+    const declarations = [
+      'type List<T> = (T, List<T>)?',
+      'struct Cell<T> { put: fn(T) -> T }',
+      `fn only<T>(x: ${held}) -> Int: 0`,
+      `fn given(v: ${given}) -> Int: only(v)`,
+    ].join('\n');
+    expect(codesOf(declarations)).toEqual([]);
+  });
+
+  // A function value's parameters are matched exactly, which infers through the meet too, so the
+  // more specific as declared is chosen, as `f(1)` chooses it (§6.3).
+  it('chooses a function value through its meet as a call does', async () => {
+    const declarations = 'fn f<T>(x: T & Int) -> String: "meet"\nfn f<U>(x: U) -> Bool: true';
+    expect(await mainGives('String', 'const g: fn(Int) -> String = f\ng(1)', declarations)).toBe(
+      'meet',
+    );
+  });
 
   // B163 did not reproduce: lowering writes the codec of the instance's own type.
   it('reads JSON as the instance it is, not as its known part', async () => {

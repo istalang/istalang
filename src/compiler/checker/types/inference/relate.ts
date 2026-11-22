@@ -21,9 +21,10 @@
  *   into `any(View<S>)` bounds `S` by `Sc` where `View` takes it, and a witness declared for one
  *   instantiation (`Box<Scope>`) makes the value that one. Several relating give nothing, not yet
  *   decided (Rule 2), judged once the variables settle; none is no conversion.
- * - A type standing for what its parameters make it tells nothing while one is to be found. A value
- *   given for a meet or a difference over one bounds it below as a value given for it does (§4.2):
- *   `1` given for a `T & Int` gives `T` an `Int`; the value is fitted once the variables settle.
+ * - A type standing for what its parameters make it tells nothing while one is to be found. A meet
+ *   or a difference over one relates as its parts holding one would, on either side
+ *   (through-parts.ts, §4.2): `1` given for a `T & Int` gives `T` an `Int`; the value is fitted
+ *   once the variables settle.
  *   One over the enclosing body's parameters alone is what it is now: expected, only itself takes
  *   it; given, a meet is a value of each part and relates as the one part relating, a difference as
  *   its left side (Rule 6), so `v: U & (Int, Int)` given for a `(T, Int)` bounds `T` by `Int`.
@@ -44,7 +45,6 @@ import {
   answerFor,
   budgetReadingOf,
   everyAnswer,
-  everyAsked,
   mayHold,
   noAnswer,
   pendingAnswer,
@@ -56,6 +56,7 @@ import type { QualifierOrder } from '../type/mark-orders.ts';
 import { isPrimitive } from '../type/primitives.ts';
 
 import { givesNothing } from './equal.ts';
+import { relatedThroughParts } from './through-parts.ts';
 
 /** What relating types asks of the inference it serves. */
 export interface Relating {
@@ -256,16 +257,18 @@ function throughOne<Candidate>(
 
 /** A type holding variables related part by part, or as the very same type where it must be. */
 function relatedByParts(expected: Type, found: Type, relating: Relating): Answer {
+  const throughEitherParts = () =>
+    relatedThroughParts(expected, relating.isUnknown, (part) =>
+      relatedAsIs(part, found, relating),
+    ) ??
+    relatedThroughParts(found, relating.isUnknown, (part) => relatedAsIs(expected, part, relating));
   // A function's parameters relate the other way round, so the variable may stand on either side.
   const expectedWaits = waitsOnFinding(expected, relating.isUnknown);
   const foundWaits = waitsOnFinding(found, relating.isUnknown);
-  if (
-    expectedWaits &&
-    !foundWaits &&
-    (expected.kind === 'meet' || expected.kind === 'difference')
-  ) {
-    // Whole, as a union given for the variable bounds it whole.
-    return valueGivenFor(expected, found, relating);
+  // Whole, as a union given for the variable bounds it whole (through-parts.ts).
+  const throughParts = expectedWaits === foundWaits ? undefined : throughEitherParts();
+  if (throughParts !== undefined) {
+    return throughParts;
   }
   if (found.kind === 'union') {
     return answerFor(found.members.every((member) => relating.constrain(member, expected)));
@@ -289,26 +292,6 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
     return answerFor(relating.equal(expected, found));
   }
   return answerFor(fitsByParts(found, expected, partsRelation(relating)));
-}
-
-/**
- * A value of `found` given for a meet or a difference over a variable being found (§4.2): a value of
- * `A & B` is one of each part, and of `A - P` one of `A`, so each part holding a variable, and the
- * left side, takes it, bounding the variable below as a value given for it does. Whether the meet
- * or the difference then takes it waits for the variable (Rule 2): `1` given for a `T & Int` gives
- * `T` an `Int`, and an `Int?` for a `T - None` an `Int?`, at which it refuses the value.
- */
-function valueGivenFor(
-  expected: MeetType | DifferenceType,
-  found: Type,
-  relating: Relating,
-): Answer {
-  const parts = expected.kind === 'meet' ? expected.parts : [expected.of];
-  const holding = parts.filter((part) => mentionsVariable(part, relating));
-  return everyAsked([
-    ...holding.map((part) => () => relatedAsIs(part, found, relating)),
-    () => pendingAnswer,
-  ]);
 }
 
 /**

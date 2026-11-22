@@ -11,8 +11,9 @@
  * - A recursive type is matched as what it unfolds to, on either side, a pair met again holding
  *   (types/identity/unfolding-pairs.ts).
  * - A type standing for what its parameters make it (an associated type, a field, keys, a mapped
- *   type, a type `match`, a meet or a difference over one) tells nothing while one is to be found:
- *   not yet (Rule 2), matched as it is once the variables settle.
+ *   type, a type `match`) tells nothing while one is to be found: not yet (Rule 2), matched as it
+ *   is once the variables settle. A meet or a difference over one equates its parts holding one
+ *   with the given type, then waits alike (through-parts.ts).
  * - The error type matches anything and binds nothing, noted for the variables it met.
  * - Either side may hold the variables: a call's result holds them where it is matched against the
  *   type expected of it, and a joined call's where it is passed (design.md §4); a variable either
@@ -47,6 +48,7 @@ import type {
 } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
+import { relatedThroughParts } from './through-parts.ts';
 
 /** What matching for equality needs of the inference it serves. */
 interface Equating {
@@ -99,8 +101,19 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
   if (given.kind === 'variable' && equating.isUnknown(given.variable)) {
     return answerFor(equating.bind(given.variable, declared));
   }
+  return equalHolding(declared, given, equating);
+}
+
+/** Whether `declared`, holding variables but no variable itself, is `given`, as `equalTypes` says. */
+function equalHolding(declared: Type, given: Type, equating: Equating): Answer {
+  const throughParts = relatedThroughParts(declared, equating.isUnknown, (part) =>
+    equalTypes(part, given, equating),
+  );
+  if (throughParts !== undefined) {
+    return throughParts;
+  }
   if (waitsOnFinding(declared, equating.isUnknown)) {
-    // It holds a variable not found yet, so it reduces only once that is found.
+    // A type computed from a variable not found yet reduces only once that is found.
     return pendingAnswer;
   }
   return declared.kind === 'union'

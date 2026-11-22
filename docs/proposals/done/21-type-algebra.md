@@ -293,9 +293,10 @@ hold.it work()             # work is ista: the holder is at least ista
   generic one by its bare name), an `any(X)`, and tuples of these. `Int? - Array<Int>` is an error,
   since an array's item type can't be tested, and so is `any(Stringable) - Box`, since against an
   `any(…)` value a bare generic name names no type (§11.3).
-- **A value given for a meet or a difference bounds its type parameter below by its type,** as one
-  given for the parameter does (Scala, TypeScript): `f(1)` for `f<T>(x: T & Int)` infers `T = Int`,
-  and an `Int?` given for `f<T>(x: T - None)` makes `T` an `Int?`, whose `T - None` refuses it.
+- **A meet or a difference infers its type parameter as the parameter would alone, wherever it
+  stands** (Scala, TypeScript): `f(1)` for `f<T>(x: T & Int)` infers `T = Int`, as do `Cell<T & Int>`
+  given a `Cell<Int>` and `fn(T & Int) -> Int` given a `fn(Int) -> Int`; an `Int?` given for
+  `f<T>(x: T - None)` makes `T` an `Int?`, whose `T - None` refuses it.
 - **In a generic body,** `T - None` and `T & X` stay as they are until `T` is known. Callers see
   them reduce; the body reads `T - None` as `T`'s values without `none`.
 - **What they hold.** A value of `A & B` has both types, so it has the guarantees of either side

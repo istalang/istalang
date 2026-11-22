@@ -3,8 +3,8 @@
  * form inference misreads shows as a disagreement:
  *
  * - With no variable to find, it fits exactly what fitting fits.
- * - A value given for a meet or a difference over a variable bounds it as one given for the
- *   variable does (§4.2).
+ * - A meet or a difference over a variable bounds it as the variable alone would, in each hole
+ *   (§4.2): a value given for it, one taken exactly, and a function's parameter or result.
  * - Where another argument gives the variable, a value goes into a meet over it as it fits the
  *   meet at that type, and fits it at the type the variable is found to be.
  * - A value of a meet over a type decided now goes where its other part goes, in each hole, and
@@ -99,7 +99,7 @@ describe('inference, against fitting and the algebra', () => {
     expect(broken).toEqual([]);
   });
 
-  it('bounds a variable by a value given for a meet or a difference over it as for itself', () => {
+  it('bounds a variable through a meet or a difference over it as itself, in each hole', () => {
     const boundBy = (expected: Type, found: Type) => {
       const inference = new Inference([variable], fitting);
       inference.match(expected, found);
@@ -107,8 +107,10 @@ describe('inference, against fitting and the algebra', () => {
       return bound === undefined ? 'nothing' : typeText(bound);
     };
     const broken = brokenBy(inhabited, overVariable, (found, form) => {
-      const [bound, own] = [boundBy(form, found), boundBy(opened, found)];
-      return bound === own ? undefined : `${shown(found, form)} bound ${bound}, not ${own}`;
+      const missed = Object.entries(holes).find(
+        ([, hole]) => boundBy(hole(form), hole(found)) !== boundBy(hole(opened), hole(found)),
+      );
+      return missed === undefined ? undefined : `${shown(found, form)} in ${missed[0]}`;
     });
     expect(broken).toEqual([]);
   });
