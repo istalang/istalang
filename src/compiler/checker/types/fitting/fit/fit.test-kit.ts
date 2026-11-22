@@ -16,7 +16,6 @@ export const fittingApart: Fitting = {
   ...futuresOf(checkedApart(stdProgramOf({ 'main.ista': '' }))),
   metInstantiation: () => ({ kind: 'none' }),
   proposedInstantiations: () => [],
-  entersWhole: () => false,
   shapeOf: () => undefined,
   memberUnionOf: () => undefined,
   qualifierOf: () => undefined,

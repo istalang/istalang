@@ -206,6 +206,11 @@ export const genericTemplates = {
     message: (form: string) =>
       `A function value takes its arguments by position, so it takes no ${form}.`,
   },
+  overlappingWitnesses: {
+    code: 5141,
+    message: (name: string, member: string, trait: string) =>
+      `This '${name}' and another, each declared for a union holding ${member}, both meet ${trait} for it, which has no '${name}' of its own, so which runs on its values is unclear; declare one for ${member} (§8.2).`,
+  },
   severalTraits: {
     code: 5127,
     message: (name: string, union: string, traits: readonly string[]) =>

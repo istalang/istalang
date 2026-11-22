@@ -1,7 +1,11 @@
 /**
  * Finding the function declared to meet a trait's requirement for a type (§8.2): chosen among the
  * witness candidates (choosing/candidates.ts) by the required parameter types, taken exactly, so a
- * function taking the type only once wrapped into an optional is one for the optional. A field a
+ * function taking the type only once wrapped into an optional is one for the optional. A member
+ * with no function of its own meets the trait through one declared for a union naming no type
+ * parameter that holds it, its receiver passed as the union's (`coversMember`): coherence asks
+ * one witness per type, so two such tying are refused at their declarations
+ * (constructs/declarations/functions/witness-overlaps.ts). A field a
  * trait requires and the type stores none of is met so by a getter, read as `fn get name(self:
  * Self)` giving the field's type would be. Conformance
  * builds on it (conformance.ts); a derived codec or default may stand only where none is declared.
@@ -18,7 +22,9 @@ import { searchSite } from '../../contexts/use-site.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { isMarkVariable, isSimpleMark } from '../../types/marks/function-kinds.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import {
   constraintSubstitution,
   requiredFieldType,
@@ -64,8 +70,9 @@ export function declaresWitness(
 /**
  * The function declared to meet `required`, a requirement mapped for `type`: chosen among the
  * witness candidates by the required parameter types, taken exactly and bound as a function value
- * is, a rest parameter one array, since a call through the requirement passes it so (§8.2). Each
- * candidate's bounds are judged by `goals`, as the search asking judges them.
+ * is, a rest parameter one array, since a call through the requirement passes it so (§8.2); else,
+ * for a member, among those declared for a union holding it (`coversMember`). Each candidate's
+ * bounds are judged by `goals`, as the search asking judges them.
  */
 export function chooseWitness(
   checker: CheckerContext,
@@ -78,7 +85,33 @@ export function chooseWitness(
     required: required.declaration,
     parameterTypes,
   });
-  return chooseWitnessAmong(checker, candidates, { type, signature: required }, goals);
+  const wanted = { type, signature: required };
+  const own = chooseWitnessAmong(checker, candidates, wanted, goals);
+  if (own.kind !== 'none') {
+    return own;
+  }
+  const covering = candidates.filter((candidate) => coversMember(checker, candidate, type));
+  return covering.length === 0
+    ? own
+    : chooseWitnessAmong(checker, covering, { ...wanted, asMember: true }, goals);
+}
+
+/**
+ * Whether `candidate` takes, by value, a union naming no type parameter of which `type` is a member
+ * (§8.2): a function declared for that union, which a member with none of its own meets the trait
+ * through. A member a type parameter stands for is no member it covers: `toJson<T>(self: T?)`
+ * covers `None` alone.
+ */
+function coversMember(checker: CheckerContext, candidate: Candidate, type: Type): boolean {
+  const [receiver] = candidateSignature(checker, candidate).parameters;
+  if (receiver === undefined || receiver.reference || receiver.type.kind !== 'union') {
+    return false;
+  }
+  const member = type.kind === 'literal' ? baseOf(type) : type;
+  return (
+    openKeysIn(receiver.type).length === 0 &&
+    receiver.type.members.some((each) => sameNormalForm(each, member))
+  );
 }
 
 /**
@@ -90,10 +123,14 @@ export type RequiredSignature = Pick<
   'typeParameters' | 'parameters' | 'result' | 'kind'
 >;
 
-/** A witness wanted: of `type`, meeting `signature`, a requirement mapped for it. */
+/**
+ * A witness wanted: of `type`, meeting `signature`, a requirement mapped for it; `asMember` where
+ * `type` is a member of the union the witness takes, which its receiver is passed as.
+ */
 export interface WantedWitness {
   readonly type: Type;
   readonly signature: RequiredSignature;
+  readonly asMember?: boolean;
 }
 
 /**
@@ -137,7 +174,7 @@ export function chooseFieldGetter(
 export function chooseWitnessAmong(
   checker: CheckerContext,
   given: readonly Candidate[],
-  { type, signature: required }: WantedWitness,
+  { type, signature: required, asMember = false }: WantedWitness,
   goals: ArgumentGoals,
 ): Choice {
   const candidates = given.filter((candidate) => {
@@ -145,10 +182,10 @@ export function chooseWitnessAmong(
     return isMarkVariable(checker, kind) || meetsRequirementKind(checker, required, kind, type);
   });
   const callArguments = required.parameters.map(
-    ({ type: each, reference }): CallArgument => ({
+    ({ type: each, reference }, index): CallArgument => ({
       type: !reference && each.kind === 'literal' ? baseOf(each) : each,
       passing: reference ? 'reference' : 'value',
-      exact: true,
+      exact: !(asMember && index === 0),
     }),
   );
   return chooseAsValue(checker, candidates, callArguments, { boundGoals: goals });
