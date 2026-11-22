@@ -8,7 +8,7 @@
 import { memo } from '../../../../foundation/structures/memo.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import type { OpenKey, Type } from '../type/index.ts';
+import type { LiteralType, OpenKey, Type } from '../type/index.ts';
 import type { CallVariables } from './variables.ts';
 
 /**
@@ -135,3 +135,9 @@ export function mentionedBy(bounds: VariableBounds): readonly OpenKey[] {
 
 /** What `mentionedBy` found, by the bounds it read: a store's bounds are replaced, never changed. */
 const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();
+
+/** The literal written open `bounds` hold as a fresh lower bound (§4.3); undefined for none. */
+export function freshLiteralIn({ lower }: VariableBounds): LiteralType | undefined {
+  const fresh = lower.find((bound) => bound.fresh)?.type;
+  return fresh?.kind === 'literal' ? fresh : undefined;
+}
