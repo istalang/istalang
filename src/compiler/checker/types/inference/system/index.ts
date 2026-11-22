@@ -48,7 +48,7 @@ import {
 import {
   type BoundUse,
   fixedBound,
-  freshLiteralIn,
+  freshLiteralsIn,
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
@@ -127,7 +127,7 @@ export class ConstraintSystem {
       meetError: (declared) => this.#meetError(declared, errorType),
       noteNever: (variable) => this.#notes.metNever(variable),
       held: (answer) => this.#notes.held(answer, budgetReadingOf(fitting)),
-      freshLiteralOf: (variable) => freshLiteralIn(this.#store.of(variable)),
+      freshLiteralsOf: (variable) => freshLiteralsIn(this.#store.of(variable)),
     };
     this.#store = new BoundStore(boundRulesOf(ops));
     this.#notes = new MatchNotes((undo) => this.#store.logged(undo));

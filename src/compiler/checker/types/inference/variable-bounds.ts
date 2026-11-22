@@ -136,8 +136,10 @@ export function mentionedBy(bounds: VariableBounds): readonly OpenKey[] {
 /** What `mentionedBy` found, by the bounds it read: a store's bounds are replaced, never changed. */
 const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();
 
-/** The literal written open `bounds` hold as a fresh lower bound (§4.3); undefined for none. */
-export function freshLiteralIn({ lower }: VariableBounds): LiteralType | undefined {
-  const fresh = lower.find((bound) => bound.fresh)?.type;
-  return fresh?.kind === 'literal' ? fresh : undefined;
+/**
+ * The literals written open `bounds` hold as fresh lower bounds (§4.3), several where branches join
+ * into one variable (`if c: 1 else: "b"`).
+ */
+export function freshLiteralsIn({ lower }: VariableBounds): readonly LiteralType[] {
+  return lower.flatMap(({ fresh, type }) => (fresh && type.kind === 'literal' ? [type] : []));
 }
