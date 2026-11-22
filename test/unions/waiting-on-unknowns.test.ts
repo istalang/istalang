@@ -1,74 +1,59 @@
 /**
- * A meet or a difference over a type not known yet: a value given for one bounds the type through
- * its parts (§8.1), and a type match on one waits for the instantiation, as one on a type computed
- * from one does (Rule 2), the instance taking its case.
+ * A meet or a difference over a type not known yet infers no type argument (§4.2): a value given for
+ * one goes in once another argument gives the type, the call asking for it where none does (§8.1),
+ * and counts for no overload while it waits. A type match on one waits for the instantiation, as
+ * one on a type computed from one does (Rule 2), the instance taking its case.
  */
 
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../src/stdlib/prelude/prelude.test-kit.ts';
 import { codesOf } from '../written-types.test-kit.ts';
 
-describe('a meet over a type not known yet', () => {
+describe('a meet or a difference over a type not known yet', () => {
   const first = 'fn first<T>(x: T & Int, y: T) -> T: y';
 
-  it('infers its variable from a value given for it (bug 5)', async () => {
+  it('takes a value once another argument has given its variable (bug 5)', async () => {
     expect(await mainGives('Int', 'first(1, 2)', first)).toBe(2);
-  });
-
-  it('refuses a value its variable would settle no meet of', () => {
-    expect(codesOf(first, 'fn main() -> Int: first(1, "a")')).toEqual([5100]);
-  });
-
-  // Merge QA: a value whose type is itself a meet over another parameter is a value of each part
-  // (§8.1, Rule 6), so it bounds `T` as `first<U>(v, y)` writes it; 5001 today.
-  it('infers its variable from a value of a meet over another type parameter', () => {
-    expect(codesOf(first, 'fn call<U>(v: U & Int, y: U) -> U: first(v, y)')).toEqual([]);
-    expect(
-      codesOf('fn one<T>(x: T & Int) -> Int: 0', 'fn call<U>(v: U & Int) -> Int: one(v)'),
-    ).toEqual([]);
-    expect(
-      codesOf(
-        'fn one<T>(x: (T & Int) - 0) -> Int: 0',
-        'fn call<U>(v: (U & Int) - 0) -> Int: one(v)',
-      ),
-    ).toEqual([]);
-  });
-
-  // A conversion making another value (§4.5, §5.2) is chosen by the part known now and applies to
-  // the value as a whole, once, the one value it makes bounding `T` (§8.1).
-  it('converts the value whole, never for one part', async () => {
-    expect(codesOf('fn f<T>(x: T & Int) -> Int: 0', 'fn main() -> Int: f((1,))')).toEqual([]);
-    expect(await mainGives('Int', 'f(1)', 'fn f<T>(x: T & (Int,)) -> Int: x.0')).toBe(1);
-    expect(
-      codesOf('fn f<T>(x: T & (Int,), y: T) -> Int: 0', 'fn main() -> Int: f(1, (2,))'),
-    ).toEqual([]);
-    const shaped = 'struct P { x: Int }\nfn f<T>(x: T & { x: Int }) -> Int: x.x';
-    expect(await mainGives('Int', 'f(P{x: 4})', shaped)).toBe(4);
-    const overloaded = 'fn f<T>(x: T & (Int,)) -> Int: 0\nfn f(x: String) -> Int: 1';
-    expect(codesOf(overloaded, 'fn main() -> Int: f(1)')).toEqual([]);
-  });
-
-  it('infers as a difference over one does', async () => {
     expect(await mainGives('Int', 'first(1, 2)', 'fn first<T>(x: T - None, y: T) -> T: y')).toBe(2);
   });
 
-  describe('bounded by its own value, with no other argument giving it (§8.1)', () => {
-    it.each([
-      ['a difference over it', 'fn only<T>(x: T - None) -> Int: 0', 'only(1)'],
-      [
-        'a difference over it inside an array',
-        'fn only<T>(x: Array<T - None>) -> Int: 0',
-        'only([1])',
-      ],
-      ['a meet over it', 'fn only<T>(x: T & Int) -> Int: 0', 'only(1)'],
-    ])('infers it through %s', (_case, declaration, call) => {
-      expect(codesOf(declaration, `fn main() -> Int: ${call}`)).toEqual([]);
-    });
+  it('refuses a value no meet of its variable, as another argument gave it, takes', () => {
+    expect(codesOf(first, 'fn main() -> String: first(1, "a")')).toEqual([5001]);
+  });
 
-    it('refuses its result where it is no value of the type expected', () => {
-      const declaration = 'fn kept<T>(y: T & Int) -> T & Int: y';
-      expect(codesOf(declaration, 'fn main() -> String: kept(1)')).toEqual([5001]);
+  // Merge QA: a value of a meet over another parameter goes in once `y` gives `T`.
+  it('takes a value of a meet over another type parameter once its variable is given', () => {
+    expect(codesOf(first, 'fn call<U>(v: U & Int, y: U) -> U: first(v, y)')).toEqual([]);
+  });
+
+  // §4.2: neither infers a type argument; `1` for a `T & Int` could make `T` an `Int`, an `Int?` or
+  // an `any(…)`, so the call asks for it (§8.1).
+  describe('infers no type argument by itself', () => {
+    it.each([
+      ['a difference', 'fn only<T>(x: T - None) -> Int: 0', 'only(1)'],
+      ['a difference inside an array', 'fn only<T>(x: Array<T - None>) -> Int: 0', 'only([1])'],
+      ['a meet', 'fn only<T>(x: T & Int) -> Int: 0', 'only(1)'],
+      ['a meet converting a value whole', 'fn only<T>(x: T & (Int,)) -> Int: 0', 'only(1)'],
+      ['a meet untupling a value', 'fn only<T>(x: T & Int) -> Int: 0', 'only((1,))'],
+      ['a meet given a value of a meet', 'fn only<T>(x: T & Int) -> Int: 0', 'only(v)'],
+      ['a difference given a value of one', 'fn only<T>(x: (T & Int) - 0) -> Int: 0', 'only(w)'],
+    ])('through %s', (_case, declaration, call) => {
+      const caller = `fn call<U>(v: U & Int, w: (U & Int) - 0) -> Int: ${call}`;
+      expect(codesOf(declaration, caller)).toEqual([5100]);
     });
+  });
+
+  // A conversion making another value (§4.5) applies to the value whole, once `T` is given.
+  it('converts the value whole once another argument has given its variable', async () => {
+    const tupled = 'fn f<T>(x: T & (Int,), y: T) -> Int: x.0';
+    expect(await mainGives('Int', 'f(1, (2,))', tupled)).toBe(1);
+  });
+
+  // Among overloads, a candidate taking an argument only once its variable is known counts for none.
+  it('counts for no overload where nothing gives its variable', () => {
+    const overloaded = 'fn f<T>(x: T & (Int,)) -> Int: 0\nfn f(x: String) -> Int: 1';
+    expect(codesOf(overloaded, 'fn main() -> Int: f(1)')).toEqual([5002]);
+    expect(codesOf(overloaded, 'fn main() -> Int: f("s")')).toEqual([]);
   });
 
   // B163 did not reproduce: lowering writes the codec of the instance's own type.

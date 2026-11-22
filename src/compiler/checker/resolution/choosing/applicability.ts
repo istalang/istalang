@@ -8,6 +8,7 @@
  *   reference names the caller's own variable, so its type must be the parameter's exactly, with no
  *   implicit wrap (§7.3). A generic function's type parameters are inferred from the arguments
  *   meanwhile (types/inference/infer.ts); written type arguments are taken as given (§8.1).
+ *   An argument fitting only as a relation not yet decided is noted (`Taken.waiting`), for choosing.
  * - A rest parameter's items, and a spread's items, are matched against its array's element type.
  *   A pack's (§8.1) are matched together against the pack: single values as the tuple of their
  *   types, or one spread of a value of a pack as that pack, exactly.
@@ -59,7 +60,12 @@ export interface Taken {
   readonly inference: Inference;
   readonly binding: Binding;
   readonly slots: ReadonlyMap<number, ParameterSlot>;
+  /** The arguments, by number, that fit only as a relation not yet decided (`Inference.waits`). */
+  readonly waiting: ReadonlySet<number>;
 }
+
+/** The arguments that fit only as a relation not yet decided, by number (`Taken.waiting`). */
+type Waiting = Pick<Taken, 'waiting'>;
 
 /**
  * How a function taking `takes` takes `callArguments` and any written type arguments: which
@@ -88,8 +94,8 @@ export function takenBy(
   const slots = argumentSlotsOf(takes.parameters, binding);
   const packed = packItems(takes, binding);
   const matchPacks = () => packInapplicability(takes, binding, callArguments, inference);
-  const misfit = argumentsInapplicability(callArguments, { slots, packed, matchPacks }, inference);
-  return misfit ?? { inference, binding, slots };
+  const judged = judgedArguments(callArguments, { slots, packed, matchPacks }, inference);
+  return 'kind' in judged ? judged : { inference, binding, slots, waiting: judged.waiting };
 }
 
 /**
@@ -169,18 +175,28 @@ interface BoundArguments {
 }
 
 /**
- * Why the arguments don't fit `signature`'s parameters, matching them for inference meanwhile.
+ * Why the arguments don't fit `signature`'s parameters, matching them for inference meanwhile, or
+ * the arguments that fit only as a relation not yet decided (`Inference.waits`).
  * Arguments with types of their own are matched first, in any order, so what inference finds
  * doesn't depend on where a placeholder stands; then a pack's, which take what those found; and
  * last the placeholders of what the call's scope checks once it knows what is expected of it
  * (wiring/body/constraint-scope.ts), each refusing a parameter it can't be a value of.
  */
-function argumentsInapplicability(
+function judgedArguments(
   callArguments: readonly CallArgument[],
   bound: BoundArguments,
   inference: Inference,
-): Inapplicability | undefined {
+): Inapplicability | Waiting {
   const misfits: Misfit[] = [];
+  const waiting = new Set<number>();
+  /** Notes how the `index`-th argument fits, where it fits only maybe or not at all. */
+  const note = (index: number, judgement: 'fits' | 'waits' | Misfit) => {
+    if (judgement === 'waits') {
+      waiting.add(index);
+    } else if (judgement !== 'fits') {
+      misfits.push(judgement);
+    }
+  };
   /** Judges the arguments a pack doesn't take that `isJudged` picks. */
   const judged = (isJudged: (argument: CallArgument) => boolean): Inapplicability | undefined => {
     // Indexed rather than over `entries()`: this runs for every argument of every candidate.
@@ -189,13 +205,11 @@ function argumentsInapplicability(
       const judgement =
         argument !== undefined && !bound.packed.has(index) && isJudged(argument)
           ? judgedArgument(index, argument, bound.slots, inference)
-          : undefined;
-      if (judgement !== undefined && judgement !== 'fits') {
-        if ('kind' in judgement) {
-          return judgement;
-        }
-        misfits.push(judgement);
+          : 'fits';
+      if (typeof judgement === 'object' && 'kind' in judgement) {
+        return judgement;
       }
+      note(index, judgement);
     }
     return undefined;
   };
@@ -206,16 +220,19 @@ function argumentsInapplicability(
   if (refused !== undefined) {
     return refused;
   }
-  return misfits.length === 0 ? undefined : { kind: 'arguments', misfits };
+  return misfits.length === 0 ? { waiting } : { kind: 'arguments', misfits };
 }
 
-/** How the `index`-th argument fits its slot: it fits, it doesn't, or the call can't take it. */
+/**
+ * How the `index`-th argument fits its slot: it fits, it fits only as a relation not yet decided
+ * (`waits`), it doesn't, or the call can't take it.
+ */
 function judgedArgument(
   index: number,
   argument: CallArgument,
   slots: ReadonlyMap<number, ParameterSlot>,
   inference: Inference,
-): 'fits' | Misfit | Inapplicability {
+): 'fits' | 'waits' | Misfit | Inapplicability {
   const slot = slots.get(index);
   if (slot === undefined) {
     unreachable(`Argument ${index} was bound to no parameter.`);
@@ -225,6 +242,7 @@ function judgedArgument(
   }
   const conflicts = inference.conflicts.size;
   const severalMembers = inference.severalMembers.size;
+  const { waits } = inference;
   const fits = argument.type === undefined || typedFits(slot, argument, argument.type, inference);
   const conflict = addedBy(inference.conflicts, conflicts);
   if (conflict?.kind === 'TypeParameter') {
@@ -234,7 +252,10 @@ function judgedArgument(
   if (several !== undefined && several[0].kind === 'TypeParameter') {
     return { kind: 'severalMembers', index, parameter: several[0], found: several[1] };
   }
-  return fits ? 'fits' : { index, expected: inference.substituted(slot.type) };
+  if (!fits) {
+    return { index, expected: inference.substituted(slot.type) };
+  }
+  return inference.waits > waits ? 'waits' : 'fits';
 }
 
 /**

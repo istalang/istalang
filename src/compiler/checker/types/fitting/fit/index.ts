@@ -18,11 +18,11 @@
  *   as the program says (`Fitting.shapeOf`); a shape never converts into a nominal struct. A
  *   recursive type's value is its body's, one type (§4.6), so it goes in and out as what it
  *   unfolds to.
- * - Into a difference, or a meet over a type not known yet, the conversion is chosen by the form it
- *   has now, the difference's left side, the meet's parts known now, and the one value it makes is
- *   then a value of the rest (Rule 6): of none of what the difference takes out, of each part
- *   holding a type not known yet, which inference bounds by it. So `1` goes into `T & (Int,)` as
- *   `(1,)`, and `(0,)` never into `Int - 0`: its element is `0`.
+ * - Into a difference, the conversion is chosen by its left side, which lays it out, and the one
+ *   value it makes then holds none of what the difference takes out (Rule 6): `(0,)` never goes into
+ *   `Int - 0`, its element being `0`. A meet or a difference over a type not known yet converts
+ *   nothing and infers no type argument (§4.2): a value goes into it once an instantiation decides
+ *   it.
  * - Where none of those fits, a value whose type is built of others converts part by part, each
  *   part as the variance of what holds it allows (§8.1, parts.ts): an `Array<fn()>` is an
  *   `Array<async fn()>`, and an `Array<Int>` an `Array<Int?>`; so does a union whose members each
@@ -42,7 +42,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { TraitDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { isBelow } from '../../algebra/questions.ts';
+import { areDisjoint, isBelow } from '../../algebra/questions.ts';
 import {
   hasMember,
   literalsBase,
@@ -50,7 +50,7 @@ import {
   sameNormalForm,
 } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { layoutDecided, openKeysIn } from '../../parts/type-parts.ts';
+import { layoutDecided, openKeysIn, reducesOnceKnown } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
@@ -71,7 +71,6 @@ import type { MetInstantiation, ProposedInstantiation } from '../met-instantiati
 import { splitProducts } from '../part-pairs.ts';
 import { entersAny } from './any-entry.ts';
 import { type Conversion, convertedValueOf } from './conversion.ts';
-import { decidedFormOf, holdsConverted } from './decided-forms.ts';
 import { asyncFitOf } from './made-async.ts';
 import { singleConversion } from './one-element-tuples.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
@@ -307,27 +306,22 @@ function memberParameterFit(found: Type, expected: Type, rules: Matching): Fit |
 
 /**
  * How `found`, no union, converts into `expected`, no union either; undefined when it can't. Into a
- * difference or a meet over a type not known yet, the conversion is chosen by the form `expected`
- * has now (`decidedFormOf`), and the one value it makes must then be a value of the rest (Rule 6,
- * `holdsConverted`): `1` goes into `T & (Int,)` as `(1,)`, `T` bounded by it, and `(0,)` never into
- * `Int - 0`, its element being `0`.
+ * difference `A - P` known now, laid out as an `A`, the conversion is chosen by `A`, and the one
+ * value it makes must then hold none of `P`'s (Rule 6): `(0,)` never goes into `Int - 0`, its
+ * element being `0`. One over a type not known yet converts nothing until an instantiation decides
+ * it, and infers no type argument (§4.2).
  */
 function convertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
-  const decided = decidedFormOf(expected, rules);
-  if (decided === expected) {
+  if (expected.kind !== 'difference' || reducesOnceKnown(expected)) {
     return ownConvertedInto(found, expected, rules);
   }
-  if (decided === undefined) {
-    return undefined;
-  }
+  const { of, minus } = expected;
   let conversion: Conversion | undefined;
   const held = rules.attempt(() => {
-    conversion = rules.exact(decided, found)
-      ? { kind: 'none' }
-      : convertedInto(found, decided, rules);
+    conversion = rules.exact(of, found) ? { kind: 'none' } : convertedInto(found, of, rules);
+    const value = conversion === undefined ? undefined : convertedValueOf(found, conversion);
     return (
-      conversion !== undefined &&
-      holdsConverted(expected, convertedValueOf(found, conversion), rules)
+      value !== undefined && mustHold(areDisjoint(value, minus, rules), budgetReadingOf(rules))
     );
   });
   return held ? conversion : undefined;

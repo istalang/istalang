@@ -31,6 +31,7 @@ export class MatchNotes {
   readonly #metError = new Set<OpenKey>();
   readonly #severalMembers = new Map<OpenKey, Type>();
   readonly #refusedUses = new Map<OpenKey, readonly BoundUse[]>();
+  #waits = 0;
 
   constructor(log: UndoLog) {
     this.#log = log;
@@ -49,6 +50,22 @@ export class MatchNotes {
   /** The uses each body local's variable refused, noted rather than failing (binding.ts). */
   get refusedUses(): ReadonlyMap<OpenKey, readonly BoundUse[]> {
     return this.#refusedUses;
+  }
+
+  /**
+   * How many relations matching took as not yet decided (Rule 2), each fitted again once the
+   * variables settle: a count, so a caller tells a match that waited by the count before and after.
+   */
+  get waits(): number {
+    return this.#waits;
+  }
+
+  /** Notes a relation taken as not yet decided. */
+  waited(): void {
+    this.#waits += 1;
+    this.#log(() => {
+      this.#waits -= 1;
+    });
   }
 
   /** Notes that `variable`, a body local's, refused `use`, which disagreed with its bounds. */

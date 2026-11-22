@@ -21,17 +21,14 @@
  *   into `any(View<S>)` bounds `S` by `Sc` where `View` takes it, and a witness declared for one
  *   instantiation (`Box<Scope>`) makes the value that one. Several relating give nothing, not yet
  *   decided (Rule 2), judged once the variables settle; none is no conversion.
- * - A value into a meet goes into each of its parts as the one value it is, a value of a meet being
- *   a value of each (Rule 6), so `1` given for a `T & Int` bounds `T` by `Int`, and a `U & Int`
- *   does too, a value of `Int` though laid out apart from it; no conversion making another value
- *   (a tuple of it, a shape, an async function) applies to a part. Such a conversion is fitting's,
- *   chosen by a meet's parts known now or a difference's left side, the one value it makes then
- *   related into the rest (fit/index.ts `convertedInto`), through this relation.
- * - A type standing for what its parameters make it tells nothing while one is to be found.
+ * - A type standing for what its parameters make it tells nothing while one is to be found, and
+ *   neither does a meet or a difference over one, which infers no type argument (§4.2): `1` given
+ *   for a `T & Int` could make `T` an `Int`, an `Int?` or an `any(…)`. The value is fitted once
+ *   another argument has settled `T`, which the call asks for where none does (5100).
  */
 
 import { unionOf } from '../algebra/index.ts';
-import { fitsAsIs, isValueOf } from '../fitting/as-is.ts';
+import { fitsAsIs } from '../fitting/as-is.ts';
 import { entersAny } from '../fitting/fit/any-entry.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from '../fitting/fit/parts.ts';
@@ -39,7 +36,7 @@ import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { constraintOn } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { openKeysIn, reducesOnceKnown } from '../parts/type-parts.ts';
 import {
   type Answer,
   answerFor,
@@ -162,17 +159,6 @@ export function orderedAsIs(
   return boundVariables(upper, lower, relating) ?? order.below(lower, upper, sameNormalForm);
 }
 
-/**
- * Whether a value of `found` is a value of `expected`, a part of a meet: as it is where either
- * holds a variable, bounding it; else as the algebra puts it below, the layout the meet's to decide
- * (`isValueOf`), so a `U & Int` is a value of `Int` though laid out apart from it.
- */
-function valueInto(expected: Type, found: Type, relating: Relating): Answer {
-  return mentionsVariable(expected, relating) || mentionsVariable(found, relating)
-    ? relatedAsIs(expected, found, relating)
-    : answerFor(isValueOf(found, expected, relating.fitting));
-}
-
 /** Whether `type` mentions a variable of the call's. */
 function mentionsVariable(type: Type, relating: Relating): boolean {
   return openKeysIn(type).some(relating.isUnknown);
@@ -255,17 +241,10 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
   if (found.kind === 'union') {
     return answerFor(found.members.every((member) => relating.constrain(member, expected)));
   }
-  if (expected.kind === 'meet') {
-    // A value of a meet is a value of each part (Rule 6): the one value, no conversion making another
-    // for a part. Parts known now go first: one refusing it decides alone, before a part holding a
-    // variable has bound anything.
-    const known = expected.parts.filter((part) => !mentionsVariable(part, relating));
-    const open = expected.parts.filter((part) => !known.includes(part));
-    return everyAnswer([...known, ...open], (part) => valueInto(part, found, relating));
-  }
   // A function's parameters relate the other way round, so the variable may stand on either side.
-  if (isComputed(expected) || isComputed(found)) {
-    // It reduces only once the variables it holds are found.
+  if (reducesOnceKnown(expected) || isComputed(found)) {
+    // It reduces only once the variables it holds are found, and a meet or a difference over one
+    // infers none (§4.2): `T & Int` given an `Int` could take `T` as `Int`, `Int?` or an `any`.
     return mentionsVariable(expected, relating) || mentionsVariable(found, relating)
       ? pendingAnswer
       : answerFor(sameNormalForm(expected, found));
