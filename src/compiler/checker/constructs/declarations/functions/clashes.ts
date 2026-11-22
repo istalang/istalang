@@ -160,7 +160,8 @@ function clash(
       ...first.typeParameters,
       ...second.typeParameters,
     ]);
-    const given = { site: first.declaration };
+    // The types tried stand for any argument meeting both functions' bounds (`Bounds`).
+    const given = { site: first.declaration, bounds: 'left' } as const;
     const tiedIn = (choice: Choice | undefined) =>
       [first, second].every(
         ({ declaration }) =>

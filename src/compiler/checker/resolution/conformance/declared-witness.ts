@@ -134,7 +134,8 @@ export function chooseWitnessAmong(
       exact: true,
     }),
   );
-  return chooseAsValue(checker, candidates, callArguments);
+  // Its bounds are the conformance's to judge, as it judges this witness (`Bounds`).
+  return chooseAsValue(checker, candidates, callArguments, { bounds: 'left' });
 }
 
 /**

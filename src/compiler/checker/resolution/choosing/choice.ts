@@ -170,6 +170,7 @@ export function choose(
     scope,
     fitting,
     notesConflictingUses,
+    bounds = 'judged',
   }: {
     readonly written?: readonly Type[] | undefined;
     readonly site?: NodeOf<string> | undefined;
@@ -179,6 +180,7 @@ export function choose(
     readonly fitting?: Fitting | undefined;
     /** Whether a use a body's local refuses is noted rather than failing (`Inference`). */
     readonly notesConflictingUses?: boolean | undefined;
+    readonly bounds?: Bounds | undefined;
   } = {},
 ): Choice {
   return chosenAmong(
@@ -193,7 +195,7 @@ export function choose(
       fitting,
       notesConflictingUses,
     },
-    'judged',
+    bounds,
   );
 }
 
@@ -227,7 +229,8 @@ export function chosenWithBudgetHolding(
 
 /**
  * Chooses among `candidates` for a function value taking `callArguments`
- * (resolution/choosing/binding.ts), and any type arguments written after its name.
+ * (resolution/choosing/binding.ts), and any type arguments written after its name, judging their
+ * bounds unless the caller leaves them (`Bounds`).
  */
 export function chooseAsValue(
   checker: CheckerContext,
@@ -236,25 +239,30 @@ export function chooseAsValue(
   {
     written,
     site,
+    bounds = 'judged',
   }: {
     readonly written?: readonly Type[] | undefined;
     readonly site?: NodeOf<string> | undefined;
+    readonly bounds?: Bounds | undefined;
   } = {},
 ): Choice {
   return chosenAmong(
     checker,
     candidates,
     { callArguments, written, binder: bindValue, site },
-    'left',
+    bounds,
   );
 }
 
 /**
- * Whether choosing judges each candidate's bounds (`foundMeetBounds`): a call's choice does; a
- * function value's is left to the conformance judging what it is a witness of, coinductively
- * (conformance/conformance.ts), which a search of its own from within it would never end.
+ * Whether choosing prefers the candidates whose found type arguments meet their bounds
+ * (`foundMeetBounds`), as a call and a function value's reference do. A witness search leaves them
+ * to the conformance judging them coinductively (conformance/conformance.ts), which a search of its
+ * own from within it would never end; a clash check, to some argument meeting both functions',
+ * which the types it tries stand for (constructs/declarations/functions/clashes.ts). Ranking as
+ * declared judges them always (specificity.ts).
  */
-type Bounds = 'judged' | 'left';
+export type Bounds = 'judged' | 'left';
 
 function chosenAmong(
   checker: CheckerContext,
@@ -263,7 +271,7 @@ function chosenAmong(
   bounds: Bounds,
 ): Choice {
   const meetsBounds = ({ signature, inference }: Pick<Ranked, 'signature' | 'inference'>) =>
-    bounds === 'left' || foundMeetBounds(checker, signature.typeParameters, inference);
+    foundMeetBounds(checker, signature.typeParameters, inference);
   const applied = candidates.map((candidate) => applicationOf(checker, candidate, given));
   // Among several that apply, a relation not yet decided counts for none: an argument fitting only
   // so must fit once what the others found stands in for its parameters. One applying alone is
@@ -281,7 +289,7 @@ function chosenAmong(
   // Each rank only breaks a tie the ranks before it leave, so one left over is never ranked
   // further.
   const preferred = [
-    meetsBounds,
+    (application: Application) => bounds === 'left' || meetsBounds(application),
     ({ candidate }: Application) => membersRequirementOf(candidate) === undefined,
     ({ signature }: Application) => signature.typeParameters.length === 0,
     ({ signature }: Application) => !signature.parameters.some((slot) => slot.rest !== undefined),
