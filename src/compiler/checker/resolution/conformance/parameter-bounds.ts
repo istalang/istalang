@@ -25,7 +25,7 @@ import type {
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { searchSite, type UseSite } from '../../contexts/use-site.ts';
+import { searchSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { standsForMember } from '../../types/fitting/member-arguments.ts';
 import type { Inference } from '../../types/inference/infer.ts';
@@ -85,14 +85,13 @@ function boundParameters(bounds: Omit<ParameterBounds, 'parameter'>): readonly O
  * first it doesn't.
  */
 export function boundWitnesses(
-  site: UseSite,
   argument: Type,
   { parameter, memberOf, structs, traits }: ParameterBounds,
   goals: ArgumentGoals,
 ): readonly (readonly ResolvedCall[])[] | Failure {
   if (
     !(
-      standsForMember(site, parameter, argument, memberOf) &&
+      standsForMember(goals.site, parameter, argument, memberOf) &&
       structs.every((model) => goals.structMet(argument, model))
     )
   ) {
@@ -155,7 +154,6 @@ export function foundMeetBounds(
   inference: Inference,
   goals: ArgumentGoals = rootGoalsAt(searchSite(checker)),
 ): boolean {
-  const site = searchSite(checker);
   const substitution = inference.substitution();
   const isOpen = (parameter: OpenKey) =>
     inference.isUnknown(parameter) && inference.boundOf(parameter) === undefined;
@@ -167,8 +165,6 @@ export function foundMeetBounds(
       return true;
     }
     const bounds = parameterBounds(checker, parameter, substitution);
-    return (
-      boundParameters(bounds).some(isOpen) || !isFailure(boundWitnesses(site, found, bounds, goals))
-    );
+    return boundParameters(bounds).some(isOpen) || !isFailure(boundWitnesses(found, bounds, goals));
   });
 }

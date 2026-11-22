@@ -146,6 +146,7 @@ function instantiateAt(
 /** A witness's goals, asked within the `search` it is nested in. */
 function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
   return {
+    site,
     witnesses: (type, constraint) => {
       const meeting = { site, type, constraint };
       return search.goals.witnessesReported(meetingKey(meeting), () => conform(meeting, search));
@@ -170,7 +171,7 @@ function witnessesOf(
   for (const [index, parameter] of parameters.entries()) {
     const argument = typeArguments[index] ?? errorType;
     const bounds = parameterBounds(site.checker, parameter, substitution);
-    const met = boundWitnesses(site, argument, bounds, goals);
+    const met = boundWitnesses(argument, bounds, goals);
     if (isFailure(met)) {
       return met;
     }
@@ -269,6 +270,7 @@ export function silentMeets(site: UseSite, search: Search = startSearch()): Meet
 function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
   const quiet = silent(site);
   return {
+    site: quiet,
     witnesses: (type, constraint) => {
       const meeting = { site: quiet, type, constraint };
       const find = () => conform(meeting, deeper(search));
