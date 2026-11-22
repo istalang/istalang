@@ -25,6 +25,7 @@ import type { Constraint, Type, TypeParameterType, VariableType } from '../type/
 import { keyParameter, membersOf, parameterType, typeParameterOf } from '../type/index.ts';
 import { isPrimitive, literalType } from '../type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
+import { keyedFieldType } from '../type/type-rules.ts';
 import { askGuaranteed, type Guaranteed } from '../type/value-guarantees.ts';
 import { commonRules } from './common-entry-rules.ts';
 import { constraintSubstitution, requiredAssociatedTypes } from './constraints.ts';
@@ -162,7 +163,7 @@ function mappedStructConstraint(
     ...type.named.map((field) => ({ name: field.name, rule: fieldRule(checker, field.type) })),
     ...names.map((name) => ({
       name,
-      rule: fieldRule(checker, rules.fieldType(type, literalType(name))),
+      rule: fieldRule(checker, keyedFieldType(rules, type, literalType(name))),
     })),
   ]);
   const otherKeys = unionOf(

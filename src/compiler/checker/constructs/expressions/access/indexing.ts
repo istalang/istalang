@@ -26,6 +26,7 @@ import { takesAsSelf } from '../../../resolution/choosing/receivers.ts';
 import { keyedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { keyedFieldType } from '../../../types/type/type-rules.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 
 export function checkIndex(context: BodyContext, node: Index, expected: Type | undefined): Type {
@@ -49,7 +50,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
   }
   if (byKey && rules.isKeyOf(key, container)) {
     context.fieldReads.record(node, keyedFieldRead(context.checker, container, key));
-    return rules.fieldType(container, key);
+    return keyedFieldType(rules, container, key);
   }
   if (byKey && !indexed) {
     context.fit(key, keys, node.index);

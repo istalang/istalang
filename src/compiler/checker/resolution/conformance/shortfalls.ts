@@ -44,6 +44,7 @@ import { isOpaque } from '../../types/type/computed-types.ts';
 import type { Constraint, MeetType, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
+import { keyedFieldType } from '../../types/type/type-rules.ts';
 import { askLaidOut, valueLayoutOf } from '../../types/type/value-guarantees.ts';
 
 /**
@@ -303,7 +304,7 @@ function opaqueShortfall(
     return `${typeText(type)} is no struct type`;
   }
   const field = (name: string) =>
-    `field '${name}: ${typeText(checker.typeRules.fieldType(target, literalType(name)))}'`;
+    `field '${name}: ${typeText(keyedFieldType(checker.typeRules, target, literalType(name)))}'`;
   return knownShortfall(checker, model, meets, {
     known,
     absent: (name) => `${typeText(type)} has no field '${name}'`,

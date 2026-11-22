@@ -22,6 +22,7 @@
  *   answers stay the same either way.
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Answer } from './answers.ts';
 import type { ComputedType, MappedParts } from './computed-types.ts';
@@ -49,9 +50,10 @@ export interface TypeRules {
   readonly associatedType: (of: Type, name: string) => Type;
   /**
    * The type of the field `key` names in `of` (§8.1): a known struct's field's, a struct type
-   * not known yet's opaque `FieldOfType`; the error type when `of` has no such field.
+   * not known yet's opaque `FieldOfType`; undefined when `of` has no such field, the error type
+   * for an error.
    */
-  readonly fieldType: (of: Type, key: Type) => Type;
+  readonly fieldType: (of: Type, key: Type) => Type | undefined;
   /**
    * The keys of `of` but those `without` names (§5.2): a known struct type's field names as a union
    * of String literals, `Never` for none; a struct type not known yet's, the literals its
@@ -132,6 +134,11 @@ export interface TypeRules {
  */
 export function budgetHolding<Rules extends TypeRules>(rules: Rules): Rules {
   return { ...rules, budgetHolds: true };
+}
+
+/** The type of the field `key` names in `of`, `key` already taken as one of `of`'s keys. */
+export function keyedFieldType(rules: Pick<TypeRules, 'fieldType'>, of: Type, key: Type): Type {
+  return rules.fieldType(of, key) ?? unreachable('A key of a struct names no field.');
 }
 
 /**

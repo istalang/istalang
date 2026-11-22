@@ -20,8 +20,8 @@ import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { PartBinding } from '../../../../surface/checked-pattern.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
-import { literalType } from '../../../../types/type/primitives.ts';
-import type { TypeRules } from '../../../../types/type/type-rules.ts';
+import { errorType, literalType } from '../../../../types/type/primitives.ts';
+import { keyedFieldType, type TypeRules } from '../../../../types/type/type-rules.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
 import { structFieldStep, structParts, takenApart, type ValuePart } from '../parts.ts';
 import type { Refusing } from '../refusals.ts';
@@ -66,9 +66,11 @@ function takeFieldsByName<Target>(
 function fieldTypeNamed(taking: Reporting, part: ValuePart, name: Identifier): Type {
   const { context } = taking;
   const type = context.checker.typeRules.fieldType(part.type, literalType(name.text));
-  if (type.kind === 'error') {
+  if (type === undefined) {
     taking.report(checkerDiagnostics.unknownField(name.span, typeText(part.type), name.text));
-  } else {
+    return errorType;
+  }
+  if (type.kind !== 'error') {
     context.recordField(name, { name: name.text, type });
   }
   return type;
@@ -105,7 +107,7 @@ function restType(rules: TypeRules, of: Type, named: readonly string[], rest: Re
   if (keys.kind === 'error') {
     return keys;
   }
-  const value = rules.fieldType(of, keyParameter(rest, keys));
+  const value = keyedFieldType(rules, of, keyParameter(rest, keys));
   return rules.mappedType({ origin: rest, named: [], parameter: rest, keys, value });
 }
 

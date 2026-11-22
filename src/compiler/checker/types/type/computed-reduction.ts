@@ -7,6 +7,7 @@
 
 import type { ComputedType, MappedParts } from './computed-types.ts';
 import type { Type } from './index.ts';
+import { errorType } from './primitives.ts';
 import type { TypeRules } from './type-rules.ts';
 
 /**
@@ -21,7 +22,8 @@ export function reducedComputed(
     case 'associated':
       return rules.associatedType(map(type.of), type.name);
     case 'field':
-      return rules.fieldType(map(type.of), map(type.key));
+      // A field no struct has is reported where it is written; its type stands for none.
+      return rules.fieldType(map(type.of), map(type.key)) ?? errorType;
     case 'keys':
       return rules.keysOf(map(type.of), type.without);
     case 'mapped':
