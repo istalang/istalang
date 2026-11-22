@@ -9,10 +9,9 @@
 
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { RequirementOrigin } from '../../surface/resolved-call.ts';
 import { traitAsAny } from '../parts/substitution.ts';
 import type { ComputedType } from '../type/computed-types.ts';
-import { type AnyType, type MeetType, parameterType } from '../type/index.ts';
+import { type AnyType, type Constraint, type MeetType, parameterType } from '../type/index.ts';
 import {
   computedRequirement,
   constraintSubstitution,
@@ -38,16 +37,30 @@ export function requirementsOn(
         computedRequirement(constraint, on, { declaration, member }),
       );
     }
-    const substitution = constraintSubstitution(constraint, type);
-    return requiredFunctions(constraint.trait).map((declaration, member) => {
-      const origin: RequirementOrigin =
-        on.kind === 'meet'
-          ? // A meet's instance may meet the trait only through its variance, as a union's
-
-            // member may, so its call converts as theirs does (§8.2, §8.3).
-            { kind: 'members', on, through: traitAsAny(constraint, type), member }
-          : { kind: 'constraint', on, constraint, member };
-      return { declaration, substitution, origin };
-    });
+    if (on.kind === 'meet') {
+      // A meet's instance may meet the trait only through its variance, as a union's member may,
+      // so its call converts as theirs does (§8.2, §8.3).
+      const substitution = constraintSubstitution(constraint, type);
+      return requiredFunctions(constraint.trait).map((declaration, member) => ({
+        declaration,
+        substitution,
+        origin: { kind: 'members', on, through: traitAsAny(constraint, type), member } as const,
+      }));
+    }
+    return constraintRequirements(on, constraint);
   });
+}
+
+/** The functions `constraint` requires of `on`, a type parameter or an `any` type it bounds. */
+export function constraintRequirements(
+  on: TypeParameter | AnyType,
+  constraint: Constraint,
+): readonly Requirement[] {
+  const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
+  const substitution = constraintSubstitution(constraint, type);
+  return requiredFunctions(constraint.trait).map((declaration, member) => ({
+    declaration,
+    substitution,
+    origin: { kind: 'constraint', on, constraint, member } as const,
+  }));
 }

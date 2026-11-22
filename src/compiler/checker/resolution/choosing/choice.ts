@@ -4,7 +4,7 @@
  *
  * - A candidate applies when it can take the arguments (applicability.ts).
  * - At a call, a candidate whose found type arguments meet their bounds beats one whose don't
- *   (§6.3, §8.1; `Bounds`); then a function taking a union whole beats a call on it through a
+ *   (§6.3, §8.1; `BoundGoals`); then a function taking a union whole beats a call on it through a
  *   trait (§8.2); among the rest, when concrete candidates apply, only they are chosen among: a
  *   concrete function beats a generic one (§6.3); then a function without a rest parameter beats
  *   one with (§6.1); then one taking every argument as it is beats one making a plain function
@@ -171,7 +171,7 @@ export function choose(
     scope,
     fitting,
     notesConflictingUses,
-    bounds = 'judged',
+    preferring,
   }: {
     readonly written?: readonly Type[] | undefined;
     readonly site?: NodeOf<string> | undefined;
@@ -181,7 +181,8 @@ export function choose(
     readonly fitting?: Fitting | undefined;
     /** Whether a use a body's local refuses is noted rather than failing (`Inference`). */
     readonly notesConflictingUses?: boolean | undefined;
-    readonly bounds?: Bounds | undefined;
+    /** What the preference for candidates meeting their bounds judges by (`BoundGoals`). */
+    readonly preferring?: ArgumentGoals | undefined;
   } = {},
 ): Choice {
   return chosenAmong(
@@ -196,7 +197,7 @@ export function choose(
       fitting,
       notesConflictingUses,
     },
-    { bounds },
+    { preferring },
   );
 }
 
@@ -251,36 +252,33 @@ export function chooseAsValue(
     checker,
     candidates,
     { callArguments, written, binder: bindValue, site },
-    { bounds: 'judged', goals: boundGoals },
+    { preferring: boundGoals, ranking: boundGoals },
   );
 }
 
 /**
- * How choosing ranks by each candidate's bounds (`foundMeetBounds`): `judged`, as a call, a
- * function value's reference and a witness search do, preferring the candidates whose found type
- * arguments meet them and ranking as declared by them (specificity.ts); `ranked`, by the declared
- * rank only, as a clash check does, whose trial types stand for any argument meeting both
- * functions' bounds (constructs/declarations/functions/clashes.ts).
+ * The goals a choice judges its candidates' found type arguments against (`foundMeetBounds`), the
+ * program's root goals unless given: those `preferring` the candidates meeting their bounds, and
+ * those `ranking` as declared by them (specificity.ts). A witness search gives its own for both
+ * (conformance/conformance.ts); a clash check prefers by goals taking its trial's type parameters
+ * as meeting every bound, since they stand for any argument meeting both functions' bounds, while
+ * its ranking judges them as declared (constructs/declarations/functions/clashes.ts).
  */
-export type Bounds = 'judged' | 'ranked';
-
-/**
- * How a choice judges bounds: its rank (`Bounds`), and the goals a found type argument is judged
- * against, the program's root goals unless given a witness search's, which a goal it runs fails.
- */
-interface BoundJudging {
-  readonly bounds: Bounds;
-  readonly goals?: ArgumentGoals | undefined;
+interface BoundGoals {
+  readonly preferring?: ArgumentGoals | undefined;
+  readonly ranking?: ArgumentGoals | undefined;
 }
 
 function chosenAmong(
   checker: CheckerContext,
   candidates: readonly Candidate[],
   given: Given,
-  { bounds, goals }: BoundJudging,
+  { preferring, ranking }: BoundGoals,
 ): Choice {
-  const meetsBounds = ({ signature, inference }: Pick<Ranked, 'signature' | 'inference'>) =>
-    foundMeetBounds(checker, signature.typeParameters, inference, goals);
+  const meetsBoundsBy =
+    (goals: ArgumentGoals | undefined) =>
+    ({ signature, inference }: Pick<Ranked, 'signature' | 'inference'>) =>
+      foundMeetBounds(checker, signature.typeParameters, inference, goals);
   const applied = candidates.map((candidate) => applicationOf(checker, candidate, given));
   // Among several that apply, a relation not yet decided counts for none: an argument fitting only
   // so must fit once what the others found stands in for its parameters. One applying alone is
@@ -298,7 +296,7 @@ function chosenAmong(
   // Each rank only breaks a tie the ranks before it leave, so one left over is never ranked
   // further.
   const preferred = [
-    (application: Application) => bounds !== 'judged' || meetsBounds(application),
+    meetsBoundsBy(preferring),
     ({ candidate }: Application) => membersRequirementOf(candidate) === undefined,
     ({ signature }: Application) => signature.typeParameters.length === 0,
     ({ signature }: Application) => !signature.parameters.some((slot) => slot.rest !== undefined),
@@ -310,7 +308,7 @@ function chosenAmong(
     const kept = chosen.filter(isPreferred);
     return kept.length > 0 ? kept : chosen;
   }, applications);
-  const kept = mostSpecific(preferred, { checker, given, meetsBounds });
+  const kept = mostSpecific(preferred, { checker, given, meetsBounds: meetsBoundsBy(ranking) });
   const [only] = kept;
   if (kept.length === 1 && only !== undefined) {
     return { kind: 'chosen', application: only };

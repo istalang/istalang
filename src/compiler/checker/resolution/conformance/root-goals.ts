@@ -9,9 +9,10 @@
  * - A goal is an entry (structures/entries), so what its search read is logged once and every
  *   site asking reads the goal, which a later revision takes over or searches again as any entry.
  * - It is kept by the spellings of its type and constraint (witness-outcomes.ts `goalKey`, by
- *   spelled keys), as what it finds and reports is spelled through them, and by whether values
- *   cross to the host there, what a search depends on beyond the program (use-site.ts); a trait
- *   goal also by whether only calls on its values need it.
+ *   spelled keys), as what it finds and reports is spelled through them, and by what a search
+ *   depends on beyond the program (use-site.ts): whether values cross to the host there, and the
+ *   type parameters taken there as meeting every bound; a trait goal also by whether only calls on
+ *   its values need it.
  * - A search reports only at its root site, so it searches through a site recording its reports,
  *   and each site asking makes them again at its own span: a silent one makes none.
  * - A goal reached again while its own entry runs, as an entry its own read recomputes while it is
@@ -86,10 +87,13 @@ interface Searched<Found> {
   readonly reports: readonly Report[];
 }
 
-/** A goal as its entry is asked for: the goal, and whether values cross to the host there. */
+/** What a search depends on beyond the program, as the site asking says (use-site.ts). */
+type Beyond = Pick<UseSite, 'toHost' | 'meetingEveryBound'>;
+
+/** A goal as its entry is asked for: the goal, and what its search depends on beyond it. */
 interface Asked<Goal> {
   readonly goal: Goal;
-  readonly toHost: boolean;
+  readonly beyond: Beyond;
 }
 
 /** How one kind of goal is kept: its table's name, how it is searched, and its key. */
@@ -116,8 +120,13 @@ class KeptGoals<Goal, Found> {
 
   /** What `goal` finds, its reports made at `site`. */
   found(site: UseSite, goal: Goal): Found {
-    const asked = { goal, toHost: site.toHost };
-    const key = `${site.toHost ? 'host ' : ''}${this.#kind.keyOf(goal)}`;
+    const { toHost, meetingEveryBound } = site;
+    const asked = { goal, beyond: { toHost, meetingEveryBound } };
+    const { identityOf } = this.#checker.typeKeys;
+    const meetingAny = (meetingEveryBound ?? [])
+      .map((each) => `${identityOf(each)} meets any `)
+      .join('');
+    const key = `${toHost ? 'host ' : ''}${meetingAny}${this.#kind.keyOf(goal)}`;
     const searched = this.#goals.running(key) ? this.#searched(asked) : this.#goals.get(key, asked);
     for (const report of searched.reports) {
       site.report(report);
@@ -126,11 +135,11 @@ class KeptGoals<Goal, Found> {
   }
 
   /** `asked` searched through a site that records what it reports. */
-  #searched({ goal, toHost }: Asked<Goal>): Searched<Found> {
+  #searched({ goal, beyond }: Asked<Goal>): Searched<Found> {
     const reports: Report[] = [];
     const site: UseSite = {
       ...searchSite(this.#checker),
-      toHost,
+      ...beyond,
       report: (report) => {
         reports.push(report);
       },

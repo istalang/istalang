@@ -68,6 +68,14 @@ const signatures = [
   '<T>(a: Int, b: T?, c: Int?, d: Int)',
   '<T>(a: Map<T, Int>, b: Int, c: Int?)',
   '<T>(a: Map<Int, T>, b: Int?, c: Int)',
+  '<T is Stringable>(a: Array<T>)',
+  '<U is Sendable>(a: U)',
+  '<U is Show>(a: U)',
+  '<K in "a" | "b">(a: K)',
+  '<J in "a" | "b">(a: J)',
+  '<J in "b" | "c">(a: J)',
+  '<J in "c">(a: J)',
+  '<J is Stringable>(a: J)',
 ] as const;
 
 type Signature = (typeof signatures)[number];
@@ -129,6 +137,11 @@ describe('overload clashes', () => {
     ['<T>(a: fn(T) -> Int)', '<T>(a: fn(T?) -> Int)', false],
     ['<T>(a: T, b: T, c: Int, d: Int?)', '<T>(a: Int, b: T?, c: Int?, d: Int)', true],
     ['<T>(a: Map<T, Int>, b: Int, c: Int?)', '<T>(a: Map<Int, T>, b: Int?, c: Int)', true],
+    ['<T is Stringable>(a: Array<T>)', '<U is Sendable>(a: U)', true],
+    ['<T is Stringable>(a: Array<T>)', '<U is Show>(a: U)', false],
+    ['<K in "a" | "b">(a: K)', '<J in "a" | "b">(a: J)', true],
+    ['<K in "a" | "b">(a: K)', '<J in "c">(a: J)', false],
+    ['<K in "a" | "b">(a: K)', '<J is Stringable>(a: J)', true],
   ])('%s and %s clash: %s', (first, second, clash) => {
     expect(clashes(first, second)).toBe(clash);
   });

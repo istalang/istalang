@@ -13,7 +13,7 @@
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { UseSite } from '../../../contexts/use-site.ts';
+import { meetingEveryBoundAt, type UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { constraintSetText, structConstraintText } from '../../../types/parts/struct-constraint.ts';
@@ -360,13 +360,19 @@ function structEntailed(
   );
 }
 
-/** Whether `argument` meets the struct constraint `model`, reporting at `site` what it lacks. */
+/**
+ * Whether `argument` meets the struct constraint `model`, as a type parameter `site` takes as
+ * meeting every bound does, reporting at `site` what it lacks.
+ */
 export function meetsStructModel(
   site: UseSite,
   argument: Type,
   model: StructConstraintModel,
   meets: Meets,
 ): boolean {
+  if (meetingEveryBoundAt(site, argument) !== undefined) {
+    return true;
+  }
   const shortfall = structShortfall(site.checker, argument, model, meets);
   if (shortfall === undefined) {
     return true;
