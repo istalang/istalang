@@ -23,7 +23,7 @@ import { unionOf } from '../algebra/index.ts';
 import { type AsIsRules, standsAsIs } from '../fitting/as-is.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { openKeysIn, reducesOnceKnown } from '../parts/type-parts.ts';
+import { openKeysIn, waitsOnFinding } from '../parts/type-parts.ts';
 import {
   type Answer,
   answerFor,
@@ -99,7 +99,7 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
   if (given.kind === 'variable' && equating.isUnknown(given.variable)) {
     return answerFor(equating.bind(given.variable, declared));
   }
-  if (reducesOnceKnown(declared)) {
+  if (waitsOnFinding(declared, equating.isUnknown)) {
     // It holds a variable not found yet, so it reduces only once that is found.
     return pendingAnswer;
   }
