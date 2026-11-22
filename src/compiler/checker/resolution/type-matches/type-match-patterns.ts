@@ -57,7 +57,7 @@ import type { StructConstraintModel } from '../../types/type/struct-constraint-m
 import { typeChildren } from '../../types/type/type-children.ts';
 import type { CasePatternForm, InferVariable } from '../../types/written/type-match.ts';
 import { silentMeets } from '../conformance/conformance.ts';
-import { type Meets, structShortfall } from '../conformance/shortfalls.ts';
+import { type Meets, structShortfall } from '../conformance/shortfalls/index.ts';
 
 /** A case's variables, and what they have bound so far. */
 interface Matching {

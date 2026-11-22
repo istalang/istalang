@@ -26,7 +26,7 @@ import { lackedKind } from '../../types/traits/data-kind.ts';
 import { isInert, isSendable } from '../../types/traits/sendability.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { isWellKnownTrait } from '../../types/type/well-known.ts';
-import type { Meets } from './shortfalls.ts';
+import type { Meets } from './shortfalls/index.ts';
 
 /** How a derived trait is met: what it asks of every type, and what it derives for one. */
 export interface Derivation {

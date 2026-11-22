@@ -1,54 +1,40 @@
 /**
- * What a type lacks to meet a constraint beyond its functions and fields, in words a diagnostic
- * finishes ("it needs …"): the associated types a trait requires (§8.2), and the entries of a
- * struct constraint (§8.1). Each judgment is pure; whether a type meets a trait and which goals
- * are active on the search stack is the caller's to say (`Meets`, conformance.ts), so these rules
- * sit beside conformance without a cycle.
+ * What a type lacks to meet a struct constraint (§8.1), in words a diagnostic finishes ("it needs
+ * …"). Each judgment is pure; whether a type meets a trait and which goals are active on the search
+ * stack is the caller's to say (`Meets`, ../conformance.ts), so these rules sit beside conformance
+ * without a cycle. Associated types' shortfalls are associated-types.ts'.
  *
- * - A required associated type is met by the type's own (§5.2), which meets the bound; a union or
- *   an `any` type has none, so it meets such a trait only for calls on its values (conformance.ts
- *   `callWitnessesFor`).
- * - Only a struct type meets a struct constraint: a struct declaration, not a shared or extern
- *   one, or a shape. Each named entry needs its field, of exactly its type or meeting its
- *   constraints; the others' entry holds for every field the constraint doesn't name. A concrete
- *   struct already active on the search stack for the same struct constraint counts as meeting it
- *   (coinductive, §8.1). A type known only per instantiation meets one when its own struct
- *   constraints imply it (`entailed`). A meet meets one by the fields every instance fixes
- *   (`meetShortfall`).
+ * Only a struct type meets a struct constraint: a struct declaration, not a shared or extern one,
+ * or a shape. Each named entry needs its field, of exactly its type or meeting its constraints; the
+ * others' entry holds for every field the constraint doesn't name. A concrete struct already active
+ * on the search stack for the same struct constraint counts as meeting it (coinductive, §8.1). A
+ * type known only per instantiation meets one when its own struct constraints imply it
+ * (`entailed`). A meet meets one by the fields every instance fixes (`meetShortfall`).
  */
 
-import type { RequiredAssociatedType } from '../../../syntax/declarations/index.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import type { UseSite } from '../../contexts/use-site.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { isOneMember } from '../../types/fitting/member-arguments.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
-import {
-  constraintSetText,
-  structConstraintText,
-  substituteStructConstraint,
-} from '../../types/parts/struct-constraint.ts';
-import {
-  constraintOn,
-  type Substitution,
-  substitute,
-  substituteConstraint,
-} from '../../types/parts/substitution.ts';
-import { typeText } from '../../types/text/type-text.ts';
-import { rulesImply } from '../../types/traits/common-entry-rules.ts';
-import { constraintSubstitution, requiredAssociatedTypes } from '../../types/traits/constraints.ts';
-import { fixedFieldTypeOf } from '../../types/traits/fields/field-reads.ts';
-import { structConstraintsOn } from '../../types/traits/known-constraints.ts';
-import { isStructType } from '../../types/traits/struct-keys.ts';
-import { isOpaque } from '../../types/type/computed-types.ts';
-import type { Constraint, MeetType, Type } from '../../types/type/index.ts';
-import { literalType } from '../../types/type/primitives.ts';
-import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
-import { keyedFieldType } from '../../types/type/type-rules.ts';
-import { askLaidOut, valueLayoutOf } from '../../types/type/value-guarantees.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import type { UseSite } from '../../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
+import { constraintSetText, structConstraintText } from '../../../types/parts/struct-constraint.ts';
+import { constraintOn } from '../../../types/parts/substitution.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { rulesImply } from '../../../types/traits/common-entry-rules.ts';
+import { fixedFieldTypeOf } from '../../../types/traits/fields/field-reads.ts';
+import { structConstraintsOn } from '../../../types/traits/known-constraints.ts';
+import { isStructType } from '../../../types/traits/struct-keys.ts';
+import { isOpaque } from '../../../types/type/computed-types.ts';
+import type { Constraint, MeetType, Type } from '../../../types/type/index.ts';
+import { literalType } from '../../../types/type/primitives.ts';
+import type {
+  EntryRule,
+  StructConstraintModel,
+} from '../../../types/type/struct-constraint-model.ts';
+import { keyedFieldType } from '../../../types/type/type-rules.ts';
+import { askLaidOut, valueLayoutOf } from '../../../types/type/value-guarantees.ts';
 
 /**
- * Whether `type` meets the trait `constraint` names, as the caller judges it (`conformance.ts`),
+ * Whether `type` meets the trait `constraint` names, as the caller judges it (`../conformance.ts`),
  * with the goals active on the search stack (`enter`) and whether a search reached the depth bound
  * (`reportEndless`).
  */
@@ -68,72 +54,6 @@ export interface Meets {
    * so.
    */
   readonly reportEndless: () => boolean;
-}
-
-/**
- * The first associated type `constraint`'s trait requires that `type` lacks, or whose bound it
- * doesn't meet, said as it lacks it. A union has none of its own (§5.2), so it never meets such a
- * trait as a type; a call on its values runs its members' functions (`callWitnessesFor`).
- */
-export function associatedShortfall(
-  checker: CheckerContext,
-  type: Type,
-  constraint: Constraint,
-  meets: Meets,
-): string | undefined {
-  const substitution = constraintSubstitution(constraint, type);
-  for (const requirement of requiredAssociatedTypes(constraint.trait)) {
-    const name = requirement.name.text;
-    if (type.kind === 'union') {
-      return `an associated type '${name}', which a union never has, each member having its own`;
-    }
-    const associated = checker.typeRules.associatedType(type, name);
-    if (associated.kind === 'error' && associated.unreduced === undefined) {
-      return `an associated type '${name}'`;
-    }
-    // One naming no type is the type's own, reported where an instantiation reaching it is written.
-    const unmet =
-      associated.kind === 'error'
-        ? undefined
-        : boundShortfall(checker, { requirement, associated, substitution }, meets);
-    if (unmet !== undefined) {
-      return unmet;
-    }
-  }
-  return undefined;
-}
-
-/** The bound of a requirement `associated`, a type's own associated type, doesn't meet, as said. */
-function boundShortfall(
-  checker: CheckerContext,
-  {
-    requirement,
-    associated,
-    substitution,
-  }: {
-    readonly requirement: RequiredAssociatedType;
-    readonly associated: Type;
-    readonly substitution: Substitution;
-  },
-  meets: Meets,
-): string | undefined {
-  const bounds = checker.associatedBoundsOf(requirement);
-  const rules = checker.typeRules;
-  const union =
-    bounds.memberOf === undefined ? undefined : substitute(bounds.memberOf, substitution, rules);
-  if (union !== undefined && !isOneMember(union, associated, checker.fitting.memberUnionOf)) {
-    return `its associated type '${requirement.name.text}' (${typeText(associated)}) to be one member of ${typeText(union)}`;
-  }
-  const unmet = bounds.traits.find(
-    (bound) => !meets(associated, substituteConstraint(bound, substitution, rules)),
-  );
-  const structs = bounds.structs.map((each) =>
-    substituteStructConstraint(each, substitution, rules),
-  );
-  return unmet !== undefined ||
-    structs.some((struct) => structShortfall(checker, associated, struct, meets) !== undefined)
-    ? `its associated type '${requirement.name.text}' (${typeText(associated)}) to be ${constraintSetText(bounds)}`
-    : undefined;
 }
 
 /**

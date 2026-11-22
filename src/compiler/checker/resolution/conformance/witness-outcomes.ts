@@ -26,7 +26,7 @@ import type { TypeKeys } from '../../types/identity/type-keys.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import type { EntryRule, StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
-import type { Meets } from './shortfalls.ts';
+import type { Meets } from './shortfalls/index.ts';
 
 /** How deeply witness searches nest before one counts as endless. */
 export const maximumDepth = 16;
