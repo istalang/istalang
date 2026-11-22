@@ -239,29 +239,20 @@ function chosenAmong(
   candidates: readonly Candidate[],
   given: Given,
 ): Choice {
-  const applying: Application[] = [];
-  const reasons: Inapplicability[] = [];
-  for (const candidate of candidates) {
-    const outcome = applicationOf(checker, candidate, given);
-    if ('inference' in outcome) {
-      applying.push(outcome);
-    } else {
-      reasons.push(outcome);
-    }
-  }
+  const applied = candidates.map((candidate) => applicationOf(checker, candidate, given));
   // Among several that apply, a relation not yet decided counts for none: an argument fitting only
   // so must fit once what the others found stands in for its parameters. One applying alone is
   // still chosen, its arguments judged once the call settles.
-  const applications =
-    applying.length > 1
-      ? applying.filter((application) => {
-          const misfit = unsettledMisfit(checker, application, given.callArguments);
-          if (misfit !== undefined) {
-            reasons.push(misfit);
-          }
-          return misfit === undefined;
-        })
-      : applying;
+  const outcomes =
+    applied.filter(isApplication).length > 1
+      ? applied.map((outcome) =>
+          isApplication(outcome)
+            ? (unsettledMisfit(checker, outcome, given.callArguments) ?? outcome)
+            : outcome,
+        )
+      : applied;
+  const applications = outcomes.filter(isApplication);
+  const reasons = outcomes.filter((outcome): outcome is Inapplicability => !isApplication(outcome));
   // Each rank only breaks a tie the ranks before it leave, so one left over is never ranked
   // further.
   const preferred = [
@@ -319,6 +310,11 @@ function isMoreSpecific(
     pairs.every(([narrow, wide]) => fitOf(narrow, wide, fitting) !== undefined) &&
     !pairs.every(([narrow, wide]) => fitOf(wide, narrow, fitting) !== undefined)
   );
+}
+
+/** Whether `outcome` is how a candidate takes the arguments, not why it can't. */
+function isApplication(outcome: Application | Inapplicability): outcome is Application {
+  return 'inference' in outcome;
 }
 
 /** Why `candidate` can't take the arguments `given`, or how it takes them. */
