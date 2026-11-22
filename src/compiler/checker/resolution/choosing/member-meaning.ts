@@ -48,6 +48,15 @@ export interface NamedMembers extends TakingMembers {
   readonly field: FoundField | undefined;
 }
 
+/** Whether `members` holds anything a name may mean on a receiver. */
+export function meansSomething({ field, methods, getters, keyed }: NamedMembers): boolean {
+  return (
+    field !== undefined ||
+    [methods, getters].some(({ met, unmet }) => met.length + unmet.length > 0) ||
+    keyed.length > 0
+  );
+}
+
 /** What `x.name` may mean on a receiver of type `receiver`, written in `module`. */
 export function membersNamed(
   checker: CheckerContext,

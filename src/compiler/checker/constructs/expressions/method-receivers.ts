@@ -1,15 +1,21 @@
 /**
  * A method call's receiver (§6.2), as the call reads it: what the member's name means on it, and
- * the argument it is given as. One written of literals alone is read as the plain call reads the
- * same literals (§4.3): looked up as its literals where its checked type means nothing by the name,
- * so `1` finds a `self: Int - 0`, and given as a written argument, its literals fresh, settling as
- * the `self` chosen says.
+ * the argument it is given as. One written of literals alone is given as a written argument, its
+ * literals fresh, settling as the `self` chosen says, as the plain call's would (§4.3); it is looked
+ * up as its literals only where its checked type means nothing by the name, so `1` finds a
+ * `self: Int - 0` alone. Where its checked type finds a member, only those compete, so `1.m()`
+ * beside `m(self: Int)` and `m(self: Int - 0)` takes the first while `m(1)` takes the second
+ * (B182).
  */
 
 import type { Expression, MemberAccess } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { WrittenArgument } from '../../resolution/calls/resolve/index.ts';
-import { membersNamed, type NamedMembers } from '../../resolution/choosing/member-meaning.ts';
+import {
+  meansSomething,
+  membersNamed,
+  type NamedMembers,
+} from '../../resolution/choosing/member-meaning.ts';
 import type { Type } from '../../types/type/index.ts';
 import { isWrittenOfLiterals, literalsWrittenAs } from '../../types/written/written-literals.ts';
 import { writtenArgument } from './call-arguments.ts';
@@ -34,15 +40,6 @@ export function receiverMembers(
   return meansSomething(literalMembers)
     ? { receiver: literals, members: literalMembers }
     : { receiver: target, members };
-}
-
-/** Whether `members` holds anything a name may mean on a receiver. */
-function meansSomething({ field, methods, getters, keyed }: NamedMembers): boolean {
-  return (
-    field !== undefined ||
-    [methods, getters].some(({ met, unmet }) => met.length + unmet.length > 0) ||
-    keyed.length > 0
-  );
 }
 
 /**

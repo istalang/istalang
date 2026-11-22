@@ -94,6 +94,22 @@ describe('a difference (Rule 6)', () => {
     },
   );
 
+  // §4.5: an element the left side takes only as a one-element tuple is built where it is expected.
+  it('builds a literal element the left side tuples where it is expected', () => {
+    const f = 'fn f(d: ((Int,), Int) - ((0,), 0)) -> Int: 0';
+    expect(codesOf(f, 'fn main() -> Int: f((1, 2))')).toEqual([]);
+    expect(codesOf(f, 'fn main() -> Int: f((0, 0))')).toEqual([5001]);
+  });
+
+  it.each([['(String, String)'], ['(Int, String)']])(
+    'takes a pair of literals where a union holds the difference beside %s',
+    (other) => {
+      const f = `fn f(d: ((Int, Int) - (0, 0)) | ${other}) -> Int: 0`;
+      expect(codesOf(f, 'fn main() -> Int: f((1, 2))')).toEqual([]);
+      expect(codesOf(f, 'fn main() -> Int: f((0, 0))')).toEqual([5001]);
+    },
+  );
+
   it('takes a pair of literals where a union holds the difference', () => {
     expect(
       codesOf('fn f(d: ((Int, Int) - (0, 0)) | String) -> Int: 0', 'fn main() -> Int: f((1, 2))'),
