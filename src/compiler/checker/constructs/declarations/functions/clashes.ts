@@ -54,9 +54,11 @@ import {
   chosenWithBudgetHolding,
   signatureOf,
 } from '../../../resolution/choosing/choice.ts';
+import { isEmpty } from '../../../types/algebra/questions.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
+import { budgetReadingOf, mustHold } from '../../../types/type/answers.ts';
 import type { RestSlot } from '../../../types/type/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { unitType } from '../../../types/type/primitives.ts';
@@ -168,7 +170,10 @@ function clash(
           choice?.kind === 'several' &&
           choice.tied.some(({ candidate }) => candidate.declaration === declaration),
       );
-    const calls = mixedCalls(pairs);
+    // No call passes a value of an empty type, as a meet made alike to a type it excludes is.
+    const calls = mixedCalls(pairs).filter((callArguments) =>
+      callArguments.every(({ type }) => type === undefined || !surelyEmpty(checker, type)),
+    );
     if (calls.some((callArguments) => tiedIn(choose(checker, overloads, callArguments, given)))) {
       return 'clash';
     }
@@ -179,6 +184,11 @@ function clash(
     }
   }
   return 'apart';
+}
+
+/** Whether `type` holds no value, so no call passes one of it (proposal 21, Rule 1). */
+function surelyEmpty(checker: CheckerContext, type: Type): boolean {
+  return mustHold(isEmpty(type, checker.fitting), budgetReadingOf(checker.fitting));
 }
 
 /**
