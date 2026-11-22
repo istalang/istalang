@@ -24,7 +24,10 @@
  * - A type standing for what its parameters make it tells nothing while one is to be found, and
  *   neither does a meet or a difference over one, which infers no type argument (§4.2): `1` given
  *   for a `T & Int` could make `T` an `Int`, an `Int?` or an `any(…)`. The value is fitted once
- *   another argument has settled `T`, which the call asks for where none does (5100).
+ *   another argument has settled `T`, which the call asks for where none does (5100). One over
+ *   the enclosing body's parameters alone is what it is now: expected, only itself takes it; given,
+ *   a meet is a value of each part and relates as the one part relating, a difference as its left
+ *   side (Rule 6), so `v: U & (Int, Int)` given for a `(T, Int)` bounds `T` by `Int`.
  */
 
 import { unionOf } from '../algebra/index.ts';
@@ -46,7 +49,7 @@ import {
   yesAnswer,
 } from '../type/answers.ts';
 import { argumentVariance } from '../type/form-variance.ts';
-import type { AnyType, OpenKey, Type, UnionType } from '../type/index.ts';
+import type { AnyType, DifferenceType, MeetType, OpenKey, Type, UnionType } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
 import { isPrimitive } from '../type/primitives.ts';
 
@@ -248,6 +251,9 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
     // infers none (§4.2): `T & Int` given an `Int` could take `T` as `Int`, `Int?` or an `any`.
     return pendingAnswer;
   }
+  if (!reducesOnceKnown(expected) && (found.kind === 'meet' || found.kind === 'difference')) {
+    return relatedFromParts(expected, found, relating);
+  }
   if (reducesOnceKnown(expected) || reducesOnceKnown(found)) {
     // Over the enclosing body's parameters alone, as `S[K]` there, it is what it is now.
     return answerFor(sameNormalForm(expected, found));
@@ -260,6 +266,30 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
     return answerFor(relating.equal(expected, found));
   }
   return answerFor(fitsByParts(found, expected, partsRelation(relating)));
+}
+
+/**
+ * A value of a meet or a difference decided now (Rule 6): a value of `A & B` is a value of each
+ * part, so it relates as the one part relating does, each tried alone, so `U & (Int, Int)` given
+ * for a `(T, Int)` bounds `T` by `Int`; several relating give nothing, not yet decided, as
+ * `intoOneMember`. A value of `A - P` relates as one of `A`. The type expected stays opaque.
+ */
+function relatedFromParts(
+  expected: Type,
+  found: MeetType | DifferenceType,
+  relating: Relating,
+): Answer {
+  if (found.kind === 'difference') {
+    return relatedAsIs(expected, found.of, relating);
+  }
+  const taking = found.parts.filter((part) =>
+    relating.trial(() => relatedAsIs(expected, part, relating).kind === 'yes'),
+  );
+  const [only, ...others] = taking;
+  if (only === undefined) {
+    return noAnswer;
+  }
+  return others.length > 0 ? pendingAnswer : relatedAsIs(expected, only, relating);
 }
 
 /** How a type built of others relates part by part, a part fitted as any value is. */

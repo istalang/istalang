@@ -7,6 +7,8 @@
  *   bounds nothing.
  * - Where another argument gives the variable, a value goes into a meet over it as it fits the
  *   meet at that type, and fits it at the type the variable is found to be.
+ * - A value of a meet over a type decided now goes where its other part goes, in each hole, and
+ *   fits there at the variable's bound (Rule 6), as does a difference of it.
  *
  * Each law runs over every pair, not a sample: its counterexamples are few among thousands.
  */
@@ -21,7 +23,7 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
 import { functionType } from '../type/function-types.ts';
 import type { OpenKey, Type } from '../type/index.ts';
-import { tupleType } from '../type/primitives.ts';
+import { noneType, tupleType } from '../type/primitives.ts';
 import { Inference } from './infer.ts';
 
 const { fitting, rules, types, named } = universe();
@@ -60,10 +62,10 @@ const holes: Readonly<Record<string, (type: Type) => Type>> = (() => {
 })();
 
 /** The pairs of `founds` and `parts` that `breaks`, shown. */
-function brokenBy(
+function brokenBy<Part>(
   founds: readonly Type[],
-  parts: readonly Type[],
-  breaks: (found: Type, part: Type) => string | undefined,
+  parts: readonly Part[],
+  breaks: (found: Type, part: Part) => string | undefined,
 ): readonly string[] {
   return founds.flatMap((found) =>
     parts.flatMap((part) => {
@@ -124,6 +126,36 @@ describe('inference, against fitting and the algebra', () => {
     const broken = brokenBy(inhabited, others, (found, part) => {
       const meet = meetOf(opened, part, rules);
       return refusedAt(found, meet, found) ?? refusedAt(found, meet, part);
+    });
+    expect(broken).toEqual([]);
+  });
+
+  // Rule 6 on the value's side: a value of `T & A`, `T` decided now (the enclosing body's), is a
+  // value of `A`, and one of a difference of it a value of its left side. Here `U` is found.
+  it('takes a value of a meet over a type decided now where it takes its other part', () => {
+    const sought = named('U');
+    const [finding] = openKeysIn(sought) as [OpenKey];
+    const parts = inhabited.filter((each) => !openKeysIn(each).includes(finding));
+    const broken = brokenBy(parts, Object.values(holes), (part, hole) => {
+      const expected = hole(sought);
+      if (!new Inference([finding], fitting).match(expected, hole(part))) {
+        return;
+      }
+      const meet = meetOf(opened, hole(part), rules);
+      const values = meet.kind === 'meet' ? [meet, differenceOf(meet, noneType, rules)] : [];
+      const refused = values.find((value) => {
+        const inference = new Inference([finding], fitting);
+        if (!inference.match(expected, value)) {
+          return true;
+        }
+        const bound = inference.boundOf(finding);
+        const settled =
+          bound === undefined
+            ? undefined
+            : substitute(expected, new Map([[finding, bound]]), rules);
+        return settled !== undefined && !fits(value, settled);
+      });
+      return refused === undefined ? undefined : shown(refused, expected);
     });
     expect(broken).toEqual([]);
   });
