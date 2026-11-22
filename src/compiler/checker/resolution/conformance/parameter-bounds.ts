@@ -8,7 +8,8 @@
  * - Its member union first, then its struct constraints, then its trait constraints, whose
  *   witnesses an instantiation calls. The first unmet ends it, so an argument is reported once.
  * - The goals are the asker's (`ArgumentGoals`): the program's root goals, or a witness search's,
- *   which also says what an unmet bound with no witness fails as.
+ *   which also says what an unmet bound with no witness fails as. A witness search's probe of its
+ *   candidates' bounds asks its own (conformance.ts `candidateBoundGoals`).
  * - A probe whose inference left parameters open judges only a parameter whose bounds mention none
  *   of them (`boundParameters`); the call's own instantiation judges the rest once they are given.
  * - A trait bound gives a member parameter none of its trait's requirements mentions a union of
@@ -144,14 +145,15 @@ function requirementsMention(
 }
 
 /**
- * Whether the type parameters `inference` found meet their bounds.
- * Each is judged as the call settles it so far; a parameter still open, settling to a type still
- * holding a variable, or whose bounds mention one, waits for the arguments that decide it.
+ * Whether the type parameters `inference` found meet their bounds, asked of `goals`, by default the
+ * root goals. Each is judged as the call settles it so far; a parameter still open, settling to a
+ * type still holding a variable, or whose bounds mention one, waits for the arguments that decide it.
  */
 export function foundMeetBounds(
   checker: CheckerContext,
   parameters: readonly TypeParameter[],
   inference: Inference,
+  goals: ArgumentGoals = rootGoalsAt(searchSite(checker)),
 ): boolean {
   const site = searchSite(checker);
   const substitution = inference.substitution();
@@ -166,8 +168,7 @@ export function foundMeetBounds(
     }
     const bounds = parameterBounds(checker, parameter, substitution);
     return (
-      boundParameters(bounds).some(isOpen) ||
-      !isFailure(boundWitnesses(site, found, bounds, rootGoalsAt(site)))
+      boundParameters(bounds).some(isOpen) || !isFailure(boundWitnesses(site, found, bounds, goals))
     );
   });
 }
