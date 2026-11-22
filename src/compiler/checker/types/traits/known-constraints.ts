@@ -12,10 +12,12 @@
  *   known struct it is the field's type, and an entry asking an exact type gives that type.
  */
 
+import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { AssociatedType, RequiredAssociatedType } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionOf } from '../algebra/index.ts';
+import { sameConstraint } from '../identity/identity.ts';
 import { substituteStructConstraint } from '../parts/struct-constraint.ts';
 import { constraintOn, substitute, substituteConstraint } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
@@ -34,13 +36,14 @@ import { constraintSubstitution, requiredAssociatedTypes } from './constraints.t
  * The constraints `type` meets by what it is, each with `Self` the type itself: a type parameter's,
  * an `any` type's, a computed type's (the module's banner), and those of each type a value of a
  * meet or a difference is a value of (Rule 6, `askGuaranteed`), bounds of what the value is at
- * least; none for any other type.
+ * least, each once, so `A & B`, both `is Stringable`, meets `Stringable` once; none for any other
+ * type.
  */
 export function knownConstraints(checker: CheckerContext, type: Type): readonly Constraint[] {
   return askGuaranteed(
     type,
     (part) => handlerOf(constraintsByKind, part)(checker, part, type),
-    (answers) => answers.flat(),
+    (answers) => distinctItems(answers.flat(), sameConstraint),
   );
 }
 

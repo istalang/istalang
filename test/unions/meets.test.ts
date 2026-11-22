@@ -40,6 +40,30 @@ describe('a meet (Rule 6)', () => {
     expect(await mainGives('String', 'passed<Int>(5)', declarations)).toBe('5');
   });
 
+  it("of type parameters meets each part's traits, called and passed to a bound", async () => {
+    const declarations = [
+      'fn named<U is Stringable>(u: U) -> String: u.toString()',
+      'fn both<A is Stringable, B is Stringable>(x: A & B) -> String: x.toString() + named(x)',
+    ].join('\n');
+    expect(await mainGives('String', 'both<Int, Int>(5)', declarations)).toBe('55');
+  });
+
+  // §6.3: the function the meet's instance meets the trait with, `Int & Int?` being `Int`.
+  it.each(['A & B', 'B & A'])(
+    "of type parameters, written %s, calls its instance's function",
+    async (meet) => {
+      const declarations = [
+        'trait Describe { fn describe(self: Self) -> String }',
+        'fn describe(self: Int) -> String: "int"',
+        'fn describe(self: Int?) -> String: "maybe"',
+        `fn f<A is Describe, B is Describe>(x: ${meet}) -> String: x.describe()`,
+      ].join('\n');
+      expect(await mainGives('String', 'f<Int, Int?>(5) + f<Int?, Int>(5)', declarations)).toBe(
+        'intint',
+      );
+    },
+  );
+
   it("of two instantiations of one trait reads each one's field through it (B140)", async () => {
     const declarations = [
       'trait Takes<T> { take: fn(T) -> Int }',
