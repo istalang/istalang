@@ -79,13 +79,13 @@ import {
 } from './declared-witness.ts';
 import { type Derivation, derivationOf } from './derived-traits.ts';
 import { kindsSettledAt } from './kind-settling.ts';
-import { fieldGetters, lacks, type Meeting, meetingKey, metBy } from './meetings.ts';
+import { fieldGetters, lacks, type Meeting, meetingKey, metBy, requiredOf } from './meetings.ts';
 import { neverWitness } from './never-traits.ts';
 import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
 import { type Meets, meetsStructModel } from './shortfalls/index.ts';
-import { type MembersMeeting, membersCall, membersShortfall } from './union-traits.ts';
+import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
 import {
   boundReached,
   deeper,
@@ -302,7 +302,7 @@ function undeclaredWitness(
   return (declaration) => {
     if (isPrimitive(type, 'Never')) {
       return neverWitness(meeting, declaration, () =>
-        calledThroughMembers(meeting, declaration, search),
+        calledThrough(meeting, membersRequirementFor(site.checker, meeting, declaration), search),
       );
     }
     if (type.kind === 'union' && derivation?.derive === undefined) {
@@ -341,28 +341,8 @@ function throughMembers(
   if (shortfall !== undefined) {
     return search.endless === undefined ? lacks(meeting, shortfall) : 'endless';
   }
-  return calledThroughMembers(meeting, members.declaration, search);
-}
-
-/**
- * The witness calling `declaration` on the members of the type met, a union or `Never`, the union
- * of none: the function of whichever member a value is, called through the trait as `any` takes it.
- */
-function calledThroughMembers(
-  meeting: Meeting,
-  declaration: FunctionDeclaration,
-  search: Search,
-): ResolvedCall | Failure {
-  const { site, type, constraint } = meeting;
-  const through = traitAsAny(constraint, type);
-  const required = requiredOf(meeting, declaration);
-  const { requirement } = membersCall(site.checker.typeRules, type, through, required);
+  const requirement = membersRequirementFor(site.checker, meeting, members.declaration);
   return calledThrough(meeting, requirement, search);
-}
-
-/** `declaration`, a function `meeting`'s trait requires, with its position among them. */
-function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
-  return { declaration, member: requiredFunctions(meeting.constraint.trait).indexOf(declaration) };
 }
 
 /** The witness calling the function `requirement` names through it, chosen as one would be. */

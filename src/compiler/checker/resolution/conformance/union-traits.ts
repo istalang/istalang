@@ -27,7 +27,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { MembersRequirement } from '../../surface/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
-import { constraintOn, substitute } from '../../types/parts/substitution.ts';
+import { constraintOn, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import {
   constraintSubstitution,
@@ -40,6 +40,7 @@ import type { AnyType, Constraint, ParameterKey, Type, UnionType } from '../../t
 import { parameterType } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { defaultArgument } from '../../types/written/type-arguments.ts';
+import { type Meeting, requiredOf } from './meetings.ts';
 
 /** A call through a union's trait, as a candidate: the required function, and how it is reached. */
 interface MembersCall {
@@ -89,10 +90,26 @@ export function membersShortfall(
 }
 
 /**
+ * The requirement calling `declaration`, a function `meeting`'s trait requires, on the members of
+ * the type met, a union or `Never`, the union of none: the function of whichever member a value
+ * is, called through the trait as `any` takes it.
+ */
+export function membersRequirementFor(
+  checker: Pick<CheckerContext, 'typeRules'>,
+  meeting: Meeting,
+  declaration: FunctionDeclaration,
+): Requirement {
+  const { type, constraint } = meeting;
+  const through = traitAsAny(constraint, type);
+  return membersCall(checker.typeRules, type, through, requiredOf(meeting, declaration))
+    .requirement;
+}
+
+/**
  * The call of `declaration`, the `member`-th function of `through`'s trait, on the members of `on`,
  * a union or `Never`, the union of none; `inferred` are the trait's parameters `through` names as themselves, which the call finds.
  */
-export function membersCall(
+function membersCall(
   rules: TypeRules,
   on: Type,
   through: AnyType,

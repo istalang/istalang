@@ -8,13 +8,18 @@
  * giving it (§8.2), chosen as a witness is and a witness of the constraint as its functions' are.
  */
 
+import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { requiredFields, requiredFieldType } from '../../types/traits/constraints.ts';
+import {
+  requiredFields,
+  requiredFieldType,
+  requiredFunctions,
+} from '../../types/traits/constraints.ts';
 import { fieldOf } from '../../types/traits/fields/field-reads.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import {
@@ -39,6 +44,11 @@ export interface Meeting {
 /** The goal `meeting` is, as a search keeps it (`SearchGoals`). */
 export function meetingKey({ site, type, constraint, onValues }: Meeting): string {
   return `${onValues === true ? 'values ' : ''}${goalKey(site.checker.typeKeys, type, constraint)}`;
+}
+
+/** `declaration`, a function `meeting`'s trait requires, with its position among them. */
+export function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
+  return { declaration, member: requiredFunctions(meeting.constraint.trait).indexOf(declaration) };
 }
 
 /** Reports that the type lacks `missing` to meet the constraint. */
