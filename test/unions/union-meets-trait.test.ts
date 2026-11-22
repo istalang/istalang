@@ -155,6 +155,18 @@ describe('a member with no function of its own', () => {
     expect(codesOf(...sharing)).toEqual([]);
   });
 
+  it('meets the trait through the narrower of two unions, one holding the other', async () => {
+    const nested = [
+      trait,
+      'fn describe(self: Int?) -> String: "small"',
+      'fn describe(self: Int | String | None) -> String: "big"',
+      'fn shown(d: any(Describe)) -> String: d.describe()',
+    ].join('\n');
+    expect(await mainGives('String', 'shown(5) + shown(none) + shown("s")', nested)).toBe(
+      'smallsmallbig',
+    );
+  });
+
   it('meets the trait through a recursive union holding it (§4.6)', async () => {
     const recursive = [trait, 'type J = Int | Array<J>', 'fn describe(self: J) -> String: "j"'];
     const shown = 'fn shown(d: any(Describe)) -> String: d.describe()';

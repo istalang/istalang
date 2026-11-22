@@ -8,9 +8,10 @@
  *
  * The functions tried are those conformance covers members through (`coveredUnion`), and each
  * member's witness is chosen as conformance chooses it (`chooseWitness`), so a function of the
- * member's own settles it, and two unions tie only where conformance would tie. A tie is reported
- * at each union function of the module tied, after the other: the later one, or the one beside a
- * tied function of another module, naming the other's union.
+ * member's own settles it, as does the narrower of two unions, one holding the other (§6.3), and
+ * two unions tie only where conformance would tie. A tie is reported at each union function of the
+ * module tied, after the other: the later one, or the one beside a tied function of another module,
+ * naming the other's union.
  */
 
 import type { ModuleId } from '../../../../program/program.ts';
