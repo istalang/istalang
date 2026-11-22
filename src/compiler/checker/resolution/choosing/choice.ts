@@ -12,7 +12,8 @@
  *   `async fn(A)` keeps each function its own type; then the most specific, as in C#, Kotlin and
  *   Java: one whose parameter types, as the call instantiates them, all fit another's, and not the
  *   reverse, so `f(x: Int)` beats `f(x: Int?)` for `f(1)`. Written type arguments consider only
- *   generic candidates. Any other tie is ambiguous.
+ *   generic candidates. One constraint's requirement met through several parts of a meet is the
+ *   meet's own, whose instance chooses the function (Rule 6). Any other tie is ambiguous.
  * - Among several candidates that apply, an argument one takes only as a relation not yet decided
  *   (Rule 2) counts only where it fits the parameter as the other arguments instantiate it: a
  *   `T & (Int,)` given `1`, nothing else giving `T`, takes nothing (§4.2). One applying alone is
@@ -34,9 +35,15 @@ import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { withinBudget } from '../../types/algebra/measures.ts';
 import { type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
+import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
-import { noSubstitution, type Substitution, substitute } from '../../types/parts/substitution.ts';
+import {
+  noSubstitution,
+  type Substitution,
+  substitute,
+  traitAsAny,
+} from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
@@ -280,7 +287,44 @@ function chosenAmong(
   if (kept.length === 1 && only !== undefined) {
     return { kind: 'chosen', application: only };
   }
+  const throughMeet = meetRequirementAmong(applications, kept);
+  if (throughMeet !== undefined) {
+    return { kind: 'chosen', application: throughMeet };
+  }
   return kept.length === 0 ? { kind: 'none', reasons } : { kind: 'several', tied: kept };
+}
+
+/**
+ * The meet's own requirement among `applications`, where `tied` are one constraint's requirement
+ * met through several of the meet's parts (Rule 6): its instance chooses the function, so
+ * `x.describe()` on `A & B`, both `is Describe`, runs the one `A & B`'s instance meets the trait
+ * with, however the meet is written.
+ */
+function meetRequirementAmong(
+  applications: readonly Application[],
+  tied: readonly Application[],
+): Application | undefined {
+  const origins = tied.map(({ candidate }) => candidate.requirement?.origin);
+  const [first] = origins;
+  const oneRequirement =
+    first?.kind === 'constraint' &&
+    origins.every(
+      (origin) =>
+        origin?.kind === 'constraint' &&
+        origin.member === first.member &&
+        sameConstraint(origin.constraint, first.constraint),
+    );
+  if (!oneRequirement) {
+    return undefined;
+  }
+  return applications.find(({ candidate }) => {
+    const members = membersRequirementOf(candidate);
+    return (
+      members?.on.kind === 'meet' &&
+      members.member === first.member &&
+      sameNormalForm(members.through, traitAsAny(first.constraint, members.on))
+    );
+  });
 }
 
 /**

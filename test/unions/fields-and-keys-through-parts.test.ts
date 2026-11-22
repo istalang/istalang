@@ -95,6 +95,7 @@ describe('a meet inside a difference, read through both', () => {
   it.each([
     ['T is struct { a is Stringable }', 'T & { a: Int }'],
     ['T is struct { a is Stringable }, U is struct { a: Int }', 'T & U'],
+    ['T is struct { a is Stringable }, U is struct { a is Stringable }', 'T & U'],
   ])("with <%s>, passes %s, whose field meets the entry's trait", (parameter, type) => {
     const show = 'fn show<S is struct { a is Stringable }>(s: S) -> String: s.a.toString()';
     expect(codesOf(show, `fn f<${parameter}>(x: ${type}) -> String: show(x)`)).toEqual([]);

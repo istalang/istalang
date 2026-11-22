@@ -284,7 +284,7 @@ export const genericTemplates = {
     code: 5153,
     message: (part: string, type: string, through: 'meet' | 'difference') =>
       through === 'meet'
-        ? `'${part}' is read through a part of ${type}, so it can't change: an instance may narrow it, and only a struct constraint names a field the value's own type has (§4.2).`
+        ? `'${part}' is read through a part of ${type}, so it can't change: a part leaving it open may be narrowed by its instance, and a field changes through a meet only where every part names it (§8.1).`
         : `'${part}' of ${type} can't change: a write could make the value one the difference takes out (§4.2).`,
   },
 
