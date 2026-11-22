@@ -242,12 +242,19 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
     return answerFor(found.members.every((member) => relating.constrain(member, expected)));
   }
   // A function's parameters relate the other way round, so the variable may stand on either side.
-  if (reducesOnceKnown(expected) || isComputed(found)) {
+  // A type that reduces once its variables are known waits only on this call's: one over the
+  // enclosing body's parameters alone, as `S[K]` there, is what it is now.
+  const reducing = reducesOnceKnown(expected) || isComputed(found);
+  if (
+    (reducesOnceKnown(expected) && mentionsVariable(expected, relating)) ||
+    (isComputed(found) && mentionsVariable(found, relating))
+  ) {
     // It reduces only once the variables it holds are found, and a meet or a difference over one
     // infers none (§4.2): `T & Int` given an `Int` could take `T` as `Int`, `Int?` or an `any`.
-    return mentionsVariable(expected, relating) || mentionsVariable(found, relating)
-      ? pendingAnswer
-      : answerFor(sameNormalForm(expected, found));
+    return pendingAnswer;
+  }
+  if (reducing) {
+    return answerFor(sameNormalForm(expected, found));
   }
   if (expected.kind === 'any') {
     // Anything else converts, through what it may meet, by the traits' variance (`convertsIntoAny`).
