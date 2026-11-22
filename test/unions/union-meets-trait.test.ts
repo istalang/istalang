@@ -154,6 +154,31 @@ describe('a member with no function of its own', () => {
     ];
     expect(codesOf(...sharing)).toEqual([]);
   });
+
+  it('meets the trait through a recursive union holding it (§4.6)', async () => {
+    const recursive = [trait, 'type J = Int | Array<J>', 'fn describe(self: J) -> String: "j"'];
+    const shown = 'fn shown(d: any(Describe)) -> String: d.describe()';
+    expect(await mainGives('String', 'shown(5)', [...recursive, shown].join('\n'))).toBe('j');
+  });
+
+  it('refuses two recursive unions of one trait covering it', () => {
+    const overlapping = [
+      trait,
+      'type J = Int | Array<J>',
+      'type K = Int | Map<String, K>',
+      'fn describe(self: J) -> String: "j"',
+      'fn describe(self: K) -> String: "k"',
+    ];
+    expect(codesOf(...overlapping)).toEqual([5141]);
+  });
+
+  // `none` instantiates no `T` of `T?`, so a union naming a type parameter covers no member. The
+  // refusal reads as the witness's inference failure for now (B181).
+  it('meets nothing through a union naming a type parameter', () => {
+    const generic = [trait, 'fn describe<T>(self: T?) -> String: "t"'];
+    const converted = 'fn converted() -> any(Describe): none';
+    expect(codesOf(...generic, converted)).toEqual([5100]);
+  });
 });
 
 describe('a union without its own function', () => {
