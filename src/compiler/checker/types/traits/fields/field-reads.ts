@@ -20,7 +20,7 @@ import { isPrimitive, literalType } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { requiredFields, requiredFieldType } from '../constraints.ts';
 import { knownConstraints, structConstraintsOn } from '../known-constraints.ts';
-import { storedFieldOf } from './writes.ts';
+import { isStructType } from '../struct-keys.ts';
 
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
@@ -159,4 +159,29 @@ export function laidOutTupleOf(type: Type, rules: AlgebraRules): TupleType | und
   );
   const met = tuples.length === 0 ? undefined : meetOfAll(tuples, rules);
   return met?.kind === 'tuple' ? met : undefined;
+}
+
+/**
+ * How a value of `type`, known only per instantiation or a meet, stores the field `name`: `named`
+ * where a struct constraint names it; `part` where only a part laid out as a struct or shape has it,
+ * so `x.a` on `{ a: Int? } & T` reads it, but no write, since an instance may narrow it
+ * (`{ a: Int }`); undefined where it stores none.
+ */
+export function storedFieldOf(
+  checker: CheckerContext,
+  type: Type,
+  name: string,
+): 'named' | 'part' | undefined {
+  const named = structConstraintsOn(checker, type).some((model) =>
+    model.named.some((entry) => entry.name === name),
+  );
+  if (named) {
+    return 'named';
+  }
+  const inPart = askLaidOut(
+    type,
+    (part) => isStructType(part) && structFieldOf(checker, part, name) !== undefined,
+    (answers) => answers.some(Boolean),
+  );
+  return inPart ? 'part' : undefined;
 }

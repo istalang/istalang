@@ -1,5 +1,5 @@
 /**
- * How a value stores a field and whether a field or tuple item read through it may be written
+ * Whether a field or tuple item read through a value may be written
  * (§4.2, §7.1, §8.1, §8.2; proposal 21, Rule 6), which only a changed place asks
  * (resolution/calls/places.ts). A write is refused:
  *
@@ -19,12 +19,10 @@
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { structFieldOf } from '../../../surface/checked-field.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
-import { askLaidOut, type ValueLayout, valueLayoutOf } from '../../type/value-guarantees.ts';
-import { structConstraintsOn } from '../known-constraints.ts';
-import { isStructType } from '../struct-keys.ts';
+import { type ValueLayout, valueLayoutOf } from '../../type/value-guarantees.ts';
+import { storedFieldOf } from './field-reads.ts';
 
 /** Whether a field or tuple item read may be written, and why not (the banner). */
 export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 'required' };
@@ -66,29 +64,4 @@ function takesOutTuples({ takenOut }: ValueLayout): boolean {
   return takenOut.some((minus) =>
     membersOf(minus).some((member) => outerLayoutOf(member).kind === 'tuple'),
   );
-}
-
-/**
- * How a value of `type`, known only per instantiation or a meet, stores the field `name`: `named`
- * where a struct constraint names it; `part` where only a part laid out as a struct or shape has it,
- * so `x.a` on `{ a: Int? } & T` reads it, but no write, since an instance may narrow it
- * (`{ a: Int }`); undefined where it stores none.
- */
-export function storedFieldOf(
-  checker: CheckerContext,
-  type: Type,
-  name: string,
-): 'named' | 'part' | undefined {
-  const named = structConstraintsOn(checker, type).some((model) =>
-    model.named.some((entry) => entry.name === name),
-  );
-  if (named) {
-    return 'named';
-  }
-  const inPart = askLaidOut(
-    type,
-    (part) => isStructType(part) && structFieldOf(checker, part, name) !== undefined,
-    (answers) => answers.some(Boolean),
-  );
-  return inPart ? 'part' : undefined;
 }
