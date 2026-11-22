@@ -128,6 +128,17 @@ describe('a meet (Rule 6)', () => {
     expect(codesOf(named, '  let y = x', '  y.a = none', '  y')).toEqual([]);
   });
 
+  // At `U = { a: 1 }`, the write would store `2` in a field typed `1`.
+  it('refuses writing a field one part names where another leaves it to its instance', () => {
+    const f = 'fn f<T is struct { a: Int }, U>(x: T & U) -> T & U:';
+    expect(codesOf(f, '  let y = x', '  y.a = 2', '  y')).toContain(5153);
+  });
+
+  it('writes a field every part names', () => {
+    const f = 'fn f<T is struct { a: Int }, U is struct { a: Int }>(x: T & U) -> T & U:';
+    expect(codesOf(f, '  let y = x', '  y.a = 2', '  y')).toEqual([]);
+  });
+
   // §4.2 and §8.3: at `T = Either`, which meets `Takes<String>` only through the trait's variance
   // (as `Takes<Int | String>`), the field read through the meet's any side converts what it takes.
   it('reads its any side through variance at an instance that meets it so', async () => {

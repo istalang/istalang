@@ -85,6 +85,14 @@ describe('a meet inside a difference, read through both', () => {
     },
   );
 
+  it.each([
+    ['T is struct { a is Stringable }', 'T & { a: Int }'],
+    ['T is struct { a is Stringable }, U is struct { a: Int }', 'T & U'],
+  ])("with <%s>, passes %s, whose field meets the entry's trait", (parameter, type) => {
+    const show = 'fn show<S is struct { a is Stringable }>(s: S) -> String: s.a.toString()';
+    expect(codesOf(show, `fn f<${parameter}>(x: ${type}) -> String: show(x)`)).toEqual([]);
+  });
+
   it('writes the field through the generic in the instance it runs', async () => {
     const declarations = [
       set,
@@ -94,7 +102,7 @@ describe('a meet inside a difference, read through both', () => {
     expect(await mainGives('Int', 'f<P, P>(P { a: 1, b: 3 })', declarations)).toBe(2);
   });
 
-  it("refuses where the constraint reaches the fields it doesn't name, which an instance decides", () => {
+  it('refuses where the constraint reaches the fields it leaves unnamed', () => {
     const others = 'fn need<S is struct { a: Int, [_]: Int }>(s: S) -> Int: s.a';
     const f =
       'fn f<T is struct { a: Int, [_]: Int }, U is struct { a: Int, [_]: Int }>(x: T & U) -> Int: need(x)';

@@ -163,48 +163,52 @@ export function laidOutTupleOf(type: Type, rules: AlgebraRules): TupleType | und
 
 /**
  * Whether a value of `type`, known only per instantiation or a meet, stores the field `name`: a
- * struct constraint names it, or only a part laid out as a struct or shape has it (`x.a` on
- * `{ a: Int? } & T`).
+ * part gives it (`partFieldType`), so `x.a` on `{ a: Int? } & T` reads it.
  */
 function storesField(checker: CheckerContext, type: Type, name: string): boolean {
-  return (
-    namedByConstraint(checker, type, name) ||
-    askLaidOut(
-      type,
-      (part) => isStructType(part) && structFieldOf(checker, part, name) !== undefined,
-      (answers) => answers.some(Boolean),
-    )
+  return askLaidOut(
+    type,
+    (part) => partFieldType(checker, part, name) !== undefined,
+    (answers) => answers.some(Boolean),
   );
 }
 
 /**
- * The type the field `name` of a meet has in every instance (§8.1): each part, as it is laid out,
- * names it, a struct's field or one a struct constraint names, and it is their meet; undefined
- * where a part leaves it to an instance, which may narrow it.
+ * The type the field `name` of `type` has in every instance (§8.1): each part, as it is laid out,
+ * gives it (`partFieldType`), and it is their meet; undefined where a part leaves it to an
+ * instance, which may narrow it.
  */
 export function fixedFieldTypeOf(
   checker: CheckerContext,
-  meet: Type,
+  type: Type,
   name: string,
 ): Type | undefined {
   const parts = askLaidOut(
-    meet,
+    type,
     (part): readonly Type[] | undefined => {
-      if (isStructType(part)) {
-        const field = structFieldOf(checker, part, name);
-        return field === undefined ? undefined : [field.member.type];
-      }
-      return isOpaque(part) && namedByConstraint(checker, part, name)
-        ? [checker.typeRules.fieldType(part, literalType(name))]
-        : undefined;
+      const field = partFieldType(checker, part, name);
+      return field === undefined ? undefined : [field];
     },
     (answers) => (answers.includes(undefined) ? undefined : answers.flatMap((each) => each ?? [])),
   );
   return parts === undefined ? undefined : meetOfAll(parts, checker.typeRules);
 }
 
+/**
+ * The type a part of a value's layout gives the field `name`: a struct's field, or one a struct
+ * constraint on it names; undefined where it leaves the field to an instance.
+ */
+function partFieldType(checker: CheckerContext, part: LaidOutPart, name: string): Type | undefined {
+  if (isStructType(part)) {
+    return structFieldOf(checker, part, name)?.member.type;
+  }
+  return namedByConstraint(checker, part, name)
+    ? checker.typeRules.fieldType(part, literalType(name))
+    : undefined;
+}
+
 /** Whether a struct constraint on `type` names the field `name`, the value's own type's. */
-export function namedByConstraint(checker: CheckerContext, type: Type, name: string): boolean {
+function namedByConstraint(checker: CheckerContext, type: Type, name: string): boolean {
   return structConstraintsOn(checker, type).some((model) =>
     model.named.some((entry) => entry.name === name),
   );
