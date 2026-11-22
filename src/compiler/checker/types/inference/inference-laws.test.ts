@@ -19,7 +19,9 @@ import { fitOf } from '../fitting/fit/index.ts';
 import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
+import { functionType } from '../type/function-types.ts';
 import type { OpenKey, Type } from '../type/index.ts';
+import { tupleType } from '../type/primitives.ts';
 import { Inference } from './infer.ts';
 
 const { fitting, rules, types, named } = universe();
@@ -35,6 +37,27 @@ const overVariable = [
   ...others.map((part) => meetOf(opened, part, rules)),
   ...others.filter(isTestable).map((taken) => differenceOf(opened, taken, rules)),
 ].filter((form) => form.kind === 'meet' || form.kind === 'difference');
+
+/**
+ * The places a type stands in that relate it by a rule of their own, each a hole: at the top, in an
+ * invariant argument, which asks equality, a tuple's item, and a function's parameter and result.
+ */
+const holes: Readonly<Record<string, (type: Type) => Type>> = (() => {
+  const cell = named('Cell<Int>');
+  const fn = named('fn(Int) -> Int');
+  if (cell.kind !== 'nominal' || fn.kind !== 'function') {
+    throw new Error('The universe has no Cell<Int> or fn(Int) -> Int.');
+  }
+  const inCell = (type: Type): Type => ({ ...cell, arguments: [type] });
+  return {
+    top: (type) => type,
+    'Cell<·>': inCell,
+    'Cell<(·,)>': (type) => inCell(tupleType([type])),
+    'Cell<fn(·) -> Int>': (type) =>
+      inCell(functionType({ ...fn, parameters: [{ type, reference: false }] })),
+    'Cell<fn(Int) -> ·>': (type) => inCell(functionType({ ...fn, result: type })),
+  };
+})();
 
 /** The pairs of `founds` and `parts` that `breaks`, shown. */
 function brokenBy(
@@ -87,23 +110,13 @@ describe('inference, against fitting and the algebra', () => {
   // Choosing among overloads counts such a value for no candidate (resolution/choosing/choice.ts),
   // so each relation answering not yet is noted, an invariant one, which asks equality, too.
   it('notes a value it takes into a meet or a difference over a variable as waiting', () => {
-    const cell = named('Cell<Int>');
-    const inCell = (type: Type): Type =>
-      cell.kind === 'nominal' ? { ...cell, arguments: [type] } : type;
-    const broken = brokenBy(
-      inhabited,
-      overVariable,
-      (found, form) =>
-        [
-          [form, found],
-          [inCell(form), inCell(found)],
-        ].flatMap(([expected = form, given = found]) => {
-          const inference = new Inference([variable], fitting);
-          return !inference.match(expected, given) || inference.waits > 0
-            ? []
-            : [shown(given, expected)];
-        })[0],
-    );
+    const broken = brokenBy(inhabited, overVariable, (found, form) => {
+      const missed = Object.entries(holes).find(([, hole]) => {
+        const inference = new Inference([variable], fitting);
+        return inference.match(hole(form), hole(found)) && inference.waits === 0;
+      });
+      return missed === undefined ? undefined : `${shown(found, form)} in ${missed[0]}`;
+    });
     expect(broken).toEqual([]);
   });
 

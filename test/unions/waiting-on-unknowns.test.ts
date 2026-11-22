@@ -60,6 +60,25 @@ describe('a meet or a difference over a type not known yet', () => {
     }
   });
 
+  // An invariant argument asks equality, which waits on the meet inside a function type or a
+  // recursive alias as it does at the top, so the candidate counts for none (§6.3).
+  it.each([
+    ['a function type', 'fn(Int) -> Int', 'fn(T & Int) -> Int'],
+    ['a recursive alias', 'List<Int>', 'List<T & Int>'],
+  ])(
+    'counts for no overload where an invariant argument holds it in %s',
+    async (_case, given, held) => {
+      const declarations = [
+        'type List<T> = (T, List<T>)?',
+        'struct Cell<T> { put: fn(T) -> T }',
+        `fn c() -> Cell<${given}>: Cell{put: fn g: g}`,
+        `fn f<T, V>(x: Cell<${held}>, v: V) -> Int: 0`,
+        'fn f<U>(x: Cell<U>, v: Int) -> Int: 1',
+      ].join('\n');
+      expect(await mainGives('Int', 'f(c(), 2)', declarations)).toBe(1);
+    },
+  );
+
   // B163 did not reproduce: lowering writes the codec of the instance's own type.
   it('reads JSON as the instance it is, not as its known part', async () => {
     const declarations = [
