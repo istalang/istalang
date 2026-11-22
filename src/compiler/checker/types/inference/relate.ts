@@ -21,9 +21,10 @@
  *   into `any(View<S>)` bounds `S` by `Sc` where `View` takes it, and a witness declared for one
  *   instantiation (`Box<Scope>`) makes the value that one. Several relating give nothing, not yet
  *   decided (Rule 2), judged once the variables settle; none is no conversion.
- * - A value into a meet is fitted into each of its parts as any value is, a value of a meet being a
- *   value of each (Rule 6), so `1` given for a `T & Int` bounds `T` by `Int`, and a `U & Int` does
- *   too, fitting `Int` though laid out apart from it. Only inference takes a meet apart, its parts
+ * - A value into a meet goes into each of its parts as the one value it is, a value of a meet being
+ *   a value of each (Rule 6), so `1` given for a `T & Int` bounds `T` by `Int`, and a `U & Int`
+ *   does too, a value of `Int` though laid out apart from it; no conversion making another value
+ *   (a tuple of it, a shape, an async function) applies to a part. Only inference takes a meet apart, its parts
  *   holding what it finds; with nothing to find, fitting asks the algebra of the whole meet. A
  *   difference is fitting's in both, taken into its left side (fit/index.ts `convertedInto`),
  *   which binds through this relation.
@@ -31,7 +32,7 @@
  */
 
 import { unionOf } from '../algebra/index.ts';
-import { fitsAsIs } from '../fitting/as-is.ts';
+import { fitsAsIs, isValueOf } from '../fitting/as-is.ts';
 import { entersAny } from '../fitting/fit/any-entry.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from '../fitting/fit/parts.ts';
@@ -162,6 +163,17 @@ export function orderedAsIs(
   return boundVariables(upper, lower, relating) ?? order.below(lower, upper, sameNormalForm);
 }
 
+/**
+ * Whether a value of `found` is a value of `expected`, a part of a meet: as it is where either
+ * holds a variable, bounding it; else as the algebra puts it below, the layout the meet's to decide
+ * (`isValueOf`), so a `U & Int` is a value of `Int` though laid out apart from it.
+ */
+function valueInto(expected: Type, found: Type, relating: Relating): Answer {
+  return mentionsVariable(expected, relating) || mentionsVariable(found, relating)
+    ? relatedAsIs(expected, found, relating)
+    : answerFor(isValueOf(found, expected, relating.fitting));
+}
+
 /** Whether `type` mentions a variable of the call's. */
 function mentionsVariable(type: Type, relating: Relating): boolean {
   return openKeysIn(type).some(relating.isUnknown);
@@ -245,13 +257,12 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
     return answerFor(found.members.every((member) => relating.constrain(member, expected)));
   }
   if (expected.kind === 'meet') {
-    // A value of a meet is a value of each part (Rule 6), so it fits each as any value does,
-    // bounding the variables a part holds: `U & Int` fits `Int` though laid out apart from it.
-    // Parts known now go first: one refusing it decides alone, before a part holding a variable
-    // has bound anything.
+    // A value of a meet is a value of each part (Rule 6): the one value, no conversion making another
+    // for a part. Parts known now go first: one refusing it decides alone, before a part holding a
+    // variable has bound anything.
     const known = expected.parts.filter((part) => !mentionsVariable(part, relating));
     const open = expected.parts.filter((part) => !known.includes(part));
-    return answerFor([...known, ...open].every((part) => relating.constrain(found, part)));
+    return everyAnswer([...known, ...open], (part) => valueInto(part, found, relating));
   }
   // A function's parameters relate the other way round, so the variable may stand on either side.
   if (isComputed(expected) || isComputed(found)) {

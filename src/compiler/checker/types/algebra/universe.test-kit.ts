@@ -135,6 +135,7 @@ export interface Universe {
 export function universe(): Universe {
   const aliases = spellings.map((type, index) => `type U${index} = ${type}`).join('\n');
   const program = stdProgramOf({ 'main.ista': `${declarations}\n${aliases}\n` });
+  // The program checker itself, not `checkProgram`'s `Checker`, which keeps its fitting inside.
   const checker = checkedApart(program);
   const errors = checker.diagnosticsOf(idOf('main.ista'));
   if (errors.length > 0) {
