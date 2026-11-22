@@ -83,6 +83,18 @@ export const guardShape: Shape = { kind: 'guard' };
 /** The shape matching no value: of a pattern its part's type rules out (§11.3). */
 export const nothingShape: Shape = { kind: 'or', alternatives: [] };
 
+/** Whether `shape` matches no value: `nothingShape`, the one form of it. */
+export function isNothing(shape: Shape): boolean {
+  return shape.kind === 'or' && shape.alternatives.length === 0;
+}
+
+/** One of `shapes`, those matching no value left out: `nothingShape` for none. */
+export function eitherOf(shapes: readonly Shape[]): Shape {
+  const alternatives = shapes.filter((shape) => !isNothing(shape));
+  const [only] = alternatives;
+  return alternatives.length === 1 && only !== undefined ? only : { kind: 'or', alternatives };
+}
+
 /** The key of the constructor of arrays of `length` items, or `length` and more when `orMore`. */
 export function lengthKey(length: number, orMore = false): LengthKey {
   return { length, orMore };
@@ -138,27 +150,23 @@ export function reachingOf(shape: Shape): Shape {
 
 /**
  * What `shape` surely takes: an `or` its alternatives that do, a constructor or array nothing where
- * one of its parts takes nothing; undefined for nothing (the banner).
+ * one of its parts takes nothing (the banner).
  */
-export function coveringOf(shape: Shape): Shape | undefined {
+export function coveringOf(shape: Shape): Shape {
   switch (shape.kind) {
     case 'any':
       return shape;
     case 'guard':
-      return undefined;
+      return nothingShape;
     case 'constructor': {
-      const parts = everyCovering(shape.arguments);
-      return parts === undefined ? undefined : { ...shape, arguments: parts };
+      const parts = shape.arguments.map(coveringOf);
+      return parts.some(isNothing) ? nothingShape : { ...shape, arguments: parts };
     }
-    case 'or': {
-      const alternatives = shape.alternatives.flatMap((each) => coveringOf(each) ?? []);
-      return alternatives.length === 0 ? undefined : { kind: 'or', alternatives };
-    }
+    case 'or':
+      return eitherOf(shape.alternatives.map(coveringOf));
     case 'array': {
-      const [prefix, suffix] = [everyCovering(shape.prefix), everyCovering(shape.suffix)];
-      return prefix === undefined || suffix === undefined
-        ? undefined
-        : { ...shape, prefix, suffix };
+      const [prefix, suffix] = [shape.prefix.map(coveringOf), shape.suffix.map(coveringOf)];
+      return [...prefix, ...suffix].some(isNothing) ? nothingShape : { ...shape, prefix, suffix };
     }
     default: {
       const unhandled: never = shape;
@@ -185,10 +193,4 @@ export function holdsGuard(shape: Shape): boolean {
       return unhandled;
     }
   }
-}
-
-/** What each of `shapes` surely takes, undefined where one takes nothing. */
-function everyCovering(shapes: readonly Shape[]): readonly Shape[] | undefined {
-  const covering = shapes.map(coveringOf);
-  return covering.every((each) => each !== undefined) ? covering : undefined;
 }

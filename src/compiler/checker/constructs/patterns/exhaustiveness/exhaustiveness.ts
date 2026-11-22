@@ -28,7 +28,9 @@ import {
   type ConstructorOf,
   type ConstructorShape,
   coveringOf,
+  isNothing,
   lengthKey,
+  nothingShape,
   type OrShape,
   reachingOf,
   type Shape,
@@ -71,23 +73,24 @@ export function analyze<T>(
   signature: Signature<T>,
   type: T,
   cases: readonly CaseShape[],
-  outside?: (longer: number) => Shape | undefined,
+  outside?: (longer: number) => Shape,
 ): Analysis {
   const longer = longArrays(cases.map(({ shape }) => shape));
   const matrix = new Matrix(signature, longer);
   const unreached: number[] = [];
   const ruledOut: number[] = [];
-  const excluded = outside?.(longer);
-  const covering: (readonly LaidOutShape[])[] =
-    excluded === undefined ? [] : [[withLengths(excluded, longer)]];
+  const excluded = outside?.(longer) ?? nothingShape;
+  const covering: (readonly LaidOutShape[])[] = isNothing(excluded)
+    ? []
+    : [[withLengths(excluded, longer)]];
   const written: (readonly LaidOutShape[])[] = [];
   for (const [index, { shape, guarded }] of cases.entries()) {
     const reaching = withLengths(reachingOf(shape), longer);
     if (!matrix.useful(covering, [reaching], [type])) {
       (matrix.useful(written, [reaching], [type]) ? ruledOut : unreached).push(index);
     }
-    const covers = guarded ? undefined : coveringOf(shape);
-    if (covers !== undefined) {
+    const covers = guarded ? nothingShape : coveringOf(shape);
+    if (!isNothing(covers)) {
       const taken = withLengths(covers, longer);
       covering.push([taken]);
       written.push([taken]);

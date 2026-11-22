@@ -1,11 +1,11 @@
 /**
  * What a take surely matches lies within what its row covers (takes.ts): no value a later case's
  * binder no longer holds reaches that case for exhaustiveness, and a case covering nothing surely
- * matches nothing (a guarded alternative leaves its others covering), over the algebra's universe, each take as the walk builds one: a union's
- * members whole, a type a test tells apart, a member selected with what it takes inside, a shape,
- * a guard, alternatives of these. Of a part of finitely many constructors at every depth: an open
- * part's values are keyed by the type or the literal a case names, so a literal and its base are
- * told apart there (B166).
+ * matches nothing (a guarded alternative leaves its others covering), over the algebra's universe,
+ * each take as the walk builds one: a union's members whole, a type a test tells apart, a member
+ * selected with what it takes inside, a shape, a guard, alternatives of these. Of a part of
+ * finitely many constructors at every depth: an open part's values are keyed by the type or the
+ * literal a case names, so a literal and its base are told apart there (B166).
  */
 
 import fc from 'fast-check';
@@ -19,7 +19,13 @@ import { mustHold } from '../../../types/type/answers.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import { analyzedCases } from '../exhaustiveness/outside-values.ts';
-import { anyShape, coveringOf, guardShape, reachingOf } from '../exhaustiveness/shape-forms.ts';
+import {
+  anyShape,
+  coveringOf,
+  guardShape,
+  isNothing,
+  reachingOf,
+} from '../exhaustiveness/shape-forms.ts';
 import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
 
 const { checker, rules, types } = universe();
@@ -113,7 +119,7 @@ function probeOf(take: Take, sample: Type, own: Type): Take | undefined {
  */
 function coversSurely(part: Type, take: Take, surely: Type): boolean {
   const row = rowOf(rules, part, take);
-  if (coveringOf(row) === undefined) {
+  if (isNothing(coveringOf(row))) {
     return mustHold(isEmpty(surely, rules), 'fails');
   }
   const sample = sampleOf(surely, rules);
@@ -129,7 +135,7 @@ function coversSurely(part: Type, take: Take, surely: Type): boolean {
 function reachesCovered(part: Type, take: Take): boolean {
   const row = rowOf(rules, part, take);
   const covers = coveringOf(row);
-  if (covers === undefined) {
+  if (isNothing(covers)) {
     return true;
   }
   const cases = [reachingOf(row), covers].map((shape) => ({ shape, guarded: false }));
