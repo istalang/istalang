@@ -55,9 +55,9 @@ describe('a meet inside a difference, read through both', () => {
     expect(completionNamesAt(`fn f<T>(x: ${nested}) -> Int: x.‸`)).toContain('a');
   });
 
-  // A meet's part only bounds its value: an instance may narrow the field the constraint would
-  // let the generic write (`{ a: 1, b: Int }` holding `2`, `{ a: Int }` holding `none`), whether
-  // the part is a shape or a parameter's struct constraint.
+  // A part that leaves the field open may narrow it in an instance (`{ a: 1, b: Int }` holding
+  // `2`), and parts naming it may meet to a narrower type than the entry (`{ a: Int }` holding
+  // `none`): the generic would write a value the instance doesn't hold.
   it.each([
     ['T', '(T & { a: Int, b: Int }) - None', 'struct { a: Int }', '2'],
     ['T', '{ a: Int? } & T', 'struct { a: Int? }', 'none'],
@@ -72,6 +72,34 @@ describe('a meet inside a difference, read through both', () => {
       expect(codesOf(set, f)).toEqual([5134]);
     },
   );
+
+  const set = 'fn set<S is struct { a: Int }>(s: S) -> S:\n  let y = s\n  y.a = 2\n  y';
+
+  it.each([
+    ['T is struct { a: Int }, U is struct { a: Int }', 'T & U'],
+    ['T is struct { a: Int }', 'T & { a: Int, b: Int }'],
+  ])(
+    'with <%s>, passes %s, whose every part has the field exactly as required',
+    (parameter, type) => {
+      expect(codesOf(set, `fn f<${parameter}>(x: ${type}) -> Int: set(x).a`)).toEqual([]);
+    },
+  );
+
+  it('writes the field through the generic in the instance it runs', async () => {
+    const declarations = [
+      set,
+      'struct P { a: Int, b: Int }',
+      'fn f<T is struct { a: Int }, U is struct { a: Int }>(x: T & U) -> Int: set(x).a',
+    ].join('\n');
+    expect(await mainGives('Int', 'f<P, P>(P { a: 1, b: 3 })', declarations)).toBe(2);
+  });
+
+  it("refuses where the constraint reaches the fields it doesn't name, which an instance decides", () => {
+    const others = 'fn need<S is struct { a: Int, [_]: Int }>(s: S) -> Int: s.a';
+    const f =
+      'fn f<T is struct { a: Int, [_]: Int }, U is struct { a: Int, [_]: Int }>(x: T & U) -> Int: need(x)';
+    expect(codesOf(others, f)).toEqual([5134]);
+  });
 });
 
 describe('what completion offers through the parts (bug 2)', () => {

@@ -177,6 +177,32 @@ function storesField(checker: CheckerContext, type: Type, name: string): boolean
   );
 }
 
+/**
+ * The type the field `name` of a meet has in every instance (§8.1): each part, as it is laid out,
+ * names it, a struct's field or one a struct constraint names, and it is their meet; undefined
+ * where a part leaves it to an instance, which may narrow it.
+ */
+export function fixedFieldTypeOf(
+  checker: CheckerContext,
+  meet: Type,
+  name: string,
+): Type | undefined {
+  const parts = askLaidOut(
+    meet,
+    (part): readonly Type[] | undefined => {
+      if (isStructType(part)) {
+        const field = structFieldOf(checker, part, name);
+        return field === undefined ? undefined : [field.member.type];
+      }
+      return isOpaque(part) && namedByConstraint(checker, part, name)
+        ? [checker.typeRules.fieldType(part, literalType(name))]
+        : undefined;
+    },
+    (answers) => (answers.includes(undefined) ? undefined : answers.flatMap((each) => each ?? [])),
+  );
+  return parts === undefined ? undefined : meetOfAll(parts, checker.typeRules);
+}
+
 /** Whether a struct constraint on `type` names the field `name`, the value's own type's. */
 export function namedByConstraint(checker: CheckerContext, type: Type, name: string): boolean {
   return structConstraintsOn(checker, type).some((model) =>
