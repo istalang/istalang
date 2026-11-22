@@ -42,7 +42,7 @@ tags: [tracker]
 
 ## Filed
 
-Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P60, Q110, B169. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
+Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P60, Q111, B169. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
 
 Size: easy (one short, local change), medium (several files or a design choice inside one layer), big (cross-layer, or a decision first). Depends on: what must happen first, or "none" when it can be done now.
 
@@ -182,6 +182,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q107 | Is a type parameter allowed as a case head? `fn f<T>(x: T \| Int)` with `case T: 1; case Int: 2` gives 5400 ("doesn't handle T") and 5422 on `case T`, on `type-algebra` before the type-consumers plan; check the spec (§11), then fix or state the refusal. | small | none | type-consumers C QA 2026-11-22 |
 | Q108 | No check fails on an exported name with two meanings: type-consumers renamed six by hand after reviews caught them (`membersOf`, `mayHold`, `constraintsOf`, …). A test or tsm query listing exported names declared in more than one module, with an allow-list for deliberate ones, would catch the next. | medium | none | type-consumers B review 2026-11-22 |
 | Q109 | Should a meet whose parts all have exact layouts meet a struct constraint (proposal 21 Rule 6)? `T & U`, both `struct { a: Int }`, is refused (5134), as before type-consumers B, which made conformance judge a struct constraint on `outerLayoutOf` after QA found the constraint path unsound (a generic `set` storing `2` in a field typed `1`). Spec decision first. | small | none | type-consumers B QA 2026-11-22 |
+| Q110 | How is a tuple literal's element typed where only a conversion of the whole needs it? `(1,)` into `Int - 0` is 5001: the literal is `(Int,)`, untupled to an `Int` that may be 0. §4.3 leaves a literal element's type unspecified when the expected type reaches it only through a conversion. Spec decision first. | small | none | type-consumers A2 QA 2026-11-22 |
 | F39 | `Mock<F>` can't name its calls' type: a struct takes no pack, and a type `match` can't `infer` `Fn`'s parameter tuple (`case Fn<infer A, infer R, infer K is Mark, infer S is Sendability>` fails 5690/5131) nor reduce over a generic `Fn<A, R, M>`. So testing.ista recovers it through a transient rendezvous (`_offer`, `_metCalls`). Either feature lets `Mock` hold `_calls: Shared<Array<ArgsOf<F>>>` and deletes the rendezvous; weigh against the spec cost. | medium | none | b115-mocks review 2026-11-17 |
 
 ### Behaviour and correctness (B)
