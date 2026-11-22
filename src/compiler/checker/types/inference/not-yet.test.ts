@@ -3,8 +3,8 @@
  * value holding one into a union several members of which take it, a type computed from one, one
  * written as an associated type, which inference never looks through, a type equal to a meet or a
  * difference over one, and a value into an `any` type several instantiations of whose trait relate
- * to it, a meet or a difference over one, which infers no type argument (§4.2). It gives nothing
- * now and is fitted again once the variables settle.
+ * to it, and a value into a meet or a difference over one, which only bounds the variable (§4.2).
+ * It is fitted again once the variables settle.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -66,6 +66,20 @@ describe('a relation depending on a variable', () => {
     ['into a difference over it', differenceOf(open, stringType, noProgramRules), intType],
   ])('is not yet decided %s', (_case, expected, found) => {
     expect(relatedAsIs(expected, found, agreeing)).toBe(pendingAnswer);
+  });
+
+  // §4.2: as a value given for the variable does, it bounds the variable below by its type.
+  it.each([
+    ['a meet', meetOf(open, intType, noProgramRules)],
+    ['a difference', differenceOf(open, stringType, noProgramRules)],
+  ])('bounds the variable below by a value given for %s over it', (_case, expected) => {
+    const bounds: Type[] = [];
+    const recording: Relating = {
+      ...agreeing,
+      bindLower: (_variable, type) => bounds.push(type) > 0,
+    };
+    relatedAsIs(expected, intType, recording);
+    expect(bounds).toEqual([intType]);
   });
 
   // A computed type over no variable of the call reduces no further while it infers, as `S[K]`

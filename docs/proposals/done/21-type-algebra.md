@@ -293,9 +293,9 @@ hold.it work()             # work is ista: the holder is at least ista
   generic one by its bare name), an `any(X)`, and tuples of these. `Int? - Array<Int>` is an error,
   since an array's item type can't be tested, and so is `any(Stringable) - Box`, since against an
   `any(…)` value a bare generic name names no type (§11.3).
-- **Neither a meet nor a difference infers a type argument.** For `f<T>(x: T - None)` given an
-  `Int?`, `T` could be `Int?` or `Int`; for `f<T>(x: T & Int)` given an `Int`, it could be `Int`,
-  `Int?` or an `any(…)`. So `T` must be written or inferred elsewhere.
+- **A value given for a meet or a difference bounds its type parameter below by its type,** as one
+  given for the parameter does (Scala, TypeScript): `f(1)` for `f<T>(x: T & Int)` infers `T = Int`,
+  and an `Int?` given for `f<T>(x: T - None)` makes `T` an `Int?`, whose `T - None` refuses it.
 - **In a generic body,** `T - None` and `T & X` stay as they are until `T` is known. Callers see
   them reduce; the body reads `T - None` as `T`'s values without `none`.
 - **What they hold.** A value of `A & B` has both types, so it has the guarantees of either side
@@ -506,8 +506,8 @@ hold.it work()             # work is ista: the holder is at least ista
 - A join building a new union, beyond §4.2's `None`: `if c: 1 else: "a"` still needs a written
   `Int | String`.
 - A closed `any(T)`: a sealed trait is left for later; a union names a closed set today.
-- A negation on its own; a difference by a function type or an untestable type; a meet or a
-  difference inferring a type argument; a union inside `any(…)`.
+- A negation on its own; a difference by a function type or an untestable type; a union inside
+  `any(…)`.
 - A test seeing through the one-element tuple conversion; type `match` by membership.
 - A `Future<Int>` where a `Future<Int?>` is expected: widening a handle would be a conversion.
 
