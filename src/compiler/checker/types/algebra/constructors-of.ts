@@ -17,7 +17,7 @@ import type { Type } from '../type/index.ts';
 import { literalType, tupleElements } from '../type/primitives.ts';
 import type { NominalVariant } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
-import { isTestable, membersSharing } from './index.ts';
+import { isTestedNow, membersSharing } from './index.ts';
 import { isBelow, isEmpty } from './questions.ts';
 
 /**
@@ -127,7 +127,7 @@ export function constructorsTaken(part: Type, taking: Type, rules: AlgebraRules)
     case 'open':
       return takenMembers(
         membersSharing(part, taking, rules)
-          .filter(namesValuesNow)
+          .filter(isTestedNow)
           .map((member) => ({ member, taken: takesAll })),
       );
     case 'tuple': {
@@ -152,12 +152,4 @@ function takenMembers(members: readonly TakenMember[]): Taken {
 
 function takesSome(taken: Taken): boolean {
   return taken.kind !== 'none';
-}
-
-/**
- * Whether a test for `member` names values of an open part now: a type parameter names the ones
- * each instantiation gives it, so it takes none until then (§11.3).
- */
-function namesValuesNow(member: Type): boolean {
-  return isTestable(member) && member.kind !== 'parameter';
 }

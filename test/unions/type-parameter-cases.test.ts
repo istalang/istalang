@@ -97,6 +97,26 @@ describe('a type parameter heading a case', () => {
     ).toBe('3|1');
   });
 
+  it('is taken out by a difference whatever type an instantiation or inference gives it', async () => {
+    const taken = [
+      ...declarations,
+      'struct Box<V> { v: V }',
+      'fn h<T>(x: any(Shows) - T) -> Int: 1',
+      'fn g<T>(x: any(Shows) - T, y: T) -> Int: 2',
+      'fn m<T>(x: Box<Int | Bool>? - T) -> Int: 3',
+    ];
+    const calls = ['h<Box<Int>>(3)', 'g(3, Box{v: 1})', 'm<Box<Int | String>>(none)'];
+    expect(await runMain('String', joinedCalls(calls), taken)).toBe('1|2|3');
+  });
+
+  it('infers a type parameter a difference takes out only where another argument gives it', async () => {
+    const { cannotInfer, typeMismatch } = checkerDiagnostics;
+    const taking = ['fn o<T>(x: Int - T) -> Int: 1', 'fn p<T>(x: T, y: Int - T) -> Int: 2'];
+    expect(codesOf(...taking, 'fn k() -> Int: o(2)')).toEqual([cannotInfer.code]);
+    expect(codesOf(...taking, 'fn k() -> Int: p(1, 2)')).toEqual([typeMismatch.code]);
+    expect(await runMain('Int', 'p("a", 2)', taking)).toBe(2);
+  });
+
   it('is offered where a case names a type', () => {
     expect(completionNamesAt('fn f<T>(x: T | Int) -> Int:', '  match x:', '    case ‸')).toContain(
       'T',

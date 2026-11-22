@@ -11,9 +11,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
-import { isTestable, sampleOf, unionOf } from '../../../types/algebra/index.ts';
+import { isTestedNow, sampleOf, unionOf } from '../../../types/algebra/index.ts';
 import { isBelow, isEmpty } from '../../../types/algebra/questions.ts';
-import { holdsParameter, universe } from '../../../types/algebra/universe.test-kit.ts';
+import { universe } from '../../../types/algebra/universe.test-kit.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -55,9 +55,7 @@ function isClosed(type: Type, depth: number): boolean {
 }
 // A type a test tells apart, as a pattern takes one: never `Never`, which rules a pattern out, nor
 // a type parameter, whose meet with the part only an instantiation decides, so it takes nothing.
-const testable = types.filter(
-  (each) => isTestable(each) && !isPrimitive(each, 'Never') && !holdsParameter(each),
-);
+const testable = types.filter((each) => isTestedNow(each) && !isPrimitive(each, 'Never'));
 
 /**
  * A take of a value of `part`, as the walk builds one: never of a type holding none of the part's

@@ -14,10 +14,10 @@ import { type Answer, mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { neverType, tupleType } from '../type/primitives.ts';
 import { constructorsOf, constructorsTaken, type Taken } from './constructors-of.ts';
-import { differenceOf, isTestable, meetOf, unionOf } from './index.ts';
+import { differenceOf, isTestable, isTestedNow, meetOf, unionOf } from './index.ts';
 import { NaiveTwin } from './naive.test-kit.ts';
 import { areDisjoint, equivalent, isBelow, isEmpty } from './questions.ts';
-import { holdsParameter, universe } from './universe.test-kit.ts';
+import { universe } from './universe.test-kit.ts';
 
 const shared = universe();
 const { rules, types } = shared;
@@ -211,7 +211,7 @@ describe('what a type takes of a part', () => {
       fc.property(fc.constantFrom(...parts), testable, (part, taking) => {
         const taken = asType(part, constructorsTaken(part, taking, rules));
         const held = meetOf(part, taking, rules);
-        const exact = !holdsParameter(taking);
+        const exact = isTestedNow(taking);
         expect(
           twin.below(taken, held) && (!exact || twin.below(held, taken)),
           shown(part, taking),
