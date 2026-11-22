@@ -23,7 +23,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Binding } from '../../surface/resolved-call.ts';
-import type { Fitting } from '../../types/fitting/fit/index.ts';
+import type { Fit, Fitting } from '../../types/fitting/fit/index.ts';
 import { reshapes } from '../../types/fitting/fit/reshaping.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { isPlaceholder } from '../../types/inference/variables.ts';
@@ -107,20 +107,58 @@ export function takenBy(
  */
 export function reshapesArguments(
   checker: Pick<CheckerContext, 'fitOf'>,
-  { inference, slots }: Taken,
+  taken: Taken,
   callArguments: readonly CallArgument[],
 ): boolean {
-  return callArguments.some((argument, index) => {
-    const slot = slots.get(index);
-    // What the scope still infers is what its bounds tell so far, as a lambda's written parameters.
-    const type = argument.type === undefined ? undefined : inference.tentativeIn(argument.type);
-    if (type === undefined || slot === undefined) {
+  return callArguments.some((_, index) => {
+    const instantiated = instantiatedFitOf(checker, taken, callArguments, index);
+    if (instantiated === undefined) {
       return false;
     }
-    const fit = checker.fitOf(type, inference.substituted(slot.type));
+    const { type, fit } = instantiated;
     // A `struct{…}`'s shape fitting no parameter builds the struct it is passed as (§5.2).
     return fit === undefined ? type.kind === 'anonymous' : reshapes(fit);
   });
+}
+
+/**
+ * Why `taken` takes an argument it fits only as a relation not yet decided (`Taken.waiting`): one
+ * not fitting its parameter as the other arguments instantiate it, which, where they leave a type
+ * parameter unknown, holds it, so a meet over it takes nothing (§4.2). Undefined where each fits.
+ */
+export function unsettledMisfit(
+  checker: Pick<CheckerContext, 'fitOf'>,
+  taken: Taken,
+  callArguments: readonly CallArgument[],
+): Inapplicability | undefined {
+  const misfits = [...taken.waiting].flatMap((index) => {
+    const instantiated = instantiatedFitOf(checker, taken, callArguments, index);
+    return instantiated === undefined || instantiated.fit !== undefined
+      ? []
+      : [{ index, expected: instantiated.expected }];
+  });
+  return misfits.length === 0 ? undefined : { kind: 'arguments', misfits };
+}
+
+/**
+ * How the `index`-th argument fits its parameter as the call instantiates it so far: its type, as
+ * what the scope still infers is what its bounds tell, as a lambda's written parameters; the
+ * parameter's type; and the fit, if any. Undefined for an argument of no type yet.
+ */
+function instantiatedFitOf(
+  checker: Pick<CheckerContext, 'fitOf'>,
+  { inference, slots }: Taken,
+  callArguments: readonly CallArgument[],
+  index: number,
+): { readonly type: Type; readonly expected: Type; readonly fit: Fit | undefined } | undefined {
+  const given = callArguments[index]?.type;
+  const type = given === undefined ? undefined : inference.tentativeIn(given);
+  const slot = slots.get(index);
+  if (type === undefined || slot === undefined) {
+    return undefined;
+  }
+  const expected = inference.substituted(slot.type);
+  return { type, expected, fit: checker.fitOf(type, expected) };
 }
 
 /** The type arguments `written` gives `takes`' type parameters, in order (§8.1). */
