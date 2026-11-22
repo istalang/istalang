@@ -121,17 +121,20 @@ describe('inference, against fitting and the algebra', () => {
   );
 
   // Choosing among overloads counts such a value for no candidate (resolution/choosing/choice.ts),
-  // so each relation answering not yet is noted, an invariant one, which asks equality, too.
-  it('notes a value it takes into a meet or a difference over a variable as waiting', () => {
-    const broken = brokenBy(inhabited, overVariable, (found, form) => {
-      const missed = Object.entries(holes).find(([, hole]) => {
+  // so each relation answering not yet is noted, an invariant one, which asks equality, too. One
+  // test per hole, as each ranges over every pair.
+  it.each(Object.entries(holes))(
+    'notes a value it takes into a meet or a difference over a variable as waiting, in %s',
+    (_hole, hole) => {
+      const broken = brokenBy(inhabited, overVariable, (found, form) => {
         const inference = new Inference([variable], fitting);
-        return inference.match(hole(form), hole(found)) && inference.waits === 0;
+        return inference.match(hole(form), hole(found)) && inference.waits === 0
+          ? shown(found, form)
+          : undefined;
       });
-      return missed === undefined ? undefined : `${shown(found, form)} in ${missed[0]}`;
-    });
-    expect(broken).toEqual([]);
-  });
+      expect(broken).toEqual([]);
+    },
+  );
 
   it('takes into a meet a value it fits at the type another argument gives the variable', () => {
     const broken = brokenBy(inhabited, others, (found, part) => {
