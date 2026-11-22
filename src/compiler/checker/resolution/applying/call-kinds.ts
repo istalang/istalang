@@ -65,7 +65,7 @@ function callsChosenBy(call: ResolvedCall): readonly ResolvedCall[] {
  * for a construct (an operator's function, `iterate`, `toString`).
  */
 export function judgedCall(
-  context: Pick<BodyContext, 'report' | 'checker' | 'scopes'>,
+  context: Pick<BodyContext, 'report' | 'checker' | 'locals'>,
   made: {
     readonly at: AnchoredSpan;
     readonly frame: FunctionFrame;
@@ -76,7 +76,7 @@ export function judgedCall(
   const call = callMade(made.application, made.instantiation);
   const { typeArguments } = made.instantiation;
   // A type argument a local's uses still decide, as `holder()`'s mark: judged once they have.
-  context.scopes.settledFor(typeArguments, (solved) =>
+  context.locals.settledFor(typeArguments, (solved) =>
     judgeCall(context, made, { ...made.instantiation, typeArguments: typeArguments.map(solved) }),
   );
   return call;
@@ -84,7 +84,7 @@ export function judgedCall(
 
 /** Judges each call `made` makes, as `instantiation` settles it, by the call rule. */
 function judgeCall(
-  context: Pick<BodyContext, 'report' | 'checker' | 'scopes'>,
+  context: Pick<BodyContext, 'report' | 'checker' | 'locals'>,
   made: { readonly at: AnchoredSpan; readonly frame: FunctionFrame } & {
     readonly application: Pick<Application, 'candidate' | 'binding'>;
   },
@@ -187,11 +187,11 @@ interface CallOfKind {
  * own.
  */
 export function checkCallKind(
-  context: Pick<BodyContext, 'report' | 'scopes'>,
+  context: Pick<BodyContext, 'report' | 'locals'>,
   call: CallOfKind,
 ): void {
   // A mark a local's uses still decide, as `holder()`'s: judged once they have (Rule 3).
-  context.scopes.settledFor([call.calleeKind], (solved) =>
+  context.locals.settledFor([call.calleeKind], (solved) =>
     judgeCallKind(context, { ...call, calleeKind: solved(call.calleeKind) }),
   );
 }

@@ -70,6 +70,7 @@ import type { Admits } from '../types/fitting/expected.ts';
 import type { Fit } from '../types/fitting/fit/index.ts';
 import type { FieldMember, FunctionType, Type } from '../types/type/index.ts';
 import type { CheckedModule } from './context.ts';
+import type { Locals } from './locals.ts';
 import type { FieldPassType } from './passes.ts';
 import type { Scopes } from './scopes.ts';
 
@@ -84,7 +85,7 @@ export interface BodyContext extends CheckedModule {
    * Checks `node` as `expression` does where no scope is current, as a part read at once is (a
    * callee, a condition, a subject): its type, settled. A part whose type a local's uses still
    * decide is read to choose by it now, so its type settles by the uses so far (proposal 21, Rule
-   * 2; `Scopes.settledNow`).
+   * 2; `Locals.settledNow`).
    */
   readonly settled: (node: Expression, expected?: Type) => Type;
   /**
@@ -96,6 +97,8 @@ export interface BodyContext extends CheckedModule {
   readonly expectSettled: (node: Expression, expected: Type) => Type;
   /** The body's constraint scopes, and the one current (scopes.ts). */
   readonly scopes: Scopes;
+  /** The body's locals whose uses still decide their types (locals.ts). */
+  readonly locals: Locals;
   /**
    * What `node` can be a value of, when a constraint scope checks it only once it knows what is
    * expected of it (constructs/expressions/postponed.ts); undefined for one with a type of its own.

@@ -50,7 +50,7 @@ export function openCollection(
   const inference = new Inference(parameters, context.checker.fitting, undefined, { site: node });
   const open = parameters.map((parameter) => inference.open(parameterType(parameter)));
   const variables = open.flatMap((type) => (type.kind === 'variable' ? [type.variable] : []));
-  return context.scopes.openLocal(node, inference, variables)
+  return context.locals.openLocal(node, inference, variables)
     ? wellKnownOf(context.checker, declaration, open)
     : undefined;
 }

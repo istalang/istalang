@@ -133,7 +133,7 @@ export class ReturnScope implements Returns {
     }
     const inferred = this.#inferred(context, tail);
     // An inferred result is where a local's open type flows out of its function (Rule 3).
-    context.scopes.escapes(inferred);
+    context.locals.escapes(inferred);
     return inferred;
   }
 

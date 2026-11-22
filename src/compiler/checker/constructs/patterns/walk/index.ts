@@ -114,7 +114,7 @@ export function walkPattern(
 ): WalkedPattern {
   const walk = newWalk(context, true, { site: pattern, typed: undefined });
   // Which values a pattern takes is chosen by its subject's type now (Rule 2).
-  const subject = { ...part, type: context.scopes.choosing(part.type, pattern) };
+  const subject = { ...part, type: context.locals.choosing(part.type, pattern) };
   const { take, anything } = takeMatched(walk, pattern, subject);
   const rules = context.checker.typeRules;
   const own = ownTypeOf(subject);

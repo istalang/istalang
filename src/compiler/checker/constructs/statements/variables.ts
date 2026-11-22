@@ -204,7 +204,7 @@ export function checkVariableDeclaration(context: BodyContext, node: VariableDec
   const declared = node.type === undefined ? undefined : context.resolveType(node.type);
   const initial =
     declared === undefined
-      ? context.scopes.declaringLocal(node.initializer, () =>
+      ? context.locals.declaringLocal(node.initializer, () =>
           context.expect(node.initializer, undefined),
         )
       : context.expect(node.initializer, declared);
