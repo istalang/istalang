@@ -99,9 +99,9 @@ export function relatedAsIs(expected: Type, found: Type, relating: Relating): An
     }
     return answerFor(relating.bindUpper(foundVariable, expected));
   }
-  const bound = boundVariables(expected, found, relating);
-  if (bound !== undefined) {
-    return answerFor(bound);
+  const atVariables = relatedAtVariables(expected, found, relating);
+  if (atVariables !== undefined) {
+    return atVariables;
   }
   if (!(mentionsVariable(expected, relating) || mentionsVariable(found, relating))) {
     return answerFor(fitsAsIs(found, expected, relating.fitting));
@@ -255,21 +255,36 @@ function throughOne<Candidate>(
   return others.length > 0 ? pendingAnswer : relates(only);
 }
 
+/**
+ * How the variable either side is relates, or the one a meet or a difference over it stands for,
+ * before any union is split, so the meet relates exactly as its variable alone would
+ * (through-parts.ts); undefined where neither side is either.
+ */
+function relatedAtVariables(expected: Type, found: Type, relating: Relating): Answer | undefined {
+  const bound = boundVariables(expected, found, relating);
+  return bound === undefined ? throughEitherParts(expected, found, relating) : answerFor(bound);
+}
+
+/**
+ * How a meet or a difference over a variable being found relates, standing on one side only: as
+ * its parts holding one would (through-parts.ts), a function's parameters relating the other way
+ * round, so it may stand on either; undefined where neither side or both are one.
+ */
+function throughEitherParts(expected: Type, found: Type, relating: Relating): Answer | undefined {
+  const { isUnknown } = relating;
+  if (waitsOnFinding(expected, isUnknown) === waitsOnFinding(found, isUnknown)) {
+    return undefined;
+  }
+  return (
+    relatedThroughParts(expected, isUnknown, (part) => relatedAsIs(part, found, relating)) ??
+    relatedThroughParts(found, isUnknown, (part) => relatedAsIs(expected, part, relating))
+  );
+}
+
 /** A type holding variables related part by part, or as the very same type where it must be. */
 function relatedByParts(expected: Type, found: Type, relating: Relating): Answer {
-  const throughEitherParts = () =>
-    relatedThroughParts(expected, relating.isUnknown, (part) =>
-      relatedAsIs(part, found, relating),
-    ) ??
-    relatedThroughParts(found, relating.isUnknown, (part) => relatedAsIs(expected, part, relating));
-  // A function's parameters relate the other way round, so the variable may stand on either side.
   const expectedWaits = waitsOnFinding(expected, relating.isUnknown);
   const foundWaits = waitsOnFinding(found, relating.isUnknown);
-  // Whole, as a union given for the variable bounds it whole (through-parts.ts).
-  const throughParts = expectedWaits === foundWaits ? undefined : throughEitherParts();
-  if (throughParts !== undefined) {
-    return throughParts;
-  }
   if (found.kind === 'union') {
     return answerFor(found.members.every((member) => relating.constrain(member, expected)));
   }
