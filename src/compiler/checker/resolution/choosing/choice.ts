@@ -3,16 +3,18 @@
  * arguments alone, never from the result.
  *
  * - A candidate applies when it can take the arguments (applicability.ts).
- * - A function taking a union whole beats a call on it through a trait (§8.2); among the rest, when
- *   concrete candidates apply, only they are chosen among: a concrete function beats a generic one
- *   (§6.3); then a function without a rest parameter beats one with (§6.1); then one taking every
- *   argument as it is beats one making a plain function async (§6.4), converting between a
- *   one-element tuple and its element (§4.5), a struct's value into its shape or an argument's
- *   parts (§8.1), or building a `struct{…}` as a struct (§5.2), so `Array<Int>` beats `Array<Int?>`
- *   for an `Array<Int>`, and a pair taking `fn(A)` and `async fn(A)` keeps each function its own
- *   type; then the most specific (specificity.ts). Written type arguments consider only generic
- *   candidates. One constraint's requirement met through several parts of a meet is the meet's
- *   own, whose instance chooses the function (Rule 6). Any other tie is ambiguous.
+ * - At a call, a candidate whose found type arguments meet their bounds beats one whose don't
+ *   (§6.3, §8.1; `Bounds`); then a function taking a union whole beats a call on it through a trait
+ *   (§8.2); among the rest, when concrete candidates apply, only they are chosen among: a concrete
+ *   function beats a generic one (§6.3); then a function without a rest parameter beats one with
+ *   (§6.1); then one taking every argument as it is beats one making a plain function async
+ *   (§6.4), converting between a one-element tuple and its element (§4.5), a struct's value into
+ *   its shape or an argument's parts (§8.1), or building a `struct{…}` as a struct (§5.2), so
+ *   `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and
+ *   `async fn(A)` keeps each function its own type; then the most specific (specificity.ts).
+ *   Written type arguments consider only generic candidates. One constraint's requirement met
+ *   through several parts of a meet is the meet's own, whose instance chooses the function
+ *   (Rule 6). Any other tie is ambiguous.
  * - Among several candidates that apply, an argument one takes only as a relation not yet decided
  *   (Rule 2) counts only where it fits the parameter as the call instantiates it so far: a
  *   `T & (Int,)` given `1`, which gives `T` an `Int` (§4.2), takes nothing. One applying alone is
@@ -179,15 +181,20 @@ export function choose(
     readonly notesConflictingUses?: boolean | undefined;
   } = {},
 ): Choice {
-  return chosenAmong(checker, candidates, {
-    callArguments,
-    written,
-    binder: bindArguments,
-    site,
-    scope,
-    fitting,
-    notesConflictingUses,
-  });
+  return chosenAmong(
+    checker,
+    candidates,
+    {
+      callArguments,
+      written,
+      binder: bindArguments,
+      site,
+      scope,
+      fitting,
+      notesConflictingUses,
+    },
+    'judged',
+  );
 }
 
 /**
@@ -234,16 +241,29 @@ export function chooseAsValue(
     readonly site?: NodeOf<string> | undefined;
   } = {},
 ): Choice {
-  return chosenAmong(checker, candidates, { callArguments, written, binder: bindValue, site });
+  return chosenAmong(
+    checker,
+    candidates,
+    { callArguments, written, binder: bindValue, site },
+    'left',
+  );
 }
+
+/**
+ * Whether choosing judges each candidate's bounds (`foundMeetBounds`): a call's choice does; a
+ * function value's is left to the conformance judging what it is a witness of, coinductively
+ * (conformance/conformance.ts), which a search of its own from within it would never end.
+ */
+type Bounds = 'judged' | 'left';
 
 function chosenAmong(
   checker: CheckerContext,
   candidates: readonly Candidate[],
   given: Given,
+  bounds: Bounds,
 ): Choice {
   const meetsBounds = ({ signature, inference }: Pick<Ranked, 'signature' | 'inference'>) =>
-    foundMeetBounds(checker, signature.typeParameters, inference);
+    bounds === 'left' || foundMeetBounds(checker, signature.typeParameters, inference);
   const applied = candidates.map((candidate) => applicationOf(checker, candidate, given));
   // Among several that apply, a relation not yet decided counts for none: an argument fitting only
   // so must fit once what the others found stands in for its parameters. One applying alone is
@@ -261,6 +281,7 @@ function chosenAmong(
   // Each rank only breaks a tie the ranks before it leave, so one left over is never ranked
   // further.
   const preferred = [
+    meetsBounds,
     ({ candidate }: Application) => membersRequirementOf(candidate) === undefined,
     ({ signature }: Application) => signature.typeParameters.length === 0,
     ({ signature }: Application) => !signature.parameters.some((slot) => slot.rest !== undefined),

@@ -101,6 +101,33 @@ const cases: readonly ChoiceCase[] = [
     chosen: 'String',
   },
   {
+    rule: 'a generic function whose found type argument misses its bound counts for none another takes',
+    overloads: ['fn f<T is Stringable>(a: T) -> String: "bounded"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f(fn () -> Int: 1)',
+    chosen: 'Bool',
+  },
+  {
+    rule: 'a generic function whose found type argument misses its struct constraint counts for none',
+    overloads: ['fn f<S is struct { x: Int }>(s: S) -> String: "s"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f(2)',
+    chosen: 'Bool',
+  },
+  {
+    rule: 'a receiver whose found type argument misses its bound counts for none another takes',
+    overloads: [
+      'fn f<T is Stringable>(self: T) -> String: "bounded"',
+      'fn f<U>(self: U) -> Bool: true',
+    ],
+    call: '(fn () -> Int: 1).f()',
+    chosen: 'Bool',
+  },
+  {
+    rule: 'two generic functions each taking the other as declared are ambiguous',
+    overloads: ['fn f<T>(a: T, b: T) -> String: "one"', 'fn f<U, V>(a: U, b: V) -> Bool: true'],
+    call: 'f(1, 1)',
+    chosen: undefined,
+  },
+  {
     rule: 'two generic functions both matching are ambiguous, and clash',
     overloads: ['fn f<T>(a: T, b: Int) -> Bool: true', 'fn f<T>(a: Int, b: T) -> String: "c"'],
     call: 'f(1, 2)',
