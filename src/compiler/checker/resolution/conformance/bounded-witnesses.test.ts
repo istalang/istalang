@@ -11,8 +11,8 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 const { endlessConformance, notConforming } = checkerDiagnostics;
 
 // A witness is chosen between the overloads a call chooses between: a candidate whose found
-// type arguments miss its bounds yields to one meeting them, judged coinductively on the goals
-// the search runs.
+// type arguments miss its bounds yields to one meeting them, judged on the goals the search runs,
+// where a trait goal still being chosen counts as unmet (witness-outcomes.ts).
 describe('a witness among bounded overloads', () => {
   const named = [
     'trait Named { fn name(self: Self) -> String }',
