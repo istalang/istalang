@@ -49,11 +49,15 @@ describe('a meet or a difference over a type not known yet', () => {
     expect(await mainGives('Int', 'f(1, (2,))', tupled)).toBe(1);
   });
 
-  // Among overloads, a candidate taking an argument only once its variable is known counts for none.
-  it('counts for no overload where nothing gives its variable', () => {
-    const overloaded = 'fn f<T>(x: T & (Int,)) -> Int: 0\nfn f(x: String) -> Int: 1';
-    expect(codesOf(overloaded, 'fn main() -> Int: f(1)')).toEqual([5002]);
-    expect(codesOf(overloaded, 'fn main() -> Int: f("s")')).toEqual([]);
+  // Among overloads that apply, one taking an argument only once its variable is known counts for
+  // none; applying alone, it is chosen, and the call asks for its type argument (§8.1).
+  it('counts for no overload where nothing gives its variable', async () => {
+    const beside = 'fn f<T>(x: T & (Int,)) -> Int: 0\nfn f(x: Int?) -> Int: 1';
+    expect(await mainGives('Int', 'f(1)', beside)).toBe(1);
+    for (const other of ['fn f(x: String) -> Int: 1', 'fn f(a: Int, b: Int) -> Int: 1']) {
+      const alone = `fn f<T>(x: T & (Int,)) -> Int: 0\n${other}`;
+      expect(codesOf(alone, 'fn main() -> Int: f(1)')).toEqual([5100]);
+    }
   });
 
   // B163 did not reproduce: lowering writes the codec of the instance's own type.

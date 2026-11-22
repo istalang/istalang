@@ -30,6 +30,11 @@ const inhabited = others.filter((each) => isEmpty(each, rules).kind === 'no');
 const fits = (found: Type, expected: Type) => fitOf(found, expected, fitting) !== undefined;
 const at = (type: Type, given: Type) => substitute(type, new Map([[variable, given]]), rules);
 const shown = (found: Type, expected: Type) => `${typeText(found)} into ${typeText(expected)}`;
+/** The meets and the differences over the variable the universe makes, each kept as written. */
+const overVariable = [
+  ...others.map((part) => meetOf(opened, part, rules)),
+  ...others.filter(isTestable).map((taken) => differenceOf(opened, taken, rules)),
+].filter((form) => form.kind === 'meet' || form.kind === 'difference');
 
 /** The pairs of `founds` and `parts` that `breaks`, shown. */
 function brokenBy(
@@ -70,16 +75,35 @@ describe('inference, against fitting and the algebra', () => {
   });
 
   it('infers no type argument from a meet or a difference over a variable', () => {
-    const forms = [
-      ...others.map((part) => meetOf(opened, part, rules)),
-      ...others.filter(isTestable).map((taken) => differenceOf(opened, taken, rules)),
-    ].filter((form) => form.kind === 'meet' || form.kind === 'difference');
-    const broken = brokenBy(inhabited, forms, (found, form) => {
+    const broken = brokenBy(inhabited, overVariable, (found, form) => {
       const inference = new Inference([variable], fitting);
       inference.match(form, found);
       const bound = inference.boundOf(variable);
       return bound === undefined ? undefined : `${shown(found, form)} bound ${typeText(bound)}`;
     });
+    expect(broken).toEqual([]);
+  });
+
+  // Choosing among overloads counts such a value for no candidate (resolution/choosing/choice.ts),
+  // so each relation answering not yet is noted, an invariant one, which asks equality, too.
+  it('notes a value it takes into a meet or a difference over a variable as waiting', () => {
+    const cell = named('Cell<Int>');
+    const inCell = (type: Type): Type =>
+      cell.kind === 'nominal' ? { ...cell, arguments: [type] } : type;
+    const broken = brokenBy(
+      inhabited,
+      overVariable,
+      (found, form) =>
+        [
+          [form, found],
+          [inCell(form), inCell(found)],
+        ].flatMap(([expected = form, given = found]) => {
+          const inference = new Inference([variable], fitting);
+          return !inference.match(expected, given) || inference.waits > 0
+            ? []
+            : [shown(given, expected)];
+        })[0],
+    );
     expect(broken).toEqual([]);
   });
 

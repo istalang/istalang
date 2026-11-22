@@ -10,6 +10,7 @@
  * noted once it has failed (`made`), so a way it didn't end up taking gives no reason.
  */
 
+import { type Answer, type BudgetReading, mayHold } from '../type/answers.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
 import type { BoundUse } from './variable-bounds.ts';
@@ -60,12 +61,18 @@ export class MatchNotes {
     return this.#waits;
   }
 
-  /** Notes a relation taken as not yet decided. */
-  waited(): void {
-    this.#waits += 1;
-    this.#log(() => {
-      this.#waits -= 1;
-    });
+  /**
+   * Whether a relation answered `answer` holds for now, as matching takes it (`mayHold`, read as
+   * `reading` says past its budget): one not yet decided holds, noted (`waits`).
+   */
+  held(answer: Answer, reading: BudgetReading): boolean {
+    if (answer.kind === 'notYet' && answer.cause === 'pending') {
+      this.#waits += 1;
+      this.#log(() => {
+        this.#waits -= 1;
+      });
+    }
+    return mayHold(answer, reading);
   }
 
   /** Notes that `variable`, a body local's, refused `use`, which disagreed with its bounds. */
