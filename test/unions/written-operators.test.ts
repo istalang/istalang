@@ -89,10 +89,10 @@ describe('a difference (Rule 6)', () => {
     },
   );
 
-  // §4.5: an element the left side takes only as a one-element tuple is built where it is expected.
-  it('builds a literal element the left side tuples where it is expected', () => {
+  // §4.5 inside a part: an element the left side takes only as a one-element tuple. Its acceptance is
+  // B185's; the value the difference takes out stays refused.
+  it('refuses the value a difference over a tupling element takes out', () => {
     const f = 'fn f(d: ((Int,), Int) - ((0,), 0)) -> Int: 0';
-    expect(codesOf(f, 'fn main() -> Int: f((1, 0))')).toEqual([]);
     expect(codesOf(f, 'fn main() -> Int: f((0, 0))')).toEqual([5001]);
   });
 
