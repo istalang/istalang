@@ -10,7 +10,10 @@
  * any value, so an element that doesn't fit keeps its own type. Where no tuple of its size is
  * expected, a one-element tuple's element is built where the type expected is, which the
  * conversion to its element meets (§4.5), only guiding it: `(1,)` keeps `1` for an `Int - 0`
- * (§4.3). A tuple holding an element a call
+ * (§4.3). One written of literals alone where a difference over a tuple is expected is guided by
+ * its own literals, kept, the whole then tested (`(1, 2)` for a `(Int, Int) - (0, 0)`); an element
+ * is never guided by what the difference takes out, which no one element of it must avoid. A tuple
+ * holding an element a call
  * decides (§8.1) is decided with it; one whose elements each have a type of their own is built as
  * the parameter's type where they fit it and its own type doesn't (§6.2).
  */
@@ -20,17 +23,23 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
-import { expectedTuple } from '../../../types/fitting/expected.ts';
+import { expectedTuple, takesTupleDifference } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, tupleType, unitType } from '../../../types/type/primitives.ts';
+import { elementLiteralsOf } from '../../../types/written/written-literals.ts';
 
 export function checkTuple(context: BodyContext, node: Tuple, expected: Type | undefined): Type {
   if (node.elements.length === 0) {
     return unitType;
   }
-  const guides = expectedTuple(expected, node.elements.length, context.checker.fitting);
+  const { length } = node.elements;
+  const literals = elementLiteralsOf(node);
+  const guides =
+    literals !== undefined && takesTupleDifference(expected, length)
+      ? literals
+      : expectedTuple(expected, length);
   const untupledInto = guides === undefined && node.elements.length === 1 ? expected : undefined;
   return tupleType(
     node.elements.map((element, index) => {

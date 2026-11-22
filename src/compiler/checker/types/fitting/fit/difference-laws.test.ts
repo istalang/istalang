@@ -9,7 +9,7 @@ import { differenceOf, isTestable } from '../../algebra/index.ts';
 import { areDisjoint, isEmpty } from '../../algebra/questions.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
 import { typeText } from '../../text/type-text.ts';
-import { convertedValueOf } from './conversion.ts';
+import { madeValueOf } from './conversion.ts';
 import { fitOf } from './index.ts';
 
 const { fitting, rules, types } = universe();
@@ -26,7 +26,7 @@ describe('a value fitted into a difference', () => {
     const broken = inhabited.flatMap((found) =>
       differences.flatMap((difference) => {
         const fit = fitOf(found, difference, fitting);
-        const value = fit === undefined ? undefined : convertedValueOf(found, fit.conversion);
+        const value = fit === undefined ? undefined : (madeValueOf(found, fit.conversion) ?? found);
         return value === undefined || areDisjoint(value, difference.minus, rules).kind === 'yes'
           ? []
           : [`${typeText(found)} into ${typeText(difference)}`];

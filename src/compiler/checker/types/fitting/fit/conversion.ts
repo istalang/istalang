@@ -41,11 +41,11 @@ export type Conversion =
   | { readonly kind: 'undecided' };
 
 /**
- * The type of the value `conversion` leaves of a value of `found`: another value where it makes one
- * (§4.5, §5.2, §6.4), else the very value, whose own type says most of it, a `String` converted
+ * The type of the other value `conversion` makes of a value of `found` (§4.5, §5.2, §6.4);
+ * undefined where it leaves the very value, whose own type says most of it, a `String` converted
  * into `any(Stringable)` holding no `Int`.
  */
-export function convertedValueOf(found: Type, conversion: Conversion): Type {
+export function madeValueOf(found: Type, conversion: Conversion): Type | undefined {
   switch (conversion.kind) {
     case 'tupled':
       return tupleType([found]);
@@ -55,6 +55,6 @@ export function convertedValueOf(found: Type, conversion: Conversion): Type {
     case 'async':
       return conversion.to;
     default:
-      return found;
+      return undefined;
   }
 }
