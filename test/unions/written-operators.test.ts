@@ -17,6 +17,12 @@ describe('a difference (Rule 6)', () => {
     expect(codesOf(retryable, 'fn f(n: Int) -> Bool: retryable(n)')).not.toEqual([]);
   });
 
+  // The element a one-element tuple converts to is what its right side is tested against.
+  it('refuses a value a conversion makes one its right side holds', () => {
+    expect(codesOf(retryable, 'fn main() -> Bool: retryable((0,))')).toEqual([5001]);
+    expect(codesOf(retryable, 'fn f(t: (Int,)) -> Bool: retryable(t)')).toEqual([5001]);
+  });
+
   it('reads a value through its left side', async () => {
     const declaration = 'fn describe(x: any(Stringable) - Int) -> String: x.toString()';
     expect(await mainGives('String', 'describe("a") + describe(true)', declaration)).toBe('atrue');
