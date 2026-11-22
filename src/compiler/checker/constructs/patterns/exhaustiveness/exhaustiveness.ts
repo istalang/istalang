@@ -73,13 +73,13 @@ export function analyze<T>(
   signature: Signature<T>,
   type: T,
   cases: readonly CaseShape[],
-  outside?: (longer: number) => Shape,
+  outside: (longer: number) => Shape,
 ): Analysis {
   const longer = longArrays(cases.map(({ shape }) => shape));
   const matrix = new Matrix(signature, longer);
   const unreached: number[] = [];
   const ruledOut: number[] = [];
-  const excluded = outside?.(longer) ?? nothingShape;
+  const excluded = outside(longer);
   const covering: (readonly LaidOutShape[])[] = isNothing(excluded)
     ? []
     : [[withLengths(excluded, longer)]];

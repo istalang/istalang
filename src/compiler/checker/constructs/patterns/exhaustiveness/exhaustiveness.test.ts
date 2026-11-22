@@ -8,6 +8,7 @@ import {
   guardShape,
   lengthKey,
   type NamedKey,
+  nothingShape,
   type Shape,
   type Signature,
   sameConstructorKey,
@@ -245,7 +246,7 @@ describe('analyze', () => {
                 .some((before) => !before.guarded && matches(before.shape, value)),
           );
         const expected = cases.flatMap((each, index) => (reached(index, each) ? [] : [index]));
-        expect(analyze(signature, type, cases).unreachable).toEqual(expected);
+        expect(analyze(signature, type, cases, () => nothingShape).unreachable).toEqual(expected);
       }),
     );
   });
@@ -258,7 +259,7 @@ describe('analyze', () => {
         const unmatched = valuesOf(type, longer).filter(
           (value) => !covering.some(({ shape }) => matches(shape, value)),
         );
-        const { missing } = analyze(signature, type, cases);
+        const { missing } = analyze(signature, type, cases, () => nothingShape);
         expect(missing.length > 0).toBe(unmatched.length > 0);
         for (const witness of missing) {
           expect(unmatched.some((value) => matches(witness, value))).toBe(true);
@@ -270,12 +271,16 @@ describe('analyze', () => {
   it('names an unlisted variant rather than anything when an enum is incomplete', () => {
     const color: TestType = { kind: 'enum', variants: [[], [], []] };
     const cases = [{ shape: constructed('v0', []), guarded: false }];
-    expect(analyze(signature, color, cases).missing).toEqual([constructed('v1', [])]);
+    expect(analyze(signature, color, cases, () => nothingShape).missing).toEqual([
+      constructed('v1', []),
+    ]);
   });
 
   it('takes literals of a type without a finite signature as never covering it, missing another', () => {
     const int: TestType = { kind: 'int' };
     const cases = literals.map((key) => ({ shape: constructed(key, []), guarded: false }));
-    expect(analyze(signature, int, cases).missing).toEqual([{ kind: 'other', listed: literals }]);
+    expect(analyze(signature, int, cases, () => nothingShape).missing).toEqual([
+      { kind: 'other', listed: literals },
+    ]);
   });
 });
