@@ -42,7 +42,7 @@ tags: [tracker]
 
 ## Filed
 
-Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P60, Q116, B171. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
+Open items only: an item is removed once it is resolved; git history keeps it. Each group numbers its own items and keeps counting up: the next ids are F42, P60, Q117, B171. Items filed before 2026-10-28 shared one `D` series; older docs and git history keep the closed `D` ids.
 
 Size: easy (one short, local change), medium (several files or a design choice inside one layer), big (cross-layer, or a decision first). Depends on: what must happen first, or "none" when it can be done now.
 
@@ -188,6 +188,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q113 | §6.3 doesn't define whether an undecided relation "matches" when choosing an overload; the checker counts a pending one for no candidate among several (type-consumers A2). One sentence there, and a §8.1 cross-reference to §4.2's "neither infers a type argument", would make it the spec's. Also decide whether applicability may depend on how many candidates apply (`chosenAmong`). | small | none | type-consumers A2 2026-11-22 |
 | Q114 | Corpus properties sample sites at random seeds (`member.test.ts`, `grammar/index.test.ts`, `cut-names.test.ts`), so pre-existing failures surface at random and pass on rerun (B165, B167, B169, Q89). Sweep every site with named exclusions instead: member completion covers all 2125 sites in seconds. | medium | none | type-consumers A2 QA 2026-11-22 |
 | Q115 | A found meet with several parts relating answers not yet (`relate.ts` `throughOne`, by analogy with an expected union), though the reason, a layout choice, doesn't apply: every relating part is a sound lower bound, and their meet would be tight. Unreachable from the surface today. | small | none | type-consumers A2 review 2026-11-22 |
+| Q116 | Nothing enforces that only `types/type/answers.ts` reads an `Answer`'s kind or cause (type-consumers A1's invariant): reviews caught new direct reads twice. Make `Answer` opaque outside `answers.ts`, or add a lint rule. The sites kept by design (`algebra/emptiness.ts`, `type-matches.ts`, `type-match-patterns.ts`, which keep the question open) need a named reader there first. | medium | none | type-consumers merge review 2026-11-22 |
 | F39 | `Mock<F>` can't name its calls' type: a struct takes no pack, and a type `match` can't `infer` `Fn`'s parameter tuple (`case Fn<infer A, infer R, infer K is Mark, infer S is Sendability>` fails 5690/5131) nor reduce over a generic `Fn<A, R, M>`. So testing.ista recovers it through a transient rendezvous (`_offer`, `_metCalls`). Either feature lets `Mock` hold `_calls: Shared<Array<ArgsOf<F>>>` and deletes the rendezvous; weigh against the spec cost. | medium | none | b115-mocks review 2026-11-17 |
 
 ### Behaviour and correctness (B)
