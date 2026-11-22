@@ -39,7 +39,7 @@ export function hasMember(type: Type, member: Type): boolean {
 
 /**
  * The member of `type` a value of `held` is held as (§4.3, §8.1): `held` itself, else a literal's
- * base, whose value the literal is; undefined when `type` has neither.
+ * or a struct key's base, whose value it is; undefined when `type` has neither.
  */
 export function memberHolding(type: Type, held: Type): Type | undefined {
   if (hasMember(type, held)) {
