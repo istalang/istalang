@@ -274,7 +274,8 @@ export function membersSharing(part: Type, taking: Type, rules: AlgebraRules): r
 /**
  * Whether a test of a value can tell the values of `type` apart on their own, so a difference may
  * leave them out (Rule 6, §11.3): a literal, a primitive, a nominal type by its name with no type
- * arguments, as a pattern names it, an `any` type, the error type, and tuples and unions of these.
+ * arguments, as a pattern names it, a type parameter, tested for the type each instantiation gives
+ * it, an `any` type, the error type, and tuples and unions of these.
  * An instance's arguments are no test: `Int? - Array<Int>` is an error. A union's instances are
  * told apart as its members, so `differenceOf` asks it only of what is left of `minus` once those
  * are taken out: `Box<String>` is what `Box<Int> | Box<String>` holds without `Box<Int>`.
@@ -288,6 +289,8 @@ export function isTestable(type: Type): boolean {
       return type.elements.every(isTestable);
     case 'nominal':
       return type.arguments.length === 0;
+    case 'parameter':
+      return type.declaration.kind === 'TypeParameter';
     case 'primitive':
     case 'literal':
     case 'any':
