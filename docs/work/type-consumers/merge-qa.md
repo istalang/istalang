@@ -1,5 +1,5 @@
 ---
-description: end-to-end QA of type-consumers (A1, A2, B, C) at type-algebra 98da12a9 — rows run as programs against 6a51a055, the one spec violation found, golden timing, and root causes; read before fixing the violation or judging the merge
+description: end-to-end QA of type-consumers (A1, A2, B, C) — round 1 at 98da12a9 (V1), round 2 at a47b17f9 (approve); rows run as programs against 6a51a055, golden timing, root causes; read before judging the merge or deciding Q110/B159
 owner: qa
 status: active
 applies_to: istalang
@@ -127,3 +127,108 @@ The phase design let it through:
 
 A law, rather than more rows, would close the class: for every pair of types the algebra relates by
 `isBelow`, inference without variables answers the same, over the existing universe kit.
+
+---
+
+# Round 2 — `a47b17f9`
+
+Verdict: **approve**. There is no spec violation. V1 is fixed, and the B168 fix holds. Every row
+in `phases.md` (as amended for A2) holds through its observation point. The golden timing is within
+10%: about 0% at low load.
+
+## Method
+
+- **Rows:** the same programs as round 1, plus 22 new ones (`w-*`) for the amended A2 rule, V1's
+  variants, B168, overloads, receivers and results. Each ran with `ista check`/`ista run` on
+  `6a51a055` and on `a47b17f9`.
+- **Tests:** the row, law and editor files (`test/unions/{case-takes*,fields-and-keys-through-parts,waiting-on-unknowns}`,
+  `test/type-consumers.test.ts`, `rules/flow/build/parts.test.ts`, `walk/takes.test.ts`,
+  `types/{inference,fitting/fit,algebra}/`, editor `completion` and `hover`): 35 files, 590 tests,
+  green.
+- **Quick suite:** `npm test`, 359 files: 9312 passed, 1 expected fail, 1 skipped. No full verify
+  was run.
+- **Q1 and nit 3** are structural, so the C rows below (unchanged from the baseline where expected)
+  and `walk/takes.test.ts` cover them.
+
+## Rows
+
+Every round-1 row gives the same result as at `98da12a9`, except where the A2 amendment
+(§4.2: "neither infers a type argument") changes the expected result:
+
+| Row | Baseline | Branch | §4.2 reading |
+|---|---|---|---|
+| `first(1, "a")` | 5001 | 5001 | `y` gives `T = String`; `1` is no `String & Int` |
+| `only(1)` over `T & Int` / `T - None` | 5001 / runs | 5100 / 5100 | nothing else gives `T` |
+| `one(v)`, `v: U & Int` or `1 \| 2`; `sum(v)` over `((Int, Int) - (0, 0)) & T` | 5001 | 5100 | the same |
+| `get(S{a: 7})` into `({ a: Int } & T) - None` | 5002 | 5100 | the same |
+| `only<Int>(1)` | runs `0` | runs `0` | written |
+
+| New row | Baseline | Branch |
+|---|---|---|
+| V1 `first(v, y)`; parameters swapped; `(U & Int) - 0` into `(T & Int) - 0` | 5001 ×3 | clean ×3 |
+| `fn f<T>(x: T & Int) / fn f(x: Int?)`, `f(1)`; with `y: T` given | runs `1` / `1` | the same |
+| receiver `1.m(2)` with `self: T - None` | runs `2` | the same |
+| result `T & Int` once `y` gives `T` (`r(4, 5)`) | 5001 ("Expected Int, found Int") | runs `5` |
+| result `T - None`; result into `String` with `T = String` | runs `5`; 5001 | the same |
+| B168 `f((0,))` into `Int - 0`; `f((0,), 1)` into `T - 0` | runs `0` ×2 (unsound) | 5001 ×2 |
+| B168 `t: (Int,)` into `Int - 0`; `f(0)` into `(Int,) - (0,)` | clean; runs `0` | 5001; 5001 |
+| `f((none,))` into `Int? - None` | 5001 | 5001 |
+| C rows (5422 open part, 5401 repeated downcast, guarded one clean, the rest as listed in round 1) | as round 1 | the same |
+
+## Not a violation: literals converted into a difference (Q110, B159)
+
+The B168 fix tests the value a conversion leaves, and a literal reaches that test widened. So two
+literal programs that ran on the baseline (by the unsound path) are now refused:
+
+- `f((1,))` and `const a: Int - 0 = (1,)` for `Int - 0`, which is Q110 exactly;
+- `f(3)` and `const b: (Int,) - (0,) = 3` for `(Int,) - (0,)` (tupling: "found Int"). This is the
+  mirror direction, which Q110 doesn't name.
+
+`const c: (Int,) - (0,) = (3,)`, with no conversion at all, is refused on both trees. That is B159.
+§4.3 leaves the literal's type unspecified here (Q110), so this isn't a violation. Q110 should list
+the tupling direction too, and be decided together with B159: they are one question.
+
+## Timing
+
+The same method as round 1: CPU ms of `diagnose` over the 274 subjects, each tree from its own
+`dist`, three rounds per process, interleaved base, branch per pair.
+
+| Pair | Load | Base | Branch | Branch mean against base |
+|---|---|---|---|---|
+| 1 | 37 | 37,868 / 25,929 / 30,887 | 39,823 / 30,112 / 24,704 | 0.0% |
+| 2 | 36–42 | 29,865 / 37,253 / 37,569 | 45,549 / 39,941 / 39,036 | +19.0% |
+| 3 | 38–39 | 46,593 / 34,741 / 24,074 | 29,670 / 24,694 / 23,851 | −25.8% |
+| 4 | 8–16 | 28,364 / 24,226 / 23,614 | 28,466 / 24,641 / 23,911 | +1.1% |
+| 5 | 4–5 | 28,242 / 24,323 / 24,480 | 28,616 / 24,309 / 23,543 | −0.7% |
+| 6 | 4 | 28,245 / 24,263 / 23,475 | 28,428 / 24,253 / 23,695 | +0.5% |
+
+Pairs 1–3 ran at load 36–42 and swing ±26%, so they decide nothing. Pairs 4–6 ran at load ≤16.
+There, warm (rounds 2–3) is 24,064 ms on base and 24,059 ms on the branch: **0.0%**. Over all 36
+rounds the branch is −1.3%, and +0.3% by minimum. That is within 10%.
+
+## Root causes
+
+**V1's fix is a spec reading, not a new case.** Round 1 traced V1 to inference relating only an
+expected meet by its parts. The fix instead follows §4.2's "neither infers a type argument": a meet
+or difference over an unknown answers not yet and waits for another argument. One rule replaces
+the per-form mirroring, and it closed every V1 variant, swapped order included. That is the
+direction round 1 asked for. The inference and difference laws over the universe kit
+(`inference-laws.test.ts`, `difference-laws.test.ts`) now pin the class, and the B168 unsoundness
+was found by one of them. That a law found a pre-existing bug the rows never reached supports the
+round-1 recommendation: laws over the universe catch this class, rows don't.
+
+**A literal is judged against a difference after it has lost its literal type.** Q110, B159 and the
+two refusals above share one cause. A literal is open (Rule 3) while it is fitted, and any step
+between it and the difference's test widens it before the test asks whether it is apart from what
+the difference takes out: a tuple around it, an untupling or a tupling. Only a bare literal
+fitted straight into `Int - 0` keeps its type. B168's fix was right to move the test after the
+conversion, but that widened the reach of this cause. The fix belongs in one place: settle a
+literal's type before a difference tests it, or carry the literal type through `convertedValueOf`.
+Patching each conversion would not fix it. That needs the spec decision Q110 asks for first.
+
+**The A2 rule changed three times inside one feature.** It went from "relates through each part"
+(the plan), to "relates found and expected by parts" (the V1 suggestion), to "infers nothing"
+(§4.2, already in the spec). §4.2's sentence was in the spec before A2 was planned. The plan read
+Rule 6 ("a value of a meet is a value of each part") as an inference rule without checking §4.2.
+That is a process gap: the plan review rounds, round 1 here included, did not catch it either. A
+plan that adds an inference path should cite the spec paragraph that grants it.
