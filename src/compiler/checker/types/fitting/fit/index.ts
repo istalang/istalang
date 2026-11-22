@@ -108,11 +108,6 @@ export interface Fitting extends TypeRules, Futures {
    */
   readonly metInstantiation: (found: Type, constraint: Constraint) => MetInstantiation;
   /**
-   * Whether a value of `found`, a union, enters the `any` type `target` whole (§8.2, §8.3): a
-   * function is declared for it meeting one of `target`'s traits; else as whichever member it is.
-   */
-  readonly entersWhole: (found: Type, target: AnyType) => boolean;
-  /**
    * The instantiations of `trait` a value of `found` may meet, each of its parameters found, none
    * sought (§8.2): what inference relates a value through where an `any` type is expected, those
    * of a type holding variables judged once they are known.

@@ -6,15 +6,11 @@
  * - A union's value is the variant of its enum holding a member (tables/type-table.ts): the
  *   member's own, its literal's base, whose value a literal is, or the `any` member it is inside.
  * - An `any` type's value is the variant of its enum holding a concrete type's value, its base's
- *   for a literal, or a union's that entered it whole (§8.3). So one member's value may sit in two
- *   variants, its own or inside the union's it entered with: every reader of an `any` type's
- *   variants asks `unionsHolding` where they are (reads, tests; dispatch calls the union's own
- *   function), and `==`, map keys, printing and encoding see the variant entered (B175).
- *   Whether an `any` type, alone or a union's member, holds a type is the checker's one rule
- *   (`TraitObjects.canHold`, variance included, §8.2), which a type test asks too, so a test never
- *   names a variant for a type the `any` type can't hold: it jumps past it. An `any` type whose
- *   values it holds all of (`any(A & B)` in `any(A)`, an `any(X)` pattern's) is the variants it may
- *   hold, read converted into it (`anyConverted`).
+ *   for a literal. Whether an `any` type, alone or a union's member, holds a type is the checker's
+ *   one rule (`TraitObjects.canHold`, variance included, §8.2), which a type test asks too, so a
+ *   test never names a variant for a type the `any` type can't hold: it jumps past it. An `any`
+ *   type whose values it holds all of (`any(A & B)` in `any(A)`, an `any(X)` pattern's) is the
+ *   variants it may hold, read converted into it (`anyConverted`).
  * - A member's variant holds its value as its one field; a member with one value, a literal or
  *   `none`, holds nothing there.
  * - A recursive type is laid out as what it unfolds to (§4.6), one type, and a recursive union in
@@ -31,7 +27,6 @@ import { baseOf, isLiteralOrNone } from '../../../checker/types/type/primitives.
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
-import type { Label } from '../../functions/code-writer.ts';
 import type { HeldVariant } from '../../tables/type-table/index.ts';
 import { variantAt } from '../variant-values.ts';
 
@@ -124,7 +119,7 @@ export function readHeld(
   const inAny = (register: Register, any: AnyType) =>
     member.kind === 'any'
       ? anyConverted(context, { value: register, from: any, to: member }, span)
-      : readInAny(context, { register, type: any }, member, span);
+      : heldAt(context, register, tables.types.anyVariant(any, member), span);
   switch (holding?.kind) {
     case undefined:
     case 'itself':
@@ -140,98 +135,6 @@ export function readHeld(
       return unhandled;
     }
   }
-}
-
-/**
- * The variants of `any` holding a union that holds `member`, one that entered it whole
- * (`TraitObjects.entersWhole`): a value of `Int?` inside `any(Describe)` is an `Int` or `none`, so
- * a test or read of either looks inside them too (§8.3). Read as the variants are so far, so code
- * naming them is written again once the enum gains one (type-table.ts).
- */
-export function unionsHolding(
-  context: CodeContext,
-  any: AnyType,
-  member: Type,
-): readonly { readonly variant: number; readonly union: UnionType }[] {
-  if (member.kind === 'any') {
-    return [];
-  }
-  return context.tables.types
-    .anyMembers(any)
-    .flatMap((type, variant) =>
-      type.kind === 'union' && holdingOf(context, type, member) !== undefined
-        ? [{ variant, union: type }]
-        : [],
-    );
-}
-
-/** Where `switchIntoUnions` sends an `any` value's variants. */
-interface UnionSwitch {
-  readonly direct: readonly number[];
-  readonly to: Label;
-  readonly otherwise: Label;
-  readonly unions: readonly { readonly variant: number; readonly union: UnionType }[];
-  readonly inside: (held: TypedValue<UnionType>, variant: number) => void;
-}
-
-/**
- * Switches on an `any` value's variant: one `direct` names to `to`, one holding a union of `unions`
- * to a label of its own, where `inside` writes what that union's value gets; any other to
- * `otherwise`. Reads and tests through an `any` type look inside a union held whole alike.
- */
-export function switchIntoUnions(
-  context: CodeContext,
-  value: TypedValue<AnyType>,
-  { direct, to, otherwise, unions, inside }: UnionSwitch,
-  span: AnchoredSpan,
-): void {
-  const { code, tables } = context;
-  const labels = new Map(
-    unions.map(({ variant, union }) => [variant, { union, label: code.newLabel() }]),
-  );
-  const targets = tables.types
-    .anyMembers(value.type)
-    .map((_, variant) =>
-      direct.includes(variant) ? to : (labels.get(variant)?.label ?? otherwise),
-    );
-  code.switch(value.register, targets, span, otherwise);
-  for (const [variant, { union, label }] of labels) {
-    code.place(label);
-    const register = heldAt(context, value.register, { variant, held: union }, span);
-    inside({ register, type: union }, variant);
-  }
-}
-
-/**
- * Reads the value of `member` an `any` value holds, which a test made sure it does: in its own
- * variant, or inside a union's variant holding it (`unionsHolding`), into one register.
- */
-function readInAny(
-  context: CodeContext,
-  value: TypedValue<AnyType>,
-  member: Type,
-  span: AnchoredSpan,
-): Register {
-  const { code, tables } = context;
-  const own = tables.types.anyVariant(value.type, member);
-  const unions = unionsHolding(context, value.type, member);
-  if (unions.length === 0) {
-    return heldAt(context, value.register, own, span);
-  }
-  const result = code.allocate(tables.types.reference(own.held));
-  const end = code.newLabel();
-  const ownLabel = code.newLabel();
-  const moved = (read: Register) => {
-    code.emit({ kind: 'move', span, dst: result, src: code.take(read, span) });
-    code.jump(end, span);
-  };
-  const inside = (held: TypedValue<UnionType>) => moved(readHeld(context, held, member, span));
-  const switched = { direct: [own.variant], to: ownLabel, otherwise: ownLabel, unions, inside };
-  switchIntoUnions(context, value, switched, span);
-  code.place(ownLabel);
-  moved(heldAt(context, value.register, own, span));
-  code.place(end);
-  return result;
 }
 
 /** A value of a type, which `inside` gives once asked, with its type. */

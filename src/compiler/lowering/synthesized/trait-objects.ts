@@ -7,10 +7,8 @@
  * - A conversion from a concrete type builds its variant, a literal type's its base's, whose value
  *   it is (§4.3), so a downcast to the base finds it. From another `any` type, whose constraints
  *   include the target's or whose variants an `any(X)` pattern's test picked out, it calls an entry
- *   converting variant by variant; from the same `any` type, it is the value itself. From a union,
- *   each member's value converts as a value of that member, so a value of `A | B` inside an `any`
- *   type is an `A` or a `B`; a union entering whole (`TraitObjects.entersWhole`) is held in its own
- *   variant, whose functions the dispatch calls.
+ *   converting variant by variant; from the same `any` type, it is the value itself. From a union, each member's value converts as a value of that
+ *   member, so a value of `A | B` inside an `any` type is an `A` or a `B`.
  * - A dispatch entry takes what the required function takes, its receiver first, and is async when
  *   the function gives a future, async or not (§6.4), awaiting the call it makes, so what a member
  *   gives converts as the value of the future the call gives. On a union, a member with one value
@@ -56,8 +54,8 @@ import { SynthesizedCode } from './index.ts';
 
 /**
  * The entry calling `dispatch`'s function for each type the value it is called on may have, as the
- * value is laid out (`(Int - 0) | String` switches over an `Int | String`, Rule 6); a receiver
- * taken by `&` is passed on by `&` into the variant's value, which the call changes there.
+ * value is laid out (`(Int - 0) | String` switches over an `Int | String`, Rule 6); a receiver taken
+ * by `&` is passed on by `&` into the variant's value, which the call changes there.
  */
 export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionDefinition {
   const { checker, tables } = lowering;
@@ -119,8 +117,8 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
 
 /**
  * The entry converting a value of the `any` type `from` into `to`, variant by variant: each type
- * `to` may hold, all of them where `to`'s constraints are among `from`'s; any other is never
- * passed, a test having made sure (an `any(X)` pattern's, members/tests.ts).
+ * `to` may hold, all of them where `to`'s constraints are among `from`'s; any other is never passed,
+ * a test having made sure (an `any(X)` pattern's, members/tests.ts).
  */
 export function anyConversionEntry(
   lowering: Lowering,

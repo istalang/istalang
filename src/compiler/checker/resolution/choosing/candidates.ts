@@ -150,7 +150,10 @@ function traitCallCandidates(
 }
 
 /** The traits visible in `module`: its own, and those the modules it sees export. */
-function visibleTraits(checker: CheckerContext, module: ModuleId): readonly TraitDeclaration[] {
+export function visibleTraits(
+  checker: CheckerContext,
+  module: ModuleId,
+): readonly TraitDeclaration[] {
   const { inputs, bindings } = checker;
   const own = inputs.itemsOf(module).filter((item) => item.kind === 'TraitDeclaration');
   const exported = modulesSeenFrom(checker, module)

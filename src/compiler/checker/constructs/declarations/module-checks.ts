@@ -28,6 +28,7 @@ import type { Expansion } from '../../rules/expansion/functions.ts';
 import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { checkDeclaration } from './declarations.ts';
 import { checkClashes } from './functions/clashes.ts';
+import { checkWitnessOverlaps } from './functions/witness-overlaps.ts';
 import type { TypeParameters } from './type-parameters.ts';
 
 /** The program-wide units whose rules a module's check runs over the module as a whole. */
@@ -65,7 +66,10 @@ export class ModuleChecks {
     });
     this.#clashes = checker.entries.table({
       name: 'clashes',
-      compute: (module) => checkClashes(checker, module),
+      compute: (module) => {
+        checkClashes(checker, module);
+        checkWitnessOverlaps(checker, module);
+      },
     });
     this.#expansions = checker.entries.table({
       name: 'expansions',
