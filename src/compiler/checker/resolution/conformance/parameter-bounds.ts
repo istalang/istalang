@@ -28,6 +28,7 @@ import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { standsForMember } from '../../types/fitting/member-arguments.ts';
 import type { Inference } from '../../types/inference/infer.ts';
+import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import {
   type Substitution,
@@ -159,7 +160,7 @@ export function foundMeetBounds(
   return parameters.every((parameter) => {
     const found = inference.boundOf(parameter);
     // A type still holding a variable, as a `struct{…}` the call decides, is judged once it settles.
-    if (found === undefined || openKeysIn(found).some((key) => key.kind === 'Variable')) {
+    if (found === undefined || mentionsAnyVariable(found)) {
       return true;
     }
     const bounds = parameterBounds(checker, parameter, substitution);
