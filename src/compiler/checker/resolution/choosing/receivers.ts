@@ -11,16 +11,9 @@
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import { isMethod } from '../../../syntax/declarations/methods.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { searchSite } from '../../contexts/use-site.ts';
 import type { Inference } from '../../types/inference/infer.ts';
-import type { OpenKey, Type } from '../../types/type/index.ts';
-import {
-  boundParameters,
-  boundWitnesses,
-  parameterBounds,
-} from '../conformance/parameter-bounds.ts';
-import { rootGoalsAt } from '../conformance/root-goals.ts';
-import { isFailure } from '../conformance/witness-outcomes.ts';
+import type { Type } from '../../types/type/index.ts';
+import { foundMeetBounds } from '../conformance/parameter-bounds.ts';
 import { takenBy } from './applicability.ts';
 import { bindArguments } from './binding.ts';
 import type { Candidate } from './candidates.ts';
@@ -49,7 +42,7 @@ export function selfTaking(
   if (taken === undefined) {
     return undefined;
   }
-  return meetsWhereFound(checker, taken.typeParameters, taken.inference) ? 'met' : 'unmet';
+  return foundMeetBounds(checker, taken.typeParameters, taken.inference) ? 'met' : 'unmet';
 }
 
 /**
@@ -62,7 +55,7 @@ export function metSelfInference(
   type: Type,
 ): Inference | undefined {
   const taken = selfInference(checker, candidate, type);
-  return taken !== undefined && meetsWhereFound(checker, taken.typeParameters, taken.inference)
+  return taken !== undefined && foundMeetBounds(checker, taken.typeParameters, taken.inference)
     ? taken.inference
     : undefined;
 }
@@ -97,30 +90,4 @@ export function selfInference(
     },
   );
   return 'inference' in taken ? { typeParameters, inference: taken.inference } : undefined;
-}
-
-/**
- * Whether the type parameters `inference` found meet their bounds (conformance/parameter-bounds.ts).
- * A parameter still open, or one whose bounds mention one, waits for the arguments that decide it.
- */
-function meetsWhereFound(
-  checker: CheckerContext,
-  parameters: readonly TypeParameter[],
-  inference: Inference,
-): boolean {
-  const site = searchSite(checker);
-  const substitution = inference.substitution();
-  const isOpen = (parameter: OpenKey) =>
-    inference.isUnknown(parameter) && inference.boundOf(parameter) === undefined;
-  return parameters.every((parameter) => {
-    const found = inference.boundOf(parameter);
-    if (found === undefined) {
-      return true;
-    }
-    const bounds = parameterBounds(checker, parameter, substitution);
-    return (
-      boundParameters(bounds).some(isOpen) ||
-      !isFailure(boundWitnesses(site, found, bounds, rootGoalsAt(site)))
-    );
-  });
 }
