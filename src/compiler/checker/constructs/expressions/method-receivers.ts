@@ -1,14 +1,17 @@
 /**
  * A method call's receiver (§6.2), as the call reads it: what the member's name means on it, and
- * the argument it is given as. One written of literals alone is given as a written argument, its
- * literals fresh, settling as the `self` chosen says, as the plain call's would (§4.3); it is looked
- * up as its literals only where its checked type means nothing by the name, so `1` finds a
- * `self: Int - 0` alone. Where its checked type finds a member, only those compete, so `1.m()`
- * beside `m(self: Int)` and `m(self: Int - 0)` takes the first while `m(1)` takes the second
- * (B182).
+ * the argument it is given as. A receiver is read before what takes it is chosen, so one written of
+ * literals alone is the one place a literal is read by how it is written (§4.3, B182's interim,
+ * nowhere else): it is read open in the call's scope, its literals settling as the `self` chosen
+ * says, as an argument's do, and looked up as its literals' bases, then as its literals where those
+ * find nothing, so `1` finds a `self: Int - 0` alone. Where its bases find a member, only those
+ * compete, so `1.m()` beside `m(self: Int)` and `m(self: Int - 0)` takes the first while `m(1)`
+ * takes the second.
  */
 
+import type { Call } from '../../../syntax/expressions/calls.ts';
 import type { Expression, MemberAccess } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import {
@@ -16,43 +19,69 @@ import {
   membersNamed,
   type NamedMembers,
 } from '../../resolution/choosing/member-meaning.ts';
+import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
-import { isWrittenOfLiterals, literalsWrittenAs } from '../../types/written/written-literals.ts';
+import { tupleType } from '../../types/type/primitives.ts';
+import { writtenLiteral } from '../../types/written/written-literals.ts';
 import { writtenArgument } from './call-arguments.ts';
 
 /**
- * What `x.f` may mean, `x` read as its checked type `target`; one written of literals alone, as its
- * literals where `target` means nothing by `f` (§4.3), so `1` finds a `self: Int - 0`.
+ * The receiver of the method call `link`, `x` of `x.f(…)`: the type it is looked up as (`receiver`),
+ * the type it is given to the call as (`given`) and what `f` means on it. One written of literals
+ * alone, never a link of a chain, is read open in the call's scope, as an argument is, its literals
+ * settling as the `self` chosen says; it is looked up as its literals' bases, and as its literals
+ * where those mean nothing by `f`, so `1` finds a `self: Int - 0`. Any other is read settled
+ * (`chains.target`), looked up and given as it is.
  */
-export function receiverMembers(
+export function readReceiver(
   context: BodyContext,
+  link: Call,
   access: MemberAccess,
-  target: Type,
-): { readonly receiver: Type; readonly members: NamedMembers } {
+): { readonly receiver: Type; readonly given: Type; readonly members: NamedMembers } {
   const named = (type: Type) =>
     membersNamed(context.checker, context.module, access.member.text, type);
-  const members = named(target);
-  const literals = literalsWrittenAs(access.target);
-  if (literals === undefined || meansSomething(members)) {
-    return { receiver: target, members };
+  const literals = context.chains.continues(link) ? undefined : literalsWrittenAs(access.target);
+  if (literals === undefined) {
+    const target = context.chains.target(context, link);
+    return { receiver: target, given: target, members: named(target) };
+  }
+  const given = context.expression(access.target);
+  const bases = widened(literals, 'built', context.checker.typeRules);
+  const members = named(bases);
+  if (meansSomething(members)) {
+    return { receiver: bases, given, members };
   }
   const literalMembers = named(literals);
   return meansSomething(literalMembers)
-    ? { receiver: literals, members: literalMembers }
-    : { receiver: target, members };
+    ? { receiver: literals, given, members: literalMembers }
+    : { receiver: bases, given, members };
 }
 
 /**
- * The receiver `receiver` as an argument of type `type`: one written of literals alone as a written
- * argument is, its literals matched fresh, settling as the `self` chosen says, as the plain call's
- * would (§4.3, §6.2).
+ * The receiver `receiver` as an argument of type `given`: one written as a scalar literal as a
+ * literal argument is, matched as its literal (§4.3); any other as its type.
  */
 export function receiverArgument(
   context: BodyContext,
   receiver: Expression,
-  type: Type,
+  given: Type,
 ): WrittenArgument {
-  return isWrittenOfLiterals(receiver)
-    ? { ...writtenArgument(context, receiver, undefined), passing: 'receiver' }
-    : { node: receiver, passing: 'receiver', type };
+  return writtenLiteral(unparenthesized(receiver)) === undefined
+    ? { node: receiver, passing: 'receiver', type: given }
+    : { ...writtenArgument(context, receiver, undefined), passing: 'receiver' };
+}
+
+/**
+ * The type of `node` written of literals alone, each its literal type: `(1, "a")` is a `(1, "a")`;
+ * undefined for anything else. B182's interim reads a receiver so; nothing else does (§4.3).
+ */
+function literalsWrittenAs(node: Expression): Type | undefined {
+  const bare = unparenthesized(node);
+  if (bare.kind !== 'Tuple') {
+    return writtenLiteral(bare);
+  }
+  const elements = bare.elements.map(literalsWrittenAs);
+  return elements.length > 0 && elements.every((element) => element !== undefined)
+    ? tupleType(elements as readonly Type[])
+    : undefined;
 }

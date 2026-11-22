@@ -38,10 +38,9 @@ import {
   builtFrom,
   collectionTarget,
   expectedFunction,
-  expectedTuple,
   takingUnfolded,
-  tupleDifferenceLeft,
 } from '../../types/fitting/expected.ts';
+import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
@@ -171,10 +170,10 @@ function formAdmits(context: BodyContext, node: Expression, expected: Type): Adm
     case 'MapLiteral':
       return (member) => collectionTarget(checker, member)?.kind === 'map';
     case 'Tuple':
-      // A difference over a tuple is laid out as its left side, so it takes a tuple too (Rule 6).
+      // Laid out as a tuple, as a difference over one is (Rule 6), it takes a tuple too.
       return (member) =>
-        expectedTuple(member, node.elements.length) !== undefined ||
-        tupleDifferenceLeft(member, node.elements.length) !== undefined;
+        laidOutTupleOf(unfolded(member), checker.typeRules)?.elements.length ===
+        node.elements.length;
     default:
       return undefined;
   }
