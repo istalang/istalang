@@ -53,8 +53,8 @@ export function mayBeNone(type: Type, rules: AlgebraRules): Answer {
 }
 
 /**
- * The union of `members` in its normal form (inclusion.ts `mergedUnionOf`), a recursive type's union
- * flattened into it; never a union of fewer than two members.
+ * The union of `members` in its normal form (inclusion.ts `mergedUnionOf`), a recursive type's
+ * union flattened into it; never a union of fewer than two members.
  */
 export function unionOf(members: readonly Type[], rules: AlgebraRules): Type {
   return folded(mergedUnionOf(members.flatMap(unionMembers), rules));
@@ -231,10 +231,10 @@ export function anyOf(
 }
 
 /**
- * The values of `of` that aren't values of `minus` (the banner): what a test tells apart where it is
- * written or narrowed (`isTestable`), anything an instantiation or inference makes of a type
- * parameter there (§4.2): `Never` where `of` is below it, `of` where they share none, each member of a union
- * apart, else a difference of `of` and the members of `minus` overlapping it.
+ * The values of `of` that aren't values of `minus` (the banner): what a test tells apart where it
+ * is written or narrowed (`isTestable`), anything an instantiation or inference makes of a type
+ * parameter there (§4.2): `Never` where `of` is below it, `of` where they share none, each member
+ * of a union apart, else a difference of `of` and the members of `minus` overlapping it.
  */
 export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
   if (of.kind === 'error' || isPrimitive(minus, 'Never')) {
@@ -276,11 +276,11 @@ export function membersSharing(part: Type, taking: Type, rules: AlgebraRules): r
  * Whether a test of a value can tell the values of `type` apart on their own, so a difference may
  * leave them out (Rule 6, §11.3): a literal, a primitive, a nominal type by its name with no type
  * arguments, as a pattern names it, a type parameter, tested for the type each instantiation gives
- * it, an `any` type, the error type, and tuples and unions of these.
- * An instance's arguments are no test: `Int? - Array<Int>` is an error, but a union's instances are
- * told apart as its members: `(Box<Int> | Box<String>) - Box<Int>` is `Box<String>`. Resolving a
- * written `-` checks it (`written/`) and narrowing builds only these; `differenceOf` keeps any right
- * side, since an instantiation or inference may make a type parameter one no test tells apart.
+ * it, an `any` type, the error type, and tuples and unions of these. An instance's arguments are no
+ * test: `Int? - Array<Int>` is an error, but a union's instances are told apart as its members:
+ * `(Box<Int> | Box<String>) - Box<Int>` is `Box<String>`. Resolving a written `-` checks it
+ * (`written/`) and narrowing builds only these; `differenceOf` keeps any right side, since an
+ * instantiation or inference may make a type parameter one no test tells apart.
  */
 export function isTestable(type: Type): boolean {
   switch (type.kind) {
@@ -313,7 +313,8 @@ export function sampleOf(type: Type, rules: AlgebraRules): Type | undefined {
 /**
  * Whether a test tells the values of `type` apart now (`isTestable`): one holding a type parameter,
  * as a member or a tuple's item, tests what each instantiation gives it, so takes nothing until
- * then (§11.3).
+ * then (§11.3). A parameter inside an `any` type's constraints isn't looked for: the walk rules
+ * such a pattern out before it takes anything (B172).
  */
 export function isTestedNow(type: Type): boolean {
   return isTestable(type) && !holdsParameter(type);
