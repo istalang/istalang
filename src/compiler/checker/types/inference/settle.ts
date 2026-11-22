@@ -23,12 +23,13 @@
  */
 
 import { sameNormalForm } from '../identity/identity.ts';
-import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
+import { type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import type { QualifierParameter } from '../type/mark-orders.ts';
 import { errorType } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { closedBounds, withRelatives } from './settled-bounds.ts';
 import {
   type Bound,
   fromConsumer,
@@ -213,11 +214,10 @@ export function settleOne(
   settling: Settling,
 ): Type | undefined {
   const view = viewFor(parameter, general);
-  const related = withRelatives(
-    closedBounds(view.boundsOf(parameter), settled, view.rules),
-    view.relatedOf(parameter),
-    { settled, callOf: view.callOf },
-  );
+  const related = withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
+    settled,
+    callOf: view.callOf,
+  });
   // Items apart (variable-bounds.ts) settle on what takes them where something does, judged there
   // after.
   const isTaken = related.equal !== undefined || related.upper.length > 0;
@@ -286,7 +286,7 @@ export function expectedChoiceOf(
   if (view.isAtTop(parameter)) {
     return undefined;
   }
-  const bounds = closedBounds(view.boundsOf(parameter), settled, view.rules);
+  const bounds = closedBounds(parameter, settled, view);
   return expectedChoice(parameter, bounds, viewFor(parameter, view), settling);
 }
 
@@ -372,55 +372,6 @@ function agreesWith(
         (isShape(bound) && view.takesShape(candidate, bound.type)),
     ) && upper.every((bound) => view.fits(candidate, bound.type))
   );
-}
-
-/** `bounds` with what is `settled` substituted into each. */
-function closedBounds(
-  bounds: VariableBounds,
-  settled: Substitution,
-  rules: TypeRules,
-): VariableBounds {
-  if (settled === noSubstitution || settled.size === 0) {
-    return bounds;
-  }
-  const closed = <Each extends Bound>(bound: Each): Each => ({
-    ...bound,
-    type: substitute(bound.type, settled, rules),
-  });
-  return {
-    equal: bounds.equal === undefined ? undefined : closed(bounds.equal),
-    lower: bounds.lower.map(closed),
-    upper: bounds.upper.map(closed),
-  };
-}
-
-/**
- * `bounds` with what the parameters related to it settled to, so one bounded only by another, as a
- * call's parameter type passed where a joined call's is (design.md §4), settles from it: a related
- * parameter below gives a lower bound, one above an upper bound, made by its own call, so one of
- * another call's is what consumes it.
- */
-function withRelatives(
-  bounds: VariableBounds,
-  { below, above }: Related,
-  { settled, callOf }: Pick<SettlingView, 'callOf'> & { readonly settled: Substitution },
-): VariableBounds {
-  // One that couldn't be settled hands nothing on: the error type would silence what disagrees.
-  const settledOf = (keys: readonly OpenKey[]) =>
-    keys.flatMap((key) => {
-      const type = settled.get(key);
-      return type === undefined || type.kind === 'error'
-        ? []
-        : [{ type, advice: false, by: callOf(key) }];
-    });
-  return {
-    ...bounds,
-    lower: [
-      ...bounds.lower,
-      ...settledOf(below).map((bound) => ({ ...bound, fresh: false, isShape: false })),
-    ],
-    upper: [...bounds.upper, ...settledOf(above)],
-  };
 }
 
 /** The parameters `related` names. */
