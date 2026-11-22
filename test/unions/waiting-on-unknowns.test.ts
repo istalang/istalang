@@ -1,8 +1,8 @@
 /**
- * A meet or a difference over a type not known yet infers no type argument (§4.2): a value given for
- * one goes in once another argument gives the type, the call asking for it where none does (§8.1),
- * and counts for no overload while it waits. A type match on one waits for the instantiation, as
- * one on a type computed from one does (Rule 2), the instance taking its case.
+ * A value given for a meet or a difference over a type not known yet bounds it below by its type,
+ * as one given for the type does (§4.2), and goes in as the meet or the difference is at the type
+ * the call settles, counting for no overload it doesn't fit then. A type match on one waits for the
+ * instantiation, as one on a type computed from one does (Rule 2), the instance taking its case.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -17,8 +17,9 @@ describe('a meet or a difference over a type not known yet', () => {
     expect(await mainGives('Int', 'first(1, 2)', 'fn first<T>(x: T - None, y: T) -> T: y')).toBe(2);
   });
 
-  it('refuses a value no meet of its variable, as another argument gave it, takes', () => {
-    expect(codesOf(first, 'fn main() -> String: first(1, "a")')).toEqual([5001]);
+  // Each argument gives `T` its type, as `fn g<T>(x: T, y: T)` called `g(1, "a")` does.
+  it('asks for the variable two values give types that do not join', () => {
+    expect(codesOf(first, 'fn main() -> String: first(1, "a")')).toEqual([5100]);
   });
 
   // Merge QA: a value of a meet over another parameter goes in once `y` gives `T`.
@@ -26,37 +27,46 @@ describe('a meet or a difference over a type not known yet', () => {
     expect(codesOf(first, 'fn call<U>(v: U & Int, y: U) -> U: first(v, y)')).toEqual([]);
   });
 
-  // §4.2: neither infers a type argument; `1` for a `T & Int` could make `T` an `Int`, an `Int?` or
-  // an `any(…)`, so the call asks for it (§8.1).
-  describe('infers no type argument by itself', () => {
+  // §4.2: a value given for one bounds its variable below by its type, as a value given for the
+  // variable does, and goes in as the meet or the difference is at that type.
+  describe('infers its variable from a value given for it', () => {
     it.each([
       ['a difference', 'fn only<T>(x: T - None) -> Int: 0', 'only(1)'],
       ['a difference inside an array', 'fn only<T>(x: Array<T - None>) -> Int: 0', 'only([1])'],
       ['a meet', 'fn only<T>(x: T & Int) -> Int: 0', 'only(1)'],
-      ['a meet converting a value whole', 'fn only<T>(x: T & (Int,)) -> Int: 0', 'only(1)'],
-      ['a meet untupling a value', 'fn only<T>(x: T & Int) -> Int: 0', 'only((1,))'],
       ['a meet given a value of a meet', 'fn only<T>(x: T & Int) -> Int: 0', 'only(v)'],
       ['a difference given a value of one', 'fn only<T>(x: (T & Int) - 0) -> Int: 0', 'only(w)'],
     ])('through %s', (_case, declaration, call) => {
       const caller = `fn call<U>(v: U & Int, w: (U & Int) - 0) -> Int: ${call}`;
-      expect(codesOf(declaration, caller)).toEqual([5100]);
+      expect(codesOf(declaration, caller)).toEqual([]);
+    });
+
+    // The variable is what is given, and the meet or the difference at it may not take the value.
+    it.each([
+      ['a difference taking out what is given', 'fn only<T>(x: T - None) -> Int: 0', 'only(n)'],
+      ['a meet converting a value whole', 'fn only<T>(x: T & (Int,)) -> Int: 0', 'only(1)'],
+      ['a meet untupling a value', 'fn only<T>(x: T & Int) -> Int: 0', 'only((1,))'],
+    ])('refuses a value through %s', (_case, declaration, call) => {
+      expect(codesOf(declaration, `fn call(n: Int?) -> Int: ${call}`)).toEqual([5001]);
     });
   });
 
-  // A conversion making another value (§4.5) applies to the value whole, once `T` is given.
-  it('converts the value whole once another argument has given its variable', async () => {
+  // A conversion making another value (§4.5) applies to the value whole, once `T` is given; `x`
+  // gives `T` too, so only a `T` written takes `1` as a `(Int,)`.
+  it('converts the value whole once its variable is given', async () => {
     const tupled = 'fn f<T>(x: T & (Int,), y: T) -> Int: x.0';
-    expect(await mainGives('Int', 'f(1, (2,))', tupled)).toBe(1);
+    expect(await mainGives('Int', 'f<(Int,)>(1, (2,))', tupled)).toBe(1);
+    expect(codesOf(tupled, 'fn main() -> Int: f(1, (2,))')).toEqual([5001]);
   });
 
-  // Among overloads that apply, one taking an argument only once its variable is known counts for
-  // none; applying alone, it is chosen, and the call asks for its type argument (§8.1).
-  it('counts for no overload where nothing gives its variable', async () => {
+  // Among overloads that apply, one whose argument the meet doesn't take at the variable it gives
+  // counts for none; applying alone, it is chosen, and the misfit reported.
+  it('counts for no overload where the meet at the variable given refuses the value', async () => {
     const beside = 'fn f<T>(x: T & (Int,)) -> Int: 0\nfn f(x: Int?) -> Int: 1';
     expect(await mainGives('Int', 'f(1)', beside)).toBe(1);
     for (const other of ['fn f(x: String) -> Int: 1', 'fn f(a: Int, b: Int) -> Int: 1']) {
       const alone = `fn f<T>(x: T & (Int,)) -> Int: 0\n${other}`;
-      expect(codesOf(alone, 'fn main() -> Int: f(1)')).toEqual([5100]);
+      expect(codesOf(alone, 'fn main() -> Int: f(1)')).toEqual([5001]);
     }
   });
 

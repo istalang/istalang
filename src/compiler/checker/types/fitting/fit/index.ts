@@ -21,8 +21,8 @@
  * - Into a difference, the conversion is chosen by its left side, which lays it out, and the one
  *   value it makes then holds none of what the difference takes out (Rule 6): `(0,)` never goes into
  *   `Int - 0`, its element being `0`. A meet or a difference over a type not known yet converts
- *   nothing and infers no type argument (§4.2): a value goes into it once an instantiation decides
- *   it.
+ *   nothing: a value given for one bounds the type as one given for it does (§4.2), and goes in
+ *   once an instantiation decides it.
  * - Where none of those fits, a value whose type is built of others converts part by part, each
  *   part as the variance of what holds it allows (§8.1, parts.ts): an `Array<fn()>` is an
  *   `Array<async fn()>`, and an `Array<Int>` an `Array<Int?>`; so does a union whose members each
@@ -314,7 +314,7 @@ function memberParameterFit(found: Type, expected: Type, rules: Matching): Fit |
  * difference `A - P` known now, laid out as an `A`, the conversion is chosen by `A`, and the one
  * value it makes must then hold none of `P`'s (Rule 6): `(0,)` never goes into `Int - 0`, its
  * element being `0`. One over a type not known yet converts nothing until an instantiation decides
- * it, and infers no type argument (§4.2).
+ * it (§4.2).
  */
 function convertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
   if (expected.kind !== 'difference' || reducesOnceKnown(expected)) {

@@ -123,8 +123,8 @@ export function reshapesArguments(
 
 /**
  * Why `taken` takes an argument it fits only as a relation not yet decided (`Taken.waiting`): one
- * not fitting its parameter as the other arguments instantiate it, which, where they leave a type
- * parameter unknown, holds it, so a meet over it takes nothing (§4.2). Undefined where each fits.
+ * not fitting its parameter as the call instantiates it so far, a type parameter left unknown held
+ * as it is. Undefined where each fits.
  */
 export function unsettledMisfit(
   checker: Pick<CheckerContext, 'fitOf'>,

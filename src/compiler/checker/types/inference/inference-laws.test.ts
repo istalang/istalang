@@ -3,8 +3,8 @@
  * form inference misreads shows as a disagreement:
  *
  * - With no variable to find, it fits exactly what fitting fits.
- * - A meet or a difference over a variable infers no type argument (§4.2): a value given for one
- *   bounds nothing.
+ * - A value given for a meet or a difference over a variable bounds it as one given for the
+ *   variable does (§4.2).
  * - Where another argument gives the variable, a value goes into a meet over it as it fits the
  *   meet at that type, and fits it at the type the variable is found to be.
  * - A value of a meet over a type decided now goes where its other part goes, in each hole, and
@@ -99,12 +99,16 @@ describe('inference, against fitting and the algebra', () => {
     expect(broken).toEqual([]);
   });
 
-  it('infers no type argument from a meet or a difference over a variable', () => {
-    const broken = brokenBy(inhabited, overVariable, (found, form) => {
+  it('bounds a variable by a value given for a meet or a difference over it as for itself', () => {
+    const boundBy = (expected: Type, found: Type) => {
       const inference = new Inference([variable], fitting);
-      inference.match(form, found);
+      inference.match(expected, found);
       const bound = inference.boundOf(variable);
-      return bound === undefined ? undefined : `${shown(found, form)} bound ${typeText(bound)}`;
+      return bound === undefined ? 'nothing' : typeText(bound);
+    };
+    const broken = brokenBy(inhabited, overVariable, (found, form) => {
+      const [bound, own] = [boundBy(form, found), boundBy(opened, found)];
+      return bound === own ? undefined : `${shown(found, form)} bound ${bound}, not ${own}`;
     });
     expect(broken).toEqual([]);
   });

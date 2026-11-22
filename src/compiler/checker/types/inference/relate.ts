@@ -21,13 +21,12 @@
  *   into `any(View<S>)` bounds `S` by `Sc` where `View` takes it, and a witness declared for one
  *   instantiation (`Box<Scope>`) makes the value that one. Several relating give nothing, not yet
  *   decided (Rule 2), judged once the variables settle; none is no conversion.
- * - A type standing for what its parameters make it tells nothing while one is to be found, and
- *   neither does a meet or a difference over one, which infers no type argument (§4.2): `1` given
- *   for a `T & Int` could make `T` an `Int`, an `Int?` or an `any(…)`. The value is fitted once
- *   another argument has settled `T`, which the call asks for where none does (5100). One over
- *   the enclosing body's parameters alone is what it is now: expected, only itself takes it; given,
- *   a meet is a value of each part and relates as the one part relating, a difference as its left
- *   side (Rule 6), so `v: U & (Int, Int)` given for a `(T, Int)` bounds `T` by `Int`.
+ * - A type standing for what its parameters make it tells nothing while one is to be found. A value
+ *   given for a meet or a difference over one bounds it below as a value given for it does (§4.2):
+ *   `1` given for a `T & Int` gives `T` an `Int`; the value is fitted once the variables settle.
+ *   One over the enclosing body's parameters alone is what it is now: expected, only itself takes
+ *   it; given, a meet is a value of each part and relates as the one part relating, a difference as
+ *   its left side (Rule 6), so `v: U & (Int, Int)` given for a `(T, Int)` bounds `T` by `Int`.
  */
 
 import { unionOf } from '../algebra/index.ts';
@@ -45,6 +44,7 @@ import {
   answerFor,
   budgetReadingOf,
   everyAnswer,
+  everyAsked,
   mayHold,
   noAnswer,
   pendingAnswer,
@@ -256,15 +256,22 @@ function throughOne<Candidate>(
 
 /** A type holding variables related part by part, or as the very same type where it must be. */
 function relatedByParts(expected: Type, found: Type, relating: Relating): Answer {
-  if (found.kind === 'union') {
-    return answerFor(found.members.every((member) => relating.constrain(member, expected)));
-  }
   // A function's parameters relate the other way round, so the variable may stand on either side.
   const expectedWaits = waitsOnFinding(expected, relating.isUnknown);
   const foundWaits = waitsOnFinding(found, relating.isUnknown);
+  if (
+    expectedWaits &&
+    !foundWaits &&
+    (expected.kind === 'meet' || expected.kind === 'difference')
+  ) {
+    // Whole, as a union given for the variable bounds it whole.
+    return valueGivenFor(expected, found, relating);
+  }
+  if (found.kind === 'union') {
+    return answerFor(found.members.every((member) => relating.constrain(member, expected)));
+  }
   if (expectedWaits || foundWaits) {
-    // It reduces only once the variables it holds are found, and a meet or a difference over one
-    // infers none (§4.2): `T & Int` given an `Int` could take `T` as `Int`, `Int?` or an `any`.
+    // It reduces only once the variables it holds are found.
     return pendingAnswer;
   }
   if (!reducesOnceKnown(expected) && (found.kind === 'meet' || found.kind === 'difference')) {
@@ -282,6 +289,26 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
     return answerFor(relating.equal(expected, found));
   }
   return answerFor(fitsByParts(found, expected, partsRelation(relating)));
+}
+
+/**
+ * A value of `found` given for a meet or a difference over a variable being found (§4.2): a value of
+ * `A & B` is one of each part, and of `A - P` one of `A`, so each part holding a variable, and the
+ * left side, takes it, bounding the variable below as a value given for it does. Whether the meet
+ * or the difference then takes it waits for the variable (Rule 2): `1` given for a `T & Int` gives
+ * `T` an `Int`, and an `Int?` for a `T - None` an `Int?`, at which it refuses the value.
+ */
+function valueGivenFor(
+  expected: MeetType | DifferenceType,
+  found: Type,
+  relating: Relating,
+): Answer {
+  const parts = expected.kind === 'meet' ? expected.parts : [expected.of];
+  const holding = parts.filter((part) => mentionsVariable(part, relating));
+  return everyAsked([
+    ...holding.map((part) => () => relatedAsIs(part, found, relating)),
+    () => pendingAnswer,
+  ]);
 }
 
 /**
