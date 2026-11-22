@@ -75,7 +75,7 @@ export function parameterBounds(
 }
 
 /** The type parameters `bounds` mention, a type parameter's or an associated type's. */
-export function boundParameters(bounds: Omit<ParameterBounds, 'parameter'>): readonly OpenKey[] {
+function boundParameters(bounds: Omit<ParameterBounds, 'parameter'>): readonly OpenKey[] {
   return typesNamedBy(bounds).flatMap(openKeysIn);
 }
 
