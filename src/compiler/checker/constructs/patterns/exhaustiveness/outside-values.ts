@@ -16,18 +16,12 @@
 
 import { constructorsTaken } from '../../../types/algebra/constructors-of.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
-import { outerLayoutOf, unfolded } from '../../../types/type/computed-types.ts';
+import { laidOutThrough, unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { type Analysis, analyze, type CaseShape } from './exhaustiveness.ts';
-import { anyShape, type Shape } from './shape-forms.ts';
-import {
-  eitherOf,
-  keyedConstructorsOf,
-  type ShapeChecker,
-  signatureOf,
-  takenShape,
-} from './shapes.ts';
+import { anyShape, eitherOf, isNothing, nothingShape, type Shape } from './shape-forms.ts';
+import { keyedConstructorsOf, type ShapeChecker, signatureOf, takenShape } from './shapes.ts';
 
 /** `analyze` of `cases` on `subject`, the values outside it covering first (the banner). */
 export function analyzedCases(
@@ -49,27 +43,27 @@ interface Shaping {
   readonly seen: ReadonlySet<string>;
 }
 
-/** The values of `type`'s layout outside it, as a shape (the banner); undefined for none. */
-function outsideShape(checker: ShapeChecker, type: Type, shaping: Shaping): Shape | undefined {
+/** The values of `type`'s layout outside it, as a shape (the banner). */
+function outsideShape(checker: ShapeChecker, type: Type, shaping: Shaping): Shape {
   const value = unfolded(type);
   const read = typeKeys.typeKey(value);
   if (shaping.seen.has(read)) {
-    return undefined;
+    return nothingShape;
   }
   const inner = { ...shaping, seen: new Set([...shaping.seen, read]) };
   if (value.kind === 'difference') {
-    const left = outerLayoutOf(value.of);
-    const taken = takenShape(constructorsTaken(left, value.minus, checker.typeRules));
-    return eitherOf(
-      [taken, outsideShape(checker, left, inner)].filter((shape) => shape !== undefined),
-    );
+    const { laidOut, takenOut } = laidOutThrough(value);
+    return eitherOf([
+      ...takenOut.map((minus) => takenShape(constructorsTaken(laidOut, minus, checker.typeRules))),
+      outsideShape(checker, laidOut, inner),
+    ]);
   }
   const items = arrayElement(checker, value);
   if (items !== undefined) {
     const item = outsideShape(checker, items, inner);
     const before = (count: number) => Array.from({ length: count }, () => anyShape);
-    return item === undefined
-      ? undefined
+    return isNothing(item)
+      ? nothingShape
       : eitherOf(
           before(shaping.longer).map((_, at) => ({
             kind: 'array',
@@ -83,7 +77,7 @@ function outsideShape(checker: ShapeChecker, type: Type, shaping: Shaping): Shap
     (keyedConstructorsOf(checker.typeRules, value) ?? []).flatMap(({ key, arguments: parts }) =>
       parts.flatMap((part, at) => {
         const inside = outsideShape(checker, part, inner);
-        return inside === undefined
+        return isNothing(inside)
           ? []
           : [
               {

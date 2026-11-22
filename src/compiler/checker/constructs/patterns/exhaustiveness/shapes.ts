@@ -32,9 +32,11 @@ import {
   anyShape,
   type ConstructorKey,
   type ConstructorOf,
+  eitherOf,
   guardShape,
   type LiteralKey,
   type NamedKey,
+  nothingShape,
   type Shape,
   type Signature,
   sameConstructorKey,
@@ -107,25 +109,25 @@ export function memberShape(member: Type, inside: Shape): Shape {
 }
 
 /**
- * The shape of what a type takes of a value (`constructorsTaken`): anything, its members as their
- * constructors, each tuple row position by position; undefined where it takes nothing so.
+ * The shape of what a type takes of a value (`constructorsTaken`): nothing, anything, its members
+ * as their constructors, each tuple row position by position.
  */
-export function takenShape(taken: Taken): Shape | undefined {
+export function takenShape(taken: Taken): Shape {
   switch (taken.kind) {
     case 'none':
-      return undefined;
+      return nothingShape;
     case 'all':
       return anyShape;
     case 'members':
       return eitherOf(
-        taken.members.map(({ member, taken: inside }) => memberShape(member, takenSome(inside))),
+        taken.members.map(({ member, taken: inside }) => memberShape(member, takenShape(inside))),
       );
     case 'rows':
       return eitherOf(
         taken.rows.map((row) => ({
           kind: 'constructor',
           key: tupleKey,
-          arguments: row.map(takenSome),
+          arguments: row.map(takenShape),
         })),
       );
     default: {
@@ -133,20 +135,6 @@ export function takenShape(taken: Taken): Shape | undefined {
       return unhandled;
     }
   }
-}
-
-/** The shape of what a type takes of a member or an item, which the algebra says is some. */
-function takenSome(taken: Taken): Shape {
-  return (
-    takenShape(taken) ??
-    unreachable('The algebra keeps a member or a row only where it takes some.')
-  );
-}
-
-/** One of `shapes`, or undefined for none. */
-export function eitherOf(shapes: readonly Shape[]): Shape | undefined {
-  const [only] = shapes;
-  return shapes.length > 1 ? { kind: 'or', alternatives: shapes } : only;
 }
 
 /** A constructor taking no arguments: a variant without fields, or a literal, by its key. */
