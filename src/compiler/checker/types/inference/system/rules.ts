@@ -5,7 +5,7 @@
  * together here so the system's surface stays its own.
  */
 
-import { differenceOf } from '../../algebra/index.ts';
+import { differenceOf, unionOf } from '../../algebra/index.ts';
 import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
 import { fitOf } from '../../fitting/fit/index.ts';
 import type { Advise } from '../../fitting/fit/literal-advice.ts';
@@ -40,8 +40,8 @@ export interface SystemOperations {
   readonly noteNever: (variable: OpenKey) => void;
   /** Whether a relation's answer holds for now, one not yet decided noted (`MatchNotes.held`). */
   readonly held: (answer: Answer) => boolean;
-  /** The literal written open `variable` holds, fresh (bounds.ts); undefined for none. */
-  readonly freshLiteralOf: (variable: OpenKey) => LiteralType | undefined;
+  /** The literals written open `variable` holds, fresh (bounds.ts). */
+  readonly freshLiteralsOf: (variable: OpenKey) => readonly LiteralType[];
 }
 
 /**
@@ -55,10 +55,10 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
   // Only advises, as the expected type does: set aside where it disagrees (bounds.ts), and only a
   // literal written open takes it (types/fitting/fit/literal-advice.ts).
   const advise: Advise = (variable, takenOut) => {
-    const literal =
-      variable.kind === 'variable' ? ops.freshLiteralOf(variable.variable) : undefined;
-    if (literal !== undefined) {
-      const hint = differenceOf(baseOf(literal), takenOut, fitting);
+    const literals = variable.kind === 'variable' ? ops.freshLiteralsOf(variable.variable) : [];
+    if (literals.length > 0) {
+      // Their bases less what is taken out, so a branch of literals of several bases is advised whole.
+      const hint = differenceOf(unionOf(literals.map(baseOf), fitting), takenOut, fitting);
       ops.under(expectedMatch, () => atomic(() => ops.constrain(variable, hint)));
     }
   };

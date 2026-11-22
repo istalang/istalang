@@ -15,6 +15,13 @@ describe('a literal held open in a tuple', () => {
     ['of another base at a position taking out several', mixed, 'f(("a", 0))', []],
     ['of a base at a position taking out several', mixed, 'f((1, 0))', []],
     ['taken out at a position taking out several', mixed, 'f(("", 0))', [5001]],
+    [
+      'branching between bases at a position taking out several',
+      mixed,
+      'f((if x > 0: 1 else: "b", 0))',
+      [],
+    ],
+    ['branching to one taken out there', mixed, 'f((if x > 0: 1 else: "", 0))', [5001]],
     ['beside a name', pair, 'f((x, 2))', []],
     ['beside a name, the name second', pair, 'f((2, x))', []],
     ['in a branch', pair, 'f((1, if x > 0: 0 else: 2))', []],
