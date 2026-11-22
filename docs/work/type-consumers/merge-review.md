@@ -574,3 +574,73 @@ folder, so no layer change.
   fixed, fold "own before covering" into the same rank.
 - **Fixed since round 3:** layout no longer encodes dispatch (D8). The value model is one
   representation per value again.
+
+# Round 6: delta c367084b..786e097e
+
+REVIEW: merge (A1, A2, B, C and Follow-up D)
+VERDICT: approve with debt. No must-fix. This is a second witness: verify each item yourself.
+
+Checks at 786e097e: tsc, biome, depcruise green. Quick suite 9456 passed, 6 expected fail (B186
+pinned), 0 failed.
+
+## Round 5 items
+
+1. 400-line rule: done. The struct-key diagnostics moved to `diagnostics/struct-keys.ts`; B184
+   files the rest of the split.
+2. DRY membership: done. `memberHolding` in `identity.ts` is the one predicate, read by conformance
+   and lowering; B183 files the `baseOf` pun behind the old copies.
+3. Reuse index: done.
+4. B181: done.
+5. Q118: resolved, and better than asked. The syntax gate is gone: literals stay open until the
+   fit settles them (`fit/literal-advice.ts`). The receiver is the one syntactic read, kept in
+   `method-receivers.ts` with its helper private, so the interim has one wall. §4.3 now states
+   the rule by meaning ("typed by what its value goes into") and the receiver as its one exception.
+
+## QUALITY — must fix
+
+None.
+
+## QUALITY — filed as debt
+
+1. Files already over 400 lines grew again (body-scopes 408 to 425, inference system 435 to 441)
+   -> Q120.
+
+## CORRECTNESS
+
+1. **A regression accepted as debt** — B186: `keep((1, 2))` passed where a
+   `Map<(Int, Int), Int>` is wanted was accepted before open literals and is refused now. It is
+   consistent: the scalar `keep(1)` already infers `Map<1, Int>`, so tuples now share the scalar's
+   defect instead of escaping it. Filing it is defensible because one fix serves both, but it is a
+   regression, not old debt; say so in B186 so it isn't ranked as a nice-to-have.
+2. **The spec claims what B187 contradicts** — §4.3 says choosing sees a tuple's literals as it sees
+   a scalar's. B187 shows that a tuple of literals and a named tuple choose differently between
+   generic overloads. This delta made `reshapesArguments` read the bases, while
+   `takesAsDeclared` still reads the open literals: two readings of one argument inside one
+   choice. Keep B187 next to that sentence.
+
+## INTEGRATION
+
+1. **Advice is a side channel, but a safe one.** Fitting now pushes advice through
+   `ConversionRules.advise` (and `Relating.advise`). I checked whether a failed probe leaves advice
+   behind: it doesn't. `convertedInto` calls it inside `rules.attempt`, whose store rolls back, and
+   advice yields wherever it disagrees (`bounds.ts`). So "probes do not mutate" holds.
+
+## ARCHITECTURE DOC
+
+Still accurate.
+
+## Root causes (round 6)
+
+- **Fitting can only answer yes or no, so it reaches the inference through callbacks.**
+  `ConversionRules` returning a boolean is round 2's root cause, and here it recurs: telling the
+  inference about a literal had to become an optional `advise` callback, present "while inferring
+  only". It is contained and rolls back, but every new piece of knowledge the fit gathers will need
+  another such channel. A fit that returns what it learned (bounds and advice) beside its verdict
+  would end the pattern; weigh it next to Q117.
+- **The tracker's next-ids header is a mirrored copy.** Every filer has to remember to bump it.
+  It was stale in round 5 (B180 with B182 filed) and again here (B183 with B187 filed); corrected
+  to Q121, B188. Derive the next id from the table (delete the header's ids, or have a script read
+  the highest), as AGENTS.md says: derive, never mirror.
+- **Interims in the spec, improved.** The receiver exception is now one marked sentence, not a
+  rule spread over the text. That is the right shape. Still, mark it interim there, pointing at
+  B182, so the spec stops promising it.
