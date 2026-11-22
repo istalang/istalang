@@ -49,7 +49,7 @@
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { RootGoals } from '../../contexts/context.ts';
-import { silent, type UseSite } from '../../contexts/use-site.ts';
+import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall, Witnesses } from '../../surface/resolved-call.ts';
@@ -64,6 +64,7 @@ import {
   type Requirement,
   requiredFunctions,
 } from '../../types/traits/constraints.ts';
+import { constraintRequirements } from '../../types/traits/known-requirements.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
@@ -228,6 +229,10 @@ export function conform(
   if (type.kind === 'error') {
     return 'failed';
   }
+  const meetingAny = meetingEveryBoundAt(site, type);
+  if (meetingAny !== undefined) {
+    return throughRequirements(meeting, constraintRequirements(meetingAny, constraint), search);
+  }
   const { checker } = site;
   const never = isPrimitive(type, 'Never');
   const derivation = never ? undefined : derivationOf(checker, constraint.trait);
@@ -343,6 +348,22 @@ function throughMembers(
   }
   const requirement = membersRequirementFor(site.checker, meeting, members.declaration);
   return calledThrough(meeting, requirement, search);
+}
+
+/**
+ * The witnesses calling each of `requirements` through it, as a type parameter taken as meeting the
+ * constraint meets it: by its functions alone, since nothing instantiates a choice made where it
+ * is taken so (use-site.ts), which reads no associated type or field of it.
+ */
+function throughRequirements(
+  meeting: Meeting,
+  requirements: readonly Requirement[],
+  search: Search,
+): readonly ResolvedCall[] | Failure {
+  const witnesses = requirements.map((each) => calledThrough(meeting, each, search));
+  return (
+    witnesses.find(isFailure) ?? witnesses.filter((each): each is ResolvedCall => !isFailure(each))
+  );
 }
 
 /** The witness calling the function `requirement` names through it, chosen as one would be. */

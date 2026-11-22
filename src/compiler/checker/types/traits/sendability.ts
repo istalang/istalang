@@ -48,16 +48,16 @@ export function isSendable(checker: CheckerContext, type: Type): boolean {
   return isCapturableBy(checker, type, sendableSend);
 }
 
-/** Whether values of `type` reach no disposable, at any depth. */
-export function isInert(checker: CheckerContext, type: Type): boolean {
-  return isCapturableBy(checker, type, inertSend);
-}
-
 /**
  * Whether a function of `Send` `send` may capture values of `type`: no part it holds needs more.
  */
 export function isCapturableBy(checker: CheckerContext, type: Type, send: Type): boolean {
-  return sendabilityOrder.below(checker.sendabilityOf(type).level, send, sameNormalForm);
+  return letsCapture(checker.sendabilityOf(type), send);
+}
+
+/** Whether values of `sendability` let a function of `Send` `send` capture them. */
+export function letsCapture(sendability: ValueSendability, send: Type): boolean {
+  return sendabilityOrder.below(sendability.level, send, sameNormalForm);
 }
 
 /** The least `Send` of a function whose values capture values of `types` (the banner). */
@@ -92,15 +92,20 @@ const holdsNothing: ValueSendability = { level: sendableSend, relevance: 'no' };
 
 /**
  * What values of `type` let a capturing function be, and whether they reach a disposable, folded
- * over every part they hold (the banner); the checker keeps it per type (`sendabilityOf`).
+ * over every part they hold (the banner), each part `takenAsNothing` takes as holding nothing; the
+ * checker keeps it per type (`sendabilityOf`), taking no part so.
  */
-export function sendabilityOfValues(checker: CheckerContext, type: Type): ValueSendability {
+export function sendabilityOfValues(
+  checker: CheckerContext,
+  type: Type,
+  takenAsNothing: (part: Type) => boolean = () => false,
+): ValueSendability {
   return foldValue<ValueSendability>(heldView(checker), type, {
     again: () => holdsNothing,
-    own: (part) => ({
-      level: ownSendability(checker, part),
-      relevance: ownRelevance(checker, part),
-    }),
+    own: (part) =>
+      takenAsNothing(part)
+        ? holdsNothing
+        : { level: ownSendability(checker, part), relevance: ownRelevance(checker, part) },
     join: (first, second) => ({
       level: joinedLevel([first.level, second.level]),
       relevance: moreRelevant(first.relevance, second.relevance),

@@ -19,11 +19,12 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/index.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import type { UseSite } from '../../contexts/use-site.ts';
+import type { CheckerContext, ValueSendability } from '../../contexts/context.ts';
+import { meetingEveryBoundAt, type UseSite } from '../../contexts/use-site.ts';
 import { type DerivedCodec, type JsonDirection, jsonTraits } from '../../surface/json-form.ts';
 import { lackedKind } from '../../types/traits/data-kind.ts';
-import { isInert, isSendable } from '../../types/traits/sendability.ts';
+import { letsCapture, sendabilityOfValues } from '../../types/traits/sendability.ts';
+import { inertSend, sendableSend } from '../../types/type/function-types.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { isWellKnownTrait } from '../../types/type/well-known.ts';
 import type { Meets } from './shortfalls/index.ts';
@@ -46,12 +47,27 @@ export interface Derivation {
 
 /** What `type` lacks to be sendable; undefined when it is. */
 function unsendable(site: UseSite, type: Type): string | undefined {
-  return isSendable(site.checker, type) ? undefined : 'every value inside it to be sendable';
+  return letsCapture(sendabilityAt(site, type), sendableSend)
+    ? undefined
+    : 'every value inside it to be sendable';
 }
 
 /** What `type` lacks to be inert; undefined when it is. */
 function uninert(site: UseSite, type: Type): string | undefined {
-  return isInert(site.checker, type) ? undefined : 'every value inside it to reach no disposable';
+  return letsCapture(sendabilityAt(site, type), inertSend)
+    ? undefined
+    : 'every value inside it to reach no disposable';
+}
+
+/**
+ * What values of `type` let a capturing function be at `site`, where a type parameter taken as
+ * meeting every bound holds nothing, so is sendable and inert (use-site.ts).
+ */
+function sendabilityAt(site: UseSite, type: Type): ValueSendability {
+  const { checker } = site;
+  return (site.meetingEveryBound ?? []).length === 0
+    ? checker.sendabilityOf(type)
+    : sendabilityOfValues(checker, type, (part) => meetingEveryBoundAt(site, part) !== undefined);
 }
 
 /** The derivation of the trait a value crosses as JSON by in `direction`. */

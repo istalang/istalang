@@ -2,14 +2,15 @@
  * Where something is used, for checks that report there: how they report, at the span the site
  * stands at, and whether values cross to the host there. What a check searches never depends on
  * where it is used (witnesses are coherent, §8.2); only crossing to the host spares a codec the
- * Sendable its traits imply (`toHost`). A search whose failure its caller reports as a whole, or
- * that can't fail, searches through a site that reports nothing, and whose instantiations it notes
- * for no check.
+ * Sendable its traits imply (`toHost`), and a clash check's trial call takes its type parameters
+ * as meeting every bound (`meetingEveryBound`), standing for any type both functions take. A
+ * search whose failure its caller reports as a whole, or that can't fail, searches through a site
+ * that reports nothing, and whose instantiations it notes for no check.
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../program/program.ts';
-import { typeParametersOf } from '../../syntax/declarations/index.ts';
+import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type Witnesses, witnessCallsOf } from '../surface/resolved-call.ts';
@@ -28,6 +29,12 @@ export interface UseSite {
    * host takes it back, so only its codecs matter here.
    */
   readonly toHost: boolean;
+  /**
+   * The type parameters taken here as meeting every trait and struct constraint asked of them, in
+   * every search asked here: a clash check's trial call's (constructs/declarations/functions/
+   * clashes.ts). A member union is judged as declared: inference fills one only so.
+   */
+  readonly meetingEveryBound?: readonly TypeParameter[] | undefined;
   /**
    * Notes that the instantiation made here gives `declaration` `typeArguments` and passes it
    * `witnesses`, each run instantiated with what it is passed for: every type `match` they reach
@@ -96,6 +103,16 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
       }
     },
   };
+}
+
+/** The type parameter `type` is, when `site` takes it as meeting every bound. */
+export function meetingEveryBoundAt(site: UseSite, type: Type): TypeParameter | undefined {
+  const declaration =
+    type.kind === 'parameter' && type.within === undefined ? type.declaration : undefined;
+  return declaration?.kind === 'TypeParameter' &&
+    site.meetingEveryBound?.includes(declaration) === true
+    ? declaration
+    : undefined;
 }
 
 /** A site that only searches, reporting nothing. */

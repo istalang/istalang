@@ -40,6 +40,7 @@ import {
   typeParametersOf,
 } from '../../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { positionalCounts } from '../../../resolution/choosing/binding.ts';
 import type {
@@ -54,6 +55,7 @@ import {
   chosenWithBudgetHolding,
   signatureOf,
 } from '../../../resolution/choosing/choice.ts';
+import { rootGoalsAt } from '../../../resolution/conformance/root-goals.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
@@ -158,12 +160,11 @@ function clash(
     Math.max(first.fixed.length, second.fixed.length) + 1,
   );
   for (let count = Math.max(first.minimum, second.minimum); count <= most; count += 1) {
-    const pairs = instantiatedPairs(checker, slotPairs(count, first, second), [
-      ...first.typeParameters,
-      ...second.typeParameters,
-    ]);
-    // The types tried stand for any argument meeting both functions' bounds (`Bounds`).
-    const given = { site: first.declaration, bounds: 'ranked' } as const;
+    const typeParameters = [...first.typeParameters, ...second.typeParameters];
+    const pairs = instantiatedPairs(checker, slotPairs(count, first, second), typeParameters);
+    // The types tried stand for any argument meeting both functions' bounds (`BoundGoals`).
+    const trial = { ...searchSite(checker), meetingEveryBound: typeParameters };
+    const given = { site: first.declaration, preferring: rootGoalsAt(trial) };
     const tiedIn = (choice: Choice | undefined) =>
       [first, second].every(
         ({ declaration }) =>
