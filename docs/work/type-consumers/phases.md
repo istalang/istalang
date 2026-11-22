@@ -118,7 +118,7 @@ holder; `resolution/choosing/candidates.ts` keeps discovering nested holders and
   `askGuaranteed(type, isOpaque, some)`): parameter, variable, computed: true; meet or difference:
   true where a part it reaches is; `any`, tuple, concrete: false. Callers: keys and field types
   (`struct-keys.ts`), `known-constraints.ts`' field and associated rules, `places.ts`,
-  `shortfalls.ts` (bug 7), `checked-field.ts`, the editor's hover. Each caller whose answer changes
+  `shortfalls/index.ts` (bug 7), `checked-field.ts`, the editor's hover. Each caller whose answer changes
   gets a row; the others a line in B's report saying why.
 - `awaitsInstantiation` and `reducesOnceKnown`: A2's, read as it leaves them; B builds on
   `reducesOnceKnown` rather than a second home, and moves `unsolved` to `awaitsInstantiation` with
@@ -160,7 +160,7 @@ only the write question, the combinators with `readsThroughConstraints`, and cod
 - bug 4: both flow-IR reads `const (a, b) = t` makes for `t: (Int, Int) - (0, 0)` are `Int`;
   `t.0` there and on `type List = (Int, List?)` stays `Int` (green control);
 - bug 7: with `T is struct { a: Int }`, a `T - None` value passes where `struct { a: Int }` is
-  required (refused today, `shortfalls.ts`);
+  required (refused today, `shortfalls/index.ts`);
 - preserved: every write refused today keeps its code and reason (5153, 5152), for fields and tuple
   items; a field a struct constraint names is still writable; `x ?? x` on `T` is 5406 and on `T?`
   checks; for `T & ((Int, Int) - (0, 0))` the items are `Int, Int` and the JSON form is a

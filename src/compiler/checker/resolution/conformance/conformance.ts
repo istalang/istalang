@@ -16,12 +16,12 @@
  *   getter chosen as a witness is, as `fn get name(self: Self)` giving that type (§8.2), a
  *   witness of the constraint after its functions', through which lowering reads the field once
  *   it knows the type. A required associated type, and a struct constraint's entries, are met as
- *   shortfalls.ts judges them.
+ *   shortfalls/ judges them.
  * - A trait the compiler derives (derived-traits.ts) asks what its rule asks of every type first,
  *   and a required function no function is declared for is met by the witness it derives. On a
  *   union, any other trait's is met through its members (union-traits.ts, §8.2).
- * - Struct-constraint field checks (shortfalls.ts), union-member checks (`throughMembers`) and a
- *   derived codec's parts are coinductive on the active search stack for concrete types: a
+ * - Struct-constraint field checks (shortfalls/index.ts), union-member checks (`throughMembers`)
+ *   and a derived codec's parts are coinductive on the active search stack for concrete types: a
  *   `(struct, struct constraint)`, `(union, constraint)` or `(type, codec trait)` goal already
  *   active counts as met (`silentMeets`). A search judges each goal once (witness-outcomes.ts
  *   `SearchGoals`), finding a failure again where its site reports.
@@ -83,7 +83,8 @@ import { fieldGetters, lacks, type Meeting, meetingKey, metBy } from './meetings
 import { neverWitness } from './never-traits.ts';
 import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
-import { associatedShortfall, type Meets, meetsStructModel } from './shortfalls.ts';
+import { associatedShortfall } from './shortfalls/associated-types.ts';
+import { type Meets, meetsStructModel } from './shortfalls/index.ts';
 import { type MembersMeeting, membersCall, membersShortfall } from './union-traits.ts';
 import {
   boundReached,
@@ -257,8 +258,8 @@ export function conform(
 }
 
 /**
- * How a search judges traits and active goals (`Meets`, shortfalls.ts) without reporting unmet
- * ones.
+ * How a search judges traits and active goals (`Meets`, shortfalls/index.ts) without reporting
+ * unmet ones.
  */
 export function silentMeets(site: UseSite, search: Search = startSearch()): Meets {
   return meetsWithin(site, search, deeper(search));
