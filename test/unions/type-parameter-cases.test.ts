@@ -50,6 +50,7 @@ describe('a type parameter heading a case', () => {
       'last<String>("a")',
       'inside<Int>(1)',
       'inside<P>(1)',
+      'inside<String>(1)',
       'inside<P>(P{x: 1})',
       'inside<any(Shows)>(1)',
       'met<Int, Int>(1)',
@@ -62,7 +63,7 @@ describe('a type parameter heading a case', () => {
       'maybe<Int?>(none)',
     ];
     expect(await runMain('String', joinedCalls(calls), declarations)).toBe(
-      '1|1|2|2|1|1|2|1|1|1|2|2|true|false|2|1|1',
+      '1|1|2|2|1|1|2|2|1|1|1|2|2|true|false|2|1|1',
     );
   });
 
