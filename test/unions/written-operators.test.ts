@@ -34,6 +34,39 @@ describe('a difference (Rule 6)', () => {
     expect(codesOf(tupled, 'fn main() -> Int: tupled(0)')).toEqual([5001]);
   });
 
+  // §4.3 at a call: an argument's literals are fitted as the call settles them, never widened
+  // first, so a difference tests the literal itself, as it does for a value written elsewhere.
+  it.each([
+    ['a one-element tuple', 'fn f(c: Int - 0) -> Int: 0', 'f((1,))'],
+    ['a String one', 'fn f(c: String - "") -> Int: 0', 'f(("a",))'],
+    [
+      'a one-element tuple given a variable',
+      'fn only<T>(x: T - 0, y: T) -> Int: 0',
+      'only((1,), 2)',
+    ],
+    ['a receiver', 'fn m(self: Int - 0) -> Int: 0', '(1,).m()'],
+    ['a scalar receiver', 'fn m(self: Int - 0) -> Int: 0', '1.m()'],
+    ['a pair', 'fn f(d: (Int, Int) - (0, 0)) -> Int: 0', 'f((1, 2))'],
+    [
+      'a meet another argument decides',
+      'fn f<T>(x: (Int, Int) & T, y: T) -> Int: 0',
+      'f((1, 2), (3, 4))',
+    ],
+  ])('takes a literal argument through %s', (_case, declaration, call) => {
+    expect(codesOf(declaration, `fn main(x: Int) -> Int: ${call}`)).toEqual([]);
+  });
+
+  it('refuses a literal argument the difference takes out', () => {
+    expect(codesOf('fn f(c: Int - 0) -> Int: 0', 'fn main() -> Int: f((0,))')).toEqual([5001]);
+    const pair = 'fn f(d: (Int, Int) - (0, 0)) -> Int: 0';
+    expect(codesOf(pair, 'fn main() -> Int: f((0, 0))')).toEqual([5001]);
+  });
+
+  it('takes a pair of literals where a difference is expected', () => {
+    const body = 'fn main() -> Int:\n  const d: (Int, Int) - (0, 0) = (1, 2)\n  0';
+    expect(codesOf(body)).toEqual([]);
+  });
+
   // §4.5: the element is built where the type the conversion gives it to is expected.
   it("builds a one-element tuple's element where the type it converts to is expected", () => {
     expect(codesOf('fn main() -> Int:\n  const c: Array<Int> = ([],)\n  0')).toEqual([]);

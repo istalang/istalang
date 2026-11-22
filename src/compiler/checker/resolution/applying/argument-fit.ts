@@ -13,9 +13,10 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import type { LiteralType, Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { givenKeysOwner } from '../../types/written/key-types.ts';
+import { isWrittenOfLiterals } from '../../types/written/written-literals.ts';
 import type { Taken } from '../choosing/applicability.ts';
 import type { CallArgument } from '../choosing/call-arguments.ts';
 import type { Application } from '../choosing/choice.ts';
@@ -25,7 +26,6 @@ import type { Instantiation } from '../conformance/conformance.ts';
 interface FittedArgument {
   readonly node?: Expression | undefined;
   readonly type: Type | undefined;
-  readonly literal?: LiteralType | undefined;
   readonly isSpread?: boolean | undefined;
 }
 
@@ -66,8 +66,9 @@ export function recordArgumentKeys(
 
 /**
  * Fits each argument to the type it fills, `expected` by argument number, checking first one the
- * chosen function decides that wasn't judged already, and checking a scalar literal again, which
- * has its literal type where the type it fills expects one (§4.3).
+ * chosen function decides that wasn't judged already, and checking one written of literals again, a
+ * literal or a tuple of them, each of which has its literal type where the type it fills expects one
+ * (§4.3).
  */
 export function fitArguments(
   context: BodyContext,
@@ -83,7 +84,7 @@ export function fitArguments(
     if (isSpread !== true) {
       // A decided argument judged already, a lambda or a `struct{…}`, keeps what it was checked to be.
       const own = type ?? context.checkedTypeOf(node);
-      const checked = own === undefined || argument.literal !== undefined;
+      const checked = own === undefined || isWrittenOfLiterals(node);
       context.fit(checked ? context.expression(node, parameter) : own, parameter, node);
     }
   });

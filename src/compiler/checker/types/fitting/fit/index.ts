@@ -52,7 +52,7 @@ import {
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { layoutDecided, openKeysIn, reducesOnceKnown } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
-import { budgetReadingOf, mustHold } from '../../type/answers.ts';
+import { type Answer, budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import { argumentVariance } from '../../type/form-variance.ts';
 import type { Futures } from '../../type/function-types.ts';
@@ -134,6 +134,11 @@ export interface ConversionRules extends Fitting {
   readonly ordered?: PartsRelation['ordered'] | undefined;
   readonly attempt?: ((probe: () => boolean) => boolean) | undefined;
   readonly trial?: ((probe: () => boolean) => boolean) | undefined;
+  /**
+   * Whether a question the fit asks of its own holds now: surely, past its budget as the rules
+   * read it; while inferring, one not yet decided holds, fitted again once the variables settle.
+   */
+  readonly holds?: ((answer: Answer) => boolean) | undefined;
 }
 
 /**
@@ -141,12 +146,16 @@ export interface ConversionRules extends Fitting {
  * match itself, which parts are fitted by.
  */
 interface Matching
-  extends Omit<ConversionRules, 'exact' | 'same' | 'entersAny' | 'ordered' | 'attempt' | 'trial'>,
+  extends Omit<
+      ConversionRules,
+      'exact' | 'same' | 'entersAny' | 'ordered' | 'attempt' | 'trial' | 'holds'
+    >,
     PartsRelation {
   readonly exact: (expected: Type, found: Type) => boolean;
   readonly entersAny: (found: Type, target: AnyType) => boolean;
   readonly attempt: (probe: () => boolean) => boolean;
   readonly trial: (probe: () => boolean) => boolean;
+  readonly holds: (answer: Answer) => boolean;
 }
 
 /** How `found` fits `expected`; undefined when nothing makes it fit. */
@@ -181,6 +190,7 @@ function matchingWith(rules: ConversionRules): Matching {
     ordered: rules.ordered ?? ((order, lower, upper) => order.below(lower, upper, sameNormalForm)),
     attempt: rules.attempt ?? ((probe) => probe()),
     trial: rules.trial ?? ((probe) => probe()),
+    holds: rules.holds ?? ((answer) => mustHold(answer, budgetReadingOf(rules))),
     relating: new UnfoldingPairs(),
     fits: (found, expected) => testedFit(matched(found, expected, matching)) !== undefined,
   };
@@ -320,9 +330,14 @@ function convertedInto(found: Type, expected: Type, rules: Matching): Conversion
   const held = rules.attempt(() => {
     conversion = rules.exact(of, found) ? { kind: 'none' } : convertedInto(found, of, rules);
     const value = conversion === undefined ? undefined : convertedValueOf(found, conversion);
-    return (
-      value !== undefined && mustHold(areDisjoint(value, minus, rules), budgetReadingOf(rules))
-    );
+    if (value === undefined) {
+      return false;
+    }
+    // Another value the conversion makes goes into the difference as any value does (Rule 6), so a
+    // literal it holds open is held by the difference, which keeps it (§4.3).
+    return value === found
+      ? rules.holds(areDisjoint(value, minus, rules))
+      : rules.fits(value, expected);
   });
   return held ? conversion : undefined;
 }
