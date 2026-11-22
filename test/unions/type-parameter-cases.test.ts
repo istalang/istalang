@@ -1,12 +1,14 @@
 /**
- * A type parameter heading a case (§11.3), on the subjects its instantiation decides beyond a
- * `T | Int`: an `any` value, whose value inside is tested for the type the instantiation gives `T`;
- * another parameter's value, as their meet; a `T?`, whose `none` case stays unwarned though `T`
- * may hold `none`, the union collapsing as it does for `T | Int`.
+ * A type parameter heading a case (§11.3), naming the type each instantiation gives it: on a
+ * `T | Int` it selects the `T` member, a case it overlaps at some instantiation staying unwarned
+ * (§11.4); on an `any` value it tests the value inside for that type; on another parameter's value
+ * or a concrete one, their meet; on a `T?`, whose `none` case stays unwarned though `T` may hold
+ * `none`, the union collapsing as it does for `T | Int`.
  */
 
 import { describe, expect, it } from 'vitest';
-import { codesOf, joinedCalls, runMain } from '../written-types.test-kit.ts';
+import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
+import { codesOf, completionNamesAt, joinedCalls, runMain } from '../written-types.test-kit.ts';
 
 const declarations = [
   'trait Shows:',
@@ -14,6 +16,14 @@ const declarations = [
   'struct P { x: Int }',
   'fn show(self: P) -> String: "p"',
   'fn show(self: Int) -> String: "i"',
+  'fn first<T>(x: T | Int) -> Int:',
+  '  match x:',
+  '    case T: 1',
+  '    case Int: 2',
+  'fn last<T>(x: T | Int) -> Int:',
+  '  match x:',
+  '    case Int: 2',
+  '    case T: 1',
   'fn inside<T>(v: any(Shows)) -> Int:',
   '  match v:',
   '    case T: 1',
@@ -22,6 +32,7 @@ const declarations = [
   '  match x:',
   '    case T: 1',
   '    case _: 2',
+  'fn tested<T>(x: Int) -> Bool: x is T',
   'fn maybe<T>(x: T?) -> Int:',
   '  match x:',
   '    case T: 1',
@@ -32,6 +43,11 @@ describe('a type parameter heading a case', () => {
   it('tests each subject for the type its instantiation gives the parameter', async () => {
     expect(codesOf(...declarations)).toEqual([]);
     const calls = [
+      'first<Int>(3)',
+      'first<String>("a")',
+      'first<String>(3)',
+      'last<Int>(3)',
+      'last<String>("a")',
       'inside<Int>(1)',
       'inside<P>(1)',
       'inside<P>(P{x: 1})',
@@ -39,10 +55,30 @@ describe('a type parameter heading a case', () => {
       'met<Int, Int>(1)',
       'met<String, Int>(1)',
       'met<Int, Int | String>("a")',
+      'tested<Int>(3)',
+      'tested<String>(3)',
       'maybe<Int>(none)',
       'maybe<Int>(1)',
       'maybe<Int?>(none)',
     ];
-    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('1|2|1|1|1|2|2|2|1|1');
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe(
+      '1|1|2|2|1|1|2|1|1|1|2|2|true|false|2|1|1',
+    );
+  });
+
+  it('covers only its own values, taking none apart', () => {
+    const { nonExhaustiveMatch, notStructValue } = checkerDiagnostics;
+    expect(codesOf('fn f<T>(x: Int) -> Int:', '  match x:', '    case T: 1')).toEqual([
+      nonExhaustiveMatch.code,
+    ]);
+    expect(
+      codesOf('fn f<T>(x: T | Int) -> Int:', '  match x:', '    case T{a}: 1', '    case _: 2'),
+    ).toEqual([notStructValue.code]);
+  });
+
+  it('is offered where a case names a type', () => {
+    expect(completionNamesAt('fn f<T>(x: T | Int) -> Int:', '  match x:', '    case ‸')).toContain(
+      'T',
+    );
   });
 });
