@@ -25,7 +25,7 @@ import type { TypeRules } from '../../../../types/type/type-rules.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
 import { structFieldStep, structParts, takenApart, type ValuePart } from '../parts.ts';
 import type { Refusing } from '../refusals.ts';
-import { type HeadedPart, headedTake, shapedTake, type Take } from '../takes.ts';
+import { byHead, type KindTake, shapedTake } from '../takes.ts';
 import { partTaken, type Reporting, type Taking, takeStructFields } from '../taking.ts';
 
 /**
@@ -48,8 +48,8 @@ function isStructNotKnown(context: BodyContext, type: Type): boolean {
 function takeFieldsByName<Target>(
   taking: Taking<Target>,
   items: readonly (FieldTarget<Target> & { readonly name: Identifier })[],
-  { part, head }: HeadedPart,
-): Take {
+  part: ValuePart,
+): KindTake {
   const names = new Set<string>();
   let takenTwice = false;
   const parts = items.map(({ name, target }) => {
@@ -59,9 +59,7 @@ function takeFieldsByName<Target>(
     const path = [...part.path, structFieldStep(part, name.text)];
     return partTaken(taking, target, { type, path });
   });
-  return takenTwice
-    ? shapedTake(guardShape)
-    : headedTake(taking.context.checker.typeRules, { head, parts, shaped: () => guardShape });
+  return takenTwice ? shapedTake(guardShape) : byHead(() => guardShape, parts);
 }
 
 /** The type of the field `name` names in `part`'s struct; reported and the error type when none. */
@@ -115,19 +113,15 @@ function restType(rules: TypeRules, of: Type, named: readonly string[], rest: Re
  * A struct pattern: a struct value's, which always matches, taken apart as `takenApart` says; one
  * naming a variant never reaches it (`refusedBraces`).
  */
-export function takeStruct(
-  walk: Refusing,
-  node: StructPattern,
-  { part: whole, head }: HeadedPart,
-): Take {
+export function takeStruct(walk: Refusing, node: StructPattern, whole: ValuePart): KindTake {
   const part = takenApart(whole);
   const items = node.fields.flatMap((item) =>
     item.kind === 'Invalid' ? [] : [{ name: item.field, span: item.span, target: item }],
   );
   const take =
     node.type === undefined && isStructNotKnown(walk.context, part.type)
-      ? takeFieldsByName(walk, items, { part, head })
-      : takeStructFields(walk, items, namedFields(walk, node, part), { part, head });
+      ? takeFieldsByName(walk, items, part)
+      : takeStructFields(walk, items, namedFields(walk, node, part), part);
   const rest = restBinding(walk.context.checker.typeRules, node, part);
   if (rest !== undefined) {
     walk.bindings.push(rest);

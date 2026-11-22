@@ -26,7 +26,7 @@ import { constructorsTaken, type Taken } from '../../../types/algebra/constructo
 import { meetOf, unionOf } from '../../../types/algebra/index.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { anyShape, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
+import { anyShape, eitherOf, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import { memberShape, takenShape } from '../exhaustiveness/shapes.ts';
 import { ownTypeOf, type ValuePart } from './parts.ts';
 
@@ -53,33 +53,41 @@ export interface PartTaken {
   readonly take: Take;
 }
 
-/** A part a pattern's head surely takes `head` of (`headedTake`). */
-export interface HeadedPart {
-  readonly part: ValuePart;
-  readonly head: Type;
-}
-
 /** The take of every value of `part`: its own type's. */
 export function takenWhole(part: ValuePart): Take {
   return typedTake(ownTypeOf(part));
 }
 
 /**
- * What a pattern takes whose head surely takes `head` of its part and whose `parts` take theirs
- * (the banner): the head's values where it surely takes some and every part takes all of its own,
- * else the shape `shaped` builds of the parts' rows.
+ * What a kind of pattern takes before its head is read (walk/index.ts `takeRest`): the parts it
+ * takes apart, and the shape `shaped` builds of their rows (`headedTake`).
  */
-export function headedTake(rules: AlgebraRules, { head, parts = [], shaped }: HeadedTaking): Take {
+export interface ByHead {
+  readonly kind: 'byHead';
+  readonly parts: readonly PartTaken[];
+  readonly shaped: (rows: readonly Shape[]) => Shape;
+}
+
+/** What a kind of pattern takes: a take, or one its head decides (`ByHead`). */
+export type KindTake = Take | ByHead;
+
+/** The take its head decides of a pattern taking `parts` apart, its shape built by `shaped`. */
+export function byHead(
+  shaped: (rows: readonly Shape[]) => Shape,
+  parts: readonly PartTaken[] = [],
+): ByHead {
+  return { kind: 'byHead', parts, shaped };
+}
+
+/**
+ * What a pattern takes whose head surely takes `head` of its part (the banner): the head's values
+ * where it surely takes some and every part takes all of its own, else the shape built of the
+ * parts' rows.
+ */
+export function headedTake(rules: AlgebraRules, head: Type, { parts, shaped }: ByHead): Take {
   return !isPrimitive(head, 'Never') && parts.every(takesWhole)
     ? typedTake(head)
     : shapedTake(shaped(rowsOf(rules, parts)));
-}
-
-/** A pattern's head and the parts it takes apart (`headedTake`). */
-interface HeadedTaking {
-  readonly head: Type;
-  readonly parts?: readonly PartTaken[];
-  readonly shaped: (rows: readonly Shape[]) => Shape;
 }
 
 /** The rows `parts` take for exhaustiveness, each of its own part. */
@@ -87,6 +95,10 @@ export function rowsOf(rules: AlgebraRules, parts: readonly PartTaken[]): readon
   return parts.map(({ own, take }) => rowOf(rules, own, take));
 }
 
+/**
+ * Whether a part takes all of its own type: by identity, since the walk hands a part's own type
+ * down as it is; a type rebuilt equal would only lose narrowing, never cover too much.
+ */
 function takesWhole({ own, take }: PartTaken): boolean {
   return take.kind === 'typed' && take.type === own;
 }
@@ -107,7 +119,7 @@ export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape {
     case 'selected':
       return memberShape(take.type, rowOf(rules, take.type, take.inner));
     case 'alternatives':
-      return { kind: 'or', alternatives: take.takes.map((each) => rowOf(rules, own, each)) };
+      return eitherOf(take.takes.map((each) => rowOf(rules, own, each)));
     default: {
       const unhandled: never = take;
       return unhandled;

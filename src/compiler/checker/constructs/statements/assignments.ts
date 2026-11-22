@@ -270,7 +270,9 @@ function assignPart(
 ): Take {
   switch (target.kind) {
     case 'destructuring':
-      return takeApart(assigning, target.destructuring, part);
+      // A target always matches, so it takes all of the part it takes apart.
+      takeApart(assigning, target.destructuring, part);
+      return takenWhole(part);
     case 'unnamed':
       assigning.parts.push({
         kind: 'unnamed',

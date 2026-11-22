@@ -12,7 +12,7 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
-import type { FieldMember, Type } from '../../../types/type/index.ts';
+import type { FieldMember } from '../../../types/type/index.ts';
 import { guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import { structKey, tupleKey } from '../exhaustiveness/shapes.ts';
 import {
@@ -23,7 +23,14 @@ import {
   takenApart,
   type ValuePart,
 } from './parts.ts';
-import { headedTake, type PartTaken, shapedTake, type Take, typedTake } from './takes.ts';
+import {
+  byHead,
+  type KindTake,
+  type PartTaken,
+  shapedTake,
+  type Take,
+  typedTake,
+} from './takes.ts';
 
 /**
  * Where a value is taken apart: the body checking it, and where a mistake in what takes it apart is
@@ -64,62 +71,57 @@ export function takeTargets<Target, Step extends PartStep>(
   targets: readonly Target[],
   part: ValuePart<Step | number | FieldStep>,
   span: AnchoredSpan,
-): Take {
+): void {
   const [only] = targets;
   if (targets.length === 1 && only !== undefined) {
-    return taking.take(only, part);
+    taking.take(only, part);
+  } else {
+    takeApart(taking, { kind: 'tuple', elements: targets, span }, part);
   }
-  return takeApart(taking, { kind: 'tuple', elements: targets, span }, part);
 }
 
 /**
  * Takes a value of `part` apart as `destructuring` says, each of its targets taking its part: a
- * tuple of exactly as many elements, or a struct value's fields (parts.ts), its head the part's own
- * type. Which parts the value has is chosen by its type now (proposal 21, Rule 2), a difference's by
- * its left side (`takenApart`).
+ * tuple of exactly as many elements, or a struct value's fields (parts.ts). Which parts the value
+ * has is chosen by its type now (proposal 21, Rule 2), a difference's by its left side
+ * (`takenApart`).
  */
 export function takeApart<Target, Step extends PartStep>(
   taking: Taking<Target, Step | number | FieldStep>,
   destructuring: Destructuring<Target>,
   whole: ValuePart<Step | number | FieldStep>,
-): Take {
+): KindTake {
   const part = takenApart({
     ...whole,
     type: taking.context.scopes.choosing(whole.type, taking.site),
   });
-  const head = ownTypeOf(whole);
   if (destructuring.kind === 'tuple') {
     const { elements, span } = destructuring;
     const parts = elementParts(taking, part, elements.length, span);
-    return headedTake(taking.context.checker.typeRules, {
-      head,
-      parts: elements.map((element, index) => partTaken(taking, element, parts[index] ?? part)),
-      shaped: (rows) => constructed(tupleKey, rows),
-    });
+    return byHead(
+      (rows) => constructed(tupleKey, rows),
+      elements.map((element, index) => partTaken(taking, element, parts[index] ?? part)),
+    );
   }
   const fields = structParts(taking, destructuring.type, part.type, destructuring.span);
-  return takeStructFields(taking, destructuring.items, fields, { part, head });
+  return takeStructFields(taking, destructuring.items, fields, part);
 }
 
 /**
  * Takes a struct value of `part` apart into `items`, each taking the field of `fields` it names, the
- * struct's (parts.ts `structParts`), its head surely taking `head`; unknown fields, after a report
- * or for an error value, act as a guard.
+ * struct's (parts.ts `structParts`); unknown fields, after a report or for an error value, act as
+ * a guard.
  */
 export function takeStructFields<Target, Step extends PartStep>(
   taking: Taking<Target, Step | FieldStep>,
   items: readonly FieldTarget<Target>[],
   fields: readonly FieldMember[] | undefined,
-  { part, head }: { readonly part: ValuePart<Step | FieldStep>; readonly head: Type },
-): Take {
+  part: ValuePart<Step | FieldStep>,
+): KindTake {
   const parts = takeFields(taking, items, fields, part);
   return fields === undefined
     ? shapedTake(guardShape)
-    : headedTake(taking.context.checker.typeRules, {
-        head,
-        parts,
-        shaped: (rows) => constructed(structKey, rows),
-      });
+    : byHead((rows) => constructed(structKey, rows), parts);
 }
 
 /**

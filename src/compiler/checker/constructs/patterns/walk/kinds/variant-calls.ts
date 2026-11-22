@@ -56,7 +56,7 @@ import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import { ownTypeOf, type ValuePart } from '../parts.ts';
-import { type HeadedPart, headedTake, type Take, takenWhole } from '../takes.ts';
+import { byHead, type KindTake, type Take, takenWhole } from '../takes.ts';
 import { constructed, type Reporting } from '../taking.ts';
 import type { ArrayItems } from './arrays.ts';
 import { type ItemTaking, takeArray } from './arrays.ts';
@@ -163,15 +163,14 @@ interface BoundCall {
 }
 
 /**
- * `node`, naming a variant, over `part`, its head surely taking `head`: its variant's test, then
- * each field against the argument bound to it.
+ * `node`, naming a variant, over `part`: its variant's test, then each field against the argument
+ * bound to it.
  */
 export function takeVariantCall(
   walk: ItemTaking,
   node: VariantCallPattern,
-  { part, head }: HeadedPart,
-): Take {
-  const rules = walk.context.checker.typeRules;
+  part: ValuePart,
+): KindTake {
   const naming = walk.context.entityOf(lastName(node.callee.path));
   if (naming?.kind !== 'variant' && naming?.kind !== 'variants') {
     return unreachable('A call pattern naming no variant is refused before it is taken.');
@@ -182,7 +181,7 @@ export function takeVariantCall(
     walk.take(argument, { type: errorType, path: part.path });
   }
   if (variant === undefined) {
-    return headedTake(rules, { head, shaped: () => anyShape });
+    return byHead(() => anyShape);
   }
   walk.context.patterns.recordFields(node, variant.fields);
   walk.found.push(variant.test);
@@ -202,14 +201,14 @@ export function takeVariantCall(
         variant.key,
         variant.fields.map(() => anyShape),
       );
-    return headedTake(rules, { head, shaped });
+    return byHead(shaped);
   }
   const parts = variant.fields.map((field, index) => {
     const taken = fieldPart(part, { variant: variant.key, field, index });
     const take = takeField(walk, { call, field, source: binding[index] }, taken);
     return { own: ownTypeOf(taken), take };
   });
-  return headedTake(rules, { head, parts, shaped: (rows) => constructed(variant.key, rows) });
+  return byHead((rows) => constructed(variant.key, rows), parts);
 }
 
 /**

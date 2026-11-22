@@ -21,9 +21,8 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { errorType, intType } from '../../../../types/type/primitives.ts';
 import { arrayElement } from '../../../../types/type/well-known.ts';
-import { anyShape } from '../../exhaustiveness/shape-forms.ts';
-import { ownTypeOf, takenApart, type ValuePart } from '../parts.ts';
-import { headedTake, rowsOf, shapedTake, type Take } from '../takes.ts';
+import { takenApart, type ValuePart } from '../parts.ts';
+import { rowsOf, shapedTake, type Take, takenWhole } from '../takes.ts';
 import { partTaken, type Reporting, type Taking } from '../taking.ts';
 import { compareFunction } from './ranges.ts';
 
@@ -69,11 +68,11 @@ export function takeArray(walk: ItemTaking, items: ArrayItems, whole: ValuePart)
       path: [...part.path, between],
     });
   }
-  const rules = walk.context.checker.typeRules;
+  // An array pattern on no array was reported, or its part is in error: it takes the part whole.
   if (array === undefined) {
-    const parts = [...taken.prefix, ...taken.suffix];
-    return headedTake(rules, { head: ownTypeOf(whole), parts, shaped: () => anyShape });
+    return takenWhole(whole);
   }
+  const rules = walk.context.checker.typeRules;
   return shapedTake({
     kind: 'array',
     prefix: rowsOf(rules, taken.prefix),

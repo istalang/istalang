@@ -83,7 +83,7 @@ export const guardShape: Shape = { kind: 'guard' };
 /** The shape matching no value: of a pattern its part's type rules out (§11.3). */
 export const nothingShape: Shape = { kind: 'or', alternatives: [] };
 
-/** Whether `shape` matches no value: `nothingShape`, the one form of it. */
+/** Whether `shape` matches no value: `nothingShape`, the one form `eitherOf` builds of it. */
 export function isNothing(shape: Shape): boolean {
   return shape.kind === 'or' && shape.alternatives.length === 0;
 }
@@ -134,7 +134,7 @@ export function reachingOf(shape: Shape): Shape {
     case 'constructor':
       return { ...shape, arguments: shape.arguments.map(reachingOf) };
     case 'or':
-      return { kind: 'or', alternatives: shape.alternatives.map(reachingOf) };
+      return eitherOf(shape.alternatives.map(reachingOf));
     case 'array':
       return {
         ...shape,

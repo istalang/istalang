@@ -69,7 +69,17 @@ import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
 import type { Leaf, Selection } from './pattern-tests.ts';
 import { bindAt, type Refusing, refused, refusedBraces, refusedCall } from './refusals.ts';
 import { refuseTypeArguments, selectionOf } from './selections.ts';
-import { rowOf, shapedTake, surelyOf, type Take, takenWhole, typedTake } from './takes.ts';
+import {
+  byHead,
+  headedTake,
+  type KindTake,
+  rowOf,
+  shapedTake,
+  surelyOf,
+  type Take,
+  takenWhole,
+  typedTake,
+} from './takes.ts';
 import { takeApart, takeTargets } from './taking.ts';
 
 /**
@@ -186,11 +196,8 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
 }
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-/**
- * Each kind of pattern taken at its part, as tested, whose head surely takes `head` of it (takes.ts
- * `headedTake`): what it takes.
- */
-const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart, Type], Take> = {
+/** Each kind of pattern taken at its part, as tested: what it takes, or what its head decides. */
+const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart], KindTake> = {
   WildcardPattern: (walk, node, part) => {
     if (!walk.refutable) {
       walk.unnamed.push({ name: node, ...part });
@@ -207,30 +214,29 @@ const patternHandlers: Handlers<Walk, Pattern | PatternPart, [ValuePart, Type], 
   RangePattern: (walk, node, part) => tested(walk, node, part, () => rangeLeaf(walk, node, part)),
   // What it selects of a union or an `any` value comes first (selections.ts); reached here, it
   // matches every value of its part, as a type pattern naming the part's type does.
-  AnyPattern: (walk, node, part, head) =>
-    tested(walk, node, part, () => ({ tests: [], take: typedTake(head) })),
+  AnyPattern: (walk, node, part) =>
+    tested(walk, node, part, () => ({ tests: [], take: byHead(() => anyShape) })),
   RestPattern: (walk, node, part) => {
     if (node.target.kind === 'Identifier') {
       walk.bindings.push({ name: node.target, ...part });
     }
     return takenWhole(part);
   },
-  NamePattern: (walk, node, part, head) => {
+  NamePattern: (walk, node, part) => {
     // `a.` cut short, as code being typed leaves it, names nothing: the parser reported it.
     if (isMissingName(lastName(node.path))) {
       return shapedTake(guardShape);
     }
-    return tested(walk, node, part, () => reference(walk, node, { part, head }));
+    return tested(walk, node, part, () => reference(walk, node, part));
   },
-  LiteralPattern: (walk, node, part, head) =>
-    tested(walk, node, part, () => literal(walk, node, { part, head })),
+  LiteralPattern: (walk, node, part) => tested(walk, node, part, () => literal(walk, node, part)),
   ParenthesizedPattern: () => unreachable('Parenthesized patterns are unwrapped before dispatch.'),
   AsPattern: () => unreachable('An as-pattern is taken before dispatch.'),
   TuplePattern: (walk, node, part) =>
     takeApart(walk, { kind: 'tuple', elements: node.elements, span: node.span }, part),
-  StructPattern: (walk, node, part, head) => takeStruct(walk, node, { part, head }),
-  VariantCallPattern: (walk, node, part, head) =>
-    walk.refutable ? takeVariantCall(walk, node, { part, head }) : refused(walk, node, part),
+  StructPattern: (walk, node, part) => takeStruct(walk, node, part),
+  VariantCallPattern: (walk, node, part) =>
+    walk.refutable ? takeVariantCall(walk, node, part) : refused(walk, node, part),
   NamedPatternArgument: (walk, item, part) => walk.take(item.pattern, part),
   OtherFieldsPattern: (_walk, _node, part) => takenWhole(part),
   BindFieldPattern: (walk, item, part) => {
@@ -342,14 +348,15 @@ function takeSelected(walk: Walk, node: Pattern | PatternPart, selection: Select
 
 /**
  * `node` taken apart at `part`, as tested against its own type, by its kind's handler, its head
- * surely taking what it covers (covers.ts), else the part's own type: what it takes, and what it
- * leaves to what binds it.
+ * surely taking what it covers (covers.ts), else the part's own type (takes.ts `headedTake`): what
+ * it takes, and what it leaves to what binds it.
  */
 function takeRest(walk: Walk, node: Pattern | PatternPart, part: ValuePart): Matched {
+  const rules = walk.context.checker.typeRules;
   const own = ownTypeOf(part);
   const cover = coverOf(walk.context, node, own);
-  const take = handlerOf(patternHandlers, node)(walk, node, testedPart(part), cover?.surely ?? own);
-  const rules = walk.context.checker.typeRules;
+  const taken = handlerOf(patternHandlers, node)(walk, node, testedPart(part));
+  const take = taken.kind === 'byHead' ? headedTake(rules, cover?.surely ?? own, taken) : taken;
   return { take, part: cover === undefined ? part : narrowedTo(part, cover.covers, rules) };
 }
 
@@ -432,7 +439,7 @@ function tested(
   node: Pattern | PatternPart,
   part: ValuePart,
   check: () => Leaf | 'refused',
-): Take {
+): KindTake {
   if (!walk.refutable) {
     return refused(walk, node, part);
   }

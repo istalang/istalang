@@ -9,12 +9,12 @@ import { neverTest, type PatternTest } from '../../../surface/checked-pattern.ts
 import type { Type } from '../../../types/type/index.ts';
 import { nothingShape } from '../exhaustiveness/shape-forms.ts';
 import type { ValuePart } from './parts.ts';
-import { shapedTake, type Take } from './takes.ts';
+import { type KindTake, shapedTake } from './takes.ts';
 
 /** What a refutable construct gives the walk: its tests, and what it takes (takes.ts). */
 export interface Leaf {
   readonly tests: readonly PatternTest[];
-  readonly take: Take;
+  readonly take: KindTake;
 }
 
 /** A construct its part's type rules out (§11.3): it never matches, so it covers nothing. */
