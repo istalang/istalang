@@ -1,0 +1,74 @@
+/**
+ * A literal held open in a tuple (§4.3, proposal 21 Rule 6): typed by what its value goes into, not
+ * by how the tuple around it is written, beside a name, in a branch, through a type parameter, and
+ * as choosing sees it (§6.3). B185's cases settle a literal before what decides it is known.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { mainGives } from '../../src/stdlib/prelude/prelude.test-kit.ts';
+import { codesOf } from '../written-types.test-kit.ts';
+
+describe('a literal held open in a tuple', () => {
+  const pair = 'fn f(d: (Int, Int) - (0, 0)) -> Int: 0';
+  it.each([
+    ['beside a name', pair, 'f((x, 2))', []],
+    ['beside a name, the name second', pair, 'f((2, x))', []],
+    ['in a branch', pair, 'f((1, if x > 0: 0 else: 2))', []],
+    ['beside a name the difference takes out', pair, 'f((x, 0))', [5001]],
+    [
+      'into a difference over a type parameter',
+      'fn f<T>(d: T - (0, 0)) -> Int: 0',
+      'f((1, 2))',
+      [],
+    ],
+    [
+      'into a difference over a tuple holding one',
+      'fn f<T>(d: (T, Int) - (0, 0)) -> Int: 0',
+      'f((1, 2))',
+      [],
+    ],
+    [
+      'into a difference over a type parameter another argument gives',
+      'fn f<T>(d: T - (0, 0), e: T) -> Int: 0',
+      'f((1, 2), (3, 4))',
+      [],
+    ],
+    [
+      'taken out of a difference over a type parameter',
+      'fn f<T>(d: T - (0, 0)) -> Int: 0',
+      'f((0, 0))',
+      [5001],
+    ],
+  ])('%s', (_case, declaration, call, codes) => {
+    expect(codesOf(declaration, `fn main(x: Int) -> Int: ${call}`)).toEqual(codes);
+  });
+
+  it('in a branch of a declared value', () => {
+    const body =
+      'fn main(x: Int) -> Int:\n  const d: (Int, Int) - (0, 0) = (1, if x > 0: 0 else: 2)\n  0';
+    expect(codesOf(body)).toEqual([]);
+  });
+
+  // §6.3: choosing sees a tuple's literals as it sees a scalar literal argument's.
+  it.each([
+    ['m((1, 2))', 'difference'],
+    ['m((x, 2))', 'difference'],
+    ['m((0, 0))', 'plain'],
+    ['m((x, 0))', 'plain'],
+  ])('chooses %s by its literals', async (call, chosen) => {
+    const declarations = [
+      'fn m(self: (Int, Int) - (0, 0)) -> String: "difference"',
+      'fn m(self: (Int, Int)) -> String: "plain"',
+      `fn pick(x: Int) -> String: ${call}`,
+    ].join('\n');
+    expect(await mainGives('String', 'pick(5)', declarations)).toBe(chosen);
+  });
+
+  // B185: a literal a later conversion decides settles to its base first.
+  it.fails.each([
+    ['fn only<T>(x: T - 0, y: T) -> Int: 0', 'only((1,), 2)'],
+    ['fn f(d: ((Int,), Int) - ((0,), 0)) -> Int: 0', 'f((1, 2))'],
+  ])('takes %s as %s (B185)', (declaration, call) => {
+    expect(codesOf(declaration, `fn main() -> Int: ${call}`)).toEqual([]);
+  });
+});
