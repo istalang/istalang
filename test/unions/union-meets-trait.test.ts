@@ -155,6 +155,16 @@ describe('a member with no function of its own', () => {
     expect(codesOf(...sharing)).toEqual([]);
   });
 
+  it("meets the trait through a union holding a struct key's base", async () => {
+    const keyed = [
+      trait,
+      'fn describe(self: String | Int) -> String: "union"',
+      'fn bounded<T is Describe>(x: T) -> String: x.describe()',
+      'fn keyed<S is struct { a: Int }>(k: keyof S) -> String: bounded(k)',
+    ].join('\n');
+    expect(await mainGives('String', 'keyed<struct { a: Int }>("a")', keyed)).toBe('union');
+  });
+
   it('meets the trait through the narrower of two unions, one holding the other', async () => {
     const nested = [
       trait,
@@ -182,6 +192,16 @@ describe('a member with no function of its own', () => {
       'fn describe(self: K) -> String: "k"',
     ];
     expect(codesOf(...overlapping)).toEqual([5141]);
+  });
+
+  it('meets nothing through it where the requirement takes Self past the receiver', () => {
+    const same = [
+      'trait Same { fn same(self: Self, other: Self) -> Bool }',
+      'fn same(self: Int?, other: Int?) -> Bool: true',
+      'fn bounded<T is Same>(x: T) -> Bool: x.same(x)',
+      'fn called() -> Bool: bounded(none)',
+    ];
+    expect(codesOf(...same)).toEqual([5101]);
   });
 
   // `none` instantiates no `T` of `T?`, so a union naming a type parameter covers no member. The
