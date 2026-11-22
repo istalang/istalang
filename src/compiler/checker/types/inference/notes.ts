@@ -10,7 +10,7 @@
  * noted once it has failed (`made`), so a way it didn't end up taking gives no reason.
  */
 
-import { type Answer, type BudgetReading, mayHold } from '../type/answers.ts';
+import { type Answer, type BudgetReading, isPending, mayHold } from '../type/answers.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
 import type { BoundUse } from './variable-bounds.ts';
@@ -66,7 +66,7 @@ export class MatchNotes {
    * `reading` says past its budget): one not yet decided holds, noted (`waits`).
    */
   held(answer: Answer, reading: BudgetReading): boolean {
-    if (answer.kind === 'notYet' && answer.cause === 'pending') {
+    if (isPending(answer)) {
       this.#waits += 1;
       this.#log(() => {
         this.#waits -= 1;

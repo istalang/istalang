@@ -43,7 +43,9 @@ import { openKeysIn, reducesOnceKnown, waitsOnFinding } from '../parts/type-part
 import {
   type Answer,
   answerFor,
+  budgetReadingOf,
   everyAnswer,
+  mayHold,
   noAnswer,
   pendingAnswer,
   yesAnswer,
@@ -243,7 +245,8 @@ function throughOne<Candidate>(
   relating: Relating,
   relates: (candidate: Candidate) => Answer,
 ): Answer {
-  const taking = candidates.filter((each) => relating.trial(() => relates(each).kind !== 'no'));
+  const reading = budgetReadingOf(relating.fitting);
+  const taking = candidates.filter((each) => relating.trial(() => mayHold(relates(each), reading)));
   const [only, ...others] = taking;
   if (only === undefined) {
     return noAnswer;
