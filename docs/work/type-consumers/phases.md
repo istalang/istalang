@@ -57,13 +57,13 @@ tech-lead, who decides; A1 changes no reading itself.
 ## A2. A type over unknowns waits (bugs 5, 6, B163)
 
 One rule: a type whose reduction waits on a type not known yet waits for the instantiation where a
-choice depends on it. A meet or difference over an unknown infers no type argument (§4.2): the
-value is fitted once another argument settles the variable, else 5100.
+choice depends on it. Follow-up D1 reversed A2's inference rule: a value given for a meet or
+difference bounds its variable below by its type, in every position (§4.2).
 - `types/parts` `reducesOnceKnown(type)`: a computed type, or a meet or difference over an unknown.
   `awaitsInstantiation` is `isOpaque || reducesOnceKnown`; fitting's `layoutDecided` reads it.
-- `equal.ts` and `relate.ts` answer not yet for a meet or difference over an unsolved variable
-  (bug 5: `first(1, 2)` takes `T` from `y`). A pending relation counts for no overload among several
-  that apply. Fitting takes a difference known now apart by its left side and tests the value a
+- Inference reads a meet or difference over a variable through its parts
+  (`inference/through-parts.ts`, D1); a relation still pending counts for no overload among several
+  that apply (D3). Fitting takes a difference known now apart by its left side and tests the value a
   conversion makes against what it takes out (B168).
 - Type matches (`matchType`, `matchStruct`, `variableMeets`, `memberReduced`) read
   `awaitsInstantiation`: not yet, not no (bug 6). Conformance and witness closing read it for a meet.
@@ -71,7 +71,7 @@ value is fitted once another argument settles the variable, else 5100.
   its declaration, 5160; B moves it with bug 1), `known-constraints.ts`' mapped values, sendability.
 
 Rows (`test/unions/waiting-on-unknowns.test.ts`, `not-yet.test.ts`): `first(1, 2)` is an `Int`,
-`first(1, "a")` 5001, `only(1)` through a meet or difference 5100; the `T - None` analogues; each type-match site on a meet and a difference;
+`first(1, "a")` 5001, `only(1)` through a meet infers `Int` (D1); the `T - None` analogues; each type-match site on a meet and a difference;
 B163 kept as a preservation row (it did not reproduce).
 
 ## B. Value queries
