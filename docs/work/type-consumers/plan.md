@@ -115,6 +115,7 @@ Each item changes the spec text and the code together, red first, on `type-algeb
 | D5 | `name: Type` in a struct constraint is exact, so a meet meets it when its field comes out exactly that type: `T & U`, both `a: Int`, passes; `T & { a: 1 }` stays 5134 (Q109, §8.1). | B |
 | D6 | A type parameter may head a case, with no warning on a case it overlaps for some instantiation (C#, Swift): `case T` then `case Int` on `T \| Int` (Q107, §11). | C |
 | D7 | A union meets a trait by one rule, used by conformance and by conversion into `any` alike (Swift, Rust): its own function where one is declared (`describe(self: Int?)`), else each member's; `const d: any(Describe) = m` for `m: Int?` converts whole, into one `any` variant running its own function, and `g<Int?>(5)` no longer crashes; membership stays per member, so `any(Describe) & Int?` is `Int` (B174). | B |
+| D8 | Each value an `any` holds is held by its own member type (B175, human 2026-11-22): `5` from an `Int?` and `5` from an `Int` are one value to `==`, keys, printing, encoding and tests; a call finds the union's own function through the member (`describe(self: Int?)` for an `Int`). Two declared union functions of one trait covering a common member (`describe(Int?)`, `describe(String?)` on `None`) are a compile error at the declaration, as Rust's overlapping impls. `unionsHolding` and `switchIntoUnions` go; §8.3 loses its interim rule. | B |
 
 ## Out of scope (tracker)
 
