@@ -330,6 +330,8 @@ export interface TraitObjects {
    * where its values land, else the first that holds it (`holds`).
    */
   readonly holdingMember: (members: readonly Type[], type: Type) => AnyType | undefined;
+  /** The types a value of `found` enters `target` as (`Fitting.enteredAs`). */
+  readonly enteredAs: (found: Type, target: AnyType) => readonly Type[];
 }
 
 /** What a call or read through an `any` type is made at (`called`), and what it reaches (`met`). */

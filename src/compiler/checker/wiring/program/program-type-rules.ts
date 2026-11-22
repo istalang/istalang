@@ -29,7 +29,7 @@ import {
   proposedInstantiations,
   searchMetInstantiation,
 } from '../../resolution/conformance/met-instantiations/index.ts';
-import { membership } from '../../resolution/conformance/trait-objects.ts';
+import { enteredAs, membership } from '../../resolution/conformance/trait-objects.ts';
 import { goalKey } from '../../resolution/conformance/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
 import { anyOf, differenceOf, meetOfAll, unionOf } from '../../types/algebra/index.ts';
@@ -158,6 +158,7 @@ export function programTypeRules(
   const fitting: Fitting = {
     ...typeRules,
     ...instantiationsIn(checker),
+    enteredAs: (found, target) => enteredAs(checker, found, target),
     shapeOf: (type) => layouts.nominalShapeOf(type),
     ...futures,
   };

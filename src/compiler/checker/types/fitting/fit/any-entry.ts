@@ -4,12 +4,12 @@
  */
 
 import { constraintOn } from '../../parts/substitution.ts';
-import { type AnyType, membersOf, type Type } from '../../type/index.ts';
+import type { AnyType, Type } from '../../type/index.ts';
 import type { MetInstantiation } from '../met-instantiation.ts';
 import type { Fitting } from './index.ts';
 
 /**
- * Whether each member of `found` meets every constraint of `target` by the instantiation the
+ * Whether each type `found` enters `target` as (`Fitting.enteredAs`) meets every constraint of it by the instantiation the
  * program's one search finds (`Fitting.metInstantiation`), as `accepts` takes it: entering the
  * `any` type takes one instantiation met, and whether it may hold the value (`TraitObjects.canHold`)
  * any found at all.
@@ -19,11 +19,13 @@ export function meetsEach(
   fitting: Fitting,
   accepts: (met: MetInstantiation) => boolean,
 ): boolean {
-  return membersOf(found).every((member) =>
-    target.constraints.every((constraint) =>
-      accepts(fitting.metInstantiation(member, constraintOn(constraint, member, fitting))),
-    ),
-  );
+  return fitting
+    .enteredAs(found, target)
+    .every((member) =>
+      target.constraints.every((constraint) =>
+        accepts(fitting.metInstantiation(member, constraintOn(constraint, member, fitting))),
+      ),
+    );
 }
 
 /**
