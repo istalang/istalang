@@ -9,8 +9,9 @@
  *   of that type it matches every instance, but against an `any` value, whose own type is one
  *   instance, it names none. A generic alias stands for no one type, so it names none either,
  *   recursive or not: a recursive alias's uses are their structure (§4.6).
- * - An alias names the type it stands for; a trait, a type parameter, `Self` and `Never`, which no
- *   value has, name no type a value is tested for.
+ * - An alias names the type it stands for, a type parameter the one each instantiation gives it, so
+ *   its tests are meets only an instantiation decides (§11.3); a trait, `Self` and `Never`, which
+ *   no value has, name no type a value is tested for.
  * - An `any` type holds a type whose values convert into it (types/fitting/fit/index.ts), the
  *   conversion's own rule, so what a pattern may name there and what may be converted in agree.
  * - Against an `any` value, a variant qualified by its enum names the enum, whose value is then
@@ -57,8 +58,9 @@ export type PatternType =
 const namesNone: PatternType = { kind: 'none' };
 
 /**
- * The type a pattern naming `entity` names: the one `entityType` gives, but a type parameter's or
- * `Never`, which no value has, however it is named.
+ * The type a pattern naming `entity` names: the one `entityType` gives, a type parameter the one
+ * each instantiation gives it; but none for `Self` or another type an open system stands for, or
+ * for `Never`, which no value has, however it is named.
  */
 export function patternTypeOf(checker: Aliases, entity: Entity): PatternType {
   const declaration = entity.kind === 'type' ? entity.declaration : undefined;
@@ -75,9 +77,11 @@ export function patternTypeOf(checker: Aliases, entity: Entity): PatternType {
       : { kind: 'generic', declaration };
   }
   const type = entityType(checker, entity);
-  return type === undefined || type.kind === 'parameter' || isPrimitive(type, 'Never')
-    ? namesNone
-    : { kind: 'type', type };
+  const namesNoType =
+    type === undefined ||
+    (type.kind === 'parameter' && type.declaration.kind !== 'TypeParameter') ||
+    isPrimitive(type, 'Never');
+  return namesNoType ? namesNone : { kind: 'type', type };
 }
 
 /** What a pattern naming a type tests an `any` value for: a type it may hold, or one it can't. */
