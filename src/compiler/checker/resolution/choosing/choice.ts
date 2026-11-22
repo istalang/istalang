@@ -4,13 +4,13 @@
  *
  * - A candidate applies when it can take the arguments (applicability.ts).
  * - At a call, a candidate whose found type arguments meet their bounds beats one whose don't
- *   (§6.3, §8.1; `Bounds`); then a function taking a union whole beats a call on it through a trait
- *   (§8.2); among the rest, when concrete candidates apply, only they are chosen among: a concrete
- *   function beats a generic one (§6.3); then a function without a rest parameter beats one with
- *   (§6.1); then one taking every argument as it is beats one making a plain function async
- *   (§6.4), converting between a one-element tuple and its element (§4.5), a struct's value into
- *   its shape or an argument's parts (§8.1), or building a `struct{…}` as a struct (§5.2), so
- *   `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and
+ *   (§6.3, §8.1; `Bounds`); then a function taking a union whole beats a call on it through a
+ *   trait (§8.2); among the rest, when concrete candidates apply, only they are chosen among: a
+ *   concrete function beats a generic one (§6.3); then a function without a rest parameter beats
+ *   one with (§6.1); then one taking every argument as it is beats one making a plain function
+ *   async (§6.4), converting between a one-element tuple and its element (§4.5), a struct's value
+ *   into its shape or an argument's parts (§8.1), or building a `struct{…}` as a struct
+ *   (§5.2), so `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and
  *   `async fn(A)` keeps each function its own type; then the most specific (specificity.ts).
  *   Written type arguments consider only generic candidates. One constraint's requirement met
  *   through several parts of a meet is the meet's own, whose instance chooses the function
