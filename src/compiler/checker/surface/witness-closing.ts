@@ -10,8 +10,10 @@
  *   own instance, its binding composed with the call's; a requirement on a type only an
  *   instantiation decides, a computed type or a difference over a type not known yet, takes the
  *   witness of the type the instantiation makes it, which the program gives (`Closer`).
- * - A requirement on an `any` value, on a union's trait (§8.2), or on another function's type
- *   parameters stays open: the value's own type, or that function's call, decides it later.
+ * - A requirement on a meet takes the function its instance meets the trait with itself (§6.3).
+ * - A requirement on an `any` value, on a union's trait (§8.2), on a meet whose instance meets the
+ *   trait only through its variance, or on another function's type parameters stays open: the
+ *   value's own type, or that function's call, decides it later.
  * - Instances are keyed by their types alone: witnesses are coherent, the same for the same types
  *   wherever they are found (§8.2).
  */
@@ -38,6 +40,7 @@ import type {
   Binding,
   ConstraintRequirement,
   FunctionCall,
+  MembersRequirement,
   ResolvedCall,
   RestItem,
   Witnesses,
@@ -143,18 +146,19 @@ export function closedInside(
     const witness =
       program.traitObjects.memberWitnesses(through, on)?.[origin.member] ??
       unreachable(`${typeText(on)} meets its bound without '${resolved.function.name.text}'.`);
-    const inRequired = closingIn({ declaration: resolved.function, typeArguments, witnesses });
-    const met = closedInside(witness, inRequired, program);
-    return { ...met, binding: composed(met.binding, resolved.binding) };
+    return closedThrough(witness, { ...resolved, typeArguments, witnesses }, program);
   }
   if (origin.kind === 'members') {
     const through = substituteAny(origin.through, substitution, program.typeRules);
-    const closed = {
-      ...origin,
-      on: substitute(origin.on, substitution, program.typeRules),
-      through,
-    };
-    return { ...resolved, requirement: closed, typeArguments, witnesses };
+    const on = substitute(origin.on, substitution, program.typeRules);
+    const own =
+      origin.on.kind === 'meet'
+        ? ownWitness(program, { ...origin, on, through }, resolved, typeArguments)
+        : undefined;
+    if (own !== undefined) {
+      return closedThrough(own, { ...resolved, typeArguments, witnesses }, program);
+    }
+    return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
   }
   const { on, constraint } = origin;
   if (on.kind === 'any') {
@@ -169,9 +173,40 @@ export function closedInside(
   if (witness === undefined) {
     return { ...resolved, typeArguments, witnesses };
   }
-  const inRequired = closingIn({ declaration: resolved.function, typeArguments, witnesses });
-  const met = closedInside(witness, inRequired, program);
-  return { ...met, binding: composed(met.binding, resolved.binding) };
+  return closedThrough(witness, { ...resolved, typeArguments, witnesses }, program);
+}
+
+/**
+ * `witness`, meeting the requirement `call` calls, closed inside the requirement's own instance,
+ * its binding composed with the call's.
+ */
+function closedThrough(
+  witness: ResolvedCall,
+  call: Extract<ResolvedCall, { readonly kind: 'requirement' }>,
+  program: Closer,
+): ResolvedCall {
+  const { function: declaration, typeArguments, witnesses } = call;
+  const met = closedInside(witness, closingIn({ declaration, typeArguments, witnesses }), program);
+  return { ...met, binding: composed(met.binding, call.binding) };
+}
+
+/**
+ * The function a meet's instance meets the trait with itself (§6.3), so `x.describe()` on `A & B`
+ * at `A = B = Int?` runs `describe(self: Int?)`; undefined while the instance isn't known, or where
+ * it meets the trait only through its variance, whose call converts as a union member's does.
+ */
+function ownWitness(
+  program: Closer,
+  { on, through, member }: MembersRequirement,
+  resolved: ResolvedCall,
+  typeArguments: readonly Type[],
+): ResolvedCall | undefined {
+  if (awaitsInstantiation(on)) {
+    return undefined;
+  }
+  const call = { required: resolved.function, typeArguments };
+  const converts = program.traitObjects.memberSignatures(through, on, call) !== undefined;
+  return converts ? undefined : program.traitObjects.memberWitnesses(through, on)?.[member];
 }
 
 /**

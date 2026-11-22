@@ -48,7 +48,8 @@ describe('a meet (Rule 6)', () => {
     expect(await mainGives('String', 'both<Int, Int>(5)', declarations)).toBe('55');
   });
 
-  // §6.3: the function the meet's instance meets the trait with, `Int & Int?` being `Int`.
+  // §6.3: the function the meet's instance meets the trait with: `Int & Int?` is `Int`, and
+  // `Int? & Int?` is `Int?`, whose own function takes `none` too, called or through a bound.
   it.each(['A & B', 'B & A'])(
     "of type parameters, written %s, calls its instance's function",
     async (meet) => {
@@ -57,10 +58,11 @@ describe('a meet (Rule 6)', () => {
         'fn describe(self: Int) -> String: "int"',
         'fn describe(self: Int?) -> String: "maybe"',
         `fn f<A is Describe, B is Describe>(x: ${meet}) -> String: x.describe()`,
+        'fn named<U is Describe>(u: U) -> String: u.describe()',
+        `fn g<A is Describe, B is Describe>(x: ${meet}) -> String: named(x)`,
       ].join('\n');
-      expect(await mainGives('String', 'f<Int, Int?>(5) + f<Int?, Int>(5)', declarations)).toBe(
-        'intint',
-      );
+      const body = 'f<Int, Int?>(5) + f<Int?, Int>(5) + f<Int?, Int?>(none) + g<Int?, Int?>(5)';
+      expect(await mainGives('String', body, declarations)).toBe('intintmaybemaybe');
     },
   );
 
