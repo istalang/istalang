@@ -7,6 +7,7 @@
 
 import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
 import { fitOf } from '../../fitting/fit/index.ts';
+import type { Advise } from '../../fitting/fit/literal-advice.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Answer } from '../../type/answers.ts';
@@ -37,6 +38,8 @@ export interface SystemOperations {
   readonly noteNever: (variable: OpenKey) => void;
   /** Whether a relation's answer holds for now, one not yet decided noted (`MatchNotes.held`). */
   readonly held: (answer: Answer) => boolean;
+  /** Whether `variable` holds a literal written open, fresh (bounds.ts). */
+  readonly holdsFresh: (variable: OpenKey) => boolean;
 }
 
 /**
@@ -47,6 +50,13 @@ export interface SystemOperations {
  */
 export function conversionRulesOf(ops: SystemOperations): ConversionRules {
   const { fitting, atomic, trial } = ops;
+  // Only advises, as the expected type does: set aside where it disagrees (bounds.ts), and only a
+  // literal written open takes it (types/fitting/fit/literal-advice.ts).
+  const advise: Advise = (variable, hint) => {
+    if (variable.kind === 'variable' && ops.holdsFresh(variable.variable)) {
+      ops.under(expectedMatch, () => atomic(() => ops.constrain(variable, hint)));
+    }
+  };
   const relating: Relating = {
     fitting,
     unfolding: ops.unfolding,
@@ -59,6 +69,7 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     trial,
     meetError: ops.meetError,
     noteNever: ops.noteNever,
+    advise,
   };
   const { held } = ops;
   return {
@@ -70,9 +81,7 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     trial,
     holds: held,
     // Only advises, as the expected type does: set aside where it disagrees (bounds.ts).
-    advise: (variable, hint) => {
-      ops.under(expectedMatch, () => atomic(() => ops.constrain(variable, hint)));
-    },
+    advise,
     entersAny: (found, target) => atomic(() => held(convertsIntoAny(target, found, relating))),
   };
 }
