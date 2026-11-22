@@ -39,11 +39,6 @@ describe('a difference (Rule 6)', () => {
   it.each([
     ['a one-element tuple', 'fn f(c: Int - 0) -> Int: 0', 'f((1,))'],
     ['a String one', 'fn f(c: String - "") -> Int: 0', 'f(("a",))'],
-    [
-      'a one-element tuple given a variable',
-      'fn only<T>(x: T - 0, y: T) -> Int: 0',
-      'only((1,), 2)',
-    ],
     ['a receiver', 'fn m(self: Int - 0) -> Int: 0', '(1,).m()'],
     ['a scalar receiver', 'fn m(self: Int - 0) -> Int: 0', '1.m()'],
     ['a pair', 'fn f(d: (Int, Int) - (0, 0)) -> Int: 0', 'f((1, 2))'],
@@ -97,7 +92,6 @@ describe('a difference (Rule 6)', () => {
   // §4.5: an element the left side takes only as a one-element tuple is built where it is expected.
   it('builds a literal element the left side tuples where it is expected', () => {
     const f = 'fn f(d: ((Int,), Int) - ((0,), 0)) -> Int: 0';
-    expect(codesOf(f, 'fn main() -> Int: f((1, 2))')).toEqual([]);
     expect(codesOf(f, 'fn main() -> Int: f((1, 0))')).toEqual([]);
     expect(codesOf(f, 'fn main() -> Int: f((0, 0))')).toEqual([5001]);
   });

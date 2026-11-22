@@ -28,6 +28,7 @@ import { reshapes } from '../../types/fitting/fit/reshaping.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { isPlaceholder } from '../../types/inference/variables.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
+import { widened } from '../../types/parts/widening.ts';
 import { fillsPack } from '../../types/type/function-types.ts';
 import type { ParameterSlot, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -106,7 +107,7 @@ export function takenBy(
  * of `Taken`.
  */
 export function reshapesArguments(
-  checker: Pick<CheckerContext, 'fitOf'>,
+  checker: Pick<CheckerContext, 'fitOf' | 'typeRules'>,
   taken: Taken,
   callArguments: readonly CallArgument[],
 ): boolean {
@@ -115,9 +116,13 @@ export function reshapesArguments(
     if (instantiated === undefined) {
       return false;
     }
-    const { type, fit } = instantiated;
+    // Its literals read as their bases, as a written literal argument's type is (§4.3): taking them
+    // as the literals they are reshapes nothing at run time, where a literal is its base's value.
+    const base = widened(instantiated.type, 'built', checker.typeRules);
+    const fit =
+      base === instantiated.type ? instantiated.fit : checker.fitOf(base, instantiated.expected);
     // A `struct{…}`'s shape fitting no parameter builds the struct it is passed as (§5.2).
-    return fit === undefined ? type.kind === 'anonymous' : reshapes(fit);
+    return fit === undefined ? base.kind === 'anonymous' : reshapes(fit);
   });
 }
 

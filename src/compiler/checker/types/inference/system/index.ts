@@ -201,8 +201,16 @@ export class ConstraintSystem {
       this.#atTop.add(variable);
     }
     if (expected !== undefined) {
-      this.#as(expectedMatch, () => this.#atomic(() => this.#constrain(result, expected)));
+      this.advise(result, expected);
     }
+  }
+
+  /**
+   * Bounds `found`, holding variables, by `expected`, which only advises, as an expected type does:
+   * where the two disagree, nothing is bounded (bounds.ts).
+   */
+  advise(found: Type, expected: Type): void {
+    this.#as(expectedMatch, () => this.#atomic(() => this.#constrain(found, expected)));
   }
 
   /** What `variable` is bound by so far. */

@@ -71,6 +71,7 @@ import type { MetInstantiation, ProposedInstantiation } from '../met-instantiati
 import { splitProducts } from '../part-pairs.ts';
 import { entersAny } from './any-entry.ts';
 import { type Conversion, madeValueOf } from './conversion.ts';
+import { type Advise, adviseTupleLiterals } from './literal-advice.ts';
 import { asyncFitOf } from './made-async.ts';
 import { singleConversion } from './one-element-tuples.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
@@ -134,11 +135,9 @@ export interface ConversionRules extends Fitting {
   readonly ordered?: PartsRelation['ordered'] | undefined;
   readonly attempt?: ((probe: () => boolean) => boolean) | undefined;
   readonly trial?: ((probe: () => boolean) => boolean) | undefined;
-  /**
-   * Whether a question the fit asks of its own holds now: surely, past its budget as the rules
-   * read it; while inferring, one not yet decided holds, fitted again once the variables settle.
-   */
+  /** Whether a question the fit asks holds now: surely; while inferring, not yet holds too. */
   readonly holds?: ((answer: Answer) => boolean) | undefined;
+  readonly advise?: Advise | undefined; // While inferring only (literal-advice.ts).
 }
 
 /**
@@ -316,10 +315,9 @@ function memberParameterFit(found: Type, expected: Type, rules: Matching): Fit |
 
 /**
  * How `found`, no union, converts into `expected`, no union either; undefined when it can't. Into a
- * difference `A - P` known now, laid out as an `A`, the conversion is chosen by `A`, and the one
- * value it makes must then hold none of `P`'s (Rule 6): `(0,)` never goes into `Int - 0`, its
- * element being `0`. One over a type not known yet converts nothing until an instantiation decides
- * it (§4.2).
+ * difference `A - P` known now, laid out as an `A`, the conversion is chosen by `A`, and the value
+ * it leaves must then hold none of `P`'s (Rule 6): `(0,)` never goes into `Int - 0`. One over a
+ * type not known yet converts nothing until an instantiation decides it (§4.2).
  */
 function convertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
   if (expected.kind !== 'difference' || reducesOnceKnown(expected)) {
@@ -332,12 +330,13 @@ function convertedInto(found: Type, expected: Type, rules: Matching): Conversion
     if (conversion === undefined) {
       return false;
     }
-    // Another value the conversion makes goes into the difference as any value does (Rule 6), so a
-    // literal it holds open is held by the difference, which keeps it (§4.3).
+    // Another value it makes goes in whole (Rule 6), any literal it holds open kept there (§4.3).
     const made = madeValueOf(found, conversion);
-    return made === undefined
-      ? rules.holds(areDisjoint(found, minus, rules))
-      : rules.fits(made, expected);
+    if (made !== undefined) {
+      return rules.fits(made, expected);
+    }
+    adviseTupleLiterals(found, of, minus, rules);
+    return rules.holds(areDisjoint(found, minus, rules));
   });
   return held ? conversion : undefined;
 }
