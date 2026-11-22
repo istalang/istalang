@@ -111,6 +111,17 @@ describe('a difference (Rule 6)', () => {
     },
   );
 
+  // A union of several differences over tuples guides by each literal whichever member is first.
+  it.each([
+    ['((Int, Int) - (0, 0)) | ((String, String) - ("", ""))', '("a", "b")', []],
+    ['((Int, Int) - (0, 0)) | ((Int, String) - (0, ""))', '(0, "a")', []],
+    ['((Int, Int) - (0, 0)) | ((String, String) - ("", ""))', '("", "")', [5001]],
+  ])('takes a tuple of literals into %s as %s', (parameter, argument, codes) => {
+    expect(codesOf(`fn f(d: ${parameter}) -> Int: 0`, `fn main() -> Int: f(${argument})`)).toEqual(
+      codes,
+    );
+  });
+
   it('takes a pair of literals where a union holds the difference', () => {
     expect(
       codesOf('fn f(d: ((Int, Int) - (0, 0)) | String) -> Int: 0', 'fn main() -> Int: f((1, 2))'),
