@@ -60,6 +60,16 @@ describe('a meet or a difference over a type not known yet', () => {
     }
   });
 
+  // A method's receiver waits as any argument does, and its other arguments give `T` (§6.2).
+  it.each([
+    ['a meet', 'T & Int'],
+    ['a difference', 'T - None'],
+  ])('takes a receiver of %s once another argument gives its variable', (_case, self) => {
+    const declarations = `fn m<T>(self: ${self}, y: T) -> Int: 0\nfn m(self: Int, y: String) -> Int: 1`;
+    expect(codesOf(declarations, 'fn main() -> Int: 1.m(2)')).toEqual([]);
+    expect(codesOf(declarations, 'fn main() -> Int: m(1, 2)')).toEqual([]);
+  });
+
   // §6.3: each instantiates its own, as at a call, and `f<Int>(1)` fits both.
   it('clashes with an overload its written instantiation fits too', () => {
     expect(codesOf('fn f<T>(x: T & Int) -> Int: 0\nfn f<U>(x: U) -> Int: 1')).toEqual([5105]);

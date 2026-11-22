@@ -12,7 +12,7 @@ import type { TraitDeclaration, TypeParameter } from '../../../syntax/declaratio
 import { anyOf, differenceOf, meetOf, unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { pendingAnswer } from '../type/answers.ts';
+import { noAnswer, pendingAnswer } from '../type/answers.ts';
 import type { AssociatedOfType } from '../type/computed-types.ts';
 import { type Constraint, type Type, variableOf, variableType } from '../type/index.ts';
 import { intType, stringType, tupleType } from '../type/primitives.ts';
@@ -66,6 +66,12 @@ describe('a relation depending on a variable', () => {
     ['into a difference over it', differenceOf(open, stringType, noProgramRules), intType],
   ])('is not yet decided %s', (_case, expected, found) => {
     expect(relatedAsIs(expected, found, agreeing)).toBe(pendingAnswer);
+  });
+
+  // A computed type over no variable of the call reduces no further while it infers, as `S[K]`
+  // over the enclosing body's parameters: whether it is the type expected is decided now.
+  it('is decided against a type computed from none of its variables', () => {
+    expect(relatedAsIs(tupleType([open]), associated(intType), agreeing)).toBe(noAnswer);
   });
 
   it.each([

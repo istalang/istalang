@@ -21,9 +21,8 @@ import {
 } from '../conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../conformance/root-goals.ts';
 import { isFailure } from '../conformance/witness-outcomes.ts';
-import { type Taken, takenBy, unsettledMisfit } from './applicability.ts';
+import { takenBy } from './applicability.ts';
 import { bindArguments } from './binding.ts';
-import type { CallArgument } from './call-arguments.ts';
 import type { Candidate } from './candidates.ts';
 import { signatureOf } from './choice.ts';
 
@@ -33,30 +32,24 @@ import { signatureOf } from './choice.ts';
  * meet their constraints.
  */
 export function takesAsSelf(checker: CheckerContext, candidate: Candidate, type: Type): boolean {
-  return selfTaking(checker, candidate, type)?.met === true;
+  return selfTaking(checker, candidate, type) === 'met';
 }
 
 /**
  * How `candidate`'s `self` takes a value of `type` as a call's receiver, its other arguments aside:
- * whether the type parameters that decides meet their constraints (`met`), and whether it takes it
- * only as a relation not yet decided that doesn't fit as instantiated (`unsettled`,
- * applicability.ts `unsettledMisfit`), which choosing among several counts for none; undefined
- * where it takes none.
+ * with the type parameters that decides meeting their constraints (`met`), or not (`unmet`);
+ * undefined where it takes none.
  */
 export function selfTaking(
   checker: CheckerContext,
   candidate: Candidate,
   type: Type,
-): { readonly met: boolean; readonly unsettled: boolean } | undefined {
-  const taking = selfTaken(checker, candidate, type);
-  if (taking === undefined) {
+): 'met' | 'unmet' | undefined {
+  const taken = selfInference(checker, candidate, type);
+  if (taken === undefined) {
     return undefined;
   }
-  const { typeParameters, taken, callArguments } = taking;
-  return {
-    met: meetsWhereFound(checker, typeParameters, taken.inference),
-    unsettled: unsettledMisfit(checker, taken, callArguments) !== undefined,
-  };
+  return meetsWhereFound(checker, taken.typeParameters, taken.inference) ? 'met' : 'unmet';
 }
 
 /**
@@ -85,27 +78,6 @@ export function selfInference(
 ):
   | { readonly typeParameters: readonly TypeParameter[]; readonly inference: Inference }
   | undefined {
-  const taking = selfTaken(checker, candidate, type);
-  return taking === undefined
-    ? undefined
-    : { typeParameters: taking.typeParameters, inference: taking.taken.inference };
-}
-
-/**
- * How `candidate`'s `self` takes a value of `type` as a call's receiver, the receiver its one
- * argument; undefined when it takes none.
- */
-function selfTaken(
-  checker: CheckerContext,
-  candidate: Candidate,
-  type: Type,
-):
-  | {
-      readonly typeParameters: readonly TypeParameter[];
-      readonly taken: Taken;
-      readonly callArguments: readonly CallArgument[];
-    }
-  | undefined {
   const { declaration, requirement } = candidate;
   if (!isMethod(declaration)) {
     return undefined;
@@ -115,13 +87,16 @@ function selfTaken(
     declaration,
     requirement?.substitution,
   );
-  const callArguments: readonly CallArgument[] = [{ type, passing: 'receiver' }];
   const taken = takenBy(
     checker,
     { typeParameters, parameters: parameters.slice(0, 1) },
-    { callArguments, written: undefined, binder: bindArguments },
+    {
+      callArguments: [{ type, passing: 'receiver' }],
+      written: undefined,
+      binder: bindArguments,
+    },
   );
-  return 'inference' in taken ? { typeParameters, taken, callArguments } : undefined;
+  return 'inference' in taken ? { typeParameters, inference: taken.inference } : undefined;
 }
 
 /**

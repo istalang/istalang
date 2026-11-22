@@ -4,10 +4,9 @@
  * through the receiver, a call on a union through a trait only where the union meets it
  * (conformance/trait-calls.ts), each kept where its `self` takes the receiver: with the type
  * parameters that decides meeting their constraints (`met`), or not (`unmet`), which a use finding
- * nothing else reports as their call would (receivers.ts `selfTaking`); among several of a name, one
- * taking it only as a relation not yet decided counts for none, as choosing counts it. Beside
- * them, the keyed indexes taking the receiver (keyed-indexes.ts), which serve the names their keys
- * are (§10.2). A read or a call looks up one name, a listing every one, from the same sources.
+ * nothing else reports as their call would (receivers.ts `selfTaking`). Beside them, the keyed
+ * indexes taking the receiver (keyed-indexes.ts), which serve the names their keys are (§10.2). A
+ * read or a call looks up one name, a listing every one, from the same sources.
  */
 
 import type { ModuleId } from '../../../program/program.ts';
@@ -105,23 +104,10 @@ function calledTaking(
   };
 }
 
-/**
- * The candidates whose `self` takes `receiver`, by whether their constraints hold. Among several of
- * one name taking it, one taking it only as a relation not yet decided counts for none, as choosing
- * counts it (choice.ts); alone, it is kept, as choosing keeps it.
- */
 function taking(checker: CheckerContext, candidates: readonly Candidate[], receiver: Type): Taking {
-  const takers = candidates.flatMap((candidate) => {
-    const taken = selfTaking(checker, candidate, receiver);
-    return taken === undefined ? [] : [{ candidate, ...taken }];
-  });
-  const named = Map.groupBy(takers, ({ candidate }) => candidate.declaration.name.text);
-  const counted = takers.filter(
-    ({ candidate, unsettled }) =>
-      !unsettled || named.get(candidate.declaration.name.text)?.length === 1,
+  const byTaking = Map.groupBy(
+    candidates,
+    (candidate) => selfTaking(checker, candidate, receiver) ?? 'none',
   );
-  return {
-    met: counted.filter(({ met }) => met).map(({ candidate }) => candidate),
-    unmet: counted.filter(({ met }) => !met).map(({ candidate }) => candidate),
-  };
+  return { met: byTaking.get('met') ?? [], unmet: byTaking.get('unmet') ?? [] };
 }
