@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { codesOf, joinedCalls, runMain } from '../written-types.test-kit.ts';
+import { codesOf, completionNamesAt, joinedCalls, runMain } from '../written-types.test-kit.ts';
 
 describe('a test only an instantiation decides', () => {
   it("tests a type parameter's value per instantiation, as its meet (B157)", async () => {
@@ -129,12 +129,30 @@ describe('a test only an instantiation decides', () => {
       '    case Int: 2',
       '    case T: 1',
       'fn met<T>(x: Int) -> Bool: x is T',
+      'fn held<T>(x: any(Stringable)) -> Int:',
+      '  match x:',
+      '    case T: 1',
+      '    case _: 2',
     ];
     expect(codesOf(...declarations)).toEqual([]);
     const calls = ['first<Int>(3)', 'first<String>("a")', 'first<String>(3)', 'last<Int>(3)'];
     const met = ['last<String>("a")', 'met<Int>(3)', 'met<String>(3)'];
-    expect(await runMain('String', joinedCalls([...calls, ...met]), declarations)).toBe(
-      '1|1|2|2|1|true|false',
+    const inside = ['held<Int>(3)', 'held<Bool>(3)', 'held<any(Stringable)>(3)'];
+    expect(await runMain('String', joinedCalls([...calls, ...met, ...inside]), declarations)).toBe(
+      '1|1|2|2|1|true|false|1|2|1',
+    );
+  });
+
+  it('covers by a type parameter only its own values, taking none apart (§11.3)', () => {
+    const { nonExhaustiveMatch, notStructValue } = checkerDiagnostics;
+    expect(codesOf('fn f<T>(x: Int) -> Int:', '  match x:', '    case T: 1')).toEqual([
+      nonExhaustiveMatch.code,
+    ]);
+    expect(
+      codesOf('fn f<T>(x: T | Int) -> Int:', '  match x:', '    case T{a}: 1', '    case _: 2'),
+    ).toEqual([notStructValue.code]);
+    expect(completionNamesAt('fn f<T>(x: T | Int) -> Int:', '  match x:', '    case ‸')).toContain(
+      'T',
     );
   });
 });
