@@ -203,8 +203,8 @@ function fieldsShortfall(
 /**
  * What a meet lacks to meet `model`: a struct part or a struct constraint among its parts, and each
  * field `model` names fixed, every part naming it, with the type their meet gives
- * (`fixedFieldTypeOf`), the type an instance holds; its other fields an instance decides, so a
- * model constraining them is never met.
+ * (`fixedFieldTypeOf`), the type an instance holds; a model constraining the other fields is
+ * never met.
  */
 function meetShortfall(
   checker: CheckerContext,
@@ -212,15 +212,17 @@ function meetShortfall(
   model: StructConstraintModel,
   meets: Meets,
 ): string | undefined {
+  // Only a model naming no field needs it: one naming a field asks every part to give it.
   const holdsStruct = askLaidOut(
     meet,
-    (part) =>
-      isStructType(part) || (isOpaque(part) && structConstraintsOn(checker, part).length > 0),
+    (part) => isStructType(part) || structConstraintsOn(checker, part).length > 0,
     (answers) => answers.some(Boolean),
   );
   if (!holdsStruct) {
     return `${typeText(type)} is no struct type`;
   }
+  // Kept simple: a part whose constraints imply the entry would do, since a generic reaches no
+  // field its constraint leaves unnamed.
   if (model.others !== undefined) {
     return `${typeText(type)}'s other fields aren't known to be ${ruleText(model.others)}`;
   }

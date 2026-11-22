@@ -8,21 +8,21 @@
  *   side of literals, `None`, type names or `any` types holds no value a part's write makes.
  * - For a field a trait requires, on an `any` type or a type known only per instantiation: its
  *   value's own type, which holds the field, is known only when the program runs (§6.4).
- * - Through a meet's parts: an instance may narrow what a part holds, so `y.a = none` on
- *   `{ a: Int? } & T` would store `none` where `T = { a: Int }` holds an `Int`.
+ * - Through a meet's parts, unless every part names the field: an instance may narrow what a part
+ *   leaving it open holds, so `y.a = 2` on `T & U`, `T is struct { a: Int }`, would store `2`
+ *   where `U = { a: 1 }` holds a `1`, and `y.1 = none` on `(Int, Int?) & T` an item `T` holds.
  *
- * The rule reads how the value is laid out (`valueLayoutOf`), as a struct constraint does
- * (resolution/conformance/shortfalls.ts). One bound is read too: a field a struct constraint names
- * may be written through a meet, since the naming part fixes its type in every instance (§8.1) and
- * a direct write has the meet's field type, the narrowest of the parts', so it stays within each.
- * A generic meeting the constraint would widen it, which is why conformance reads no bound.
+ * The rule reads how the value is laid out (`valueLayoutOf`) and the field type every instance
+ * fixes (`fixedFieldTypeOf`, §8.1), as a struct constraint does
+ * (resolution/conformance/shortfalls.ts): a direct write has the meet's field type, the parts'
+ * met, so it stays within each.
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { type ValueLayout, valueLayoutOf } from '../../type/value-guarantees.ts';
-import { namedByConstraint } from './field-reads.ts';
+import { fixedFieldTypeOf } from './field-reads.ts';
 
 /** Whether a field or tuple item read may be written, and why not (the banner). */
 export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 'required' };
@@ -34,13 +34,15 @@ export function fieldWriteOf(checker: CheckerContext, given: Type, name: string)
     return { refused: 'difference' };
   }
   if (layout.kind === 'bounded') {
-    return namedByConstraint(checker, layout.meet, name) ? 'allowed' : { refused: 'meet' };
+    return fixedFieldTypeOf(checker, layout.meet, name) === undefined
+      ? { refused: 'meet' }
+      : 'allowed';
   }
   const { type } = layout;
   if (type.kind === 'any') {
     return { refused: 'required' };
   }
-  return !isOpaque(type) || namedByConstraint(checker, type, name)
+  return !isOpaque(type) || fixedFieldTypeOf(checker, type, name) !== undefined
     ? 'allowed'
     : { refused: 'required' };
 }
