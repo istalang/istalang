@@ -295,3 +295,130 @@ the spec.
 3. **Spec questions are still settled in code first.** Q110 and Q113 are new spec gaps. The
    overload rule is implemented before §6.3 says it (root cause 3 of round 1, again). File the spec
    question before the first implementation.
+
+# Round 3: Follow-up D at 637152b45
+
+REVIEW: merge (A1, A2, B, C and Follow-up D)
+VERDICT: approve with debt, provided the human accepts B175 (R3-1). Otherwise changes required.
+There are two small must-fix items (R3-2, R3-3).
+
+Scope: `75f21b42..637152b45` (49 commits, 75 source files), Follow-up D1–D7 against `plan.md`.
+
+Fast checks:
+- `tsc`, `biome ci` and `depcruise` are green.
+- Quick suite over `test/unions`, `src/compiler/checker` and `test/type-consumers.test.ts`: 172
+  files, 4835 tests, green.
+  - A first run in parallel with the editor suite failed 2 tests:
+    - The recursive-types property is B152/B164. I replayed seed 970327914 at 637152b45, 75f21b42
+      and 9e9e0b1e, and it fails at all three, so it predates the feature.
+    - `revision-lifetimes` passes alone; I filed it as B179.
+- Editor completion and hover: 16 files, 310 tests, green.
+
+Treat this as a second witness. Check each item yourself before acting on it.
+
+## Acceptance (D)
+
+Each D part's rows exist and pass. The spec moved with the code in the same branch:
+- §4.2 for D1, §6.3 for D2 and D3, §4.3/§4.5 for D4, §8.1 for D5, §11.3 for D6, §8.2/§8.3 for D7.
+
+Q107, Q109, Q110 and Q113 are closed by D.
+
+## QUALITY — must fix
+
+1. **R3-1. D7 stores one value in two representations, and `==` tells them apart.** This breaks
+   "one representation per meaning" (AGENTS) and D's own least-surprise rule. Filed as B175; needs a
+   human decision before merge.
+   - A union that enters an `any` whole sits in its own variant, so `5` may be in `Int`'s variant or
+     inside `Int?`'s.
+   - Probe, run and then deleted: `const a: any(Describe) = m` (with `m: Int? = 5`) and
+     `const b: any(Describe) = 5` give `a == b` **false**.
+   - Map keys, hashing, printing and encoding inherit the same split.
+   - D7's decision text names the dispatch outcome, not this consequence.
+
+   Decide one of two things:
+   - accept B175 as debt for this merge, in writing;
+   - or fix identity first (identity by member value, as Swift's `AnyHashable`).
+
+   cost if unfixed and unaccepted: user-visible inequality of equal values, and every new reader of
+   an `any` variant must remember `unionsHolding` (see debt 2).
+2. **R3-2. `shortfalls.ts` crosses the 400-line limit** (AGENTS). D5 took it from 398 to 461 lines.
+   `meetShortfall`, `namedShortfall` and `NamedFields` form a cohesive unit to move out, by the
+   `name/index.ts` rule. The other files over 400 were over before D.
+3. **R3-3. Docs that are no longer true.**
+   - `docs/arch/definition.md`'s `any` row says a downcast is "a `switch` on the type's variant". A
+     union held whole now has its own variant, and reads and tests look inside it
+     (`unionsHolding`, `switchIntoUnions`). State this.
+   - `tracker.md`'s next ids said B176 while B176 and B178 existed. I set them to Q118 and B180
+     while filing (below).
+
+## QUALITY — filed as debt
+
+1. **Q117 (filed): a rank and its exception live in two places.**
+   - `preferred` ranks a meet's own requirement out (`membersRequirementOf === undefined`).
+   - `meetRequirementAmong` then searches all applications after the ranks to bring it back on a
+     tie between parts.
+   - Contain complexity: one place should own a preference.
+2. **Fold into B175's fix: a "remember to" rule across readers.** The `holdings.ts` banner says
+   "every reader of an `any` type's variants asks `unionsHolding`". `readHeld` and
+   `branchOnAnyVariants` each call `heldVariants` and `unionsHolding` separately. Where a member
+   sits should be one answer, so that one lookup returns both its own variant and the union
+   variants. Then no reader can forget it.
+3. **Already filed, agreed.**
+   - B176: a misfit names `Never`.
+   - B178: the clash check's `ranked` bounds hide some clashes.
+   - B171: `isTypeParameter` is spelled in 10 places.
+   - B172 and B173.
+   - Q111, widened with the bounds probe.
+
+## CORRECTNESS
+
+Nothing new confirmed. Checked:
+- **An `any(Describe & Tag)` holding a union whole, narrowed to `any(Describe)`, then dispatched.**
+  It runs `Int?`'s function for both `5` and `none` (probe). I suspected the conversion entry's
+  `unreachable` for variants not kept; it doesn't fire.
+- **Witness search.** `witnessesUnlessRunning` generalises the hypothesis to `met | unmet`.
+  Falsification compares the outcome with the assumed value, and the one `#running` stack replaces
+  the second `#hypotheses` map. This is sound, and simpler than before.
+- **`differenceOf`.** It no longer throws on a right side no test tells apart: an instantiation may
+  make a type parameter one. Written `-` and narrowing still check `isTestable`. The invariant
+  moved from the constructor to its producers on purpose, and the banner says why.
+
+## INTEGRATION
+
+1. **D1 × D2.** Inference through a meet now gives `T`, and choosing's `unsettledMisfit` judges
+   the argument at the found `T`. The one visible seam is B176 (the misfit names `Never`).
+2. **D2 × the witness search.** `foundMeetBounds` is the one home for the found-type-arguments
+   probe. `receivers.ts`'s copy is gone, and calls, function values and witness searches pass
+   their goals to it.
+3. **D5 × fields.** `partFieldOf` (`fixed | open`) is the one per-part answer. `storesField`,
+   `fixedFieldTypeOf`, `fieldTypeOf` and `meetShortfall` read it. `fieldType`'s "no field" is now
+   `undefined`, not the error type, which removes a pun. The remaining `?? errorType` sites
+   (`computed-reduction.ts`, `named-types.ts`) are error paths after a report.
+4. **D4.** `singleElement` moved below fitting. `literalOrBase` and `singleConversion` read the
+   same element rule.
+5. **Lines.** Production code is +1470 net against `9e9e0b1e`; D added about +680. The plan's line
+   criterion no longer describes this feature. Say so in `plan.md` rather than leave it unmet
+   without comment.
+
+## ARCHITECTURE DOC
+
+`architecture.md` is still accurate at the level it describes. `definition.md` needs R3-3.
+
+## Root causes (round 3)
+
+1. **D7 encoded a dispatch choice in the value's layout.** "Which function runs" is a property of
+   the conversion. The `any` value has no slot for it except its variant, so the choice became part
+   of the value, and every value reader (`==`, hash, codecs, tests, reads) inherits it. "Contracts
+   carry semantics, never premature layout" applies. The decision table should have listed the
+   identity consequence beside the dispatch outcome. A human weighing D7 saw only half of it.
+2. **Choosing is a chain of filters, with exceptions added after it.**
+   - `chosenAmong` is an ordered list of unary filters, then `mostSpecific`'s binary ranks, then
+     post-passes (`unsettledMisfit` before, `meetRequirementAmong` after).
+   - Each new rule in this branch (D2's bounds, D3, D7's meet requirement) went in as one more
+     stage, and its banner is now a long, order-dependent paragraph.
+   - Five D commits touched `choice.ts`. That makes it the branch's hottest unit, and the place
+     where a model of preference would pay back first.
+3. **The A2 inference rule flipped three times:** through each part, then infers nothing (§4.2),
+   then infers through parts (D1, with §4.2 rewritten). The §4.2 sentence was never a deliberate
+   decision. D's process fixes this going forward: spec and code change together, red first, and a
+   human decides each item. Keep it as the rule for later follow-ups.
