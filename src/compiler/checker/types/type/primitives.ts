@@ -58,6 +58,11 @@ export function tupleElements(type: Type): readonly Type[] | undefined {
   return isPrimitive(type, 'Unit') ? [] : undefined;
 }
 
+/** The element of a one-element tuple type; undefined for any other type. */
+export function singleElement(type: Type): Type | undefined {
+  return type.kind === 'tuple' && type.elements.length === 1 ? type.elements[0] : undefined;
+}
+
 /** The literal type of `value`. */
 export function literalType(value: LiteralValue): LiteralType {
   return { kind: 'literal', value };

@@ -5,6 +5,7 @@
  */
 
 import type { Type } from '../../type/index.ts';
+import { singleElement } from '../../type/primitives.ts';
 
 /**
  * How `found` converts to `expected` between a one-element tuple and its element (§4.5): made one
@@ -21,9 +22,4 @@ export function singleConversion(
   }
   const inside = singleElement(found);
   return inside !== undefined && exact(expected, inside) ? 'untupled' : undefined;
-}
-
-/** The element of a one-element tuple type; undefined for any other type. */
-export function singleElement(type: Type): Type | undefined {
-  return type.kind === 'tuple' && type.elements.length === 1 ? type.elements[0] : undefined;
 }
