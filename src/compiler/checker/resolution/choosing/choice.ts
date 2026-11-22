@@ -4,18 +4,15 @@
  *
  * - A candidate applies when it can take the arguments (applicability.ts).
  * - A function taking a union whole beats a call on it through a trait (§8.2); among the rest, when
- *   concrete candidates apply, only they are chosen among: a concrete function beats a
- *   generic one (§6.3); then a function without a rest parameter beats one with (§6.1); then one
- *   taking every argument as it is beats one making a plain function async (§6.4), converting
- *   between a one-element tuple and its element (§4.5), a struct's value into its shape or an
- *   argument's parts (§8.1), or building a `struct{…}` as a struct (§5.2), so `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and
- *   `async fn(A)` keeps each function its own type; then the most specific, as in C#, Kotlin and
- *   Java: one whose parameter types, as the call instantiates them, all fit another's, and not the
- *   reverse, so `f(x: Int)` beats `f(x: Int?)` for `f(1)`; then, among those the call instantiates
- *   alike, the more specific as declared, as in C#, Kotlin and Swift, so `f<T>(x: T & Int)` beats
- *   `f<U>(x: U)`. Written type arguments consider only generic candidates. One constraint's
- *   requirement met through several parts of a meet is the meet's own, whose instance chooses the
- *   function (Rule 6). Any other tie is ambiguous.
+ *   concrete candidates apply, only they are chosen among: a concrete function beats a generic one
+ *   (§6.3); then a function without a rest parameter beats one with (§6.1); then one taking every
+ *   argument as it is beats one making a plain function async (§6.4), converting between a
+ *   one-element tuple and its element (§4.5), a struct's value into its shape or an argument's
+ *   parts (§8.1), or building a `struct{…}` as a struct (§5.2), so `Array<Int>` beats `Array<Int?>`
+ *   for an `Array<Int>`, and a pair taking `fn(A)` and `async fn(A)` keeps each function its own
+ *   type; then the most specific (specificity.ts). Written type arguments consider only generic
+ *   candidates. One constraint's requirement met through several parts of a meet is the meet's
+ *   own, whose instance chooses the function (Rule 6). Any other tie is ambiguous.
  * - Among several candidates that apply, an argument one takes only as a relation not yet decided
  *   (Rule 2) counts only where it fits the parameter as the call instantiates it so far: a
  *   `T & (Int,)` given `1`, which gives `T` an `Int` (§4.2), takes nothing. One applying alone is
@@ -36,7 +33,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { withinBudget } from '../../types/algebra/measures.ts';
-import { type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
+import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
@@ -60,6 +57,7 @@ import {
 import { bindArguments, bindValue } from './binding.ts';
 import type { CallArgument, Inapplicability, SignatureSlot } from './call-arguments.ts';
 import type { Candidate } from './candidates.ts';
+import { mostSpecific, type Ranked } from './specificity.ts';
 
 /**
  * What a candidate takes and gives, with a requirement's trait mapped
@@ -236,12 +234,7 @@ export function chooseAsValue(
     readonly site?: NodeOf<string> | undefined;
   } = {},
 ): Choice {
-  return chosenAmong(checker, candidates, {
-    callArguments,
-    written,
-    binder: bindValue,
-    site,
-  });
+  return chosenAmong(checker, candidates, { callArguments, written, binder: bindValue, site });
 }
 
 function chosenAmong(
@@ -249,6 +242,8 @@ function chosenAmong(
   candidates: readonly Candidate[],
   given: Given,
 ): Choice {
+  const meetsBounds = ({ signature, inference }: Pick<Ranked, 'signature' | 'inference'>) =>
+    foundMeetBounds(checker, signature.typeParameters, inference);
   const applied = candidates.map((candidate) => applicationOf(checker, candidate, given));
   // Among several that apply, a relation not yet decided counts for none: an argument fitting only
   // so must fit once what the others found stands in for its parameters. One applying alone is
@@ -277,17 +272,7 @@ function chosenAmong(
     const kept = chosen.filter(isPreferred);
     return kept.length > 0 ? kept : chosen;
   }, applications);
-  // Ranked by what the arguments fit by, so a choice asked again ranks as it applies.
-  const ranking = { fitting: given.fitting ?? checker.fitting };
-  const ranks = [
-    (first: Application, second: Application) => isMoreSpecific(ranking, first, second),
-    (first: Application, second: Application) =>
-      isMoreSpecificAsDeclared(checker, given, first, second),
-  ];
-  const kept = ranks.reduce<readonly Application[]>(
-    (tied, beats) => (tied.length <= 1 ? tied : unbeaten(tied, beats)),
-    preferred,
-  );
+  const kept = mostSpecific(preferred, { checker, given, meetsBounds });
   const [only] = kept;
   if (kept.length === 1 && only !== undefined) {
     return { kind: 'chosen', application: only };
@@ -332,95 +317,6 @@ function meetRequirementAmong(
       sameNormalForm(members.through, traitAsAny(first.constraint, members.on))
     );
   });
-}
-
-/**
- * Whether `first` is more specific than `second` for the call both take: `second`'s parameter
- * types, as each instantiates them, take `first`'s as values fit (types/fitting/fit/index.ts), and
- * not the reverse.
- */
-function isMoreSpecific(
-  { fitting }: Pick<CheckerContext, 'fitting'>,
-  first: Application,
-  second: Application,
-): boolean {
-  const pairs = slotTypePairs(first, second).map(
-    ([narrow, wide]) =>
-      [first.inference.substituted(narrow), second.inference.substituted(wide)] as const,
-  );
-  return (
-    pairs.length > 0 &&
-    pairs.every(([narrow, wide]) => fitOf(narrow, wide, fitting) !== undefined) &&
-    !pairs.every(([narrow, wide]) => fitOf(wide, narrow, fitting) !== undefined)
-  );
-}
-
-/**
- * Whether `first` is more specific than `second` as declared, as C#, Kotlin and Swift rank generic
- * functions a call instantiates alike (§6.3): `second` takes a call of `first`'s parameter types,
- * and not the reverse, so `f<T>(x: T & Int)` beats `f<U>(x: U)`.
- */
-function isMoreSpecificAsDeclared(
-  checker: CheckerContext,
-  given: Given,
-  first: Application,
-  second: Application,
-): boolean {
-  return (
-    takesAsDeclared(checker, given, second, first) &&
-    !takesAsDeclared(checker, given, first, second)
-  );
-}
-
-/**
- * Whether `wide` takes the call `given` with each argument of the type of the parameter it fills in
- * `narrow`, as declared, judged as any call is (`takenBy`), its type parameters inferred meeting
- * their bounds, and `narrow`'s held as written, so `f<U>(a: U)` takes `f<T is Stringable>(a: T)`'s `T`, and
- * not the reverse.
- */
-function takesAsDeclared(
-  checker: CheckerContext,
-  given: Given,
-  wide: Application,
-  narrow: Application,
-): boolean {
-  const callArguments = given.callArguments.map((argument, index) => {
-    const slot = narrow.slots.get(index);
-    return slot === undefined ? argument : { ...argument, type: slot.type, literal: undefined };
-  });
-  const taken = takenBy(checker, wide.signature, {
-    callArguments,
-    written: undefined,
-    binder: given.binder,
-    fitting: given.fitting,
-  });
-  return (
-    'inference' in taken &&
-    unsettledMisfit(checker, taken, callArguments) === undefined &&
-    foundMeetBounds(checker, wide.signature.typeParameters, taken.inference)
-  );
-}
-
-/** The declared types of the parameters `first` and `second` fill with one argument, paired. */
-function slotTypePairs(
-  first: Application,
-  second: Application,
-): readonly (readonly [Type, Type])[] {
-  return [...first.slots].flatMap(([index, slot]) => {
-    const other = second.slots.get(index);
-    return other === undefined ? [] : [[slot.type, other.type] as const];
-  });
-}
-
-/** Those of `tied` no other `beats`; every one where each is beaten. */
-function unbeaten(
-  tied: readonly Application[],
-  beats: (first: Application, second: Application) => boolean,
-): readonly Application[] {
-  const kept = tied.filter(
-    (application) => !tied.some((other) => other !== application && beats(other, application)),
-  );
-  return kept.length > 0 ? kept : tied;
 }
 
 /** Whether `outcome` is how a candidate takes the arguments, not why it can't. */
