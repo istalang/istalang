@@ -14,6 +14,7 @@
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';
+import { searchSite } from '../../contexts/use-site.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
@@ -41,6 +42,7 @@ import {
   type Signature,
   signatureOf,
 } from '../choosing/choice.ts';
+import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 
 /**
  * Whether a function declared for `type` meets one that `constraint` requires, whether or not its
@@ -52,24 +54,31 @@ export function declaresWitness(
   constraint: Constraint,
 ): boolean {
   const substitution = constraintSubstitution(constraint, type);
-  return requiredFunctions(constraint.trait).some(
-    (declaration) =>
-      chooseWitness(checker, type, signatureOf(checker, declaration, substitution)).kind !== 'none',
-  );
+  const goals = rootGoalsAt(searchSite(checker));
+  return requiredFunctions(constraint.trait).some((declaration) => {
+    const required = signatureOf(checker, declaration, substitution);
+    return chooseWitness(checker, type, required, goals).kind !== 'none';
+  });
 }
 
 /**
  * The function declared to meet `required`, a requirement mapped for `type`: chosen among the
  * witness candidates by the required parameter types, taken exactly and bound as a function value
- * is, a rest parameter one array, since a call through the requirement passes it so (§8.2).
+ * is, a rest parameter one array, since a call through the requirement passes it so (§8.2). Each
+ * candidate's bounds are judged by `goals`, as the search asking judges them.
  */
-export function chooseWitness(checker: CheckerContext, type: Type, required: Signature): Choice {
+export function chooseWitness(
+  checker: CheckerContext,
+  type: Type,
+  required: Signature,
+  goals: ArgumentGoals,
+): Choice {
   const parameterTypes = required.parameters.map((parameter) => parameter.type);
   const candidates = witnessCandidates(checker, type, {
     required: required.declaration,
     parameterTypes,
   });
-  return chooseWitnessAmong(checker, type, candidates, required);
+  return chooseWitnessAmong(checker, candidates, { type, signature: required }, goals);
 }
 
 /**
@@ -80,6 +89,12 @@ export type RequiredSignature = Pick<
   Signature,
   'typeParameters' | 'parameters' | 'result' | 'kind'
 >;
+
+/** A witness wanted: of `type`, meeting `signature`, a requirement mapped for it. */
+export interface WantedWitness {
+  readonly type: Type;
+  readonly signature: RequiredSignature;
+}
 
 /**
  * A field a trait requires read as the getter meeting it is called (§8.2): on `self`, by value,
@@ -103,13 +118,15 @@ export function chooseFieldGetter(
   checker: CheckerContext,
   type: Type,
   { constraint, field }: RequiredField,
+  goals: ArgumentGoals,
 ): { readonly choice: Choice; readonly signature: RequiredSignature } {
   const signature = fieldGetterSignature(type, () =>
     requiredFieldType(checker, constraint, field, type),
   );
   const name = field.name.text;
   const candidates = fieldGetterCandidates(checker, type, { trait: constraint.trait, name });
-  return { choice: chooseWitnessAmong(checker, type, candidates, signature), signature };
+  const choice = chooseWitnessAmong(checker, candidates, { type, signature }, goals);
+  return { choice, signature };
 }
 
 /**
@@ -119,9 +136,9 @@ export function chooseFieldGetter(
  */
 export function chooseWitnessAmong(
   checker: CheckerContext,
-  type: Type,
   given: readonly Candidate[],
-  required: RequiredSignature,
+  { type, signature: required }: WantedWitness,
+  goals: ArgumentGoals,
 ): Choice {
   const candidates = given.filter((candidate) => {
     const kind = candidateSignature(checker, candidate).kind();
@@ -134,8 +151,7 @@ export function chooseWitnessAmong(
       exact: true,
     }),
   );
-  // Its bounds are the conformance's to judge, as it judges this witness (`Bounds`).
-  return chooseAsValue(checker, candidates, callArguments, { bounds: 'left' });
+  return chooseAsValue(checker, candidates, callArguments, { boundGoals: goals });
 }
 
 /**

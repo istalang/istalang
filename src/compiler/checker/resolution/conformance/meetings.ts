@@ -37,8 +37,8 @@ export interface Meeting {
 }
 
 /** The goal `meeting` is, as a search keeps it (`SearchGoals`). */
-export function meetingKey({ site, type, constraint }: Meeting): string {
-  return goalKey(site.checker.typeKeys, type, constraint);
+export function meetingKey({ site, type, constraint, onValues }: Meeting): string {
+  return `${onValues === true ? 'values ' : ''}${goalKey(site.checker.typeKeys, type, constraint)}`;
 }
 
 /** Reports that the type lacks `missing` to meet the constraint. */

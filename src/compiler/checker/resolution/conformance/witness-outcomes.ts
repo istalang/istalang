@@ -8,10 +8,12 @@
  *   in their nesting. A search lives for one root check, so what it keeps is read inside the entry
  *   that asked (structures/entries), never across entries.
  * - A struct-constraint, union-member or derived-codec goal reached again while it runs counts as
- *   met (coinductive): a hypothesis. What a goal finds while a hypothesis holds is provisional
- *   until the goal holding it ends. Ended met, what rested on it rests on what that goal rested on,
- *   or on nothing; ended unmet, everything found while it ran is dropped, being found under a
- *   falsehood. A goal is kept by the lowest hypothesis it rests on, as Tarjan's lowlink.
+ *   met (coinductive): a hypothesis. A trait goal a witness's candidate bounds reach while it runs
+ *   counts as unmet (`witnessesUnlessRunning`): that candidate's instantiation would reach it again
+ *   and never end. What a goal finds while a hypothesis holds is provisional until the goal holding
+ *   it ends. Ended as assumed, what rested on it rests on what that goal rested on, or on nothing;
+ *   ended otherwise, everything found while it ran is dropped, being found under a falsehood. A
+ *   goal is kept by the lowest hypothesis it rests on, as Tarjan's lowlink.
  * - A goal running when the search reaches the depth bound keeps nothing: what it found depends on
  *   how deep it was asked. Otherwise an answer doesn't, so a goal's answer serves it at any depth.
  */
@@ -103,6 +105,7 @@ interface Kept {
 
 /** A goal running in a search. */
 interface RunningGoal {
+  readonly key: string;
   readonly index: number;
   /** How many kept answers were provisional when it started. */
   readonly provisionalBefore: number;
@@ -110,8 +113,8 @@ interface RunningGoal {
    * The lowest index of a running goal whose hypothesis what it found rests on; its own if none.
    */
   lowest: number;
-  /** Whether a goal inside it took it as met. */
-  assumed: boolean;
+  /** What a goal inside it took it as, if any: one goal is only ever taken one way. */
+  assumed: 'met' | 'unmet' | undefined;
   /** Whether the search reached the depth bound while it ran. */
   bounded: boolean;
 }
@@ -122,8 +125,6 @@ export class SearchGoals {
   /** The keys of kept answers resting on a hypothesis, in the order found. */
   readonly #provisional: string[] = [];
   readonly #running: RunningGoal[] = [];
-  /** The struct-constraint, member and derived-codec goals running, met when reached again. */
-  readonly #hypotheses = new Map<string, RunningGoal>();
 
   /** The witnesses of the trait goal `key`: kept, or `find`'s with the goal running. */
   witnesses(
@@ -142,26 +143,26 @@ export class SearchGoals {
     return witnessesIn(this.#solve(`meets ${key}`, met, witnessesFound(find)));
   }
 
+  /** `witnesses`, failing for the trait goal `key` while it runs (the banner). */
+  witnessesUnlessRunning(
+    key: string,
+    find: () => readonly ResolvedCall[] | Failure,
+  ): readonly ResolvedCall[] | Failure {
+    return this.#assumedWhileRunning(`meets ${key}`, 'unmet')
+      ? 'failed'
+      : this.witnesses(key, find);
+  }
+
   /** What a type lacks for the struct-constraint or member goal `key`; none while it runs. */
   shortfall(key: string, step: () => string | undefined): string | undefined {
     const lacking = `lacks ${key}`;
-    const hypothesis = this.#hypotheses.get(lacking);
-    if (hypothesis !== undefined) {
-      hypothesis.assumed = true;
-      this.#restOn(hypothesis.index);
+    if (this.#assumedWhileRunning(lacking, 'met')) {
       return undefined;
     }
     const answer = this.#solve(
       lacking,
       () => true,
-      (goal) => {
-        this.#hypotheses.set(lacking, goal);
-        try {
-          return { kind: 'shortfall', shortfall: step() };
-        } finally {
-          this.#hypotheses.delete(lacking);
-        }
-      },
+      () => ({ kind: 'shortfall', shortfall: step() }),
     );
     return answer.kind === 'shortfall' ? answer.shortfall : unreachable(`${key} is no shortfall.`);
   }
@@ -173,12 +174,19 @@ export class SearchGoals {
     }
   }
 
+  /** Whether `key` runs, then taken as `assumed` by the goal running now: a hypothesis. */
+  #assumedWhileRunning(key: string, assumed: 'met' | 'unmet'): boolean {
+    const running = this.#running.findLast((goal) => goal.key === key);
+    if (running === undefined) {
+      return false;
+    }
+    running.assumed = assumed;
+    this.#restOn(running.index);
+    return true;
+  }
+
   /** The kept answer of `key` that `reusable` accepts, or `run`'s with `key` running. */
-  #solve(
-    key: string,
-    reusable: (answer: Answer) => boolean,
-    run: (goal: RunningGoal) => Answer,
-  ): Answer {
+  #solve(key: string, reusable: (answer: Answer) => boolean, run: () => Answer): Answer {
     const kept = this.#kept.get(key);
     if (kept !== undefined && reusable(kept.answer)) {
       if (kept.restsOn !== undefined) {
@@ -188,16 +196,17 @@ export class SearchGoals {
     }
     const index = this.#running.length;
     const goal: RunningGoal = {
+      key,
       index,
       provisionalBefore: this.#provisional.length,
       lowest: index,
-      assumed: false,
+      assumed: undefined,
       bounded: false,
     };
     this.#running.push(goal);
     let answer: Answer;
     try {
-      answer = run(goal);
+      answer = run();
     } finally {
       this.#running.pop();
     }
@@ -221,7 +230,8 @@ export class SearchGoals {
     }
     const met =
       answer.kind === 'witnesses' ? !isFailure(answer.witnesses) : answer.shortfall === undefined;
-    const falsified = goal.assumed && (goal.bounded || !met);
+    const falsified =
+      goal.assumed !== undefined && (goal.bounded || met !== (goal.assumed === 'met'));
     for (const [each, found, restsOn] of this.#provisionalSince(goal)) {
       if (falsified) {
         this.#kept.delete(each);

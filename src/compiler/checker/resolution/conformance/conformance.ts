@@ -25,10 +25,15 @@
  *   `(struct, struct constraint)`, `(union, constraint)` or `(type, codec trait)` goal already
  *   active counts as met (`silentMeets`). A search judges each goal once (witness-outcomes.ts
  *   `SearchGoals`), finding a failure again where its site reports.
+ * - A witness's candidates are chosen as a call chooses them, their bounds judged by the search
+ *   (`candidateBoundGoals`): a level deeper, as their instantiation asks them, and a trait goal
+ *   the search is running counts as unmet there (witness-outcomes.ts), since a candidate needing
+ *   it would be a witness cycle that never ends.
  * - A goal asked at the root, a trait's or a struct constraint's, is searched once per program
- *   (`rootSearches`, kept by root-goals.ts), each site asking making its reports again. A call's
- *   instantiation asks its type arguments' goals there too (`rootGoalsAt`), so every call made with
- *   the same arguments shares one search; a witness's asks them within the search it is nested in
+ *   (`rootSearches`, kept by root-goals.ts), each site asking making its reports again; its search
+ *   runs it as a goal of its own, which its candidates' bounds see. A call's instantiation asks
+ *   its type arguments' goals there too (`rootGoalsAt`), so every call made with the same
+ *   arguments shares one search; a witness's asks them within the search it is nested in
  *   (`searchGoalsAt`), whose active goals it must see.
  * - A requirement with type parameters of its own is met by a function generic in the same way:
  *   resolving the call with those parameters as opaque types infers the candidate's own.
@@ -70,7 +75,7 @@ import {
   chooseWitness,
   chooseWitnessAmong,
   instanceMeetsKind,
-  type RequiredSignature,
+  type WantedWitness,
 } from './declared-witness.ts';
 import { type Derivation, derivationOf } from './derived-traits.ts';
 import { kindsSettledAt } from './kind-settling.ts';
@@ -196,7 +201,9 @@ export function settlingAt(
 /** How a goal is searched from its root at a site, which root-goals.ts keeps the answer of. */
 export const rootSearches: RootGoals = {
   witnesses: (site, goal) => {
-    const witnesses = conform({ site, ...goal }, startSearch());
+    const meeting = { site, ...goal };
+    const search = startSearch();
+    const witnesses = search.goals.witnesses(meetingKey(meeting), () => conform(meeting, search));
     return isFailure(witnesses) ? undefined : witnesses;
   },
   structMet: (site, { type, model }) => meetsStructModel(site, type, model, silentMeets(site)),
@@ -255,6 +262,20 @@ export function conform(
  */
 export function silentMeets(site: UseSite, search: Search = startSearch()): Meets {
   return meetsWithin(site, search, deeper(search));
+}
+
+/** How a witness's candidates' bounds are judged within `search`, reporting nothing (the banner). */
+function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
+  const quiet = silent(site);
+  return {
+    witnesses: (type, constraint) => {
+      const meeting = { site: quiet, type, constraint };
+      const find = () => conform(meeting, deeper(search));
+      return search.goals.witnessesUnlessRunning(meetingKey(meeting), find);
+    },
+    structMet: (type, model) => meetsStructModel(quiet, type, model, silentMeets(site, search)),
+    unmet: () => 'failed',
+  };
 }
 
 /** `silentMeets`, each trait searched in `within`, `search` or a level deeper. */
@@ -351,8 +372,10 @@ function calledThrough(
   const { checker } = site;
   const { declaration } = requirement;
   const signature = signatureOf(checker, declaration, constraintSubstitution(constraint, type));
-  const choice = chooseWitnessAmong(checker, type, [{ declaration, requirement }], signature);
-  const witness = witnessChosen(site, choice, { type, signature }, search);
+  const wanted = { type, signature };
+  const goals = candidateBoundGoals(site, search);
+  const choice = chooseWitnessAmong(checker, [{ declaration, requirement }], wanted, goals);
+  const witness = witnessChosen(site, choice, wanted, search);
   if (witness.kind === 'call') {
     return witness.call;
   }
@@ -393,7 +416,8 @@ function getterWitness(
   if (search.depth >= maximumDepth) {
     return boundReached(search);
   }
-  const { choice, signature } = chooseFieldGetter(site.checker, type, required);
+  const goals = candidateBoundGoals(site, search);
+  const { choice, signature } = chooseFieldGetter(site.checker, type, required, goals);
   return witnessChosen(site, choice, { type, signature }, search);
 }
 
@@ -409,14 +433,14 @@ function witnessOf(
   search: Search,
 ): WitnessOutcome {
   const signature = signatureOf(site.checker, required.declaration, required.substitution);
-  const choice = chooseWitness(site.checker, type, signature);
+  const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, search));
   return witnessChosen(site, choice, { type, signature }, search);
 }
 
 function witnessChosen(
   site: UseSite,
   choice: Choice,
-  { type, signature }: { readonly type: Type; readonly signature: RequiredSignature },
+  { type, signature }: WantedWitness,
   search: Search,
 ): WitnessOutcome {
   if (choice.kind === 'none') {

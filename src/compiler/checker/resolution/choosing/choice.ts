@@ -48,6 +48,7 @@ import {
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
 import { foundMeetBounds } from '../conformance/parameter-bounds.ts';
+import type { ArgumentGoals } from '../conformance/root-goals.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
 import {
   type Given,
@@ -195,7 +196,7 @@ export function choose(
       fitting,
       notesConflictingUses,
     },
-    bounds,
+    { bounds },
   );
 }
 
@@ -230,7 +231,7 @@ export function chosenWithBudgetHolding(
 /**
  * Chooses among `candidates` for a function value taking `callArguments`
  * (resolution/choosing/binding.ts), and any type arguments written after its name, judging their
- * bounds unless the caller leaves them (`Bounds`).
+ * bounds by `boundGoals`, the program's root goals unless a witness search's.
  */
 export function chooseAsValue(
   checker: CheckerContext,
@@ -239,40 +240,47 @@ export function chooseAsValue(
   {
     written,
     site,
-    bounds = 'judged',
+    boundGoals,
   }: {
     readonly written?: readonly Type[] | undefined;
     readonly site?: NodeOf<string> | undefined;
-    readonly bounds?: Bounds | undefined;
+    readonly boundGoals?: ArgumentGoals | undefined;
   } = {},
 ): Choice {
   return chosenAmong(
     checker,
     candidates,
     { callArguments, written, binder: bindValue, site },
-    bounds,
+    { bounds: 'judged', goals: boundGoals },
   );
 }
 
 /**
- * How choosing judges each candidate's bounds (`foundMeetBounds`): `judged`, as a call and a
- * function value's reference do, preferring the candidates whose found type arguments meet them and
- * ranking as declared by them (specificity.ts); `ranked`, by the declared rank only, as a clash check
- * does, whose trial types stand for any argument meeting both functions' bounds
- * (constructs/declarations/functions/clashes.ts); `left`, not at all, as a witness search does,
- * leaving them to the conformance judging them coinductively (conformance/conformance.ts), since a
- * search of its own from within it would never end.
+ * How choosing ranks by each candidate's bounds (`foundMeetBounds`): `judged`, as a call, a
+ * function value's reference and a witness search do, preferring the candidates whose found type
+ * arguments meet them and ranking as declared by them (specificity.ts); `ranked`, by the declared
+ * rank only, as a clash check does, whose trial types stand for any argument meeting both
+ * functions' bounds (constructs/declarations/functions/clashes.ts).
  */
-export type Bounds = 'judged' | 'ranked' | 'left';
+export type Bounds = 'judged' | 'ranked';
+
+/**
+ * How a choice judges bounds: its rank (`Bounds`), and the goals a found type argument is judged
+ * against, the program's root goals unless given a witness search's, which a goal it runs fails.
+ */
+interface BoundJudging {
+  readonly bounds: Bounds;
+  readonly goals?: ArgumentGoals | undefined;
+}
 
 function chosenAmong(
   checker: CheckerContext,
   candidates: readonly Candidate[],
   given: Given,
-  bounds: Bounds,
+  { bounds, goals }: BoundJudging,
 ): Choice {
   const meetsBounds = ({ signature, inference }: Pick<Ranked, 'signature' | 'inference'>) =>
-    bounds === 'left' || foundMeetBounds(checker, signature.typeParameters, inference);
+    foundMeetBounds(checker, signature.typeParameters, inference, goals);
   const applied = candidates.map((candidate) => applicationOf(checker, candidate, given));
   // Among several that apply, a relation not yet decided counts for none: an argument fitting only
   // so must fit once what the others found stands in for its parameters. One applying alone is
