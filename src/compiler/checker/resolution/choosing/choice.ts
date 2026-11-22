@@ -38,7 +38,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { withinBudget } from '../../types/algebra/measures.ts';
 import { type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
 import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
-import { Inference } from '../../types/inference/infer.ts';
+import type { Inference } from '../../types/inference/infer.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import {
   noSubstitution,
@@ -48,6 +48,7 @@ import {
 } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
+import { foundMeetBounds } from '../conformance/parameter-bounds.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
 import {
   type Given,
@@ -278,9 +279,13 @@ function chosenAmong(
   }, applications);
   // Ranked by what the arguments fit by, so a choice asked again ranks as it applies.
   const ranking = { fitting: given.fitting ?? checker.fitting };
-  const kept = [isMoreSpecific, isMoreSpecificAsDeclared].reduce<readonly Application[]>(
-    (tied, beats) =>
-      tied.length <= 1 ? tied : unbeaten(tied, (first, second) => beats(ranking, first, second)),
+  const ranks = [
+    (first: Application, second: Application) => isMoreSpecific(ranking, first, second),
+    (first: Application, second: Application) =>
+      isMoreSpecificAsDeclared(checker, given, first, second),
+  ];
+  const kept = ranks.reduce<readonly Application[]>(
+    (tied, beats) => (tied.length <= 1 ? tied : unbeaten(tied, beats)),
     preferred,
   );
   const [only] = kept;
@@ -352,35 +357,47 @@ function isMoreSpecific(
 
 /**
  * Whether `first` is more specific than `second` as declared, as C#, Kotlin and Swift rank generic
- * functions a call instantiates alike (§6.3): `second`, its type parameters inferred, takes
- * `first`'s parameter types, `first`'s held as written, and not the reverse, so `f<T>(x: T & Int)`
- * beats `f<U>(x: U)`.
+ * functions a call instantiates alike (§6.3): `second` takes a call of `first`'s parameter types,
+ * and not the reverse, so `f<T>(x: T & Int)` beats `f<U>(x: U)`.
  */
 function isMoreSpecificAsDeclared(
-  checker: Pick<CheckerContext, 'fitting'>,
+  checker: CheckerContext,
+  given: Given,
   first: Application,
   second: Application,
 ): boolean {
-  return takesAsDeclared(checker, second, first) && !takesAsDeclared(checker, first, second);
+  return (
+    takesAsDeclared(checker, given, second, first) &&
+    !takesAsDeclared(checker, given, first, second)
+  );
 }
 
 /**
- * Whether `wide`, its type parameters inferred, takes each of `narrow`'s parameter types as
- * written, judged at what it infers, as a call's arguments are once it settles.
+ * Whether `wide` takes the call `given` with each argument of the type of the parameter it fills in
+ * `narrow`, as declared, judged as any call is (`takenBy`), its type parameters inferred meeting
+ * their bounds, and `narrow`'s held as written, so `f<U>(a: U)` takes `f<T is Stringable>(a: T)`'s `T`, and
+ * not the reverse.
  */
 function takesAsDeclared(
-  { fitting }: Pick<CheckerContext, 'fitting'>,
+  checker: CheckerContext,
+  given: Given,
   wide: Application,
   narrow: Application,
 ): boolean {
-  const pairs = slotTypePairs(narrow, wide);
-  const inference = new Inference(wide.signature.typeParameters, fitting);
+  const callArguments = given.callArguments.map((argument, index) => {
+    const slot = narrow.slots.get(index);
+    return slot === undefined ? argument : { ...argument, type: slot.type, literal: undefined };
+  });
+  const taken = takenBy(checker, wide.signature, {
+    callArguments,
+    written: undefined,
+    binder: given.binder,
+    fitting: given.fitting,
+  });
   return (
-    pairs.length > 0 &&
-    pairs.every(([given, taking]) => inference.match(taking, given)) &&
-    pairs.every(
-      ([given, taking]) => fitOf(given, inference.substituted(taking), fitting) !== undefined,
-    )
+    'inference' in taken &&
+    unsettledMisfit(checker, taken, callArguments) === undefined &&
+    foundMeetBounds(checker, wide.signature.typeParameters, taken.inference)
   );
 }
 
