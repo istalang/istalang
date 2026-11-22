@@ -117,4 +117,24 @@ describe('a test only an instantiation decides', () => {
     const calls = ['text<String>("b")', 'text<String>("a")', 'text<Int>(1)', 'text<Int>("a")'];
     expect(await runMain('String', joinedCalls(calls), declarations)).toBe('true|true|false|true');
   });
+
+  it('tests for a type parameter as for the type each instantiation gives it (§11.3)', async () => {
+    const declarations = [
+      'fn first<T>(x: T | Int) -> Int:',
+      '  match x:',
+      '    case T: 1',
+      '    case Int: 2',
+      'fn last<T>(x: T | Int) -> Int:',
+      '  match x:',
+      '    case Int: 2',
+      '    case T: 1',
+      'fn met<T>(x: Int) -> Bool: x is T',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls = ['first<Int>(3)', 'first<String>("a")', 'first<String>(3)', 'last<Int>(3)'];
+    const met = ['last<String>("a")', 'met<Int>(3)', 'met<String>(3)'];
+    expect(await runMain('String', joinedCalls([...calls, ...met]), declarations)).toBe(
+      '1|1|2|2|1|true|false',
+    );
+  });
 });
