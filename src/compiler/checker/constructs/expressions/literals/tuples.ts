@@ -7,7 +7,10 @@
  * An expected tuple of the same size guides each element, and an element that fits its guide,
  * by the implicit wrap into `T?` included (§4.2), takes the guide's type: `(1, none)` is an
  * `(Int?, Int?)` where one is expected. Whether the whole fits is the receiver's to judge, as for
- * any value, so an element that doesn't fit keeps its own type. A tuple holding an element a call
+ * any value, so an element that doesn't fit keeps its own type. Where no tuple of its size is
+ * expected, a one-element tuple's element is built where the type expected is, which the
+ * conversion to its element meets (§4.5), only guiding it: `(1,)` keeps `1` for an `Int - 0`
+ * (§4.3). A tuple holding an element a call
  * decides (§8.1) is decided with it; one whose elements each have a type of their own is built as
  * the parameter's type where they fit it and its own type doesn't (§6.2).
  */
@@ -28,10 +31,11 @@ export function checkTuple(context: BodyContext, node: Tuple, expected: Type | u
     return unitType;
   }
   const guides = expectedTuple(expected, node.elements.length);
+  const untupledInto = guides === undefined && node.elements.length === 1 ? expected : undefined;
   return tupleType(
     node.elements.map((element, index) => {
       const guide = guides?.[index];
-      const type = context.part(element, guide);
+      const type = context.part(element, guide ?? untupledInto);
       // An element open in the constraint scope is fitted where the tuple is, once it settles.
       if (
         guide === undefined ||
