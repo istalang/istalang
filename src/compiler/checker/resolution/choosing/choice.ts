@@ -40,7 +40,13 @@ import { noSubstitution, type Substitution, substitute } from '../../types/parts
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
-import { type Given, reshapesArguments, type Taken, takenBy } from './applicability.ts';
+import {
+  type Given,
+  reshapesArguments,
+  type Taken,
+  takenBy,
+  unsettledMisfit,
+} from './applicability.ts';
 import { bindArguments, bindValue } from './binding.ts';
 import type { CallArgument, Inapplicability, SignatureSlot } from './call-arguments.ts';
 import type { Candidate } from './candidates.ts';
@@ -318,28 +324,4 @@ function applicationOf(
   const signature = candidateSignature(checker, candidate);
   const taken = takenBy(checker, signature, given);
   return 'inference' in taken ? { candidate, signature, ...taken } : taken;
-}
-
-/**
- * Why `application` takes an argument it fits only as a relation not yet decided: one not fitting
- * its parameter as the other arguments instantiate it, which, where they leave a type parameter
- * unknown, holds it, so a meet over it takes nothing (§4.2). Undefined where each fits.
- */
-function unsettledMisfit(
-  checker: Pick<CheckerContext, 'fitOf'>,
-  { inference, slots, waiting }: Application,
-  callArguments: readonly CallArgument[],
-): Inapplicability | undefined {
-  const misfits = [...waiting].flatMap((index) => {
-    const given = callArguments[index]?.type;
-    // What the scope still infers is what its bounds tell so far, as `reshapesArguments` reads it.
-    const type = given === undefined ? undefined : inference.tentativeIn(given);
-    const slot = slots.get(index);
-    if (type === undefined || slot === undefined) {
-      return [];
-    }
-    const expected = inference.substituted(slot.type);
-    return checker.fitOf(type, expected) === undefined ? [{ index, expected }] : [];
-  });
-  return misfits.length === 0 ? undefined : { kind: 'arguments', misfits };
 }
