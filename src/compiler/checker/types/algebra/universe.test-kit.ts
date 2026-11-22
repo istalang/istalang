@@ -178,6 +178,8 @@ export function universe(): Universe {
     ['(T, Int)', { kind: 'tuple', elements: [t as Type, intType] }],
     ['T & Int', meetOf(t as Type, intType, rules)],
     ['T - None', differenceOf(t as Type, noneType, rules)],
+    ['U & Int', meetOf(u as Type, intType, rules)],
+    ['(U & Int) - 0', differenceOf(meetOf(u as Type, intType, rules), written('0'), rules)],
     ['S', s as Type],
     ['S - None', differenceOf(s as Type, noneType, rules)],
     ['{ x: Int } & S', meetOf(written('{ x: Int }'), s as Type, rules)],
