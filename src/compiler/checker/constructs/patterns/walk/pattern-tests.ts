@@ -1,23 +1,24 @@
 /**
  * What checking a construct that could fail to match gives the walk of a pattern that may fail
- * (§11.3): the tests lowering runs and a shape for exhaustiveness, or `refused` after a report,
+ * (§11.3): the tests lowering runs and what it takes (takes.ts), or `refused` after a report,
  * which refuses the pattern (walk/index.ts `WalkedPattern.refused`). A target has none, so the walk
  * refuses those constructs there.
  */
 
 import { neverTest, type PatternTest } from '../../../surface/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { nothingShape, type Shape } from '../exhaustiveness/shape-forms.ts';
+import { nothingShape } from '../exhaustiveness/shape-forms.ts';
 import type { ValuePart } from './parts.ts';
+import { shapedTake, type Take } from './takes.ts';
 
-/** What a refutable construct gives the walk: its tests, and its shape. */
+/** What a refutable construct gives the walk: its tests, and what it takes (takes.ts). */
 export interface Leaf {
   readonly tests: readonly PatternTest[];
-  readonly shape: Shape;
+  readonly take: Take;
 }
 
 /** A construct its part's type rules out (§11.3): it never matches, so it covers nothing. */
-export const ruledOutLeaf: Leaf = { tests: [neverTest], shape: nothingShape };
+export const ruledOutLeaf: Leaf = { tests: [neverTest], take: shapedTake(nothingShape) };
 
 /**
  * What a pattern selects of its part before taking it apart (selections.ts): its test, the part the

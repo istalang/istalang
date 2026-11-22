@@ -55,7 +55,8 @@ import {
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
-import type { ValuePart } from '../parts.ts';
+import { ownTypeOf, type ValuePart } from '../parts.ts';
+import { type HeadedPart, headedTake, type Take, takenWhole } from '../takes.ts';
 import { constructed, type Reporting } from '../taking.ts';
 import type { ArrayItems } from './arrays.ts';
 import { type ItemTaking, takeArray } from './arrays.ts';
@@ -162,14 +163,15 @@ interface BoundCall {
 }
 
 /**
- * `node`, naming a variant, over `part`: its variant's test, then each field against the argument
- * bound to it.
+ * `node`, naming a variant, over `part`, its head surely taking `head`: its variant's test, then
+ * each field against the argument bound to it.
  */
 export function takeVariantCall(
   walk: ItemTaking,
   node: VariantCallPattern,
-  part: ValuePart,
-): Shape {
+  { part, head }: HeadedPart,
+): Take {
+  const rules = walk.context.checker.typeRules;
   const naming = walk.context.entityOf(lastName(node.callee.path));
   if (naming?.kind !== 'variant' && naming?.kind !== 'variants') {
     return unreachable('A call pattern naming no variant is refused before it is taken.');
@@ -180,7 +182,7 @@ export function takeVariantCall(
     walk.take(argument, { type: errorType, path: part.path });
   }
   if (variant === undefined) {
-    return anyShape;
+    return headedTake(rules, { head, shaped: () => anyShape });
   }
   walk.context.patterns.recordFields(node, variant.fields);
   walk.found.push(variant.test);
@@ -195,19 +197,19 @@ export function takeVariantCall(
   if (!isBinding(binding)) {
     walk.report(failureReport(call, variant, binding));
     takeReached(walk, call, variant, part);
-    return constructed(
-      variant.key,
-      variant.fields.map(() => anyShape),
-    );
+    const shaped = () =>
+      constructed(
+        variant.key,
+        variant.fields.map(() => anyShape),
+      );
+    return headedTake(rules, { head, shaped });
   }
-  const shapes = variant.fields.map((field, index) =>
-    takeField(
-      walk,
-      { call, field, source: binding[index] },
-      fieldPart(part, { variant: variant.key, field, index }),
-    ),
-  );
-  return constructed(variant.key, shapes);
+  const parts = variant.fields.map((field, index) => {
+    const taken = fieldPart(part, { variant: variant.key, field, index });
+    const take = takeField(walk, { call, field, source: binding[index] }, taken);
+    return { own: ownTypeOf(taken), take };
+  });
+  return headedTake(rules, { head, parts, shaped: (rows) => constructed(variant.key, rows) });
 }
 
 /**
@@ -267,13 +269,13 @@ interface TakenField {
   readonly source: Binding[number] | undefined;
 }
 
-/** The field `taken` names over `part`: its argument, the rest's items, or anything when left. */
-function takeField(walk: ItemTaking, { call, field, source }: TakenField, part: ValuePart): Shape {
+/** The field `taken` names over `part`: its argument, the rest's items, or all of it when left. */
+function takeField(walk: ItemTaking, { call, field, source }: TakenField, part: ValuePart): Take {
   switch (source?.kind) {
     case 'argument': {
       const argument = call.given[source.index];
       if (argument === undefined) {
-        return anyShape;
+        return takenWhole(part);
       }
       recordGiven(walk, argument, field);
       return walk.take(argument, part);
@@ -290,18 +292,18 @@ function takeField(walk: ItemTaking, { call, field, source }: TakenField, part: 
       return takeRestItems(walk, items, part);
     }
     default:
-      return anyShape;
+      return takenWhole(part);
   }
 }
 
 /**
- * The rest field of `part` against the arguments it collects, `items` at their call pattern:
- * anything for none, a lone spread taking it whole, else its items as an array pattern's.
+ * The rest field of `part` against the arguments it collects, `items` at their call pattern: all
+ * of it for none, a lone spread taking it whole, else its items as an array pattern's.
  */
-function takeRestItems(walk: ItemTaking, items: ArrayItems, part: ValuePart): Shape {
+function takeRestItems(walk: ItemTaking, items: ArrayItems, part: ValuePart): Take {
   const [only] = items.elements;
   if (only === undefined) {
-    return anyShape;
+    return takenWhole(part);
   }
   if (items.elements.length === 1 && only.kind === 'RestPattern') {
     return walk.take(only, part);

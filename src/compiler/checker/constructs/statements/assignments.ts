@@ -53,8 +53,8 @@ import type { FieldStep } from '../../surface/checked-pattern.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, tupleType } from '../../types/type/primitives.ts';
-import { anyShape, type Shape } from '../patterns/exhaustiveness/shape-forms.ts';
 import type { ValuePart } from '../patterns/walk/parts.ts';
+import { type Take, takenWhole } from '../patterns/walk/takes.ts';
 import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking.ts';
 
 /** How a place's part of an assigned value converts to fit it. */
@@ -267,7 +267,7 @@ function assignPart(
   assigning: Assigning,
   target: PreparedTarget,
   part: ValuePart<AssignedStep>,
-): Shape {
+): Take {
   switch (target.kind) {
     case 'destructuring':
       return takeApart(assigning, target.destructuring, part);
@@ -278,7 +278,7 @@ function assignPart(
         path: part.path,
         type: part.type,
       });
-      return anyShape;
+      return takenWhole(part);
     case 'place': {
       const at = part.path.length === 0 ? assigning.valueSpan : target.node.span;
       assigning.parts.push({
@@ -289,7 +289,7 @@ function assignPart(
         place: target.type,
         at,
       });
-      return anyShape;
+      return takenWhole(part);
     }
     default: {
       const unhandled: never = target;

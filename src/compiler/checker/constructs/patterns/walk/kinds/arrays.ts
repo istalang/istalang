@@ -21,9 +21,10 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { errorType, intType } from '../../../../types/type/primitives.ts';
 import { arrayElement } from '../../../../types/type/well-known.ts';
-import { anyShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
-import { takenApart, type ValuePart } from '../parts.ts';
-import type { Reporting, Taking } from '../taking.ts';
+import { anyShape } from '../../exhaustiveness/shape-forms.ts';
+import { ownTypeOf, takenApart, type ValuePart } from '../parts.ts';
+import { headedTake, rowsOf, shapedTake, type Take } from '../takes.ts';
+import { partTaken, type Reporting, type Taking } from '../taking.ts';
 import { compareFunction } from './ranges.ts';
 
 /** A walk taking an array's items: each takes its part, and its tests are found. */
@@ -31,8 +32,8 @@ export interface ItemTaking extends Taking<Pattern | PatternPart> {
   readonly found: PatternTest[];
 }
 
-/** `items` over `part`: its length test, then its items and rest; its shape. */
-export function takeArray(walk: ItemTaking, items: ArrayItems, whole: ValuePart): Shape {
+/** `items` over `part`: its length test, then its items and rest; what it takes (../takes.ts). */
+export function takeArray(walk: ItemTaking, items: ArrayItems, whole: ValuePart): Take {
   const { site, elements, isOpen = false } = items;
   const part = takenApart(whole);
   const array = arrayTest(walk, items, part);
@@ -51,9 +52,9 @@ export function takeArray(walk: ItemTaking, items: ArrayItems, whole: ValuePart)
   if (array !== undefined) {
     walk.found.push(array.test);
   }
-  const shapes = {
-    prefix: prefix.map((element, index) => walk.take(element, item(index))),
-    suffix: suffix.map((element, index) => walk.take(element, item(index - suffix.length))),
+  const taken = {
+    prefix: prefix.map((element, index) => partTaken(walk, element, item(index))),
+    suffix: suffix.map((element, index) => partTaken(walk, element, item(index - suffix.length))),
   };
   const rest = elements[restAt];
   if (rest !== undefined) {
@@ -68,10 +69,17 @@ export function takeArray(walk: ItemTaking, items: ArrayItems, whole: ValuePart)
       path: [...part.path, between],
     });
   }
+  const rules = walk.context.checker.typeRules;
   if (array === undefined) {
-    return anyShape;
+    const parts = [...taken.prefix, ...taken.suffix];
+    return headedTake(rules, { head: ownTypeOf(whole), parts, shaped: () => anyShape });
   }
-  return { kind: 'array', ...shapes, hasRest: restAt >= 0 || isOpen };
+  return shapedTake({
+    kind: 'array',
+    prefix: rowsOf(rules, taken.prefix),
+    suffix: rowsOf(rules, taken.suffix),
+    hasRest: restAt >= 0 || isOpen,
+  });
 }
 
 function arrayTest(

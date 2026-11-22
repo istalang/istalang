@@ -17,6 +17,7 @@ import { anyShape, guardShape, type Shape } from '../exhaustiveness/shape-forms.
 import type { ItemTaking } from './kinds/arrays.ts';
 import { calledVariant, takeVariantBraces, variantBraced } from './kinds/variant-calls.ts';
 import type { ValuePart } from './parts.ts';
+import { type Take, takenWhole } from './takes.ts';
 
 /** What refusing needs of a pattern's walk (index.ts): whether it may fail, and the names bound. */
 export interface Refusing extends ItemTaking {
@@ -84,10 +85,10 @@ export function refusedBraces(
  * once, its names bound at the error type (`bindAt`). Nothing inside it is taken apart, so a
  * target's parts are fields and tuple elements only.
  */
-export function refused(walk: Refusing, node: Pattern | PatternPart, part: ValuePart): Shape {
+export function refused(walk: Refusing, node: Pattern | PatternPart, part: ValuePart): Take {
   walk.report(checkerDiagnostics.refutableTarget(node.span));
   bindAt(walk, node, part, errorType);
-  return anyShape;
+  return takenWhole(part);
 }
 
 /**
