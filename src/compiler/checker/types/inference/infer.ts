@@ -402,7 +402,7 @@ export class Inference {
   /** The parameters whose bounds disagreed. */
   get conflicts(): ReadonlySet<OpenKey> {
     return new Set(
-      [...this.#system.conflicts].flatMap(
+      [...this.#system.notes.conflicts].flatMap(
         (variable) => this.#variables.parameterOf(variable) ?? [],
       ),
     );
@@ -410,14 +410,12 @@ export class Inference {
 
   /** The member parameters given a value of several members of their union, by what was given. */
   get severalMembers(): ReadonlyMap<OpenKey, Type> {
-    const several = new Map<OpenKey, Type>();
-    for (const [variable, given] of this.#system.severalMembers) {
-      const parameter = this.#variables.parameterOf(variable);
-      if (parameter !== undefined) {
-        several.set(parameter, given);
-      }
-    }
-    return several;
+    return new Map(
+      [...this.#system.notes.severalMembers].flatMap(([variable, given]) => {
+        const parameter = this.#variables.parameterOf(variable);
+        return parameter === undefined ? [] : [[parameter, given] as const];
+      }),
+    );
   }
 
   /** The type a literal of `value` has where `declared` is expected (`literalTypeWhileInferring`). */
