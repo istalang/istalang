@@ -1,7 +1,7 @@
 ---
 description: plan for type consumers — answers collapsed by two named questions, one combinator for what a meet or difference value is, one folder for fields, items, keys and writes, and one answer per pattern for what a case takes; read before forking or reviewing any phase of it
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-21
 last_updated: 2026-11-22
