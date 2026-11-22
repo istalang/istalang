@@ -16,6 +16,7 @@ import { concurrencyTemplates } from './concurrency.ts';
 import { genericTemplates } from './generics.ts';
 import { cycleTemplates, lifetimeTemplates, weakSideTemplates } from './lifetimes.ts';
 import { patternTemplates } from './patterns.ts';
+import { structKeyTemplates } from './struct-keys.ts';
 import { valueTemplates } from './values.ts';
 import { varianceTemplates } from './variance.ts';
 
@@ -156,6 +157,7 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
     message: () => "A 'transient let' declares one name (§7.1).",
   },
   ...genericTemplates,
+  ...structKeyTemplates,
   ...varianceTemplates,
   ...valueTemplates,
   ...collectionTemplates,
