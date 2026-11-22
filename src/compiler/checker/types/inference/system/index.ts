@@ -308,14 +308,9 @@ export class ConstraintSystem {
     return this.#solution?.solved(type, this.reading) ?? solvedIn(type, undefined, this.reading);
   }
 
-  /** The variables whose bounds disagreed. */
-  get conflicts(): ReadonlySet<OpenKey> {
-    return this.#notes.conflicts;
-  }
-
-  /** The member variables given a value of several members of their union, by what was given. */
-  get severalMembers(): ReadonlyMap<OpenKey, Type> {
-    return this.#notes.severalMembers;
+  /** What matching noted of the variables beside their bounds (../notes.ts). */
+  get notes(): Pick<MatchNotes, 'conflicts' | 'severalMembers'> {
+    return this.#notes;
   }
 
   /** Runs `match` as the match `matching` says. */
