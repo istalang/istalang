@@ -20,10 +20,10 @@
 import type { PlaceStep } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
+import { memberHolding, sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
-import { baseOf, isLiteralOrNone } from '../../../checker/types/type/primitives.ts';
+import { isLiteralOrNone } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
@@ -46,19 +46,17 @@ export type Holding =
 export function holdingOf(context: CodeContext, given: Type, member: Type): Holding | undefined {
   const { traitObjects } = context.checker;
   const holder = unfolded(given);
+  const variant = memberHolding(holder, member);
   if (holder.kind !== 'union') {
-    if (sameNormalForm(holder, member) || sameNormalForm(holder, baseOf(member))) {
+    if (variant !== undefined) {
       return { kind: 'itself' };
     }
     return holder.kind === 'any' && traitObjects.holds(member, holder)
       ? { kind: 'inAny', any: holder }
       : undefined;
   }
-  if (hasMember(holder, member)) {
-    return { kind: 'variant', union: holder, variant: member };
-  }
-  if (member.kind === 'literal' && hasMember(holder, baseOf(member))) {
-    return { kind: 'variant', union: holder, variant: baseOf(member) };
+  if (variant !== undefined) {
+    return { kind: 'variant', union: holder, variant };
   }
   const inside = traitObjects.holdingMember(holder.members, member);
   return inside === undefined

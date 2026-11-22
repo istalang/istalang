@@ -23,7 +23,7 @@ import { searchSite } from '../../contexts/use-site.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { memberHolding } from '../../types/identity/identity.ts';
 import { isMarkVariable, isSimpleMark } from '../../types/marks/function-kinds.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import {
@@ -94,7 +94,7 @@ export function chooseWitness(
   }
   const covering = candidates.filter((candidate) => {
     const union = coveredUnion(checker, candidate.declaration);
-    return union !== undefined && holdsAsMember(union, type);
+    return union !== undefined && memberHolding(union, type) !== undefined;
   });
   return covering.length === 0
     ? own
@@ -117,12 +117,6 @@ export function coveredUnion(
   }
   const type = unfolded(receiver.type);
   return type.kind === 'union' && openKeysIn(type).length === 0 ? type : undefined;
-}
-
-/** Whether `union` holds `type` as one of its members, a literal type as its base (§4.3). */
-function holdsAsMember(union: UnionType, type: Type): boolean {
-  const member = type.kind === 'literal' ? baseOf(type) : type;
-  return union.members.some((each) => sameNormalForm(each, member));
 }
 
 /**

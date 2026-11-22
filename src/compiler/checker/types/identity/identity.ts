@@ -5,7 +5,8 @@
  * is written, and an alias is the type it names, because the key says so.
  *
  * What compares by key lives here too: constraints compared one by one, a union's member found by
- * key, the one base of a union of literals, and members read as the types they are.
+ * key or held as a literal's base, the one base of a union of literals, and members read as the
+ * types they are.
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
@@ -34,6 +35,18 @@ export function sameConstraint(first: Constraint, second: Constraint): boolean {
 export function hasMember(type: Type, member: Type): boolean {
   const key = typeKeys.typeKey(member);
   return membersOf(type).some((each) => typeKeys.typeKey(each) === key);
+}
+
+/**
+ * The member of `type` a value of `held` is held as (§4.3, §8.1): `held` itself, else a literal's
+ * base, whose value the literal is; undefined when `type` has neither.
+ */
+export function memberHolding(type: Type, held: Type): Type | undefined {
+  if (hasMember(type, held)) {
+    return held;
+  }
+  const base = baseOf(held);
+  return base !== held && hasMember(type, base) ? base : undefined;
 }
 
 /**
