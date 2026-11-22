@@ -143,7 +143,7 @@ function requirementsMention(
 }
 
 /**
- * Whether the type parameters `inference`  found meet their bounds.
+ * Whether the type parameters `inference` found meet their bounds.
  * A parameter still open, or one whose bounds mention one, waits for the arguments that decide it.
  */
 export function foundMeetBounds(
