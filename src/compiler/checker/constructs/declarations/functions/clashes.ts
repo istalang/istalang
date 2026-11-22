@@ -11,9 +11,9 @@
  *
  * Generic functions with different numbers of type parameters never clash: written type arguments
  * tell them apart (§6.3). Otherwise each function's type parameters are its own, as at a call, so
- * `f<T>(x: T)` clashes with `f<T>(x: T?)` (a call giving an `Int?`), with `f<T>(x: Array<T>)` (one
- * giving an `Array<Int>`), and `f<T>(a: T, b: Int)` with `f<T>(a: Int, b: T)` (one giving two
- * `Int`s).
+ * `f<T>(x: T)` clashes with `f<T>(x: T?)` (a call giving an `Int?`), and `f<T>(a: T, b: Int)` with
+ * `f<T>(a: Int, b: T)` (one giving two `Int`s), while `f<T>(x: T & Int)` and `f<U>(x: U)` coexist,
+ * the first more specific as declared.
  *
  * The calls tried, for every number of arguments both take by position, counting defaults left out
  * and a rest's items (resolution/choosing/binding.ts): both functions' type parameters are first

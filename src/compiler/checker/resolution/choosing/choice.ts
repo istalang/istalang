@@ -11,9 +11,11 @@
  *   argument's parts (§8.1), or building a `struct{…}` as a struct (§5.2), so `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and
  *   `async fn(A)` keeps each function its own type; then the most specific, as in C#, Kotlin and
  *   Java: one whose parameter types, as the call instantiates them, all fit another's, and not the
- *   reverse, so `f(x: Int)` beats `f(x: Int?)` for `f(1)`. Written type arguments consider only
- *   generic candidates. One constraint's requirement met through several parts of a meet is the
- *   meet's own, whose instance chooses the function (Rule 6). Any other tie is ambiguous.
+ *   reverse, so `f(x: Int)` beats `f(x: Int?)` for `f(1)`; then, among those the call instantiates
+ *   alike, the more specific as declared, as in C#, Kotlin and Swift, so `f<T>(x: T & Int)` beats
+ *   `f<U>(x: U)`. Written type arguments consider only generic candidates. One constraint's
+ *   requirement met through several parts of a meet is the meet's own, whose instance chooses the
+ *   function (Rule 6). Any other tie is ambiguous.
  * - Among several candidates that apply, an argument one takes only as a relation not yet decided
  *   (Rule 2) counts only where it fits the parameter as the call instantiates it so far: a
  *   `T & (Int,)` given `1`, which gives `T` an `Int` (§4.2), takes nothing. One applying alone is
@@ -36,7 +38,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { withinBudget } from '../../types/algebra/measures.ts';
 import { type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
 import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
-import type { Inference } from '../../types/inference/infer.ts';
+import { Inference } from '../../types/inference/infer.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import {
   noSubstitution,
@@ -276,13 +278,11 @@ function chosenAmong(
   }, applications);
   // Ranked by what the arguments fit by, so a choice asked again ranks as it applies.
   const ranking = { fitting: given.fitting ?? checker.fitting };
-  const specific = preferred.filter(
-    (application) =>
-      !preferred.some(
-        (other) => other !== application && isMoreSpecific(ranking, other, application),
-      ),
+  const kept = [isMoreSpecific, isMoreSpecificAsDeclared].reduce<readonly Application[]>(
+    (tied, beats) =>
+      tied.length <= 1 ? tied : unbeaten(tied, (first, second) => beats(ranking, first, second)),
+    preferred,
   );
-  const kept = specific.length > 0 ? specific : preferred;
   const [only] = kept;
   if (kept.length === 1 && only !== undefined) {
     return { kind: 'chosen', application: only };
@@ -335,27 +335,75 @@ function meetRequirementAmong(
  * not the reverse.
  */
 function isMoreSpecific(
-  checker: Pick<CheckerContext, 'fitting'>,
+  { fitting }: Pick<CheckerContext, 'fitting'>,
   first: Application,
   second: Application,
 ): boolean {
-  const pairs = [...first.slots].flatMap(([index, slot]) => {
-    const other = second.slots.get(index);
-    return other === undefined
-      ? []
-      : [
-          [
-            first.inference.substituted(slot.type),
-            second.inference.substituted(other.type),
-          ] as const,
-        ];
-  });
-  const { fitting } = checker;
+  const pairs = slotTypePairs(first, second).map(
+    ([narrow, wide]) =>
+      [first.inference.substituted(narrow), second.inference.substituted(wide)] as const,
+  );
   return (
     pairs.length > 0 &&
     pairs.every(([narrow, wide]) => fitOf(narrow, wide, fitting) !== undefined) &&
     !pairs.every(([narrow, wide]) => fitOf(wide, narrow, fitting) !== undefined)
   );
+}
+
+/**
+ * Whether `first` is more specific than `second` as declared, as C#, Kotlin and Swift rank generic
+ * functions a call instantiates alike (§6.3): `second`, its type parameters inferred, takes
+ * `first`'s parameter types, `first`'s held as written, and not the reverse, so `f<T>(x: T & Int)`
+ * beats `f<U>(x: U)`.
+ */
+function isMoreSpecificAsDeclared(
+  checker: Pick<CheckerContext, 'fitting'>,
+  first: Application,
+  second: Application,
+): boolean {
+  return takesAsDeclared(checker, second, first) && !takesAsDeclared(checker, first, second);
+}
+
+/**
+ * Whether `wide`, its type parameters inferred, takes each of `narrow`'s parameter types as
+ * written, judged at what it infers, as a call's arguments are once it settles.
+ */
+function takesAsDeclared(
+  { fitting }: Pick<CheckerContext, 'fitting'>,
+  wide: Application,
+  narrow: Application,
+): boolean {
+  const pairs = slotTypePairs(narrow, wide);
+  const inference = new Inference(wide.signature.typeParameters, fitting);
+  return (
+    pairs.length > 0 &&
+    pairs.every(([given, taking]) => inference.match(taking, given)) &&
+    pairs.every(
+      ([given, taking]) => fitOf(given, inference.substituted(taking), fitting) !== undefined,
+    )
+  );
+}
+
+/** The declared types of the parameters `first` and `second` fill with one argument, paired. */
+function slotTypePairs(
+  first: Application,
+  second: Application,
+): readonly (readonly [Type, Type])[] {
+  return [...first.slots].flatMap(([index, slot]) => {
+    const other = second.slots.get(index);
+    return other === undefined ? [] : [[slot.type, other.type] as const];
+  });
+}
+
+/** Those of `tied` no other `beats`; every one where each is beaten. */
+function unbeaten(
+  tied: readonly Application[],
+  beats: (first: Application, second: Application) => boolean,
+): readonly Application[] {
+  const kept = tied.filter(
+    (application) => !tied.some((other) => other !== application && beats(other, application)),
+  );
+  return kept.length > 0 ? kept : tied;
 }
 
 /** Whether `outcome` is how a candidate takes the arguments, not why it can't. */

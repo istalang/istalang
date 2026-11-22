@@ -105,9 +105,11 @@ describe('a meet or a difference over a type not known yet', () => {
     },
   );
 
-  // §6.3: each instantiates its own, as at a call, and `f<Int>(1)` fits both.
-  it('clashes with an overload its written instantiation fits too', () => {
-    expect(codesOf('fn f<T>(x: T & Int) -> Int: 0\nfn f<U>(x: U) -> Int: 1')).toEqual([5105]);
+  // §6.3: the more specific as declared wins, so the two never tie.
+  it('coexists with an overload taking its variable whole, which is less specific', async () => {
+    const declarations = 'fn f<T>(x: T & Int) -> Int: 0\nfn f<U>(x: U) -> Int: 1';
+    expect(codesOf(declarations)).toEqual([]);
+    expect(await mainGives('Int', 'f(1) * 10 + f("a")', declarations)).toBe(1);
   });
 
   // An invariant argument asks equality, which waits on the meet inside a function type or a

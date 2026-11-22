@@ -77,6 +77,24 @@ const cases: readonly ChoiceCase[] = [
     chosen: 'String',
   },
   {
+    rule: 'the more specific generic function as declared beats another the call instantiates alike',
+    overloads: ['fn f<T>(a: T & Int) -> String: "meet"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f(1)',
+    chosen: 'String',
+  },
+  {
+    rule: 'a generic function less specific as declared is chosen for a value only it takes',
+    overloads: ['fn f<T>(a: T & Int) -> String: "meet"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f("a")',
+    chosen: 'Bool',
+  },
+  {
+    rule: 'a generic function taking an instance of a type beats one taking its parameter whole',
+    overloads: ['fn f<T>(a: Array<T>) -> String: "array"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f([1])',
+    chosen: 'String',
+  },
+  {
     rule: 'two generic functions both matching are ambiguous, and clash',
     overloads: ['fn f<T>(a: T, b: Int) -> Bool: true', 'fn f<T>(a: Int, b: T) -> String: "c"'],
     call: 'f(1, 2)',
