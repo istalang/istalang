@@ -298,7 +298,9 @@ function chosenAmong(
  * The meet's own requirement among `applications`, where `tied` are one constraint's requirement
  * met through several of the meet's parts (Rule 6): its instance chooses the function, so
  * `x.describe()` on `A & B`, both `is Describe`, runs the one `A & B`'s instance meets the trait
- * with, however the meet is written.
+ * with, however the meet is written. Sought among all that apply, since the ranking rightly drops a
+ * meet's own requirement wherever one part's function or one taking the value whole answers alone
+ * (`A & B`, `B` unconstrained; `Int & T`); only a tie between parts brings it back.
  */
 function meetRequirementAmong(
   applications: readonly Application[],
