@@ -57,20 +57,21 @@ tech-lead, who decides; A1 changes no reading itself.
 ## A2. A type over unknowns waits (bugs 5, 6, B163)
 
 One rule: a type whose reduction waits on a type not known yet waits for the instantiation where a
-choice depends on it. Each rule follows from what the form means, not by analogy with a computed
-type: a value of a meet is a value of each part.
+choice depends on it. A meet or difference over an unknown infers no type argument (§4.2): the
+value is fitted once another argument settles the variable, else 5100.
 - `types/parts` `reducesOnceKnown(type)`: a computed type, or a meet or difference over an unknown.
   `awaitsInstantiation` is `isOpaque || reducesOnceKnown`; fitting's `layoutDecided` reads it.
-- `equal.ts` answers not yet for a meet or difference over an unsolved variable. `relate.ts` relates a
-  value into a meet through each part, known parts first so a refusal binds nothing (bug 5); a
-  difference stays with fitting's `convertedInto`.
+- `equal.ts` and `relate.ts` answer not yet for a meet or difference over an unsolved variable
+  (bug 5: `first(1, 2)` takes `T` from `y`). A pending relation counts for no overload among several
+  that apply. Fitting takes a difference known now apart by its left side and tests the value a
+  conversion makes against what it takes out (B168).
 - Type matches (`matchType`, `matchStruct`, `variableMeets`, `memberReduced`) read
   `awaitsInstantiation`: not yet, not no (bug 6). Conformance and witness closing read it for a meet.
 - Unchanged, reading `isOpaque`: `unsolved` (a computed type over a meet or difference is refused at
   its declaration, 5160; B moves it with bug 1), `known-constraints.ts`' mapped values, sendability.
 
 Rows (`test/unions/waiting-on-unknowns.test.ts`, `not-yet.test.ts`): `first(1, 2)` is an `Int`,
-`first(1, "a")` 5100; the `T - None` analogues; each type-match site on a meet and a difference;
+`first(1, "a")` 5001, `only(1)` through a meet or difference 5100; the `T - None` analogues; each type-match site on a meet and a difference;
 B163 kept as a preservation row (it did not reproduce).
 
 ## B. Value queries
@@ -268,3 +269,7 @@ row pins the reading.
   through the flow IR test kit.
 - "Production lines fall": `wc -l` over `src/**/*.ts` minus `*.test.ts`, `*.test-kit.ts`,
   `*.sweep.ts`, against `6a51a055`, measured per phase over its own diff.
+
+**Laws (all phases).** Every relation that binds variables or decides layout has a soundness and a
+completeness law over the universe kit, with the variable given elsewhere (`inference-laws.test.ts`,
+`difference-laws.test.ts`).

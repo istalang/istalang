@@ -47,7 +47,7 @@ criteria and `phases.md`. Fast checks only, all green:
   - Above the type model, only the legitimate raw-kind sites read `'meet'`/`'difference'`
     (`json-forms.ts`, `type-match-patterns.ts`, `outside-values.ts`).
   - The boundary test holds.
-- **C: met by its letter (see B168).**
+- **C: met by its letter (see the take debt below, fixed in C).**
   - `constructorsTaken` shares `membersSharing` with `differenceOf`, and `typeShape` is gone.
   - `Take` matches the amended contract, and `rowOf`/`surelyOf` derive both answers from it.
   - `walk/members.ts` builds no shapes any more.
@@ -89,12 +89,12 @@ criteria and `phases.md`. Fast checks only, all green:
 
 ## QUALITY — filed as debt
 
-1. **B168: the take is chosen between two rules, not built as one.** Every pattern-kind handler
+1. **The take is chosen between two rules, not built as one.** Every pattern-kind handler
    still returns a `Shape`, and `coverOf` still computes what the head surely covers. `takeRest`
    (`walk/index.ts:350-368`) picks one by heuristics: no test past the head's own, no guard, not
    `Never`. The handler's shape for a typed head is built and discarded, and guard-ness stays a
    second rule (`holdsGuard`). B166's imprecision has the same source. The fix is for handlers to
-   return a `Take`. → `docs/work/tracker.md` B168 (added in this worktree, uncommitted).
+   return a `Take`. Fixed in C before merge, not filed.
 
 ## CORRECTNESS
 
@@ -142,7 +142,7 @@ themselves.
 2. **The take was retrofitted onto the walk instead of replacing what the walk produces.** `Take`
    was added at the selection point (`takeRest`), while handlers kept returning `Shape`. So
    "derived from one take" holds downstream, but upstream two producers and a selector remain
-   (B168). The `undefined`/`nothingShape` pun (Q1) comes from the same incremental path: each step
+   (the take debt). The `undefined`/`nothingShape` pun (Q1) comes from the same incremental path: each step
    kept the previous step's representation of "nothing".
 3. **A spec gap was resolved by QA ping-pong.** Three commits flip how a meet meets a struct
    constraint (2e69aa28, c0ff9fd9, 1e4b54ea) before landing on "refuse" with Q109 filed. The spec
