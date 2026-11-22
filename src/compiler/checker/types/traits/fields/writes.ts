@@ -22,7 +22,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { type ValueLayout, valueLayoutOf } from '../../type/value-guarantees.ts';
-import { storedFieldOf } from './field-reads.ts';
+import { namedByConstraint } from './field-reads.ts';
 
 /** Whether a field or tuple item read may be written, and why not (the banner). */
 export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 'required' };
@@ -52,11 +52,6 @@ export function itemWriteOf(given: Type): PartWrite {
     return { refused: 'difference' };
   }
   return layout.kind === 'bounded' ? { refused: 'meet' } : 'allowed';
-}
-
-/** Whether a struct constraint on `type` names the field `name`, the value's own type's. */
-function namedByConstraint(checker: CheckerContext, type: Type, name: string): boolean {
-  return storedFieldOf(checker, type, name) === 'named';
 }
 
 /** Whether a difference a value is laid out through takes out a value a tuple's write may make. */
