@@ -60,6 +60,11 @@ describe('a meet or a difference over a type not known yet', () => {
     }
   });
 
+  // §6.3: each instantiates its own, as at a call, and `f<Int>(1)` fits both.
+  it('clashes with an overload its written instantiation fits too', () => {
+    expect(codesOf('fn f<T>(x: T & Int) -> Int: 0\nfn f<U>(x: U) -> Int: 1')).toEqual([5105]);
+  });
+
   // An invariant argument asks equality, which waits on the meet inside a function type or a
   // recursive alias as it does at the top, so the candidate counts for none (§6.3).
   it.each([
