@@ -228,14 +228,27 @@ function fromUnionHolding(expected: UnionType, found: UnionType, relating: Relat
  * two instantiations of the result's type does (`Box<Int> | Box<String>`).
  */
 function intoOneMember(expected: UnionType, found: Type, relating: Relating): Answer {
-  const taking = expected.members.filter((member) =>
-    relating.trial(() => relating.constrain(found, member)),
+  return throughOne(expected.members, relating, (member) =>
+    answerFor(relating.constrain(found, member)),
   );
+}
+
+/**
+ * Relates through the one of `candidates` `relates` may hold for, each tried alone, leaving nothing
+ * behind: none is no; several give nothing, not yet decided (Rule 2), judged once the variables
+ * settle; the one is related for real.
+ */
+function throughOne<Candidate>(
+  candidates: readonly Candidate[],
+  relating: Relating,
+  relates: (candidate: Candidate) => Answer,
+): Answer {
+  const taking = candidates.filter((each) => relating.trial(() => relates(each).kind !== 'no'));
   const [only, ...others] = taking;
   if (only === undefined) {
     return noAnswer;
   }
-  return others.length > 0 ? pendingAnswer : answerFor(relating.constrain(found, only));
+  return others.length > 0 ? pendingAnswer : relates(only);
 }
 
 /** A type holding variables related part by part, or as the very same type where it must be. */
@@ -271,8 +284,8 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
 /**
  * A value of a meet or a difference decided now (Rule 6): a value of `A & B` is a value of each
  * part, so it relates as the one part relating does, each tried alone, so `U & (Int, Int)` given
- * for a `(T, Int)` bounds `T` by `Int`; several relating give nothing, not yet decided, as
- * `intoOneMember`. A value of `A - P` relates as one of `A`. The type expected stays opaque.
+ * for a `(T, Int)` bounds `T` by `Int`; several relating give nothing, not yet decided
+ * (`throughOne`). A value of `A - P` relates as one of `A`. The type expected stays opaque.
  */
 function relatedFromParts(
   expected: Type,
@@ -282,14 +295,7 @@ function relatedFromParts(
   if (found.kind === 'difference') {
     return relatedAsIs(expected, found.of, relating);
   }
-  const taking = found.parts.filter((part) =>
-    relating.trial(() => relatedAsIs(expected, part, relating).kind === 'yes'),
-  );
-  const [only, ...others] = taking;
-  if (only === undefined) {
-    return noAnswer;
-  }
-  return others.length > 0 ? pendingAnswer : relatedAsIs(expected, only, relating);
+  return throughOne(found.parts, relating, (part) => relatedAsIs(expected, part, relating));
 }
 
 /** How a type built of others relates part by part, a part fitted as any value is. */
@@ -348,13 +354,8 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
     const relates = ({ self, constraint: met }: ProposedInstantiation) =>
       (sameNormalForm(self, found) || relating.equal(self, found)) &&
       argumentsFitAs(variances, met.arguments, sought, partsRelation(relating));
-    const taking = fitting
-      .proposedInstantiations(found, constraint.trait)
-      .filter((each) => relating.trial(() => relates(each)));
-    const [only, ...others] = taking;
-    if (only === undefined) {
-      return noAnswer;
-    }
-    return others.length > 0 ? pendingAnswer : answerFor(relates(only));
+    return throughOne(fitting.proposedInstantiations(found, constraint.trait), relating, (each) =>
+      answerFor(relates(each)),
+    );
   });
 }
