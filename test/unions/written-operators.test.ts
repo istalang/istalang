@@ -34,6 +34,18 @@ describe('a difference (Rule 6)', () => {
     expect(codesOf(tupled, 'fn main() -> Int: tupled(0)')).toEqual([5001]);
   });
 
+  // §4.5: the element is built where the type the conversion gives it to is expected.
+  it("builds a one-element tuple's element where the type it converts to is expected", () => {
+    expect(codesOf('fn main() -> Int:\n  const c: Array<Int> = ([],)\n  0')).toEqual([]);
+  });
+
+  // §4.5: a union of literals converts to its base on its own, a conversion of the value, so the
+  // one-element tuple conversion doesn't take it too.
+  it('takes no union of literals through the one-element tuple conversion', () => {
+    const body = 'fn main() -> Int:\n  const k: 1 | 2 = 1\n  const c: Int - 0 = (k,)\n  0';
+    expect(codesOf(body)).toEqual([5001]);
+  });
+
   it('reads a value through its left side', async () => {
     const declaration = 'fn describe(x: any(Stringable) - Int) -> String: x.toString()';
     expect(await mainGives('String', 'describe("a") + describe(true)', declaration)).toBe('atrue');
