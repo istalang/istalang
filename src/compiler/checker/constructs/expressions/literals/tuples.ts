@@ -18,13 +18,14 @@
  * the parameter's type where they fit it and its own type doesn't (§6.2).
  */
 
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Tuple, TupleElement } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { expectedTuple, tupleDifferenceLeft } from '../../../types/fitting/expected.ts';
-import { testedFit } from '../../../types/fitting/fit/index.ts';
+import { madeValueOf } from '../../../types/fitting/fit/conversion.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -59,9 +60,9 @@ export function checkTuple(context: BodyContext, node: Tuple, expected: Type | u
 
 /**
  * The guides of a tuple written of literals alone where a difference over a tuple is expected: each
- * literal its own, so it is kept and the whole tested (§4.3), but where the left side's element
- * takes it only converted as a whole (§4.5), which stays its guide: `1` is built where `(Int,)` is
- * for a `((Int,), Int) - ((0,), 0)`. Undefined for any other tuple or expected type.
+ * literal as its fit into the left side's element makes it, so it is kept and the whole tested
+ * (§4.3), `1` guided as `(1,)` for a `((Int,), Int) - ((0,), 0)` (§4.5). Undefined for any other
+ * tuple or expected type.
  */
 function literalGuides(
   context: BodyContext,
@@ -73,9 +74,11 @@ function literalGuides(
   if (literals === undefined || left === undefined) {
     return undefined;
   }
-  return literals.map((literal, index) => {
-    const element = left[index] ?? literal;
-    return testedFit(context.checker.fitOf(literal, element)) === undefined ? element : literal;
+  return left.map((element, index) => {
+    const literal =
+      literals[index] ?? unreachable('A tuple of literals has as many as the left side.');
+    const fit = context.checker.fitOf(literal, element);
+    return (fit === undefined ? undefined : madeValueOf(literal, fit.conversion)) ?? literal;
   });
 }
 

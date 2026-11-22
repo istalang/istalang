@@ -98,6 +98,7 @@ describe('a difference (Rule 6)', () => {
   it('builds a literal element the left side tuples where it is expected', () => {
     const f = 'fn f(d: ((Int,), Int) - ((0,), 0)) -> Int: 0';
     expect(codesOf(f, 'fn main() -> Int: f((1, 2))')).toEqual([]);
+    expect(codesOf(f, 'fn main() -> Int: f((1, 0))')).toEqual([]);
     expect(codesOf(f, 'fn main() -> Int: f((0, 0))')).toEqual([5001]);
   });
 
