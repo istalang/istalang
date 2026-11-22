@@ -80,6 +80,21 @@ describe('a meet or a difference over a type not known yet', () => {
     expect(codesOf(declarations, 'fn main() -> Int: take(mk(1))')).toEqual([]);
   });
 
+  // A value of a meet is a value of each part (Rule 6): one over the enclosing body's parameter
+  // gives `T` through the part decided now, as `f<Int>(v)` writes it; a difference, its left side.
+  it.each([
+    ['a tuple', '(T, Int)', 'U & (Int, Int)'],
+    ['an array', 'Array<T>', 'U & Array<Int>'],
+    ['a struct', 'Box<T>', 'U & Box<Int>'],
+    ['a difference', '(T, Int)', '(U & (Int, Int)) - (0, 0)'],
+  ])(
+    'infers from a value of a meet over the enclosing parameter, into %s',
+    (_case, taken, given) => {
+      const declarations = `struct Box<T> { v: T }\nfn f<T>(x: ${taken}) -> Int: 0`;
+      expect(codesOf(declarations, `fn g<U>(v: ${given}) -> Int: f(v)`)).toEqual([]);
+    },
+  );
+
   // §6.3: each instantiates its own, as at a call, and `f<Int>(1)` fits both.
   it('clashes with an overload its written instantiation fits too', () => {
     expect(codesOf('fn f<T>(x: T & Int) -> Int: 0\nfn f<U>(x: U) -> Int: 1')).toEqual([5105]);
