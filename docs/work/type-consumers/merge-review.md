@@ -1,5 +1,5 @@
 ---
-description: merge review of type-consumers (A1, A2, B, C) at type-algebra 98da12a9 against 9e9e0b1e — verdict, findings, seams and root causes; read before merging the feature or fixing what it lists
+description: merge review of type-consumers (A1, A2, B, C) at type-algebra 98da12a9, re-passed at a47b17f9, against 9e9e0b1e — verdict, findings, seams and root causes; read before merging the feature or fixing what it lists
 owner: reviewer
 status: active
 applies_to: istalang
@@ -158,3 +158,140 @@ themselves.
 
    The merge's timing row (golden corpus ≤ 10%) is the check. If it fails, the fix is a fast path
    for a type that is neither meet nor difference inside `askGuaranteed`, not a cache.
+
+# Round 2: re-pass at a47b17f9
+
+REVIEW: merge (re-pass)
+VERDICT: approve with debt. Two small must-fix items (R1, R2). Q111 is the one structural debt, and
+it is filed.
+
+Scope: `98da12a9..a47b17f9` (34 commits). Two sets of changes:
+- the round-1 fixes in patterns and fields;
+- A2 reworked after merge QA, so that a meet or difference over an unknown infers nothing (§4.2),
+  plus new overload-choice and difference-conversion rules.
+
+Fast checks, all green:
+- `tsc`;
+- `biome ci`;
+- `depcruise`;
+- the quick suite over `test/unions`, `constructs/patterns`, `constructs/statements`, `types/`,
+  `resolution/` and `test/type-consumers.test.ts` (92 files, 1241 tests);
+- the editor's completion and hover tests (16 files, 310 tests).
+
+Treat this as a second witness. Check each item yourself before acting on it.
+
+## Round-1 items
+
+- **Q1 (two forms of "nothing"): fixed.**
+  - `coveringOf`, `takenShape` and `eitherOf` return `Shape`.
+  - `isNothing` is the one test, and `rowOf` maps `Taken.none` to a guard explicitly (`typedRow`).
+  - `takenSome`'s `unreachable` is gone with it.
+- **Q2 (architecture doc): fixed.** The decision entry now states:
+  - `valueLayoutOf`, and why it is not an apparent-type view;
+  - C's model: one `Take`, `constructorsTaken` shared with `differenceOf`, and the `'fails'`
+    reading;
+  - how inference reads a meet by where it stands.
+
+  The dates are bumped.
+- **Take debt: fixed.**
+  - Handlers return a `KindTake`.
+  - `headedTake` is the one place that chooses between the head's values and the shape built from
+    the parts' rows.
+  - `holdsGuard` and `isHeadTest` are gone.
+- **Nit 3 (`outsideShape`): fixed.** It reads `laidOutThrough`.
+- **Nit 4 (`storedFieldOf`): fixed.** It moved to `field-reads.ts` as `storesField` and
+  `namedByConstraint`, and the tri-state result went with it.
+
+## QUALITY — must fix
+
+1. **R1. A1's invariant is broken by two new reads of an answer's kind** (DRY / one home: A1
+   acceptance says the only kind reads are the named open-question and 5381 sites).
+   - `inference/relate.ts:246` `throughOne`: `relates(each).kind !== 'no'` silently applies the
+     `'holds'` budget reading. The code it replaced went through the fitting's own reading. Use
+     `mayHold(…, budgetReadingOf(…))`.
+   - `inference/notes.ts:69` `held`: `answer.kind === 'notYet' && answer.cause === 'pending'`.
+     Until Q111 removes the counter, give this question a named predicate in `answers.ts`.
+
+   cost if unfixed: A1's "every site states its reading" stops being checkable by grep. Nothing
+   else guards it (see root cause 2).
+2. **R2. Stale banner** (Readability: comments describe the current state).
+   - `fitting/fit/conversion.ts` cites `decided-forms.ts`, which does not exist.
+   - It also says a difference *over a type not known yet* tests the converted value. In fact
+     `convertedInto` does this only for a difference known now (`!reducesOnceKnown`).
+
+   cost if unfixed: the next reader looks for a file that isn't there and gets the rule backwards.
+
+## QUALITY — filed as debt
+
+1. **Q111, "not yet" as a counter beside a boolean.** I agree with filing it, and it is the
+   structural item of this round. One round added three side channels that recover a collapsed
+   `Answer`:
+   - `MatchNotes.held` counts pending answers, and `judgedArgument` diffs the count;
+   - `equalFunctions` pushes answers from inside a boolean callback;
+   - `convertedInto` smuggles `conversion` out of `rules.attempt` through a captured `let`.
+
+   All three exist because `ConversionRules` (`exact`, `entersAny`, `attempt`) answer `boolean`.
+   Add the captured `let` to Q111's scope: `attempt` generic over its result removes it, as the item
+   already proposes for `functionShapeFits`.
+2. **Reuse index (AGENTS: update in the same commit), small, not filed.** `docs/reuse/` lists none
+   of these:
+   - `reducesOnceKnown`;
+   - `waitsOnFinding`;
+   - `isValueOf` (`as-is.ts`);
+   - `Conversion` / `convertedValueOf` (`fit/conversion.ts`);
+   - `unsettledMisfit`.
+
+   Fold it into R2's commit.
+
+## CORRECTNESS
+
+Nothing confirmed. Checked:
+- **`fitsAsIs` refactor.** `Never` and `explained` moved inside `laidOutAlike`, which returns true
+  for both, so behaviour is preserved.
+- **`convertedInto`.** The attempt rolls back a failed disjointness check, and the difference law
+  (`difference-laws.test.ts`) covers the universe.
+- **Question, not a defect** (`choice.ts` `chosenAmong`): whether a candidate applies now depends on
+  how many others apply. `unsettledMisfit` runs only when more than one applies. That is non-local,
+  and it gives a refused candidate a misfit reason it would not have alone (Q112). The spec is
+  silent (Q113). If §6.3 settles on "a pending relation ranks lower", an entry in the existing
+  `preferred` ranks would replace the second judging pass. The two are not equivalent, so let the
+  spec decide.
+
+## INTEGRATION
+
+1. **One predicate family.** It is consistent: `reducesOnceKnown` ⊂ `awaitsInstantiation`, with
+   `waitsOnFinding` = `reducesOnceKnown` ∧ a variable being found. `equal.ts`, `relate.ts` and
+   `fit/index.ts` each read the one they mean.
+2. **`instantiatedFitOf`.** It is shared by `reshapesArguments` and `unsettledMisfit`, so the
+   argument-as-instantiated fit is not duplicated.
+3. **Timing.** Merge QA measured the timing row at 98da12a9, before the A2 rework. That rework adds
+   a second fit pass only when several candidates apply and one waits. The risk is low, but the row
+   is not measured at this head.
+4. **Lines.** Production code is now +788 net against `9e9e0b1e` (+247 this round: +60 in patterns,
+   +187 in inference, fitting and choosing). The round-1 point stands: the moved/removed lists are
+   still not in the branch.
+
+## ARCHITECTURE DOC
+
+Accurate for this head. The overload rule ("a pending relation counts for no candidate among
+several") lives only in `choice.ts`'s banner and `phases.md`. That is fine until Q113 settles it in
+the spec.
+
+## Root causes (round 2)
+
+1. **A2's contract was reversed at merge, and the plan review (mine) did not catch it.** A2 shipped
+   "relate a value into a meet through each part". §4.2 already said a meet over an unknown infers no
+   type argument. Merge QA's inference soundness law found it (and the unsound `(0,)` into
+   `Int - 0`, now fixed), and the plan was amended "as shipped" again (2d1ba520). The laws that found
+   it are now a plan rule ("Laws (all phases)"). That is the right fix: put them in the plan from the
+   start, so phase QA runs them, not merge QA.
+2. **A1 ended at "collapse with `mayHold` at the site", but left fitting's rule interface
+   `boolean`.** The first later need for the third value, choosing over a pending relation,
+   therefore came back through side channels: a counter, collected answers and a captured `let`
+   (Q111). Structural-first (B.5) would have made the fit carry the `Answer` before adding the
+   choosing rule. Also, A1's invariant has no mechanical guard (R1 slipped in one round). A check in
+   the boundary test, "kind reads only in `answers.ts` plus an allow-list", would hold it, as Q108
+   would for names.
+3. **Spec questions are still settled in code first.** Q110 and Q113 are new spec gaps. The
+   overload rule is implemented before §6.3 says it (root cause 3 of round 1, again). File the spec
+   question before the first implementation.
