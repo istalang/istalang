@@ -5,13 +5,15 @@
  * together here so the system's surface stays its own.
  */
 
+import { differenceOf } from '../../algebra/index.ts';
 import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
 import { fitOf } from '../../fitting/fit/index.ts';
 import type { Advise } from '../../fitting/fit/literal-advice.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Answer } from '../../type/answers.ts';
-import type { OpenKey, Type } from '../../type/index.ts';
+import type { LiteralType, OpenKey, Type } from '../../type/index.ts';
+import { baseOf } from '../../type/primitives.ts';
 import type { VariableBinding } from '../binding.ts';
 import type { BoundRules } from '../bounds.ts';
 import { expectedMatch, type Matching, relatingMatch } from '../matching.ts';
@@ -38,8 +40,8 @@ export interface SystemOperations {
   readonly noteNever: (variable: OpenKey) => void;
   /** Whether a relation's answer holds for now, one not yet decided noted (`MatchNotes.held`). */
   readonly held: (answer: Answer) => boolean;
-  /** Whether `variable` holds a literal written open, fresh (bounds.ts). */
-  readonly holdsFresh: (variable: OpenKey) => boolean;
+  /** The literal written open `variable` holds, fresh (bounds.ts); undefined for none. */
+  readonly freshLiteralOf: (variable: OpenKey) => LiteralType | undefined;
 }
 
 /**
@@ -52,8 +54,11 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
   const { fitting, atomic, trial } = ops;
   // Only advises, as the expected type does: set aside where it disagrees (bounds.ts), and only a
   // literal written open takes it (types/fitting/fit/literal-advice.ts).
-  const advise: Advise = (variable, hint) => {
-    if (variable.kind === 'variable' && ops.holdsFresh(variable.variable)) {
+  const advise: Advise = (variable, takenOut) => {
+    const literal =
+      variable.kind === 'variable' ? ops.freshLiteralOf(variable.variable) : undefined;
+    if (literal !== undefined) {
+      const hint = differenceOf(baseOf(literal), takenOut, fitting);
       ops.under(expectedMatch, () => atomic(() => ops.constrain(variable, hint)));
     }
   };

@@ -45,7 +45,12 @@ import {
   solvedIn,
   tentativeSubstitution,
 } from '../system-reading.ts';
-import { type BoundUse, fixedBound, type VariableBounds } from '../variable-bounds.ts';
+import {
+  type BoundUse,
+  fixedBound,
+  freshLiteralIn,
+  type VariableBounds,
+} from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import {
   expectedChoiceIn,
@@ -122,7 +127,7 @@ export class ConstraintSystem {
       meetError: (declared) => this.#meetError(declared, errorType),
       noteNever: (variable) => this.#notes.metNever(variable),
       held: (answer) => this.#notes.held(answer, budgetReadingOf(fitting)),
-      holdsFresh: (variable) => this.#store.of(variable).lower.some(({ fresh }) => fresh),
+      freshLiteralOf: (variable) => freshLiteralIn(this.#store.of(variable)),
     };
     this.#store = new BoundStore(boundRulesOf(ops));
     this.#notes = new MatchNotes((undo) => this.#store.logged(undo));
@@ -202,16 +207,8 @@ export class ConstraintSystem {
       this.#atTop.add(variable);
     }
     if (expected !== undefined) {
-      this.advise(result, expected);
+      this.#as(expectedMatch, () => this.#atomic(() => this.#constrain(result, expected)));
     }
-  }
-
-  /**
-   * Bounds `found`, holding variables, by `expected`, which only advises, as an expected type does:
-   * where the two disagree, nothing is bounded (bounds.ts).
-   */
-  advise(found: Type, expected: Type): void {
-    this.#as(expectedMatch, () => this.#atomic(() => this.#constrain(found, expected)));
   }
 
   /** What `variable` is bound by so far. */

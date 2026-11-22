@@ -10,7 +10,11 @@ import { codesOf } from '../written-types.test-kit.ts';
 
 describe('a literal held open in a tuple', () => {
   const pair = 'fn f(d: (Int, Int) - (0, 0)) -> Int: 0';
+  const mixed = 'fn f(d: (Int | String, Int) - ((0 | ""), 0)) -> Int: 0';
   it.each([
+    ['of another base at a position taking out several', mixed, 'f(("a", 0))', []],
+    ['of a base at a position taking out several', mixed, 'f((1, 0))', []],
+    ['taken out at a position taking out several', mixed, 'f(("", 0))', [5001]],
     ['beside a name', pair, 'f((x, 2))', []],
     ['beside a name, the name second', pair, 'f((2, x))', []],
     ['in a branch', pair, 'f((1, if x > 0: 0 else: 2))', []],
