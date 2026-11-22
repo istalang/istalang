@@ -1,7 +1,9 @@
 /**
  * A type argument judged against every bound on its type parameter (§8.1), in one place for each
  * place one is given: a call's instantiation (conformance.ts), a written type's noted check
- * (constructs/declarations/type-parameters.ts) and a receiver probe (choosing/receivers.ts).
+ * (constructs/declarations/type-parameters.ts), and probes of what an inference found
+ * (`foundMeetBounds`): a receiver's (choosing/receivers.ts) and a candidate's ranked as declared
+ * (choosing/choice.ts).
  *
  * - Its member union first, then its struct constraints, then its trait constraints, whose
  *   witnesses an instantiation calls. The first unmet ends it, so an argument is reported once.
@@ -22,9 +24,10 @@ import type {
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { UseSite } from '../../contexts/use-site.ts';
+import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { standsForMember } from '../../types/fitting/member-arguments.ts';
+import type { Inference } from '../../types/inference/infer.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import {
   type Substitution,
@@ -38,7 +41,7 @@ import {
   type StructConstraintModel,
   typesNamedBy,
 } from '../../types/type/struct-constraint-model.ts';
-import type { ArgumentGoals } from './root-goals.ts';
+import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 import { type Failure, isFailure } from './witness-outcomes.ts';
 
 /** What bounds a type parameter (§8.1), read with the arguments given its other parameters. */
@@ -137,4 +140,30 @@ function requirementsMention(
     ...fields.flatMap(openKeysIn),
     ...associated.flatMap(boundParameters),
   ].includes(key);
+}
+
+/**
+ * Whether the type parameters `inference`  found meet their bounds.
+ * A parameter still open, or one whose bounds mention one, waits for the arguments that decide it.
+ */
+export function foundMeetBounds(
+  checker: CheckerContext,
+  parameters: readonly TypeParameter[],
+  inference: Inference,
+): boolean {
+  const site = searchSite(checker);
+  const substitution = inference.substitution();
+  const isOpen = (parameter: OpenKey) =>
+    inference.isUnknown(parameter) && inference.boundOf(parameter) === undefined;
+  return parameters.every((parameter) => {
+    const found = inference.boundOf(parameter);
+    if (found === undefined) {
+      return true;
+    }
+    const bounds = parameterBounds(checker, parameter, substitution);
+    return (
+      boundParameters(bounds).some(isOpen) ||
+      !isFailure(boundWitnesses(site, found, bounds, rootGoalsAt(site)))
+    );
+  });
 }
