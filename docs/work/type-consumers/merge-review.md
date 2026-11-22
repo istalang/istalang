@@ -422,3 +422,70 @@ Nothing new confirmed. Checked:
    then infers through parts (D1, with §4.2 rewritten). The §4.2 sentence was never a deliberate
    decision. D's process fixes this going forward: spec and code change together, red first, and a
    human decides each item. Keep it as the rule for later follow-ups.
+
+# Round 4: delta `637152b45..e0a7424f`
+
+REVIEW: merge (delta re-pass)
+VERDICT: approve with debt. R3-2 and R3-3 are done. R3-1 (B175) still waits on the human, and the
+verdict stays conditional on it as in round 3.
+
+Fast checks are green:
+- `tsc`, `biome ci` and `depcruise`;
+- the quick suite over `test/unions`, `src/compiler/checker` and `test/type-consumers.test.ts`
+  (172 files, 4840 tests), rerun on a clean tree.
+
+Treat this as a second witness. Check each item yourself before acting on it.
+
+## Round-3 items
+
+- **R3-2: done.**
+  - `shortfalls/` is split on the §8.1/§8.2 seam: associated types (93 lines) and struct
+    constraints in `index.ts` (387 lines).
+  - That cut is better than the one I proposed: it follows the spec, not the newest code.
+- **R3-3: done.** `definition.md`'s `any` row states:
+  - the union variant held whole;
+  - its members' variants for values converted one by one;
+  - where reads and tests look.
+
+  The front-matter date is bumped, and the tracker's next ids are right.
+- **B178: fixed as narrowed.** `Bounds` is gone. Choosing takes `preferring` and `ranking` goals,
+  and the clash trial prefers by goals that take its own type parameters as meeting every bound.
+  - `boundWitnesses` now reads its site from the goals (`ArgumentGoals.site`), so a caller can no
+    longer pass the wrong one.
+  - `requiredOf` and `membersRequirementFor` moved beside the meeting and union code they belong
+    to.
+  - `constraintRequirements` single-homes the requirements of a constraint.
+
+## Findings
+
+No must-fix.
+
+1. **Question, not a defect: the assumption has four readers.** `UseSite.meetingEveryBound` is a
+   hypothesis threaded through the site and read in four places:
+   - trait goals (`conformance.ts`);
+   - struct goals (`shortfalls/index.ts`);
+   - derived Sendable and inert (`derived-traits.ts`, through `sendabilityOfValues`'s new
+     `takenAsNothing`);
+   - the root-goal key.
+
+   That is one reader per goal kind, which looks load-bearing: a conditional conformance
+   (`Array<T>`) must see the assumption on an inner parameter, so it can't sit only in
+   `boundWitnesses`. Keep it that way. A new goal kind must read it too, and the `use-site.ts`
+   banner says so.
+2. **B180 (filed): false clashes on struct and member bounds no type meets jointly.** I checked
+   whether this delta caused it. Probe (run, then deleted): `<S is struct { x: Int }>` beside
+   `<R is struct { x: String }>`, and `<S is struct { x: Int }>` beside `<K in "a" | "b">`, both
+   give 5105 at e0a7424f **and at 637152b45**. So it predates this delta; the delta's assumption
+   just did not fix it. Filed correctly as debt.
+
+## Root cause (round 4)
+
+The clash check judges "could some call fit both" by building trial calls. Every bound kind then
+needs its own way to fake an argument meeting it:
+- a meet failed on conditional conformance;
+- a site assumption fails on closed bounds (B180);
+- member unions need concrete shared members (B178).
+
+The spec's own definition is a satisfiability question over the two bound sets. Answering it
+directly would replace the trials' per-kind workarounds. Weigh that when B178 or B180 come up,
+before adding a fourth.
