@@ -644,3 +644,53 @@ Still accurate.
 - **Interims in the spec, improved.** The receiver exception is now one marked sentence, not a
   rule spread over the text. That is the right shape. Still, mark it interim there, pointing at
   B182, so the spec stops promising it.
+
+# Round 7 (final): delta 786e097e..dca32994
+
+REVIEW: merge (A1, A2, B, C and Follow-up D)
+VERDICT: **approve with debt — final.** No must-fix. This is a second witness: verify it yourself.
+
+Checks at dca32994: tsc, biome, depcruise green. Quick suite 9476 passed, 3 expected fail,
+1 failed: `cut-names` at seed 853655314, the same corpus program as B167 (round 5), which passes on
+rerun.
+
+## Round 6 items
+
+1. B186 regression: fixed. A type argument takes its literals' bases at the positions literals
+   were written open (`withWrittenBases`), while the value keeps its literals. A placeholder versus
+   a type argument is told apart by `standingParameter`, which `fillings.ts` and `settled-bounds.ts`
+   both ask, so there is one discriminator.
+2. B187: fixed. `instantiatedFitOf` reads a written literal as its literal and the expected type
+   tentatively, so reshaping and the declared rank see one argument; §6.3 states the result.
+3. Q120: done. `body-scopes.ts` 425 to 324 (`body-locals.ts`), inference `system/index.ts` 441 to
+   400 (`variable-table.ts`), `contexts/scopes.ts` to `locals.ts`. These landed as their own
+   refactor commits, structure separate from behaviour.
+4. §4.3 receiver exception: marked interim, pointing at B182.
+5. The tracker's next ids are now derived ("highest id plus one"), which ends the mirrored-header
+   drift. That was the root cause, and it is fixed.
+
+## Findings
+
+1. **Tracker accuracy (fixed in the tracker by me):** Q121 named `resolution/calls/calls.ts`, which
+   doesn't exist (it is `constructs/expressions/calls.ts`), and it missed three files over the
+   limit that this feature touched: `contexts/body-context.ts` (482, which grew from 479 in this
+   delta), `types/inference/bounds.ts` (466) and `constructs/patterns/walk/index.ts` (462).
+2. **Nit, `LowerBound.joined?`.** It is a read-time projection that only `closedBounds` sets and only
+   the join of a type argument reads, so it is derived, not mirrored. But `undefined` means both
+   "not a type argument" and "not read closed". Acceptable while it has one writer; if a second
+   writer appears, give it a kind.
+
+## Whole feature
+
+All of A1, A2, B, C and D (D1–D8) is reviewed across rounds 1–7:
+- B175 is settled by D8;
+- every must-fix from rounds 2, 3 and 5 has landed;
+- open debt is filed: Q111, Q115–Q117, Q119, Q121, B178, B180–B185, B182 as the one interim.
+
+## Root causes still open (carried, not blocking)
+
+- Fitting answers yes or no, so it reaches inference through callbacks (`advise`, round 6). Weigh
+  a fit that returns what it learned, together with Q117.
+- The clash check fakes trial arguments per bound kind instead of asking whether the two bound sets
+  are satisfiable together (round 4, B178/B180).
+- Choosing grows as a chain of filters plus post-passes (Q117; `chooseWitness` own-then-covering).
