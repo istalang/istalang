@@ -25,7 +25,7 @@ import { isStructType } from '../struct-keys.ts';
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
  * (proposal 21, Rule 6; §4.2): a struct's, or, on a type known only per instantiation or a meet, one
- * it stores (`storedFieldOf`), else one a trait of its constraints requires (§8.1, §8.2). Where
+ * it stores (`storesField`), else one a trait of its constraints requires (§8.1, §8.2). Where
  * several require it, a value of the type holds a value of each one's field type, so it reads as
  * their meet, through the first (`take` on `any(Takes<Int>) & any(Takes<String>)` is a
  * `fn(Int | String) -> Int`); `through`, where they hold it, reads it alone, as conformance asks.
@@ -40,7 +40,7 @@ export function fieldOf(
   if (type.kind === 'nominal' || type.kind === 'anonymous') {
     return structFieldOf(checker, type, name);
   }
-  if (storedFieldOf(checker, type, name) !== undefined) {
+  if (storesField(checker, type, name)) {
     return {
       member: { name, type: checker.typeRules.fieldType(type, literalType(name)) },
       read: namedFieldRead(checker, type, name),
@@ -162,26 +162,24 @@ export function laidOutTupleOf(type: Type, rules: AlgebraRules): TupleType | und
 }
 
 /**
- * How a value of `type`, known only per instantiation or a meet, stores the field `name`: `named`
- * where a struct constraint names it; `part` where only a part laid out as a struct or shape has it,
- * so `x.a` on `{ a: Int? } & T` reads it, but no write, since an instance may narrow it
- * (`{ a: Int }`); undefined where it stores none.
+ * Whether a value of `type`, known only per instantiation or a meet, stores the field `name`: a
+ * struct constraint names it, or only a part laid out as a struct or shape has it (`x.a` on
+ * `{ a: Int? } & T`).
  */
-export function storedFieldOf(
-  checker: CheckerContext,
-  type: Type,
-  name: string,
-): 'named' | 'part' | undefined {
-  const named = structConstraintsOn(checker, type).some((model) =>
+function storesField(checker: CheckerContext, type: Type, name: string): boolean {
+  return (
+    namedByConstraint(checker, type, name) ||
+    askLaidOut(
+      type,
+      (part) => isStructType(part) && structFieldOf(checker, part, name) !== undefined,
+      (answers) => answers.some(Boolean),
+    )
+  );
+}
+
+/** Whether a struct constraint on `type` names the field `name`, the value's own type's. */
+export function namedByConstraint(checker: CheckerContext, type: Type, name: string): boolean {
+  return structConstraintsOn(checker, type).some((model) =>
     model.named.some((entry) => entry.name === name),
   );
-  if (named) {
-    return 'named';
-  }
-  const inPart = askLaidOut(
-    type,
-    (part) => isStructType(part) && structFieldOf(checker, part, name) !== undefined,
-    (answers) => answers.some(Boolean),
-  );
-  return inPart ? 'part' : undefined;
 }
