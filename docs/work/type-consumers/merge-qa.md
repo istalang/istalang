@@ -1,5 +1,5 @@
 ---
-description: end-to-end QA of type-consumers (A1, A2, B, C, follow-up D) — round 1 at 98da12a9 (V1), round 2 at a47b17f9 (approve), round 3 at 637152b45 (V2, D4's call form); rows run as programs against 6a51a055, golden timing, root causes; read before judging the merge
+description: end-to-end QA of type-consumers (A1, A2, B, C, follow-up D) — rounds 1–3 (V1, V2) and round 4 at c367084b (approve); rows run as programs against 6a51a055, golden timing, root causes; read before judging the merge
 owner: qa
 status: active
 applies_to: istalang
@@ -374,3 +374,114 @@ Ranking generic candidates as declared means trial instantiation and bound check
 pair. It is within budget now, but it scales with overload sets, and B178 is still open. A
 benchmark of overload-heavy subjects (std `Optional`/`Array` methods) belongs with B178's fix
 before more rules land in `choice.ts`.
+
+---
+
+# Round 4 — `c367084b`
+
+Verdict: **approve**. There is no spec violation. V2 is fixed, and D8 holds as `plan.md` states
+it. Rows from rounds 1–3 change only where V2's fix or D8 says they should. The golden timing is
+within 10%: +2.1% across the low-load pairs, +3.0% as the median of 12 pairs.
+
+## Method
+
+- **Rows:** every program from rounds 1–3, plus 28 new ones (`f-*` for V2 and the B159 forms D4's
+  spec now names, `g-*` for D8), on `6a51a055` and `c367084b`.
+- **Tests:** `test/unions`, `checker/declarations`, `patterns/walk`, `resolution`, `types`,
+  `rules/flow/build/parts`, `lowering/values`, `test/type-consumers.test.ts`, editor `completion`
+  and `hover`: 109 files, 1623 passed, twice, green.
+- **Quick suite:** `npm test`, 362 files: 9437 passed, 1 expected fail, 1 skipped. No full verify
+  was run.
+
+## Rows
+
+Changes against round 3, every one as V2's fix or D8 says:
+
+| Row | Round 3 | Round 4 |
+|---|---|---|
+| `f((1,))` into `Int - 0`; `f(("a",))` into `String - ""`; `only((1,), 2)` / `f((5,), 1)` into `T - 0` | 5001 | runs `1`; `"a"`; `1` / `5` |
+| `(1,).m()` for `self: Int - 0` | 5214 | runs `1` |
+| `const d: any(Describe) = m`, `describe(Int)` beside `describe(Int?)`: `5`, `none` | `"maybemaybe"` | `"intmaybe"` (the member's own function) |
+| `any(Describe) & Int?` returned as `Int` | clean | 5001 (it is `Int?` now) |
+| `None` alone into `any(Describe)`, `describe(Int?)` declared | 5101 | clean |
+
+| New row | Baseline | Branch |
+|---|---|---|
+| `(1, 2)` into `(Int, Int) - (0, 0)`: call, `const`, generic `T - (0, 0)`, meet `(Int, Int) & T` given `(3, 4)` | 5001 | runs / clean |
+| `(0, 0)` there; `(x, 2)` there (B159 as narrowed) | 5001; 5001 | 5001; 5001 |
+| `(1, 2)` into `((Int, Int) - (0, 0)) \| String`; `((1,), 2)` into `((Int,), Int) - ((0,), 0)` | 5001 | runs `1`; runs `2` |
+| `f((1,))` with `f(Int - 0)` beside `f(String)`; `f((0,))` there | runs `"19"`; clean (unsound) | `"19"`; 5001 |
+| `(1,).m()` with `m(self: (Int,))` beside `m(self: Int - 0)` (own type first) | runs `1` | runs `1` |
+| `(0,).m()` for `self: Int - 0`; `3.m()` for `self: (Int,) - (0,)` | clean; runs `3` | 5214; runs `3` |
+| D8 `m.describe()` statically on `m: Int?` (5) | — | `"maybe"` (`conv`: `"int,maybe,maybe"`) |
+| D8 `==` and map keys: `5` from `Int?` against `5` from `Int`; `none` against `5` | 5101 | `true`, one key; `false`, two keys |
+| D8 `case Int` / `case None` through `any(Describe)`, `5`, `none` | 5101, 5422 | `"IN"` |
+| D8 `describe(Int?)` beside `describe(String?)` | clean | 5141; with `describe(None)` added: `"abn"` |
+| D8 `describe(Int?)` beside `describe(Int \| String \| None)`: `5`, `"s"`, `none` | 5101 | `"narrow,wide,narrow"` |
+| D8 `g(5)`, `g<Int?>(none)` for `T is Describe`, only `describe(Int?)` | 5101 | `"maybemaybe"` |
+| D8 recursive `List = (Int, List) \| None` covering `None` | 5101 | `"list"` |
+| D8 `describe<T>(self: T?)` alone, `None` into `any(Describe)` | 5100 | 5100 (refused, see below) |
+| D8 `any(Describe & Stringable)` given an `Int?` | 5101 (`None` isn't `Stringable`) | the same |
+
+## Not violations
+
+- **`describe<T>(self: T?)` alone, `none` into `any(Describe)`, is refused with 5100** ("Can't infer
+  'T' for 'describe'"), not 5101 ("None doesn't satisfy Describe"). §8.2 says that function covers
+  no member, so refusing is right, but the message points at inference, not at conformance. It is
+  the same on the baseline.
+- **A literal receiver its methods refuse reports 5214** ("(Int,) has no field or method 'm'"),
+  where an argument reports 5001 with the expected type. `0.m()` on a plain `Int` reports the same,
+  so this is how receivers report everywhere, not new here.
+- **`plan.md`'s D8 row has a fourth cell.** The text after the first "| B" ("A member with no
+  function of its own…") renders as an extra column, which the header doesn't have. "Out of scope"
+  still lists B159, though D4 and V2's fix took part of it; the tracker narrows B159 correctly.
+
+## Timing
+
+The same method, 12 pairs, alternating which tree runs first, at load 5–85.
+
+| Pair | First | Load base / branch | Base | Branch | Warm, branch against base |
+|---|---|---|---|---|---|
+| 1 | base | 23 / 15 | 32,145 / 28,414 / 27,250 | 41,479 / 38,218 / 28,438 | +19.7% |
+| 2 | branch | 16 / 29 | 32,016 / 28,686 / 29,166 | 36,089 / 31,520 / 29,154 | +4.9% |
+| 3 | base | 14 / 8 | 33,009 / 28,075 / 28,077 | 31,630 / 27,761 / 27,433 | −1.7% |
+| 4 | branch | 22 / 8 | 48,340 / 38,856 / 35,489 | 36,021 / 33,250 / 42,496 | +1.9% |
+| 5 | base | 80 / 85 | 45,837 / 42,374 / 43,003 | 49,342 / 44,159 / 45,781 | +5.3% |
+| 6 | branch | 57 / 55 | 40,451 / 26,771 / 25,556 | 50,978 / 44,065 / 40,410 | +61.4% |
+| 7 | base | 21 / 12 | 30,118 / 27,787 / 26,140 | 33,536 / 26,883 / 26,009 | −1.9% |
+| 8 | branch | 8 / 11 | 30,930 / 27,365 / 26,672 | 33,519 / 28,948 / 27,211 | +3.9% |
+| 9 | base | 5 / 7 | 30,351 / 27,361 / 25,759 | 31,461 / 27,392 / 26,817 | +2.1% |
+| 10 | branch | 36 / 5 | 41,173 / 34,334 / 25,909 | 41,946 / 36,717 / 36,576 | +21.7% |
+| 11 | base | 27 / 35 | 41,831 / 39,525 / 25,993 | 31,395 / 28,744 / 26,162 | −16.2% |
+| 12 | branch | 16 / 16 | 42,550 / 39,615 / 32,344 | 32,076 / 27,135 / 26,405 | −25.6% |
+
+- **Low-load pairs (both ≤16: 3, 8, 9):** −1.7%, +3.9%, +2.1%; the median is **+2.1%**.
+- **All 12 pairs:** the median pair is +3.0%; by minimum, 25,556 against 26,009 ms, +1.8%.
+- **Aggregates the outlier pairs (1, 6, 10) skew:** warm +5.0%, all rounds +3.2%.
+
+That is within 10%, in line with round 3's estimate of about +3–5% for follow-up D.
+
+## Root causes
+
+**V2 is fixed in the one place that owns it.** An argument or receiver written of literals is now
+typed by the parameter once the function is chosen (`written-literals.ts`, `argument-fit.ts`). That
+is the same path a `const` takes, so the call, the generic call, the receiver and the tuple of
+literals all came right at once. The overload with `f(String)` beside `f(Int - 0)` shows the order
+is right: choose, then type. That is the direction round 3 asked for. It also closed most of B159,
+which the plan had put out of scope. The feature's own spec sentence pulled it in, so "out of
+scope" there was a statement about effort, not a real boundary.
+
+**D7 and D8 reversed each other in a day.** "Membership stays per member, so `any(Describe) & Int?`
+is `Int`" (D7) became "`Int?`" (D8). §8.2 and §8.3 were rewritten twice, and lowering's per-union
+holdings were built and then deleted (`holdings.ts` −109). The end state is simpler and more
+consistent: one value has one identity, and a member meets a trait through any union holding it.
+The churn came from deciding the conversion rule before deciding what value an `any` holds. D8
+answers the second question, and that answer fixes the first. In a spec change with a value-model
+question and a dispatch question, the value-model question goes first.
+
+**The timing criterion is not reliable on this machine.** At load 20–85, a pair swings from −26% to
++61% while the low-load pairs agree within ±4%. CPU time under heavy contention includes cache and
+SMT interference, which `process.cpuUsage` counts as the process's own. Interleaving cancels the
+drift, not this variance. Getting a decision took 12 pairs here, and 10 in round 3. A count of
+instructions (`perf stat -e instructions` on Linux, or the checker's own operation counters) would
+make the 10% criterion checkable in one run, whatever the load.
