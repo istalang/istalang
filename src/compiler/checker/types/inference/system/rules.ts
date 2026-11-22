@@ -9,7 +9,7 @@ import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
 import { fitOf } from '../../fitting/fit/index.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { budgetReadingOf, mayHold } from '../../type/answers.ts';
+import { type Answer, budgetReadingOf, mayHold } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import type { VariableBinding } from '../binding.ts';
 import type { BoundRules } from '../bounds.ts';
@@ -35,6 +35,8 @@ export interface SystemOperations {
   readonly equal: (declared: Type, given: Type) => boolean;
   readonly meetError: (declared: Type) => void;
   readonly noteNever: (variable: OpenKey) => void;
+  /** Notes a relation taken as not yet decided (`MatchNotes.waited`). */
+  readonly noteWaited: () => void;
 }
 
 /**
@@ -58,16 +60,21 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     meetError: ops.meetError,
     noteNever: ops.noteNever,
   };
+  // A relation not yet decided holds for now, noted so choosing can tell it from one decided.
+  const held = (answer: Answer) => {
+    if (answer.kind === 'notYet' && answer.cause === 'pending') {
+      ops.noteWaited();
+    }
+    return mayHold(answer, budgetReadingOf(fitting));
+  };
   return {
     ...fitting,
-    exact: (expected, found) =>
-      atomic(() => mayHold(relatedAsIs(expected, found, relating), budgetReadingOf(fitting))),
+    exact: (expected, found) => atomic(() => held(relatedAsIs(expected, found, relating))),
     same: (expected, found) => atomic(() => ops.equal(expected, found)),
     ordered: (order, low, high) => atomic(() => orderedAsIs(order, low, high, relating)),
     attempt: atomic,
     trial,
-    entersAny: (found, target) =>
-      atomic(() => mayHold(convertsIntoAny(target, found, relating), budgetReadingOf(fitting))),
+    entersAny: (found, target) => atomic(() => held(convertsIntoAny(target, found, relating))),
   };
 }
 

@@ -121,6 +121,7 @@ export class ConstraintSystem {
       equal: (declared, given) => this.#equal(declared, given),
       meetError: (declared) => this.#meetError(declared, errorType),
       noteNever: (variable) => this.#notes.metNever(variable),
+      noteWaited: () => this.#notes.waited(),
     };
     this.#store = new BoundStore(boundRulesOf(ops));
     this.#notes = new MatchNotes((undo) => this.#store.logged(undo));
@@ -309,7 +310,7 @@ export class ConstraintSystem {
   }
 
   /** What matching noted of the variables beside their bounds (../notes.ts). */
-  get notes(): Pick<MatchNotes, 'conflicts' | 'severalMembers'> {
+  get notes(): Pick<MatchNotes, 'conflicts' | 'severalMembers' | 'waits'> {
     return this.#notes;
   }
 

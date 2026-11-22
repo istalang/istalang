@@ -3,15 +3,16 @@
  * form inference misreads shows as a disagreement:
  *
  * - With no variable to find, it fits exactly what fitting fits.
- * - A meet over a variable to find takes every value it fits as the variable written (§8.1), as
- *   the value itself or as the meet's other part, and what it takes fits the meet once the variable
- *   is its bound (Rule 6): one value, converted whole, is a value of every part.
+ * - A meet or a difference over a variable infers no type argument (§4.2): a value given for one
+ *   bounds nothing.
+ * - Where another argument gives the variable, a value goes into a meet over it as it fits the
+ *   meet at that type, and fits it at the type the variable is found to be.
  *
  * Each law runs over every pair, not a sample: its counterexamples are few among thousands.
  */
 
 import { describe, expect, it } from 'vitest';
-import { meetOf } from '../algebra/index.ts';
+import { differenceOf, isTestable, meetOf } from '../algebra/index.ts';
 import { isEmpty } from '../algebra/questions.ts';
 import { universe } from '../algebra/universe.test-kit.ts';
 import { fitOf } from '../fitting/fit/index.ts';
@@ -27,24 +28,40 @@ const [variable] = openKeysIn(opened) as [OpenKey];
 const others = types.filter((each) => !openKeysIn(each).includes(variable));
 const inhabited = others.filter((each) => isEmpty(each, rules).kind === 'no');
 const fits = (found: Type, expected: Type) => fitOf(found, expected, fitting) !== undefined;
+const at = (type: Type, given: Type) => substitute(type, new Map([[variable, given]]), rules);
 const shown = (found: Type, expected: Type) => `${typeText(found)} into ${typeText(expected)}`;
 
 /** The pairs of `founds` and `parts` that `breaks`, shown. */
 function brokenBy(
   founds: readonly Type[],
+  parts: readonly Type[],
   breaks: (found: Type, part: Type) => string | undefined,
 ): readonly string[] {
   return founds.flatMap((found) =>
-    others.flatMap((part) => {
+    parts.flatMap((part) => {
       const broken = breaks(found, part);
       return broken === undefined ? [] : [broken];
     }),
   );
 }
 
+/**
+ * Why a value of `found` doesn't go into `meet` where another argument gives the variable `given`,
+ * though it fits the meet at that type; undefined where it does, or doesn't fit there.
+ */
+function refusedAt(found: Type, meet: Type, given: Type): string | undefined {
+  const inference = new Inference([variable], fitting);
+  if (!(inference.match(opened, given) && fits(found, at(meet, given)))) {
+    return undefined;
+  }
+  const bound = inference.boundOf(variable);
+  const taken = inference.match(meet, found) && bound !== undefined && fits(found, at(meet, bound));
+  return taken ? undefined : `${shown(found, meet)} at ${typeText(given)}`;
+}
+
 describe('inference, against fitting and the algebra', () => {
   it('fits what fitting fits, and nothing else, with no variable to find', () => {
-    const broken = brokenBy(others, (found, expected) =>
+    const broken = brokenBy(others, others, (found, expected) =>
       new Inference([], fitting).match(expected, found) === fits(found, expected)
         ? undefined
         : shown(found, expected),
@@ -52,28 +69,24 @@ describe('inference, against fitting and the algebra', () => {
     expect(broken).toEqual([]);
   });
 
-  it('takes into a meet over a variable what fits it as the variable written', () => {
-    const broken = brokenBy(inhabited, (found, part) => {
-      const meet = meetOf(opened, part, rules);
-      const written = [found, part].some((each) =>
-        fits(found, substitute(meet, new Map([[variable, each]]), rules)),
-      );
-      return !written || new Inference([variable], fitting).match(meet, found)
-        ? undefined
-        : shown(found, meet);
+  it('infers no type argument from a meet or a difference over a variable', () => {
+    const forms = [
+      ...others.map((part) => meetOf(opened, part, rules)),
+      ...others.filter(isTestable).map((taken) => differenceOf(opened, taken, rules)),
+    ].filter((form) => form.kind === 'meet' || form.kind === 'difference');
+    const broken = brokenBy(inhabited, forms, (found, form) => {
+      const inference = new Inference([variable], fitting);
+      inference.match(form, found);
+      const bound = inference.boundOf(variable);
+      return bound === undefined ? undefined : `${shown(found, form)} bound ${typeText(bound)}`;
     });
     expect(broken).toEqual([]);
   });
 
-  it('takes into a meet over a variable only what fits it once the variable is its bound', () => {
-    const broken = brokenBy(inhabited, (found, part) => {
+  it('takes into a meet a value it fits at the type another argument gives the variable', () => {
+    const broken = brokenBy(inhabited, others, (found, part) => {
       const meet = meetOf(opened, part, rules);
-      const inference = new Inference([variable], fitting);
-      const bound = inference.match(meet, found) ? inference.boundOf(variable) : undefined;
-      return bound === undefined ||
-        fits(found, substitute(meet, new Map([[variable, bound]]), rules))
-        ? undefined
-        : `${shown(found, meet)} at ${typeText(bound)}`;
+      return refusedAt(found, meet, found) ?? refusedAt(found, meet, part);
     });
     expect(broken).toEqual([]);
   });

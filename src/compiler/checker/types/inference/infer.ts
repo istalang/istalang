@@ -418,6 +418,14 @@ export class Inference {
     );
   }
 
+  /**
+   * How many relations matching took as not yet decided (Rule 2), each fitted again once the
+   * variables settle: a match that raised it fits only maybe.
+   */
+  get waits(): number {
+    return this.#system.notes.waits;
+  }
+
   /** The type a literal of `value` has where `declared` is expected (`literalTypeWhileInferring`). */
   literalType(value: LiteralValue, declared: Type): Type {
     const asFound = (type: Type) => this.substituted(type);
