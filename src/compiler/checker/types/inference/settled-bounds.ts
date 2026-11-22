@@ -1,13 +1,13 @@
 /**
  * A parameter's bounds as settling reads them (settle.ts): with what the parameters they mention
- * settled to substituted, a type argument's lower bound holding literals written open fresh, so it
- * is joined widened (fillings.ts); and with what the parameters related to it settled to.
+ * settled to substituted, a type argument's lower bounds joined with the literals written open in
+ * them as their bases (fillings.ts); and with what the parameters related to it settled to.
  */
 
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
 import { type OpenKey, standingParameter } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { holdsOpenLiterals } from './fillings.ts';
+import { withWrittenBases } from './fillings.ts';
 import type { Bound, Related, VariableBounds } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
@@ -19,8 +19,8 @@ interface BoundsReading {
 }
 
 /**
- * `parameter`'s bounds with what is `settled` substituted into each; a type argument's lower bound
- * holding literals written open is fresh, so the join takes its widening (fillings.ts).
+ * `parameter`'s bounds with what is `settled` substituted into each; a type argument's lower ones
+ * `joined` with the literals written open in them as their bases (fillings.ts `withWrittenBases`).
  */
 export function closedBounds(
   parameter: OpenKey,
@@ -35,12 +35,15 @@ export function closedBounds(
     ...bound,
     type: substitute(bound.type, settled, rules),
   });
-  const isArgument = standingParameter(parameter) !== undefined;
+  const written =
+    standingParameter(parameter) === undefined
+      ? undefined
+      : withWrittenBases(settled, boundsOf, rules);
   return {
     equal: bounds.equal === undefined ? undefined : closed(bounds.equal),
     lower: bounds.lower.map((bound) => ({
       ...closed(bound),
-      fresh: bound.fresh || (isArgument && holdsOpenLiterals(bound.type, boundsOf)),
+      joined: written === undefined ? undefined : substitute(bound.type, written, rules),
     })),
     upper: bounds.upper.map(closed),
   };
