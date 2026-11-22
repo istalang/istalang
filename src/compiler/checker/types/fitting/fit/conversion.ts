@@ -13,8 +13,7 @@ import type {
   Type,
   UnionType,
 } from '../../type/index.ts';
-import { tupleType } from '../../type/primitives.ts';
-import { singleElement } from './one-element-tuples.ts';
+import { singleElement, tupleType } from '../../type/primitives.ts';
 
 /**
  * What converts a value itself, before it goes into a union: nothing, the conversion into an `any`
