@@ -8,7 +8,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { codesOf, completionNamesAt, joinedCalls, runMain } from '../written-types.test-kit.ts';
+import {
+  codesOf,
+  completionNamesAt,
+  hoverCodeAt,
+  joinedCalls,
+  runMain,
+} from '../written-types.test-kit.ts';
 
 const declarations = [
   'trait Shows:',
@@ -75,6 +81,20 @@ describe('a type parameter heading a case', () => {
     expect(
       codesOf('fn f<T>(x: T | Int) -> Int:', '  match x:', '    case T{a}: 1', '    case _: 2'),
     ).toEqual([notStructValue.code]);
+  });
+
+  it('is taken out by a difference as a pattern tests it (§4.2)', async () => {
+    const taken = [
+      'fn rest<T>(x: (T | Int) - T) -> Int:',
+      '  match x:',
+      '    case Int as i: i',
+      'fn other<T>(x: Int - T) -> Int: 1',
+    ];
+    expect(codesOf(...taken)).toEqual([]);
+    expect(hoverCodeAt('fn f<T>(‸x: (T | Int) - T) -> Int: 0')).toEqual(['(variable) x: Int - T']);
+    expect(
+      await runMain('String', joinedCalls(['rest<String>(3)', 'other<String>(2)']), taken),
+    ).toBe('3|1');
   });
 
   it('is offered where a case names a type', () => {

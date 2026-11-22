@@ -17,7 +17,7 @@ import { constructorsOf, constructorsTaken, type Taken } from './constructors-of
 import { differenceOf, isTestable, meetOf, unionOf } from './index.ts';
 import { NaiveTwin } from './naive.test-kit.ts';
 import { areDisjoint, equivalent, isBelow, isEmpty } from './questions.ts';
-import { universe } from './universe.test-kit.ts';
+import { holdsParameter, universe } from './universe.test-kit.ts';
 
 const shared = universe();
 const { rules, types } = shared;
@@ -204,13 +204,18 @@ describe('what a type takes of a part', () => {
     (each) => each.kind !== 'union' && constructorsOf(each, rules).kind !== 'fields',
   );
 
+  // A type parameter takes what each instantiation gives it, so only some of what it may hold now.
   it('is what the naive twin says the part holds of it, for a part of one member', () => {
     const twin = new NaiveTwin(rules);
     fc.assert(
       fc.property(fc.constantFrom(...parts), testable, (part, taking) => {
         const taken = asType(part, constructorsTaken(part, taking, rules));
         const held = meetOf(part, taking, rules);
-        expect(twin.below(taken, held) && twin.below(held, taken), shown(part, taking)).toBe(true);
+        const exact = !holdsParameter(taking);
+        expect(
+          twin.below(taken, held) && (!exact || twin.below(held, taken)),
+          shown(part, taking),
+        ).toBe(true);
       }),
       { numRuns: 600 },
     );

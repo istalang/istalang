@@ -18,8 +18,8 @@ import type {
 import { checkedApart } from '../../check.test-kit.ts';
 import type { Checker } from '../../check.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
-import type { Type } from '../type/index.ts';
-import { intType, noneType, stringType } from '../type/primitives.ts';
+import { membersOf, type Type } from '../type/index.ts';
+import { intType, noneType, stringType, tupleElements } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { differenceOf, meetOf, unionOf } from './index.ts';
 
@@ -203,4 +203,14 @@ export function universe(): Universe {
 
 function unreachableSpelling(spelling: string): never {
   throw new Error(`The universe has no ${spelling}.`);
+}
+
+/**
+ * Whether a type a test tells apart holds a type parameter, as a member or a tuple's item: a test
+ * each instantiation decides, which takes nothing of a part until then (constructors-of.ts).
+ */
+export function holdsParameter(type: Type): boolean {
+  return membersOf(type).some(
+    (member) => member.kind === 'parameter' || (tupleElements(member) ?? []).some(holdsParameter),
+  );
 }

@@ -1,16 +1,16 @@
 /**
  * What a type written right of `-` takes out of the left side (§4.2, Rule 6): the type a type
  * pattern written alike covers of a value of the left side (§11.3), so both read one form one way.
- * Literals, `None`, the types patterns name, `any(…)`, and tuples, unions and optionals of these
- * cover the type they write, where a test tells its values apart (the algebra's `isTestable`). A
- * name selecting members does so by the pattern's own rule (pattern-types.ts `namedSelection`): a
- * generic type named bare covers the left side's instances of it (`(Box<Int> | Int) - Box` is
- * `Int`), none of an `any` type's values, whose own type it can't name, nor a type parameter's,
- * which an instantiation may make one; a type with its type arguments, the member of the left side's
- * union it names (`(Box<Int> | Box<String>) - Box<Int>`). Where it covers none, it says why, as
- * the pattern would be reported (`Covered`). A key-indexed or member type,
- * `keyof(…)`, a function or struct type, a name giving an associated type, a trait or a type
- * parameter is no pattern's, whatever it reduces to.
+ * Literals, `None`, the types patterns name, a type parameter among them, `any(…)`, and tuples,
+ * unions and optionals of these cover the type they write, where a test tells its values apart (the
+ * algebra's `isTestable`). A name selecting members does so by the pattern's own rule
+ * (pattern-types.ts `namedSelection`): a generic type named bare covers the left side's instances
+ * of it (`(Box<Int> | Int) - Box` is `Int`), none of an `any` type's values, whose own type it
+ * can't name, nor a type parameter's, which an instantiation may make one; a type with its type
+ * arguments, the member of the left side's union it names (`(Box<Int> | Box<String>) - Box<Int>`).
+ * Where it covers none, it says why, as the pattern would be reported (`Covered`). A key-indexed or
+ * member type, `keyof(…)`, a function or struct type, a name giving an associated type, or a trait
+ * is no pattern's, whatever it reduces to.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';

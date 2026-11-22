@@ -127,7 +127,7 @@ export function constructorsTaken(part: Type, taking: Type, rules: AlgebraRules)
     case 'open':
       return takenMembers(
         membersSharing(part, taking, rules)
-          .filter(isTestable)
+          .filter(namesValuesNow)
           .map((member) => ({ member, taken: takesAll })),
       );
     case 'tuple': {
@@ -152,4 +152,12 @@ function takenMembers(members: readonly TakenMember[]): Taken {
 
 function takesSome(taken: Taken): boolean {
   return taken.kind !== 'none';
+}
+
+/**
+ * Whether a test for `member` names values of an open part now: a type parameter names the ones
+ * each instantiation gives it, so it takes none until then (§11.3).
+ */
+function namesValuesNow(member: Type): boolean {
+  return isTestable(member) && member.kind !== 'parameter';
 }
