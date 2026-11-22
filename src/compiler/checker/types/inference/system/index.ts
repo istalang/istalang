@@ -122,6 +122,7 @@ export class ConstraintSystem {
       meetError: (declared) => this.#meetError(declared, errorType),
       noteNever: (variable) => this.#notes.metNever(variable),
       held: (answer) => this.#notes.held(answer, budgetReadingOf(fitting)),
+      holdsFresh: (variable) => this.#store.of(variable).lower.some(({ fresh }) => fresh),
     };
     this.#store = new BoundStore(boundRulesOf(ops));
     this.#notes = new MatchNotes((undo) => this.#store.logged(undo));

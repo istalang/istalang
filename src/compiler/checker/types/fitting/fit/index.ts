@@ -335,7 +335,7 @@ function convertedInto(found: Type, expected: Type, rules: Matching): Conversion
     if (made !== undefined) {
       return rules.fits(made, expected);
     }
-    adviseTupleLiterals(found, of, minus, rules);
+    adviseTupleLiterals(found, minus, { advise: rules.advise, rules });
     return rules.holds(areDisjoint(found, minus, rules));
   });
   return held ? conversion : undefined;

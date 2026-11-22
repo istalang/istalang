@@ -34,6 +34,7 @@ import { unionOf } from '../algebra/index.ts';
 import { fitsAsIs } from '../fitting/as-is.ts';
 import { entersAny } from '../fitting/fit/any-entry.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
+import { type Advise, adviseTupleLiterals } from '../fitting/fit/literal-advice.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from '../fitting/fit/parts.ts';
 import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../identity/identity.ts';
@@ -54,7 +55,6 @@ import { argumentVariance } from '../type/form-variance.ts';
 import type { AnyType, DifferenceType, MeetType, OpenKey, Type, UnionType } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
 import { isPrimitive } from '../type/primitives.ts';
-
 import { givesNothing } from './equal.ts';
 import { relatedThroughParts } from './through-parts.ts';
 
@@ -76,6 +76,8 @@ export interface Relating {
   /** Notes the variables `declared` mentions, the error type given where it stands. */
   readonly meetError: (declared: Type) => void;
   readonly noteNever: (parameter: OpenKey) => void;
+  /** Advises a literal held open (types/fitting/fit/literal-advice.ts). */
+  readonly advise?: Advise | undefined;
 }
 
 /**
@@ -274,6 +276,13 @@ function throughEitherParts(expected: Type, found: Type, relating: Relating): An
   const { isUnknown } = relating;
   if (waitsOnFinding(expected, isUnknown) === waitsOnFinding(found, isUnknown)) {
     return undefined;
+  }
+  if (expected.kind === 'difference') {
+    // What it takes out is known now though its left side waits, so its literals are advised.
+    adviseTupleLiterals(found, expected.minus, {
+      advise: relating.advise,
+      rules: relating.fitting,
+    });
   }
   return (
     relatedThroughParts(expected, isUnknown, (part) => relatedAsIs(part, found, relating)) ??
