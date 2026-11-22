@@ -15,7 +15,9 @@ import type {
   FunctionDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/index.ts';
-import { type Checker, checkProgram } from '../../check.ts';
+import { checkedApart } from '../../check.test-kit.ts';
+import type { Checker } from '../../check.ts';
+import type { Fitting } from '../fitting/fit/index.ts';
 import type { Type } from '../type/index.ts';
 import { intType, noneType, stringType } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -120,10 +122,11 @@ const spellings = [
   'M',
 ] as const;
 
-/** The universe: its checker, its rules, and its types by name. */
+/** The universe: its checker, its rules and fitting, and its types by name. */
 export interface Universe {
   readonly checker: Checker;
   readonly rules: TypeRules;
+  readonly fitting: Fitting;
   readonly types: readonly Type[];
   readonly named: (spelling: string) => Type;
 }
@@ -132,7 +135,7 @@ export interface Universe {
 export function universe(): Universe {
   const aliases = spellings.map((type, index) => `type U${index} = ${type}`).join('\n');
   const program = stdProgramOf({ 'main.ista': `${declarations}\n${aliases}\n` });
-  const checker = checkProgram(program);
+  const checker = checkedApart(program);
   const errors = checker.diagnosticsOf(idOf('main.ista'));
   if (errors.length > 0) {
     throw new Error(`The universe doesn't check: ${JSON.stringify(errors)}`);
@@ -160,7 +163,7 @@ export function universe(): Universe {
       item.kind === 'FunctionDeclaration' && item.name.text === 'shaped',
   ) as FunctionDeclaration;
   const [s] = checker.parametersOf(shaped).map((parameter) => parameter.type) as Type[];
-  const { typeRules: rules } = checker;
+  const { typeRules: rules, fitting } = checker;
   const byName = new Map<string, Type>(
     spellings.map((spelling, index) => [spelling, alias(`U${index}`)]),
   );
@@ -189,6 +192,7 @@ export function universe(): Universe {
   return {
     checker,
     rules,
+    fitting,
     types: [...byName.values()],
     named: (spelling) => byName.get(spelling) ?? unreachableSpelling(spelling),
   };

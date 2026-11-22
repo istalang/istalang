@@ -19,6 +19,21 @@ describe('a meet over a type not known yet', () => {
     expect(codesOf(first, 'fn main() -> Int: first(1, "a")')).toEqual([5100]);
   });
 
+  // Merge QA: a value whose type is itself a meet over another parameter is a value of each part
+  // (§8.1, Rule 6), so it bounds `T` as `first<U>(v, y)` writes it; 5001 today.
+  it('infers its variable from a value of a meet over another type parameter', () => {
+    expect(codesOf(first, 'fn call<U>(v: U & Int, y: U) -> U: first(v, y)')).toEqual([]);
+    expect(
+      codesOf('fn one<T>(x: T & Int) -> Int: 0', 'fn call<U>(v: U & Int) -> Int: one(v)'),
+    ).toEqual([]);
+    expect(
+      codesOf(
+        'fn one<T>(x: (T & Int) - 0) -> Int: 0',
+        'fn call<U>(v: (U & Int) - 0) -> Int: one(v)',
+      ),
+    ).toEqual([]);
+  });
+
   it('infers as a difference over one does', async () => {
     expect(await mainGives('Int', 'first(1, 2)', 'fn first<T>(x: T - None, y: T) -> T: y')).toBe(2);
   });
