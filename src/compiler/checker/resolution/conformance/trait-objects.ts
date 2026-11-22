@@ -46,9 +46,9 @@ import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/typ
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
 import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
-import { meets, witnessesFor } from './conformance.ts';
 import { declaresWitness } from './declared-witness.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
+import { meets, witnessesFor } from './root-goals.ts';
 
 /**
  * Reports at `site` the first constraint of `target` that `found`, or a member of it, doesn't meet;

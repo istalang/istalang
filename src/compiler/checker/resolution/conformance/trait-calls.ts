@@ -18,7 +18,8 @@ import { type Substitution, substituteAny } from '../../types/parts/substitution
 import { constraintSubstitution } from '../../types/traits/constraints.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Candidate } from '../choosing/candidates.ts';
-import { callWitnessesFor, type Instantiation } from './conformance.ts';
+import type { Instantiation } from './conformance.ts';
+import { callWitnessesFor } from './root-goals.ts';
 import { membersRequirementOf, traitMetBy } from './union-traits.ts';
 
 /**

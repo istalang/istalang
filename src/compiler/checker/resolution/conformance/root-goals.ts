@@ -3,7 +3,8 @@
  * trait, or a struct constraint, the same wherever it is asked (§8.2), so one search answers
  * every site asking: calls instantiated with the same type arguments (`rootGoalsAt`), lowering's
  * trait objects, conversions, noted constraint checks, the host boundary and codecs ask one goal
- * at many sites.
+ * at many sites. Whether a type meets a trait at a site, and its witnesses, are asked here
+ * (`meets`, `witnessesFor`, `callWitnessesFor`).
  *
  * - A goal is an entry (structures/entries), so what its search read is logged once and every
  *   site asking reads the goal, which a later revision takes over or searches again as any entry.
@@ -133,4 +134,31 @@ class KeptGoals<Goal, Found> {
     };
     return { found: this.#kind.search(site, goal), reports };
   }
+}
+
+/** Whether `type` meets `constraint` at the use site, reporting there when it doesn't. */
+export function meets(site: UseSite, type: Type, constraint: Constraint): boolean {
+  return witnessesFor(site, type, constraint) !== undefined;
+}
+
+/** The witness of every function `constraint` requires of `type` at `site`, or undefined. */
+export function witnessesFor(
+  site: UseSite,
+  type: Type,
+  constraint: Constraint,
+): readonly ResolvedCall[] | undefined {
+  return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: false });
+}
+
+/**
+ * The witnesses a call through `constraint`'s trait on a value of `type`, a union, runs (§8.2): its
+ * required functions, through its members or declared for it whole, with no associated type of the
+ * union itself. Undefined after reporting at `site` why it can't be called so.
+ */
+export function callWitnessesFor(
+  site: UseSite,
+  type: Type,
+  constraint: Constraint,
+): readonly ResolvedCall[] | undefined {
+  return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: true });
 }

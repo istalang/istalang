@@ -20,7 +20,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, useSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { meets } from '../../resolution/conformance/conformance.ts';
+import { meets } from '../../resolution/conformance/root-goals.ts';
 import { isHostExtern } from '../../surface/host-externs.ts';
 import { type JsonDirection, jsonTraits } from '../../surface/json-form.ts';
 import { typeText } from '../../types/text/type-text.ts';

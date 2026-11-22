@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parameterTypesOf } from '../../check.test-kit.ts';
 import { searchSite } from '../../contexts/use-site.ts';
-import { meets } from '../../resolution/conformance/conformance.ts';
+import { meets } from '../../resolution/conformance/root-goals.ts';
 import { jsonTraits } from '../../surface/json-form.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { differenceOf, meetOf } from '../algebra/index.ts';
