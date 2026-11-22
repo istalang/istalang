@@ -28,6 +28,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Argument, Operation, Part, Place, ValueId } from '../../checker/surface/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { tupleElements } from '../../checker/types/type/primitives.ts';
+import { keyedFieldType } from '../../checker/types/type/type-rules.ts';
 import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
@@ -251,7 +252,7 @@ function stepped(
         ? field(key.type.value)
         : {
             location: { kind: 'keyed', within: location, keyed: { on: type, key }, path: [] },
-            type: checker.typeRules.fieldType(type, key.type),
+            type: keyedFieldType(checker.typeRules, type, key.type),
           };
     }
     case 'step': {

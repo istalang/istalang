@@ -20,7 +20,7 @@ import { isPrimitive, literalType } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { requiredFields, requiredFieldType } from '../constraints.ts';
 import { knownConstraints, structConstraintsOn } from '../known-constraints.ts';
-import { isStructType } from '../struct-keys.ts';
+import { partFieldOf } from './field-types.ts';
 
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
@@ -40,11 +40,11 @@ export function fieldOf(
   if (type.kind === 'nominal' || type.kind === 'anonymous') {
     return structFieldOf(checker, type, name);
   }
-  if (storesField(checker, type, name)) {
-    return {
-      member: { name, type: checker.typeRules.fieldType(type, literalType(name)) },
-      read: namedFieldRead(checker, type, name),
-    };
+  const stored = storesField(checker, type, name)
+    ? checker.typeRules.fieldType(type, literalType(name))
+    : undefined;
+  if (stored !== undefined) {
+    return { member: { name, type: stored }, read: namedFieldRead(checker, type, name) };
   }
   const requiring = knownConstraints(checker, type).flatMap((each) => {
     const required = requiredFields(each.trait).find((one) => one.name.text === name);
@@ -163,20 +163,20 @@ export function laidOutTupleOf(type: Type, rules: AlgebraRules): TupleType | und
 
 /**
  * Whether a value of `type`, known only per instantiation or a meet, stores the field `name`: a
- * part gives it (`partFieldType`), so `x.a` on `{ a: Int? } & T` reads it.
+ * part fixes it (`partFieldOf`), so `x.a` on `{ a: Int? } & T` reads it.
  */
 function storesField(checker: CheckerContext, type: Type, name: string): boolean {
   return askLaidOut(
     type,
-    (part) => partFieldType(checker, part, name) !== undefined,
+    (part) => partFieldOf(checker, part, name)?.kind === 'fixed',
     (answers) => answers.some(Boolean),
   );
 }
 
 /**
  * The type the field `name` of `type` has in every instance (§8.1): each part, as it is laid out,
- * gives it (`partFieldType`), and it is their meet; undefined where a part leaves it to an
- * instance, which may narrow it.
+ * fixes it (`partFieldOf`), and it is their meet; undefined where a part leaves it to an instance,
+ * which may narrow it.
  */
 export function fixedFieldTypeOf(
   checker: CheckerContext,
@@ -186,30 +186,10 @@ export function fixedFieldTypeOf(
   const parts = askLaidOut(
     type,
     (part): readonly Type[] | undefined => {
-      const field = partFieldType(checker, part, name);
-      return field === undefined ? undefined : [field];
+      const field = partFieldOf(checker, part, name);
+      return field?.kind === 'fixed' ? [field.type] : undefined;
     },
     (answers) => (answers.includes(undefined) ? undefined : answers.flatMap((each) => each ?? [])),
   );
   return parts === undefined ? undefined : meetOfAll(parts, checker.typeRules);
-}
-
-/**
- * The type a part of a value's layout gives the field `name`: a struct's field, or one a struct
- * constraint on it names; undefined where it leaves the field to an instance.
- */
-function partFieldType(checker: CheckerContext, part: LaidOutPart, name: string): Type | undefined {
-  if (isStructType(part)) {
-    return structFieldOf(checker, part, name)?.member.type;
-  }
-  return namedByConstraint(checker, part, name)
-    ? checker.typeRules.fieldType(part, literalType(name))
-    : undefined;
-}
-
-/** Whether a struct constraint on `type` names the field `name`, the value's own type's. */
-function namedByConstraint(checker: CheckerContext, type: Type, name: string): boolean {
-  return structConstraintsOn(checker, type).some((model) =>
-    model.named.some((entry) => entry.name === name),
-  );
 }

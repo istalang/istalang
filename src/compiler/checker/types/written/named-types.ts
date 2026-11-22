@@ -46,7 +46,7 @@ import {
   type NominalEntity,
   type Type,
 } from '../type/index.ts';
-import { expectsError } from '../type/primitives.ts';
+import { errorType, expectsError } from '../type/primitives.ts';
 import { typeOfEntity } from './entity-types.ts';
 
 export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity'>;
@@ -163,7 +163,7 @@ function indexedNamed(context: Naming, node: Index): Type | undefined {
   if (owner === undefined || key === undefined) {
     return undefined;
   }
-  const field = context.checker.typeRules.fieldType(owner, key);
+  const field = context.checker.typeRules.fieldType(owner, key) ?? errorType;
   context.recordWritten(node.index, key);
   context.recordWritten(node, field);
   return field;

@@ -340,8 +340,8 @@ function checkNamedItem(
   const key = literalType(item.name.text);
   const type = context.checker.typeRules.fieldType(expected, key);
   const value = itemValue(item);
-  if (type.kind === 'error' || keys.some((each) => sameNormalForm(each, key))) {
-    const report = type.kind === 'error' ? unknownNamed : checkerDiagnostics.repeatedField;
+  if (type === undefined || keys.some((each) => sameNormalForm(each, key))) {
+    const report = type === undefined ? unknownNamed : checkerDiagnostics.repeatedField;
     context.report(report(item.name.span, item.name.text));
     context.expression(value);
     return undefined;

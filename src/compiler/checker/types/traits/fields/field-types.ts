@@ -10,9 +10,10 @@
 import { compareOrdered } from '../../../../../foundation/language/order.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf } from '../../algebra/index.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { isOpaque } from '../../type/computed-types.ts';
-import type { DifferenceType, MeetType, Type } from '../../type/index.ts';
+import { type DifferenceType, type MeetType, membersOf, type Type } from '../../type/index.ts';
 import { errorType, isPrimitive, literalType, neverType } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { entryRules, structConstraintsOn } from '../known-constraints.ts';
@@ -80,10 +81,10 @@ function partKeysOf(checker: CheckerContext, of: LaidOutPart, without: readonly 
 /**
  * The type of the field `key` names in `of` (§5.2): a known struct's field's, the union of their
  * types for several keys, `Never` for none. A key not known yet names an opaque field of its own,
- * and so does one a struct constraint names without an exact type. The error type when `of` has no
- * keys, or `key` is no key of `of`.
+ * and so does one a struct constraint names without an exact type. Undefined when `of` has no
+ * keys, or `key` is no key of `of`; the error type for an error.
  */
-export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type {
+export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type | undefined {
   if (of.kind === 'error' || key.kind === 'error') {
     return errorType;
   }
@@ -92,20 +93,20 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
   }
   if (key.kind === 'union') {
     const types = key.members.map((member) => fieldTypeOf(checker, of, member));
-    return types.some((type) => type.kind === 'error')
-      ? errorType
-      : unionOf(types, checker.typeRules);
+    return types.every((type) => type !== undefined)
+      ? unionOf(types, checker.typeRules)
+      : undefined;
   }
   if (isPrimitive(key, 'Never')) {
     return neverType;
   }
   const name = keyName(key);
   if (name !== undefined) {
-    return namedFieldType(checker, of, name);
+    return partFieldOf(checker, of, name)?.type;
   }
   const keys = keysOf(checker, of, []);
   if (keys.kind === 'error' || !isKeyWithin(checker, key, keys)) {
-    return errorType;
+    return undefined;
   }
   if (
     of.kind === 'mapped' &&
@@ -125,34 +126,58 @@ function inNameOrder(names: readonly string[]): readonly string[] {
 /**
  * The type of the field `key` names in a meet or a difference (§4.2, proposal 21 Rule 6): a value
  * of it is a value of each part, so its field is a value of each type a part, as it is laid out,
- * gives the field, their meet; the error type where no part has it.
+ * gives the field, their meet; undefined where no part has it.
  */
-function partsFieldType(checker: CheckerContext, of: MeetType | DifferenceType, key: Type): Type {
+function partsFieldType(
+  checker: CheckerContext,
+  of: MeetType | DifferenceType,
+  key: Type,
+): Type | undefined {
   return askLaidOut(
     of,
     (part) => fieldTypeOf(checker, part, key),
     (types) => {
-      const found = types.filter((type) => type.kind !== 'error');
-      return found.length === 0 ? errorType : meetOfAll(found, checker.typeRules);
+      const found = types.filter((type) => type !== undefined);
+      return found.length === 0 ? undefined : meetOfAll(found, checker.typeRules);
     },
   );
 }
 
-/** The type of the field `name` names in `of`, as `fieldTypeOf` says. */
-function namedFieldType(checker: CheckerContext, of: Type, name: string): Type {
+/**
+ * What a type, no meet or difference, says of its field `name` (§8.1): `fixed`, a field every
+ * value of it has: a struct's, a mapped struct type's named one or one its keys list, or one its
+ * struct constraints name; `open`, one it may have: a key its mapped keys not known yet or its
+ * constraints' other fields' entry covers; undefined where it has none.
+ */
+export function partFieldOf(
+  checker: CheckerContext,
+  of: Type,
+  name: string,
+): { readonly kind: 'fixed' | 'open'; readonly type: Type } | undefined {
   if (isStructType(of)) {
-    return checker.fieldNamed(of, name)?.member.type ?? errorType;
+    const field = checker.fieldNamed(of, name);
+    return field === undefined ? undefined : { kind: 'fixed', type: field.member.type };
   }
+  const key = literalType(name);
   if (of.kind === 'mapped') {
     const field = of.named.find((each) => each.name === name);
     if (field !== undefined) {
-      return field.type;
+      return { kind: 'fixed', type: field.type };
     }
-    return isKeyWithin(checker, literalType(name), of.keys)
-      ? mappedFieldType(checker, of, literalType(name))
-      : errorType;
+    if (!isKeyWithin(checker, key, of.keys)) {
+      return undefined;
+    }
+    const listed = membersOf(of.keys).some((each) => sameNormalForm(each, key));
+    return { kind: listed ? 'fixed' : 'open', type: mappedFieldType(checker, of, key) };
   }
-  return (isOpaque(of) && opaqueFieldType(checker, of, literalType(name))) || errorType;
+  const type = isOpaque(of) ? opaqueFieldType(checker, of, key) : undefined;
+  if (type === undefined) {
+    return undefined;
+  }
+  const named = structConstraintsOn(checker, of).some((model) =>
+    model.named.some((entry) => entry.name === name),
+  );
+  return { kind: named ? 'fixed' : 'open', type };
 }
 
 /**

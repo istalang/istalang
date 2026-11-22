@@ -16,10 +16,11 @@ import type { FieldPassType } from '../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
+import { keysOf } from '../../types/traits/fields/field-types.ts';
 import { keyName } from '../../types/traits/struct-keys.ts';
 import { keyParameter, membersOf, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType, tupleType } from '../../types/type/primitives.ts';
+import { keyedFieldType } from '../../types/type/type-rules.ts';
 import { declareTargets } from '../patterns/targets.ts';
 
 /** The passes over the fields `header` visits, which this checks. */
@@ -123,7 +124,7 @@ function fieldPassesOver(
           {
             visits: { kind: 'field', name },
             key: member,
-            value: fieldTypeOf(checker, subject, member),
+            value: keyedFieldType(checker.typeRules, subject, member),
           },
         ];
   });
@@ -132,7 +133,10 @@ function fieldPassesOver(
     return named;
   }
   const key = keyParameter(header, unionOf(others, checker.typeRules));
-  return [...named, { visits: { kind: 'others' }, key, value: fieldTypeOf(checker, subject, key) }];
+  return [
+    ...named,
+    { visits: { kind: 'others' }, key, value: keyedFieldType(checker.typeRules, subject, key) },
+  ];
 }
 
 /**

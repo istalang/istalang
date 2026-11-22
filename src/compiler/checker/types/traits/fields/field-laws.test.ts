@@ -11,7 +11,7 @@ import { universe } from '../../algebra/universe.test-kit.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { typeText } from '../../text/type-text.ts';
 import type { Type } from '../../type/index.ts';
-import { errorType, intType, literalType, stringType, tupleType } from '../../type/primitives.ts';
+import { intType, literalType, stringType, tupleType } from '../../type/primitives.ts';
 import { laidOutTupleOf } from './field-reads.ts';
 
 const { rules, types } = universe();
@@ -30,10 +30,8 @@ describe("a value's fields through its parts", () => {
       fc.property(type, type, name, (a, b, field) => {
         const met = meetOf(a, b, rules);
         fc.pre(met.kind === 'meet');
-        const found = [fieldOf(a, field), fieldOf(b, field)].filter(
-          (each) => each.kind !== 'error',
-        );
-        const expected = found.length === 0 ? errorType : meetOfAll(found, rules);
+        const found = [fieldOf(a, field), fieldOf(b, field)].filter((each) => each !== undefined);
+        const expected = found.length === 0 ? undefined : meetOfAll(found, rules);
         expect(keyOf(fieldOf(met, field)), typeText(met)).toBe(keyOf(expected));
       }),
       { numRuns: 300 },
@@ -66,7 +64,7 @@ describe("a value's fields through its parts", () => {
       fc.property(type, name, (of, field) => {
         const keys = rules.keysOf(of, []);
         const isKey = keys.kind !== 'error' && rules.isKeyOf(literalType(field), of);
-        expect(isKey, typeText(of)).toBe(fieldOf(of, field).kind !== 'error');
+        expect(isKey, typeText(of)).toBe(fieldOf(of, field) !== undefined);
       }),
       { numRuns: 300 },
     );

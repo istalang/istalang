@@ -162,7 +162,10 @@ export function severalKeyedFields(
     return undefined;
   }
   const container = context.typeOf(node.target);
-  return keyMembers(checker, key).map((each) => checker.typeRules.fieldType(container, each));
+  // A key naming no field is reported where the index is checked.
+  return keyMembers(checker, key).flatMap(
+    (each) => checker.typeRules.fieldType(container, each) ?? [],
+  );
 }
 
 /**

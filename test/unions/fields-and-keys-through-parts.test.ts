@@ -41,6 +41,13 @@ describe("a meet's keys, as its parts have them", () => {
     const keyed = 'fn m<T is struct { a: Int }>(x: { a: Int } & T) -> keyof({ a: Int } & T): "a"';
     expect(codesOf(keyed)).toEqual([]);
   });
+
+  it('reads and writes the field its mapped part lists', () => {
+    const copy = 'type Copy<S is struct> = { [F in keyof(S)]: S[F] }';
+    const f = 'fn f<T is struct { a: Int }, U>(x: Copy<T> & U) -> Int:';
+    expect(codesOf(copy, f, '  x.a')).toEqual([]);
+    expect(codesOf(copy, f, '  let y = x', '  y.a = 2', '  0')).toContain(5153);
+  });
 });
 
 describe('a meet inside a difference, read through both', () => {

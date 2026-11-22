@@ -47,13 +47,16 @@ export function fieldWritten(written: Written, node: IndexedType, owner: Type, k
   const { checker } = written;
   const keys = keysWritten(written, node.owner, owner);
   const type = checker.typeRules.fieldType(owner, key);
-  if (type.kind === 'error' && keys.kind !== 'error' && key.kind !== 'error') {
+  if (type !== undefined) {
+    return type;
+  }
+  if (keys.kind !== 'error') {
     reportWritten(
       written,
       checkerDiagnostics.notKeyOf(node.key.span, typeText(key), typeText(owner)),
     );
   }
-  return type;
+  return errorType;
 }
 
 /**
