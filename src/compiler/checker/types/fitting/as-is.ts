@@ -28,11 +28,17 @@ export type AsIsRules = TypeRules & Pick<Futures, 'awaitedOf'>;
 
 /** Whether a value of `found` fits `expected` as it is (the banner). */
 export function fitsAsIs(found: Type, expected: Type, rules: AsIsRules): boolean {
+  return laidOutAlike(found, expected, rules) && isValueOf(found, expected, rules);
+}
+
+/**
+ * Whether a value of `found` is a value of `expected` as it is, with no conversion making another
+ * value, whatever its layout there: the algebra's below. Where an instantiation decides a layout,
+ * it is all a value is fitted by (Rule 6): a `U & Int` is a value of `Int`, an `Int` never of `(Int,)`.
+ */
+export function isValueOf(found: Type, expected: Type, rules: AsIsRules): boolean {
   return (
-    explained(found, expected) ||
-    isPrimitive(found, 'Never') ||
-    (laidOutAlike(found, expected, rules) &&
-      mustHold(isBelow(found, expected, rules), budgetReadingOf(rules)))
+    explained(found, expected) || mustHold(isBelow(found, expected, rules), budgetReadingOf(rules))
   );
 }
 
