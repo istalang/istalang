@@ -64,6 +64,18 @@ describe('a literal held open in a tuple', () => {
     expect(await mainGives('String', 'pick(5)', declarations)).toBe(chosen);
   });
 
+  // B186: a literal the value keeps becomes the type argument inferred from it, where an invariant
+  // position takes that type argument, as `Map<T, Int>` does.
+  it.fails.each([
+    ['fn keep<T>(x: T - (0, 0)) -> Map<T, Int>: [:]', 'Map<(Int, Int), Int>', 'keep((1, 2))'],
+    ['fn keep<T>(x: T - (0, 0)) -> Map<T, Int>: [:]', 'Map<(Int, Int), Int>', 'keep((x, 2))'],
+    ['fn keep<T>(x: T - 0) -> Map<T, Int>: [:]', 'Map<Int, Int>', 'keep(1)'],
+  ])('passes %s into a %s as %s (B186)', (declaration, map, call) => {
+    const takes = `fn takes(m: ${map}) -> Int: 0`;
+    const body = `fn main(x: Int) -> Int:\n  const k = ${call}\n  takes(k)`;
+    expect(codesOf(declaration, takes, body)).toEqual([]);
+  });
+
   // B185: a literal a later conversion decides settles to its base first.
   it.fails.each([
     ['fn only<T>(x: T - 0, y: T) -> Int: 0', 'only((1,), 2)'],
