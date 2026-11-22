@@ -36,7 +36,7 @@ import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { constraintOn } from '../parts/substitution.ts';
-import { openKeysIn, reducesOnceKnown } from '../parts/type-parts.ts';
+import { openKeysIn, reducesOnceKnown, waitsOnFinding } from '../parts/type-parts.ts';
 import {
   type Answer,
   answerFor,
@@ -45,7 +45,6 @@ import {
   pendingAnswer,
   yesAnswer,
 } from '../type/answers.ts';
-import { isComputed } from '../type/computed-types.ts';
 import { argumentVariance } from '../type/form-variance.ts';
 import type { AnyType, OpenKey, Type, UnionType } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
@@ -242,18 +241,16 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
     return answerFor(found.members.every((member) => relating.constrain(member, expected)));
   }
   // A function's parameters relate the other way round, so the variable may stand on either side.
-  // A type that reduces once its variables are known waits only on this call's: one over the
-  // enclosing body's parameters alone, as `S[K]` there, is what it is now.
-  const reducing = reducesOnceKnown(expected) || isComputed(found);
-  if (
-    (reducesOnceKnown(expected) && mentionsVariable(expected, relating)) ||
-    (isComputed(found) && mentionsVariable(found, relating))
-  ) {
+  const expectedWaits = waitsOnFinding(expected, relating.isUnknown);
+  const foundWaits = waitsOnFinding(found, relating.isUnknown);
+  if (expectedWaits || foundWaits) {
     // It reduces only once the variables it holds are found, and a meet or a difference over one
     // infers none (§4.2): `T & Int` given an `Int` could take `T` as `Int`, `Int?` or an `any`.
     return pendingAnswer;
   }
-  if (reducing) {
+  if (reducesOnceKnown(expected) || reducesOnceKnown(found)) {
+    // Over the enclosing body's parameters alone, as `S[K]` there, it is what it is now.
+
     return answerFor(sameNormalForm(expected, found));
   }
   if (expected.kind === 'any') {
