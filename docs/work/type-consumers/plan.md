@@ -1,7 +1,7 @@
 ---
 description: plan for type consumers — answers collapsed by two named questions, one combinator for what a meet or difference value is, one folder for fields, items, keys and writes, and one answer per pattern for what a case takes; read before forking or reviewing any phase of it
 owner: tech-lead
-status: done
+status: active
 applies_to: istalang
 last_verified: 2026-11-21
 last_updated: 2026-11-22
@@ -100,6 +100,20 @@ than at `6a51a055`, measured as merge QA measured proposal 21 (CPU time, interle
   guarded once added to it, the price of not failing on the legitimate raw-kind sites.
 - Lowering keeps its `concreteIn` edge. Pattern space (`Shape`, witnesses, array lengths, guards)
   stays in `constructs/patterns`; the algebra answers in types only.
+
+## Follow-up D: least surprise (human decisions, 2026-11-22)
+
+Rule: the spec chooses what surprises the fewest people, the common choice of comparable languages.
+Each item changes the spec text and the code together, red first, on `type-algebra` before merge.
+
+| Part | Decision | Owner |
+|---|---|---|
+| D1 | A value given for a meet or difference bounds the variable below by its type, as a value given for `T` does (Scala, TypeScript): `only(1)` for `x: T & Int` infers `T = Int`; an `Int?` into `T - None` stays 5001. §4.2 and proposal 21 lose "neither infers a type argument". | A2 |
+| D2 | Among generic overloads that match, the more specific wins (C#, Kotlin, Swift): `f<T>(x: T & Int)` beside `f<U>(x: U)` declares fine and `f(1)` takes the first; a clash only where neither is more specific (§6.3). | A2 |
+| D3 | §6.3 says a candidate whose relation is not yet decided counts for no overload among several (Q113). | A2 |
+| D4 | A tuple literal's elements keep their literal types where the expected type reaches them through a conversion (TypeScript): `(1,)` into `Int - 0` and `3` into `(Int,) - (0,)` pass (Q110, §4.3). | A2 |
+| D5 | `name: Type` in a struct constraint is exact, so a meet meets it when its field comes out exactly that type: `T & U`, both `a: Int`, passes; `T & { a: 1 }` stays 5134 (Q109, §8.1). | B |
+| D6 | A type parameter may head a case, with no warning on a case it overlaps for some instantiation (C#, Swift): `case T` then `case Int` on `T \| Int` (Q107, §11). | C |
 
 ## Out of scope (tracker)
 
