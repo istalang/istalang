@@ -18,6 +18,11 @@
  *   as the program says (`Fitting.shapeOf`); a shape never converts into a nominal struct. A
  *   recursive type's value is its body's, one type (§4.6), so it goes in and out as what it
  *   unfolds to.
+ * - Into a difference, or a meet over a type not known yet, the conversion is chosen by the form it
+ *   has now, the difference's left side, the meet's parts known now, and the one value it makes is
+ *   then a value of the rest (Rule 6): of none of what the difference takes out, of each part
+ *   holding a type not known yet, which inference bounds by it. So `1` goes into `T & (Int,)` as
+ *   `(1,)`, and `(0,)` never into `Int - 0`: its element is `0`.
  * - Where none of those fits, a value whose type is built of others converts part by part, each
  *   part as the variance of what holds it allows (§8.1, parts.ts): an `Array<fn()>` is an
  *   `Array<async fn()>`, and an `Array<Int>` an `Array<Int?>`; so does a union whose members each
@@ -37,7 +42,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { TraitDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { areDisjoint, isBelow } from '../../algebra/questions.ts';
+import { isBelow } from '../../algebra/questions.ts';
 import {
   hasMember,
   literalsBase,
@@ -65,7 +70,8 @@ import { fitsAsIs, isValueOf, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
 import { splitProducts } from '../part-pairs.ts';
 import { entersAny } from './any-entry.ts';
-import type { Conversion } from './conversion.ts';
+import { type Conversion, convertedValueOf } from './conversion.ts';
+import { decidedFormOf, holdsConverted } from './decided-forms.ts';
 import { asyncFitOf } from './made-async.ts';
 import { singleConversion } from './one-element-tuples.ts';
 import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
@@ -300,19 +306,31 @@ function memberParameterFit(found: Type, expected: Type, rules: Matching): Fit |
 }
 
 /**
- * How `found`, no union, converts into `expected`, no union either; undefined when it can't. Into
- * a difference `A - P`, laid out as an `A`, a value holding none of `P`'s goes as into `A` (Rule 6).
+ * How `found`, no union, converts into `expected`, no union either; undefined when it can't. Into a
+ * difference or a meet over a type not known yet, the conversion is chosen by the form `expected`
+ * has now (`decidedFormOf`), and the one value it makes must then be a value of the rest (Rule 6,
+ * `holdsConverted`): `1` goes into `T & (Int,)` as `(1,)`, `T` bounded by it, and `(0,)` never into
+ * `Int - 0`, its element being `0`.
  */
 function convertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
-  if (expected.kind !== 'difference') {
+  const decided = decidedFormOf(expected, rules);
+  if (decided === expected) {
     return ownConvertedInto(found, expected, rules);
   }
-  if (!mustHold(areDisjoint(found, expected.minus, rules), budgetReadingOf(rules))) {
+  if (decided === undefined) {
     return undefined;
   }
-  return rules.exact(expected.of, found)
-    ? { kind: 'none' }
-    : convertedInto(found, expected.of, rules);
+  let conversion: Conversion | undefined;
+  const held = rules.attempt(() => {
+    conversion = rules.exact(decided, found)
+      ? { kind: 'none' }
+      : convertedInto(found, decided, rules);
+    return (
+      conversion !== undefined &&
+      holdsConverted(expected, convertedValueOf(found, conversion), rules)
+    );
+  });
+  return held ? conversion : undefined;
 }
 
 /** `convertedInto`, `expected` no difference. */

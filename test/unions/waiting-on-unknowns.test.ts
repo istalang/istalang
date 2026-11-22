@@ -34,9 +34,18 @@ describe('a meet over a type not known yet', () => {
     ).toEqual([]);
   });
 
-  // A conversion making another value (§4.5) applies to the value as a whole, never to one part.
-  it('converts the value whole, never for one part', () => {
+  // A conversion making another value (§4.5, §5.2) is chosen by the part known now and applies to
+  // the value as a whole, once, the one value it makes bounding `T` (§8.1).
+  it('converts the value whole, never for one part', async () => {
     expect(codesOf('fn f<T>(x: T & Int) -> Int: 0', 'fn main() -> Int: f((1,))')).toEqual([]);
+    expect(await mainGives('Int', 'f(1)', 'fn f<T>(x: T & (Int,)) -> Int: x.0')).toBe(1);
+    expect(
+      codesOf('fn f<T>(x: T & (Int,), y: T) -> Int: 0', 'fn main() -> Int: f(1, (2,))'),
+    ).toEqual([]);
+    const shaped = 'struct P { x: Int }\nfn f<T>(x: T & { x: Int }) -> Int: x.x';
+    expect(await mainGives('Int', 'f(P{x: 4})', shaped)).toBe(4);
+    const overloaded = 'fn f<T>(x: T & (Int,)) -> Int: 0\nfn f(x: String) -> Int: 1';
+    expect(codesOf(overloaded, 'fn main() -> Int: f(1)')).toEqual([]);
   });
 
   it('infers as a difference over one does', async () => {

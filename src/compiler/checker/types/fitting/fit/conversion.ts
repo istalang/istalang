@@ -1,7 +1,10 @@
 /**
- * What a fit converts a value by before it goes into a union, which lowering reads.
+ * What a fit converts a value by before it goes into a union, and the value a conversion leaves,
+ * which a difference or a meet over a type not known yet tests against the rest of it
+ * (decided-forms.ts). Lowering reads the conversion; checking reads the value it leaves.
  */
 
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type {
   AnonymousStructType,
   AnyType,
@@ -9,6 +12,8 @@ import type {
   Type,
   UnionType,
 } from '../../type/index.ts';
+import { tupleType } from '../../type/primitives.ts';
+import { singleElement } from './one-element-tuples.ts';
 
 /**
  * What converts a value itself, before it goes into a union: nothing, the conversion into an `any`
@@ -34,3 +39,22 @@ export type Conversion =
   | { readonly kind: 'parts'; readonly to: Type }
   | { readonly kind: 'split'; readonly to: UnionType }
   | { readonly kind: 'undecided' };
+
+/**
+ * The type of the value `conversion` leaves of a value of `found`: another value where it makes one
+ * (§4.5, §5.2, §6.4), else the very value, whose own type says most of it, a `String` converted
+ * into `any(Stringable)` holding no `Int`.
+ */
+export function convertedValueOf(found: Type, conversion: Conversion): Type {
+  switch (conversion.kind) {
+    case 'tupled':
+      return tupleType([found]);
+    case 'untupled':
+      return singleElement(found) ?? unreachable('only a one-element tuple is untupled');
+    case 'shape':
+    case 'async':
+      return conversion.to;
+    default:
+      return found;
+  }
+}
