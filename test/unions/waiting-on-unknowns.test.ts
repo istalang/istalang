@@ -120,6 +120,13 @@ describe('a meet or a difference over a type not known yet', () => {
     ['a function type held invariantly', 'Cell<fn(T & Int) -> Int>', 'Cell<fn(Int) -> Int>'],
     ['a recursive alias held invariantly', 'Cell<List<T & Int>>', 'Cell<List<Int>>'],
     ["a function's parameter", 'fn(T & Int) -> Int', 'fn(Int) -> Int'],
+    ["a function's parameter given a union", 'fn(T & Int) -> Int', 'fn(Int?) -> Int'],
+    ["a function's difference parameter given a union", 'fn(T - None) -> Int', 'fn(Int?) -> Int'],
+    [
+      "a function's difference parameter given a wider union",
+      'fn(T - None) -> Int',
+      'fn(Int | String) -> Int',
+    ],
   ])('infers its variable through %s', (_case, held, given) => {
     const declarations = [
       'type List<T> = (T, List<T>)?',

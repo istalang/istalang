@@ -41,8 +41,9 @@ const overVariable = [
 ].filter((form) => form.kind === 'meet' || form.kind === 'difference');
 
 /**
- * The places a type stands in that relate it by a rule of their own, each a hole: at the top, in an
- * invariant argument, which asks equality, a tuple's item, and a function's parameter and result.
+ * The places a type stands in that relate it by a rule of their own, each a hole: at the top, a
+ * function's parameter, which relates it the other way round, and in an invariant argument, which
+ * asks equality, a tuple's item, and a function's parameter and result.
  */
 const holes: Readonly<Record<string, (type: Type) => Type>> = (() => {
   const cell = named('Cell<Int>');
@@ -55,6 +56,7 @@ const holes: Readonly<Record<string, (type: Type) => Type>> = (() => {
     top: (type) => type,
     'Cell<·>': inCell,
     'Cell<(·,)>': (type) => inCell(tupleType([type])),
+    'fn(·) -> Int': (type) => functionType({ ...fn, parameters: [{ type, reference: false }] }),
     'Cell<fn(·) -> Int>': (type) =>
       inCell(functionType({ ...fn, parameters: [{ type, reference: false }] })),
     'Cell<fn(Int) -> ·>': (type) => inCell(functionType({ ...fn, result: type })),
@@ -99,21 +101,24 @@ describe('inference, against fitting and the algebra', () => {
     expect(broken).toEqual([]);
   });
 
-  it('bounds a variable through a meet or a difference over it as itself, in each hole', () => {
-    const boundBy = (expected: Type, found: Type) => {
-      const inference = new Inference([variable], fitting);
-      inference.match(expected, found);
-      const bound = inference.boundOf(variable);
-      return bound === undefined ? 'nothing' : typeText(bound);
-    };
-    const broken = brokenBy(inhabited, overVariable, (found, form) => {
-      const missed = Object.entries(holes).find(
-        ([, hole]) => boundBy(hole(form), hole(found)) !== boundBy(hole(opened), hole(found)),
+  // One test per hole: each ranges over every pair, so together they would pass a test's limit.
+  it.each(Object.entries(holes))(
+    'bounds a variable through a meet or a difference over it as itself, in %s',
+    (_hole, hole) => {
+      const boundBy = (expected: Type, found: Type) => {
+        const inference = new Inference([variable], fitting);
+        inference.match(expected, found);
+        const bound = inference.boundOf(variable);
+        return bound === undefined ? 'nothing' : typeText(bound);
+      };
+      const broken = brokenBy(inhabited, overVariable, (found, form) =>
+        boundBy(hole(form), hole(found)) === boundBy(hole(opened), hole(found))
+          ? undefined
+          : shown(found, form),
       );
-      return missed === undefined ? undefined : `${shown(found, form)} in ${missed[0]}`;
-    });
-    expect(broken).toEqual([]);
-  });
+      expect(broken).toEqual([]);
+    },
+  );
 
   // Choosing among overloads counts such a value for no candidate (resolution/choosing/choice.ts),
   // so each relation answering not yet is noted, an invariant one, which asks equality, too.

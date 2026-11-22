@@ -170,7 +170,10 @@ function clash(
           choice?.kind === 'several' &&
           choice.tied.some(({ candidate }) => candidate.declaration === declaration),
       );
-    // No call passes a value of an empty type, as a meet made alike to a type it excludes is.
+    // No call passes a value of an empty type, as a meet made alike to a type it excludes is. A
+    // meet's variable is made the other slot itself (`instantiatedPairs`), the least it may be, so
+    // a slot emptied so is empty at every instantiation of that variable; the other function's
+    // variables are taken as matching first gives them, as for every pair tried.
     const calls = mixedCalls(pairs).filter((callArguments) =>
       callArguments.every(({ type }) => type === undefined || !surelyEmpty(checker, type)),
     );
