@@ -58,6 +58,8 @@ export function programRootGoals(checker: CheckerContext, searches: RootGoals): 
 
 /** How an instantiation asks the goals its type arguments must meet, reporting at its site. */
 export interface ArgumentGoals {
+  /** Where the goals are asked, which an unmet member union reports at. */
+  readonly site: UseSite;
   readonly witnesses: (type: Type, constraint: Constraint) => readonly ResolvedCall[] | Failure;
   readonly structMet: (type: Type, model: StructConstraintModel) => boolean;
   /** What a bound with no witness, a member union or struct constraint, fails as when unmet. */
@@ -68,6 +70,7 @@ export interface ArgumentGoals {
 export function rootGoalsAt(site: UseSite): ArgumentGoals {
   const { rootGoals } = site.checker;
   return {
+    site,
     witnesses: (type, constraint) =>
       rootGoals.witnesses(site, { type, constraint, onValues: false }) ?? 'failed',
     structMet: (type, model) => rootGoals.structMet(site, { type, model }),

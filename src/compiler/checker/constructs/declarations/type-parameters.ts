@@ -186,7 +186,7 @@ export class TypeParameters {
     }
     const bounds = parameterBounds(this.#checker, parameter, typeArguments);
     for (const given of givenMembers(this.#checker, declaration, parameter, argument)) {
-      boundWitnesses(site, given, bounds, rootGoalsAt(site));
+      boundWitnesses(given, bounds, rootGoalsAt(site));
     }
   }
 }
