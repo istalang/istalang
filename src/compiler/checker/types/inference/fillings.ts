@@ -14,12 +14,13 @@ import type { Joining } from '../fitting/join.ts';
 import { isOneMember } from '../fitting/member-arguments.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { literalOrBase } from '../parts/literal-types.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import type { Substitution } from '../parts/substitution.ts';
 import { widened } from '../parts/widening.ts';
 import { fillsPack, isPack } from '../type/function-types.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { membersOf, openKeyType, standingParameter } from '../type/index.ts';
 import { baseOf, isPrimitive } from '../type/primitives.ts';
+import type { TypeRules } from '../type/type-rules.ts';
 import {
   type Bound,
   freshLiteralsIn,
@@ -66,7 +67,7 @@ export function fillingOf(
 
 /**
  * The types `lower` bounds give `variable`, as the banner says: a type argument a fresh one
- * widened; a placeholder a fresh literal as its base unless an upper bound holds a literal of that
+ * widened, any other as it is `joined`; a placeholder a fresh literal as its base unless an upper bound holds a literal of that
  * base, each read on its own, so `Int - 0` beside `Int` keeps `1` though their union is `Int`.
  */
 export function loweredTypes(
@@ -75,8 +76,8 @@ export function loweredTypes(
   joining: Joining,
 ): readonly Type[] {
   if (standingParameter(variable) !== undefined) {
-    return lower.map(({ type, fresh }) =>
-      fresh ? widened(type, 'joined', joining.typeRules) : type,
+    return lower.map(({ type, fresh, joined }) =>
+      fresh ? widened(type, 'joined', joining.typeRules) : (joined ?? type),
     );
   }
   return lower.map(({ type, fresh }) => {
@@ -99,12 +100,19 @@ export function sameMember(types: readonly Type[]): Type | undefined {
 }
 
 /**
- * Whether `type` holds a placeholder of literals written open (rules/placeholders.ts), so a type
- * argument it gives takes it widened, as one a fresh literal gives takes its base: `(1, 2)` given
- * for a `T - (0, 0)` gives `T` an `(Int, Int)` while the value keeps its literals (§8.1).
+ * `settled` as a type argument's join reads it (§8.1): each placeholder of literals written open
+ * (rules/placeholders.ts) as what it settled to widened, as a fresh literal given the type argument
+ * itself is its base, and nothing else, so `(1, k)` given for a `T` gives it an `(Int, "a")` for
+ * `k: "a"` while the value keeps its literals.
  */
-export function holdsOpenLiterals(type: Type, boundsOf: (key: OpenKey) => VariableBounds): boolean {
-  return openKeysIn(type).some(
-    (key) => standingParameter(key) === undefined && freshLiteralsIn(boundsOf(key)).length > 0,
-  );
+export function withWrittenBases(
+  settled: Substitution,
+  boundsOf: (key: OpenKey) => VariableBounds,
+  rules: TypeRules,
+): Substitution {
+  const asGiven = (key: OpenKey, type: Type) =>
+    standingParameter(key) === undefined && freshLiteralsIn(boundsOf(key)).length > 0
+      ? widened(type, 'joined', rules)
+      : type;
+  return new Map([...settled].map(([key, type]) => [key, asGiven(key, type)]));
 }

@@ -110,6 +110,26 @@ describe('a literal held open in a tuple', () => {
     expect(codesOf(declaration, takes, body)).toEqual([]);
   });
 
+  // §8.1: only the written literal's position widens; a declared type beside it keeps its own.
+  it.each([
+    ['"a"', '"a"', '(1, k)', 'r.1'],
+    ['Status', 'Status', '(1, k)', 'r.1'],
+    ['Status?', 'Status?', '(1, k)', 'r.1'],
+    ['sendable fn(Int) -> Int', 'sendable fn(Int) -> Int', '(1, k)', 'r.1'],
+    ['Status', 'Status', '(if c: 1 else: 2, k)', 'r.1'],
+    ['Status', 'Array<(Int, Status)>', '[(1, k)]', 'r'],
+  ])('keeps a %s beside a written literal as %s', (declared, read, given, part) => {
+    const body = [
+      'type Status = "a" | "b"',
+      'fn id<T>(x: T) -> T: x',
+      `fn main(c: Bool, k: ${declared}) -> Int:`,
+      `  const r = id(${given})`,
+      `  const s: ${read} = ${part}`,
+      '  0',
+    ].join('\n');
+    expect(codesOf(body)).toEqual([]);
+  });
+
   // B185: a literal a later conversion decides settles to its base first.
   it.fails.each([
     ['fn only<T>(x: T - 0, y: T) -> Int: 0', 'only((1,), 2)'],

@@ -51,6 +51,11 @@ export interface LowerBound {
    * literal whose items agree on no one type, which settles on what it goes into (design.md §4).
    */
   readonly isApart?: boolean | undefined;
+  /**
+   * What a type argument's join takes of it, read with what is settled: the literals written open
+   * in it as their bases, so they reach the type argument widened (§8.1, settled-bounds.ts).
+   */
+  readonly joined?: Type | undefined;
 }
 
 /** A type a parameter's argument must be at most, or exactly. */
