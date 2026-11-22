@@ -95,6 +95,12 @@ const cases: readonly ChoiceCase[] = [
     chosen: 'String',
   },
   {
+    rule: 'a generic function whose type parameter is bounded beats one taking any type',
+    overloads: ['fn f<T is Stringable>(a: T) -> String: "bounded"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f(1)',
+    chosen: 'String',
+  },
+  {
     rule: 'two generic functions both matching are ambiguous, and clash',
     overloads: ['fn f<T>(a: T, b: Int) -> Bool: true', 'fn f<T>(a: Int, b: T) -> String: "c"'],
     call: 'f(1, 2)',

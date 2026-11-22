@@ -122,6 +122,7 @@ describe('overload clashes', () => {
     ['<...A>(a: A)', '<T>(a: T?)', false],
     ['<S in "a" | "b">(a: S)', '<T>(a: T?)', false],
     ['<T is Stringable>(a: T)', '<U>(a: any(Stringable))', true],
+    ['<T is Stringable>(a: T)', '<U>(a: U)', false],
     ['<T>(a: fn(T) -> Int)', '<T>(a: fn(T?) -> Int)', false],
     ['<T>(a: T, b: T, c: Int, d: Int?)', '<T>(a: Int, b: T?, c: Int?, d: Int)', true],
     ['<T>(a: Map<T, Int>, b: Int, c: Int?)', '<T>(a: Map<Int, T>, b: Int?, c: Int)', true],
