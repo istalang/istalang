@@ -50,7 +50,7 @@ test passes, edited only by mechanical renames of imports and calls.
 
 **A2.** A meet or difference over a type not known yet waits for the instantiation where a choice
 depends on it (`reducesOnceKnown`; `awaitsInstantiation` gains the meet): equality and type matches
-answer not yet; relating answers not yet too, so a meet or difference over an unknown infers nothing (§4.2) and counts for no overload while it waits. `fn first<T>(x: T & Int, y: T)
+answer not yet (inference through a meet or difference: Follow-up D1). `fn first<T>(x: T & Int, y: T)
 -> T: y` with `first(1, 2)` gives an `Int` (5001 before); `case Int` on `T & Int` is not yet, not no;
 each changed caller has a row and each unchanged one a reason (`phases.md`). Rows red first; the
 `T - None` analogues stay green.

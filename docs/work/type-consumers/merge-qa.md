@@ -1,5 +1,5 @@
 ---
-description: end-to-end QA of type-consumers (A1, A2, B, C) — round 1 at 98da12a9 (V1), round 2 at a47b17f9 (approve); rows run as programs against 6a51a055, golden timing, root causes; read before judging the merge or deciding Q110/B159
+description: end-to-end QA of type-consumers (A1, A2, B, C, follow-up D) — round 1 at 98da12a9 (V1), round 2 at a47b17f9 (approve), round 3 at 637152b45 (V2, D4's call form); rows run as programs against 6a51a055, golden timing, root causes; read before judging the merge
 owner: qa
 status: active
 applies_to: istalang
@@ -232,3 +232,145 @@ Patching each conversion would not fix it. That needs the spec decision Q110 ask
 Rule 6 ("a value of a meet is a value of each part") as an inference rule without checking §4.2.
 That is a process gap: the plan review rounds, round 1 here included, did not catch it either. A
 plan that adds an inference path should cite the spec paragraph that grants it.
+
+---
+
+# Round 3 — `637152b45` (follow-up D)
+
+Verdict: **changes required**. There is one spec violation, V2: D4's own sentence fails where a
+literal is a call's argument. The tracker already notes that form under B159, which is out of
+scope, so the choice is the tech lead's: fix it, or narrow §4.3's sentence until B159 lands. Apart
+from V2, D1–D7 hold as `plan.md` states them. Rounds 1–2's rows change only where D1 or D4 reverse
+them. The golden timing passes, at about +5%, up from 0.0% in round 2.
+
+## Method
+
+- **Rows:** every program from rounds 1–2, plus 53 new ones (`d*`, `e-*`) for D1–D7, run on
+  `6a51a055` and `637152b45`.
+- **Tests:** `test/unions`, `declarations/functions/clashes`, `patterns/walk`, `resolution`,
+  `types`, `rules/flow/build/parts`, `test/type-consumers.test.ts`, editor `completion` and
+  `hover`: 108 files, 1581 passed, run four times. One run failed: `recursive-types.test.ts`
+  "substitutes then closes…", seed -75588454. That seed fails identically on `6a51a055`, so it is
+  pre-existing; B164's class.
+- **Quick suite:** `npm test`, 9394 passed, 1 expected fail, 1 skipped. No full verify was run.
+
+## Rows
+
+| D | Row | Baseline | Branch |
+|---|---|---|---|
+| D1 | `only(1)` for `T & Int` (returns `T`) | 5001 | runs `1` |
+| D1 | `only(1)` for `T - None`; `nz(5)` / `nz(0)` for `T - 0` | runs `1`; runs `5` / 5001 | the same |
+| D1 | `Int?` into `T - None`; `Array<Int?>` into `Array<T - None>`; `Array<Int?>` into `Array<T & Int>` | 5001 | 5001 |
+| D1 | `Cell<T & Int>` given `Cell{v: 4}` and a `Cell<Int>`; `Array<T & Int>` given an `Array<Int>` | 5002 / 5001 | clean, runs `4` |
+| D1 | `fn(T & Int) -> Int` given `inc`, alone | 5100 | runs |
+| D1 | V1 `first(v, y)`; `one(v)` for `v: U & Int` | 5001 | clean |
+| D1 | `first(1, "a")`; `r("a", 1)` (bounds `Int` and `String`) | 5001 | 5100 |
+| D1 | `get(S{a: 7})` into `({ a: Int } & T) - None` | 5002 | 5001 (§5.2: `{ a: Int } & S` is empty) |
+| D2 | `T & Int` beside `U`: `f(1)`, `f("a")` | `"11"` | `"01"` |
+| D2 | `Array<T>` beside `U`; `T is Stringable` beside `U` (`f(1)`, a function) | 5105 at the declarations | `"01"`, `"01"` |
+| D2 | `T & Int` beside `U & Int?`: `f(1)`, `f(none)` | 5002 | `"01"` |
+| D2 | `T is Stringable` alone, given a function | 5101 | 5101 |
+| D2 | `T` / `T?`, `Array<T>` / `Array<T?>` clash; concrete `Int` beats `T & Int` | 5105; runs `1` | the same |
+| D3 | `T & (Int,)` beside `Int?`, `f(1)` | runs `1` | runs `1` |
+| D4 | `3` into `(Int,) - (0,)`; `0` there | runs `3`; runs `0` (unsound) | runs `3`; 5001 |
+| D4 | `const a: Int - 0 = (1,)`, `const b: (Int,) - (0,) = 3`; return `(1,)` as `Int - 0`, `3` as `(Int,) - (0,)` | clean | clean |
+| D4 | **`f((1,))` into `Int - 0`; `f(("a",))` into `String - ""`; `only((1,), 2)` into `T - 0`** | runs (unsound path) | **5001** (V2) |
+| D4 | **`(1,).m()` for `self: Int - 0`** | runs `1` | **5214, "has no field or method"** (V2) |
+| D4 | `f((0,))` into `Int - 0`; `t: (Int,)` into `Int - 0` | runs `0`; clean | 5001; 5001 |
+| D4 | `f(([],))` for `Array<Int>`; `f((1,))` into `Int`; `v: 1 \| 2` into `(Int,)`; `(1 \| 2,)` into `Int` | runs; runs; 5001; 5001 | the same |
+| D5 | `T & U`, both `struct { a: Int }`, into `S is struct { a: Int }`; `T & A1` | 5134 | clean, runs `3` |
+| D5 | `T & { a: 1 }`; `T & U`, `U` unconstrained; a constraint naming other fields | 5134 | 5134 |
+| D5 | write `y.a` through `T & U`: both constrained / `U` unconstrained | clean / clean | clean / 5153 |
+| D6 | `case T` then `case Int` on `T \| Int` | 5400, 5422 | no warning, runs `"121"` |
+| D6 | `case T` on `any(Shows)`; on an `Int` (`f<0 \| 1>(7)`) | 5155; 5402 | runs `"121"`; runs `"1212"` |
+| D6 | `case T` twice; `case T` alone on `T \| Int` | 5400, 5422 | 5401; 5400 |
+| D7 | `const d: any(Describe) = m`, `m: Int?`: `5`, `none` | 5101 | `"maybemaybe"` |
+| D7 | `g<Int?>(5)`, `g<Int?>(none)`, `g(5)` | runs | `"maybemaybeint"` (no crash) |
+| D7 | `case Int` through that `any`: `5`, `none` | 5101 | `"Iother"` |
+| D7 | `Int?` into `any(Describe)?`; `Int \| String` into `any(Describe)` | `"intN"`; `"intstr"` | the same |
+| D7 | `any(Describe) & Int?` is `Int`; `h(none)`; `None` alone into `any(Describe)` | clean; 5001; 5101 | the same |
+
+The changes against round 2 are exactly D1's and D4's: `only(1)`, `one(v)`, `z-meet-*` and
+`b-meet-diff-items` now infer (`"read 3 refused"`), `3` into `(Int,) - (0,)` runs, and
+`first(1, "a")` gives 5100.
+
+## Spec violation
+
+**V2: a one-element tuple literal given as a call's argument loses its literal type** (§4.3, as D4
+wrote it: "`(1,)` into `Int - 0`"; §4.5: "`(1,)` keeps `1` where an `Int - 0` is").
+
+```ista
+fn f(x: Int - 0) -> Int: x
+fn main2() -> Int: f((1,))       // 5001: Expected Int - 0, found (_,)
+fn m(self: Int - 0) -> Int: self
+fn main3() -> Int: (1,).m()      // 5214: (Int,) has no field or method 'm'
+```
+
+The same value checks as a `const` with a written type and as a returned value. Only an argument
+fails: plain, generic (`only((1,), 2)` for `x: T - 0, y: T`, "found (Int,)") and receiver. The
+receiver form also misreports: it says there is no such method, though there is one. `plan.md`
+D4's row names this form ("`(1,)` into `Int - 0` … pass"), and the spec sentence has no
+qualification. `e83cea64` closed Q110 and moved the call form to B159. That keeps the tracker
+consistent, but D4's acceptance and §4.3 are not met as written. Before follow-up D the baseline
+ran these programs by the unsound path that B168 closed.
+
+## Not this feature, but stale
+
+`phases.md` A2 still states the round-2 rule and rows, which D1 reversed: "infers no type argument
+(§4.2) … else 5100", "`first(1, "a")` 5001, `only(1)` through a meet or difference 5100". So does
+`plan.md`'s A2 paragraph ("infers nothing (§4.2)"). Merge acceptance reads those rows, so two of
+them now fail by design. Amend them to D1.
+
+## Timing
+
+The same method: CPU ms of `diagnose` over the 274 subjects, each tree from its own `dist`, three
+rounds per process. There were 10 pairs, at load 4.8–87, with pairs 5–7 and 9 running the branch
+first.
+
+| Pair | Load base / branch | Base | Branch | Warm, branch against base |
+|---|---|---|---|---|
+| 1 | 73 / 87 | 50,814 / 40,536 / 38,613 | 41,310 / 26,516 / 24,811 | −35.3% |
+| 2 | 33 / 26 | 30,938 / 26,357 / 31,975 | 41,150 / 26,827 / 33,489 | +3.4% |
+| 3 | 28 / 38 | 49,915 / 41,167 / 33,940 | 49,206 / 44,881 / 41,635 | +15.3% |
+| 4 | 48 / 29 | 44,491 / 33,298 / 24,895 | 30,624 / 32,711 / 38,828 | +22.8% |
+| 5 | 24 / 40 | 30,970 / 27,000 / 26,660 | 41,619 / 26,834 / 25,935 | −1.7% |
+| 6 | 9 / 15 | 31,013 / 26,024 / 24,219 | 30,002 / 26,427 / 26,437 | +5.2% |
+| 7 | 6 / 7 | 29,860 / 25,613 / 25,437 | 30,652 / 28,600 / 27,115 | +9.1% |
+| 8 | 5 / 6 | 29,665 / 26,904 / 25,917 | 30,892 / 27,940 / 26,684 | +3.4% |
+| 9 | 12 / 5 | 30,276 / 27,425 / 26,403 | 41,500 / 29,668 / 25,210 | +2.0% |
+| 10 | 9 / 7 | 31,050 / 27,338 / 26,602 | 33,339 / 31,146 / 33,767 | +20.3% |
+
+- **All 60 rounds:** +3.2% (warm +3.3%).
+- **By minimum:** 24,219 against 24,811 ms, +2.4%.
+- **The five low-load pairs (6–10):** the median pair is **+5.2%**. The aggregate is +8.1%, but
+  pair 10's branch process alone climbed to 33,767 ms in its third round.
+
+That is within 10%. Round 2 measured 0.0% at low load, so follow-up D costs about 3–5%. The margin
+is narrower than it was; a run on a quiet machine would firm up the number.
+
+## Root causes
+
+**V2 comes from a call typing its arguments before it knows what each is expected to be.** A
+`const` or a `return` has the expected type in hand, so the literal is fitted against it and keeps
+`1`. A call first types its arguments for choosing and inference. The literal is then open (Rule 3)
+or widened, and the conversion's value is tested against the difference while still open, so the
+test fails instead of settling the literal (B159's mechanism). D4 fixed the path that had an
+expected type. The receiver's 5214 suggests the same thing one step earlier (read from the symptom, not traced): the method search filters
+candidates by the receiver's widened type, `(Int,)`, before any conversion is considered. That
+makes it a second kind of diagnostic for one cause. The fix is one place: let a literal argument
+settle against the candidate's parameter type, as the `const` path does. Patching each conversion
+in turn would not fix it. That is B159's fix, so D4 and B159 cannot really be separated.
+
+**Follow-up D reversed decisions inside the feature, and the docs did not follow.** A2 was amended
+twice in round 2 ("infers nothing", §4.2), then D1 reversed it on a least-surprise rule. The spec
+moved each time, but `phases.md` and `plan.md` A2 kept the middle state. Nothing ties a row in
+`phases.md` to the spec sentence it tests. So a reversal that edits the spec and the tests leaves
+the acceptance rows behind, and a merge QA reading them finds rows that fail by design.
+
+**The least-surprise rule moved complexity into overload choice.** D1, D2 and D7 each widen what
+matches: inference through meets, generic specificity, unions converting whole. Witness search now
+judges bounds inside the search (B177, B178). The timing moving from 0% to about +5% is that cost.
+Ranking generic candidates as declared means trial instantiation and bound checks per candidate
+pair. It is within budget now, but it scales with overload sets, and B178 is still open. A
+benchmark of overload-heavy subjects (std `Optional`/`Array` methods) belongs with B178's fix
+before more rules land in `choice.ts`.
