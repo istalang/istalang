@@ -23,6 +23,17 @@ describe('a difference (Rule 6)', () => {
     expect(codesOf(retryable, 'fn f(t: (Int,)) -> Bool: retryable(t)')).toEqual([5001]);
   });
 
+  // §4.3: a literal keeps its literal type where the expected type reaches it through the
+  // conversion between a one-element tuple and its element, so the test sees the literal.
+  it('takes a literal a conversion makes one its right side does not hold', async () => {
+    const tupled = 'fn tupled(code: (Int,) - (0,)) -> Int: code.0';
+    const both = `${retryable}\n${tupled}`;
+    const body = 'const c: Int - 0 = (503,)\nif retryable(c): tupled(3) else: 0';
+    expect(await mainGives('Int', body, both)).toBe(3);
+    expect(codesOf(tupled, 'fn main() -> Int:\n  const c: (Int,) - (0,) = 3\n  0')).toEqual([]);
+    expect(codesOf(tupled, 'fn main() -> Int: tupled(0)')).toEqual([5001]);
+  });
+
   it('reads a value through its left side', async () => {
     const declaration = 'fn describe(x: any(Stringable) - Int) -> String: x.toString()';
     expect(await mainGives('String', 'describe("a") + describe(true)', declaration)).toBe('atrue');

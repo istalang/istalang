@@ -7,15 +7,16 @@
 import type { AlgebraRules } from '../algebra/algebra-rules.ts';
 import { unionOf } from '../algebra/index.ts';
 import { type LiteralValue, membersOf, type Type } from '../type/index.ts';
-import { baseOf, literalBase, literalType } from '../type/primitives.ts';
+import { baseOf, literalBase, literalType, singleElement } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /**
  * The type a literal of `value` has where `expected` is expected (§4.3): its literal type where a
  * literal type of its base is expected, or a union holding one, or a difference taking one away
  * (`Int - 0`), or a type standing for one member (a member parameter, a member-bounded associated
- * type), each of whose instantiations is one member (§8.1), else its base, as
- * `const s = "draft"` makes a `String`.
+ * type), each of whose instantiations is one member (§8.1), each also as the element of a
+ * one-element tuple the literal converts into (§4.5), so `3` keeps `3` for a `(Int,) - (0,)`;
+ * else its base, as `const s = "draft"` makes a `String`.
  */
 export function literalOrBase(
   value: LiteralValue,
@@ -26,13 +27,21 @@ export function literalOrBase(
   const base = baseOf(literal);
   const isOfBase = (member: Type) =>
     member.kind === 'literal' && literalBase(member.value) === literalBase(value);
-  const literalExpected = membersOf(expected ?? base).some(
+  const literalExpected = reachedByTupling(expected ?? base).some(
     (member) =>
       rules.memberUnionOf(member) !== undefined ||
       isOfBase(member) ||
-      (member.kind === 'difference' && membersOf(member.minus).some(isOfBase)),
+      (member.kind === 'difference' && reachedByTupling(member.minus).some(isOfBase)),
   );
   return literalExpected ? literal : base;
+}
+
+/** The members of `type`, and of each one-element tuple's element, which a value tupled meets. */
+function reachedByTupling(type: Type): readonly Type[] {
+  return membersOf(type).flatMap((member) => {
+    const element = singleElement(member);
+    return element === undefined ? [member] : [member, ...membersOf(element)];
+  });
 }
 
 /**
