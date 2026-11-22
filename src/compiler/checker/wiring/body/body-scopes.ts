@@ -116,7 +116,7 @@ export class BodyScopes implements Scopes {
         }
         return node === this.#declaring
           ? this.#openingLocal(() => check(closed(given)))
-          : this.#opening(this.#newScope(), () => check(closed(given)));
+          : this.#opening(this.#newScope(), () => this.#advised(check, closed(given)));
     }
   }
 
@@ -178,6 +178,10 @@ export class BodyScopes implements Scopes {
   fitsLater({ found, expected, site }: FitAt, refit: (found: Type, into: Type) => void): boolean {
     const later = (solved: (type: Type) => Type) => refit(solved(found), solved(expected));
     if (this.holds(found) || this.holds(expected)) {
+      if (!this.holds(expected)) {
+        // What it goes into advises it now, as a call's expected type does its result.
+        this.root?.expect(found, expected);
+      }
       this.whenSolved(later);
       return true;
     }
@@ -366,6 +370,19 @@ export class BodyScopes implements Scopes {
   }
 
   /** Runs `check` in `scope`, settling it once done, on every path; the outer one current again. */
+  /**
+   * `check`'s type where `expected` is what it is checked against, the scope it opened told so
+   * before it settles, which only advises (types/inference/bounds.ts), as a call's expected type
+   * does its result: a literal it holds open settles as what it goes into keeps it (§4.3).
+   */
+  #advised(check: (expected: Type | undefined) => Type, expected: Type | undefined): Type {
+    const type = check(expected);
+    if (expected !== undefined && this.holds(type)) {
+      this.root?.expect(type, expected);
+    }
+    return type;
+  }
+
   #opening<Result>(scope: ConstraintScope, check: () => Result): Result {
     return this.#inside(scope, check, () => scope.settle(this.#settling));
   }

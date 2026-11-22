@@ -6,7 +6,6 @@
  * a literal of that base (§4.3); for a member parameter, the one member they all are.
  */
 
-import { unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { Joining } from '../fitting/join.ts';
 import { isOneMember } from '../fitting/member-arguments.ts';
@@ -57,23 +56,23 @@ export function fillingOf(
 
 /**
  * The types `lower` bounds give their parameter, as the banner says: a fresh literal as its base
- * unless an upper bound holds a literal of that base.
+ * unless an upper bound holds a literal of that base, each read on its own, so `Int - 0` beside
+ * `Int` keeps `1` though their union is `Int`.
  */
 export function loweredTypes(
   lower: readonly LowerBound[],
   upper: readonly Bound[],
   joining: Joining,
 ): readonly Type[] {
-  const held =
-    upper.length === 0
-      ? undefined
-      : unionOf(
-          upper.map(({ type }) => type),
-          joining.typeRules,
-        );
-  return lower.map(({ type, fresh }) =>
-    fresh && type.kind === 'literal' ? literalOrBase(type.value, held, joining.fitting) : type,
-  );
+  return lower.map(({ type, fresh }) => {
+    if (!(fresh && type.kind === 'literal')) {
+      return type;
+    }
+    const kept = upper.some(
+      (bound) => literalOrBase(type.value, bound.type, joining.fitting).kind === 'literal',
+    );
+    return kept ? type : baseOf(type);
+  });
 }
 
 /** The one member a member parameter's lower bounds, of `types`, all are; undefined when they differ. */

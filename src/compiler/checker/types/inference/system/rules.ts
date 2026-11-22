@@ -13,7 +13,7 @@ import type { Answer } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import type { VariableBinding } from '../binding.ts';
 import type { BoundRules } from '../bounds.ts';
-import { type Matching, relatingMatch } from '../matching.ts';
+import { expectedMatch, type Matching, relatingMatch } from '../matching.ts';
 import { convertsIntoAny, orderedAsIs, type Relating, relatedAsIs } from '../relate.ts';
 import { shapeTaking, takesShape } from '../system-reading.ts';
 
@@ -69,6 +69,10 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     attempt: atomic,
     trial,
     holds: held,
+    // Only advises, as the expected type does: set aside where it disagrees (bounds.ts).
+    advise: (variable, hint) => {
+      ops.under(expectedMatch, () => atomic(() => ops.constrain(variable, hint)));
+    },
     entersAny: (found, target) => atomic(() => held(convertsIntoAny(target, found, relating))),
   };
 }
