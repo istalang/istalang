@@ -24,10 +24,10 @@
  * - A value into a meet goes into each of its parts as the one value it is, a value of a meet being
  *   a value of each (Rule 6), so `1` given for a `T & Int` bounds `T` by `Int`, and a `U & Int`
  *   does too, a value of `Int` though laid out apart from it; no conversion making another value
- *   (a tuple of it, a shape, an async function) applies to a part. Only inference takes a meet apart, its parts
- *   holding what it finds; with nothing to find, fitting asks the algebra of the whole meet. A
- *   difference is fitting's in both, taken into its left side (fit/index.ts `convertedInto`),
- *   which binds through this relation.
+ *   (a tuple of it, a shape, an async function) applies to a part. Only inference takes a meet
+ *   apart, its parts holding what it finds; with nothing to find, fitting asks the algebra of the
+ *   whole meet. A difference is fitting's in both, taken into its left side (fit/index.ts
+ *   `convertedInto`), which binds through this relation.
  * - A type standing for what its parameters make it tells nothing while one is to be found.
  */
 
