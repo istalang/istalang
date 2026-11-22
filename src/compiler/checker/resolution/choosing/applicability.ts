@@ -146,9 +146,10 @@ export function unsettledMisfit(
 }
 
 /**
- * How the `index`-th argument fits its parameter as the call instantiates it so far: its type, as
- * what the scope still infers is what its bounds tell, as a lambda's written parameters; the
- * parameter's type; and the fit, if any. Undefined for an argument of no type yet.
+ * How the `index`-th argument fits its parameter as the call instantiates it so far: its type as
+ * its value keeps it, a written literal's its literal (§4.3), and what the scope still infers as its
+ * bounds tell, as a lambda's written parameters; the parameter's type, read alike; and the fit, if
+ * any. Undefined for an argument of no type yet.
  */
 function instantiatedFitOf(
   checker: Pick<CheckerContext, 'fitOf'>,
@@ -156,13 +157,15 @@ function instantiatedFitOf(
   callArguments: readonly CallArgument[],
   index: number,
 ): { readonly type: Type; readonly expected: Type; readonly fit: Fit | undefined } | undefined {
-  const given = callArguments[index]?.type;
+  const argument = callArguments[index];
+  const given = argument?.literal ?? argument?.type;
   const type = given === undefined ? undefined : inference.tentativeIn(given);
   const slot = slots.get(index);
   if (type === undefined || slot === undefined) {
     return undefined;
   }
-  const expected = inference.substituted(slot.type);
+  const declared = inference.substituted(slot.type);
+  const expected = inference.tentativeIn(declared) ?? declared;
   return { type, expected, fit: checker.fitOf(type, expected) };
 }
 

@@ -60,16 +60,30 @@ describe('a literal held open in a tuple', () => {
     expect(codesOf(body)).toEqual([]);
   });
 
-  // §6.3: choosing sees a tuple's literals as it sees a scalar literal argument's.
+  // §6.3: choosing sees a tuple's literals as it sees a scalar literal argument's, generic or not.
+  const pairs = ['fn m(self: (Int, Int) - (0, 0))', 'fn m(self: (Int, Int))'];
+  const genericPairs = ['fn m<T>(self: T - (0, 0))', 'fn m<T>(self: T)'];
+  const genericScalars = ['fn m<T>(self: T - 0)', 'fn m<T>(self: T)'];
+  const meets = ['fn m<T>(self: T & (Int, Int))', 'fn m<T>(self: T)'];
+  const scalarMeets = ['fn m<T>(self: T & Int)', 'fn m<T>(self: T)'];
   it.each([
-    ['m((1, 2))', 'difference'],
-    ['m((x, 2))', 'difference'],
-    ['m((0, 0))', 'plain'],
-    ['m((x, 0))', 'plain'],
-  ])('chooses %s by its literals', async (call, chosen) => {
+    [pairs, 'm((1, 2))', 'first'],
+    [pairs, 'm((x, 2))', 'first'],
+    [pairs, 'm((0, 0))', 'second'],
+    [pairs, 'm((x, 0))', 'second'],
+    [genericPairs, 'm((1, 2))', 'first'],
+    [genericPairs, 'm((x, 2))', 'first'],
+    [genericPairs, 'm((0, 0))', 'second'],
+    [genericScalars, 'm(1)', 'first'],
+    [genericScalars, 'm(0)', 'second'],
+    [meets, 'm((1, 2))', 'first'],
+    [meets, 'm((x, 2))', 'first'],
+    [meets, 'm((x, x))', 'first'],
+    [scalarMeets, 'm(1)', 'first'],
+  ])('beside %j, chooses %s by its literals', async ([first, second], call, chosen) => {
     const declarations = [
-      'fn m(self: (Int, Int) - (0, 0)) -> String: "difference"',
-      'fn m(self: (Int, Int)) -> String: "plain"',
+      `${first} -> String: "first"`,
+      `${second} -> String: "second"`,
       `fn pick(x: Int) -> String: ${call}`,
     ].join('\n');
     expect(await mainGives('String', 'pick(5)', declarations)).toBe(chosen);
