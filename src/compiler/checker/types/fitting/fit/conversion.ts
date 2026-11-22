@@ -1,7 +1,8 @@
 /**
  * What a fit converts a value by before it goes into a union, and the value a conversion leaves,
- * which a difference or a meet over a type not known yet tests against the rest of it
- * (decided-forms.ts). Lowering reads the conversion; checking reads the value it leaves.
+ * which a difference known now tests against what it takes out (index.ts `convertedInto`); one over
+ * a type not known yet converts nothing. Lowering reads the conversion; checking reads the value it
+ * leaves.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
