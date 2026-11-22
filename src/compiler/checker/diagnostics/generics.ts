@@ -208,8 +208,18 @@ export const genericTemplates = {
   },
   overlappingWitnesses: {
     code: 5141,
-    message: (name: string, member: string, trait: string) =>
-      `This '${name}' and another, each declared for a union holding ${member}, both meet ${trait} for it, which has no '${name}' of its own, so which runs on its values is unclear; declare one for ${member} (§8.2).`,
+    message: ({
+      name,
+      member,
+      other,
+      trait,
+    }: {
+      readonly name: string;
+      readonly member: string;
+      readonly other: string;
+      readonly trait: string;
+    }) =>
+      `This '${name}' and the one declared for ${other} both meet ${trait} for ${member}, which has no '${name}' of its own, so which runs on its values is unclear; declare one for ${member} (§8.2).`,
   },
   severalTraits: {
     code: 5127,

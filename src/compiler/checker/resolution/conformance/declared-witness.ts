@@ -3,7 +3,7 @@
  * witness candidates (choosing/candidates.ts) by the required parameter types, taken exactly, so a
  * function taking the type only once wrapped into an optional is one for the optional. A member
  * with no function of its own meets the trait through one declared for a union naming no type
- * parameter that holds it, its receiver passed as the union's (`coversMember`): coherence asks
+ * parameter that holds it, its receiver passed as the union's (`coveredUnion`): coherence asks
  * one witness per type, so two such tying are refused at their declarations
  * (constructs/declarations/functions/witness-overlaps.ts). A field a
  * trait requires and the type stores none of is met so by a getter, read as `fn get name(self:
@@ -17,6 +17,7 @@
  * base, which is no literal, so it isn't met that way either.
  */
 
+import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';
@@ -31,7 +32,8 @@ import {
   requiredFunctions,
 } from '../../types/traits/constraints.ts';
 import { mustHold } from '../../types/type/answers.ts';
-import type { Constraint, Type } from '../../types/type/index.ts';
+import { unfolded } from '../../types/type/computed-types.ts';
+import type { Constraint, Type, UnionType } from '../../types/type/index.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import { leastMarkMaking } from '../applying/call-kinds.ts';
@@ -71,7 +73,7 @@ export function declaresWitness(
  * The function declared to meet `required`, a requirement mapped for `type`: chosen among the
  * witness candidates by the required parameter types, taken exactly and bound as a function value
  * is, a rest parameter one array, since a call through the requirement passes it so (§8.2); else,
- * for a member, among those declared for a union holding it (`coversMember`). Each candidate's
+ * for a member, among those declared for a union holding it (`coveredUnion`). Each candidate's
  * bounds are judged by `goals`, as the search asking judges them.
  */
 export function chooseWitness(
@@ -90,28 +92,37 @@ export function chooseWitness(
   if (own.kind !== 'none') {
     return own;
   }
-  const covering = candidates.filter((candidate) => coversMember(checker, candidate, type));
+  const covering = candidates.filter((candidate) => {
+    const union = coveredUnion(checker, candidate.declaration);
+    return union !== undefined && holdsAsMember(union, type);
+  });
   return covering.length === 0
     ? own
     : chooseWitnessAmong(checker, covering, { ...wanted, asMember: true }, goals);
 }
 
 /**
- * Whether `candidate` takes, by value, a union naming no type parameter of which `type` is a member
- * (§8.2): a function declared for that union, which a member with none of its own meets the trait
- * through. A member a type parameter stands for is no member it covers: `toJson<T>(self: T?)`
- * covers `None` alone.
+ * The union `declaration` is declared for, whose members with no function of their own meet a
+ * trait through it (§8.2): what its receiver takes by value, unfolded (§4.6), a union naming no
+ * type parameter; none for any other function. A union naming one covers nothing, `None` in
+ * `toJson<T>(self: T?)` included, since no member instantiates `T` there.
  */
-function coversMember(checker: CheckerContext, candidate: Candidate, type: Type): boolean {
-  const [receiver] = candidateSignature(checker, candidate).parameters;
-  if (receiver === undefined || receiver.reference || receiver.type.kind !== 'union') {
-    return false;
+export function coveredUnion(
+  checker: CheckerContext,
+  declaration: FunctionDeclaration,
+): UnionType | undefined {
+  const [receiver] = signatureOf(checker, declaration).parameters;
+  if (declaration.owner !== undefined || receiver?.isReceiver !== true || receiver.reference) {
+    return undefined;
   }
+  const type = unfolded(receiver.type);
+  return type.kind === 'union' && openKeysIn(type).length === 0 ? type : undefined;
+}
+
+/** Whether `union` holds `type` as one of its members, a literal type as its base (§4.3). */
+function holdsAsMember(union: UnionType, type: Type): boolean {
   const member = type.kind === 'literal' ? baseOf(type) : type;
-  return (
-    openKeysIn(receiver.type).length === 0 &&
-    receiver.type.members.some((each) => sameNormalForm(each, member))
-  );
+  return union.members.some((each) => sameNormalForm(each, member));
 }
 
 /**
