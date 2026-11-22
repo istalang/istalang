@@ -80,8 +80,14 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
       ? equalTypes(given, declared, equating)
       : answerFor(standsAsIs(given, declared, equating.fitting));
   }
-  if (unfoldsFirst(declared, given)) {
-    return equalUnfolded(declared, given, equating);
+  if (declared.kind === 'recursive' || given.kind === 'recursive') {
+    // A pair met again holds, as it binds nothing; one inside not decided yet stays so.
+    return equating.unfolding.relate(
+      declared,
+      given,
+      yesAnswer,
+      (unfoldedDeclared, unfoldedGiven) => equalTypes(unfoldedDeclared, unfoldedGiven, equating),
+    );
   }
   if (declared.kind === 'variable' && equating.isUnknown(declared.variable)) {
     // A variable is equal to itself, which bounds it by nothing.
@@ -100,28 +106,6 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
   return declared.kind === 'union'
     ? equalUnion(declared, given, equating)
     : equalParts(declared, given, equating);
-}
-
-/**
- * Whether a pair holding a recursive type is related by unfolding it: but where the declared side
- * reduces once its variables are found, which is not yet equal to any (`equalTypes`).
- */
-function unfoldsFirst(declared: Type, given: Type): boolean {
-  return (
-    (declared.kind === 'recursive' || given.kind === 'recursive') && !reducesOnceKnown(declared)
-  );
-}
-
-/** `equalTypes` unfolding: a pair met again holds; one not decided yet holds, as it binds nothing. */
-function equalUnfolded(declared: Type, given: Type, equating: Equating): Answer {
-  return answerFor(
-    equating.unfolding.relate(declared, given, true, (unfoldedDeclared, unfoldedGiven) =>
-      mayHold(
-        equalTypes(unfoldedDeclared, unfoldedGiven, equating),
-        budgetReadingOf(equating.fitting),
-      ),
-    ),
-  );
 }
 
 /** Whether `declared`, built of other types or none, is `given`, part by part. */
@@ -152,18 +136,21 @@ function equalParts(declared: Type, given: Type, equating: Equating): Answer {
   }
 }
 
-/** Whether two function types are the same: their mark and sendability, then their shape. */
+/**
+ * Whether two function types are the same: their mark and sendability, then their shape, paired as
+ * `functionShapeFits` pairs them. Each pair's answer is kept, so one not yet decided stays so.
+ */
 function equalFunctions(declared: FunctionType, given: FunctionType, equating: Equating): Answer {
-  const qualifiers = everyAnswer(qualifierPairs(declared, given), (pair) =>
-    equalTypes(pair.declared, pair.given, equating),
-  );
-  if (!mayHold(qualifiers, budgetReadingOf(equating.fitting))) {
-    return noAnswer;
-  }
-  const shape = functionShapeFits(declared, given, (part, other) =>
-    mayHold(equalTypes(part, other, equating), budgetReadingOf(equating.fitting)),
-  );
-  return shape ? qualifiers : noAnswer;
+  const answers: Answer[] = [];
+  const holds = (part: Type, other: Type) => {
+    const answer = equalTypes(part, other, equating);
+    answers.push(answer);
+    return mayHold(answer, budgetReadingOf(equating.fitting));
+  };
+  const paired =
+    qualifierPairs(declared, given).every((pair) => holds(pair.declared, pair.given)) &&
+    functionShapeFits(declared, given, holds);
+  return paired ? everyAnswer(answers, (answer) => answer) : noAnswer;
 }
 
 /** A union matched against a type it must equal, as the banner says. */
