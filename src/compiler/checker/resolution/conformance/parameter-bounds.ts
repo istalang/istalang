@@ -144,7 +144,8 @@ function requirementsMention(
 
 /**
  * Whether the type parameters `inference` found meet their bounds.
- * A parameter still open, or one whose bounds mention one, waits for the arguments that decide it.
+ * A parameter still open, found holding a variable still open, or whose bounds mention one, waits
+ * for the arguments that decide it.
  */
 export function foundMeetBounds(
   checker: CheckerContext,
@@ -157,7 +158,8 @@ export function foundMeetBounds(
     inference.isUnknown(parameter) && inference.boundOf(parameter) === undefined;
   return parameters.every((parameter) => {
     const found = inference.boundOf(parameter);
-    if (found === undefined) {
+    // A type still holding a variable, as a `struct{…}` the call decides, is judged once it settles.
+    if (found === undefined || openKeysIn(found).some((key) => key.kind === 'Variable')) {
       return true;
     }
     const bounds = parameterBounds(checker, parameter, substitution);

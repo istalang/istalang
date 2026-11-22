@@ -60,6 +60,8 @@ const signatures = [
   '<S in "a" | "b">(a: S)',
   '<T is Stringable>(a: T)',
   '<U>(a: any(Stringable))',
+  '<T is Show>(a: T)',
+  '<U is Stringable>(a: U)',
   '<T>(a: fn(T) -> Int)',
   '<T>(a: fn(T?) -> Int)',
   '<T>(a: T, b: T, c: Int, d: Int?)',
@@ -72,7 +74,7 @@ type Signature = (typeof signatures)[number];
 
 /** Whether declaring `f` with `first`, then with `second`, reports a clash. */
 function clashes(first: Signature, second: Signature): boolean {
-  const text = `struct Point { x: Int }\nstruct Box<T> { value: T }\nfn f${first} -> Int: 1\nfn f${second} -> Int: 2\n`;
+  const text = `trait Show { fn show(self: Self) -> String }\nstruct Point { x: Int }\nstruct Box<T> { value: T }\nfn f${first} -> Int: 1\nfn f${second} -> Int: 2\n`;
   return reported(text).codes.includes(checkerDiagnostics.overloadClash.code);
 }
 
@@ -123,6 +125,7 @@ describe('overload clashes', () => {
     ['<S in "a" | "b">(a: S)', '<T>(a: T?)', false],
     ['<T is Stringable>(a: T)', '<U>(a: any(Stringable))', true],
     ['<T is Stringable>(a: T)', '<U>(a: U)', false],
+    ['<T is Show>(a: T)', '<U is Stringable>(a: U)', true],
     ['<T>(a: fn(T) -> Int)', '<T>(a: fn(T?) -> Int)', false],
     ['<T>(a: T, b: T, c: Int, d: Int?)', '<T>(a: Int, b: T?, c: Int?, d: Int)', true],
     ['<T>(a: Map<T, Int>, b: Int, c: Int?)', '<T>(a: Map<Int, T>, b: Int?, c: Int)', true],

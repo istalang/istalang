@@ -113,12 +113,32 @@ const cases: readonly ChoiceCase[] = [
     chosen: 'Bool',
   },
   {
+    rule: 'a struct literal a struct constraint takes as it settles goes to the bounded function',
+    overloads: ['fn f<S is struct { x: Int }>(s: S) -> String: "s"', 'fn f<U>(a: U) -> Bool: true'],
+    call: 'f(struct{x: 1})',
+    chosen: 'String',
+  },
+  {
     rule: 'a receiver whose found type argument misses its bound counts for none another takes',
     overloads: [
       'fn f<T is Stringable>(self: T) -> String: "bounded"',
       'fn f<U>(self: U) -> Bool: true',
     ],
     call: '(fn () -> Int: 1).f()',
+    chosen: 'Bool',
+  },
+  {
+    rule: 'a function value whose found type argument meets its bound takes the bounded one',
+    overloads: ['fn f<T is Stringable>(a: T) -> String: "bounded"', 'fn f<U>(a: U) -> Bool: true'],
+    setup: 'const g: fn(Int) -> String = f',
+    call: 'g(1)',
+    chosen: 'String',
+  },
+  {
+    rule: 'a function value whose found type argument misses its bound takes the other',
+    overloads: ['fn f<T is Stringable>(a: T) -> String: "bounded"', 'fn f<U>(a: U) -> Bool: true'],
+    setup: 'const g: fn(fn () -> Int) -> Bool = f',
+    call: 'g(fn () -> Int: 1)',
     chosen: 'Bool',
   },
   {
