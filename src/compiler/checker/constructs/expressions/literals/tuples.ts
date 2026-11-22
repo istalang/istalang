@@ -30,7 +30,7 @@ export function checkTuple(context: BodyContext, node: Tuple, expected: Type | u
   if (node.elements.length === 0) {
     return unitType;
   }
-  const guides = expectedTuple(expected, node.elements.length);
+  const guides = expectedTuple(expected, node.elements.length, context.checker.fitting);
   const untupledInto = guides === undefined && node.elements.length === 1 ? expected : undefined;
   return tupleType(
     node.elements.map((element, index) => {

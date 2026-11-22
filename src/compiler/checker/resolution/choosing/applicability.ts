@@ -300,9 +300,9 @@ function judgedArgument(
  * Whether an argument with a type fits `slot`, matching it for inference. A reference's type is
  * its parameter's exactly, as an exact argument's is: no wrap into `T?` reaches the caller's place.
  * A method's receiver gives the type parameters it meets as they are, by reference exactly where
- * `&self` takes it (types/inference/infer.ts `matchReceiver`). A written literal is matched as
- * one, its literal type fresh (§4.3); a literal of items fits a parameter its type converts into
- * (§8.1).
+ * `&self` takes it (types/inference/infer.ts `matchReceiver`). A written literal, a receiver by value
+ * too, is matched as one, its literal type fresh (§4.3); a literal of items fits a parameter its type
+ * converts into (§8.1).
  */
 function typedFits(
   slot: ParameterSlot,
@@ -310,7 +310,7 @@ function typedFits(
   type: Type,
   inference: Inference,
 ): boolean {
-  if (argument.passing === 'receiver') {
+  if (argument.passing === 'receiver' && (argument.literal === undefined || slot.reference)) {
     return inference.matchReceiver(slot.type, type, slot.reference);
   }
   if (argument.exact === true || argument.passing === 'reference') {

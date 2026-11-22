@@ -28,11 +28,14 @@ import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import type { AlgebraRules } from '../algebra/algebra-rules.ts';
+import { differenceOf, unionOf } from '../algebra/index.ts';
 import { optionalInner } from '../identity/identity.ts';
 import { unfolded } from '../type/computed-types.ts';
 import type { Futures } from '../type/function-types.ts';
 import {
   type FunctionType,
+  membersOf,
   type NominalDeclaration,
   type NominalEntity,
   type NominalType,
@@ -78,12 +81,29 @@ export function builtFrom(expected: Type | undefined): Type | undefined {
   return expected === undefined ? undefined : unfolded(optionalInner(expected) ?? expected);
 }
 
-/** The element types `expected` asks a tuple of `length` elements for. */
+/**
+ * The element types `expected` asks a tuple of `length` elements for: a difference over a tuple
+ * asks its left side's, each less what the tuples it takes out hold there, so a literal element
+ * keeps its literal type where one is taken out (§4.3): `(1, 2)` for a `(Int, Int) - (0, 0)` is
+ * guided by `Int - 0` twice, the whole then tested against `(0, 0)`.
+ */
 export function expectedTuple(
   expected: Type | undefined,
   length: number,
+  rules: AlgebraRules,
 ): readonly Type[] | undefined {
   const target = builtFrom(expected);
+  if (target?.kind === 'difference') {
+    const { minus } = target;
+    return expectedTuple(target.of, length, rules)?.map((element, index) => {
+      const taken = membersOf(minus).flatMap((member) =>
+        member.kind === 'tuple' && member.elements.length === length
+          ? [member.elements[index] ?? element]
+          : [],
+      );
+      return taken.length === 0 ? element : differenceOf(element, unionOf(taken, rules), rules);
+    });
+  }
   return target?.kind === 'tuple' && target.elements.length === length
     ? target.elements
     : undefined;

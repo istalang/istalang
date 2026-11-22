@@ -43,10 +43,11 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Entity } from '../../../binder/entities.ts';
 import { misplacedArgument } from '../../../syntax/expressions/arguments.ts';
 import type { Call } from '../../../syntax/expressions/calls.ts';
-import type { MemberAccess } from '../../../syntax/expressions/index.ts';
+import type { Expression, MemberAccess } from '../../../syntax/expressions/index.ts';
 import {
   calledName,
   callTypeArguments,
+  unparenthesized,
   writtenArgumentsOf,
 } from '../../../syntax/expressions/readings.ts';
 import { type Identifier, isMissingName, type NodeOf } from '../../../syntax/tree/node.ts';
@@ -75,6 +76,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { namedType } from '../../types/written/named-types.ts';
+import { literalsWrittenAs, writtenLiteral } from '../../types/written/written-literals.ts';
 import { checkValueCall, valueParameterTypes } from '../closures/value-calls.ts';
 import {
   callClash,
@@ -205,7 +207,10 @@ function calledValue(context: BodyContext, node: Call): CalledValue | undefined 
       return undefined;
     case 'member': {
       const { access } = read;
-      const receiver = context.chains.target(context, node);
+      // Written of literals, it is looked up and chosen as its literals (§6.2, §4.3), then checked
+      // again against the `self` chosen, as a literal argument is.
+      const target = context.chains.target(context, node);
+      const receiver = literalsWrittenAs(access.target) ?? target;
       const members = membersNamed(context.checker, context.module, access.member.text, receiver);
       const clash = callClash(access.member, receiver, members);
       const reading = { link: node, access, receiver, expected: undefined };
@@ -254,6 +259,16 @@ interface CalledValue {
   readonly member?: MemberRead;
 }
 
+/**
+ * The receiver `receiver` as an argument of type `type`: a literal as a literal argument is, matched
+ * as one, which settles as its `self` says (§4.3).
+ */
+function receiverArgument(context: BodyContext, receiver: Expression, type: Type): WrittenArgument {
+  return writtenLiteral(unparenthesized(receiver)) === undefined
+    ? { node: receiver, passing: 'receiver', type }
+    : { ...writtenArgument(context, receiver, undefined), passing: 'receiver' };
+}
+
 /** What `x.f(…)` reads before its arguments: the receiver's type, what `f` means on it, and why two. */
 interface MemberRead {
   readonly receiver: Type;
@@ -297,10 +312,7 @@ function callMethod(
     return checkValueCall(context, call, callee, value);
   }
   const name = callee.member.text;
-  const written = [
-    { node: receiver, passing: 'receiver', type: receiverType } as const,
-    ...call.written,
-  ];
+  const written = [receiverArgument(context, receiver, receiverType), ...call.written];
   const lookup = { name, receiverType, written: call.written, site: call.node };
   const { methods, receiving } = methodsFor(context, lookup);
   const candidates = callableThrough(checker, callee, methods);

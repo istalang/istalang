@@ -68,6 +68,7 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     ordered: (order, low, high) => atomic(() => orderedAsIs(order, low, high, relating)),
     attempt: atomic,
     trial,
+    holds: held,
     entersAny: (found, target) => atomic(() => held(convertsIntoAny(target, found, relating))),
   };
 }
