@@ -80,16 +80,8 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
       ? equalTypes(given, declared, equating)
       : answerFor(standsAsIs(given, declared, equating.fitting));
   }
-  if (declared.kind === 'recursive' || given.kind === 'recursive') {
-    // A pair met again holds; one not decided yet holds while unfolding, as it binds nothing.
-    return answerFor(
-      equating.unfolding.relate(declared, given, true, (unfoldedDeclared, unfoldedGiven) =>
-        mayHold(
-          equalTypes(unfoldedDeclared, unfoldedGiven, equating),
-          budgetReadingOf(equating.fitting),
-        ),
-      ),
-    );
+  if (unfoldsFirst(declared, given)) {
+    return equalUnfolded(declared, given, equating);
   }
   if (declared.kind === 'variable' && equating.isUnknown(declared.variable)) {
     // A variable is equal to itself, which bounds it by nothing.
@@ -108,6 +100,28 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
   return declared.kind === 'union'
     ? equalUnion(declared, given, equating)
     : equalParts(declared, given, equating);
+}
+
+/**
+ * Whether a pair holding a recursive type is related by unfolding it: but where the declared side
+ * reduces once its variables are found, which is not yet equal to any (`equalTypes`).
+ */
+function unfoldsFirst(declared: Type, given: Type): boolean {
+  return (
+    (declared.kind === 'recursive' || given.kind === 'recursive') && !reducesOnceKnown(declared)
+  );
+}
+
+/** `equalTypes` unfolding: a pair met again holds; one not decided yet holds, as it binds nothing. */
+function equalUnfolded(declared: Type, given: Type, equating: Equating): Answer {
+  return answerFor(
+    equating.unfolding.relate(declared, given, true, (unfoldedDeclared, unfoldedGiven) =>
+      mayHold(
+        equalTypes(unfoldedDeclared, unfoldedGiven, equating),
+        budgetReadingOf(equating.fitting),
+      ),
+    ),
+  );
 }
 
 /** Whether `declared`, built of other types or none, is `given`, part by part. */

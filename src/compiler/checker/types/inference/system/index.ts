@@ -27,7 +27,7 @@ import { joiningOf } from '../../fitting/join.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
-import { budgetReadingOf, mayHold } from '../../type/answers.ts';
+import { budgetReadingOf } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { VariableBinding } from '../binding.ts';
@@ -121,7 +121,7 @@ export class ConstraintSystem {
       equal: (declared, given) => this.#equal(declared, given),
       meetError: (declared) => this.#meetError(declared, errorType),
       noteNever: (variable) => this.#notes.metNever(variable),
-      noteWaited: () => this.#notes.waited(),
+      held: (answer) => this.#notes.held(answer, budgetReadingOf(fitting)),
     };
     this.#store = new BoundStore(boundRulesOf(ops));
     this.#notes = new MatchNotes((undo) => this.#store.logged(undo));
@@ -391,7 +391,7 @@ export class ConstraintSystem {
 
   /** Whether `declared` and `given` are the very same type, a variable either holds equal. */
   #equal(declared: Type, given: Type): boolean {
-    return mayHold(
+    return this.#notes.held(
       equalTypes(declared, given, {
         fitting: this.#fitting,
         unfolding: this.#unfolding,

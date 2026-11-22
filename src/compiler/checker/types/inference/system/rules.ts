@@ -9,7 +9,7 @@ import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
 import { fitOf } from '../../fitting/fit/index.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { type Answer, budgetReadingOf, mayHold } from '../../type/answers.ts';
+import type { Answer } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import type { VariableBinding } from '../binding.ts';
 import type { BoundRules } from '../bounds.ts';
@@ -35,8 +35,8 @@ export interface SystemOperations {
   readonly equal: (declared: Type, given: Type) => boolean;
   readonly meetError: (declared: Type) => void;
   readonly noteNever: (variable: OpenKey) => void;
-  /** Notes a relation taken as not yet decided (`MatchNotes.waited`). */
-  readonly noteWaited: () => void;
+  /** Whether a relation's answer holds for now, one not yet decided noted (`MatchNotes.held`). */
+  readonly held: (answer: Answer) => boolean;
 }
 
 /**
@@ -60,13 +60,7 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     meetError: ops.meetError,
     noteNever: ops.noteNever,
   };
-  // A relation not yet decided holds for now, noted so choosing can tell it from one decided.
-  const held = (answer: Answer) => {
-    if (answer.kind === 'notYet' && answer.cause === 'pending') {
-      ops.noteWaited();
-    }
-    return mayHold(answer, budgetReadingOf(fitting));
-  };
+  const { held } = ops;
   return {
     ...fitting,
     exact: (expected, found) => atomic(() => held(relatedAsIs(expected, found, relating))),

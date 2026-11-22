@@ -327,7 +327,7 @@ function convertedInto(found: Type, expected: Type, rules: Matching): Conversion
   return held ? conversion : undefined;
 }
 
-/** `convertedInto`, `expected` no difference. */
+/** `convertedInto`, `expected` no difference known now. */
 function ownConvertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
   const made = asyncFitOf(found, expected, rules);
   if (made !== undefined) {

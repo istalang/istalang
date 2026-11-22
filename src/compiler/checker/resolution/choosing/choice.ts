@@ -13,9 +13,9 @@
  *   Java: one whose parameter types, as the call instantiates them, all fit another's, and not the
  *   reverse, so `f(x: Int)` beats `f(x: Int?)` for `f(1)`. Written type arguments consider only
  *   generic candidates. Any other tie is ambiguous.
- * - Among several candidates, an argument a candidate takes only as a relation not yet decided
+ * - Among several candidates that apply, an argument one takes only as a relation not yet decided
  *   (Rule 2) counts only where it fits the parameter as the other arguments instantiate it: a
- *   `T & (Int,)` given `1`, nothing else giving `T`, takes nothing (§4.2). A lone candidate is
+ *   `T & (Int,)` given `1`, nothing else giving `T`, takes nothing (§4.2). One applying alone is
  *   chosen still, the call judging it once it settles.
  *
  * `inapplicability` is the one rule: choosing keeps the candidates it finds nothing against, and a
@@ -239,23 +239,29 @@ function chosenAmong(
   candidates: readonly Candidate[],
   given: Given,
 ): Choice {
-  const applications: Application[] = [];
+  const applying: Application[] = [];
   const reasons: Inapplicability[] = [];
   for (const candidate of candidates) {
-    const applied = applicationOf(checker, candidate, given);
-    // Among overloads, a relation not yet decided counts for no candidate: an argument fitting only
-    // so must fit once what the others found stands in for its parameters. A lone candidate is
-    // still chosen, its arguments judged once the call settles.
-    const outcome =
-      candidates.length > 1 && 'inference' in applied
-        ? (unsettledMisfit(checker, applied, given.callArguments) ?? applied)
-        : applied;
+    const outcome = applicationOf(checker, candidate, given);
     if ('inference' in outcome) {
-      applications.push(outcome);
+      applying.push(outcome);
     } else {
       reasons.push(outcome);
     }
   }
+  // Among several that apply, a relation not yet decided counts for none: an argument fitting only
+  // so must fit once what the others found stands in for its parameters. One applying alone is
+  // still chosen, its arguments judged once the call settles.
+  const applications =
+    applying.length > 1
+      ? applying.filter((application) => {
+          const misfit = unsettledMisfit(checker, application, given.callArguments);
+          if (misfit !== undefined) {
+            reasons.push(misfit);
+          }
+          return misfit === undefined;
+        })
+      : applying;
   // Each rank only breaks a tie the ranks before it leave, so one left over is never ranked
   // further.
   const preferred = [
