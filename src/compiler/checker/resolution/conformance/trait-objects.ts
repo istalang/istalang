@@ -4,15 +4,15 @@
  * that the trait's variance lets stand for it (met-instantiations/index.ts), and an `any` type
  * converts into another whose constraints its own stand for so. A union meets the trait as it does
  * for a call (§8.2): one with a function declared for it converts whole, its own functions run on
- * its values (`enteredAs`); any other converts when each member does, as whichever member it is.
+ * its values (`entersWhole`); any other converts when each member does, as whichever member it is.
  *
  * Meeting is decided once per type and constraint, wherever it is asked (coherence, §8.2), so a
  * conversion records no witnesses: lowering finds them again for each type a value converts from,
  * through the instantiation it meets, with the types what a call takes and gives converts between
  * (`traitObjectsOf`).
  *
- * Membership in an `any` type is one rule, `canHold`, which sees variance (proposal 21, Rule 1): the
- * algebra reads it through the seam (`membership`, `TypeRules.meets`), so an `any` member of a
+ * Membership in an `any` type is one rule, `canHold`, which sees variance (proposal 21, Rule 1):
+ * the algebra reads it through the seam (`membership`, `TypeRules.meets`), so an `any` member of a
  * union takes whole every member whose values it holds, through variance too (Rule 4), and a type
  * test through an `any` type, alone or as a union's member, finds a value converted into it through
  * variance by its own type. Entering an `any` type takes one witness more, which fitting asks of
@@ -44,7 +44,7 @@ import {
 } from '../../types/traits/constraints.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
-import { membersOf, soleConstraint } from '../../types/type/index.ts';
+import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import { meets, witnessesFor } from './conformance.ts';
 import { declaresWitness } from './declared-witness.ts';
@@ -56,9 +56,8 @@ import { memberConstraint } from './met-instantiations/index.ts';
  * traits it doesn't have; meeting several, none closer, it is as ambiguous as any type.
  */
 export function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
-  const entered = site.checker.fitting.enteredAs(found, target);
-  if (entered.length !== 1 || entered[0] !== found) {
-    return entered.some((member) => reportUnmet(site, member, target));
+  if (found.kind === 'union' && !site.checker.fitting.entersWhole(found, target)) {
+    return found.members.some((member) => reportUnmet(site, member, target));
   }
   return target.constraints.some((constraint) => {
     const own = constraintOn(constraint, found, site.checker.typeRules);
@@ -83,17 +82,17 @@ export function reportUnmet(site: UseSite, found: Type, target: AnyType): boolea
 }
 
 /**
- * The types a value of `found` enters `target` as (`Fitting.enteredAs`): a union with a function
- * declared for it meeting one of `target`'s traits whole, as it meets the trait (§8.2), so its own
- * functions run on its values, `none` included; any other value as whichever member it is.
+ * Whether a value of `found`, a union, enters `target` whole (`Fitting.entersWhole`): a function is
+ * declared for it meeting one of `target`'s traits, as it meets the trait (§8.2), so its own
+ * functions run on its values, `none` included; else it enters as whichever member it is.
  */
-export function enteredAs(checker: CheckerContext, found: Type, target: AnyType): readonly Type[] {
-  const whole =
+export function entersWhole(checker: CheckerContext, found: Type, target: AnyType): boolean {
+  return (
     found.kind === 'union' &&
     target.constraints.some((constraint) =>
       declaresWitness(checker, found, constraintOn(constraint, found, checker.typeRules)),
-    );
-  return whole ? [found] : membersOf(found);
+    )
+  );
 }
 
 /** How `checker`'s program calls, reads and takes apart values of `any` types (`TraitObjects`). */
@@ -134,7 +133,7 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     },
     canHold: (type, target) => mustHold(checker.typeRules.meets(type, target), 'fails'),
     holds: (type, target) => holds(checker, type, target),
-    enteredAs: (found, target) => enteredAs(checker, found, target),
+    entersWhole: (found, target) => entersWhole(checker, found, target),
     holdingMember: (members, type) =>
       members.find(
         (member): member is AnyType => member.kind === 'any' && holds(checker, type, member),

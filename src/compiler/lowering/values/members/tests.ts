@@ -25,7 +25,14 @@ import type { Branch, Label } from '../../functions/code-writer.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { equal } from '../operators.ts';
 import { branchOnVariants } from '../variant-values.ts';
-import { heldAt, heldVariants, holdingOf, readHeld, unionsHolding } from './holdings.ts';
+import {
+  heldAt,
+  heldVariants,
+  holdingOf,
+  readHeld,
+  switchIntoUnions,
+  unionsHolding,
+} from './holdings.ts';
 
 /** What a member test tests: a value, and the members it passes for. */
 interface MembersTest {
@@ -258,32 +265,12 @@ function branchIntoUnions(
   { matched, otherwise }: Branch,
   span: AnchoredSpan,
 ): void {
-  const { code, tables } = context;
-  const inside = [...new Set(unions.map(({ variant }) => variant))].map((variant) => ({
-    variant,
-    label: code.newLabel(),
-    held: unions.filter((each) => each.variant === variant),
-  }));
-  const targets = tables.types.anyMembers(value.type).map((_, variant) => {
-    if (variants.includes(variant)) {
-      return matched;
-    }
-    return inside.find((each) => each.variant === variant)?.label ?? otherwise;
-  });
-  code.switch(value.register, targets, span, otherwise);
-  for (const { variant, label, held } of inside) {
-    code.place(label);
-    const [first] = held;
-    const union = first?.union ?? unreachable('A union variant holds a tested member.');
-    const register = heldAt(context, value.register, { variant, held: union }, span);
-    const members = held.map(({ member }) => member);
-    branchOnHeld(
-      context,
-      { value: { register, type: union }, members },
-      { matched, otherwise },
-      span,
-    );
-  }
+  const inside = (held: TypedValue<UnionType>, variant: number) => {
+    const members = unions.filter((each) => each.variant === variant).map(({ member }) => member);
+    branchOnHeld(context, { value: held, members }, { matched, otherwise }, span);
+  };
+  const switched = { direct: variants, to: matched, otherwise, unions, inside };
+  switchIntoUnions(context, value, switched, span);
 }
 
 /**

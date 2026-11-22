@@ -71,6 +71,30 @@ describe('a union with its own function', () => {
       'fn tested(d: any(Describe)) -> Int:\n  match d:\n    case None: 0\n    case _: 1';
     expect(codesOf(...optionalDescribes, tested)).toEqual([5422]);
   });
+
+  it('converts member by member into an optional any first (§4.2)', async () => {
+    const optional = [
+      'fn optional(m: Int?) -> String:',
+      '  const u: any(Describe)? = m',
+      '  match u:',
+      '    case None: "none"',
+      '    case _: u?.describe() ?? "unreached"',
+    ].join('\n');
+    const declarations = [...optionalDescribes, optional].join('\n');
+    expect(await mainGives('String', 'optional(5) + optional(none)', declarations)).toBe('intnone');
+  });
+
+  // B175: `==` reads a union held whole as the type it entered as, for now.
+  it('compares as the type it entered as', async () => {
+    const compared = [
+      'fn compared(m: Int?, i: Int) -> Bool:',
+      '  const a: any(Describe) = m',
+      '  const b: any(Describe) = i',
+      '  a == b',
+    ].join('\n');
+    const declarations = [...optionalDescribes, compared].join('\n');
+    expect(await mainGives('Bool', 'compared(5, 5)', declarations)).toBe(false);
+  });
 });
 
 describe('a union without its own function', () => {
