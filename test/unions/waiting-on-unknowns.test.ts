@@ -70,6 +70,16 @@ describe('a meet or a difference over a type not known yet', () => {
     expect(codesOf(declarations, 'fn main() -> Int: m(1, 2)')).toEqual([]);
   });
 
+  // A call's result over a variable it is finding waits for it, then fits: `T = Int` makes
+  // `T - None` and `T & Int` an `Int`.
+  it.each([
+    ['a difference', 'T - None'],
+    ['a meet', 'T & Int'],
+  ])('takes a result of %s once its variable is found', (_case, result) => {
+    const declarations = `fn mk<T>(y: T) -> ${result}: panic("")\nfn take(x: Int) -> Int: x`;
+    expect(codesOf(declarations, 'fn main() -> Int: take(mk(1))')).toEqual([]);
+  });
+
   // §6.3: each instantiates its own, as at a call, and `f<Int>(1)` fits both.
   it('clashes with an overload its written instantiation fits too', () => {
     expect(codesOf('fn f<T>(x: T & Int) -> Int: 0\nfn f<U>(x: U) -> Int: 1')).toEqual([5105]);

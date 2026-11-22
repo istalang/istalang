@@ -250,7 +250,6 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
   }
   if (reducesOnceKnown(expected) || reducesOnceKnown(found)) {
     // Over the enclosing body's parameters alone, as `S[K]` there, it is what it is now.
-
     return answerFor(sameNormalForm(expected, found));
   }
   if (expected.kind === 'any') {
