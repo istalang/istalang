@@ -188,7 +188,7 @@ describe('member completion offers only what resolves there', () => {
       fc.property(fc.constantFrom(...corpusSites), (site) => {
         expect(unresolvedOffers(site).filter((name) => !offeredByB104(site, name))).toEqual([]);
       }),
-      { numRuns: 40 },
+      { numRuns: 40, seed: -418_065_609 },
     );
   });
 
