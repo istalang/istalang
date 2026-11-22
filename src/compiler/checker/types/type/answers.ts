@@ -69,6 +69,11 @@ export function mayHold(answer: Answer, budget: BudgetReading): boolean {
   }
 }
 
+/** Whether `answer` waits on a type not known yet, which settling decides again (`pending`). */
+export function isPending(answer: Answer): boolean {
+  return answer.kind === 'notYet' && answer.cause === 'pending';
+}
+
 /** How a caller decides a question past its budget where a choice is made now (`TypeRules`). */
 interface BudgetPolicy {
   readonly budgetHolds?: boolean | undefined;
