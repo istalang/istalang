@@ -66,8 +66,8 @@ import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { defaultArgument } from '../../../types/written/type-arguments.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
 import { signatureOf } from '../../choosing/choice.ts';
-import { meets } from '../conformance.ts';
 import { fieldGetterSignature } from '../declared-witness.ts';
+import { meets } from '../root-goals.ts';
 import {
   agreed,
   type Binding,

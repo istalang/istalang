@@ -60,7 +60,7 @@ import {
   requiredFunctions,
 } from '../../types/traits/constraints.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
-import type { Constraint, Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
@@ -193,20 +193,6 @@ export function settlingAt(
   );
 }
 
-/** Whether `type` meets `constraint` at the use site, reporting there when it doesn't. */
-export function meets(site: UseSite, type: Type, constraint: Constraint): boolean {
-  return witnessesFor(site, type, constraint) !== undefined;
-}
-
-/** The witness of every function `constraint` requires of `type` at `site`, or undefined. */
-export function witnessesFor(
-  site: UseSite,
-  type: Type,
-  constraint: Constraint,
-): readonly ResolvedCall[] | undefined {
-  return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: false });
-}
-
 /** How a goal is searched from its root at a site, which root-goals.ts keeps the answer of. */
 export const rootSearches: RootGoals = {
   witnesses: (site, goal) => {
@@ -215,19 +201,6 @@ export const rootSearches: RootGoals = {
   },
   structMet: (site, { type, model }) => meetsStructModel(site, type, model, silentMeets(site)),
 };
-
-/**
- * The witnesses a call through `constraint`'s trait on a value of `type`, a union, runs (§8.2): its
- * required functions, through its members or declared for it whole, with no associated type of the
- * union itself. Undefined after reporting at `site` why it can't be called so.
- */
-export function callWitnessesFor(
-  site: UseSite,
-  type: Type,
-  constraint: Constraint,
-): readonly ResolvedCall[] | undefined {
-  return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: true });
-}
 
 /**
  * The witness of every function `constraint` requires of `type`, in the trait's order, then the

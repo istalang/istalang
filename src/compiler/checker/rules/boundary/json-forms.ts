@@ -45,9 +45,9 @@ import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { callWithTypes } from '../../resolution/applying/silent-choice.ts';
-import { witnessesFor } from '../../resolution/conformance/conformance.ts';
 import { declaresWitness } from '../../resolution/conformance/declared-witness.ts';
 import { defaultWitness } from '../../resolution/conformance/default-witness.ts';
+import { witnessesFor } from '../../resolution/conformance/root-goals.ts';
 import { isHostType } from '../../surface/host-externs.ts';
 import {
   type CodecSearch,

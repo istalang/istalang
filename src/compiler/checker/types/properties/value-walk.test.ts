@@ -12,7 +12,7 @@ import { checkedApart, parameterTypesOf, reported } from '../../check.test-kit.t
 import type { Checker } from '../../check.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { meets } from '../../resolution/conformance/conformance.ts';
+import { meets } from '../../resolution/conformance/root-goals.ts';
 import { jsonTraits } from '../../surface/json-form.ts';
 import type { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { typeText } from '../text/type-text.ts';
