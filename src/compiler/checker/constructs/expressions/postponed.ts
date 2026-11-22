@@ -38,7 +38,9 @@ import {
   builtFrom,
   collectionTarget,
   expectedFunction,
+  expectedTuple,
   takingUnfolded,
+  tupleDifferenceLeft,
 } from '../../types/fitting/expected.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -154,7 +156,7 @@ function memberAdmitted(
 /**
  * What a literal of items can be built as by its form, as a member of an expected union is chosen
  * for it (§4.2, `memberAdmitted`): an array literal an array, a map literal a map, a tuple a tuple of
- * as many elements; undefined for any other expression, and for a union an `any` type is a member
+ * as many elements or a difference over one; undefined for any other expression, and for a union an `any` type is a member
  * of, which may take the literal's own type whole.
  */
 function formAdmits(context: BodyContext, node: Expression, expected: Type): Admits | undefined {
@@ -169,10 +171,10 @@ function formAdmits(context: BodyContext, node: Expression, expected: Type): Adm
     case 'MapLiteral':
       return (member) => collectionTarget(checker, member)?.kind === 'map';
     case 'Tuple':
-      return (member) => {
-        const target = unfolded(member);
-        return target.kind === 'tuple' && target.elements.length === node.elements.length;
-      };
+      // A difference over a tuple is laid out as its left side, so it takes a tuple too (Rule 6).
+      return (member) =>
+        expectedTuple(member, node.elements.length) !== undefined ||
+        tupleDifferenceLeft(member, node.elements.length) !== undefined;
     default:
       return undefined;
   }

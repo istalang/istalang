@@ -23,7 +23,8 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
-import { expectedTuple, takesTupleDifference } from '../../../types/fitting/expected.ts';
+import { expectedTuple, tupleDifferenceLeft } from '../../../types/fitting/expected.ts';
+import { testedFit } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -35,11 +36,7 @@ export function checkTuple(context: BodyContext, node: Tuple, expected: Type | u
     return unitType;
   }
   const { length } = node.elements;
-  const literals = elementLiteralsOf(node);
-  const guides =
-    literals !== undefined && takesTupleDifference(expected, length)
-      ? literals
-      : expectedTuple(expected, length);
+  const guides = literalGuides(context, node, expected) ?? expectedTuple(expected, length);
   const untupledInto = guides === undefined && node.elements.length === 1 ? expected : undefined;
   return tupleType(
     node.elements.map((element, index) => {
@@ -58,6 +55,28 @@ export function checkTuple(context: BodyContext, node: Tuple, expected: Type | u
       return guide;
     }),
   );
+}
+
+/**
+ * The guides of a tuple written of literals alone where a difference over a tuple is expected: each
+ * literal its own, so it is kept and the whole tested (§4.3), but where the left side's element
+ * takes it only converted as a whole (§4.5), which stays its guide: `1` is built where `(Int,)` is
+ * for a `((Int,), Int) - ((0,), 0)`. Undefined for any other tuple or expected type.
+ */
+function literalGuides(
+  context: BodyContext,
+  node: Tuple,
+  expected: Type | undefined,
+): readonly Type[] | undefined {
+  const literals = elementLiteralsOf(node);
+  const left = tupleDifferenceLeft(expected, node.elements.length);
+  if (literals === undefined || left === undefined) {
+    return undefined;
+  }
+  return literals.map((literal, index) => {
+    const element = left[index] ?? literal;
+    return testedFit(context.checker.fitOf(literal, element)) === undefined ? element : literal;
+  });
 }
 
 export function checkTupleElement(context: BodyContext, node: TupleElement): Type {
