@@ -193,7 +193,8 @@ function closedThrough(
 /**
  * The function a meet's instance meets the trait with itself (§6.3), so `x.describe()` on `A & B`
  * at `A = B = Int?` runs `describe(self: Int?)`; undefined while the instance isn't known, or where
- * it meets the trait only through its variance, whose call converts as a union member's does.
+ * it meets the trait only through its variance, whose call converts as a union member's does:
+ * `x.take("s")` on `any(Takes<String>) & T` at `T = Either`, a `Takes<Int | String>`.
  */
 function ownWitness(
   program: Closer,
