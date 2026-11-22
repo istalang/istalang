@@ -2,8 +2,10 @@
  * Overload clashes (§6.1, §6.3): whether two functions of one name clash doesn't depend on which
  * is declared first, and they clash where some call fits both and choosing prefers neither: a type
  * beside a union holding it, a literal type beside its base, or a type converting part by part into
- * another, is more specific, so neither clashes, while two functions each narrower somewhere, or
- * alike at some call once each instantiates its own type parameters, clash.
+ * another, is more specific, so neither clashes, as is a generic function whose parameter types
+ * another's take as declared, but not the reverse; two functions each narrower somewhere, or alike
+ * at some call once each instantiates its own type parameters with neither more specific as
+ * declared, clash.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -110,17 +112,17 @@ describe('overload clashes', () => {
     ['<T>(a: Array<T>)', '<T>(a: Array<T?>)', true],
     ['(a: &Int, b: &Int?)', '(a: &Int?, b: &Int)', false],
     ['(a: Int)', '(a: (Int,))', false],
-    ['<T>(a: Slot<T>)', '<T>(a: Slot<T?>)', true],
-    ['<T>(a: Box<T>)', '<T>(a: Box<Box<T>>)', true],
-    ['<T>(a: T)', '<T>(a: Array<T>)', true],
+    ['<T>(a: Slot<T>)', '<T>(a: Slot<T?>)', false],
+    ['<T>(a: Box<T>)', '<T>(a: Box<Box<T>>)', false],
+    ['<T>(a: T)', '<T>(a: Array<T>)', false],
     ['<T>(a: Array<T>, b: Array<Int?>)', '<T>(a: Array<Int?>, b: Array<T>)', true],
     ['<T>(a: Int, b: T)', '<T>(a: T, b: Int)', true],
     ['<T, U>(a: T, b: U)', '<T, U>(a: U, b: T)', true],
-    ['<...A>(a: A)', '<T>(a: T)', true],
+    ['<...A>(a: A)', '<T>(a: T)', false],
     ['<...A>(a: A)', '<T>(a: T?)', false],
     ['<S in "a" | "b">(a: S)', '<T>(a: T?)', false],
     ['<T is Stringable>(a: T)', '<U>(a: any(Stringable))', true],
-    ['<T>(a: fn(T) -> Int)', '<T>(a: fn(T?) -> Int)', true],
+    ['<T>(a: fn(T) -> Int)', '<T>(a: fn(T?) -> Int)', false],
     ['<T>(a: T, b: T, c: Int, d: Int?)', '<T>(a: Int, b: T?, c: Int?, d: Int)', true],
     ['<T>(a: Map<T, Int>, b: Int, c: Int?)', '<T>(a: Map<Int, T>, b: Int?, c: Int)', true],
   ])('%s and %s clash: %s', (first, second, clash) => {
