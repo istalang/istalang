@@ -20,8 +20,8 @@
  *   variables the same way, as Swift and Rust bind a method's `Self` (`matchReceiver`): matched
  *   exactly at every position, then given, so `xs.includes(none)` for an `Array<Int>` is a
  *   mismatch, never a reason to widen what `xs` is.
- * - A literal written as an argument gives its literal type, fresh, unless its parameter expects a
- *   literal of its base, which it then is (`literalType`).
+ * - A literal written as an argument gives a variable its literal type, fresh (fillings.ts), as
+ *   it is where its parameter expects a literal of its base (`literalType`), else as its base.
  * - A pack binds only what can stand for one, a tuple, `Unit` or a pack; a member parameter (`T in
  *   U`) only a type of one member of `U`, a literal of a member's base as that base, a value of
  *   several members noted as such (`severalMembers`), for the caller to narrow.
@@ -123,15 +123,13 @@ export class Inference {
 
   /**
    * Matches a written literal where `declared` is taken: its literal type where a literal of its
-   * base is expected; else as its base, so it goes where its base goes, a variable given it bound
+   * base is expected; else as its base, so it goes where its base goes; a variable given it bound
    * by its literal type, fresh, for settling to widen (§4.3).
    */
   matchLiteral(declared: Type, literal: LiteralType): boolean {
     const typed = this.literalType(literal.value, declared);
-    const prepared = this.#prepared(declared);
-    return typed.kind === 'literal'
-      ? this.#system.match(prepared, typed, this.#matching())
-      : this.#system.match(prepared, typed, this.#matching({ kind: 'literal', literal }));
+    const given = this.#matching({ kind: 'literal', literal });
+    return this.#system.match(this.#prepared(declared), typed, given);
   }
 
   /**

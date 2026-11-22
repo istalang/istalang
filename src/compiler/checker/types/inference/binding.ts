@@ -67,7 +67,12 @@ export class VariableBinding {
       return this.#added(variable, store.addEqual(variable, bound), { role: 'equal', bound });
     }
     const literal = written?.kind === 'literal' ? written.literal : undefined;
-    const fresh = literal !== undefined && sameNormalForm(filling, baseOf(literal));
+    // Given as itself or its base, a literal is fresh, but a member parameter's literal member is
+    // the one member filling it (§8.1).
+    const fresh =
+      literal !== undefined &&
+      (sameNormalForm(filling, baseOf(literal)) ||
+        (sameNormalForm(filling, literal) && this.#memberUnionOf(variable) === undefined));
     const isShape = written?.kind === 'shape' && filling.kind === 'anonymous';
     const bound: LowerBound = {
       ...this.#bound(literal !== undefined && fresh ? literal : filling),
@@ -144,7 +149,7 @@ export class VariableBinding {
       );
     }
     const { joining } = this.#target;
-    const types = loweredTypes(lower, upper, joining);
+    const types = loweredTypes(variable, { lower, upper }, joining);
     return this.#memberUnionOf(variable) === undefined ? joinOf(types, joining) : sameMember(types);
   }
 

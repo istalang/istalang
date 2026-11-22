@@ -14,8 +14,8 @@
  *   bounding what they mention, so `Ok(5)` passed for a `T` expected to be a
  *   `Result<Int?, String>` bounds `Ok`'s own `T` by `Int?`; one mentioning the parameter it bounds
  *   is checked once settling has substituted it.
- * - A literal written as an argument gives its literal type, fresh: settling widens it to its base
- *   unless an upper bound holds a literal type of that base (§4.3).
+ * - A literal written as an argument gives its literal type, fresh: settling widens it to its base,
+ *   for a placeholder unless an upper bound holds a literal type of that base (fillings.ts).
  * - Two variables related, one bounding the other (`relate`), hand each other their bounds: the
  *   lower one's lower bounds are the upper one's, and the upper one's upper bounds the lower one's,
  *   an equality each way as both, now and as they are added (design.md §4), so a placeholder under

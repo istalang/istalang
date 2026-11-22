@@ -1,11 +1,13 @@
 /**
  * A parameter's bounds as settling reads them (settle.ts): with what the parameters they mention
- * settled to substituted, and with what the parameters related to it settled to.
+ * settled to substituted, a type argument's lower bound holding literals written open fresh, so it
+ * is joined widened (fillings.ts); and with what the parameters related to it settled to.
  */
 
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
-import type { OpenKey } from '../type/index.ts';
+import { type OpenKey, standingParameter } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { holdsOpenLiterals } from './fillings.ts';
 import type { Bound, Related, VariableBounds } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
@@ -16,11 +18,14 @@ interface BoundsReading {
   readonly callOf: (parameter: OpenKey) => CallVariables | undefined;
 }
 
-/** `parameter`'s bounds with what is `settled` substituted into each. */
+/**
+ * `parameter`'s bounds with what is `settled` substituted into each; a type argument's lower bound
+ * holding literals written open is fresh, so the join takes its widening (fillings.ts).
+ */
 export function closedBounds(
   parameter: OpenKey,
   settled: Substitution,
-  { boundsOf, rules }: Pick<BoundsReading, 'boundsOf' | 'rules'>,
+  { boundsOf, rules }: BoundsReading,
 ): VariableBounds {
   const bounds = boundsOf(parameter);
   if (settled === noSubstitution || settled.size === 0) {
@@ -30,9 +35,13 @@ export function closedBounds(
     ...bound,
     type: substitute(bound.type, settled, rules),
   });
+  const isArgument = standingParameter(parameter) !== undefined;
   return {
     equal: bounds.equal === undefined ? undefined : closed(bounds.equal),
-    lower: bounds.lower.map(closed),
+    lower: bounds.lower.map((bound) => ({
+      ...closed(bound),
+      fresh: bound.fresh || (isArgument && holdsOpenLiterals(bound.type, boundsOf)),
+    })),
     upper: bounds.upper.map(closed),
   };
 }
