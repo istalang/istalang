@@ -90,15 +90,11 @@ describe('a relation depending on a variable', () => {
 });
 
 describe('a value into a meet over a variable', () => {
-  /** A relating noting each lower bound it gives a variable in `lower`, a part fitted as related. */
-  const noting = (lower: Type[]): Relating => {
-    const relating: Relating = {
-      ...agreeing,
-      bindLower: (_key: OpenKey, type: Type) => lower.push(type) > 0,
-      constrain: (found, expected) => relatedAsIs(expected, found, relating) === yesAnswer,
-    };
-    return relating;
-  };
+  /** A relating noting each lower bound it gives a variable in `lower`. */
+  const noting = (lower: Type[]): Relating => ({
+    ...agreeing,
+    bindLower: (_key: OpenKey, type: Type) => lower.push(type) > 0,
+  });
 
   it('bounds the variable by the value, its other part taking it', () => {
     const lower: Type[] = [];

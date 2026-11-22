@@ -34,6 +34,17 @@ describe('a meet over a type not known yet', () => {
     ).toEqual([]);
   });
 
+  // A conversion making another value (§4.5) applies to the value as a whole, never to one part.
+  it('converts the value whole, never for one part', () => {
+    expect(codesOf('fn f<T>(x: T & Int) -> Int: 0', 'fn main() -> Int: f((1,))')).toEqual([]);
+    expect(
+      codesOf(
+        'fn f<T>(x: T & (Int,)) -> Int: 0\nfn f(x: String) -> Int: 1',
+        'fn main() -> Int: f(1)',
+      ),
+    ).toEqual([5002]);
+  });
+
   it('infers as a difference over one does', async () => {
     expect(await mainGives('Int', 'first(1, 2)', 'fn first<T>(x: T - None, y: T) -> T: y')).toBe(2);
   });
