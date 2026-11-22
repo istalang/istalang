@@ -93,7 +93,7 @@ export function takeApart<Target, Step extends PartStep>(
 ): KindTake {
   const part = takenApart({
     ...whole,
-    type: taking.context.scopes.choosing(whole.type, taking.site),
+    type: taking.context.locals.choosing(whole.type, taking.site),
   });
   if (destructuring.kind === 'tuple') {
     const { elements, span } = destructuring;

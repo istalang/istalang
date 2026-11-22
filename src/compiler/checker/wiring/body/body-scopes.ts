@@ -19,27 +19,19 @@
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { InScope, PostponedMember, ScopeMember, Scopes } from '../../contexts/scopes.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
-import type { Substitution } from '../../types/parts/substitution.ts';
-import type { OpenKey, Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
+import type { BodyLocals, Here } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope.ts';
-import type { OpenLocals } from './open-locals.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
-
-/**
- * Runs work where it was made: in the functions being checked then, reporting in the words of the
- * sugar a node then being checked was built for (checker/desugaring/).
- */
-type Here = <Result>(work: () => Result) => Result;
 
 /** How a body's scopes reach the rest of its checker. */
 interface ScopeSeams {
-  /** The body's open locals, made once a declaration leaves one open (open-locals.ts). */
-  readonly locals: () => OpenLocals;
+  /** The body's locals whose uses still decide their types (body-locals.ts). */
+  readonly locals: BodyLocals;
   /** Records a node's type, as settling a scope records each member's. */
   readonly record: (node: Expression, type: Type) => void;
   /** The protocol's (scope-protocol.ts `ScopeHolding`). */
@@ -59,10 +51,6 @@ export class BodyScopes implements Scopes {
   readonly #settling: ScopeSettling;
   readonly #seams: ScopeSeams;
   #current: ConstraintScope | undefined;
-  /** The body's open locals (open-locals.ts), once a declaration leaves one open. */
-  #locals: OpenLocals | undefined;
-  /** The initializer of the local being declared with no annotation, if any (`declaringLocal`). */
-  #declaring: Expression | undefined;
   /** The scopes still open but made not current around the current one, innermost last. */
   readonly #around: ConstraintScope[] = [];
 
@@ -114,60 +102,10 @@ export class BodyScopes implements Scopes {
         if (this.#current !== undefined) {
           return check(given);
         }
-        return node === this.#declaring
+        return this.#seams.locals.isDeclaring(node)
           ? this.#openingLocal(() => check(closed(given)))
           : this.#opening(this.#newScope(), () => this.#advised(check, closed(given)));
     }
-  }
-
-  /**
-   * Checks `initializer`, a local's declared with no annotation, by `check`, leaving open what
-   * nothing decides of its type for the local's uses to (Rule 3, open-locals.ts): its type.
-   */
-  declaringLocal(initializer: Expression, check: () => Type): Type {
-    const outer = this.#declaring;
-    this.#declaring = unparenthesized(initializer);
-    try {
-      return check();
-    } finally {
-      this.#declaring = outer;
-    }
-  }
-
-  /**
-   * Holds `inference`'s variables open for the uses of the local `node`, an empty literal, is the
-   * initializer of; false where it is none, and `inference` stays the literal's own.
-   */
-  openLocal(node: Expression, inference: Inference, variables: readonly OpenKey[]): boolean {
-    if (node !== this.#declaring) {
-      return false;
-    }
-    this.#openLocals().open(inference, variables);
-    return true;
-  }
-
-  writtenInto(found: Type, place: Type, site: NodeOf<string>): void {
-    if (this.holdsOpen(found) || this.holdsOpen(place)) {
-      this.#openLocals().bound(found, place, site);
-    }
-  }
-
-  /**
-   * `type`, a value's read to choose by it now (`BodyContext.settled`): settled first where it is
-   * itself what a local's uses still decide, as `xs[0]` of an open `xs`; a type holding one
-   * further in, as `xs` itself, stays open for its uses.
-   */
-  choosing(type: Type, site: NodeOf<string>): Type {
-    return type.kind === 'variable' ? this.settledNow(type, site) : type;
-  }
-
-  settledNow(type: Type, site: NodeOf<string>): Type {
-    return this.#locals?.holds(type) === true ? this.#locals.settleNow(type, site) : type;
-  }
-
-  /** Whether `type` holds a variable of the body's open locals. */
-  holdsOpen(type: Type): boolean {
-    return this.#locals?.holds(type) === true;
   }
 
   /**
@@ -185,56 +123,17 @@ export class BodyScopes implements Scopes {
       this.whenSolved(later);
       return true;
     }
-    if (this.holdsOpen(found) || this.holdsOpen(expected)) {
-      this.#openLocals().bound(found, expected, site);
-      this.#whenLocalsSettle(later);
+    const { locals } = this.#seams;
+    if (locals.writtenInto(found, expected, site)) {
+      locals.whenSettled(later);
       return true;
     }
     return false;
   }
 
-  settledFor<Result>(
-    types: readonly Type[],
-    work: (solved: (type: Type) => Type) => Result,
-  ): Result | undefined {
-    if (!types.some((type) => this.holdsOpen(type))) {
-      return work((type) => type);
-    }
-    this.#whenLocalsSettle(work);
-    return undefined;
-  }
-
-  /** Runs `work` once what the locals' uses decide has settled, with types as they settled. */
-  #whenLocalsSettle(work: (solved: (type: Type) => Type) => void): void {
-    const here = this.#seams.here();
-    this.#openLocals().whenSettled((solved) => here(() => work(solved)));
-  }
-
-  exactly(type: Type, as: Type): Type {
-    return this.#locals !== undefined && (this.#locals.holds(type) || this.#locals.holds(as))
-      ? this.#locals.exactly(type, as)
-      : type;
-  }
-
-  /** Notes that `type`, which may hold open locals, flows out of the body (Rule 3). */
-  escapes(type: Type): void {
-    this.#locals?.escapes(type);
-  }
-
-  /** Settles the body's open locals, reporting through `reporting`: what each settled to. */
-  settleLocals(): Substitution {
-    return this.#locals?.settle() ?? new Map();
-  }
-
-  /** The body's open locals, held from the first a declaration leaves open. */
-  #openLocals(): OpenLocals {
-    this.#locals ??= this.#seams.locals();
-    return this.#locals;
-  }
-
   /** A scope of its own, its system starting as a copy of the open locals', if any. */
   #newScope(): ConstraintScope {
-    return new ConstraintScope(this.#locals);
+    return new ConstraintScope(this.#seams.locals.held);
   }
 
   /**
@@ -251,7 +150,7 @@ export class BodyScopes implements Scopes {
     return this.#inside(scope, checked, () =>
       scope.settle(
         this.#settling,
-        type === undefined ? undefined : { type, locals: () => this.#openLocals() },
+        type === undefined ? undefined : { type, locals: () => this.#seams.locals.opened() },
       ),
     );
   }
@@ -369,7 +268,6 @@ export class BodyScopes implements Scopes {
     return this.#inside(scope, check, () => undefined);
   }
 
-  /** Runs `check` in `scope`, settling it once done, on every path; the outer one current again. */
   /**
    * `check`'s type where `expected` is what it is checked against, the scope it opened told so
    * before it settles, which only advises (types/inference/bounds.ts), as a call's expected type
@@ -383,6 +281,7 @@ export class BodyScopes implements Scopes {
     return type;
   }
 
+  /** Runs `check` in `scope`, settling it once done, on every path; the outer one current again. */
   #opening<Result>(scope: ConstraintScope, check: () => Result): Result {
     return this.#inside(scope, check, () => scope.settle(this.#settling));
   }

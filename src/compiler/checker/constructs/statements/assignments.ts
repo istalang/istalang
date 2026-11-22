@@ -190,9 +190,9 @@ function recordWritten(
     );
   const places = parts.filter((part) => part.kind === 'place');
   for (const part of places) {
-    context.scopes.writtenInto(part.type, part.place, part.target);
+    context.locals.writtenInto(part.type, part.place, part.target);
   }
-  context.scopes.settledFor(
+  context.locals.settledFor(
     places.flatMap(({ type, place }) => [type, place]),
     record,
   );

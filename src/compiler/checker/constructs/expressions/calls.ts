@@ -438,7 +438,7 @@ function methodsFor(
     return { methods: [...met, ...unmet], receiving };
   };
   const found = named(receiverType);
-  return found.methods.length === 0 && context.scopes.holdsOpen(receiverType)
-    ? named(context.scopes.settledNow(receiverType, site))
+  return found.methods.length === 0 && context.locals.holdsOpen(receiverType)
+    ? named(context.locals.settledNow(receiverType, site))
     : found;
 }

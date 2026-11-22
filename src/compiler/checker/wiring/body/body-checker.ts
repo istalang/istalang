@@ -88,12 +88,12 @@ import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts'
 import { errorType, unitType } from '../../types/type/primitives.ts';
 import { keysOwner } from '../../types/written/key-types.ts';
 import { type BodyKind, ownScopeOf } from './body-kinds.ts';
+import { BodyLocals, type Here } from './body-locals.ts';
 import { bodyRecords } from './body-records.ts';
 import { BodyScopes, closed } from './body-scopes.ts';
 import { checkedAt } from './facts/index.ts';
 import { settlingBy } from './facts/record-settling.ts';
 import { unitsRecorded } from './facts/recorded-body.ts';
-import { openLocalsOf } from './open-locals.ts';
 import { reportedFit } from './reported-fits.ts';
 import { WrittenTypes } from './written-types.ts';
 
@@ -128,25 +128,25 @@ export class BodyChecker implements BodyContext {
   readonly sugars = new Desugarings(this.#passes);
   /** The body's own result, which only the body's own function returns into. */
   readonly #result: ReturnScope;
+  readonly locals: BodyLocals;
   readonly scopes: BodyScopes;
 
   constructor(checker: CheckerContext, module: ModuleId, kind: BodyKind) {
     this.checker = checker;
     this.module = module;
+    const here = (): Here => {
+      const { frames } = this.functions;
+      const words = this.sugars.here();
+      return (work) => words(() => this.functions.within(frames, work));
+    };
+    this.locals = new BodyLocals({ checker, module, here });
     this.scopes = new BodyScopes({
-      locals: () => openLocalsOf(checker, module),
-      record: (node, type) => {
-        this.#record(node, type);
-      },
+      locals: this.locals,
+      record: (node, type) => this.#record(node, type),
       decidesItems: (expected) => collectionTarget(checker, expected) !== undefined,
-      here: () => {
-        const { frames } = this.functions;
-        const words = this.sugars.here();
-        return (work) => words(() => this.functions.within(frames, work));
-      },
+      here,
     });
-    const isFunction = kind.kind === 'function';
-    this.#result = new ReturnScope(kind.declaredResult, isFunction);
+    this.#result = new ReturnScope(kind.declaredResult, kind.kind === 'function');
     const root = rootScope(ownScopeOf(this.checker, kind), this.#result);
     this.functions = new FunctionScopes(root, this.#passes);
   }
@@ -207,7 +207,7 @@ export class BodyChecker implements BodyContext {
    * ran on it: those over its calls, then those over its flow (rules/flow/).
    */
   #finished(roots: readonly FlowRoot[], result: Type): CheckedBody {
-    this.#passes.settleRecords(settlingBy(this.scopes.settleLocals(), this.checker));
+    this.#passes.settleRecords(settlingBy(this.locals.settle(), this.checker));
     this.variables.warnUnchanged(this);
     const calls = this.calls.entries();
     const named = [...calls, ...this.calls.valueEntries()];
@@ -242,7 +242,7 @@ export class BodyChecker implements BodyContext {
   }
 
   readonly settled = (node: Expression, expected?: Type): Type =>
-    this.scopes.choosing(this.placeType(node, expected), node);
+    this.locals.choosing(this.placeType(node, expected), node);
 
   readonly placeType = (node: Expression, expected?: Type): Type =>
     this.scopes.suspended(() => this.expression(node, expected));

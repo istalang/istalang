@@ -52,7 +52,7 @@ export interface UseSite {
   readonly codeKind?: Type | undefined;
   /**
    * `type`, an instantiation's type argument whose constraints choose witnesses now, settled first
-   * where a local's uses still decide it (proposal 21, Rule 2; `Scopes.settledNow`); as it is
+   * where a local's uses still decide it (proposal 21, Rule 2; `Locals.settledNow`); as it is
    * outside code.
    */
   readonly settled?: ((type: Type) => Type) | undefined;
@@ -60,13 +60,13 @@ export interface UseSite {
 
 /**
  * The code a body site stands in: its module, the kind of the function it is in, and what its
- * locals' uses still decide (`Scopes.settledNow`).
+ * locals' uses still decide (`Locals.settledNow`).
  */
 interface BodyPlace {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
   readonly codeKind: Type;
-  readonly scopes: { readonly settledNow: (type: Type, site: NodeOf<string>) => Type };
+  readonly locals: { readonly settledNow: (type: Type, site: NodeOf<string>) => Type };
 }
 
 /**
@@ -74,11 +74,11 @@ interface BodyPlace {
  * kind; what a choice made there settles names `node`.
  */
 export function bodySite(place: BodyPlace, node: NodeOf<string>, at = node.span): UseSite {
-  const { scopes } = place;
+  const { locals } = place;
   return {
     ...useSite(place.checker, place.module, at),
     codeKind: place.codeKind,
-    settled: (type) => scopes.settledNow(type, node),
+    settled: (type) => locals.settledNow(type, node),
   };
 }
 

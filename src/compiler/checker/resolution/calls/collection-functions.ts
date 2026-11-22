@@ -39,7 +39,7 @@ interface ElementWrite {
  */
 export function writeElement(context: BodyContext, write: ElementWrite): boolean {
   const { container, key, element } = write;
-  const made = context.scopes.settledFor([container, key, element], (solved) =>
+  const made = context.locals.settledFor([container, key, element], (solved) =>
     madeElementWrite(context, {
       ...write,
       container: solved(container),

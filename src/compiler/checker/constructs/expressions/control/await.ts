@@ -118,7 +118,7 @@ function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, open
   context.functions.current.relyOnKind();
   const { codeKind } = context;
   // A future's kind a local's uses still decide waits in the code's: an exact position (Rule 3).
-  const mode = context.scopes.exactly(open, codeKind);
+  const mode = context.locals.exactly(open, codeKind);
   if (sameNormalForm(mode, codeKind)) {
     return true;
   }

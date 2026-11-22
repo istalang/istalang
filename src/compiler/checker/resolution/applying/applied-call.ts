@@ -111,7 +111,7 @@ export function chooseCall(
     const settled = request.arguments.map((argument) =>
       argument.type === undefined
         ? argument
-        : { ...argument, type: context.scopes.settledNow(argument.type, request.node) },
+        : { ...argument, type: context.locals.settledNow(argument.type, request.node) },
     );
     // One nothing decided yet was reported where it was left open, so the choice says no more.
     if (settled.some(({ type }) => type !== undefined && mentionsError(type))) {
@@ -276,5 +276,5 @@ function ambiguity(
 
 /** Whether `type` holds what a local's uses still decide (proposal 21, Rule 3). */
 function holdsOpen(context: BodyContext, type: Type | undefined): boolean {
-  return type !== undefined && context.scopes.holdsOpen(type);
+  return type !== undefined && context.locals.holdsOpen(type);
 }
