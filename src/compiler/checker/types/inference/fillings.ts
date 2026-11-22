@@ -67,8 +67,9 @@ export function fillingOf(
 
 /**
  * The types `lower` bounds give `variable`, as the banner says: a type argument a fresh one
- * widened, any other as it is `joined`; a placeholder a fresh literal as its base unless an upper bound holds a literal of that
- * base, each read on its own, so `Int - 0` beside `Int` keeps `1` though their union is `Int`.
+ * widened, any other as it is `joined`; a placeholder a fresh literal as its base unless an upper
+ * bound holds a literal of that base, each read on its own, so `Int - 0` beside `Int` keeps `1`
+ * though their union is `Int`.
  */
 export function loweredTypes(
   variable: OpenKey,
