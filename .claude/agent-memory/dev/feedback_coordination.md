@@ -24,5 +24,5 @@ metadata:
 - The first pi reviewer (and first qa) spawned, by the first phase's fork, are kept as roots; every later phase's fork forks them (`hcom f <root>`) for its own review/qa.
 - Use tsm (ts-refactor skill) as much as possible. A tsm bug goes to @solu over hcom; wait for his fix, then continue. Mechanical repeatable tasks tsm could automate go to @solu as feature suggestions.
 - A fork asks the human in its own chat and waits for his approval before reporting to the tech-lead.
-- QA agents are pi too: `hcom pi --agent qa` (user, 2026-11-09). Never the Claude `qa` agent, whose definition defaults to sonnet, and the user doesn't want sonnet relied on.
+- QA agents are pi too: `hcom pi --agent qa` (user, 2026-11-09). Never the Claude `qa` agent, whose definition defaults to sonnet, and the user doesn't want sonnet relied on. Forks still launched sonnet QA on 2026-11-21: say "QA on opus (`hcom claude --agent qa --model opus`)" in every implementer brief.
 - Decide forks' questions myself and don't wait on the human (user, 2026-11-11, superseding an earlier same-day "ask me first"): "make best decisions yourself, we want a clean code and a sound design. Less is more." Forks ask the tech-lead, not the human; the tech-lead decides, consistent with the plan, preferring the smaller, sounder option.

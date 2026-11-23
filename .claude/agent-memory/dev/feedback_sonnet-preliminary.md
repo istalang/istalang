@@ -1,17 +1,12 @@
 ---
 name: sonnet-preliminary
-description: sonnet research is preliminary leads only; anything judged on gets a stronger-model pass that verifies and completes it
+description: no sonnet scouts at all; research runs on opus, and every scout brief states why the research exists so it can flag issues around it
 metadata:
   type: feedback
 ---
 
-Use sonnet only for preliminary research. Never judge on its findings, and never treat them as complete or thorough. Every area a decision rests on gets a second pass at my own tier (opus). That pass gets the sonnet report as unverified leads: it verifies each claim it keeps against the code and finds what sonnet missed.
+Don't use sonnet (or haiku) for research scouts, not even for preliminary listing: research runs on opus. Every scout brief states WHY the research exists (the decision it feeds, the human's question), not only what to collect, so the scout can judge relevance and report issues around the topic it wasn't explicitly asked about.
 
-**Why:** the user said "don't rely completely on sonnet … use it for preliminary research, not something we can judge on, or expecting it to be complete and thorough" (2026-11-20, type-algebra research).
+**Why:** the user, 2026-11-21, on a type-consumer research fan-out: "don't use sonnet, and explain it why you are researching that, so it more intelligently report any issues around it." It tightens an earlier rule (2026-11-20) that allowed sonnet for preliminary leads.
 
-**How to apply:** for research feeding a proposal, plan or human decision:
-- sonnet scouts first;
-- then an opus pass per area;
-- human-facing summaries are built from the opus pass.
-
-Pure locating and listing can stay sonnet or haiku. Related: [[keep-raw-research]].
+**How to apply:** every Agent research call gets `model: opus` and a "WHY:" paragraph naming the decision and what kind of findings would change it (bugs, overlaps, leaks, risks). Evidence-only output is still right; the why steers what counts as evidence. Related: [[keep-raw-research]], [[unbiased-review-briefs]] (examiner briefs stay neutral; research scouts get the purpose).

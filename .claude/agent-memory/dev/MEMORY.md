@@ -23,4 +23,9 @@
 - [Unbiased review briefs](feedback_unbiased-review-briefs.md) — reviewer briefs name only what to review and the output; never decisions, known issues or exclusions
 - [Self-contained docs](feedback_self-contained-docs.md) — human-facing docs explain each question in place with an example; no bare rule/issue numbers
 - [Keep raw research](feedback_keep-raw-research.md) — planning scouts' full briefs+reports go to docs/work/<feature>/research-raw/ for implementers
-- [Sonnet is preliminary](feedback_sonnet-preliminary.md) — sonnet research = leads only; opus pass verifies before anything is judged on it
+- [No sonnet scouts](feedback_sonnet-preliminary.md) — research on opus only; every scout brief says why the research exists
+- [Lead runs verify](feedback_lead-runs-verify.md) — implementers run quick tests only; tech-lead runs full verify per phase, sends failures back
+- [DRY and cohesion first](feedback_dry-cohesion-first.md) — top priority; debt is fixed in the phase that made it, later phase only as last resort
+- [Examiners fork pana](feedback_examiners-fork-pana.md) — type-consumers: review and QA both fork tc-plan-pana, no fresh qa agent
+- [Least surprise](feedback_least-surprise.md) — spec design: least surprise for most people; prefer peer languages' common choice
+- [Encapsulation means less](feedback_encapsulation-means-less.md) — cleanup tasks must shrink code; never relax "lines fall" or add behaviour scope
