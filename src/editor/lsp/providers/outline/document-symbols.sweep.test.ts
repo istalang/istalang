@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type DocumentSymbol, DocumentSymbolRequest } from 'vscode-languageserver/node';
-import { boundName, type Declaration } from '../../../../compiler/syntax/declarations/index.ts';
+import type { Declaration } from '../../../../compiler/syntax/declarations/index.ts';
+import { boundName } from '../../../../compiler/syntax/declarations/module-directives.ts';
 import { targetNames } from '../../../../compiler/syntax/patterns.ts';
 import { type Identifier, isMissingName } from '../../../../compiler/syntax/tree/node.ts';
 import { type AnchoredSpan, spanIn } from '../../../../compiler/syntax/tree/positions.ts';
@@ -22,7 +23,7 @@ function declaredBy(declaration: Declaration): readonly Declared[] {
   if (declaration.kind === 'VariableDeclaration') {
     return declaration.targets.flatMap(targetNames).map(leaf);
   }
-  if (declaration.kind === 'ImportDeclaration') {
+  if (declaration.kind === 'ImportDeclaration' || declaration.kind === 'ExportDeclaration') {
     return declaration.items.flatMap((imported) => {
       switch (imported.kind) {
         case 'ImportedName':

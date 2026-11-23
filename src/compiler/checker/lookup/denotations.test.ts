@@ -95,7 +95,7 @@ describe('what an identifier denotes', () => {
     const pair = checker.lookup.denotationsOf(module, named('Pair', 0))[0]?.type;
     const members = pair && checker.lookup.accessibleMembersOf(module, pair);
     expect(members?.fields.map(({ name }) => name)).toEqual(['first', 'second']);
-    expect(members?.methods.map(({ name }) => name.text)).toEqual(['total']);
+    expect(members?.methods.map(({ name }) => name)).toEqual(['total']);
     expect(members?.statics.map(({ name }) => name.text)).toEqual(['zero', 'from']);
   });
 
@@ -129,7 +129,7 @@ describe('what an identifier denotes', () => {
     const t = checker.lookup.denotationsOf(module, named('t', 1))[0]?.type;
     const members = t && checker.lookup.accessibleMembersOf(module, t);
     expect(members?.fields.map(({ name }) => name)).toEqual(['size']);
-    expect(members?.methods.map(({ name }) => name.text)).toEqual(['measure']);
+    expect(members?.methods.map(({ name }) => name)).toEqual(['measure']);
     expect(members?.statics.map(({ name }) => name.text)).toEqual(['unit']);
   });
 });

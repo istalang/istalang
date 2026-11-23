@@ -5,6 +5,7 @@
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { NameOrigin } from '../../binder/bindings.ts';
 import type { FunctionDeclaration, TypeParameter } from '../../syntax/declarations/index.ts';
 import type { Call, TypeApplication } from '../../syntax/expressions/calls.ts';
 import type { Expression, MemberAccess } from '../../syntax/expressions/index.ts';
@@ -31,6 +32,7 @@ export type ResolvedCall = FunctionCall | RequirementCall;
 
 /** What every resolved call may carry about how it was written. */
 interface WrittenAs {
+  readonly origins: readonly NameOrigin[];
   /** A method call's receiver (`x` in `x.f()`), passed as the call's first argument (§6.2). */
   readonly receiver?: Expression;
   /**

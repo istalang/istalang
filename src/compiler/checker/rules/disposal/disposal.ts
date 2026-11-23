@@ -30,11 +30,7 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { silentCall } from '../../resolution/applying/silent-choice.ts';
-import {
-  type Candidate,
-  callCandidates,
-  namedInModule,
-} from '../../resolution/choosing/candidates.ts';
+import { type Candidate, callCandidates } from '../../resolution/choosing/candidates.ts';
 import { selfInference } from '../../resolution/choosing/receivers.ts';
 import { checkedChildrenOf } from '../../surface/checked-body.ts';
 import { isHostExtern, isHostType } from '../../surface/host-externs.ts';
@@ -126,7 +122,10 @@ function isStdType(checker: CheckerContext, type: NominalType): boolean {
 /** Whether `type`'s std module declares an extern `dispose` for it: the runtime's to perform. */
 function runtimeDisposes(checker: CheckerContext, type: NominalType): boolean {
   const module = checker.bindings.moduleOf(type.entity);
-  const overloads = module === undefined ? [] : namedInModule(checker, module, disposeFunction);
+  const overloads =
+    module === undefined
+      ? []
+      : checker.bindings.functionsNamed(module, disposeFunction).map((f) => f.declaration);
   return overloads.some((candidate) => {
     const [self] = checker.parametersOf(candidate);
     return (

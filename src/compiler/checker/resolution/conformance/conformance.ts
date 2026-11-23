@@ -69,6 +69,7 @@ import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
+import { requirementCandidate } from '../choosing/candidates.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
 import { admitting } from './admits.ts';
 import {
@@ -378,7 +379,7 @@ function calledThrough(
   const signature = signatureOf(checker, declaration, constraintSubstitution(constraint, type));
   const wanted = { type, signature };
   const goals = candidateBoundGoals(site, search);
-  const choice = chooseWitnessAmong(checker, [{ declaration, requirement }], wanted, goals);
+  const choice = chooseWitnessAmong(checker, [requirementCandidate(requirement)], wanted, goals);
   const witness = witnessChosen(site, choice, wanted, search);
   if (witness.kind === 'call') {
     return witness.call;

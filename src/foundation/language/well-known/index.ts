@@ -8,7 +8,7 @@
  */
 
 /**
- * The std modules a program is handed by role: the prelude every module sees without importing it
+ * The std modules a program is handed by role: the prelude every module sees without importing it, `strings` and `math` declaring primitive types
  * (§13.1), `time`, whose `Duration` types every duration literal (§3.1), `json`, whose codecs every
  * value crossing to a host goes through (§17.4), `lifetimes`, whose annotations say what the std's
  * externs hold and keep (§5.5), and `testing`, which only test modules may import and whose suites
@@ -20,6 +20,8 @@ export const languageModules = {
   json: 'json',
   lifetimes: 'lifetimes',
   testing: 'testing',
+  math: 'math',
+  strings: 'strings',
 } as const;
 
 /** A role, which is also the name of the std module that plays it. */

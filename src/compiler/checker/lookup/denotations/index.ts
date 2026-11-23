@@ -15,6 +15,7 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { boundTypeEntity } from '../../../binder/entities.ts';
+import { declarationOrigins } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import type { CallingNode } from '../../../syntax/expressions/calls.ts';
@@ -155,7 +156,9 @@ function fieldNamed(site: NameSite): readonly Denotation[] {
 }
 
 function fieldDenotation(field: FieldMember | undefined): readonly Denotation[] {
-  return field === undefined ? [] : [{ declared: { kind: 'field', field }, type: field.type }];
+  return field === undefined
+    ? []
+    : [{ declared: { kind: 'field', field }, origins: declarationOrigins, type: field.type }];
 }
 
 /**
@@ -204,6 +207,7 @@ function associatedNamed(checker: CheckerContext, type: Type | undefined): reado
     .filter((declaration) => declaration.name.text === spelled.name)
     .map((declaration) => ({
       declared: { kind: 'type', entity: boundTypeEntity(declaration) },
+      origins: declarationOrigins,
       type,
     }));
 }
@@ -276,7 +280,13 @@ function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonl
         ? undefined
         : checker.bindings.entityOf(checker.moduleOf(called), declaring);
     return entity?.kind === 'variable'
-      ? [{ declared: { kind: 'variable', entity }, type: parameter?.type }]
+      ? [
+          {
+            declared: { kind: 'variable', entity },
+            origins: declarationOrigins,
+            type: parameter?.type,
+          },
+        ]
       : [];
   });
 }

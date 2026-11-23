@@ -7,16 +7,10 @@ import { describe, expect, it } from 'vitest';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { NamePlace } from './declarations.ts';
 import { spanOfUse } from './declarations.ts';
-import { edited, navigable } from './navigation.test-kit.ts';
-import { renameEdits, renamingAt } from './rename.ts';
+import { navigable, renamed } from './navigation.test-kit.ts';
+import { renamingAt } from './rename.ts';
 
 const pair = 'struct Pair:\n  first: Int\n  second: Int\n';
-
-/** The texts renaming `use` to `newName` makes, or why it is refused. */
-function renamed(program: Program, use: NamePlace, newName: string) {
-  const renaming = renameEdits(program, use.module, spanOfUse(program, use).start, newName);
-  return renaming?.kind === 'renamed' ? edited(program, renaming.edits) : renaming;
-}
 
 function refusalOf(program: Program, use: NamePlace): string | undefined {
   const renaming = renamingAt(program, use.module, spanOfUse(program, use).start);

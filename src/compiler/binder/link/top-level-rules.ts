@@ -5,21 +5,39 @@
  * code can never install a mock.
  */
 
+import { isPrimitiveName, primitiveNames } from '../../../foundation/language/primitives.ts';
 import { isTestModule, type ModuleId, type Program } from '../../program/program.ts';
+import type { Bindings } from '../bindings.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import type { Entity } from '../entities.ts';
-import type { ModuleBindings } from '../module/bind-module.ts';
+
 import { type ModuleLinks, resolvedImport } from './module-links.ts';
+
+// Programs built without a standard environment still have the language's intrinsic types.
+export const intrinsicNames: ReadonlyMap<string, Entity> = new Map(
+  primitiveNames.map((name) => [name, { kind: 'primitive', name }]),
+);
 
 /**
  * Reports each top-level name of `links`'s module that reuses one of `prelude`'s, as the module
  * sees it (`reusesPrelude`). An import that failed to resolve was reported already.
  */
-export function meetPrelude(links: ModuleLinks, prelude: ModuleBindings | undefined): void {
+export function meetPrelude(
+  links: ModuleLinks,
+  prelude: ReadonlyMap<string, Entity> | undefined,
+  primitiveNamed: Bindings['primitiveNamed'],
+): void {
   for (const [text, { name, entity }] of links.local.topLevel) {
-    const linked = resolvedImport(links, entity);
-    if (linked !== undefined && reusesPrelude(text, linked, prelude)) {
-      links.diagnostics.push(binderDiagnostics.preludeClash(name.span, text));
+    if (entity.kind === 'type' && isPrimitiveName(text)) {
+      if (primitiveNamed(text) !== entity) {
+        links.diagnostics.push(binderDiagnostics.builtInTypeName(name.span, text));
+      }
+    } else {
+      const linked = resolvedImport(links, entity);
+      const original = entity.kind === 'import' ? entity.imported.name.text : text;
+      if (linked !== undefined && reusesPrelude(text, linked, prelude, original)) {
+        links.diagnostics.push(binderDiagnostics.preludeClash(name.span, text));
+      }
     }
   }
 }
@@ -27,18 +45,23 @@ export function meetPrelude(links: ModuleLinks, prelude: ModuleBindings | undefi
 /**
  * Whether binding `entity` as `text` at a module's top level reuses one of `prelude`'s names,
  * unless both are functions of that name. An overload set joins the prelude's by its own name
- * (index.ts `overloadsOf`), so a function an import renames to a prelude name joins nothing and
+ * (index.ts `functionsNamed`), so a function an import renames to a prelude name joins nothing and
  * clashes.
  */
 export function reusesPrelude(
   text: string,
   entity: Entity,
-  prelude: ModuleBindings | undefined,
+  prelude: ReadonlyMap<string, Entity> | undefined,
+  original = text,
 ): boolean {
-  const preludeEntity = prelude?.exports.get(text);
-  const joins =
-    entity.kind === 'functions' && entity.name === text && preludeEntity?.kind === 'functions';
-  return preludeEntity !== undefined && !joins;
+  const shared = prelude?.get(text);
+  if (shared === undefined) {
+    return false;
+  }
+  if (original !== text) {
+    return true;
+  }
+  return shared !== entity && !(entity.kind === 'functions' && shared.kind === 'functions');
 }
 
 /** Reports each import of `testing` or of a test module by `id`, unless `id` is a test module. */
@@ -47,7 +70,7 @@ export function checkTestImports(program: Program, id: ModuleId, links: ModuleLi
   if (module === undefined || isTestModule(program, id)) {
     return;
   }
-  for (const [declaration, imported] of module.imports) {
+  for (const [declaration, imported] of module.directiveTargets) {
     if (imported === program.roles.testing || isTestModule(program, imported)) {
       const target = program.modules.get(imported);
       links.diagnostics.push(

@@ -15,6 +15,7 @@
  */
 
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
+import { declarationOrigins } from '../../binder/function-names.ts';
 import type { ModuleId } from '../../program/program.ts';
 import { type TypeParameters, typeParametersOf } from '../../syntax/declarations/index.ts';
 import type { Call } from '../../syntax/expressions/calls.ts';
@@ -81,7 +82,13 @@ function keptParameterDenotations(
   const name = parameter?.node.name;
   const entity = name === undefined ? undefined : checker.bindings.entityOf(module, name);
   return entity?.kind === 'variable'
-    ? [{ declared: { kind: 'variable', entity }, type: parameter?.type }]
+    ? [
+        {
+          declared: { kind: 'variable', entity },
+          origins: declarationOrigins,
+          type: parameter?.type,
+        },
+      ]
     : [];
 }
 
@@ -94,7 +101,9 @@ function keyedFieldDenotations(
   key: string,
 ): readonly Denotation[] {
   const field = owner === undefined ? undefined : checker.fieldNamed(owner, key)?.member;
-  return field === undefined ? [] : [{ declared: { kind: 'field', field }, type: field.type }];
+  return field === undefined
+    ? []
+    : [{ declared: { kind: 'field', field }, origins: declarationOrigins, type: field.type }];
 }
 
 /**

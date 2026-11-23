@@ -13,10 +13,10 @@
  */
 
 import type {
-  ImportDeclaration,
   ImportedName,
   ImportItem,
-} from '../../../syntax/declarations/index.ts';
+  ModuleDirective,
+} from '../../../syntax/declarations/module-directives.ts';
 import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
 import { isKeyword } from '../../../syntax/tokens/index.ts';
 import { type Identifier, isMissingName, type Missing } from '../../../syntax/tree/node.ts';
@@ -24,15 +24,16 @@ import type { CursorKind } from '../../cursor/index.ts';
 import { parseDelimited } from '../../cursor/recovery.ts';
 import type { Parser } from '../../parser.ts';
 
-export function parseImport(parser: Parser): ImportDeclaration {
+export function parseModuleDirective(parser: Parser): ModuleDirective {
   const { cursor } = parser;
+  const kind = parser.atWord('export') ? 'ExportDeclaration' : 'ImportDeclaration';
   const { start } = cursor.advance().span;
   const isParenthesized = cursor.at('(');
   const items = isParenthesized
     ? parseDelimited(parser, '(', () => parseImportItem(parser), importItemOpeners).items
     : parseBareItems(parser);
   const path = parseFrom(parser);
-  return { kind: 'ImportDeclaration', span: parser.spanFrom(start), items, isParenthesized, path };
+  return { kind, span: parser.spanFrom(start), items, isParenthesized, path };
 }
 
 /** `*` opens an item on a new line, though `* as m` reads elsewhere as a multiplication (§2.1). */

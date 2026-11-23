@@ -11,7 +11,7 @@ import namesMain from '../../../test/corpus/names/main.ista';
 import { invalidPrograms, runPrograms } from '../../../test/corpus/programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo.ts';
-import { preludeModule, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
+import { stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
 import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import { type ModuleId, type Program, programModule } from '../program/program.ts';
@@ -25,7 +25,8 @@ import type { Entity } from './entities.ts';
  * is parsed once per test file, not per program.
  */
 export function preludeProgramOf(files: Files, previous?: Program): Program {
-  const options = { roles: { prelude: preludeModule() } };
+  const { prelude, math, strings } = stdRoles();
+  const options = { roles: { prelude, math, strings }, loaders: [stdlibLoader()] };
   return programOf(files, {
     ...options,
     previous: previous ?? reusedBase('prelude-only', options),
@@ -151,6 +152,12 @@ const bindingPatterns = new Set(['NamePattern', 'BindFieldPattern', 'AsPattern',
  */
 export function isLookedUp(program: Program, { module, name, entity }: ResolvedName): boolean {
   const parent = parentOf(programModule(program, module).tree, name);
+  if (parent?.kind === 'ImportedName') {
+    const directive = parentOf(programModule(program, module).tree, parent);
+    if (directive?.kind === 'ExportDeclaration') {
+      return false;
+    }
+  }
   const isTail =
     (parent?.kind === 'MemberAccess' && parent.member === name) ||
     ((parent?.kind === 'NamedType' || parent?.kind === 'NamePattern') &&

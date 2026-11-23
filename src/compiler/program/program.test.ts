@@ -37,7 +37,7 @@ const { ambiguousImport, unresolvedImport } = programDiagnostics;
 
 /** The label of the module each import of `key` resolved to, keyed by the import's path text. */
 function resolvedImportsOf(program: Program, key: string): Record<string, string | undefined> {
-  const { tree, imports } = moduleAt(program, key);
+  const { tree, directiveTargets: imports } = moduleAt(program, key);
   return Object.fromEntries(
     [...imports].map(([item, target]) => [
       textOf(tree.source, spanIn(tree, item.path.span)),
@@ -101,14 +101,14 @@ describe('a path names exactly one module', () => {
   it('reports a path that no loader answers, and leaves the import unresolved', () => {
     const program = load("import a from 'nowhere'", () => undefined);
     expect(reportedFor(program)).toEqual(reportedOnce(unresolvedImport.code, "'nowhere'"));
-    expect(program.modules.get(main)?.imports.size).toBe(0);
+    expect(program.modules.get(main)?.directiveTargets.size).toBe(0);
   });
 
   it('accepts paths in whatever syntax a loader understands, under its own scheme', () => {
     const program = load("import lib from 'pkg:library@2'", (path) =>
       path === 'pkg:library@2' ? moduleOf(library) : undefined,
     );
-    expect(program.modules.get(main)?.imports.size).toBe(1);
+    expect(program.modules.get(main)?.directiveTargets.size).toBe(1);
     expect(program.modules.has(library)).toBe(true);
   });
 

@@ -56,15 +56,15 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { insideOptional } from '../../resolution/calls/inside-optional.ts';
 import { resolveCall, type WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation, stops } from '../../resolution/calls/stopped-operations.ts';
+import { staticTargetOf } from '../../resolution/choosing/argument-homes.ts';
 import {
   type Candidate,
   callableThrough,
-  callCandidates,
   staticCandidates,
-  staticTargetOf,
 } from '../../resolution/choosing/candidates.ts';
 import { candidatesOf } from '../../resolution/choosing/keyed-indexes.ts';
 import { methodsNamed, type NamedMembers } from '../../resolution/choosing/member-meaning.ts';
+import { namedCandidates } from '../../resolution/choosing/named-candidates.ts';
 import { type CalledRead, readGetter, readKeyed } from '../../rules/getters.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
@@ -345,13 +345,12 @@ function callEntity(
   const name = callee.kind === 'Identifier' ? callee.text : callee.member.text;
   switch (entity?.kind) {
     case 'functions': {
-      const { checker } = context;
-      const named = checker.bindings.overloadsOf(entity);
-      const types = call.written.map(({ type }) => type);
-      const throughNamespace = callee.kind === 'MemberAccess';
-      const candidates = throughNamespace
-        ? named.map((declaration) => ({ declaration }))
-        : callCandidates(checker, named, name, types);
+      const candidates = namedCandidates(
+        context,
+        callee,
+        entity,
+        call.written.map((argument) => argument.type),
+      );
       return resolve(context, call, name, candidates);
     }
     case undefined:

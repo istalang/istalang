@@ -320,9 +320,9 @@ import helper from './helper'                     # relative to this file
 
 - **Import lists and renames.** Bare names stay on one line, `import a, b as bee from 'x'`; a longer list goes in parentheses and may break one name per line: `import (approve, decide as decidePurchase) from 'purchase/approve'`. Only an alias is in scope, so `import f as length` clashes with the prelude's `length`.
 - **Prelude (no import needed):** `Int`, `Float`, `Bool`, `String`, `None`, `Unit`, `Never`, `Optional`, `Result`/`Ok`/`Err`, `Error`, `Step`, `Range`, `RangeEnd`, `Array`, `Map`, `Slot`, `Future`, `Resolver`, `WeakRef`, `Instance`, `Shared`, `Deferred`, `Waypoint`, `Fn`, the marks `Mark`, `Persistence` and `Sendability`, `panic`, `spawn`, `defer`, and built-in traits (`Sendable`, `DataKind`, `Awaitable`, `Disposable`, `Iterable`, `Container`, `Indexable`, `IndexAssignable`, `Convertible`, `Default`, `Stringable`, `Parsable`, `Comparable`, arithmetic/bitwise traits).
-- **Standard library (must be imported):**
+- **Standard library modules (§13.1, §19.2)**
   - `'inbox'`: `Inbox`, `Revertible`
-  - `'strings'`: `indexOf`, `lastIndexOf`, `startsWith`, `endsWith`, `slice`, `split`, `trim`, `trimStart`, `trimEnd`, `padStart`, `padEnd`, `repeat`, `replace`, `replaceAll`, `toUpperCase`, `toLowerCase`, `format`, `graphemes`, `utf16Length` (import a function by name to call it as a `String` method: `s.replaceAll(a, b)`)
+  - `'strings'`: `indexOf`, `lastIndexOf`, `startsWith`, `endsWith`, `slice`, `split`, `trim`, `trimStart`, `trimEnd`, `padStart`, `padEnd`, `repeat`, `replace`, `replaceAll`, `toUpperCase`, `toLowerCase`, `format`, `graphemes`, `utf16Length`. A String receiver finds these methods in `strings`, as in `s.replaceAll(a, b)` or `t.format(value)`. With a namespace import, `strings.format(t, value)` passes the receiver by position.
   - `'json'`: `Json`, `Encodable`, `Decodable`, `parse<T>(s) -> Result<T>`, `stringify(v)`, `encode`, `decode`, `encodeText`, `decodeText`, `JsonName`, `JsonSkip`, `JsonBigInt`
   - `'regex'`: `Regex{pattern}`, `Regex.parse(s)`, `Match`, `test`, `find`, `findAll`, `replace`, `replaceAll`, `split`, `escape`
   - `'time'`, `'math'`, `'decimal'`, `'crypto'`, `'random'`, `'log'`, `'runtime'`, `'collections'` (`WeakMap`), `'futures'`, `'rpc'`, `'fanout'`, `'testing'`

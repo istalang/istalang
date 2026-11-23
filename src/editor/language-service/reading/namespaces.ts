@@ -13,6 +13,7 @@ export function importedModule(
   namespace: NamespaceEntity,
 ): ProgramModule | undefined {
   const importer = bindings.moduleOf(namespace);
-  const imported = importer && program.modules.get(importer)?.imports.get(namespace.declaration);
+  const imported =
+    importer && program.modules.get(importer)?.directiveTargets.get(namespace.declaration);
   return imported && program.modules.get(imported);
 }

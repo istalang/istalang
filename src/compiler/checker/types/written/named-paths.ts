@@ -9,7 +9,8 @@
  *   the binder leaves unresolved, since only checking knows the type.
  */
 
-import type { Bindings, Entity } from '../../../binder/entities.ts';
+import type { Bindings } from '../../../binder/bindings.ts';
+import type { Entity } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../syntax/types/index.ts';

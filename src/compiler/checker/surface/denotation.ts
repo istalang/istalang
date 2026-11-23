@@ -15,6 +15,7 @@
  *   reads each pass apart (checked-body.ts `CheckedBody`), one call per site.
  */
 
+import type { NamedFunction, NameOrigin } from '../../binder/bindings.ts';
 import type {
   Entity,
   NamespaceEntity,
@@ -58,6 +59,7 @@ type Declared =
  * variant's enum; undefined where it has none.
  */
 export interface Denotation {
+  readonly origins: readonly NameOrigin[];
   readonly declared: Declared;
   readonly type: Type | undefined;
 }
@@ -79,7 +81,7 @@ export interface TypeMembers {
   /**
    * Functions taking it as `self`, among those its module sees and those beside the type (§13.1).
    */
-  readonly methods: readonly FunctionDeclaration[];
+  readonly methods: readonly NamedFunction[];
   /** Getters taking it as `self`, read as fields are, found as its methods are (§5.2). */
   readonly getters: readonly ReadMember[];
   /** The keys its keyed indexes take, read as fields are (§10.2). */
