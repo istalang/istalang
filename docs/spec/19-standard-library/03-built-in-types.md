@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -18,3 +18,4 @@ tags: [language, spec]
 - Methods on primitives are ordinary functions whose `self` is a primitive, such as `"abc".indexOf("b")` or `2.toString()`.
 - **`Shared<T>`** is the prelude's shared struct of one value (§5.4).
 - **`WeakRef<T>`** refers to a disposable value without holding it (§16).
+- Bracket reads on strings, arrays and maps use their `op_index` overloads. Array and map writes use `op_setIndex` (§10.2).

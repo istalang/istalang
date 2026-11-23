@@ -266,7 +266,7 @@ describe('top-level constants hold only what compile time computes', () => {
     ['a tuple element', 'const t = (1, 2)\nconst x = t.0', 't.0', reports.notConstant],
     [
       'a map literal of a type other than Map, which calls its functions',
-      'struct Bag {}\nfn Bag.default() -> Bag: Bag\nfn setIndex(self: &Bag, key: Int, value: Int):\n  return\nconst b: Bag = [1: 1]',
+      'struct Bag {}\nfn Bag.default() -> Bag: Bag\nfn op_setIndex(self: &Bag, key: Int, value: Int):\n  return\nconst b: Bag = [1: 1]',
       '[1: 1]',
       reports.notConstant,
     ],

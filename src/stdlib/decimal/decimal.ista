@@ -72,45 +72,45 @@ fn Decimal.fromJson(value: json.Json, path: String) -> Result<Decimal>:
   json.decodeText(value, path)
 
 # `+`, `-` and `*` are exact.
-fn add(left: Decimal, right: Decimal) -> Decimal:
+fn op_add(left: Decimal, right: Decimal) -> Decimal:
   const (leftUnits, rightUnits), scale = _aligned(left, right)
   _of(leftUnits + rightUnits, scale)
 
-fn add(left: Decimal, right: Int) -> Decimal:
+fn op_add(left: Decimal, right: Int) -> Decimal:
   left + Decimal(right)
 
-fn add(left: Int, right: Decimal) -> Decimal:
+fn op_add(left: Int, right: Decimal) -> Decimal:
   Decimal(left) + right
 
-fn subtract(left: Decimal, right: Decimal) -> Decimal:
+fn op_subtract(left: Decimal, right: Decimal) -> Decimal:
   const (leftUnits, rightUnits), scale = _aligned(left, right)
   _of(leftUnits - rightUnits, scale)
 
-fn subtract(left: Decimal, right: Int) -> Decimal:
+fn op_subtract(left: Decimal, right: Int) -> Decimal:
   left - Decimal(right)
 
-fn subtract(left: Int, right: Decimal) -> Decimal:
+fn op_subtract(left: Int, right: Decimal) -> Decimal:
   Decimal(left) - right
 
-fn multiply(left: Decimal, right: Decimal) -> Decimal:
+fn op_multiply(left: Decimal, right: Decimal) -> Decimal:
   const leftUnits, leftScale = left._parts()
   const rightUnits, rightScale = right._parts()
   _of(leftUnits * rightUnits, leftScale + rightScale)
 
-fn multiply(left: Decimal, right: Int) -> Decimal:
+fn op_multiply(left: Decimal, right: Int) -> Decimal:
   left * Decimal(right)
 
-fn multiply(left: Int, right: Decimal) -> Decimal:
+fn op_multiply(left: Int, right: Decimal) -> Decimal:
   Decimal(left) * right
 
-fn negate(value: Decimal) -> Decimal:
+fn op_negate(value: Decimal) -> Decimal:
   const units, scale = value._parts()
   _decimal(-units, scale)
 
 # `/` rounds half to even to 34 significant digits, as IEEE 754's decimal128 does; `divide` with
 # `places` rounds the exact quotient to that many digits after the point. There is no infinite
 # Decimal, so every division by zero panics.
-fn divide(left: Decimal, right: Decimal) -> Decimal:
+fn op_divide(left: Decimal, right: Decimal) -> Decimal:
   const dividend, divisor = _ratio(left, right)
   if dividend == 0: return Decimal(0)
   # The quotient lies between 10 ** (magnitude - 1) and 10 ** (magnitude + 1), so moved `shift`
@@ -121,10 +121,10 @@ fn divide(left: Decimal, right: Decimal) -> Decimal:
   if whole >= 10 ** _significantDigits: shift -= 1
   _of(_scaledQuotient(dividend, divisor, shift, Rounding.HalfEven), shift)
 
-fn divide(left: Decimal, right: Int) -> Decimal:
+fn op_divide(left: Decimal, right: Int) -> Decimal:
   left / Decimal(right)
 
-fn divide(left: Int, right: Decimal) -> Decimal:
+fn op_divide(left: Int, right: Decimal) -> Decimal:
   Decimal(left) / right
 
 fn divide(
@@ -154,24 +154,24 @@ fn floorDivide(left: Decimal, right: Int) -> Decimal:
 fn floorDivide(left: Int, right: Decimal) -> Decimal:
   Decimal(left) // right
 
-fn remainder(left: Decimal, right: Decimal) -> Decimal:
+fn op_remainder(left: Decimal, right: Decimal) -> Decimal:
   left - (left // right) * right
 
-fn remainder(left: Decimal, right: Int) -> Decimal:
+fn op_remainder(left: Decimal, right: Int) -> Decimal:
   left % Decimal(right)
 
-fn remainder(left: Int, right: Decimal) -> Decimal:
+fn op_remainder(left: Int, right: Decimal) -> Decimal:
   Decimal(left) % right
 
-fn compare(left: Decimal, right: Decimal) -> Int:
+fn op_compare(left: Decimal, right: Decimal) -> Int:
   const (leftUnits, rightUnits), _ = _aligned(left, right)
-  compare(leftUnits, rightUnits)
+  op_compare(leftUnits, rightUnits)
 
-fn compare(left: Decimal, right: Int) -> Int:
-  compare(left, Decimal(right))
+fn op_compare(left: Decimal, right: Int) -> Int:
+  op_compare(left, Decimal(right))
 
-fn compare(left: Int, right: Decimal) -> Int:
-  compare(Decimal(left), right)
+fn op_compare(left: Int, right: Decimal) -> Int:
+  op_compare(Decimal(left), right)
 
 fn abs(self: Decimal) -> Decimal:
   const units, scale = self._parts()
@@ -187,7 +187,7 @@ fn floor(self: Decimal) -> Decimal: self.round(0, Rounding.Floor)
 fn ceil(self: Decimal) -> Decimal: self.round(0, Rounding.Ceiling)
 
 # Exact for an exponent of at least 0; a negative one divides as `/` does.
-fn power(base: Decimal, exponent: Int) -> Decimal:
+fn op_power(base: Decimal, exponent: Int) -> Decimal:
   const units, scale = base._parts()
   const places = scale * math.abs(exponent)
   if places > _maximumPlaces:
@@ -243,7 +243,7 @@ fn _rounded(dividend: Int, divisor: Int, mode: Rounding) -> Int:
   const quotient = dividend // divisor
   const remainder = dividend % divisor
   if remainder == 0: return quotient
-  const half = compare(2 * remainder, divisor)
+  const half = op_compare(2 * remainder, divisor)
   const below = quotient
   const above = quotient + 1
   match mode:

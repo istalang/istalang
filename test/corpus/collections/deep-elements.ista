@@ -1,15 +1,15 @@
 # outcome: 5
-# A program's own `index` and `setIndex` may recurse through elements as deep as any other
+# A program's own `op_index` and `op_setIndex` may recurse through elements as deep as any other
 # function: each element step is an ordinary call (§10.2).
 
 import * as runtime from 'runtime'
 
 struct Tree { children: Array<Tree>, value: Int }
 
-fn index(self: Tree, depth: Int) -> Int:
+fn op_index(self: Tree, depth: Int) -> Int:
   if depth == 0: self.value else: self.children[0][depth - 1]
 
-fn setIndex(self: &Tree, depth: Int, value: Int) -> Unit:
+fn op_setIndex(self: &Tree, depth: Int, value: Int) -> Unit:
   if depth == 0: self.value = value
   else: self.children[0][depth - 1] = value
 

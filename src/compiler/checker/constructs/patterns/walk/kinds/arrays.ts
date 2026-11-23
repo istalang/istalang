@@ -7,11 +7,14 @@
  * so only the walk of a pattern that may fail comes here.
  *
  * - The length, items and rest are read through prelude calls made at the pattern: `length`,
- *   `compare` against the fixed count when there is a rest, and `_patternItem` and `_patternRest`
+ *   `op_compare` against the fixed count when there is a rest, and `_patternItem` and `_patternRest`
  *   (the prelude's, so no program's replaces them).
  */
 
-import { arrayPatternFunctions } from '../../../../../../foundation/language/well-known/implicit-calls.ts';
+import {
+  arrayPatternFunctions,
+  operatorFunctions,
+} from '../../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Pattern, PatternPart, RestPattern } from '../../../../../syntax/patterns.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
@@ -24,7 +27,6 @@ import { arrayElement } from '../../../../types/type/well-known.ts';
 import { takenApart, type ValuePart } from '../parts.ts';
 import { rowsOf, shapedTake, type Take, takenWhole } from '../takes.ts';
 import { partTaken, type Reporting, type Taking } from '../taking.ts';
-import { compareFunction } from './ranges.ts';
 
 /** A walk taking an array's items: each takes its part, and its tests are found. */
 export interface ItemTaking extends Taking<Pattern | PatternPart> {
@@ -111,7 +113,7 @@ function arrayTest(
     call('item', arrayPatternFunctions.item, [part.type, intType], items);
   }
   if (hasRest) {
-    call('compare', compareFunction, [intType, intType]);
+    call('compare', operatorFunctions.compare, [intType, intType]);
     call('rest', arrayPatternFunctions.rest, [part.type, intType, intType], part.type);
   }
   const lengthPath = [...part.path, { kind: 'length', site } as const];

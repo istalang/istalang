@@ -3,7 +3,7 @@
  * several names reads the place converts into whichever field the key names, also when an
  * instantiation leaves the key one name (test/AGENTS.md, commutation); field steps past such a key
  * reach the part of whichever field it names; and an element written past it is refused, since
- * `setIndex` takes its container by `&` (§7.3).
+ * `op_setIndex` takes its container by `&` (§7.3).
  */
 
 import fc from 'fast-check';
@@ -65,7 +65,7 @@ describe('a write through a key of several names', () => {
     expect(await runMain('String', body, declarations)).toBe('0004');
   });
 
-  it("refuses an element written past it, whose setIndex takes the place by '&'", () => {
+  it("refuses an element written past it, whose op_setIndex takes the place by '&'", () => {
     const codes = codesOf(
       'struct Pair { left: Array<Int>, right: Array<Int> }',
       'fn setFirst(p: &Pair, k: keyof(Pair)):',

@@ -115,7 +115,7 @@ export type Made =
 /**
  * What a `compute` computes, of its operands: a constant (a literal, `Unit`, an offset, a condition
  * checking decided), the built-in `==` of two, `!=` `negated`, `not` of a `Bool`, whether a
- * `compare`'s result is in `relation`, or the one value its type holds (`typeValue`): a member
+ * `op_compare`'s result is in `relation`, or the one value its type holds (`typeValue`): a member
  * parameter over literal types, one literal per instantiation (§8.1), named as a value, or a field
  * loop's key in its pass over the fields not known yet, the name of each field it visits (§11.2).
  */

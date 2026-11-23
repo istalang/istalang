@@ -6,8 +6,8 @@
  *   register holds (a variable passed by `&` or captured, a transient, the struct behind a shared
  *   struct's handle), or the place a reference register refers to. Its path steps into a tuple's
  *   element, a struct's field or a known variant's field, each a step of its own kind.
- * - **An indexed element is no step:** lowering reads it with its container's `index` and writes it
- *   back with `setIndex` (docs/arch/definition.md, "Places"), so following a path never runs code.
+ * - **An indexed element is no step:** lowering reads it with its container's `op_index` and writes it
+ *   back with `op_setIndex` (docs/arch/definition.md, "Places"), so following a path never runs code.
  * - **Writes are in place when unique.** `store` changes each value along its path where nothing
  *   else holds it, and copies it from there down where something does (ir-first design, decision
  *   5); derived data cached for a value changed in place is forgotten with it.

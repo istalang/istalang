@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -23,7 +23,7 @@ fn top<T>(self: Stack<T>) -> T?:          # takes a copy
     self.items.at(-1)
 ```
 
-`s.push(3)` calls `push` with `self` bound to `s`. When `self` is a reference, the `&` is implicit at the call, so `s.push(3)` modifies `s`. A name after `.` is a field of the receiver, else a getter or a method taking it (§5.2), found as calls find functions (§13.1), else a key of a keyed `index` taking it (§10.2).
+`s.push(3)` calls `push` with `self` bound to `s`. When `self` is a reference, the `&` is implicit at the call, so `s.push(3)` modifies `s`. A name after `.` is a field of the receiver, else a getter or a method taking it (§5.2), found as calls find functions (§13.1), else a key of a keyed `op_index` taking it (§10.2).
 
 A method can also be called as a plain function: `push(&s, 3)` is the same call as `s.push(3)`.
 

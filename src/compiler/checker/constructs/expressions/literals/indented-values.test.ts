@@ -180,7 +180,7 @@ describe('meaning by type: maps, arrays, unions, untyped blocks and constants (Â
       'type EnvKey = "region" | "tier"',
       'struct Dict { entries: Map<String, Int> }',
       'fn Dict.default() -> Dict: Dict{entries: [:]}',
-      'fn setIndex(self: &Dict, key: String, value: Int): self.entries[key] = value',
+      'fn op_setIndex(self: &Dict, key: String, value: Int): self.entries[key] = value',
     );
     const body = lines(
       'const m: Map<EnvKey, Int> =',

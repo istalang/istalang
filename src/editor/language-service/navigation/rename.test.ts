@@ -303,6 +303,13 @@ describe('renaming', () => {
     });
   });
 
+  it('refuses a local function name that would capture an operator call', () => {
+    const { program, named } = navigable({
+      main: 'fn demo() -> Int:\n  fn combine(a: Int, b: Int) -> Int: a * b\n  op_add(2, 3)\n',
+    });
+    expect(renamed(program, named('main', 'combine'), 'op_add')).toMatchObject({ kind: 'refused' });
+  });
+
   it('refuses a new name that is none, or changes privacy or case', () => {
     const { program, named } = navigable({ main: 'fn tally(x: Int) -> Int: x\n' });
     const tally = named('main', 'tally');

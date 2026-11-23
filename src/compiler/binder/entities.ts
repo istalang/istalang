@@ -19,6 +19,7 @@
  */
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
+import type { Convention } from '../../foundation/language/naming.ts';
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
 import { memo, SequenceMemo } from '../../foundation/structures/memo.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -179,6 +180,24 @@ export type Entity =
   | VariantEntity
   | VariantsEntity
   | NamespaceEntity;
+
+const entityConventions = {
+  functions: 'function',
+  namespace: 'value',
+  primitive: 'type',
+  self: 'type',
+  type: 'type',
+  variant: 'type',
+  variants: 'type',
+} as const satisfies Record<Exclude<Entity['kind'], 'variable'>, Convention>;
+
+/** The naming convention of a declaration, including a function bound as a local variable. */
+export function conventionOf(entity: Entity): Convention {
+  if (entity.kind === 'variable') {
+    return localFunctionOf(entity) === undefined ? 'value' : 'function';
+  }
+  return entityConventions[entity.kind];
+}
 
 /** What names may follow and a dot: a module's namespace, or an enum's variants. */
 export type Qualifier = NamespaceEntity | (TypeEntity & { readonly declaration: EnumDeclaration });

@@ -197,8 +197,8 @@ Every value holding a disposable, a future included, has an owner the code names
 ### 19. Operator functions are `op_` names
 
 - **The rule.** A function an operator's symbol calls is named `op_` and its name today, as C# compiles its operators to `op_Addition`: `op_add`, `op_subtract`, `op_multiply`, `op_divide`, `op_remainder`, `op_negate`, `op_power`, `op_bitAnd`, `op_bitOr`, `op_bitXor`, `op_bitNot`, `op_shiftLeft`, `op_shiftRight`, `op_compare`, `op_index` and `op_setIndex` (§10.2). The naming exception also admits `op_call`, whose call behavior comes with Rule 24. Their traits require those names (`Addable` requires `op_add`); conformance stays structural, and a type's module declares `fn op_add(a: Money, b: Money)`.
-- **So common names are free.** A user's `fn add(x: Int, y: Int)` or `fn compare(a: Int, b: Int)` is an ordinary function, clashing with nothing, and `+` stays the prelude's. Today it is error 5105, then 5003 at every `+` in the module.
-- **The `_` breaks camelCase on purpose:** it marks a function the syntax calls, as C#'s `op_` and Python's `__add__` do. Nothing else changes: `a.op_add(b)` is an ordinary call.
+- **So common names are free.** A user's `fn add(x: Int, y: Int)` or `fn compare(a: Int, b: Int)` is an ordinary function, clashing with nothing, and `+` stays the prelude's. Rule 19 removes the pre-P6 5105 declaration conflict and 5003 ambiguity at `+`.
+- **The `_` breaks camelCase on purpose:** it marks a function the syntax calls, as C#'s `op_` and Python's `__add__` do. Explicit `op_add(a, b)` uses ordinary overload resolution. A declaration taking `self` also supports method syntax, `a.op_add(b)` (§6.2).
 - **Functions a word or the runtime calls keep their names,** as code calls them by name too: `includes`, `iterate`, `from`, `toString`, `onAwait`, `dispose`.
 
 ### 20. Constants, widening and decided branches
@@ -325,7 +325,7 @@ Every value holding a disposable, a future included, has an owner the code names
 | 23 | `/a\\/` | error | a `Regex` matching `a\` |
 | 5, 23 | `[ ⏎ /a+/ ⏎ /b+/ ⏎ ]` | error | two regexes; `ista fmt` writes the `,` |
 | 23 | `/a(/` | error | a compile error: an invalid pattern |
-| 19 | `fn add(x: Int, y: Int)`, `fn compare(a: Int, b: Int)` | error 5105, then 5003 at every `+` | ordinary functions |
+| 19 | `fn add(x: Int, y: Int)`, `fn compare(a: Int, b: Int)` | error 5105, then 5003 at every `+` | ordinary functions (implemented) |
 | 4 | local `fn trim(self: String)` | (no clash today) | error 5105 at the declaration |
 
 ## What changes in power

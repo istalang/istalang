@@ -16,7 +16,7 @@
  *   `(key, value)`, so `for key, value in m:` works directly.
  */
 
-import { collectionFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import { iterateFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Comprehension, Expression } from '../../../syntax/expressions/index.ts';
 import type { For } from '../../../syntax/statements/index.ts';
@@ -101,9 +101,7 @@ export function iteratedItem(
     node,
     span: iterable.span,
     role: 'iterate',
-    candidates: topLevelCandidates(context.checker, context.module, collectionFunctions.iterate, [
-      type,
-    ]),
+    candidates: topLevelCandidates(context.checker, context.module, iterateFunction, [type]),
     arguments: [{ type, passing: 'value' }],
     failure,
   });

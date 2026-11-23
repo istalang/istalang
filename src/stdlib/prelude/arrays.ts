@@ -11,6 +11,7 @@
 
 import { type NativeKeys, parameterKey, referenceKey } from '../../definition/extern-key.ts';
 import { elementsOf } from '../../definition/values/values.ts';
+import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext, Natives } from '../../runtime/natives.ts';
@@ -37,11 +38,11 @@ export const arrayNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     [xs, start, end],
     context,
   ) => arrayOf(sliced(elementsOf(xs), int(start), optionalInt(context, end))),
-  [keys.of('index', array, 'Int')]: ([xs, index]) => {
+  [keys.of(operatorFunctions.index, array, 'Int')]: ([xs, index]) => {
     const elements = elementsOf(xs);
     return elements[checkedIndex(int(index), elements.length, what)] ?? null;
   },
-  [keys.of('index', array, range)]: ([xs, span], context) => {
+  [keys.of(operatorFunctions.index, array, range)]: ([xs, span], context) => {
     const elements = elementsOf(xs);
     return arrayOf(selected(elements, selectionOf(rangeOf(context, span), elements.length, what)));
   },
@@ -62,12 +63,18 @@ const changingNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     const popped = context.changes(0).pop();
     return popped === undefined ? unreachable('An empty array is popped.') : popped;
   },
-  [keys.of('setIndex', referenceKey(array), 'Int', item)]: ([xs, index, element], context) => {
+  [keys.of(operatorFunctions.setIndex, referenceKey(array), 'Int', item)]: (
+    [xs, index, element],
+    context,
+  ) => {
     const position = checkedIndex(int(index), elementsOf(xs).length, what);
     context.changes(0).splice(position, 1, [element ?? null]);
     return null;
   },
-  [keys.of('setIndex', referenceKey(array), range, array)]: ([xs, span, replacement], context) => {
+  [keys.of(operatorFunctions.setIndex, referenceKey(array), range, array)]: (
+    [xs, span, replacement],
+    context,
+  ) => {
     const selection = selectionOf(rangeOf(context, span), elementsOf(xs).length, what);
     const changes = context.changes(0);
     for (const { start, count, items } of splicesOf(selection, elementsOf(replacement))) {

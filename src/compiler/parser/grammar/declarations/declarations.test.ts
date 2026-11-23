@@ -120,10 +120,10 @@ describe('type declarations', () => {
       lines(
         'trait Monoid:',
         '    fn Self.zero() -> Self',
-        '    fn add(left: Self, right: Self) -> Self',
+        '    fn op_add(left: Self, right: Self) -> Self',
         '    value: Int',
       ),
-      `(TraitDeclaration Monoid [] [(FunctionDeclaration Self zero [] [] ${named('Self')} _) (FunctionDeclaration _ add [] [(Parameter left _ ${named('Self')} _) (Parameter right _ ${named('Self')} _)] ${named('Self')} _) ${field('value', int)}])`,
+      `(TraitDeclaration Monoid [] [(FunctionDeclaration Self zero [] [] ${named('Self')} _) (FunctionDeclaration _ op_add [] [(Parameter left _ ${named('Self')} _) (Parameter right _ ${named('Self')} _)] ${named('Self')} _) ${field('value', int)}])`,
     ],
     [
       'type Entries<T> = Array<(String, T)>',

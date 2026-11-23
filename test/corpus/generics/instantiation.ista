@@ -6,7 +6,7 @@ import * as runtime from 'runtime'
 
 trait Monoid:
   fn Self.zero() -> Self
-  fn add(left: Self, right: Self) -> Self
+  fn op_add(left: Self, right: Self) -> Self
 
 struct Pair<A, B> { a: A, b: B }
 
@@ -15,7 +15,7 @@ struct Money { cents: Int }
 fn Int.zero() -> Int: 0
 fn Float.zero() -> Float: 0.0
 fn Money.zero() -> Money: Money{cents: 0}
-fn add(left: Money, right: Money) -> Money:
+fn op_add(left: Money, right: Money) -> Money:
   Money{cents: left.cents + right.cents}
 
 fn twice<T is Monoid>(x: T) -> T: x + x

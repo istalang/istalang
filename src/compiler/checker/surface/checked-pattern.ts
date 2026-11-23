@@ -140,7 +140,7 @@ export interface PartBinding {
  * - A `TypeTest`: what the part holds.
  * - `equal`: the part `==` a value: a literal or comparison's expression, a top-level constant's
  *   name, or an array pattern's fixed item count; `negated` for `!=`.
- * - `compare`: `compare(part, value)`, the implicit call recorded at `site`, is in `relation`: a
+ * - `compare`: `op_compare(part, value)`, the implicit call recorded at `site`, is in `relation`: a
  *   struct pattern's field ordering, a range pattern's bound, or an array pattern's rest length.
  * - `or`: one of the alternatives matches, the first that does deciding what the names bind. An
  *   alternative its part's type rules out is left out of it.

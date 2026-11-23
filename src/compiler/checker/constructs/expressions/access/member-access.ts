@@ -5,7 +5,7 @@
  *   type parameter, a field a constraint requires (§8.2). What else the name may mean is the
  *   receiver's (resolution/choosing/member-meaning.ts): a member that isn't a field may be a
  *   getter, read by calling it (rules/getters.ts), and a name no member has a key of a keyed
- *   `index`, read as `x["k"]` (§10.2); one that is none is reported as unknown here, listing the
+ *   `op_index`, read as `x["k"]` (§10.2); one that is none is reported as unknown here, listing the
  *   keys where keyed indexes take the receiver, or, when it is a field of the value behind a
  *   handle, as to be read with `->` (§10.2); a call of one is a method call (../calls.ts). How each read reaches its field is recorded for lowering
  *   (`FieldReads`, checked-field.ts). A name on a type means one member (§5.2): a use finding a

@@ -15,10 +15,10 @@
  * - A literal is a map literal only with an entry or as `[:]` (the parser decides), so `[...m]`
  *   is an array of `m`'s entries. Where a `Map` is expected, `[]` is an empty map.
  * - Where another declared type `C` is expected, a map literal, and an empty `[]`, starts from
- *   `C`'s default, Default's witness, and assigns each entry with `setIndex`, as `c[k] = v` would
+ *   `C`'s default, Default's witness, and assigns each entry with `op_setIndex`, as `c[k] = v` would
  *   (§3.3). Those are calls the language makes (resolution/applying/implicit.ts), which must run at
  *   once (resolution/calls/collection-functions.ts): Default's `default` gives its type, never a
- *   future. Keys and values are checked on their own there, since `setIndex` is chosen by their
+ *   future. Keys and values are checked on their own there, since `op_setIndex` is chosen by their
  *   types.
  * - An expected `T?` guides a literal like an expected `T`; fitting it then wraps the value (§4.2).
  * - Passed to a call, a literal whose own items don't decide its type, or an empty one, has the
@@ -84,7 +84,7 @@ export function expectedArrayItem(
 
 /**
  * A map literal, or an empty `[]`, of the declared type `type`: its `default()`, then a
- * `setIndex` for each entry and for each item of each spread (§3.3).
+ * `op_setIndex` for each entry and for each item of each spread (§3.3).
  */
 export function checkDeclaredLiteral(
   context: BodyContext,
@@ -109,7 +109,7 @@ export function checkDeclaredLiteral(
 }
 
 /**
- * The `setIndex` that assigns `entry` of a literal of `type`, or its spread's items; only the
+ * The `op_setIndex` that assigns `entry` of a literal of `type`, or its spread's items; only the
  * entry is checked when the literal has no value to assign it to (`failure` undefined).
  */
 function insertEntry(

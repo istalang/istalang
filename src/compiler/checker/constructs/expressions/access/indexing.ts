@@ -1,19 +1,19 @@
 /**
- * Indexing and slicing (§10.2): `x[k]` calls `index(x, k)`, found like an operator's function and
+ * Indexing and slicing (§10.2): `x[k]` calls `op_index(x, k)`, found like an operator's function and
  * chosen as the method call `x.index(k)` is, `x` giving its type parameters exactly (§8.1), as the
- * keyed read `x.k` is (rules/getters.ts), among the `index` functions taking both by value, as the
- * brackets pass them; so any type with an `index` can be indexed, and slicing is indexing with a
+ * keyed read `x.k` is (rules/getters.ts), among the `op_index` functions taking both by value, as the
+ * brackets pass them; so any type with an `op_index` can be indexed, and slicing is indexing with a
  * `Range`. Writing an element is the rule of places (resolution/calls/places.ts). An index can be
  * a link of an optional chain (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
  *
  * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads the
- * field `k` names, typed `S[K]`, before any `index`. Where `S` declares no `index` of its own, the
+ * field `k` names, typed `S[K]`, before any `op_index`. Where `S` declares no `op_index` of its own, the
  * brackets expect a key, so a literal there is one (`s["region"]`); where it does, a key is what
- * a key's type makes one, and anything else calls `index`: a literal key has its literal type
- * where `index` takes one, as `K in keyof(S)` does.
+ * a key's type makes one, and anything else calls `op_index`: a literal key has its literal type
+ * where `op_index` takes one, as `K in keyof(S)` does.
  */
 
-import { collectionFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
+import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Index } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
@@ -61,7 +61,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
     resolveCall(context, {
       site: node,
       name: '[]',
-      candidates: topLevelCandidates(context.checker, context.module, collectionFunctions.index, [
+      candidates: topLevelCandidates(context.checker, context.module, operatorFunctions.index, [
         container,
         key,
       ]).filter((candidate) => readsByIndex(context.checker, candidate)),
@@ -78,10 +78,10 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
   return context.chains.continues(node) ? context.scopes.isolated(resolve) : resolve();
 }
 
-/** Whether a struct type declares an `index` taking its value, which a key gives way to (§10.2). */
+/** Whether a struct type declares an `op_index` taking its value, which a key gives way to (§10.2). */
 function declaresIndex(context: BodyContext, container: Type): boolean {
   const { checker, module } = context;
-  return topLevelCandidates(checker, module, collectionFunctions.index, [container]).some(
+  return topLevelCandidates(checker, module, operatorFunctions.index, [container]).some(
     (candidate) => takesAsSelf(checker, candidate, container),
   );
 }

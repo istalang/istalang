@@ -8,7 +8,7 @@
  * - Only a test module may import `testing`, or another test module (§18).
  * - The prelude is every module's outer scope. Reusing one of its names at the top level is an
  *   error, except for a function, declared or imported, which joins the prelude's overloads of its
- *   name, as a module's `fn add(left: Time, right: Duration)` joins the prelude's `add(Int, Float)`
+ *   name, as a module's `fn op_add(left: Time, right: Duration)` joins the prelude's `op_add(Int, Float)`
  *   (§10.2).
  * - A name still free after the prelude may be a variant that only the expected type identifies,
  *   if some enum of the program has a variant by that name. A called name may name functions only

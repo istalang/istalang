@@ -5,7 +5,7 @@
  * - argument-dependent lookup: the exported functions of that name in the modules declaring the
  *   arguments' own types, not their type arguments' (a primitive's is the prelude);
  * - the functions the constraints on a type parameter require, for every type parameter the
- *   arguments mention, so generic code calls `add(x, y)` on `T is Addable` like any other; and so
+ *   arguments mention, so generic code calls `op_add(x, y)` on `T is Addable` like any other; and so
  *   for every `any` type they mention, whose value's own type decides the function (§8.3);
  * - for a call written in a module on a union, the functions of its name that the traits visible
  *   there require (../conformance/union-traits.ts), which choosing tries only where no function

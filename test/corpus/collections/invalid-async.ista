@@ -1,5 +1,5 @@
 # error: 5306 at 19:3
-# A collection runs its `index` and `setIndex` at once, inside the place or literal that needs
+# A collection runs its `op_index` and `op_setIndex` at once, inside the place or literal that needs
 # them, so neither may be async (§10.2).
 
 import * as runtime from 'runtime'
@@ -8,9 +8,9 @@ struct Bag { values: Map<String, Int> }
 
 fn Bag.default() -> Bag: Bag{values: [:]}
 
-fn index(self: Bag, key: String) -> Int: self.values[key]
+fn op_index(self: Bag, key: String) -> Int: self.values[key]
 
-ista async fn setIndex(self: &Bag, key: String, value: Int):
+ista async fn op_setIndex(self: &Bag, key: String, value: Int):
   self.values[key] = value
 
 live async fn main(): await runtime.run(runtime.id()) _main()

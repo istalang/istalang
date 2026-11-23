@@ -7,7 +7,7 @@ import * as runtime from 'runtime'
 
 trait Monoid:
   fn Self.zero() -> Self
-  fn add(left: Self, right: Self) -> Self
+  fn op_add(left: Self, right: Self) -> Self
 
 struct Envelope<T is Sendable> { value: T }
 

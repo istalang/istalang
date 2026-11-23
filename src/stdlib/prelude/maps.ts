@@ -8,6 +8,7 @@
 
 import { type NativeKeys, parameterKey, referenceKey } from '../../definition/extern-key.ts';
 import { mapValueOf, type Value } from '../../definition/values/values.ts';
+import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { type NativeContext, type Natives, Panic } from '../../runtime/natives.ts';
 import { checkedIndex } from '../positions.ts';
@@ -36,14 +37,17 @@ export const mapNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     values.entryPosition(mapValueOf(m), k ?? null) !== undefined,
   [keys.of('delete', referenceKey(map), keyType)]: ([, k], context) =>
     context.changes(0).deleteEntry(k ?? null),
-  [keys.of('index', map, keyType)]: ([m, k], { values }) => {
+  [keys.of(operatorFunctions.index, map, keyType)]: ([m, k], { values }) => {
     const found = values.entryValue(mapValueOf(m), k ?? null);
     if (found === undefined) {
       throw new Panic('The map holds no such key.');
     }
     return found;
   },
-  [keys.of('setIndex', referenceKey(map), keyType, valueType)]: ([, k, v], context) => {
+  [keys.of(operatorFunctions.setIndex, referenceKey(map), keyType, valueType)]: (
+    [, k, v],
+    context,
+  ) => {
     context.changes(0).setEntry(k ?? null, v ?? null);
     return null;
   },
