@@ -30,6 +30,7 @@ import {
   literalMembers,
   membersNamed,
   namesOwnType,
+  patternName,
   variantOwners,
 } from '../../../../../compiler/checker/types/written/pattern-types.ts';
 import { casesOf } from '../../../../../compiler/syntax/expressions/readings.ts';
@@ -180,13 +181,16 @@ function mayRefer(checker: Checker, entity: Entity, type: Type | undefined): boo
   if (type === undefined) {
     return false;
   }
-  if (namesOwnType(checker, entity, type)) {
+  const name = patternName(checker, entity);
+  if (namesOwnType(name.type, type)) {
     return true;
   }
   if (type.kind === 'union') {
-    return entity.kind !== 'variants' && membersNamed(checker, entity, type.members).length > 0;
+    return (
+      entity.kind !== 'variants' && membersNamed(checker, name, type.members).members.length > 0
+    );
   }
-  return downcastTargetOf(checker, entity, type).kind === 'type';
+  return downcastTargetOf(checker, name, type).kind === 'type';
 }
 
 /** The fields of the matched type's variant of a name; none for a name no variant has. */

@@ -18,15 +18,8 @@
  *   (Rule 14.4), through the alias the pattern names when that is all of them.
  */
 
-import {
-  type LiteralPattern,
-  type NamePattern,
-  type Pattern,
-  type PatternPart,
-  patternHead,
-} from '../../../../syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../../../../syntax/patterns.ts';
 import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
@@ -37,14 +30,13 @@ import { intType, isLiteralOrNone } from '../../../types/type/primitives.ts';
 import {
   kindMembers,
   literalMembers,
+  type MemberCoverage,
   membersOfType,
-  patternTypeOf,
-  undecidedMeets,
 } from '../../../types/written/pattern-types.ts';
-import { coverOf, literalCover } from './covers.ts';
+import type { PatternHead } from './covers.ts';
 import { rangeHolds } from './kinds/ranges.ts';
 import { namedMembers } from './named-members.ts';
-import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
+import { narrowedTo, partWithin, type ValuePart } from './parts.ts';
 import type { Selection } from './pattern-tests.ts';
 import type { Reporting } from './taking.ts';
 
@@ -56,29 +48,30 @@ import type { Reporting } from './taking.ts';
  */
 export function memberTaken(
   walk: Reporting,
-  node: Pattern | PatternPart,
+  head: PatternHead,
   part: ValuePart,
   union: UnionType,
-): Selection | 'ruledOut' | undefined {
+): Selection | 'ruledOut' | 'refused' | undefined {
+  const { node } = head;
   const { context } = walk;
   const rules = context.checker.typeRules;
-  const isTypePattern =
-    node.kind === 'AnyPattern' || (node.kind === 'NamePattern' && namesType(context, node));
-  // A range takes whole the literals it holds, as a type pattern does those of its base.
-  const takesWhole = isTypePattern || node.kind === 'RangePattern';
-  const decided = selectedMembers(walk, node, union, !takesWhole);
-  if (decided === undefined) {
-    return undefined;
+  const named = head.name?.binding?.type;
+  const isTypePattern = headIsType(head);
+  const choice = candidates(walk, head, union);
+  if (choice === undefined || choice === 'refused') {
+    return choice;
   }
-  if (decided.length === 0) {
+  const { members, undecided } = choice;
+  if (members.length === 0) {
     return 'ruledOut';
   }
-  // Beside them, a type or `any(X)` pattern tests what it meets of a member an instantiation decides.
-  const covered = isTypePattern ? coverOf(context, node, union)?.covers : undefined;
-  const selected =
-    covered === undefined
-      ? decided
-      : [...decided, ...undecidedMeets(rules, covered, union.members)];
+  if (!(isTypePattern || node.kind === 'RangePattern') && members.length > 1) {
+    const texts = members.map(typeText);
+    const how = variantTelling(head, members) ?? telling(node, texts);
+    walk.report(checkerDiagnostics.severalMembers(node.span, typeText(union), texts, how));
+    return 'refused';
+  }
+  const selected = isTypePattern ? [...members, ...undecided] : members;
   const test: PatternTest = { kind: 'member', path: part.path, union, members: selected };
   const [only] = selected;
   if (only === undefined || selected.length > 1) {
@@ -86,7 +79,12 @@ export function memberTaken(
     const left = narrowedTo(part, selects, rules);
     return {
       test,
-      part: { ...left, type: asNamed(context, node, left.type) },
+      part:
+        node.kind === 'NamePattern' &&
+        named?.kind === 'type' &&
+        sameNormalForm(named.type, left.type)
+          ? { ...left, type: named.type }
+          : left,
       selects,
       decided: true,
     };
@@ -101,90 +99,14 @@ export function memberTaken(
   };
 }
 
-/**
- * Whether `node`, a pattern that may fail and doesn't bind, selects a member of `part`'s union: any
- * but a name naming the part's own type, which matches every value of it.
- */
-export function selectsMember(
-  context: BodyContext,
-  node: Pattern | PatternPart,
-  part: ValuePart,
-): boolean {
-  switch (node.kind) {
-    case 'LiteralPattern':
-    case 'RangePattern':
-    case 'TuplePattern':
-    case 'ArrayPattern':
-    case 'StructPattern':
-    case 'VariantCallPattern':
-    case 'AnyPattern':
-      return true;
-    case 'NamePattern': {
-      const name = lastName(node.path);
-      return !(isMissingName(name) || namesOwn(context, node, part));
-    }
-    default:
-      return false;
-  }
-}
-
-/**
- * Whether a name pattern names `part`'s own type, a union, as an alias of it does; an alias of
- * another union, or of the part's union before earlier cases narrowed it, selects its members.
- */
-function namesOwn(context: BodyContext, node: NamePattern, part: ValuePart): boolean {
-  const named = namedType(context, node);
-  return named?.kind === 'union' && sameNormalForm(named, ownTypeOf(part));
-}
-
-/** `type`, as the type `node` names where it is that type, so what binds it keeps its alias. */
-function asNamed(context: BodyContext, node: Pattern | PatternPart, type: Type): Type {
-  const named = node.kind === 'NamePattern' ? namedType(context, node) : undefined;
-  return named !== undefined && sameNormalForm(named, type) ? named : type;
-}
-
-/** The one type a name pattern names, as patternTypeOf says; undefined when it names none. */
-function namedType(context: BodyContext, node: NamePattern): Type | undefined {
-  const entity = context.entityOf(lastName(node.path));
-  const named = entity === undefined ? undefined : patternTypeOf(context.checker, entity);
-  return named?.kind === 'type' ? named.type : undefined;
-}
-
-/** Whether a name pattern that refers names a type, rather than a variant or a constant. */
-function namesType(context: BodyContext, node: NamePattern): boolean {
-  const entity = context.entityOf(lastName(node.path));
+/** A type pattern can select several members and keeps slices decided only at instantiation. */
+function headIsType({ node, name }: PatternHead): boolean {
   return (
-    entity !== undefined &&
-    entity.kind !== 'variant' &&
-    entity.kind !== 'variants' &&
-    entity.kind !== 'variable' &&
-    patternTypeOf(context.checker, entity).kind !== 'none'
+    node.kind === 'AnyPattern' ||
+    (node.kind === 'NamePattern' &&
+      name?.binding !== undefined &&
+      name.binding.type.kind !== 'none')
   );
-}
-
-/**
- * The members of `union` that `node`, a pattern that could fail, selects, none when the union
- * rules it out; undefined after reporting that it selects several where it must select one
- * (`single`).
- */
-function selectedMembers(
-  walk: Reporting,
-  node: Pattern | PatternPart,
-  union: UnionType,
-  single: boolean,
-): readonly Type[] | undefined {
-  const members = candidates(walk, node, union);
-  if (members === undefined) {
-    return undefined;
-  }
-  const text = typeText(union);
-  if (single && members.length > 1) {
-    const texts = members.map(typeText);
-    const how = variantTelling(walk.context, node, members) ?? telling(node, texts);
-    walk.report(checkerDiagnostics.severalMembers(node.span, text, texts, how));
-    return undefined;
-  }
-  return members;
 }
 
 /**
@@ -213,17 +135,12 @@ function telling(node: Pattern | PatternPart, texts: readonly string[]): string 
  * among several enums, else with the type arguments of one instance; undefined for any other
  * pattern.
  */
-function variantTelling(
-  context: BodyContext,
-  node: Pattern | PatternPart,
-  members: readonly Type[],
-): string | undefined {
+function variantTelling({ node, name }: PatternHead, members: readonly Type[]): string | undefined {
   if (node.kind !== 'VariantCallPattern') {
     return undefined;
   }
-  const name = patternHead(node)?.path;
-  const variant = name === undefined ? undefined : lastName(name);
-  const entity = variant === undefined ? undefined : context.entityOf(variant);
+  const variant = name?.identifier;
+  const entity = name?.binding?.entity;
   const [first] = members;
   if ((entity?.kind !== 'variant' && entity?.kind !== 'variants') || first?.kind !== 'nominal') {
     return undefined;
@@ -239,56 +156,65 @@ function variantTelling(
 /** The members `node` may select, as its kind says; undefined for a name naming nothing. */
 function candidates(
   walk: Reporting,
-  node: Pattern | PatternPart,
+  head: PatternHead,
   union: UnionType,
-): readonly Type[] | undefined {
+): MemberCoverage | 'refused' | undefined {
+  const { node } = head;
   const { context } = walk;
   const { members } = union;
+  const rules = context.checker.typeRules;
+  let selected: readonly Type[];
   switch (node.kind) {
-    case 'LiteralPattern':
-      return literalSelected(context, members, node);
+    case 'LiteralPattern': {
+      const literal = head.at(union)?.covers;
+      selected = literal === undefined ? [] : literalMembers(members, literal, rules);
+      break;
+    }
     case 'RangePattern':
-      return membersOfType(context.checker.typeRules, intType, members).filter(
+      selected = membersOfType(rules, intType, members).members.filter(
         (member) =>
           member.kind !== 'literal' ||
           (typeof member.value === 'bigint' && rangeHolds(node, member.value)),
       );
+      break;
     case 'TuplePattern':
-      return kindMembers(context.checker, { kind: 'tuple', count: node.elements.length }, members);
+      selected = kindMembers(
+        context.checker,
+        { kind: 'tuple', count: node.elements.length },
+        members,
+      );
+      break;
     case 'ArrayPattern':
-      return kindMembers(context.checker, { kind: 'array' }, members);
+      selected = kindMembers(context.checker, { kind: 'array' }, members);
+      break;
     case 'AnyPattern': {
-      const covered = coverOf(context, node, union)?.covers;
-      return covered === undefined
-        ? []
-        : membersOfType(context.checker.typeRules, covered, members);
+      const covered = head.at(union)?.covers;
+      return covered === undefined ? undefined : membersOfType(rules, covered, members);
     }
-    case 'NamePattern':
-      return namedMembers(walk, node, union);
+    case 'NamePattern': {
+      const named = head.name?.binding?.type;
+      if (
+        isMissingName(lastName(node.path)) ||
+        (named?.kind === 'type' && named.type.kind === 'union' && sameNormalForm(named.type, union))
+      ) {
+        return undefined;
+      }
+      return namedMembers(walk, head.name, union) ?? 'refused';
+    }
     case 'VariantCallPattern':
-      return namedMembers(walk, node.callee, union);
+      return namedMembers(walk, head.name, union) ?? 'refused';
     case 'StructPattern': {
       if (node.type !== undefined) {
-        return namedMembers(walk, node.type, union);
+        return namedMembers(walk, head.name, union) ?? 'refused';
       }
       const fields = node.fields.flatMap((item) =>
         item.kind === 'Invalid' ? [] : [item.field.text],
       );
-      return kindMembers(context.checker, { kind: 'shape', fields }, members);
+      selected = kindMembers(context.checker, { kind: 'shape', fields }, members);
+      break;
     }
     default:
-      return members;
+      return undefined;
   }
-}
-
-/**
- * The members a literal pattern selects (types/written/pattern-types.ts `literalMembers`).
- */
-function literalSelected(
-  context: BodyContext,
-  members: readonly Type[],
-  node: LiteralPattern,
-): readonly Type[] {
-  const literal = literalCover(node)?.covers;
-  return literal === undefined ? [] : literalMembers(members, literal, context.checker.typeRules);
+  return { members: selected, undecided: [] };
 }

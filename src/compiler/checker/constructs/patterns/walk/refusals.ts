@@ -12,10 +12,10 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PartBinding } from '../../../surface/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { namesOwnType } from '../../../types/written/pattern-types.ts';
+import { namesOwnType, type PatternName } from '../../../types/written/pattern-types.ts';
 import { anyShape, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import type { ItemTaking } from './kinds/arrays.ts';
-import { calledVariant, takeVariantBraces, variantBraced } from './kinds/variant-calls.ts';
+import { takeVariantBraces, variantBraced } from './kinds/variant-calls.ts';
 import type { ValuePart } from './parts.ts';
 import { type Take, takenWhole } from './takes.ts';
 
@@ -33,7 +33,7 @@ interface Refused {
 }
 
 /**
- * `node`, a call pattern naming no variant, reported (`calledVariant`); undefined for any other
+ * `node`, a call pattern naming no variant, reported; undefined for any other
  * pattern. Its arguments are each taken over the error type, so their names bind and what they
  * compare with is checked, in a target only bound, which must always match. Naming its value's own
  * type, it meant the value whole, so it covers it and nothing more is reported of its `match`;
@@ -43,9 +43,20 @@ export function refusedCall(
   walk: Refusing,
   node: Pattern | PatternPart,
   part: ValuePart,
+  name: PatternName | undefined,
 ): Refused | undefined {
-  if (node.kind !== 'VariantCallPattern' || calledVariant(walk, node) !== undefined) {
+  const entity = name?.entity;
+  if (
+    node.kind !== 'VariantCallPattern' ||
+    entity?.kind === 'variant' ||
+    entity?.kind === 'variants'
+  ) {
     return undefined;
+  }
+  if (entity !== undefined) {
+    walk.report(
+      checkerDiagnostics.notVariantCalled(node.callee.span, lastName(node.callee.path).text),
+    );
   }
   if (walk.refutable) {
     for (const argument of node.arguments) {
@@ -54,8 +65,7 @@ export function refusedCall(
   } else {
     bindAt(walk, node, part, errorType);
   }
-  const entity = walk.context.entityOf(lastName(node.callee.path));
-  const covers = entity !== undefined && namesOwnType(walk.context.checker, entity, part.type);
+  const covers = name !== undefined && namesOwnType(name.type, part.type);
   return { shape: covers ? anyShape : guardShape, part };
 }
 
@@ -67,8 +77,9 @@ export function refusedBraces(
   walk: Refusing,
   node: Pattern | PatternPart,
   part: ValuePart,
+  name: PatternName | undefined,
 ): Refused | undefined {
-  const braced = variantBraced(walk.context, node);
+  const braced = variantBraced(name?.entity, node);
   if (braced === undefined) {
     return undefined;
   }

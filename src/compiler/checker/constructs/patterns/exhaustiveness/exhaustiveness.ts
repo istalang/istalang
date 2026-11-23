@@ -10,40 +10,31 @@
  *   `String`, is covered only by a pattern that takes anything, whatever literals the cases list.
  * - An or-pattern is its alternatives, each a row of its own wherever it stands.
  * - An array's constructors are its lengths, which are endless, so from a length no pattern can
- *   tell apart from longer ones on, they are one constructor (the Rust compiler's way). Its
+ *   tell apart from longer ones on, they are one constructor (the Rust compiler's way, shape-forms.ts `preparedRows`). Its
  *   arguments are a long array's first items, as many as the longest prefix, then its last ones,
  *   as many as the longest suffix, with nothing between that a pattern names. A pattern with a
  *   rest is then every length from its fixed count up, one alternative each.
  * - Missing values are reported as a few witnesses, not all of them: enough to say what to add.
  * - A case is reached as its shape with every guard in it taking anything, and covers what it takes
- *   with none (shape-forms.ts); a guard written after its pattern makes it cover nothing.
+ *   with none (`preparedRows`); a guard written after its pattern makes it cover nothing.
  */
 
-import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import {
   type AnyShape,
-  type ArrayShape,
   anyShape,
   type ConstructorKey,
   type ConstructorOf,
   type ConstructorShape,
-  coveringOf,
   isNothing,
+  type LaidOutShape,
   lengthKey,
   nothingShape,
-  type OrShape,
-  reachingOf,
+  preparedRows,
   type Shape,
   type Signature,
   sameConstructorKey,
   type WitnessShape,
 } from './shape-forms.ts';
-
-/** A pattern after array shapes are laid out as the length constructors they match. */
-type LaidOutShape =
-  | AnyShape
-  | ConstructorShape<LaidOutShape, ConstructorKey>
-  | OrShape<LaidOutShape>;
 
 /** How many witnesses of missing values are reported at most. */
 const witnessLimit = 3;
@@ -75,115 +66,29 @@ export function analyze<T>(
   cases: readonly CaseShape[],
   outside: (longer: number) => Shape,
 ): Analysis {
-  const longer = longArrays(cases.map(({ shape }) => shape));
+  const rows = preparedRows(cases.map(({ shape }) => shape));
+  const { longer } = rows;
   const matrix = new Matrix(signature, longer);
   const unreached: number[] = [];
   const ruledOut: number[] = [];
   const excluded = outside(longer);
   const covering: (readonly LaidOutShape[])[] = isNothing(excluded)
     ? []
-    : [[withLengths(excluded, longer)]];
+    : [[rows.outside(excluded)]];
   const written: (readonly LaidOutShape[])[] = [];
   for (const [index, { shape, guarded }] of cases.entries()) {
-    const reaching = withLengths(reachingOf(shape), longer);
+    const reaching = rows.reaching(shape);
     if (!matrix.useful(covering, [reaching], [type])) {
       (matrix.useful(written, [reaching], [type]) ? ruledOut : unreached).push(index);
     }
-    const covers = guarded ? nothingShape : coveringOf(shape);
-    if (!isNothing(covers)) {
-      const taken = withLengths(covers, longer);
+    const taken = guarded ? nothingShape : rows.covering(shape);
+    if (!isNothing(taken)) {
       covering.push([taken]);
       written.push([taken]);
     }
   }
   const missing = matrix.missing(covering, [type]).flatMap(([shape]) => shape ?? []);
   return { missing, unreachable: unreached, ruledOut };
-}
-
-/**
- * The length from which arrays are one constructor in an analysis of `shapes`: past every length a
- * pattern fixes, and long enough to hold the longest prefix and the longest suffix side by side.
- */
-export function longArrays(shapes: readonly Shape[]): number {
-  const extents = shapes.flatMap(arrayExtents);
-  const most = (of: (extent: ArrayShape) => number) => Math.max(0, ...extents.map(of));
-  const fixed = most(({ prefix, suffix }) => prefix.length + suffix.length);
-  return Math.max(
-    fixed + 1,
-    most(({ prefix }) => prefix.length) + most(({ suffix }) => suffix.length),
-  );
-}
-
-/** The array shapes in `shape`, at any depth. */
-function arrayExtents(shape: Shape): readonly ArrayShape[] {
-  switch (shape.kind) {
-    case 'any':
-    case 'guard':
-      return [];
-    case 'constructor':
-      return shape.arguments.flatMap(arrayExtents);
-    case 'or':
-      return shape.alternatives.flatMap(arrayExtents);
-    case 'array':
-      return [shape, ...[...shape.prefix, ...shape.suffix].flatMap(arrayExtents)];
-    default: {
-      const unhandled: never = shape;
-      return unhandled;
-    }
-  }
-}
-
-/**
- * `shape` with each array shape made the length constructors it matches: one of its length
- * without a rest; with one, each length from its fixed count below `longer`, and the longer ones,
- * its rest's items taking anything.
- */
-function withLengths(shape: Shape, longer: number): LaidOutShape {
-  switch (shape.kind) {
-    case 'any':
-      return shape;
-    case 'constructor':
-      return { ...shape, arguments: shape.arguments.map((each) => withLengths(each, longer)) };
-    case 'or':
-      return {
-        kind: 'or',
-        alternatives: shape.alternatives.map((each) => withLengths(each, longer)),
-      };
-    case 'array': {
-      const [prefix, suffix] = [shape.prefix, shape.suffix].map((items) =>
-        items.map((each) => withLengths(each, longer)),
-      );
-      const fixed = (prefix?.length ?? 0) + (suffix?.length ?? 0);
-      const filled = (length: number): readonly LaidOutShape[] => [
-        ...(prefix ?? []),
-        ...Array.from({ length: length - fixed }, () => anyShape),
-        ...(suffix ?? []),
-      ];
-      if (!shape.hasRest) {
-        return { kind: 'constructor', key: lengthKey(fixed), arguments: filled(fixed) };
-      }
-      const lengths = Array.from({ length: longer - fixed }, (_, index) => fixed + index);
-      const alternatives: LaidOutShape[] = lengths.map((length) => ({
-        kind: 'constructor',
-        key: lengthKey(length),
-        arguments: filled(length),
-      }));
-      alternatives.push({
-        kind: 'constructor',
-        key: lengthKey(longer, true),
-        arguments: filled(longer),
-      });
-      return { kind: 'or', alternatives };
-    }
-    case 'guard':
-      return unreachable(
-        'A shape is laid out once its guards are read (`reachingOf`, `coveringOf`).',
-      );
-    default: {
-      const unhandled: never = shape;
-      return unhandled;
-    }
-  }
 }
 
 /** A non-empty row whose first shape is already split across any leading `or` alternatives. */
@@ -195,7 +100,7 @@ interface SpecializedRow {
 /** The algorithm, over rows of shapes, one column per value still to match. */
 class Matrix<T> {
   readonly #signature: Signature<T>;
-  /** The length from which arrays are one constructor (`withLengths`). */
+  /** The length from which arrays are one constructor (`prepareRow`). */
   readonly #longer: number;
 
   constructor(signature: Signature<T>, longer: number) {
@@ -209,79 +114,83 @@ class Matrix<T> {
     vector: readonly LaidOutShape[],
     types: readonly T[],
   ): boolean {
+    return this.#uncovered(written, vector, types);
+  }
+
+  /** Up to `witnessLimit` examples in specialization order, rebuilding their constructors eagerly. */
+  missing(written: readonly (readonly LaidOutShape[])[], types: readonly T[]) {
+    const found: WitnessShape[][] = [];
+    this.#uncovered(
+      written,
+      types.map(() => anyShape),
+      types,
+      found,
+    );
+    return found;
+  }
+
+  /** Searches for an uncovered row. With an output list, saves the examples that prove it. */
+  #uncovered(
+    written: readonly (readonly LaidOutShape[])[],
+    vector: readonly LaidOutShape[],
+    types: readonly T[],
+    witnesses?: WitnessShape[][],
+  ): boolean {
     const [head, ...rest] = vector;
     const [type, ...restTypes] = types;
     if (head === undefined || type === undefined) {
-      return written.length === 0;
+      if (written.length > 0) {
+        return false;
+      }
+      witnesses?.push([]);
+      return true;
     }
     if (head.kind === 'or') {
       return head.alternatives.some((alternative) =>
-        this.useful(written, [alternative, ...rest], types),
+        this.#uncovered(written, [alternative, ...rest], types, witnesses),
       );
     }
     const rows = withAlternatives(written);
-    if (head.kind === 'constructor') {
-      const made = this.#constructorOf(type, head.key, head.arguments.length);
-      return this.useful(
-        specialize(rows, head.key, head.arguments.length),
-        [...head.arguments, ...rest],
-        [...made.arguments, ...restTypes],
+    const options =
+      head.kind === 'constructor'
+        ? [this.#constructorOf(type, head.key, head.arguments.length)]
+        : this.#completeSignature(rows, type);
+    if (options === undefined) {
+      return collectUncovered(
+        witnesses,
+        (below) => this.#uncovered(defaultRows(rows), rest, restTypes, below),
+        (below) => {
+          const unlisted = this.#unlistedConstructor(rows, type);
+          return below.map((parts) => [unlisted, ...parts]);
+        },
       );
     }
-    const complete = this.#completeSignature(rows, type);
-    if (complete === undefined) {
-      return this.useful(defaultRows(rows), rest, restTypes);
-    }
-    return complete.some((option) =>
-      this.useful(
-        specialize(rows, option.key, option.arguments.length),
-        [...option.arguments.map(() => anyShape), ...rest],
-        [...option.arguments, ...restTypes],
-      ),
-    );
-  }
-
-  /**
-   * Vectors of shapes no row matches, at most `witnessLimit`; none when the rows are exhaustive.
-   */
-  missing(
-    written: readonly (readonly LaidOutShape[])[],
-    types: readonly T[],
-  ): readonly (readonly WitnessShape[])[] {
-    const [type, ...restTypes] = types;
-    if (type === undefined) {
-      return written.length === 0 ? [[]] : [];
-    }
-    const rows = withAlternatives(written);
-    const complete = this.#completeSignature(rows, type);
-    if (complete === undefined) {
-      const missingRest = this.missing(defaultRows(rows), restTypes);
-      if (missingRest.length === 0) {
-        return [];
-      }
-      const unlisted = this.#unlistedConstructor(rows, type);
-      return missingRest.map((rest) => [unlisted, ...rest]);
-    }
-    const witnesses: (readonly WitnessShape[])[] = [];
-    for (const option of complete) {
-      const arity = option.arguments.length;
-      const below = this.missing(specialize(rows, option.key, arity), [
-        ...option.arguments,
-        ...restTypes,
-      ]);
-      for (const vector of below) {
-        const built: ConstructorShape<WitnessShape, ConstructorKey> = {
-          kind: 'constructor',
-          key: option.key,
-          arguments: vector.slice(0, arity),
-        };
-        witnesses.push([built, ...vector.slice(arity)]);
-      }
-      if (witnesses.length >= witnessLimit) {
-        break;
+    let found = false;
+    for (const option of options) {
+      const items =
+        head.kind === 'constructor' ? head.arguments : option.arguments.map(() => anyShape);
+      const arity = items.length;
+      const hit = collectUncovered(
+        witnesses,
+        (below) =>
+          this.#uncovered(
+            specialize(rows, option.key, arity),
+            [...items, ...rest],
+            [...option.arguments, ...restTypes],
+            below,
+          ),
+        (below) =>
+          below.map((parts) => [
+            { kind: 'constructor', key: option.key, arguments: parts.slice(0, arity) },
+            ...parts.slice(arity),
+          ]),
+      );
+      found ||= hit;
+      if (hit && (witnesses === undefined || witnesses.length === witnessLimit)) {
+        return true;
       }
     }
-    return witnesses.slice(0, witnessLimit);
+    return found;
   }
 
   /**
@@ -342,6 +251,23 @@ class Matrix<T> {
     const longer = Array.from({ length: this.#longer }, () => signed.items);
     return [...lengths, { key: lengthKey(this.#longer, true), arguments: longer }];
   }
+}
+
+/** Only a witness query materializes rows and reads the constructors that explain them. */
+function collectUncovered(
+  witnesses: WitnessShape[][] | undefined,
+  search: (below?: WitnessShape[][]) => boolean,
+  rebuild: (below: WitnessShape[][]) => WitnessShape[][],
+): boolean {
+  if (witnesses === undefined) {
+    return search();
+  }
+  const below: WitnessShape[][] = [];
+  if (!search(below)) {
+    return false;
+  }
+  witnesses.push(...rebuild(below).slice(0, witnessLimit - witnesses.length));
+  return true;
 }
 
 /** `rows` with each row whose first shape is an or-pattern made one row per alternative. */
