@@ -174,8 +174,9 @@ export class ConstantChecks {
     const checked = this.#bodies.get(declaration, module);
     const outcome = computeConstant(declaration.initializer, {
       checker,
-      constant: declaration,
-      checked,
+      owner: { kind: 'constant', declaration },
+      body: checked,
+      module,
       valueNamed: (name) => this.constantNamed(module, name),
     });
     if (outcome.kind === 'refused') {

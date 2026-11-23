@@ -19,17 +19,18 @@
  *   value is one entry, owned by the constant, which has no type parameters to substitute.
  */
 
+import type { ConstantClosureOwner } from '../../checker/surface/constant-form.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import { isMarkParameter, type QualifierLookup } from '../../checker/types/marks/function-kinds.ts';
 import type { FunctionType, Type } from '../../checker/types/type/index.ts';
 import { simpleMark } from '../../checker/types/type/mark-orders.ts';
+import { programModule } from '../../program/program.ts';
 import {
   type ContextConstantDeclaration,
   type FunctionDeclaration,
   typeParametersOf,
 } from '../../syntax/declarations/index.ts';
 import type { FieldLoopHeader, Lambda } from '../../syntax/expressions/index.ts';
-import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import type { EntryKeys } from './entry-keys.ts';
 import { qualifiedNameOf, tableKey } from './names.ts';
@@ -43,20 +44,25 @@ export interface NestedInstance {
 
 /**
  * What a lowered body belongs to: an instance of a function, the defaults of one, which its
- * prologue computes (§6.1), a top-level constant's value, or a context constant's initializer, its
- * accessor's (§7.1); and the passes of the field loops it is lowered inside (§11.2), outermost first,
+ * prologue computes (§6.1), a top-level or context constant's initializer, or an annotation (§5.5);
+ * and the passes of the field loops it is lowered inside (§11.2), outermost first,
  * each read as checked.
  */
 export type BodyOwner = (
   | { readonly kind: 'function'; readonly instance: FunctionInstance }
-  | { readonly kind: 'defaults'; readonly instance: FunctionInstance }
-  | { readonly kind: 'constant'; readonly declaration: VariableDeclaration }
+  | ConstantClosureOwner
   | { readonly kind: 'contextConstant'; readonly declaration: ContextConstantDeclaration }
 ) & { readonly passes?: readonly FieldPassStep[] };
 
+function hasInstance(
+  owner: BodyOwner,
+): owner is Extract<BodyOwner, { instance: FunctionInstance }> {
+  return owner.kind === 'function' || owner.kind === 'defaults';
+}
+
 /** The function instance `owner` belongs to: its body's or its defaults'; none for a constant's. */
 export function ownerInstance(owner: BodyOwner): FunctionInstance | undefined {
-  return owner.kind === 'constant' || owner.kind === 'contextConstant' ? undefined : owner.instance;
+  return hasInstance(owner) ? owner.instance : undefined;
 }
 
 /** A pass of a field loop a body is lowered in (§11.2): the loop's header, and the field it visits. */
@@ -65,13 +71,12 @@ export interface FieldPassStep {
   readonly field: string;
 }
 
-/** The declaration `owner` is: its function's, or the constant's. */
-export function ownerDeclaration(
-  owner: BodyOwner,
-): FunctionDeclaration | VariableDeclaration | ContextConstantDeclaration {
-  return owner.kind === 'constant' || owner.kind === 'contextConstant'
-    ? owner.declaration
-    : owner.instance.declaration;
+/** The module whose syntax and bindings a lowered body reads. */
+export function ownerModule(checker: Pick<LoweringChecker, 'moduleOf'>, owner: BodyOwner) {
+  if (owner.kind === 'annotation') {
+    return owner.module;
+  }
+  return checker.moduleOf(hasInstance(owner) ? owner.instance.declaration : owner.declaration);
 }
 
 /**
@@ -108,20 +113,34 @@ export function conversionName(checker: LoweringChecker, entry: ConversionEntry)
 
 /** The key of a nested function's entry: its owner's, then where its node stands. */
 export function nestedKey(keys: EntryKeys, nested: NestedInstance): string {
-  const within = ownerDeclaration(nested.owner);
-  return `${ownerKey(keys, nested.owner)}#${keys.node(nested.node.span, within)}`;
+  return `${ownerKey(keys, nested.owner)}#${keys.node(nested.node.span, nested.owner)}`;
 }
 
 function ownerKey(keys: EntryKeys, owner: BodyOwner): string {
-  const within = ownerDeclaration(owner);
-  const own =
-    owner.kind === 'constant' || owner.kind === 'contextConstant'
-      ? `${owner.kind} ${keys.declaration(owner.declaration)}`
-      : `${instanceKey(keys, owner.instance)}${owner.kind === 'defaults' ? '=' : ''}`;
+  const own = bodyKey(keys, owner);
   const passes = (owner.passes ?? []).map(
-    ({ header, field }) => `[${keys.node(header.span, within)}.${field}]`,
+    ({ header, field }) => `[${keys.node(header.span, owner)}.${field}]`,
   );
   return `${own}${passes.join('')}`;
+}
+
+/** The key of the syntax and specialization a nested body reads. */
+function bodyKey(keys: EntryKeys, owner: BodyOwner): string {
+  switch (owner.kind) {
+    case 'annotation':
+      return `annotation ${keys.node(owner.annotation.span, owner)}`;
+    case 'constant':
+    case 'contextConstant':
+      return `${owner.kind} ${keys.declaration(owner.declaration)}`;
+    case 'defaults':
+      return `${instanceKey(keys, owner.instance)}=`;
+    case 'function':
+      return instanceKey(keys, owner.instance);
+    default: {
+      const unhandled: never = owner;
+      return unhandled;
+    }
+  }
 }
 
 /** A nested function's name: its owner's, then its own name, or where a lambda stands. */
@@ -132,16 +151,17 @@ export function nestedName(
 ): string {
   const { node } = nested;
   const own = node.name === undefined ? `lambda@${where}` : node.name.text;
-  return `${ownerName(checker, nested.owner)}.${own}`;
+  const passes = (nested.owner.passes ?? []).map(({ field }) => `[${field}]`);
+  return `${ownerName(checker, nested.owner)}${passes.join('')}.${own}`;
 }
 
 function ownerName(checker: LoweringChecker, owner: BodyOwner): string {
-  const own =
-    owner.kind === 'constant' || owner.kind === 'contextConstant'
-      ? qualifiedNameOf(checker, owner.declaration)
-      : instanceName(checker, owner.instance);
-  const passes = (owner.passes ?? []).map(({ field }) => `[${field}]`);
-  return `${own}${passes.join('')}`;
+  if (owner.kind === 'annotation') {
+    return `${programModule(checker.program, owner.module).name}.annotation`;
+  }
+  return hasInstance(owner)
+    ? instanceName(checker, owner.instance)
+    : qualifiedNameOf(checker, owner.declaration);
 }
 
 /** The key two instances share exactly when they are one entry. */

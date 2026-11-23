@@ -26,13 +26,12 @@ import {
   type SyntaxNode,
   type SyntaxTree,
 } from '../../syntax/tree/index.ts';
-import type { Identifier } from '../../syntax/tree/node.ts';
 import type { LiteralType } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/holding-body.ts';
 import { functionPlace } from '../surface/checked-annotation.ts';
 import type { Denotation } from '../surface/denotation.ts';
-import { calledVariant } from '../surface/named-variants.ts';
+import { variantOfName } from '../surface/named-variants.ts';
 import type { ResolvedCall } from '../surface/resolved-call.ts';
 import { substitutionFor } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';
@@ -197,11 +196,9 @@ function callInstantiations(
   const calls = body?.callsAt(call) ?? [];
   const made = body?.typeOf(call);
   if (calls.length === 0 && made !== undefined && body !== undefined) {
-    const names = {
-      entityOf: (name: Identifier) => checker.bindings.entityOf(module, name),
-      chosenVariantOf: body.chosenVariantOf,
-    };
-    return calledVariant(names, call) === undefined ? [] : membersOf(made).flatMap(nominalMade);
+    return variantOfName({ checker, module, body }, call) === undefined
+      ? []
+      : membersOf(made).flatMap(nominalMade);
   }
   return functionsInstantiated(calls);
 }

@@ -14,7 +14,7 @@ import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { variantNamedIn } from '../../checker/surface/named-variants.ts';
 import { type FunctionInstance, substitutionOf } from '../../checker/surface/witness-closing.ts';
-import type { AnyType, NominalType, UnionType } from '../../checker/types/type/index.ts';
+import type { AnyType, NominalType, Type, UnionType } from '../../checker/types/type/index.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
@@ -65,7 +65,7 @@ export function variantAt(
 }
 
 /** The index of the variant `name` of the enum `type`. */
-function variantIndexOf(declared: DeclaredTypes, type: NominalType, name: string): number {
+export function variantIndexOf(declared: DeclaredTypes, type: Type, name: string): number {
   return (
     variantNamedIn(declared, type, name)?.index ??
     unreachable(`No variant '${name}'; the checker should have said so.`)

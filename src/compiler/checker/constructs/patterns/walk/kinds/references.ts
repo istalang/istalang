@@ -9,9 +9,6 @@
 import type { NamePattern } from '../../../../../syntax/patterns.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
-import { comparable } from '../../../../resolution/calls/equality.ts';
-import type { PatternTest } from '../../../../surface/checked-pattern.ts';
-import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
 import { needsInstance, selectionRefused } from '../../../../types/written/named-selection.ts';
@@ -22,6 +19,7 @@ import { otherTypeNamed, type ValuePart } from '../parts.ts';
 import type { Leaf } from '../pattern-tests.ts';
 import { byHead, shapedTake } from '../takes.ts';
 import { constructed, type Reporting } from '../taking.ts';
+import { matchValue } from './comparisons.ts';
 import { namedVariant, type VariantPart } from './named-variants.ts';
 
 export function reference(
@@ -54,16 +52,7 @@ export function reference(
     }
     return 'refused';
   }
-  if (!comparable(constant.type, part.type)) {
-    walk.report(typeMismatchOf(node.span, part.type, constant.type));
-  }
-  const test: PatternTest = {
-    kind: 'equal',
-    path: part.path,
-    value: { kind: 'constant', name },
-    negated: false,
-  };
-  return { tests: [test], take: shapedTake(guardShape) };
+  return { tests: [matchValue(walk, part, name, node.span)], take: shapedTake(guardShape) };
 }
 
 /**

@@ -147,6 +147,8 @@ Proposal 20 (trailing lambdas) carries it: `g expr` deferring every call and cap
 
 ### 13. Enum values in constants
 
+Implemented in §5.1 for module constants and annotation fields.
+
 - A top-level `const` and an annotation argument may hold an enum value (§5.1): a variant without fields, or a variant's call whose arguments compile time computes, its defaults computed at compile time as a struct literal's are. `const links = ["/lib/x": Source.Git(url: "u", ref: "v1")]` checks.
 
 ### 14. Raw triple-quoted text
@@ -304,7 +306,7 @@ Every value holding a disposable, a future included, has an owner the code names
 | 18 | `hold _ = runJob(job)` in a loop | held until the function ends | `hold runJob(job)`, `hold` declared at the function's top |
 | 18 | `hold(batch) _ = start(job)`, a block label | held until `batch` ends | no block labels: a `holder()` declared in the block |
 | 18 | `drop audit.record(e)` | discards | error: `drop` takes a variable; `_ =` ignores |
-| 13 | top-level `const s = Source.Git("u", "v1")` | error 5026 | an enum constant |
+| 13 | top-level `const s = Source.Git("u", "v1")` | error 5026 | an enum constant (implemented) |
 | 14 | `const t = """a ⏎ b"""` | error 2101 | a two-line String; formatting preserves its raw delimiter |
 | 14 | `fn help() -> String:` over an indented `"""Usage"""` alone | error 5001: the body gives Unit | unchanged: it is the docstring |
 | 15 | `case limit:` with a top-level `const limit` | binds a new `limit` | compile error naming the guard |

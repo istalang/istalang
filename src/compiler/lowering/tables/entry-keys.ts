@@ -26,6 +26,7 @@ import type {
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import type { LoweringChecker } from '../declared-types.ts';
+import { type BodyOwner, ownerModule } from './instances.ts';
 import { namesOnlyStd, qualifiedNameOf, tableKey } from './names.ts';
 
 /** A declaration an entry's key names. */
@@ -40,7 +41,7 @@ export interface EntryKeys {
   readonly declaration: (declaration: KeyedDeclaration) => string;
   readonly type: (type: Type) => string;
   /** A node standing at `span` in the module declaring `within`. */
-  readonly node: (span: AnchoredSpan, within: KeyedDeclaration) => string;
+  readonly node: (span: AnchoredSpan, within: BodyOwner) => string;
 }
 
 /** The entry keys of `checker`'s program. */
@@ -52,7 +53,7 @@ export function entryKeysOf(checker: LoweringChecker): EntryKeys {
         memo(declarations, declaration, () => declarationKey(checker, declaration)),
       type: (type) => tableKey(checker, type),
       node: (span, within) => {
-        const { tree, name } = programModule(checker.program, checker.moduleOf(within));
+        const { tree, name } = programModule(checker.program, ownerModule(checker, within));
         return `${name}@${spanIn(tree, span).start}`;
       },
     };
@@ -84,7 +85,7 @@ export function spellsOnlyStd(
       return keys.type(type);
     },
     node: (span, within) => {
-      inStd(within);
+      onlyStd &&= checker.isStd(ownerModule(checker, within));
       return keys.node(span, within);
     },
   });

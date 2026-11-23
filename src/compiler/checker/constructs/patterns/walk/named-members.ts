@@ -5,20 +5,68 @@
  * pattern, reporting what selects several members where it must select one.
  */
 
+import type { NamePattern } from '../../../../syntax/patterns.ts';
+import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { equalityFit } from '../../../surface/equality-fit.ts';
+import { areDisjoint } from '../../../types/algebra/questions.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { mustHold } from '../../../types/type/answers.ts';
 import type { UnionType } from '../../../types/type/index.ts';
-import { baseOf } from '../../../types/type/primitives.ts';
 import { namedSelection, selectionRefused } from '../../../types/written/named-selection.ts';
 import type { MemberCoverage } from '../../../types/written/pattern-types.ts';
 import { variantOwners } from '../../../types/written/pattern-types.ts';
 import type { HeadName } from './covers.ts';
 import type { Reporting } from './taking.ts';
 
+/** A referring name compares a constant, selects a type or variant, or names this whole union. */
+export function referredMembers(
+  walk: Reporting,
+  node: NamePattern,
+  head: HeadName | undefined,
+  union: UnionType,
+): MemberCoverage | 'refused' | undefined {
+  const named = head?.binding?.type;
+  if (
+    isMissingName(lastName(node.path)) ||
+    (named?.kind === 'type' && named.type.kind === 'union' && sameNormalForm(named.type, union))
+  ) {
+    return undefined;
+  }
+  return head?.binding?.entity.kind === 'variable'
+    ? constantMembers(walk, head, union)
+    : (namedMembers(walk, head, union) ?? 'refused');
+}
+
 /**
- * The members a pattern naming a type, variant or constant selects (types/written/pattern-types.ts
- * `membersNamed`), a constant those of its base, and with type arguments the instance they give;
+ * Compare with the constant's fitted member when it enters one. A reverse conversion, or a
+ * conversion between unions, compares the whole subject. Unrelated types select no members.
+ */
+function constantMembers(
+  walk: Reporting,
+  name: HeadName,
+  union: UnionType,
+): MemberCoverage | undefined {
+  const { checker, module } = walk.context;
+  const constant = checker.constantNamed(module, name.identifier);
+  if (constant === undefined) {
+    return { members: [], undecided: [] };
+  }
+  const match = equalityFit(checker, union, constant.type);
+  // An open union can admit the constant once its parameters are instantiated.
+  if (
+    match === undefined &&
+    mustHold(areDisjoint(union, constant.type, checker.typeRules), 'fails')
+  ) {
+    return { members: [], undecided: [] };
+  }
+  const member = match?.side === 'right' ? match.fit.into?.member : undefined;
+  return member === undefined ? undefined : { members: [member], undecided: [] };
+}
+
+/**
+ * The members selected by a type or variant name, with type arguments selecting an instance;
  * undefined after a report, or for a name naming nothing, reported where it was written. A type's
  * name sharing a member enum's variant's (`case Shared` where the prelude declares the type) is
  * qualified instead (§5.3).
@@ -35,14 +83,6 @@ export function namedMembers(
   const { binding: resolved, written, identifier: name } = head;
   const { entity } = resolved;
   const { members } = union;
-  if (entity.kind === 'variable') {
-    const type = context.checker.constantNamed(context.module, name)?.type;
-    return {
-      members:
-        type === undefined ? [] : members.filter((member) => sameNormalForm(member, baseOf(type))),
-      undecided: [],
-    };
-  }
   const selecting = namedSelection(context.checker, resolved, union);
   const named = selecting.candidates();
   const owners = entity.kind === 'type' ? variantOwners(context.checker, members, name.text) : [];

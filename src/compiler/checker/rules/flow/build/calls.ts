@@ -14,7 +14,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { calledName, writtenArgumentsOf } from '../../../../syntax/expressions/readings.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { Argument, ValueId } from '../../../surface/flow-ir.ts';
-import { calledVariant } from '../../../surface/named-variants.ts';
+import { variantOfName } from '../../../surface/named-variants.ts';
 import {
   argumentsInOrder,
   parameterOfArgument,
@@ -63,14 +63,8 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
  * mistake checking reported, whose parts run all the same.
  */
 function unresolved(builder: FlowBuilder, node: Call, into: ValueId): ValueId {
-  const { checker, module } = builder.inputs;
-  const names = {
-    entityOf: (name: Parameters<typeof checker.bindings.entityOf>[1]) =>
-      checker.bindings.entityOf(module, name),
-    chosenVariantOf: builder.body.chosenVariantOf,
-  };
-  const { variant } = calledVariant(names, node) ?? {};
-  if (variant !== undefined && variant.fields.length === 0) {
+  const { variant } = variantOfName(builder.inputs, node) ?? {};
+  if (variant?.fields.length === 0) {
     const type = builder.body.typeOf(node);
     return madeVariant(builder, { site: node, type, name: variant.name.text }, [], into);
   }

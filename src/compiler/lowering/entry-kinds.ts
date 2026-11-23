@@ -40,7 +40,7 @@ import type {
   StartTarget,
 } from './tables/entries.ts';
 import { keyOf } from './tables/extern-keys.ts';
-import { instanceKey, nestedKey, ownerDeclaration } from './tables/instances.ts';
+import { instanceKey, nestedKey } from './tables/instances.ts';
 import { qualifiedNameOf } from './tables/names.ts';
 import { type OwnEntry, ownEntryOf } from './tables/own-entries.ts';
 import { parameterTypeOf } from './tables/parameter-types.ts';
@@ -66,7 +66,7 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   },
   nested: {
     identity: (keys, { nested }) => nestedKey(keys, nested),
-    body: (keys, { nested }) => keys.node(nested.node.span, ownerDeclaration(nested.owner)),
+    body: (keys, { nested }) => keys.node(nested.node.span, nested.owner),
     entry: (lowering, { nested }) => nestedLowering(lowering, nested).lowerNested(nested.node),
   },
   hostNative: {

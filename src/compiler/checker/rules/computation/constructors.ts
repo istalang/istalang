@@ -1,0 +1,168 @@
+/**
+ * A constant constructor follows the field sources or parameter binding already chosen by checking.
+ * Variant calls compute supplied arguments in written order. Both kinds of constructor compute
+ * omitted defaults in field order, in the scope of the declaration (§5.2, §5.3).
+ */
+
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
+import { argumentValue } from '../../../syntax/expressions/arguments.ts';
+import type { Call, TypeApplication } from '../../../syntax/expressions/calls.ts';
+import type {
+  Expression,
+  MemberAccess,
+  Spread,
+  StructLiteral,
+} from '../../../syntax/expressions/index.ts';
+import { writtenArgumentsOf } from '../../../syntax/expressions/readings.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
+import type { FieldSource } from '../../surface/checked-body.ts';
+import { type ConstantForm, formAt } from '../../surface/constant-form.ts';
+import { variantOfName } from '../../surface/named-variants.ts';
+import { type FunctionCall, passedOf } from '../../surface/resolved-call.ts';
+import { laidOut } from '../../types/type/field-order.ts';
+import { computed, itemsOf, type Outcome, refused, unknown } from './forms.ts';
+import type { ComputationScope } from './scope.ts';
+
+interface FieldComputation {
+  readonly scope: ComputationScope;
+  readonly of: (node: Expression) => Outcome;
+  readonly spread: (node: Spread) => Outcome;
+  readonly defaultAt: (
+    site: Expression,
+    call: FunctionCall,
+    earlier: readonly ConstantForm[],
+  ) => Outcome;
+}
+
+/** A fieldless variant's tag, also when named with type arguments or called with parentheses. */
+export function fieldlessForm(
+  scope: ComputationScope,
+  read: Call | Identifier | MemberAccess | TypeApplication,
+): Outcome | undefined {
+  const chosen = variantOfName(scope, read);
+  if (chosen?.variant.fields.length !== 0) {
+    return undefined;
+  }
+  const type = scope.body.typeOf(read);
+  return type?.kind === 'nominal'
+    ? computed({ kind: 'variant', type, name: chosen.variant.name.text, fields: [] })
+    : unknown;
+}
+
+/** A variant's call builds a value. Calling an ordinary function requires the runtime. */
+export function variantCall(node: Call, walk: FieldComputation): Outcome {
+  const { scope } = walk;
+  const call = scope.body.resolved.get(node);
+  if (call?.kind !== 'function') {
+    return fieldlessForm(scope, node) ?? refused(node);
+  }
+  const constructed = constructedVariant(call.function);
+  if (constructed === undefined) {
+    return refused(node);
+  }
+  const type = scope.body.typeOf(node);
+  if (type?.kind !== 'nominal') {
+    return unknown;
+  }
+  const passed: ConstantForm[] = [];
+  for (const argument of writtenArgumentsOf(node)) {
+    const part =
+      argument.kind === 'Spread' ? walk.spread(argument) : walk.of(argumentValue(argument));
+    if (part.kind !== 'computed') {
+      return part;
+    }
+    passed.push(part.form);
+  }
+  const argumentAt = (index: number) =>
+    passed[index] ?? unreachable('A bound constructor argument was computed.');
+  const fields: ConstantForm[] = [];
+  for (const source of call.binding) {
+    switch (source.kind) {
+      case 'argument':
+        fields.push(argumentAt(source.index));
+        break;
+      case 'rest': {
+        const elements = source.items
+          .map(passedOf)
+          .flatMap(({ index, isSpread }) =>
+            isSpread ? itemsOf(argumentAt(index)) : [argumentAt(index)],
+          );
+        fields.push({ kind: 'array', elements });
+        break;
+      }
+      case 'default': {
+        const part = walk.defaultAt(node, call, fields);
+        if (part.kind !== 'computed') {
+          return part;
+        }
+        fields.push(part.form);
+        break;
+      }
+      default: {
+        const unhandled: never = source;
+        return unhandled;
+      }
+    }
+  }
+  return computed({ kind: 'variant', type, name: constructed.variant.name.text, fields });
+}
+
+/** Compute source fields in declaration order, then lay them out in the struct's field order. */
+export function structForm(node: StructLiteral, walk: FieldComputation): Outcome {
+  const { scope } = walk;
+  const sources = node.items.some((item) => item.kind === 'Invalid')
+    ? undefined
+    : scope.body.sourcesOf(node);
+  if (sources === undefined) {
+    return unknown;
+  }
+  const type = scope.body.typeOf(node);
+  const fields = type === undefined ? undefined : scope.checker.fieldsOf(type);
+  if (
+    type === undefined ||
+    fields === undefined ||
+    (type.kind !== 'nominal' && type.kind !== 'anonymous')
+  ) {
+    return unknown;
+  }
+  const forms = new Map<string, ConstantForm>();
+  for (const source of sources) {
+    if (source.kind === 'comprehension') {
+      return refused(node);
+    }
+    const part = structField(walk, node, source, forms);
+    if (part.kind !== 'computed') {
+      return part;
+    }
+    forms.set(source.field, part.form);
+  }
+  return computed({ kind: 'struct', type, fields: laidOut(fields, forms) });
+}
+
+function structField(
+  walk: FieldComputation,
+  literal: StructLiteral,
+  source: Exclude<FieldSource, { readonly kind: 'comprehension' }>,
+  earlier: ReadonlyMap<string, ConstantForm>,
+): Outcome {
+  switch (source.kind) {
+    case 'value':
+      return walk.of(source.value);
+    case 'default':
+      return walk.defaultAt(literal, source.call, [...earlier.values()]);
+    case 'spread': {
+      const whole = walk.of(source.from);
+      if (whole.kind !== 'computed' || whole.form.kind !== 'struct') {
+        return whole.kind === 'computed' ? unknown : whole;
+      }
+      const step = { kind: 'field', of: whole.form.type, name: source.field } as const;
+      const field = formAt(whole.form, [step], (type) => walk.scope.checker.fieldsOf(type));
+      return field === undefined ? unknown : computed(field);
+    }
+    default: {
+      const unhandled: never = source;
+      return unhandled;
+    }
+  }
+}

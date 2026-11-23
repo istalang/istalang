@@ -202,7 +202,6 @@ export function cantMatch(tests: readonly PatternTest[]): boolean {
 /** What an `equal` or `compare` test compares the part with. */
 export type PatternValue =
   | { readonly kind: 'expression'; readonly node: Expression }
-  | { readonly kind: 'constant'; readonly name: Identifier }
   | { readonly kind: 'int'; readonly value: bigint };
 
 /**

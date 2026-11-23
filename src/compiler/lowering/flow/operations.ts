@@ -4,7 +4,7 @@
  * - `compute` and `make` build their value with the helpers synthesized code builds with; a
  *   `none` is the constant `null` put in the optional (or union, or `any`) it is made for. What a
  *   construction is built of is moved in, or copied where read again (`CodeWriter.take`). `==`
- *   compares its sides as values of one type (`comparedAlike`).
+ *   compares its sides as values of one type (`compareOperands`).
  * - A struct is built by its fields' names, whatever order its literal gives them in; its
  *   comprehension's parts are the fields its passes visit.
  * - A `copy` out of a variable at a name is the variable's value, read in place, and a `read`
@@ -23,9 +23,9 @@ import type { Argument as DefinitionArgument } from '../../../definition/instruc
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { type ConstantForm, literalTypeForm } from '../../checker/surface/constant-form.ts';
+import { equalityFit } from '../../checker/surface/equality-fit.ts';
 import type { Argument, Operation, ValueId } from '../../checker/surface/flow-ir.ts';
 import { mayBeNone } from '../../checker/types/algebra/index.ts';
-import { testedFit } from '../../checker/types/fitting/fit/index.ts';
 import { mayHold } from '../../checker/types/type/answers.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
@@ -109,7 +109,7 @@ function computed(
     case 'constant':
       return constantOf(writer, computation.form, writer.typeOf(into), span);
     case 'equal':
-      return equal(context, span, comparedAlike(writer, operands, site), computation.negated);
+      return compareOperands(writer, operands, site, computation.negated);
     case 'not':
       return negated(context, first as Register, span);
     case 'order':
@@ -302,19 +302,15 @@ function copied(writer: FlowWriter, operation: Of<'copy'>): void {
 }
 
 /**
- * The two sides `==` compares, as values of one type (§10.2). Checking records the conversion of a
- * side it knows the type of, a flow `copy` that owns and releases what it makes; one it knows only
- * per instantiation, as `t == 5` on a `T`, it can't (checker/resolution/calls/equality.ts), so
- * where an instance leaves the sides of two types, the one fitting the other's converts into it,
- * the right side first as checking tries it, by `==`'s own fit (`testedFit`: no one-element tuple
- * is made or taken apart). Sides neither fits compare as they are, never equal; what a literal
- * converts into is never disposed of.
+ * Compare in one representation. Fits on written expressions already ran in the flow. A fit on
+ * an implicit pattern part or determined only by instantiation uses its register here (§10.2).
  */
-function comparedAlike(
+function compareOperands(
   writer: FlowWriter,
   operands: readonly ValueId[],
   site: NodeOf<string>,
-): readonly [Register, Register] {
+  isNegated: boolean,
+): Register {
   const [left, right] = operands.map((operand) => ({
     register: writer.registerOf(operand),
     type: writer.typeOf(operand),
@@ -323,17 +319,19 @@ function comparedAlike(
     return unreachable('`==` compares two values.');
   }
   const { context } = writer;
-  const into = (found: Type, expected: Type) => testedFit(context.checker.fitOf(found, expected));
-  const intoLeft = into(right.type, left.type);
-  if (intoLeft !== undefined) {
-    return [left.register, context.fitted(right.register, right.type, intoLeft, site)];
+  const match = equalityFit(context.checker, left.type, right.type);
+  if (match === undefined) {
+    return equal(context, site.span, [left.register, right.register], isNegated);
   }
-  const intoRight = into(left.type, right.type);
-  const converted =
-    intoRight === undefined
-      ? left.register
-      : context.fitted(left.register, left.type, intoRight, site);
-  return [converted, right.register];
+  const source = match.side === 'right' ? right : left;
+  const fitted = context.fitted(source.register, source.type, match.fit, site);
+  const pair: [Register, Register] =
+    match.side === 'right' ? [left.register, fitted] : [fitted, right.register];
+  const result = equal(context, site.span, pair, isNegated);
+  if (fitted !== source.register) {
+    writer.release([fitted], site.span);
+  }
+  return result;
 }
 
 function called(writer: FlowWriter, operation: Of<'call'>): void {

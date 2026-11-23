@@ -36,6 +36,7 @@ import type {
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
+import { nodesUnder } from '../../../syntax/tree/index.ts';
 import type { Invalid, NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { AnnotationChecks, CheckerContext, CheckerNote } from '../../contexts/context.ts';
@@ -178,11 +179,10 @@ export class Annotations implements AnnotationChecks {
     if (placed === undefined) {
       return found;
     }
-    const isStd = this.#seams.checker.isStd(module);
     for (const node of item.annotations ?? []) {
       const annotation = this.#value(module, node);
       const problem =
-        annotation === undefined ? undefined : this.#problem(annotation, found, placed, isStd);
+        annotation === undefined ? undefined : this.#problem(annotation, found, placed, module);
       if (problem !== undefined) {
         this.#seams.checker.report(module, problem);
       } else if (annotation !== undefined) {
@@ -217,7 +217,7 @@ export class Annotations implements AnnotationChecks {
     annotation: CheckedAnnotation,
     found: readonly CheckedAnnotation[],
     place: Placed,
-    isStd: boolean,
+    module: ModuleId,
   ): Diagnostic<AnchoredSpan> | undefined {
     const { node, type } = annotation;
     const name = type.entity.declaration.name.text;
@@ -228,7 +228,7 @@ export class Annotations implements AnnotationChecks {
     const { json } = this.#seams.checker;
     const misplaced = means(place, {
       isDefault: (held) => held.kind === 'error' || json.skippedDefaultOf(held) !== undefined,
-      isStd,
+      isStd: this.#seams.checker.isStd(module),
     });
     if (misplaced === 'elsewhere') {
       return checkerDiagnostics.misplacedAnnotation(node.span, name, placeText(place));
@@ -237,7 +237,7 @@ export class Annotations implements AnnotationChecks {
       return misplaced(node.span);
     }
     const isInstances = place.kind === 'field' || place.kind === 'function';
-    return isInstances && typesIn(annotation.form).some((part) => openKeysIn(part).length > 0)
+    return isInstances && instanceDependent(this.#seams.checker, module, annotation)
       ? checkerDiagnostics.annotationOfInstances(node.span, name, placeText(place))
       : undefined;
   }
@@ -256,8 +256,9 @@ export class Annotations implements AnnotationChecks {
     }
     const outcome = computeConstant(node.value, {
       checker,
-      constant: undefined,
-      checked,
+      owner: { kind: 'annotation', module, annotation: node },
+      body: checked,
+      module,
       valueNamed: (name) => checker.constantNamed(module, name),
     });
     if (outcome.kind === 'refused') {
@@ -265,6 +266,36 @@ export class Annotations implements AnnotationChecks {
     }
     return outcome.kind === 'computed' ? { node, type, form: outcome.form } : undefined;
   }
+}
+
+/**
+ * A field or function annotation is shared by all its instances. A callback can mention a
+ * declaration parameter only inside its code, even when its signature is already concrete.
+ */
+function instanceDependent(
+  checker: CheckerContext,
+  module: ModuleId,
+  annotation: CheckedAnnotation,
+): boolean {
+  if (typesIn(annotation.form).some((part) => openKeysIn(part).length > 0)) {
+    return true;
+  }
+  // A type test such as `1 is T` can read T without making any value or call of type T.
+  // Inspect bound references in the deferred code, ignoring parameters it declares itself.
+  const nodes = nodesUnder(checker.inputs.treeOf(module), annotation.node);
+  if (!nodes.some((node) => node.kind === 'Lambda')) {
+    return false;
+  }
+  const declaredHere = new Set(nodes.filter((node) => node.kind === 'TypeParameter'));
+  return nodes.some((node) => {
+    const bound = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
+    return (
+      bound?.kind === 'self' ||
+      (bound?.kind === 'type' &&
+        bound.declaration.kind === 'TypeParameter' &&
+        !declaredHere.has(bound.declaration))
+    );
+  });
 }
 
 /**

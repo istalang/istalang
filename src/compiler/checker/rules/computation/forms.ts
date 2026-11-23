@@ -155,23 +155,37 @@ function partsForm(
       );
       return elements && { kind: 'tuple', elements };
     }
-    case 'struct': {
-      const parts = conversionParts(checker, form.type, to);
-      if (parts.kind !== 'fields') {
-        return undefined;
-      }
-      const pairs = parts.fields();
-      const fields = allFitted(form.fields, (field, index) =>
-        fittedPart(field, pairs[index], checker),
-      );
-      return fields && { kind: 'struct', type: parts.to, fields };
-    }
+    case 'struct':
+    case 'variant':
+      return recordForm(form, conversionParts(checker, form.type, to), checker);
     case 'array':
     case 'map':
       return collectionForm(form, conversionParts(checker, from, to), checker);
     default:
       return undefined;
   }
+}
+
+/**
+ * A nominal or structural value fits field by field. An enum needs the row of its own variant.
+ */
+function recordForm(
+  form: Extract<ConstantForm, { kind: 'struct' | 'variant' }>,
+  parts: ConversionParts,
+  checker: Forming,
+): ConstantForm | undefined {
+  const converted = (pairs: readonly PartPair[]) =>
+    allFitted(form.fields, (field, index) => fittedPart(field, pairs[index], checker));
+  if (form.kind === 'struct' && parts.kind === 'fields') {
+    const fields = converted(parts.fields());
+    return fields && { kind: 'struct', type: parts.to, fields };
+  }
+  if (form.kind === 'variant' && parts.kind === 'variants') {
+    const variant = parts.variants.find(({ name }) => name === form.name);
+    const fields = variant && converted(variant.fields);
+    return fields && { kind: 'variant', type: parts.to, name: form.name, fields };
+  }
+  return undefined;
 }
 
 /** A collection repeats one child conversion for every item or map value, preserving keys. */

@@ -21,19 +21,14 @@ import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { Call } from '../../syntax/expressions/calls.ts';
 import { makerOf } from '../../syntax/expressions/readings.ts';
 import { bodyOf, nodesUnder, parentOf } from '../../syntax/tree/index.ts';
-import type { Identifier } from '../../syntax/tree/node.ts';
 import { type Checker, checkProgram } from '../check.ts';
 import type { JoinedBody } from './denotation.ts';
-import { calledVariant } from './named-variants.ts';
+import { variantOfName } from './named-variants.ts';
 import { callsMadeWith, functionCallsWithin, type ResolvedCall } from './resolved-call.ts';
 
 /** Whether `call` names a variant without fields, bare or qualified, as checking chose it. */
 function namesFieldlessVariant(checker: Checker, body: JoinedBody, call: Call): boolean {
-  const names = {
-    entityOf: (name: Identifier) => checker.bindings.entityOf(idOf('main'), name),
-    chosenVariantOf: body.chosenVariantOf,
-  };
-  return calledVariant(names, call)?.variant.fields.length === 0;
+  return variantOfName({ checker, module: idOf('main'), body }, call)?.variant.fields.length === 0;
 }
 
 describe('a checked body', () => {

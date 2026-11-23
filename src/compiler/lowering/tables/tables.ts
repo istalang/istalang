@@ -27,7 +27,10 @@ import { functionPlace } from '../../checker/surface/checked-annotation.ts';
 import { passesAll } from '../../checker/surface/resolved-call.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import { type ModuleId, programModule } from '../../program/program.ts';
-import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
+import type {
+  ContextConstantDeclaration,
+  FunctionDeclaration,
+} from '../../syntax/declarations/index.ts';
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
@@ -43,13 +46,7 @@ import {
 } from './entries.ts';
 import { type EntryKeys, entryKeysOf } from './entry-keys.ts';
 import { FunctionTable, firstPending, type PendingOrder } from './function-table.ts';
-import {
-  type BodyOwner,
-  instanceName,
-  type NestedInstance,
-  nestedName,
-  ownerDeclaration,
-} from './instances.ts';
+import { instanceName, type NestedInstance, nestedName, ownerModule } from './instances.ts';
 import type { KeptEntries } from './kept-entries.ts';
 import { orderedByKeys } from './key-order.ts';
 import { qualifiedNameOf } from './names.ts';
@@ -185,32 +182,33 @@ export class DefinitionTables {
       name: instanceName(this.#checker, instance),
       module: this.moduleIndex(module),
       span: spanIn(programModule(this.#checker.program, module).tree, declaration.name.span),
-      annotations: annotationValues(
-        this,
-        this.#checker.annotations.of(module, declaration, functionPlace(declaration)),
-      ),
+      annotations: this.#functionAnnotations(module, declaration),
     };
   }
 
   /** The header of a nested function's entry: named after its owner, where its node is. */
   nestedHeader(nested: NestedInstance): EntryHeader {
-    const module = this.#checker.moduleOf(ownerDeclaration(nested.owner));
-    const at = nestedSpanOf(this.#checker.program, module, nested.node);
-    return this.#ownedHeader(nested.owner, at, (where) => nestedName(this.#checker, nested, where));
-  }
-
-  /** The header of an entry a body owns, at `span`, named by `nameAt` from where it stands. */
-  #ownedHeader(owner: BodyOwner, at: AnchoredSpan, nameAt: (where: string) => string): EntryHeader {
-    const module = this.#checker.moduleOf(ownerDeclaration(owner));
+    const module = ownerModule(this.#checker, nested.owner);
     const { tree } = programModule(this.#checker.program, module);
+    const at = nestedSpanOf(this.#checker.program, module, nested.node);
     const span = spanIn(tree, at);
     const { line, column } = lineMapOf(tree.source).positionAt(span.start);
     return {
-      name: nameAt(`${line + 1}:${column + 1}`),
+      name: nestedName(this.#checker, nested, `${line + 1}:${column + 1}`),
       module: this.moduleIndex(module),
       span,
-      annotations: [],
+      annotations:
+        nested.node.kind === 'FunctionDeclaration'
+          ? this.#functionAnnotations(module, nested.node)
+          : [],
     };
+  }
+
+  #functionAnnotations(module: ModuleId, declaration: FunctionDeclaration): Value[] {
+    return annotationValues(
+      this,
+      this.#checker.annotations.of(module, declaration, functionPlace(declaration)),
+    );
   }
 
   /**

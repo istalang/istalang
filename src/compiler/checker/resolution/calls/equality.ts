@@ -8,8 +8,8 @@
  *   `x == none` or `maybe == 5`, or a literal's value be taken as its base, as in
  *   `status == name`; the conversion is recorded on that side's expression. A union's values
  *   compare their members' types, then the values, as an enum's variants do, so a union may be a
- *   map key. A side with no expression of its own, such as the field a pattern compares (§11.3),
- *   is never converted.
+ *   map key. An implicit pattern part has no expression on which to record its fit; lowering
+ *   applies the same choice to its register at the concrete operand types.
  * - A member parameter (§8.1) on either side compares as each member would.
  * - Unrelated sides are taken where one is a literal or `none` (proposal 21 Rule 14.3).
  * - The types decide it where no value of one side is a value of the other, always false, as
@@ -24,8 +24,8 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { equalityFit } from '../../surface/equality-fit.ts';
 import { areDisjoint, equivalent, holdsOneValue } from '../../types/algebra/questions.ts';
-import { testedFit } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -112,7 +112,7 @@ function sideType({ type, node }: EqualitySide): Type {
  * field, is compared with another field's name (§11.2). One type is one normal form, not two sets
  * alike: a yes records no conversion, and two types alike may be laid out apart.
  */
-export function comparable(first: Type, second: Type): boolean {
+function comparable(first: Type, second: Type): boolean {
   const literals =
     isLiteralLike(first) && isLiteralLike(second) && sameNormalForm(baseOf(first), baseOf(second));
   return unchecked(first) || unchecked(second) || literals || sameNormalForm(first, second);
@@ -165,16 +165,13 @@ function fitEqualSides(
   if (comparable(left.type, right.type) || comparableAsMembers(context, left.type, right.type)) {
     return 'kept';
   }
-  for (const [side, other] of [
-    [right, left],
-    [left, right],
-  ] as const) {
-    const fit =
-      side.node === undefined ? undefined : testedFit(context.checker.fitOf(side.type, other.type));
-    if (side.node !== undefined && fit !== undefined) {
-      context.fit(side.type, other.type, side.node);
-      return fit.conversion.kind === 'none' ? 'kept' : 'converted';
-    }
+  const match = equalityFit(context.checker, left.type, right.type);
+  if (match === undefined) {
+    return undefined;
   }
-  return undefined;
+  const [side, other] = match.side === 'left' ? [left, right] : [right, left];
+  if (side.node !== undefined) {
+    context.fit(side.type, other.type, side.node);
+  }
+  return match.fit.conversion.kind === 'none' ? 'kept' : 'converted';
 }

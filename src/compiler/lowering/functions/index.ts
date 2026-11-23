@@ -56,7 +56,7 @@ import {
   type BodyOwner,
   type FieldPassStep,
   type NestedInstance,
-  ownerDeclaration,
+  ownerModule,
 } from '../tables/instances.ts';
 import type { DefinitionTables } from '../tables/tables.ts';
 import { codeEntry } from './code-entry.ts';
@@ -156,7 +156,7 @@ class FunctionLowering implements EntryContext {
     const entry: EntryState = {
       checker,
       tables,
-      module: checker.moduleOf(ownerDeclaration(owner)),
+      module: ownerModule(checker, owner),
       frame,
       code: new CodeWriter(tables.types.reference(frame.result)),
       variables: new VariableRegisters(),
