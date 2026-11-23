@@ -36,11 +36,9 @@ import type {
   StructLiteral,
 } from '../../../syntax/expressions/index.ts';
 import { signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckedConstant } from '../../check.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody, FieldSource } from '../../surface/checked-body.ts';
 import { isSugar } from '../../surface/checked-body.ts';
@@ -56,26 +54,7 @@ import type { FunctionCall } from '../../surface/resolved-call.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { laidOut } from '../../types/type/field-order.ts';
 import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
-
-/** What the walk reads: layouts, field defaults, the constant or annotation checked, and others. */
-interface ComputationScope {
-  readonly checker: Pick<
-    CheckerContext,
-    | 'fieldsOf'
-    | 'fieldNamed'
-    | 'parametersOf'
-    | 'defaultsOf'
-    | 'moduleOf'
-    | 'bindings'
-    | 'constantNamed'
-    | 'typeRules'
-    | 'fitOf'
-    | 'wellKnownType'
-  >;
-  readonly constant: VariableDeclaration | undefined;
-  readonly checked: CheckedBody;
-  readonly valueNamed: (name: Identifier) => CheckedConstant | undefined;
-}
+import type { ComputationScope } from './scope.ts';
 
 /** What compile time makes of `initializer`. */
 export function computeConstant(initializer: Expression, scope: ComputationScope): Outcome {
@@ -135,17 +114,11 @@ class Computation {
           ? refused(node)
           : computed({ kind: 'primitive', value: number.value });
       }
-      case 'Identifier': {
-        const constant = this.#scope.valueNamed(node);
-        if (constant === undefined) {
-          return this.#namedTypeValue(node);
-        }
-        return constant.form === undefined ? unknown : computed(constant.form);
-      }
+      case 'Identifier':
+      case 'MemberAccess':
+        return this.#named(node);
       case 'TypeApplication':
         return this.#namedTypeValue(node);
-      case 'MemberAccess':
-        return this.#qualified(node);
       case 'StructLiteral':
         return this.#struct(node);
       case 'Tuple':
@@ -392,15 +365,12 @@ class Computation {
     return (kind === 'array' || kind === 'map') && isExactItems ? spreading : refused(spread);
   }
 
-  /**
-   * A name read through a namespace, `lib.limit` or `lib.Marker` (§13.1): a constant, or a struct
-   * without fields; a field read from a value is refused.
-   */
-  #qualified(node: MemberAccess): Outcome {
-    if (this.#scope.checked.typeOf(node.target) !== undefined) {
+  /** Bare and qualified names can denote constants or type values; a value's field needs the runtime. */
+  #named(node: Identifier | MemberAccess): Outcome {
+    if (node.kind === 'MemberAccess' && this.#scope.checked.typeOf(node.target) !== undefined) {
       return refused(node);
     }
-    const constant = this.#scope.valueNamed(node.member);
+    const constant = this.#scope.valueNamed(node.kind === 'MemberAccess' ? node.member : node);
     if (constant === undefined) {
       return this.#namedTypeValue(node);
     }

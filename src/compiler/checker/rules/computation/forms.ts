@@ -10,18 +10,21 @@
  * flattened into a union holding it (§4.6), so every member a form names is its union's own.
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FitStep } from '../../surface/checked-body.ts';
 import { type ConstantForm, formSemantics } from '../../surface/constant-form.ts';
+import {
+  type ConversionParts,
+  conversionParts,
+  type PartPair,
+  type PartRules,
+} from '../../types/fitting/conversion-parts.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import type { StructValueType, Type } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
-import { arrayElement, wellKnownArguments } from '../../types/type/well-known.ts';
+import type { Type } from '../../types/type/index.ts';
 
 /**
  * How computing a part of an initializer went: computed, refused (`form` or `endless`), or already
@@ -43,7 +46,7 @@ export function refused(part: NodeOf<string>): Outcome {
 }
 
 /** What converting a form reads of the checker. */
-type Forming = Pick<CheckerContext, 'fieldsOf' | 'fitOf' | 'typeRules' | 'wellKnownType'>;
+type Forming = PartRules & Pick<CheckerContext, 'typeRules'>;
 
 /**
  * `form` converted by each of `steps` in turn, as the view computing reads the body fits it
@@ -133,84 +136,74 @@ function partsForm(
   to: Type,
   checker: Forming,
 ): ConstantForm | undefined {
-  const value = unfolded(from);
-  const target = unfolded(to);
   switch (form.kind) {
     case 'member':
-      return fittedPart({ form: form.value, from: form.member }, target, checker);
-    case 'array': {
-      const item = arrayElement(checker, value) ?? errorType;
-      const elements = allFitted(
-        form.elements,
-        () => item,
-        () => arrayElement(checker, target),
-        checker,
-      );
-      return elements === undefined ? undefined : { kind: 'array', elements };
-    }
-    case 'map': {
-      const [, item = errorType] = wellKnownArguments(checker, wellKnown.map, value) ?? [];
-      const [, entry] = wellKnownArguments(checker, wellKnown.map, target) ?? [];
-      const values = allFitted(
-        form.entries.map(([, each]) => each),
-        () => item,
-        () => entry,
-        checker,
-      );
-      return values === undefined
-        ? undefined
-        : formSemantics.mapOf(form.entries.map(([key], index) => [key, values[index] ?? key]));
-    }
+      return fittedPart(form.value, { from: form.member, to: unfolded(to) }, checker);
     case 'tuple': {
-      const elements = allFitted(
-        form.elements,
-        (index) => laidOutTupleOf(value, checker.typeRules)?.elements[index] ?? errorType,
-        (index) => laidOutTupleOf(target, checker.typeRules)?.elements[index],
-        checker,
+      // A declared tuple can exclude a value; the constant's slots follow its layout.
+      const value = laidOutTupleOf(from, checker.typeRules);
+      const target = laidOutTupleOf(to, checker.typeRules);
+      if (value === undefined || target === undefined) {
+        return undefined;
+      }
+      const parts = conversionParts(checker, value, target);
+      if (parts.kind !== 'tuple') {
+        return undefined;
+      }
+      const elements = allFitted(form.elements, (element, index) =>
+        fittedPart(element, parts.parts[index], checker),
       );
-      return elements === undefined ? undefined : { kind: 'tuple', elements };
+      return elements && { kind: 'tuple', elements };
     }
-    case 'struct':
-      return target.kind === 'nominal' || target.kind === 'anonymous'
-        ? structForm(form, target, checker)
-        : undefined;
+    case 'struct': {
+      const parts = conversionParts(checker, form.type, to);
+      if (parts.kind !== 'fields') {
+        return undefined;
+      }
+      const pairs = parts.fields();
+      const fields = allFitted(form.fields, (field, index) =>
+        fittedPart(field, pairs[index], checker),
+      );
+      return fields && { kind: 'struct', type: parts.to, fields };
+    }
+    case 'array':
+    case 'map':
+      return collectionForm(form, conversionParts(checker, from, to), checker);
     default:
       return undefined;
   }
 }
 
-/**
- * A struct's form as one of `to`, a struct or a shape of the same fields, field by field in name
- * order (§5.2), so each field's index is its index in `to`.
- */
-function structForm(
-  form: Extract<ConstantForm, { readonly kind: 'struct' }>,
-  to: StructValueType,
+/** A collection repeats one child conversion for every item or map value, preserving keys. */
+function collectionForm(
+  form: Extract<ConstantForm, { kind: 'array' | 'map' }>,
+  parts: ConversionParts,
   checker: Forming,
 ): ConstantForm | undefined {
-  const own = checker.fieldsOf(form.type) ?? [];
-  const targets = checker.fieldsOf(to) ?? [];
-  const fields = allFitted(
-    form.fields,
-    (index) => own[index]?.type ?? errorType,
-    (index) => targets[index]?.type,
-    checker,
-  );
-  return fields === undefined ? undefined : { kind: 'struct', type: to, fields };
+  if (form.kind === 'array' && parts.kind === 'array') {
+    const elements = allFitted(form.elements, (element) =>
+      fittedPart(element, parts.item, checker),
+    );
+    return elements && { kind: 'array', elements };
+  }
+  if (form.kind !== 'map' || parts.kind !== 'map') {
+    return undefined;
+  }
+  const entries = allFitted(form.entries, ([key, value]) => {
+    const fitted = fittedPart(value, parts.item, checker);
+    return fitted && ([key, fitted] as const);
+  });
+  return entries && formSemantics.mapOf(entries);
 }
 
-/** Each of `forms`, a value of `fromAt` its position, fitted to `toAt` it; undefined if one can't be. */
-function allFitted(
-  forms: readonly ConstantForm[],
-  fromAt: (index: number) => Type,
-  toAt: (index: number) => Type | undefined,
-  checker: Forming,
-): readonly ConstantForm[] | undefined {
-  const fitted: ConstantForm[] = [];
-  for (const [index, form] of forms.entries()) {
-    const to = toAt(index);
-    const part =
-      to === undefined ? undefined : fittedPart({ form, from: fromAt(index) }, to, checker);
+/** A product or collection stops at the first child whose conversion requires the runtime. */
+function allFitted<T>(
+  values: readonly T[],
+  convert: (value: T, index: number) => T | undefined,
+): readonly T[] | undefined {
+  const fitted: T[] = [];
+  for (const [index, value] of values.entries()) {
+    const part = convert(value, index);
     if (part === undefined) {
       return undefined;
     }
@@ -219,14 +212,17 @@ function allFitted(
   return fitted;
 }
 
-/** `form` made to fit `to` as the checker fits a value of its type there. */
+/** The selected child supplies both ends of the fit; an unavailable child has no constant form. */
 function fittedPart(
-  { form, from }: TypedForm,
-  to: Type,
+  form: ConstantForm,
+  pair: PartPair | undefined,
   checker: Forming,
 ): ConstantForm | undefined {
-  const fit = checker.fitOf(from, to);
-  return fit === undefined ? undefined : fittedForm(form, from, fit, checker);
+  if (pair === undefined) {
+    return undefined;
+  }
+  const fit = checker.fitOf(pair.from, pair.to);
+  return fit === undefined ? undefined : fittedForm(form, pair.from, fit, checker);
 }
 
 /**

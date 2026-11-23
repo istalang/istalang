@@ -1,5 +1,5 @@
 /**
- * A product split by its union part (checker/types/fitting/part-pairs.ts `productSplitOf`): a value
+ * A product split by its union part (checker/types/fitting/conversion-parts.ts `productSplitOf`): a value
  * of `(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is expected switches on the member
  * its union part holds, and each case rebuilds the product (parts.ts `rebuilt`) as the product type
  * that member makes it, which then fits the union expected as the checker fits it.
@@ -12,24 +12,19 @@
 
 import type { Register } from '../../../../definition/operands.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { productSplitOf, withPartAt } from '../../../checker/types/fitting/part-pairs.ts';
+import { productSplitOf, withPartAt } from '../../../checker/types/fitting/conversion-parts.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { Type, UnionType } from '../../../checker/types/type/index.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { eachMember } from '../../values/members/index.ts';
 import { type Rebuilding, rebuilt } from './parts.ts';
 
-/** How a split is rebuilt: as any value is (`Rebuilding`), and how a product fits the union. */
-interface Splitting extends Rebuilding {
-  readonly fitted: (product: TypedValue, to: UnionType) => Register;
-}
-
 /** `typed`, a product with a union part, as a value of the union `to` (the banner). */
 export function splitInto(
   context: CodeContext,
   typed: TypedValue,
   to: UnionType,
-  how: Splitting,
+  how: Rebuilding,
 ): Register {
   const split =
     productSplitOf(typed.type) ?? unreachable('Only a product with a union part is split.');
@@ -46,7 +41,7 @@ export function splitInto(
         return each.type.kind === 'union' ? member.register : rebuilt(context, each, into, taking);
       },
     };
-    return how.fitted({ register: rebuilt(context, typed, product, taking), type: product }, to);
+    return how.converted({ register: rebuilt(context, typed, product, taking), type: product }, to);
   });
 }
 
