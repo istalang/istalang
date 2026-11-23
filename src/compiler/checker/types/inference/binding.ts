@@ -60,11 +60,10 @@ export class VariableBinding {
     if (filling === undefined) {
       return false;
     }
-    const { store } = this.#target;
     const { kind, written } = this.#target.match();
     if (kind === 'receiver') {
       const bound = this.#bound(filling);
-      return this.#added(variable, store.addEqual(variable, bound), { role: 'equal', bound });
+      return this.#add(variable, { role: 'equal', bound });
     }
     const literal = written?.kind === 'literal' ? written.literal : undefined;
     // Given as itself or its base, a literal is fresh, but a member parameter's literal member is
@@ -80,7 +79,7 @@ export class VariableBinding {
       isShape,
       isApart: written?.kind === 'apart',
     };
-    return this.#added(variable, store.addLower(variable, bound), { role: 'lower', bound });
+    return this.#add(variable, { role: 'lower', bound });
   }
 
   /**
@@ -92,16 +91,11 @@ export class VariableBinding {
     if (isPack(openKeyType(variable)) && !fillsPack(expected)) {
       return false;
     }
-    const { store } = this.#target;
     const bound = this.#bound(expected);
     const { kind, by } = this.#target.match();
     const own = by !== undefined && this.#target.callOf(variable) === by;
     const role = kind === 'receiver' && own ? 'equal' : 'upper';
-    return this.#added(
-      variable,
-      role === 'equal' ? store.addEqual(variable, bound) : store.addUpper(variable, bound),
-      { role, bound },
-    );
+    return this.#add(variable, { role, bound });
   }
 
   /**
@@ -130,10 +124,7 @@ export class VariableBinding {
       return false;
     }
     const bound = this.#bound(filling);
-    return this.#added(variable, this.#target.store.addEqual(variable, bound), {
-      role: 'equal',
-      bound,
-    });
+    return this.#add(variable, { role: 'equal', bound });
   }
 
   /**
@@ -157,6 +148,10 @@ export class VariableBinding {
   #bound(type: Type): Bound {
     const { kind, by, site } = this.#target.match();
     return { type, advice: kind === 'expected', by, site: kind === 'expected' ? undefined : site };
+  }
+
+  #add(variable: OpenKey, use: BoundUse): boolean {
+    return this.#added(variable, this.#target.store.add(variable, use), use);
   }
 
   /** `added`, noting `variable` as the last whose bounds disagreed when it is false. */

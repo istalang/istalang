@@ -68,6 +68,9 @@ interface InferenceSite {
   readonly notesConflictingUses?: boolean | undefined;
 }
 
+/** One equality contributing evidence to the current candidate's argument checks. */
+export type ExactMatch = (declared: Type, given: Type) => boolean;
+
 /** A call or literal inferring, with how its type parameters settle where it stands. */
 interface InferringCall {
   readonly inference: Inference;
@@ -75,7 +78,6 @@ interface InferringCall {
 }
 
 export class Inference {
-  readonly #parameters: readonly OpenKey[];
   readonly #variables: CallVariables;
   readonly #fitting: Fitting;
   #system: ConstraintSystem;
@@ -93,8 +95,7 @@ export class Inference {
     written?: Substitution,
     at: InferenceSite = {},
   ) {
-    this.#parameters = [...parameters];
-    this.#variables = new CallVariables(this.#parameters, fitting, at.site);
+    this.#variables = new CallVariables(parameters, fitting, at.site);
     this.#fitting = fitting;
     const copying = at.copying === undefined ? undefined : at.copying.#system;
     this.#system = new ConstraintSystem(fitting, { ...at, copying });
@@ -118,7 +119,7 @@ export class Inference {
    * the use at `site` where it isn't the call's own; whether it fits.
    */
   match(declared: Type, given: Type, site?: NodeOf<string>): boolean {
-    return this.#system.match(this.#prepared(declared), given, this.#matching(undefined, site));
+    return this.#system.match(this.open(declared), given, this.#matching(undefined, site));
   }
 
   /**
@@ -129,7 +130,7 @@ export class Inference {
   matchLiteral(declared: Type, literal: LiteralType): boolean {
     const typed = this.literalType(literal.value, declared);
     const given = this.#matching({ kind: 'literal', literal });
-    return this.#system.match(this.#prepared(declared), typed, given);
+    return this.#system.match(this.open(declared), typed, given);
   }
 
   /**
@@ -137,7 +138,7 @@ export class Inference {
    * struct a variable settles to, as a literal where a struct is expected builds it (§5.2).
    */
   matchShape(declared: Type, shape: Type): boolean {
-    return this.#system.match(this.#prepared(declared), shape, this.#matching({ kind: 'shape' }));
+    return this.#system.match(this.open(declared), shape, this.#matching({ kind: 'shape' }));
   }
 
   /**
@@ -145,24 +146,46 @@ export class Inference {
    * variable `declared` is, never one related to it (design.md §4).
    */
   matchApart(declared: Type, given: Type): boolean {
-    return this.#system.match(this.#prepared(declared), given, this.#matching({ kind: 'apart' }));
+    return this.#system.match(this.open(declared), given, this.#matching({ kind: 'apart' }));
   }
 
   /** Matches `declared` against a type `given` must be exactly, as a reference or a spread's. */
   matchExactly(declared: Type, given: Type): boolean {
-    return this.#system.matchExactly(this.#prepared(declared), given, this.#matching());
+    return this.#system.matchExactly(this.open(declared), given, this.#matching());
+  }
+
+  /** Reads all evidence a tentative equality produces, then restores the prior bounds. */
+  withTentativeEquality<Result>(declared: Type, given: Type, read: () => Result): Result {
+    return this.collectEqualities((equal) => {
+      equal(declared, given);
+      return read();
+    });
+  }
+
+  /** Collects related equalities in one attempt. Only an accepted candidate commits the bounds. */
+  collectEqualities<Result>(
+    read: (equal: ExactMatch) => Result,
+    accepted?: (result: Result) => boolean,
+  ): Result {
+    return this.#system.collectEqualities(
+      (equal) => read((declared, given) => equal(this.open(declared), given, this.#matching())),
+      accepted,
+    );
   }
 
   /**
    * Matches a method's receiver against its `self`: by reference exactly, else as any value fits,
    * every variable it meets bound exactly and then given.
    */
-  matchReceiver(declared: Type, given: Type, byReference: boolean): boolean {
+  matchReceiver(
+    declared: Type,
+    given: Type,
+    byReference: boolean,
+    exact: ExactMatch = (one, other) => this.matchExactly(one, other),
+  ): boolean {
     this.#kind = 'receiver';
     try {
-      const matched = byReference
-        ? this.matchExactly(declared, given)
-        : this.match(declared, given);
+      const matched = byReference ? exact(declared, given) : this.match(declared, given);
       if (matched) {
         for (const parameter of openKeysIn(declared)) {
           const variable = this.#variables.variableOf(parameter);
@@ -184,17 +207,17 @@ export class Inference {
    * disagree, nothing is bounded (bounds.ts).
    */
   expect(result: Type, expected: Type | undefined): void {
-    this.#system.yields(this.#prepared(result), expected);
+    this.#system.yields(this.open(result), expected);
   }
 
   /** Gives the error type where `type`, open in this system, goes: every variable it reaches. */
   abandon(type: Type): void {
-    this.#system.abandon(this.#prepared(type));
+    this.#system.abandon(this.open(type));
   }
 
   /** `declared` as it stands open: the types given in place, and each parameter left its variable. */
   open(declared: Type): Type {
-    return this.#prepared(declared);
+    return this.#variables.freshened(declared, this.#givenTypes());
   }
 
   /** Whether `type`, as it stands open, mentions a variable this inference's system holds. */
@@ -209,8 +232,8 @@ export class Inference {
 
   /** The type found for `parameter` so far: given, equal, or what its bounds tell (`tentative`). */
   boundOf(parameter: OpenKey): Type | undefined {
-    const given = this.#givenOf(parameter);
     const variable = this.#variables.variableOf(parameter);
+    const given = variable === undefined ? undefined : this.#system.givenOf(variable);
     if (given !== undefined || variable === undefined) {
       return given;
     }
@@ -387,14 +410,9 @@ export class Inference {
       (parameter) => this.#variables.variableOf(parameter) ?? [],
     );
     const settled = this.#system.settle(variables, this.#variables.settlingFor(settling));
-    const restored = new Map<OpenKey, Type>();
-    for (const [variable, type] of settled) {
-      const parameter = this.#variables.parameterOf(variable);
-      if (parameter !== undefined) {
-        restored.set(parameter, this.#variables.restored(type, this.#system.open));
-      }
-    }
-    return restored;
+    return this.#variables.byParameter(settled, (type) =>
+      this.#variables.restored(type, this.#system.open),
+    );
   }
 
   /** The parameters whose bounds disagreed. */
@@ -408,12 +426,7 @@ export class Inference {
 
   /** The member parameters given a value of several members of their union, by what was given. */
   get severalMembers(): ReadonlyMap<OpenKey, Type> {
-    return new Map(
-      [...this.#system.notes.severalMembers].flatMap(([variable, given]) => {
-        const parameter = this.#variables.parameterOf(variable);
-        return parameter === undefined ? [] : [[parameter, given] as const];
-      }),
-    );
+    return this.#variables.byParameter(this.#system.notes.severalMembers);
   }
 
   /**
@@ -475,24 +488,8 @@ export class Inference {
     return { kind: this.#kind, by: this.#variables, written, site };
   }
 
-  /** `declared` with the types given in place, and each parameter left made its variable. */
-  #prepared(declared: Type): Type {
-    return this.#variables.freshened(declared, this.#givenTypes());
-  }
-
-  /** The type given for `parameter`, written or by a receiver, if any. */
-  #givenOf(parameter: OpenKey): Type | undefined {
-    const variable = this.#variables.variableOf(parameter);
-    return variable === undefined ? undefined : this.#system.givenOf(variable);
-  }
-
   /** The types given, by parameter. */
   #givenTypes(): Map<OpenKey, Type> {
-    return new Map(
-      this.#parameters.flatMap((parameter) => {
-        const type = this.#givenOf(parameter);
-        return type === undefined ? [] : [[parameter, type] as const];
-      }),
-    );
+    return this.#variables.givenIn((variable) => this.#system.givenOf(variable));
   }
 }

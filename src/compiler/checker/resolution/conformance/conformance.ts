@@ -447,18 +447,18 @@ function witnessChosen(
   { type, signature }: WantedWitness,
   search: Search,
 ): WitnessOutcome {
-  if (choice.kind === 'none') {
-    return { kind: 'none' };
-  }
-  if (choice.kind === 'several') {
-    return { kind: 'ambiguous' };
+  if (choice.kind !== 'chosen') {
+    return { kind: choice.kind === 'none' ? 'none' : 'ambiguous' };
   }
   const { application } = choice;
   const { inference, signature: chosen } = application;
-  if (chosen.typeParameters.some((parameter) => inference.boundOf(parameter) === undefined)) {
-    inference.matchExactly(chosen.result(), signature.result());
-  }
-  const instantiation = instantiateAt(site, application, deeper(search));
+  const instantiateWitness = () => instantiateAt(site, application, deeper(search));
+  // Even a wrong result can identify a witness's type arguments for its shortfall.
+  const instantiation = chosen.typeParameters.some(
+    (parameter) => inference.boundOf(parameter) === undefined,
+  )
+    ? inference.withTentativeEquality(chosen.result(), signature.result(), instantiateWitness)
+    : instantiateWitness();
   if (isFailure(instantiation)) {
     return { kind: instantiation };
   }

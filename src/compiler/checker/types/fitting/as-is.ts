@@ -18,8 +18,9 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { layoutDecided } from '../parts/type-parts.ts';
 import { budgetReadingOf, mustHold } from '../type/answers.ts';
 import { argumentVariances } from '../type/form-variance.ts';
-import { type Futures, functionShapeFits } from '../type/function-types.ts';
+import type { Futures } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
+import { matchFunctionParts } from '../type/paired-parts.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
@@ -79,8 +80,13 @@ function laidOutAlike(found: Type, expected: Type, rules: AsIsRules): boolean {
     neverFutureInto(value, place, rules) ||
     (value.kind === 'function' &&
       place.kind === 'function' &&
-      functionShapeFits(place, value, sameNormalForm, (declared, given) =>
-        resultAlike(given, declared, rules),
+      matchFunctionParts(
+        place,
+        value,
+        ({ role, first, second }) =>
+          role === 'mark' ||
+          role === 'send' ||
+          (role === 'result' ? resultAlike(second, first, rules) : sameNormalForm(first, second)),
       ))
   );
 }
