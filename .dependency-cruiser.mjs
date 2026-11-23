@@ -185,6 +185,7 @@ const checkerSurface = [
   'surface/flow-ir.ts',
   'surface/checked-field.ts',
   'surface/constant-form.ts',
+  'surface/equality-fit.ts',
   'surface/json-form.ts',
   'surface/checked-annotation.ts',
   'surface/struct-items.ts',
@@ -201,9 +202,8 @@ const checkerSurface = [
   'types/type/field-projections.ts',
   'types/type/computed-types.ts',
   'types/type/function-types.ts',
-  // A function's kind (§9.1), which lowering's entries wait in.
+  // Function kinds (§9.1), default marks and persistence for lowering and tools.
   'types/marks/function-kinds.ts',
-  // The mark of unmarked code and a kind's persistence, which lowering's entries and tools read.
   'types/type/mark-orders.ts',
   'types/type/field-order.ts',
   'types/identity/identity.ts',

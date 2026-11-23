@@ -158,7 +158,12 @@ function isDowncasting({ node, name }: PatternHead, type: AnyType): boolean {
   if (node.kind !== 'NamePattern') {
     return node.kind === 'StructPattern' || node.kind === 'VariantCallPattern';
   }
-  return name?.binding === undefined || !namesOwnType(name.binding.type, type);
+  const binding = name?.binding;
+  // A qualified constant compares with the boxed value. It names no type to downcast to.
+  return (
+    binding === undefined ||
+    (binding.entity.kind !== 'variable' && !namesOwnType(binding.type, type))
+  );
 }
 
 /**

@@ -17,6 +17,7 @@ import {
   isImplicitOperator,
 } from '../../../../../syntax/expressions/operators.ts';
 import type { CompareFieldPattern, LiteralPattern } from '../../../../../syntax/patterns.ts';
+import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../../resolution/applying/implicit.ts';
@@ -45,13 +46,24 @@ export function literal(walk: Reporting, node: LiteralPattern, part: ValuePart):
     context.expect(value, part.type);
     return { tests: [], take: byHead(() => anyShape) };
   }
+  const test = matchValue(walk, part, value, node.span);
+  return { tests: [test], take: byHead(() => valueShape(context, value)) };
+}
+
+/** A literal or qualified constant pattern compares the checked value at its fitted type (§11.3). */
+export function matchValue(
+  walk: Reporting,
+  part: ValuePart,
+  value: Expression,
+  span: AnchoredSpan,
+): PatternTest {
+  const { context } = walk;
   const compared = { type: context.expression(value, part.type), node: value };
   const { taken } = equalityOf(context, { type: part.type, node: undefined }, compared);
   if (!taken) {
-    walk.report(typeMismatchOf(node.span, part.type, compared.type));
+    walk.report(typeMismatchOf(span, part.type, compared.type));
   }
-  const take = byHead(() => valueShape(context, value));
-  return { tests: [equalTest(part, value, false)], take };
+  return equalTest(part, value, false);
 }
 
 /**

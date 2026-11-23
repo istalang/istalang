@@ -5,36 +5,39 @@
  * call of a variant from a function's, or finds a variant's position, another way.
  */
 
-import type { Entity, VariantEntity } from '../../binder/entities.ts';
-import type { Call } from '../../syntax/expressions/calls.ts';
+import type { VariantEntity } from '../../binder/entities.ts';
+import type { ModuleId } from '../../program/program.ts';
+import type { Call, TypeApplication } from '../../syntax/expressions/calls.ts';
+import type { MemberAccess } from '../../syntax/expressions/index.ts';
 import { calledName } from '../../syntax/expressions/readings.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Checker, VariantMember } from '../check.ts';
 import type { Type } from '../types/type/index.ts';
 
-/** How a body's names read: what each binds, and the variant a bare one chose. */
-interface VariantNames {
-  readonly entityOf: (name: Identifier) => Entity | undefined;
-  readonly chosenVariantOf: (name: Identifier) => VariantEntity | undefined;
+/** The bindings and expected-type choices of the module and body containing the name. */
+interface VariantScope {
+  readonly checker: Pick<Checker, 'bindings'>;
+  readonly module: ModuleId;
+  readonly body: { readonly chosenVariantOf: (name: Identifier) => VariantEntity | undefined };
 }
 
-/** The variant `name` names; undefined for a name of anything else, or a bare one nothing chose. */
-function variantNamed(names: VariantNames, name: Identifier): VariantEntity | undefined {
-  const entity = names.entityOf(name);
-  if (entity?.kind === 'variant') {
-    return entity;
+/** The variant a bare or qualified read or direct call names, including an expected-type choice. */
+export function variantOfName(
+  { checker, module, body }: VariantScope,
+  read: Call | Identifier | MemberAccess | TypeApplication,
+): VariantEntity | undefined {
+  if (read.kind === 'Call' && read.isOptional) {
+    return undefined;
   }
-  return entity?.kind === 'variants' ? names.chosenVariantOf(name) : undefined;
-}
-
-/**
- * The variant `call` calls, bare or qualified (`Ok(v)`, `Verdict.Expired()`); undefined for any
- * other call, an optional one (`f?.()`) included, which calls a function value.
- */
-export function calledVariant(names: VariantNames, call: Call): VariantEntity | undefined {
-  const callee = calledName(call);
-  const name = callee.kind === 'MemberAccess' ? callee.member : callee;
-  return call.isOptional || name.kind !== 'Identifier' ? undefined : variantNamed(names, name);
+  const target = read.kind === 'Call' ? calledName(read) : read;
+  const named = target.kind === 'TypeApplication' ? target.target : target;
+  const name = named.kind === 'MemberAccess' ? named.member : named;
+  if (name.kind !== 'Identifier') {
+    return undefined;
+  }
+  const entity = checker.bindings.entityOf(module, name);
+  const chosen = entity?.kind === 'variants' ? body.chosenVariantOf(name) : entity;
+  return chosen?.kind === 'variant' ? chosen : undefined;
 }
 
 /** A variant of an enum, and its position among the enum's variants, which a test or a value names. */

@@ -3,11 +3,24 @@ description: what a program's top level may hold and which values top-level cons
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_verified: 2026-11-23
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
 # 5.1 Top-level declarations
 
-A program consists only of top-level declarations: imports, structs, enums, traits, type aliases, functions, `extern` declarations, and `const` values computable at compile time (literals, `none`, lambdas, and tuples, structs, arrays and maps built from them, in any literal form, each put into a union where one is expected, indented values (§3.2) among them, a field left to its default (§5.2) computed as its default is; a spread there spreads another array or map so built; never a shared struct, whose cell lives in an instance (§5.4)). A lambda there reads other constants but captures nothing, so it is a function value made once (§6.4). A top-level `const` may destructure its value as a local one does (§4.5), each name a constant of its own. A context constant, `ista const`, holds one value per context instead (§7.1). There are no top-level variables or statements.
+A program consists of imports, structs, enums, traits, type aliases, functions, `extern` declarations and constants. There are no top-level variables or statements.
+
+A top-level `const` can hold a literal, `none`, a lambda, another constant, or a tuple, struct, enum variant, array or map built from these values. The same rule applies inside an annotation (§5.5). Expected types guide construction, including union members (§4.2) and unqualified variant names (§5.3). An enum constructor binds positional, named and rest arguments as in an ordinary call. Every supplied argument and each omitted field’s default must be computable at compile time. A default may read earlier fields. If a default needs runtime evaluation, supply that field explicitly with a compile-time value.
+
+```ista
+enum Bound:
+    Open
+    Inclusive(at: Int, label: String = "end")
+
+const last: Bound = Inclusive(-1)
+const bounds = [Bound.Open, last]
+```
+
+Indented literals (§3.2) follow the same rules. A spread takes its items from a computed array or map. A lambda used in a compile-time value may read other constants and must capture nothing (§6.4). In particular, a lambda in a default can use the constructor’s type arguments, but capturing an earlier field needs a runtime construction. A top-level `const` may destructure its value as a local one does (§4.5), making each name a constant of its own. Constructing a shared struct requires a running instance (§5.4). A context constant, `ista const`, holds one value per context (§7.1).

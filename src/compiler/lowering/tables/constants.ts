@@ -15,6 +15,7 @@ import type { Type } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeWriter } from '../functions/code-writer.ts';
+import { variantIndexOf } from '../values/variant-values.ts';
 import type { DefinitionTables } from './tables.ts';
 
 /** A fresh register of `type` owning the constant `value`. */
@@ -38,12 +39,20 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
     case 'primitive':
       return form.value;
     case 'struct':
-      return {
-        kind: 'struct',
-        // Stripping a difference changes no struct's kind.
-        type: tables.types.index(concrete(form.type) as typeof form.type),
-        fields: form.fields.map((field) => constantValue(tables, field)),
-      };
+    case 'variant': {
+      // Making field types concrete preserves the outer struct or enum.
+      const type = concrete(form.type) as typeof form.type;
+      const index = tables.types.index(type);
+      const fields = form.fields.map((field) => constantValue(tables, field));
+      return form.kind === 'struct'
+        ? { kind: 'struct', type: index, fields }
+        : {
+            kind: 'variant',
+            type: index,
+            variant: variantIndexOf(tables.declared, type, form.name),
+            fields,
+          };
+    }
     case 'tuple':
     case 'array':
       return {
@@ -58,29 +67,15 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
           constantValue(tables, value),
         ]),
       };
-    case 'member': {
-      // A union is an enum with a variant per member, a member of one value its tag
-      // (type-table.ts), a recursive one what it unfolds to; one its differences stripped into one
-      // type is that type's value.
-      const union = unfolded(concrete(form.union));
-      if (union.kind !== 'union') {
-        return constantValue(tables, form.value);
-      }
-      const member = concrete(form.member);
-      return {
-        kind: 'variant',
-        type: tables.types.index(union),
-        variant: tables.types.unionVariant(union, member),
-        fields: isLiteralOrNone(member) ? [] : [constantValue(tables, form.value)],
-      };
-    }
+    case 'member':
+      return unionConstant(tables, form);
     case 'function':
       return {
         kind: 'closure',
         function: tables.index({
           kind: 'nested',
           nested: {
-            owner: { kind: 'constant', declaration: form.constant },
+            owner: form.owner,
             node: form.lambda,
           },
         }),
@@ -91,6 +86,28 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
       return unhandled;
     }
   }
+}
+
+/** The concrete union's tag and payload, or its single remaining member after layout. */
+function unionConstant(
+  tables: DefinitionTables,
+  form: Extract<ConstantForm, { kind: 'member' }>,
+): Value {
+  const { concrete } = tables.declared;
+  // A union is an enum with a variant per member, a member of one value its tag
+  // (type-table.ts), a recursive one what it unfolds to; one its differences stripped into one
+  // type is that type's value.
+  const union = unfolded(concrete(form.union));
+  if (union.kind !== 'union') {
+    return constantValue(tables, form.value);
+  }
+  const member = concrete(form.member);
+  return {
+    kind: 'variant',
+    type: tables.types.index(union),
+    variant: tables.types.unionVariant(union, member),
+    fields: isLiteralOrNone(member) ? [] : [constantValue(tables, form.value)],
+  };
 }
 
 /** The values of `annotations`, as an entry carries them for tools to read (§5.5). */

@@ -262,13 +262,11 @@ function branchTo(builder: FlowBuilder, test: BranchTest, failed: BlockId): void
   builder.resumeIn(holds);
 }
 
-/** The value a test compares a part with: an expression's, a constant's, or an integer. */
+/** The checked expression or integer a pattern compares its part with. */
 function patternValueOf(builder: FlowBuilder, value: PatternValue, site: NodeOf<string>): ValueId {
   switch (value.kind) {
     case 'expression':
       return builder.expression(value.node);
-    case 'constant':
-      return builder.expression(value.name);
     case 'int':
       return builder.constant(site, intType, { kind: 'primitive', value: value.value });
     default: {

@@ -136,7 +136,7 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   notConstant: {
     code: 5026,
     message: () =>
-      'A top-level const needs a value compile time computes: literals, lambdas, other constants, and structs, arrays and maps built from them.',
+      'A top-level const needs a value compile time computes: literals, lambdas, other constants, and tuples, structs, enum variants, arrays and maps built from them.',
   },
   constantCycle: {
     code: 5027,

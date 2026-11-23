@@ -197,6 +197,8 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
       return checker.bodyOf(owner.instance.declaration);
     case 'defaults':
       return checker.defaultsOf(owner.instance.declaration);
+    case 'annotation':
+      return checker.annotations.bodyOf(owner.module, owner.annotation);
     case 'constant':
       return checker.constantBodyOf(owner.declaration);
     case 'contextConstant':

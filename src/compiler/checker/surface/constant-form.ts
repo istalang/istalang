@@ -6,8 +6,11 @@
  */
 
 import { type MapOf, ValueSemantics } from '../../../foundation/language/values.ts';
+import { sameEntries, sameItems } from '../../../foundation/structures/equality.ts';
+import type { ModuleId } from '../../program/program.ts';
 import type { Lambda } from '../../syntax/expressions/index.ts';
 import type { Literal } from '../../syntax/expressions/literals/literals.ts';
+import type { Annotation } from '../../syntax/items.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
 import { sameNormalFormSpelled } from '../types/parts/type-parts.ts';
@@ -20,18 +23,30 @@ import type {
   UnionType,
 } from '../types/type/index.ts';
 import type { TargetStep } from './checked-pattern.ts';
+import type { ResolvedCall } from './resolved-call.ts';
+import type { FunctionInstance } from './witness-closing.ts';
+
+/** The checked body supplying a constant closure's code and specialization. */
+export type ConstantClosureOwner =
+  | { readonly kind: 'constant'; readonly declaration: VariableDeclaration }
+  | { readonly kind: 'annotation'; readonly module: ModuleId; readonly annotation: Annotation }
+  | { readonly kind: 'defaults'; readonly instance: FunctionInstance };
 
 /**
- * A primitive (`Unit` is `null`), a struct of a struct type with its fields in declaration order,
- * a tuple, an array, a map with its entries in order and no two keys equal, a value put into a
- * union as one of its members (§4.2), or a lambda that captures nothing (§6.4), with the constant
- * whose value checked it (`Checker.constantBodyOf`).
+ * Struct fields follow layout order and variant fields follow declaration order. A union records
+ * the selected member. A capture-free lambda records the checked body supplying its code (§6.4).
  */
 export type ConstantForm =
   | { readonly kind: 'primitive'; readonly value: null | boolean | string | bigint | number }
   | {
       readonly kind: 'struct';
       readonly type: StructValueType;
+      readonly fields: readonly ConstantForm[];
+    }
+  | {
+      readonly kind: 'variant';
+      readonly type: NominalType;
+      readonly name: string;
       readonly fields: readonly ConstantForm[];
     }
   | { readonly kind: 'tuple'; readonly elements: readonly ConstantForm[] }
@@ -43,17 +58,17 @@ export type ConstantForm =
       readonly member: Type;
       readonly value: ConstantForm;
     }
-  | { readonly kind: 'function'; readonly lambda: Lambda; readonly constant: VariableDeclaration };
+  | { readonly kind: 'function'; readonly lambda: Lambda; readonly owner: ConstantClosureOwner };
 
 /**
  * The types `form`'s value is built of, each a type lowering gives an entry (lowering/tables/
- * constants.ts): every struct's, and every union a member is put into, with that member. An
- * annotation every instance's entry carries names none of its declaration's type parameters in
- * them (§5.5, rules/annotations.ts).
+ * constants.ts): a struct's or enum's type, a union and its member, and a closure's
+ * specialization. The type of a field or function annotation is fixed across instances (§5.5).
  */
 export function typesIn(form: ConstantForm): readonly Type[] {
   switch (form.kind) {
     case 'struct':
+    case 'variant':
       return [form.type, ...form.fields.flatMap(typesIn)];
     case 'tuple':
     case 'array':
@@ -62,8 +77,9 @@ export function typesIn(form: ConstantForm): readonly Type[] {
       return form.entries.flatMap(([key, value]) => [...typesIn(key), ...typesIn(value)]);
     case 'member':
       return [form.union, form.member, ...typesIn(form.value)];
-    case 'primitive':
     case 'function':
+      return form.owner.kind === 'defaults' ? form.owner.instance.typeArguments : [];
+    case 'primitive':
       return [];
     default: {
       const unhandled: never = form;
@@ -162,6 +178,12 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
     if (first.kind === 'struct' && second.kind === 'struct') {
       return sameStruct(first.type, second.type);
     }
+    if (first.kind === 'variant' && second.kind === 'variant') {
+      return (
+        first.type.entity.declaration === second.type.entity.declaration &&
+        first.name === second.name
+      );
+    }
     if (first.kind === 'function' && second.kind === 'function') {
       return first.lambda === second.lambda;
     }
@@ -210,11 +232,17 @@ function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
       return right.kind === 'primitive' && Object.is(left.value, right.value);
     case 'struct':
       return right.kind === 'struct' && sameNormalFormSpelled(left.type, right.type);
+    case 'variant':
+      return (
+        right.kind === 'variant' &&
+        left.name === right.name &&
+        sameNormalFormSpelled(left.type, right.type)
+      );
     case 'function':
       return (
         right.kind === 'function' &&
         left.lambda === right.lambda &&
-        left.constant === right.constant
+        sameOwner(left.owner, right.owner)
       );
     case 'member':
       return (
@@ -227,10 +255,40 @@ function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
   }
 }
 
+const sameTypeArguments = sameItems(sameNormalFormSpelled);
+// A chosen witness may change across revisions even when its parameter's type stays the same.
+const sameWitnesses = sameEntries(sameItems(sameItems<ResolvedCall>()));
+
+/** A closure reused by incremental checking must keep the same body and instantiation. */
+function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boolean {
+  switch (left.kind) {
+    case 'constant':
+      return right.kind === 'constant' && left.declaration === right.declaration;
+    case 'annotation':
+      return (
+        right.kind === 'annotation' &&
+        left.module === right.module &&
+        left.annotation === right.annotation
+      );
+    case 'defaults':
+      return (
+        right.kind === 'defaults' &&
+        left.instance.declaration === right.instance.declaration &&
+        sameTypeArguments(left.instance.typeArguments, right.instance.typeArguments) &&
+        sameWitnesses(left.instance.witnesses, right.instance.witnesses)
+      );
+    default: {
+      const unhandled: never = left;
+      return unhandled;
+    }
+  }
+}
+
 /** The parts of a form that isn't a primitive or a map, in order. */
 function partsOf(form: ConstantForm): readonly ConstantForm[] {
   switch (form.kind) {
     case 'struct':
+    case 'variant':
       return form.fields;
     case 'tuple':
     case 'array':

@@ -19,7 +19,7 @@
  */
 
 import type { Pattern, PatternPart } from '../../../../syntax/patterns.ts';
-import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
+import { lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
@@ -35,7 +35,7 @@ import {
 } from '../../../types/written/pattern-types.ts';
 import type { PatternHead } from './covers.ts';
 import { rangeHolds } from './kinds/ranges.ts';
-import { namedMembers } from './named-members.ts';
+import { namedMembers, referredMembers } from './named-members.ts';
 import { narrowedTo, partWithin, type ValuePart } from './parts.ts';
 import type { Selection } from './pattern-tests.ts';
 import type { Reporting } from './taking.ts';
@@ -191,16 +191,8 @@ function candidates(
       const covered = head.at(union)?.covers;
       return covered === undefined ? undefined : membersOfType(rules, covered, members);
     }
-    case 'NamePattern': {
-      const named = head.name?.binding?.type;
-      if (
-        isMissingName(lastName(node.path)) ||
-        (named?.kind === 'type' && named.type.kind === 'union' && sameNormalForm(named.type, union))
-      ) {
-        return undefined;
-      }
-      return namedMembers(walk, head.name, union) ?? 'refused';
-    }
+    case 'NamePattern':
+      return referredMembers(walk, node, head.name, union);
     case 'VariantCallPattern':
       return namedMembers(walk, head.name, union) ?? 'refused';
     case 'StructPattern': {

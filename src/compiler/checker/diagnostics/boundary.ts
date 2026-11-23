@@ -44,8 +44,7 @@ export const boundaryTemplates = {
   },
   annotationNotConstant: {
     code: 5909,
-    message: () =>
-      'An annotation needs a value compile time computes: literals, other constants, and structs, arrays and maps built from them.',
+    message: () => 'An annotation field needs a value a top-level const can compute (§5.1).',
   },
   unconfinedDisposable: {
     code: 5910,
