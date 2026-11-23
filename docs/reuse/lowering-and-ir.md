@@ -67,6 +67,8 @@ tags: [reuse, lowering, definition, ir, instructions]
 - inspect `Definition` type references, a register's lifetime, roles or resource types → `typesIn`, `lifetimeOf`, `representationOf`, `isResourceType`, `hasRole` (`src/definition/tables/types.ts`)
 - check every index a `Definition`'s tables hold lands in its table, and no constant holds a handle → `referenceIssues`; an index outside a table of a size → `outsideIssue` (`src/definition/validation/references.ts`)
 
+- rebuild a conversion’s parts in the IR → `rebuilt` in `src/compiler/lowering/functions/fits/parts.ts` reads the checker’s `conversionParts` with concrete declaration rows. It assigns register and field positions after instantiation, and keeps recursive conversions in synthesized entries.
+
 ## One-way rules
 
 - Lowering reads declared types, bodies and flows, and substitutes, only through `src/compiler/lowering/declared-types.ts` (`tables.declared`): lowering holds its checker as a `LoweringChecker`, which has none of the checker's raw readers of declared types or bodies, so the compiler refuses a bypass. A key, a declared type persisted for the host and the type a codec is chosen by read the types as written (`written…Of`); a written type is laid out only through `concreteIn`.

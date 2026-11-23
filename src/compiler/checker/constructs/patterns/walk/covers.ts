@@ -15,24 +15,25 @@
  *   of its kind (members.ts), and a referring constant, a range and a comparison test values.
  */
 
-import type { Entity } from '../../../../binder/entities.ts';
+import { memo } from '../../../../../foundation/structures/memo.ts';
 import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
-import {
-  type LiteralPattern,
-  type Pattern,
-  type PatternPart,
-  patternHead,
+import type {
+  LiteralPattern,
+  NamePattern,
+  Pattern,
+  PatternPart,
 } from '../../../../syntax/patterns.ts';
-import { lastName } from '../../../../syntax/tree/node.ts';
+import { type Identifier, lastName } from '../../../../syntax/tree/node.ts';
+import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
+import { type CoverJudged, coverJudged } from '../../../types/algebra/coverage.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { floatType, neverType, noneType } from '../../../types/type/primitives.ts';
 import {
-  type CoverJudged,
-  coverJudged,
   namesOwnType,
-  patternTypeOf,
+  type PatternName,
+  patternName,
   variantOwners,
 } from '../../../types/written/pattern-types.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
@@ -41,7 +42,7 @@ import { writtenLiteral } from '../../../types/written/written-literals.ts';
  * What a pattern covers (the banner): the values it may match, and those its head surely does,
  * which all of it does where every part it takes apart takes all of its own (takes.ts).
  */
-export interface Cover {
+interface Cover {
   readonly covers: Type;
   readonly surely: Type;
 }
@@ -51,23 +52,74 @@ export interface JudgedCover extends Cover {
   readonly judged: CoverJudged;
 }
 
-/**
- * What `node` covers of a part whose own type is `own`, judged by the one judge (`coverJudged`);
- * undefined where it covers no type (`coverOf`).
- */
-export function judgedCoverOf(
+/** A head's binding and coverage shared by selection and the walk of its contents. */
+export interface PatternHead {
+  readonly node: Pattern | PatternPart;
+  readonly name: HeadName | undefined;
+  readonly at: (own: Type) => JudgedCover | undefined;
+}
+
+/** A written head may be unbound while its file is being edited. */
+export interface HeadName {
+  readonly written: NamePattern | NamedType;
+  readonly identifier: Identifier;
+  readonly binding: PatternName | undefined;
+}
+
+/** Reads the binding once for a pattern name or the type on a destructuring target. */
+export function nameOfHead(
+  context: BodyContext,
+  written: HeadName['written'] | undefined,
+): HeadName | undefined {
+  if (written === undefined) {
+    return undefined;
+  }
+  const identifier = lastName(written.path);
+  const entity = context.entityOf(identifier);
+  return {
+    written,
+    identifier,
+    binding: entity === undefined ? undefined : patternName(context.checker, entity),
+  };
+}
+
+/** Interprets the head once selection can run; unreachable and refused parts leave it unread. */
+export function resolveHead(
   context: BodyContext,
   node: Pattern | PatternPart,
-  own: Type,
-): JudgedCover | undefined {
-  const cover = coverOf(context, node, own);
-  return cover === undefined
-    ? undefined
-    : { ...cover, judged: coverJudged(own, cover.covers, context.checker.typeRules) };
+  name: HeadName | undefined,
+): PatternHead {
+  const fixed = fixedCover(context, node);
+  if (fixed === undefined && name?.binding === undefined) {
+    return { node, name, at: () => undefined };
+  }
+  const readings = new Map<Type, JudgedCover | undefined>();
+  const rules = context.checker.typeRules;
+  return {
+    node,
+    name,
+    at: (own) =>
+      memo(readings, own, () => {
+        const cover =
+          fixed ??
+          (name?.binding === undefined ? undefined : namedCover(context, name.binding, own));
+        if (cover === undefined) {
+          return;
+        }
+        let result: CoverJudged | undefined;
+        return {
+          ...cover,
+          get judged() {
+            result ??= coverJudged(own, cover.covers, rules);
+            return result;
+          },
+        };
+      }),
+  };
 }
 
 /** What a literal pattern covers (the banner); undefined for a literal written wrong. */
-export function literalCover(node: LiteralPattern): Cover | undefined {
+function literalCover(node: LiteralPattern): Cover | undefined {
   const { value } = node;
   if (value.kind === 'NoneLiteral') {
     return { covers: noneType, surely: noneType };
@@ -84,11 +136,7 @@ export function literalCover(node: LiteralPattern): Cover | undefined {
  * type: a pattern of no such kind, a name naming nothing a value has, or a variant or a generic
  * type named bare against a part of no nominal type, whose members selection reads instead.
  */
-export function coverOf(
-  context: BodyContext,
-  node: Pattern | PatternPart,
-  own: Type,
-): Cover | undefined {
+function fixedCover(context: BodyContext, node: Pattern | PatternPart): Cover | undefined {
   if (node.kind === 'LiteralPattern') {
     return literalCover(node);
   }
@@ -96,11 +144,11 @@ export function coverOf(
     const type = context.resolveType(node.type);
     return type.kind === 'any' ? { covers: type, surely: type } : undefined;
   }
-  const named = patternHead(node);
-  const entity = named === undefined ? undefined : context.entityOf(lastName(named.path));
-  if (entity === undefined) {
-    return undefined;
-  }
+  return undefined;
+}
+
+function namedCover(context: BodyContext, name: PatternName, own: Type): Cover | undefined {
+  const { entity } = name;
   const nominal = own.kind === 'nominal' ? own : undefined;
   switch (entity.kind) {
     case 'variant':
@@ -119,7 +167,7 @@ export function coverOf(
           });
     case 'type':
     case 'primitive':
-      return typeCover(context, entity, nominal);
+      return typeCover(name, nominal);
     default:
       return undefined;
   }
@@ -130,19 +178,15 @@ export function coverOf(
  * type `nominal` of the part where that is an instance of it; undefined where it names no type a
  * value has, or a generic one against a part of no nominal type.
  */
-function typeCover(
-  context: BodyContext,
-  entity: Entity,
-  nominal: NominalType | undefined,
-): Cover | undefined {
-  const naming = patternTypeOf(context.checker, entity);
+function typeCover(name: PatternName, nominal: NominalType | undefined): Cover | undefined {
+  const naming = name.type;
   if (naming.kind === 'type') {
     return { covers: naming.type, surely: naming.type };
   }
   if (naming.kind !== 'generic' || nominal === undefined) {
     return undefined;
   }
-  const covered = namesOwnType(context.checker, entity, nominal) ? nominal : neverType;
+  const covered = namesOwnType(naming, nominal) ? nominal : neverType;
   return { covers: covered, surely: covered };
 }
 

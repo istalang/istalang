@@ -17,8 +17,8 @@ import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { MemberConversion } from '../../../checker/check.ts';
+import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
-import { resultFitBetween } from '../../../checker/types/fitting/part-pairs.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { FunctionType, StructValueType, Type } from '../../../checker/types/type/index.ts';
 import { membersOf } from '../../../checker/types/type/index.ts';
@@ -208,7 +208,7 @@ function rebuildingIn(code: SynthesizedCode, span: AnchoredSpan): Rebuilding {
   const { tables } = code;
   return {
     span,
-    converted: (part, to) => appliedFit(code, part, fitBetween(code, part.type, to), span),
+    converted: (part, to) => fittedIn(code, part, to, span),
     converter: (from, to) =>
       closureOf(
         code,
@@ -285,9 +285,7 @@ function convertedInEntry(
   const { conversion } = fit;
   const how = rebuildingIn(code, span);
   if (conversion.kind === 'split') {
-    const fitted = (product: TypedValue, into: Type) =>
-      appliedFit(code, product, fitBetween(code, product.type, into), span);
-    return splitInto(code, typed, conversion.to, { ...how, fitted });
+    return splitInto(code, typed, conversion.to, how);
   }
   return conversion.kind === 'parts' && fit.into === undefined
     ? rebuilt(code, typed, to, how)
@@ -295,13 +293,8 @@ function convertedInEntry(
 }
 
 /**
- * The entry of a function of type `entry.from` wrapped as one of `entry.to` (§8.1, §6.4): it
- * converts each argument it is given into what the function takes, a `&` passed on as it is,
- * calls the function it captures, and converts what it gives. Where `to` gives a future of what a
- * plain function gives, the entry is async, so it gives a future already resolved; a future the
- * function gives is followed by one of the caller's (`convertedFuture`), so the entry starts no
- * call of its own and the function's call is the caller's. The Definition marks it `wrapping`, so a start of it
- * starts the function it wraps (§18).
+ * The wrapper adapts values around its captured call (§6.4). A plain result can resolve an async
+ * entry; an awaited result follows the caller's future. A start runs the original function (§18).
  */
 export function wrappingEntry(
   lowering: Lowering,
@@ -310,12 +303,12 @@ export function wrappingEntry(
   const { checker, tables } = lowering;
   const { from, to } = entry;
   const at = conversionSite(lowering);
-  const resultFit = resultFitBetween(checker, from, to);
+  const resultFit = resultConversion(checker, from, to);
   const async = resultFit.kind === 'resolved';
   const code = new SynthesizedCode(lowering, at.span, {
     parameters: to.parameters.map((parameter) => parameterTypeOf(tables.types, parameter)),
     captures: [tables.types.reference(from)],
-    result: tables.types.reference(async ? resultFit.into : to.result),
+    result: tables.types.reference(async ? resultFit.to : to.result),
     mode: codeModeOf(async, builtKindOf(checker, entry.to)),
   });
   const [original] = code.captures;
@@ -328,29 +321,18 @@ export function wrappingEntry(
     { span: at.span, callee: { kind: 'value', register: original }, arguments: passed },
     tables.types.reference(from.result),
   );
-  code.return(returnedAs(code, called, entry, at.span));
+  const returned =
+    resultFit.kind === 'awaited'
+      ? convertedFuture(
+          code,
+          called,
+          { value: resultFit.from, into: resultFit.to, type: to.result },
+          rebuildingIn(code, at.span),
+        )
+      : fittedIn(code, { register: called, type: resultFit.from }, resultFit.to, at.span);
+  code.return(returned);
   const header = tables.headerAt(conversionName(checker, entry), at.module, at.span);
   return { ...code.entry(header), wrapping: true };
-}
-
-/**
- * `called`, what a function of type `from` gave, as a function of type `to` returns it: fitted to
- * its result; a future followed by one of its own; a plain value as an async entry gives it, in the future
- * it resolves.
- */
-function returnedAs(
-  code: SynthesizedCode,
-  called: Register,
-  { from, to }: { readonly from: FunctionType; readonly to: FunctionType },
-  span: AnchoredSpan,
-): Register {
-  const result = resultFitBetween(code.checker, from, to);
-  if (result.kind !== 'awaited') {
-    return fittedResult(code, called, { met: from, called: to }, span);
-  }
-  const how = rebuildingIn(code, span);
-  const { value, into } = result;
-  return convertedFuture(code, called, { value, into, type: to.result }, how);
 }
 
 /**
@@ -388,10 +370,8 @@ export function fittedResult(
   { met, called }: MemberConversion<FunctionType>,
   span: AnchoredSpan,
 ): Register {
-  const fit = resultFitBetween(code.checker, met, called);
-  return fit.kind === 'value'
-    ? fittedIn(code, { register: result, type: met.result }, called.result, span)
-    : fittedIn(code, { register: result, type: fit.value }, fit.into, span);
+  const fit = resultConversion(code.checker, met, called);
+  return fittedIn(code, { register: result, type: fit.from }, fit.to, span);
 }
 
 /** `type`, whose value the checker converted into a shape, so a nominal struct. */

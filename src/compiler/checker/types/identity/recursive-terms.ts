@@ -24,18 +24,14 @@
  *   reads none, and merging by inclusion needs a closed graph (../algebra/recursion.ts).
  */
 
+import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
 import { type MemberReading, normalizedMembers } from '../type/union-members.ts';
-import { compareSignatures, refinedRanks, type Signature } from './term-signatures.ts';
-
-/** Where a part of a term leads: a type holding no recursion, with its key, or a term. */
-export type Slot =
-  | { readonly kind: 'leaf'; readonly type: Type; readonly key: string }
-  | { readonly kind: 'term'; readonly term: number };
+import { compareClasses, refinedRanks, type Slot, slotClass } from './term-signatures.ts';
 
 /** What a term graph is built from and keyed by. */
 interface TermSource {
@@ -61,9 +57,6 @@ interface ImportedNode {
   readonly node: number;
   readonly term: number;
 }
-
-/** How many times a union may stand for its one member in a row before the chain is a cycle. */
-const deepestRedirect = 1024;
 
 export class TermGraph {
   readonly #source: TermSource;
@@ -159,18 +152,7 @@ export class TermGraph {
 
   /** The slot `slot` stands for once unions of one member are that member. */
   resolved(slot: Slot): Slot {
-    let current = slot;
-    for (let step = 0; current.kind === 'term'; step += 1) {
-      const next = this.#redirects.get(current.term);
-      if (next === undefined) {
-        return current;
-      }
-      if (step > deepestRedirect) {
-        return unreachable('A union stands for itself through unions of one member.');
-      }
-      current = next;
-    }
-    return current;
+    return slot.kind === 'term' ? (this.#redirects.get(slot.term) ?? slot) : slot;
   }
 
   /** The class of `term` once minimized. */
@@ -183,45 +165,31 @@ export class TermGraph {
     return this.#termAt(term).type;
   }
 
-  /** Where the parts of `term` lead, resolved, a union's members deduplicated by class or key. */
+  /** The final parts of a minimized term, each terminal class of a union once. */
   partsOf(term: number): readonly Slot[] {
-    const { type, parts } = this.#termAt(term);
-    const reached = parts.map((part) => this.resolved(part));
-    if (type.kind !== 'union') {
-      return reached;
-    }
-    const seen = new Set<string>();
-    return reached.filter((part) => {
-      const id = this.#partId(part);
-      if (seen.has(id)) {
-        return false;
-      }
-      seen.add(id);
-      return true;
-    });
+    return this.#termAt(term).parts;
   }
 
-  /**
-   * Flattens unions and refines the terms' classes until no class splits and no union is left with
-   * one member's class (the banner); building more terms afterwards is a broken invariant.
-   */
+  /** Finishes the graph after its last term is built, before reading its classes, parts or keys. */
   minimize(): void {
     this.#flatten();
-    for (;;) {
-      this.#refine();
-      const collapsed = this.#terms.flatMap((term, index) => {
-        if (term.type.kind !== 'union' || this.#redirects.has(index)) {
-          return [];
+    this.#refine();
+    for (const [index, term] of this.#terms.entries()) {
+      if (term.type.kind === 'union') {
+        term.parts = distinctItems(
+          term.parts,
+          (a, b) => slotClass(a, this.#ranks) === slotClass(b, this.#ranks),
+          this.#partKey,
+        );
+        const [only] = term.parts;
+        if (term.parts.length === 1 && only !== undefined) {
+          this.#redirects.set(index, only);
         }
-        const [only, ...more] = this.partsOf(index);
-        return only !== undefined && more.length === 0 ? [[index, only] as const] : [];
-      });
-      if (collapsed.length === 0) {
-        break;
       }
-      for (const [index, only] of collapsed) {
-        this.#redirects.set(index, only);
-      }
+    }
+    // Flattening left no union-to-union edge. Every redirect already ends at a leaf or node.
+    for (const term of this.#terms) {
+      term.parts = term.parts.map((part) => this.resolved(part));
     }
   }
 
@@ -268,19 +236,13 @@ export class TermGraph {
     if (this.typeOf(term).kind !== 'union') {
       return parts;
     }
-    const pairOf = (part: Slot): Signature =>
-      part.kind === 'leaf' ? [0, part.key] : [1, this.classOf(part.term)];
-    return [...parts].sort((first, second) => compareSignatures(pairOf(first), pairOf(second)));
+    return parts.toSorted((a, b) =>
+      compareClasses(slotClass(a, this.#ranks), slotClass(b, this.#ranks)),
+    );
   }
 
-  /** What tells two parts of a union apart: a leaf's key, a term's class (or index before). */
-  #partId(part: Slot): string {
-    if (part.kind === 'leaf') {
-      return `L${part.key}`;
-    }
-    const rank = this.#ranks[part.term];
-    return rank === undefined ? `T${part.term}` : `C${rank}`;
-  }
+  /** The string key used by union normalization preserves the distinction between a leaf and a rank. */
+  readonly #partKey = (part: Slot): string => JSON.stringify(slotClass(part, this.#ranks));
 
   #nodeSlot(graph: RecursiveGraph, node: number): Slot {
     const slots = this.#nodes.get(graph) ?? [];
@@ -331,7 +293,7 @@ export class TermGraph {
     );
     const reading: MemberReading<Slot> = {
       typeOf: (part) => (part.kind === 'leaf' ? part.type : this.typeOf(part.term)),
-      keyOf: (part) => this.#partId(part),
+      keyOf: (slot) => JSON.stringify(slotClass(slot, 'distinct')),
       memberOf: (type) => this.#leaf(type),
     };
     flattened.forEach((members, index) => {
@@ -339,13 +301,7 @@ export class TermGraph {
         return;
       }
       const parts = normalizedMembers(members, reading);
-      this.#termAt(index).parts = parts;
-      const [only, ...more] = parts;
-      if (only === undefined) {
-        this.#redirects.set(index, this.#leaf(neverType));
-      } else if (more.length === 0) {
-        this.#redirects.set(index, only);
-      }
+      this.#termAt(index).parts = parts.length > 0 ? parts : [this.#leaf(neverType)];
     });
   }
 
@@ -369,19 +325,17 @@ export class TermGraph {
     return { kind: 'leaf', type, key: this.#source.leafKey(type) };
   }
 
-  /** Partition refinement (the banner), over the terms not redirected. */
+  /** A union contributes its set of terminal classes at every refinement, including a singleton. */
   #refine(): void {
-    const live = this.#terms.flatMap((_, index) => (this.#redirects.has(index) ? [] : [index]));
+    const terms = this.#terms.map((_, index) => index);
     const isUnion = (term: number) => this.typeOf(term).kind === 'union';
     this.#ranks = refinedRanks({
       size: this.#terms.length,
-      nodes: live.filter((term) => !isUnion(term)),
-      unions: live.filter(isUnion),
+      nodes: terms.filter((term) => !isUnion(term)),
+      unions: terms.filter(isUnion),
       spelled: (node, spellPart) => this.#spelled(node, spellPart),
       membersOf: (part) =>
-        part.kind === 'term' && isUnion(part.term)
-          ? this.#termAt(part.term).parts.map((member) => this.resolved(member))
-          : [part],
+        part.kind === 'term' && isUnion(part.term) ? this.#termAt(part.term).parts : [part],
     });
   }
 
@@ -394,7 +348,7 @@ export class TermGraph {
     const byChild = new Map(typeChildren(type).map((child, index) => [child, parts[index]]));
     return this.#source.spell(type, (child) => {
       const part = byChild.get(child);
-      return part === undefined ? this.#source.leafKey(child) : spellPart(this.resolved(part));
+      return part === undefined ? this.#source.leafKey(child) : spellPart(part);
     });
   }
 }

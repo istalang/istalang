@@ -11,11 +11,8 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import type { Entity } from '../../../../binder/entities.ts';
-import { type Identifier, lastName } from '../../../../syntax/tree/node.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { NamedType } from '../../../../syntax/types/index.ts';
-import type { Checker } from '../../../check.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
 import { itemField } from '../../../surface/struct-items.ts';
@@ -26,7 +23,8 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf, unfolded } from '../../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { namesOwnType, patternTypeOf } from '../../../types/written/pattern-types.ts';
+import { namesOwnType, type PatternType } from '../../../types/written/pattern-types.ts';
+import type { HeadName } from './covers.ts';
 import type { Reporting } from './taking.ts';
 
 /**
@@ -122,27 +120,23 @@ export function elementParts<Step extends PartStep>(
  */
 export function structParts(
   taking: Reporting,
-  named: NamedType | undefined,
+  name: HeadName | undefined,
   type: Type,
   span: AnchoredSpan,
 ): readonly FieldMember[] | undefined {
+  const resolved = name?.binding;
   const { context } = taking;
-  const entity = named === undefined ? undefined : context.entityOf(lastName(named.path));
+  const entity = resolved?.entity;
   if (entity?.kind === 'variant' || entity?.kind === 'variants') {
     taking.report(checkerDiagnostics.refutableTarget(span));
     return undefined;
   }
-  if (type.kind === 'error' || (named !== undefined && entity === undefined)) {
+  if (type.kind === 'error' || (name !== undefined && entity === undefined)) {
     return undefined;
   }
-  if (named !== undefined && entity !== undefined && !namesOwnType(context.checker, entity, type)) {
+  if (name !== undefined && resolved !== undefined && !namesOwnType(resolved.type, type)) {
     taking.report(
-      otherTypeNamed(
-        context.checker,
-        entity,
-        { span: named.span, name: lastName(named.path) },
-        type,
-      ),
+      otherTypeNamed(resolved.type, { span: name.written.span, name: name.identifier }, type),
     );
     return undefined;
   }
@@ -158,12 +152,11 @@ export function structParts(
  * generic alias names no one type, and anything else names another type than the value's.
  */
 export function otherTypeNamed(
-  checker: Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity'>,
-  entity: Entity,
+  named: PatternType,
   { span, name }: { readonly span: AnchoredSpan; readonly name: Identifier },
   type: Type,
 ): Diagnostic<AnchoredSpan> {
-  return patternTypeOf(checker, entity).kind === 'genericAlias'
+  return named.kind === 'genericAlias'
     ? checkerDiagnostics.genericAliasPattern(span, name.text)
     : checkerDiagnostics.typeMismatch(span, typeText(type), name.text);
 }

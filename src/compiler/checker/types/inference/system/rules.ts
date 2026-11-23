@@ -16,6 +16,7 @@ import type { LiteralType, OpenKey, Type } from '../../type/index.ts';
 import { baseOf } from '../../type/primitives.ts';
 import type { VariableBinding } from '../binding.ts';
 import type { BoundRules } from '../bounds.ts';
+import { equalTypes } from '../equal.ts';
 import { expectedMatch, type Matching, relatingMatch } from '../matching.ts';
 import { convertsIntoAny, orderedAsIs, type Relating, relatedAsIs } from '../relate.ts';
 import { shapeTaking, takesShape } from '../system-reading.ts';
@@ -42,6 +43,14 @@ export interface SystemOperations {
   readonly held: (answer: Answer) => boolean;
   /** The literals written open `variable` holds, fresh (bounds.ts). */
   readonly freshLiteralsOf: (variable: OpenKey) => readonly LiteralType[];
+}
+
+/** Match exact types under the same recursion, binding and budget rules as the system's conversions. */
+export function equalityOf(ops: SystemOperations): SystemOperations['equal'] {
+  const { fitting, unfolding, isUnknown, meetError, held } = ops;
+  const bind = (key: OpenKey, type: Type) => ops.binding().equal(key, type);
+  const equating = { fitting, unfolding, isUnknown, bind, meetError };
+  return (declared, given) => held(equalTypes(declared, given, equating));
 }
 
 /**

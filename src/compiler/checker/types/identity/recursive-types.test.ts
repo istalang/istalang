@@ -33,6 +33,22 @@ function traitOf(self: Type): ParameterKey {
 }
 
 describe('equi-recursive identity', () => {
+  it('collapses a union whose distinct recursive members refine to the same class', () => {
+    const selfTuple = (body: number): Extract<Spec, { kind: 'tuple' }> => ({
+      kind: 'tuple',
+      elements: [{ kind: 'body', body }],
+    });
+    const bodies = bodiesOf([
+      { kind: 'union', leaves: [], parts: [selfTuple(1), selfTuple(2)] },
+      selfTuple(1),
+      selfTuple(2),
+    ]);
+    expect(bodies[0]?.kind).toBe('union');
+    expect(closed(bodies).map((type) => typeKeys.typeKey(type))).toEqual(
+      new Array<string>(3).fill('~[(~0)]'),
+    );
+  });
+
   it('keys two closed types alike exactly when their unfoldings are bisimilar', () => {
     fc.assert(
       fc.property(groups, groups, fc.nat(), fc.nat(), (first, second, i, j) => {

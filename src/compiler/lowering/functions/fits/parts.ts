@@ -21,27 +21,20 @@
 
 import type { Register } from '../../../../definition/operands.ts';
 import { partConversionFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import {
+  type ConversionParts,
+  conversionParts,
   type PartPair,
   type PartRules,
   partPairs,
-  resultFitBetween,
-} from '../../../checker/types/fitting/part-pairs.ts';
+} from '../../../checker/types/fitting/conversion-parts.ts';
+import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { UnfoldingPairs } from '../../../checker/types/identity/unfolding-pairs.ts';
-import { unfolded } from '../../../checker/types/type/computed-types.ts';
-import type {
-  FunctionType,
-  NominalType,
-  StructValueType,
-  TupleType,
-  Type,
-} from '../../../checker/types/type/index.ts';
+import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { membersOf } from '../../../checker/types/type/index.ts';
-import { awaitedOf, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
+import { awaitedOf } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, Lowering, TypedValue } from '../../context.ts';
@@ -62,7 +55,7 @@ export interface Rebuilding {
 }
 
 /**
- * What pairing parts reads (part-pairs.ts): fitting, and the fields and variants of declared types
+ * What pairing parts reads (conversion-parts.ts): fitting, and the fields and variants of declared types
  * as lowering reads them, concrete (../../declared-types.ts).
  */
 export function partRulesOf({ checker, tables }: Lowering): PartRules {
@@ -72,7 +65,6 @@ export function partRulesOf({ checker, tables }: Lowering): PartRules {
       checker.wellKnownType(declaration, typeArguments),
     fieldsOf: tables.declared.fieldsOf,
     variantsOf: tables.declared.variantsOf,
-    typeRules: checker.typeRules,
   };
 }
 
@@ -111,10 +103,14 @@ function fitChangesLayout(
       return membersOf(from).length > 1;
     case 'parts':
       return relating.relate(from, conversion.to, false, (value, place) => {
-        const pairs = pairsOf(rules, value, place);
+        const parts = conversionParts(rules, value, place);
         return (
-          pairs === undefined ||
-          pairs.some(([part, target]) => changesLayout(rules, part, target, relating))
+          parts.kind === 'members' ||
+          (parts.kind === 'fields' &&
+            value.kind !== 'anonymous' &&
+            parts.to.kind === 'anonymous') ||
+          (parts.kind === 'function' && parts.result.kind === 'resolved') ||
+          partPairs(parts).some((pair) => changesLayout(rules, pair.from, pair.to, relating))
         );
       });
     default:
@@ -122,148 +118,73 @@ function fitChangesLayout(
   }
 }
 
-/**
- * The pairs of parts converting a value of `from` into `to` converts (part-pairs.ts); undefined
- * where the layout changes whatever its parts do: a union's value goes into another union's
- * variants, a nominal struct's into a shape, a function's result is made a future.
- */
-function pairsOf(rules: PartRules, from: Type, to: Type): readonly PartPair[] | undefined {
-  const rebuiltWhole =
-    from.kind === 'union' ||
-    (to.kind === 'anonymous' && from.kind !== 'anonymous') ||
-    (from.kind === 'function' &&
-      to.kind === 'function' &&
-      resultFitBetween(rules, from, to).kind === 'resolved');
-  return rebuiltWhole ? undefined : partPairs(rules, from, to);
-}
-
-/** `value`, of type `value.type`, rebuilt as a value of `to`, its parts converted. */
+/** Emits one level of a conversion. The checker supplies selectors, and lowering assigns their offsets. */
 export function rebuilt(
   context: CodeContext,
   value: TypedValue,
   to: Type,
   how: Rebuilding,
 ): Register {
-  const from = unfolded(value.type);
-  const target = unfolded(to);
-  if (from.kind === 'union') {
-    const cases = { result: to, span: how.span };
-    return eachMember(context, { register: value.register, type: from }, cases, (member) =>
-      how.converted(member, target),
-    );
-  }
-  if (target.kind === 'anonymous') {
-    return rebuiltStruct(context, { register: value.register, type: from }, target, how);
-  }
-  if (from.kind === 'function' && target.kind === 'function') {
-    return how.wrapped(value.register, from, target);
-  }
-  if (from.kind === 'tuple' && target.kind === 'tuple') {
-    return rebuiltTuple(context, { register: value.register, type: from }, target, how);
-  }
-  if (from.kind === 'nominal' && target.kind === 'nominal') {
-    return rebuiltNominal(context, { register: value.register, type: from }, target, how);
-  }
-  return unreachable(`A ${from.kind} type converts part by part into a ${target.kind} one.`);
-}
-
-function rebuiltTuple(
-  context: CodeContext,
-  { register, type }: TypedValue<TupleType>,
-  to: TupleType,
-  how: Rebuilding,
-): Register {
-  const elements = type.elements.map((element, index) =>
-    how.converted(
-      {
-        register: context.code.tupleItem(
+  const parts = conversionParts(partRulesOf(context), value.type, to);
+  const { register } = value;
+  const { code, tables } = context;
+  switch (parts.kind) {
+    case 'members':
+      return eachMember(
+        context,
+        { register, type: parts.from },
+        { result: to, span: how.span },
+        (member) => how.converted(member, parts.to),
+      );
+    case 'function':
+      return how.wrapped(register, parts.from, parts.to);
+    case 'fields': {
+      const fields = parts.fields().map((field, index) => {
+        const read = code.structField(
           register,
           index,
-          context.tables.types.reference(element),
+          tables.types.reference(field.from),
           how.span,
+        );
+        return [field.name, convertedRegister(how, read, field)] as const;
+      });
+      return construct(context, parts.to, new Map(fields), how.span);
+    }
+    case 'tuple': {
+      const elements = parts.parts.map((part, index) =>
+        convertedRegister(
+          how,
+          code.tupleItem(register, index, tables.types.reference(part.from), how.span),
+          part,
         ),
-        type: element,
-      },
-      to.elements[index] ?? unreachable('Tuples converted part by part are as long.'),
-    ),
-  );
-  return tupleOf(context, elements, how.span);
+      );
+      return tupleOf(context, elements, how.span);
+    }
+    case 'variants':
+      return rebuiltVariant(context, register, parts, how);
+    case 'array':
+    case 'map':
+      return preludeConversion(context, {
+        name: parts.kind === 'map' ? partConversionFunctions.values : partConversionFunctions.items,
+        typeArguments: [...parts.from.arguments, parts.item.to],
+        arguments: [register, how.converter(parts.item.from, parts.item.to)],
+        result: parts.to,
+        span: how.span,
+      });
+    case 'opaque':
+      return register;
+    case 'unresolved':
+      return unreachable('A concrete conversion has a value form to rebuild.');
+    default: {
+      const unhandled: never = parts;
+      return unhandled;
+    }
+  }
 }
 
-/**
- * A struct's or a shape's value as one of `to`, a struct or a shape of the same fields, field by
- * field in name order (§5.2), so each field's index is its index in `to`: of the same declaration,
- * or a struct's value as a shape.
- */
-function rebuiltStruct(
-  context: CodeContext,
-  { register, type }: TypedValue,
-  to: StructValueType,
-  how: Rebuilding,
-): Register {
-  const { declared } = context.tables;
-  const fields = declared.fieldsOf(type) ?? unreachable('Only a struct converts field by field.');
-  const targets = declared.fieldsOf(to) ?? [];
-  const named = new Map(
-    fields.map((field, index) => {
-      const target = targets[index]?.type ?? field.type;
-      const reference = context.tables.types.reference(field.type);
-      const read = context.code.structField(register, index, reference, how.span);
-      const part = { register: read, type: field.type };
-      return [field.name, how.converted(part, target)] as const;
-    }),
-  );
-  return construct(context, to, named, how.span);
-}
-
-function rebuiltNominal(
-  context: CodeContext,
-  value: TypedValue<NominalType>,
-  to: NominalType,
-  how: Rebuilding,
-): Register {
-  const { checker } = context;
-  const { declared } = context.tables;
-  const items = wellKnownArguments(checker, wellKnown.array, value.type);
-  if (items !== undefined) {
-    return mappedWith(context, value, { from: items, to }, how);
-  }
-  const entries = wellKnownArguments(checker, wellKnown.map, value.type);
-  if (entries !== undefined) {
-    return mappedWith(context, value, { from: entries, to }, how);
-  }
-  if (declared.fieldsOf(value.type) !== undefined) {
-    return rebuiltStruct(context, value, to, how);
-  }
-  if (declared.variantsOf(value.type) !== undefined) {
-    return rebuiltVariant(context, value, to, how);
-  }
-  // A host's value: its payload's JSON reads alike as a value of the wider type.
-  return value.register;
-}
-
-/**
- * An array's items, or a map's values, each converted by the prelude's function for it, given the
- * converter of one: the collection's last type argument is what converts (§8.1).
- */
-function mappedWith(
-  context: CodeContext,
-  value: TypedValue<NominalType>,
-  { from, to: target }: { readonly from: readonly Type[]; readonly to: NominalType },
-  how: Rebuilding,
-): Register {
-  const to = target.arguments;
-  const isMap = from.length === 2;
-  const name = isMap ? partConversionFunctions.values : partConversionFunctions.items;
-  const item = from.at(-1) ?? unreachable('A collection has an item type.');
-  const last = to.at(-1) ?? unreachable('A collection has an item type.');
-  return preludeConversion(context, {
-    name,
-    typeArguments: [...from, last],
-    arguments: [value.register, how.converter(item, last)],
-    result: target,
-    span: how.span,
-  });
+/** Converts the register read at a field or tuple slot according to its selected type pair. */
+function convertedRegister(how: Rebuilding, register: Register, pair: PartPair): Register {
+  return how.converted({ register, type: pair.from }, pair.to);
 }
 
 /**
@@ -315,40 +236,31 @@ function preludeConversion(
   );
 }
 
-/** An enum's value as one of `to`, the same enum: each variant's fields converted (§5.3). */
+/** An enum value visits only its selected variant; the other arms of the switch keep their written order. */
 function rebuiltVariant(
   context: CodeContext,
-  { register, type }: TypedValue<NominalType>,
-  to: NominalType,
+  register: Register,
+  parts: Extract<ConversionParts, { kind: 'variants' }>,
   how: Rebuilding,
 ): Register {
-  const { code } = context;
-  const { declared } = context.tables;
+  const { code, tables } = context;
   const { span } = how;
-  const variants = declared.variantsOf(type) ?? [];
-  const targets = declared.variantsOf(to) ?? [];
-  const result = code.allocate(context.tables.types.reference(to));
-  const labels = variants.map(() => code.newLabel());
+  const result = code.allocate(tables.types.reference(parts.to));
+  const labels = parts.variants.map(() => code.newLabel());
   const end = code.newLabel();
   code.switch(register, labels, span);
-  variants.forEach((variant, index) => {
+  parts.variants.forEach((variant, index) => {
     code.place(labels[index] ?? unreachable('Each variant has its label.'));
-    const target = targets[index]?.fields ?? [];
-    const fields = variant.fields.map((field, position) =>
-      how.converted(
-        {
-          register: code.variantField(
-            register,
-            { variant: index, field: position },
-            context.tables.types.reference(field.type),
-            span,
-          ),
-          type: field.type,
-        },
-        target[position]?.type ?? field.type,
-      ),
-    );
-    buildVariant(context, { type: to, name: variant.name, fields }, span, result);
+    const fields = variant.fields.map((field, position) => {
+      const read = code.variantField(
+        register,
+        { variant: index, field: position },
+        tables.types.reference(field.from),
+        span,
+      );
+      return convertedRegister(how, read, field);
+    });
+    buildVariant(context, { type: parts.to, name: variant.name, fields }, span, result);
     code.jump(end, span);
   });
   code.place(end);

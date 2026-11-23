@@ -15,6 +15,9 @@ const root = join(import.meta.dirname, '..');
 /** The guarded consumers: files, or folders whose every production module is guarded. */
 const consumers = [
   'src/compiler/checker/lookup',
+  'src/compiler/checker/constructs/patterns/walk/covers.ts',
+  'src/compiler/checker/constructs/patterns/walk/members.ts',
+  'src/compiler/checker/constructs/patterns/walk/named-members.ts',
   'src/editor/language-service/completion/places/member.ts',
   'src/compiler/checker/rules/flow/build',
   'src/compiler/checker/constructs/expressions/literals/tuples.ts',

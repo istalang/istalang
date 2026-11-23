@@ -19,7 +19,12 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Checker } from '../../../check.ts';
-import { constructorsOf, type Taken } from '../../../types/algebra/constructors-of.ts';
+import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
+import {
+  type Constructors,
+  constructorsOf,
+  constructorsTaken,
+} from '../../../types/algebra/constructors-of.ts';
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -36,7 +41,6 @@ import {
   guardShape,
   type LiteralKey,
   type NamedKey,
-  nothingShape,
   type Shape,
   type Signature,
   sameConstructorKey,
@@ -67,7 +71,10 @@ export function keyedConstructorsOf(
   rules: TypeRules,
   type: Type,
 ): readonly ConstructorOf<Type>[] | undefined {
-  const constructors = constructorsOf(type, rules);
+  return keyedConstructors(constructorsOf(type, rules));
+}
+
+function keyedConstructors(constructors: Constructors): readonly ConstructorOf<Type>[] | undefined {
   switch (constructors.kind) {
     case 'members':
       return constructors.members.map((member) => ({
@@ -108,33 +115,14 @@ export function memberShape(member: Type, inside: Shape): Shape {
   };
 }
 
-/**
- * The shape of what a type takes of a value (`constructorsTaken`): nothing, anything, its members
- * as their constructors, each tuple row position by position.
- */
-export function takenShape(taken: Taken): Shape {
-  switch (taken.kind) {
-    case 'none':
-      return nothingShape;
-    case 'all':
-      return anyShape;
-    case 'members':
-      return eitherOf(
-        taken.members.map(({ member, taken: inside }) => memberShape(member, takenShape(inside))),
-      );
-    case 'rows':
-      return eitherOf(
-        taken.rows.map((row) => ({
-          kind: 'constructor',
-          key: tupleKey,
-          arguments: row.map(takenShape),
-        })),
-      );
-    default: {
-      const unhandled: never = taken;
-      return unhandled;
-    }
-  }
+/** The row a type selects, or undefined when no constructor can be proved covered. */
+export function selectedShape(rules: AlgebraRules, part: Type, taking: Type): Shape | undefined {
+  return constructorsTaken<Shape>(part, taking, rules, {
+    whole: () => anyShape,
+    member: memberShape,
+    tuple: (items) => ({ kind: 'constructor', key: tupleKey, arguments: items }),
+    alternatives: (_part, choices) => eitherOf(choices),
+  });
 }
 
 /** A constructor taking no arguments: a variant without fields, or a literal, by its key. */
@@ -191,9 +179,9 @@ export function witnessText(checker: ShapeChecker, shape: WitnessShape, type: Ty
   if (shape.kind === 'other') {
     return otherWitness(checker.typeRules, shape.listed, type);
   }
-  const signed = signatureOf(checker)(type);
-  if (signed !== undefined && 'items' in signed) {
-    return arrayWitness(checker, shape, signed.items);
+  const item = arrayElement(checker, outerLayoutOf(type));
+  if (item !== undefined) {
+    return arrayWitness(checker, shape, item);
   }
   const split = constructorsOf(type, checker.typeRules);
   if (split.kind === 'members') {
@@ -203,7 +191,7 @@ export function witnessText(checker: ShapeChecker, shape: WitnessShape, type: Ty
   if (typeof key !== 'string') {
     unreachable('A length or a literal keys a constructor of no array or type of literals.');
   }
-  const made = signed?.find((option) => sameConstructorKey(option.key, key));
+  const made = keyedConstructors(split)?.find((option) => sameConstructorKey(option.key, key));
   const parts = shape.arguments.map((argument, index) =>
     witnessText(checker, argument, made?.arguments[index] ?? type),
   );

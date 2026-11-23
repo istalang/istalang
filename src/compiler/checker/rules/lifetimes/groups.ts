@@ -10,7 +10,7 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { stronglyConnected } from '../../../../foundation/structures/strongly-connected.ts';
+import { cyclicEdges } from '../../../../foundation/structures/strongly-connected.ts';
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/parameters.ts';
@@ -33,15 +33,11 @@ export function groupOf(
   declaration: FunctionDeclaration,
   position: (declaration: FunctionDeclaration) => readonly [string, number],
 ): readonly FunctionDeclaration[] {
-  const componentOf = stronglyConnected(edges);
-  const component = componentOf(declaration);
+  const { cyclic, componentOf } = cyclicEdges(edges);
+  const own = componentOf(declaration);
   const members = new Set<FunctionDeclaration>([declaration]);
-  for (const { from, to } of edges) {
-    if (
-      component !== undefined &&
-      componentOf(from) === component &&
-      componentOf(to) === component
-    ) {
+  for (const { from, to } of cyclic) {
+    if (componentOf(from) === own) {
       members.add(from).add(to);
     }
   }

@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { type GraphEdge, stronglyConnected } from './strongly-connected.ts';
+import { cyclicEdges, type GraphEdge, stronglyConnected } from './strongly-connected.ts';
 
 /** Every node `start` reaches by one edge or more. */
 function reachedFrom(edges: readonly GraphEdge<number>[], start: number): ReadonlySet<number> {
@@ -39,6 +39,18 @@ describe('strongly connected components', () => {
             expect(componentOf(first) === componentOf(second)).toBe(mutual);
           }
         }
+      }),
+    );
+  });
+
+  it('selects labelled edges on cycles in their original order', () => {
+    fc.assert(
+      fc.property(graphs, (edges) => {
+        const labelled = edges.map((edge, label) => ({ ...edge, label }));
+        const { cyclic } = cyclicEdges(labelled);
+        expect(cyclic).toEqual(
+          labelled.filter(({ from, to }) => from === to || reachedFrom(edges, to).has(from)),
+        );
       }),
     );
   });
