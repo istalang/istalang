@@ -55,8 +55,12 @@ function knownArguments(
     return undefined;
   }
   const written = typeNode.typeArguments.map((argument) => context.resolveType(argument));
-  const list = { at: typeNode.span, declaration: owner, types: written };
-  return typeArgumentsFor(context, list);
+  return typeArgumentsFor(context, {
+    at: typeNode.span,
+    declaration: owner,
+    types: written,
+    nodes: typeNode.typeArguments,
+  });
 }
 
 /**

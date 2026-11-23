@@ -58,7 +58,7 @@ export function declaredFieldOf(
         return undefined;
       }
       const type = checker.resolveType(module, node.type);
-      return { name: node.name.text, type, declared: { node, module, type } };
+      return { name: node.name.text, type, declared: { kind: 'structural', node, module, type } };
     }
     default: {
       const unhandled: never = owner;
@@ -103,7 +103,16 @@ export function declaredField(
 ): FieldMember {
   const type =
     field.type === undefined ? defaultedType(checker, index, defaults) : resolve(field.type);
-  return { name: field.name.text, type, declared: { node: field, module, type } };
+  return {
+    name: field.name.text,
+    type,
+    declared: {
+      kind: field.kind === 'DeclaredField' ? 'nominal' : 'structural',
+      node: field,
+      module,
+      type,
+    },
+  };
 }
 
 /**

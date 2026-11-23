@@ -9,6 +9,6 @@ import type { FieldMember } from './index.ts';
 
 /** Whether `field` declares a default (§5.2), as only a declared struct's or variant's can. */
 export function declaresDefault(field: FieldMember | undefined): boolean {
-  const declared = field?.declared?.node;
-  return declared !== undefined && hasDefault(declared);
+  const declared = field?.declared;
+  return declared?.kind === 'nominal' && hasDefault(declared.node);
 }

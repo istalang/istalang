@@ -10,7 +10,12 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { type FieldRead, type FoundField, structFieldOf } from '../../../surface/checked-field.ts';
+import {
+  declaredFieldAtKey,
+  type FieldRead,
+  type FoundField,
+  structFieldOf,
+} from '../../../surface/checked-field.ts';
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { meetOfAll } from '../../algebra/index.ts';
 import { sameConstraint } from '../../identity/identity.ts';
@@ -45,7 +50,10 @@ export function fieldOf(
       ? undefined
       : checker.typeRules.fieldType(type, literalType(name));
   if (stored !== undefined) {
-    return { member: { name, type: stored }, read: namedFieldRead(checker, type, name) };
+    return {
+      member: { ...declaredFieldAtKey(checker, type, name), name, type: stored },
+      read: namedFieldRead(checker, type, name),
+    };
   }
   const requiring = knownConstraints(checker, type).flatMap((each) => {
     const required = requiredFields(each.trait).find((one) => one.name.text === name);
@@ -69,6 +77,7 @@ export function fieldOf(
       name,
       type: meetOfAll(types, checker.typeRules),
       declared: {
+        kind: 'structural',
         node: field,
         module: checker.moduleOf(constraint.trait),
         type: checker.resolveType(checker.moduleOf(constraint.trait), field.type),

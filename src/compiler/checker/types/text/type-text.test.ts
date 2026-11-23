@@ -43,6 +43,12 @@ describe('typeText', () => {
     expect(spelled(written)).toBe(written);
   });
 
+  it('prints a restricted key through its reduced type, including inside an optional', () => {
+    const struct = ['struct Box { tag: Int, value: Int }'];
+    expect(spelled('(keyof(Box) | None) & String', struct)).toBe('"tag" | "value"');
+    expect(spelled('((keyof(Box) | None) & String)?', struct)).toBe('"tag" | "value" | None');
+  });
+
   it('spells the value behind a shared struct as the shape of its fields (§5.4)', () => {
     const program = stdProgramOf({
       'main.ista': [

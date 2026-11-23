@@ -24,16 +24,21 @@
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { callTypeArguments } from '../../../../syntax/expressions/readings.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { constructorField } from '../../../surface/named-variants.ts';
 import type { ResolvedSite } from '../../../surface/resolved-call.ts';
+import { isCalling } from '../../../surface/resolved-call.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
 import type { LiteralType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { checkKeyArguments } from '../../../types/written/key-types.ts';
+import type { AppliedCall } from '../../applying/applied-call.ts';
 import { type CallApplication, chooseCall, completeCall } from '../../applying/applied-call.ts';
 import { withSolvedTypes } from '../../applying/argument-fit.ts';
 import { judgedCall } from '../../applying/call-kinds.ts';
@@ -227,6 +232,7 @@ function completeResolved(
   if (receiver !== undefined && signature.parameters[0]?.reference === true) {
     changeReceiver(context, receiver);
   }
+  recordWrittenNames(context, request, applied);
   const written = request.arguments;
   checkReferencedPlaces(context, written, {
     name: request.name,
@@ -235,6 +241,40 @@ function completeResolved(
     slots: written.map((_, index) => slots.get(index) ?? { reference: false }),
   });
   return applied.result;
+}
+
+/** A committed constructor call names its labelled fields; explicit key arguments name theirs. */
+function recordWrittenNames(
+  context: BodyContext,
+  request: CallRequest,
+  applied: AppliedCall,
+): void {
+  const { site } = request;
+  const chosen = applied.application;
+  if (isCalling(site)) {
+    const args = callTypeArguments(site);
+    if (args !== undefined) {
+      checkKeyArguments(
+        context,
+        chosen.candidate.declaration,
+        args,
+        applied.instantiation.typeArguments,
+      );
+    }
+  }
+  for (const { name } of request.arguments) {
+    if (name !== undefined) {
+      const field = constructorField(
+        context.checker,
+        chosen.candidate.declaration,
+        name.text,
+        applied.result,
+      );
+      if (field !== undefined) {
+        context.recordField(name, field);
+      }
+    }
+  }
 }
 
 /** A written argument as choosing sees it. */

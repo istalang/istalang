@@ -25,7 +25,7 @@ import {
 import { typeParametersOf } from '../../../../syntax/declarations/index.ts';
 import type { Call } from '../../../../syntax/expressions/calls.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/index.ts';
-import { calledName } from '../../../../syntax/expressions/readings.ts';
+import { calledName, callTypeArguments } from '../../../../syntax/expressions/readings.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
@@ -35,9 +35,9 @@ import { functionsAccepted, namedFunctions } from '../../../resolution/choosing/
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal, writtenNominal } from '../../../types/fitting/expected.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { membersOf } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
 import {
+  candidatesOf,
   chooseVariant,
   enumsExpected,
   nominalEntityOf,
@@ -127,7 +127,7 @@ export function checkVariantValue(
  * which chooses among the enums so expected, any.
  */
 function asksForVariant(expected: Type | undefined, naming: VariantNaming): boolean {
-  const members = expected === undefined ? [] : membersOf(expected);
+  const members = candidatesOf(expected);
   const enums = enumsExpected(expected);
   return (
     members.every((member) => member.kind !== 'function') &&
@@ -210,7 +210,10 @@ export function checkVariantCall(
     context.report(checkerDiagnostics.fieldlessCalled(call.node.span, name.text));
     return expectedNominal(context, callee.span, entity, call.expected);
   }
-  return writtenNominal(context, call.node.span, entity, call.typeArguments);
+  return writtenNominal(context, call.node.span, entity, {
+    types: call.typeArguments,
+    nodes: callTypeArguments(call.node),
+  });
 }
 
 /**

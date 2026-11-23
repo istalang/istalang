@@ -51,7 +51,7 @@ import {
 } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { differenceOf, meetOfAll, optionalOf, unionOf } from '../algebra/index.ts';
+import { differenceOf, meetOfAll } from '../algebra/index.ts';
 import { isSimpleMark, writtenKindOf } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
@@ -59,10 +59,11 @@ import { ownAssociatedType } from '../type/computed-types.ts';
 import { functionType, headResult, isPack, sendOf } from '../type/function-types.ts';
 import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
-import { errorType, tupleType, unitType } from '../type/primitives.ts';
+import { errorType, noneType, tupleType, unitType } from '../type/primitives.ts';
 import { anyGroupingOf } from './any-grouping.ts';
 import { isFnType, typeOfEntity } from './entity-types.ts';
 import { fieldWritten, keysWritten, structWritten } from './key-types.ts';
+import { operatorSpelling, writtenUnion } from './literal-key.ts';
 import { namedPathOf } from './named-paths.ts';
 import { patternCoverOf } from './pattern-forms.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
@@ -95,7 +96,7 @@ interface ClosingGroup {
 const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
   NamedType: (resolution, node) => namedType(resolution, node),
   OptionalType: (resolution, node) =>
-    optionalOf(resolve(resolution, node.inner), resolution.checker.typeRules),
+    writtenUnion([resolve(resolution, node.inner), noneType], resolution.checker.typeRules),
   ParenthesizedType: (resolution, node) => resolve(resolution, node.inner),
   ReferenceType: (resolution, node) => referent(resolution, node),
   TupleType: (resolution, node) =>
@@ -290,7 +291,13 @@ function argumentsOf(
 ): readonly Type[] | undefined {
   const { checker, module } = resolution;
   const written = node.typeArguments.map((argument) => resolve(resolution, argument));
-  const list = { at: node.span, declaration, types: written };
+  // Closing a recursive group re-reads its types. The ordinary written resolution owns name diagnostics.
+  const list = {
+    at: node.span,
+    declaration,
+    types: written,
+    nodes: resolution.closing === undefined ? node.typeArguments : undefined,
+  };
   const typeArguments = typeArgumentsFor(resolution, list);
   if (typeArguments === undefined) {
     return undefined;
@@ -313,13 +320,17 @@ function argumentsOf(
  */
 function unionTypeOf(resolution: Resolution, node: UnionType): Type {
   const members = node.members.map((member) => resolve(resolution, member));
-  return unionOf(members, resolution.checker.typeRules);
+  return writtenUnion(members, resolution.checker.typeRules);
 }
 
 /** The meet `node` writes (§4.2): the values of every part, reduced by the algebra. */
 function meetTypeOf(resolution: Resolution, node: MeetType): Type {
   const parts = node.parts.map((part) => resolve(resolution, part));
-  return meetOfAll(parts, resolution.checker.typeRules);
+  return writtenMeet(resolution, parts);
+}
+
+function writtenMeet(resolution: Resolution, parts: readonly Type[]): Type {
+  return operatorSpelling(meetOfAll(parts, resolution.checker.typeRules), '&', parts);
 }
 
 /**
@@ -334,7 +345,7 @@ function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
   const traits = node.traits.slice(0, taken);
   const any = checker.anyTypeOf(module, traits, (argument) => resolve(resolution, argument));
   const met = node.traits.slice(traits.length).map((part) => resolve(resolution, part));
-  return meetOfAll([any, ...met], checker.typeRules);
+  return writtenMeet(resolution, [any, ...met]);
 }
 
 /**
@@ -352,7 +363,10 @@ function differenceTypeOf(resolution: Resolution, node: DifferenceType): Type {
   }
   return minus.type.kind === 'error'
     ? minus.type
-    : differenceOf(of, minus.type, resolution.checker.typeRules);
+    : operatorSpelling(differenceOf(of, minus.type, resolution.checker.typeRules), '-', [
+        of,
+        minus.type,
+      ]);
 }
 
 /** Reports the `Args` the `Fn` written `node` names its `type` by where it is no tuple or pack. */

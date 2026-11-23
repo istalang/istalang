@@ -154,7 +154,7 @@ export const joinedFacts = [
   'fieldReadOf',
   'declaredTypeOf',
   'fieldGivenBy',
-  'keyOwnerOf',
+  'keyFieldsOf',
   'coreOf',
   'chosenVariantOf',
   'candidatesAt',

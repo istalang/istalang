@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-11-21
+last_updated: 2026-11-24
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -36,7 +36,7 @@ path):
   would need a tag JSON doesn't carry, so it has neither (spec §17.4). The checker decides its derived form once (`checker/rules/boundary/json-forms.ts`,
   memoized per type key; the model is `checker/surface/json-form.ts`, which later phases read through
   `Checker.json`): field names after `@JsonName`, `@JsonBigInt` fields, what a `@JsonSkip` field
-  reads back as (its type's `Default` witness). Its parts cross through their own codecs, and
+  reads back as (its field initializer or its type's `Default` witness). Its parts cross through their own codecs, and
   witnesses are coherent (spec §8.2): found beside the types they take or the trait, never where
   they are asked for, so a derived codec belongs to its type alone. Conformance takes a derived
   codec when no declared one is found, as for every trait the compiler derives
@@ -59,7 +59,7 @@ path):
   through `_encodeHandle` and `_decodeHandle`, and a literal type or union of literals through its
   base's codec, read back only as one of its literals (`_notAmong` names them otherwise), and a
   difference through its left side's codec, a value its right side holds refused (`_notAmong`
-  naming the difference). A recursive type's codecs call themselves. Code with no syntax behind it calls a codec as the checker finds it where the code
+  naming the difference). When a row declares initializers, decoding validates its supplied fields, then calls its fields entry in parameter order. A conditional argument carries key presence and the decoded register across the Definition boundary. A recursive type's codecs call themselves. Code with no syntax behind it calls a codec as the checker finds it where the code
   stands (`lowering/synthesized/boundary/codec-calls.ts`); a generic extern's wrapper finds its declared types'
   codecs and closes them within its instance, so a type parameter's codec is the witness its caller
   gave.

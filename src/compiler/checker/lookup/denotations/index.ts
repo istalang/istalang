@@ -28,6 +28,7 @@ import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/holding-body.ts';
 import type { Denotation } from '../../surface/denotation.ts';
+import { variantFieldNamed } from '../../surface/named-variants.ts';
 import { associatedDeclarationsOn } from '../../types/traits/known-constraints.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
@@ -264,8 +265,9 @@ function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonl
     const called = each.function;
     const built = constructedVariant(called);
     if (built !== undefined) {
-      const variant = built.variant.name.text;
-      return fieldDenotation(builtField(checker, builtType(each), variant, name.text));
+      return fieldDenotation(
+        variantFieldNamed(checker, builtType(each), built.variant.name.text, name.text),
+      );
     }
     const parameter = checker
       .parametersOf(called)
@@ -279,19 +281,6 @@ function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonl
       ? [{ declared: { kind: 'variable', entity }, type: parameter?.type }]
       : [];
   });
-}
-
-/** The field `field` of the variant `variant` of the enum type `made`; undefined for none. */
-function builtField(
-  checker: CheckerContext,
-  made: Type | undefined,
-  variant: string,
-  field: string,
-): FieldMember | undefined {
-  const variants = made?.kind === 'nominal' ? checker.variantsOf(made) : undefined;
-  return variants
-    ?.find((each) => each.name === variant)
-    ?.fields.find((each) => each.name === field);
 }
 
 /** The field a field's declaring name declares, as its owner's layout has it. */

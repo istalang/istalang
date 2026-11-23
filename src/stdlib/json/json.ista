@@ -200,6 +200,8 @@ fn _fields(json: Json, path: String) -> Result<Map<String, Json>>:
     case _: _mismatch(json, path, "an object")
 
 # `Json?` is `Json`, so a missing field and a stored `null` look alike but to `has`.
+fn _hasField(fields: Map<String, Json>, name: String) -> Bool: fields.has(name)
+
 fn _field(fields: Map<String, Json>, name: String, path: String) -> Result<Json>:
   if fields.has(name): Ok(fields.get(name))
   else: _failure(_fieldPath(path, name), "missing")

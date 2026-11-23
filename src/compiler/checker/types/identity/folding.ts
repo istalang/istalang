@@ -5,6 +5,7 @@
  * union constructor (../algebra/index.ts `unionOf`) folds its unions here.
  */
 
+import { namedSpelling } from '../type/alias-uses.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
@@ -18,7 +19,7 @@ export function folded(type: Type): Type {
   const key = typeKeys.typeKey(type);
   for (const graph of graphsIn(type)) {
     const equal = graph.types.find(
-      (node) => node.alias !== undefined && typeKeys.typeKey(node) === key,
+      (node) => namedSpelling(node) !== undefined && typeKeys.typeKey(node) === key,
     );
     if (equal !== undefined) {
       return type.alias === undefined ? equal : { ...equal, alias: type.alias };

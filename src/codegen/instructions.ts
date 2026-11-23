@@ -136,7 +136,20 @@ function rootOf(place: Place): string {
 /** The arguments of a call, an omitted one `undefined`. */
 function argumentsOf(call: InstructionOf<'call'>): string {
   return call.arguments
-    .map((argument) => (argument.kind === 'value' ? register(argument.register) : 'undefined'))
+    .map((argument) => {
+      switch (argument.kind) {
+        case 'omitted':
+          return 'undefined';
+        case 'value':
+          return register(argument.register);
+        case 'whenGiven':
+          return `${register(argument.condition)} ? ${register(argument.register)} : undefined`;
+        default: {
+          const unhandled: never = argument;
+          return unreachable(`Unknown call argument ${String(unhandled)}.`);
+        }
+      }
+    })
     .join(', ');
 }
 

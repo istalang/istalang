@@ -9,8 +9,8 @@
 # error: 5908 at 46:3
 # error: 5903 at 50:3
 # An annotation is a struct value computed at compile time (§5.5), and what it means decides where
-# it may stand: the json module's on fields, @JsonSkip only on a field whose type is Default, which
-# it reads back as, @JsonBigInt only on an int, @Waypoint only on a statement that waits, any other
+# it may stand: @JsonSkip on a field with an initializer or a Default witness for its type,
+# @JsonBigInt only on an int, @Waypoint only on a statement that waits, any other
 # struct on fields, functions and struct declarations. The same one twice says nothing new, and two
 # fields can't share a JSON name.
 

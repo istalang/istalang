@@ -38,7 +38,7 @@ import { type Substitution, substitute } from '../../../../types/parts/substitut
 import type { ParameterKey, Type } from '../../../../types/type/index.ts';
 import { parameterType } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-import { givenKeysOwner } from '../../../../types/written/key-types.ts';
+import { givenKeyType } from '../../../../types/written/key-types.ts';
 import { constrainArguments } from '../../../../types/written/type-arguments.ts';
 import { type LiteralGiven, sourcesOf } from '../literal-sources.ts';
 import {
@@ -196,10 +196,7 @@ function fitItems(
       ? context.expression(value.node, declared)
       : inference.solved(value.type);
     context.fit(type, declared, value.node);
-    context.recordKey(
-      value.node,
-      givenKeysOwner(context.checker.fitting, value.declared, substitution),
-    );
+    context.recordKey(value.node, givenKeyType(context.checker, value.declared, substitution));
   }
 }
 

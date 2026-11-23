@@ -3,7 +3,7 @@
  * key it is, so going to a definition, finding references and renaming treat it as a name of that
  * field.
  *
- * - In code, checking decides it and records it with the body (`CheckedBody.keyOwnerOf`): a
+ * - In code, checking decides it and records it with the body (`CheckedBody.keyFieldsOf`): a
  *   literal checked as a struct's keys or a member parameter within them, given for such a field or
  *   parameter (read through the instantiation), compared with a key, or matched against one.
  * - In a type, the type is the record: the key of `S["region"]` (or of `S["a" | "b"]`) is a key
@@ -30,13 +30,14 @@ import type { LiteralType } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/holding-body.ts';
 import { functionPlace } from '../surface/checked-annotation.ts';
+import { distinctFields } from '../surface/checked-field.ts';
 import type { Denotation } from '../surface/denotation.ts';
 import { variantOfName } from '../surface/named-variants.ts';
 import type { ResolvedCall } from '../surface/resolved-call.ts';
 import { substitutionFor } from '../types/parts/substitution.ts';
-import type { Type } from '../types/type/index.ts';
-import { membersOf, parameterType } from '../types/type/index.ts';
-import { givenKeysOwner } from '../types/written/key-types.ts';
+import type { FieldMember, Type } from '../types/type/index.ts';
+import { membersOf } from '../types/type/index.ts';
+import { givenKeyType, keyTypeOperands } from '../types/written/key-types.ts';
 
 /**
  * The field the String literal `literal` of `module` names as a key, or the parameter it names in a
@@ -49,9 +50,10 @@ export function keyDenotationsOf(
 ): readonly Denotation[] {
   return (
     keptParameterDenotations(checker, module, literal) ??
-    keyOwnersAt(checker, module, literal).flatMap((owner) =>
-      keyedFieldDenotations(checker, owner, literal.value),
-    )
+    distinctFields(keyFieldsAt(checker, module, literal)).map((field) => ({
+      declared: { kind: 'field', field },
+      type: field.type,
+    }))
   );
 }
 
@@ -86,67 +88,56 @@ function keptParameterDenotations(
 }
 
 /**
- * The field of `owner`, the struct a key is of, that the key `key` names; none for no such field.
+ * The fields named at this occurrence across its instantiations in a type or its passes in a body.
  */
-function keyedFieldDenotations(
-  checker: CheckerContext,
-  owner: Type | undefined,
-  key: string,
-): readonly Denotation[] {
-  const field = owner === undefined ? undefined : checker.fieldNamed(owner, key)?.member;
-  return field === undefined ? [] : [{ declared: { kind: 'field', field }, type: field.type }];
-}
-
-/**
- * The structs `literal` is a key of: its type's, in a type, one for each function a call taking it
- * as a type argument calls; else what checking its body recorded.
- */
-function keyOwnersAt(
+function keyFieldsAt(
   checker: CheckerContext,
   module: ModuleId,
   literal: StringLiteral,
-): readonly Type[] {
+): readonly FieldMember[] {
   const tree = checker.inputs.treeOf(module);
   const parent = parentOf(tree, literal);
   if (parent?.kind === 'LiteralType') {
-    return typeKeyOwners(checker, module, tree, parent);
+    return typeKeyFields(checker, module, tree, parent);
   }
-  return [bodyHolding(checker, module, literal)?.keyOwnerOf(literal) ?? []].flat();
+  return bodyHolding(checker, module, literal)?.keyFieldsOf(literal) ?? [];
 }
 
 /**
- * The structs a literal type is a key of: `S["region"]`'s, or a type argument's within its keys.
+ * The fields a literal type names in an indexed type or the bound of a type argument.
  */
-function typeKeyOwners(
+function typeKeyFields(
   checker: CheckerContext,
   module: ModuleId,
   tree: SyntaxTree,
   literal: LiteralType,
-): readonly Type[] {
+): readonly FieldMember[] {
   let key: SyntaxNode = literal;
   let parent = parentOf(tree, literal);
-  while (parent?.kind === 'UnionType' || parent?.kind === 'ParenthesizedType') {
+  while (parent !== undefined && keyTypeOperands(parent) !== undefined) {
     key = parent;
     parent = parentOf(tree, parent);
   }
-  if (parent?.kind === 'IndexedType') {
-    return parent.key === key ? [checker.resolvedTypeOf(parent.owner) ?? []].flat() : [];
+  if (literal.value.kind !== 'StringLiteral') {
+    return [];
   }
-  const index =
-    parent?.kind === 'NamedType' || parent?.kind === 'TypeApplication'
-      ? parent.typeArguments.indexOf(key)
-      : -1;
+  const name = literal.value.value;
+  if (parent?.kind === 'IndexedType') {
+    const of = checker.resolvedTypeOf(parent.owner);
+    return parent.key === key && of !== undefined
+      ? checker.literalKey(module, { kind: 'keyof', of }, name).fields
+      : [];
+  }
+  const typeArguments: readonly SyntaxNode[] =
+    parent?.kind === 'NamedType' || parent?.kind === 'TypeApplication' ? parent.typeArguments : [];
+  const index = typeArguments.indexOf(key);
   const given = parent === undefined ? [] : instantiationsAt(checker, module, tree, parent);
-  return given.flatMap(({ parameters, typeArguments }) => {
+  return given.flatMap(({ parameters, typeArguments: args }) => {
     const parameter = typeParametersOf(parameters)[index];
     const owner =
       parameter &&
-      givenKeysOwner(
-        checker.fitting,
-        parameterType(parameter),
-        substitutionFor(parameters, typeArguments),
-      );
-    return owner ?? [];
+      givenKeyType(checker, checker.memberUnionOf(parameter), substitutionFor(parameters, args));
+    return owner === undefined ? [] : checker.literalKey(module, owner, name).fields;
   });
 }
 

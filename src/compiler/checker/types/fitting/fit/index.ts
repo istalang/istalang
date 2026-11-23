@@ -55,15 +55,10 @@ import { partitionMembers } from '../../parts/union-partition.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { type Answer, budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
+import type { StructuralProjection } from '../../type/field-projections.ts';
 import { argumentVariance } from '../../type/form-variance.ts';
 import type { Futures } from '../../type/function-types.ts';
-import type {
-  AnonymousStructType,
-  AnyType,
-  Constraint,
-  Type,
-  UnionType,
-} from '../../type/index.ts';
+import type { AnyType, Constraint, Type, UnionType } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { pairedConstraint } from '../../type/paired-parts.ts';
 import { baseOf, isPrimitive } from '../../type/primitives.ts';
@@ -104,7 +99,7 @@ export const exactFit: Fit = { conversion: { kind: 'none' } };
  * converts into, if any (§5.2), and the futures an async function's call gives (§6.4).
  */
 export interface Fitting extends TypeRules, Futures {
-  readonly shapeOf: (found: Type) => AnonymousStructType | undefined;
+  readonly shapeOf: StructuralProjection;
   /**
    * The instantiation of `constraint`'s trait `found` meets in its place, through the trait's
    * variance (§8.2), the program's one answer per type and constraint.

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -12,6 +12,7 @@ tags: [reuse, language, modules, program, binder, names]
 
 ## Units
 
+- decide whether a test module may name another module’s private declarations or fields → `mayNamePrivate` and `importedModules` (src/compiler/program/program.ts). The checker records this decision as a revision input.
 - list the language's built-in primitive type names, or the one a lowercase leftover (`int`) became → `primitiveNames`, `PrimitiveName`, `primitiveOnceSpelled` (`src/foundation/language/primitives.ts`)
 - spell a static function name `Owner.name` (`Time.parse`) → `staticName` (`src/foundation/language/static-names.ts`)
 - test a name against the naming conventions, its privacy, whether it is the unnamed `_`, whether a bare name binds in a pattern, whether it is cased as a type's (as an expression's `<…>` asks of its names), or whether a built-in type takes it → `followsConvention`, `Convention`, `isPrivate`, `isUnnamed`, `bindsInPattern`, `casedAsType`, `isBuiltInTypeName` (`src/foundation/language/naming.ts`)
@@ -37,7 +38,7 @@ tags: [reuse, language, modules, program, binder, names]
 - find project `.ista` sources or load a project `Program` with stdlib roles, from given files or std sources, reusing a previous snapshot's trees → `loadProject`, `ProjectOptions`, `findProjectSources`, `findSources` (`src/project/project.ts`)
 - keep an editor's open texts and the program they make, one load per change → `Workspace`, `ProgramLoader`, `OpenTexts` (`src/editor/language-service/workspace.ts`)
 - find the identifier, or the String literal, an editor's cursor is on, inside it or right after it → `identifierAt`, `stringLiteralAt` (`src/editor/language-service/reading/identifier-at.ts`)
-- find what a name denotes and where each is declared, or what references and rename act on → `nameAt` (its declarations for going to a definition, its targets for references and rename), `actedOnBy` (a name reached through a renaming import acts on the import's alias, `Bindings.aliasOf`), `isSamePlace`, `NamePlace`, `WrittenName`/`spelledName` (an identifier, or a String literal naming a field as its key) (`src/editor/language-service/navigation/declarations.ts`); the field a key literal names → `lookup.keyDenotationsOf`, and the field of a known key owner a key names, as an indented map's bare key reads (`bareKeyOf`) → `keyedFieldDenotations` (`src/compiler/checker/lookup/key-denotations.ts`), reading what checking recorded (`CheckedBody.keyOwnerOf`; a new place where the checker decides a literal is a key records it through `BodyContext.recordKey`, with `keysOwner`/`givenKeysOwner` in `types/written/key-types.ts` and `keyOwnerOfValue` in `types/traits/struct-keys.ts`), never reconstructing it from where the literal stands
+- find what a name denotes and where each is declared, or what references and rename act on → `nameAt` (its declarations for going to a definition, its targets for references and rename), `actedOnBy` (a name reached through a renaming import acts on the import's alias, `Bindings.aliasOf`), `isSamePlace`, `NamePlace`, `WrittenName`/`spelledName` (an identifier, or a String literal naming a field as its key) (`src/editor/language-service/navigation/declarations.ts`); resolve a literal key’s field declarations → `lookup.keyDenotationsOf` (lookup/key-denotations.ts). Body occurrences use `CheckedBody.keyFieldsOf` recorded by `BodyContext.recordKey`. Written type arguments use `givenKeyType`; `Checker.literalKey` resolves the spelling for both navigation and visibility.
 - list every name of a program denoting a declaration, binder entities, fields, methods and statics alike (the one index of uses, per Program) → `namesDenoting`, `referencesAt` (`src/editor/language-service/navigation/references.ts`)
 - rename a declaration across a program, or learn why it is refused → `renamingAt`, `renameEdits` (`src/editor/language-service/navigation/rename.ts`), the key literals naming a field among its names
 - read what an editor's cursor is writing: the name there, the token before it, and whether space parts them, or only spaces and tabs (also between any token and an offset) → `cursorAt`, `touchingBefore`, `adjoinsBefore`, `adjoins`, `Cursor` (`src/editor/language-service/completion/cursor.ts`)

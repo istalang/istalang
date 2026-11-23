@@ -14,6 +14,9 @@
  */
 
 import type { Checker, SignatureParameter } from '../../../../compiler/checker/check.ts';
+import { nameableField } from '../../../../compiler/checker/surface/checked-field.ts';
+import { constructorField } from '../../../../compiler/checker/surface/named-variants.ts';
+import type { ModuleId } from '../../../../compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/index.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/methods.ts';
 import {
@@ -38,7 +41,7 @@ export function offerCallArgument(
   }
   const { checker } = cursor;
   const callees = at.body.valueCalls.has(at.maker) ? [] : calleesOf(at.body, at.maker);
-  const names = argumentNames(checker, at, callees);
+  const names = argumentNames(checker, cursor.module, at, callees);
   if (isNamedOnward(at)) {
     return names;
   }
@@ -60,11 +63,12 @@ function isNamedOnward({ call, argument }: CallAt): boolean {
  */
 function argumentNames(
   checker: Checker,
+  module: ModuleId,
   at: CallAt,
   callees: readonly FunctionDeclaration[],
 ): readonly Candidate[] {
   const named = new Map<string, Candidate>();
-  for (const parameter of callees.flatMap((callee) => ungiven(checker, at, callee))) {
+  for (const parameter of callees.flatMap((callee) => ungiven(checker, module, at, callee))) {
     const written = parameter.node.name?.text;
     const name = `${written}:`;
     if (written !== undefined && !named.has(name)) {
@@ -77,6 +81,7 @@ function argumentNames(
 /** The parameters of `callee` that no written argument but the cursor's gives, `self` left out. */
 function ungiven(
   checker: Checker,
+  module: ModuleId,
   { call, argument }: CallAt,
   callee: FunctionDeclaration,
 ): readonly SignatureParameter[] {
@@ -90,5 +95,11 @@ function ungiven(
   const receiver = isMethod(callee) ? callee.parameters[0] : undefined;
   return checker
     .parametersOf(callee)
-    .filter(({ node }) => node !== receiver && !given.has(callee.parameters.indexOf(node)));
+    .filter(
+      ({ node }) =>
+        node !== receiver &&
+        !given.has(callee.parameters.indexOf(node)) &&
+        (node.name === undefined ||
+          nameableField(checker, module, constructorField(checker, callee, node.name.text))),
+    );
 }

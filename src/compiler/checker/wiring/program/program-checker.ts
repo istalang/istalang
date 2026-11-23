@@ -23,6 +23,7 @@
  */
 
 import { type Diagnostic, isError } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { isPrivate } from '../../../../foundation/language/naming.ts';
 import type {
   LanguageModule,
   WellKnownDeclaration,
@@ -97,6 +98,7 @@ import type {
 } from '../../types/type/struct-constraint-model.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
+import { literalKey } from '../../types/written/literal-key.ts';
 import type { StaticOwner } from '../../types/written/named-types.ts';
 import type { TypeMatchQueries } from '../../types/written/type-match.ts';
 import { BodyChecker } from '../body/body-checker.ts';
@@ -138,6 +140,10 @@ export class ProgramChecker implements CheckerContext {
   readonly moduleOf = (declaration: Declaration | VariableDeclaration | TypeParameter): ModuleId =>
     this.bindings.declarationModuleOf(declaration) ??
     unreachable(`No module holds the ${declaration.kind} at ${declaration.span.from}.`);
+  readonly literalKey: CheckerContext['literalKey'] = (module, source, name) =>
+    literalKey(this, module, source, name);
+  readonly canNameField: CheckerContext['canNameField'] = (module, owner, name) =>
+    !isPrivate(name) || owner === undefined || this.inputs.mayNamePrivate(module, owner);
   readonly isStd: (module: ModuleId | undefined) => boolean;
   readonly blockOf: CheckerContext['blockOf'] = (m, d) => this.inputs.bodyOf(m, d);
   readonly #resolvedTypes: ResolvedTypes;

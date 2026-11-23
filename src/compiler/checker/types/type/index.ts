@@ -156,7 +156,13 @@ export interface FieldMember {
   readonly name: string;
   readonly type: Type;
   /** Where the field is declared, and its type there, before any substitution. */
-  readonly declared?: { readonly node: Field; readonly module: ModuleId; readonly type: Type };
+  readonly declared?: {
+    /** Structural projections keep their source for navigation and relinquish nominal field semantics. */
+    readonly kind: 'nominal' | 'structural';
+    readonly node: Field;
+    readonly module: ModuleId;
+    readonly type: Type;
+  };
 }
 
 /**
@@ -177,12 +183,20 @@ export interface RecursiveUse {
   readonly arguments: readonly Type[];
 }
 
-/** The shape of `fields`, written at `origin`: its fields in name order (§5.2). */
+/** A structural field keeps its source for navigation. Nominal visibility and defaults belong to the declaration. */
 export function shapeType(
   origin: AnonymousStructType['origin'],
   fields: readonly FieldMember[],
 ): AnonymousStructType {
-  return { kind: 'anonymous', origin, fields: inFieldOrder(fields) };
+  return {
+    kind: 'anonymous',
+    origin,
+    fields: inFieldOrder(fields).map((field) =>
+      field.declared?.kind === 'nominal'
+        ? { ...field, declared: { ...field.declared, kind: 'structural' } }
+        : field,
+    ),
+  };
 }
 
 /** A parameter of a function type: its type, and whether it takes a reference (§7.3). */

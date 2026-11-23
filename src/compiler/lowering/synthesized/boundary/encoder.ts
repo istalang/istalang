@@ -142,7 +142,7 @@ export class Encoder {
     const entries = [
       ...before,
       ...fields.flatMap((field, index): (readonly [Register, Register])[] => {
-        if (field.skipped !== undefined) {
+        if (field.kind === 'skipped') {
           return [];
         }
         const encode =

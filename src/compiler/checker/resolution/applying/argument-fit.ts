@@ -15,7 +15,7 @@ import { type Substitution, substitute } from '../../types/parts/substitution.ts
 import { typeText } from '../../types/text/type-text.ts';
 import type { LiteralType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { givenKeysOwner } from '../../types/written/key-types.ts';
+import { givenKeyType } from '../../types/written/key-types.ts';
 import type { Taken } from '../choosing/applicability.ts';
 import type { CallArgument } from '../choosing/call-arguments.ts';
 import type { Application } from '../choosing/choice.ts';
@@ -58,8 +58,7 @@ export function recordArgumentKeys(
   argumentList.forEach(({ node }, index) => {
     const slot = slots.get(index);
     if (node !== undefined && slot !== undefined) {
-      const { fitting } = context.checker;
-      context.recordKey(node, givenKeysOwner(fitting, slot.type, instantiation.substitution));
+      context.recordKey(node, givenKeyType(context.checker, slot.type, instantiation.substitution));
     }
   });
 }

@@ -10,10 +10,16 @@
  * holds the records and builds a struct's own field.
  */
 
-import type { Index, MemberAccess } from '../../syntax/expressions/index.ts';
+import { distinctItems } from '../../../foundation/structures/equality.ts';
+import type { ModuleId } from '../../program/program.ts';
+import type { SharedStructDeclaration } from '../../syntax/declarations/index.ts';
+import type { Expression, Index, MemberAccess } from '../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../syntax/expressions/readings.ts';
 import type { FieldDeclaration } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
+import type { KeysUse } from '../types/type/alias-uses.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
+import { askLaidOut } from '../types/type/value-guarantees.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 
 /**
@@ -75,4 +81,63 @@ export function structFieldOf(
         member: found.member,
         read: { kind: 'position', on: type, name, index: found.index },
       };
+}
+
+/** The stored declaration selecting this key, including a concrete part of a meet or difference. */
+export function declaredFieldAtKey(
+  checker: Pick<Checker, 'fieldNamed'>,
+  type: Type,
+  key: string,
+): FieldMember | undefined {
+  return askLaidOut(
+    type,
+    (part) => checker.fieldNamed(part, key)?.member,
+    (fields) =>
+      fields.find((field) => field?.declared?.kind === 'nominal') ??
+      fields.find((field) => field !== undefined),
+  );
+}
+
+/** The declaration of a directly addressed shared field. Its read value retains its structural layout. */
+export function namedStorage(type: Type, target?: Expression): SharedStructDeclaration | undefined {
+  return target !== undefined &&
+    unparenthesized(target).kind === 'Dereference' &&
+    type.kind === 'anonymous' &&
+    type.origin.kind === 'SharedStructDeclaration'
+    ? type.origin
+    : undefined;
+}
+
+/** A contextual type at a literal, or the actual receiver of a field lookup. */
+export type KeySource = Type | KeysUse;
+
+/** What one literal may name in the module that writes it. */
+export interface LiteralKey {
+  readonly nameable: boolean;
+  readonly fields: readonly FieldMember[];
+}
+
+/** Instantiations of one declared field share its navigation target. */
+export function distinctFields(fields: readonly FieldMember[]): readonly FieldMember[] {
+  return distinctItems(
+    fields,
+    (first, second) =>
+      first === second ||
+      (first.declared !== undefined &&
+        first.declared.node === second.declared?.node &&
+        first.declared.module === second.declared.module),
+  );
+}
+
+/** The field selected by a spelling owns its name only on a nominal row. */
+export function nameableField(
+  checker: Pick<Checker, 'canNameField' | 'moduleOf'>,
+  module: ModuleId,
+  field: FieldMember | undefined,
+  storage?: SharedStructDeclaration,
+): boolean {
+  const declared = field?.declared;
+  const fieldModule = declared?.kind === 'nominal' ? declared.module : undefined;
+  const owner = storage === undefined ? fieldModule : checker.moduleOf(storage);
+  return field === undefined || checker.canNameField(module, owner, field.name);
 }

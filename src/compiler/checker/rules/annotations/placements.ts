@@ -12,7 +12,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AnnotationPlace } from '../../surface/checked-annotation.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { FieldMember } from '../../types/type/index.ts';
 
 /** The annotations the toolchain itself reads. */
 export const known = {
@@ -31,11 +31,11 @@ export type Known = keyof typeof known;
 /** A place as its annotations' check reads it: a field's with the type it is declared with. */
 export type Placed =
   | Exclude<AnnotationPlace, { readonly kind: 'field' }>
-  | { readonly kind: 'field'; readonly type: Type };
+  | { readonly kind: 'field'; readonly field: FieldMember };
 
 /** What a placement reads beyond the place: whether a type has a default, and where it stands. */
 export interface PlaceFacts {
-  readonly isDefault: (type: Type) => boolean;
+  readonly maySkip: (field: FieldMember) => boolean;
   /** Whether the item is the std's. */
   readonly isStd: boolean;
 }
@@ -54,21 +54,21 @@ export const placements: Record<
   ) => 'elsewhere' | ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined
 > = {
   jsonName: (place) => (place.kind === 'field' ? undefined : 'elsewhere'),
-  jsonSkip: (place, { isDefault }) => {
+  jsonSkip: (place, { maySkip }) => {
     if (place.kind !== 'field') {
       return 'elsewhere';
     }
-    return isDefault(place.type)
+    return maySkip(place.field)
       ? undefined
-      : (at) => checkerDiagnostics.skippedWithoutDefault(at, typeText(place.type));
+      : (at) => checkerDiagnostics.skippedWithoutDefault(at, typeText(place.field.type));
   },
   jsonBigInt: (place) => {
     if (place.kind !== 'field') {
       return 'elsewhere';
     }
-    return place.type.kind === 'primitive' && place.type.name === 'Int'
+    return place.field.type.kind === 'primitive' && place.field.type.name === 'Int'
       ? undefined
-      : (at) => checkerDiagnostics.bigIntNotInt(at, typeText(place.type));
+      : (at) => checkerDiagnostics.bigIntNotInt(at, typeText(place.field.type));
   },
   waypoint: (place) => {
     if (place.kind !== 'statement') {

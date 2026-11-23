@@ -29,6 +29,7 @@ import {
 import { keyedReadType, keyNamesOf } from '../resolution/choosing/keyed-indexes.ts';
 import { everyMember } from '../resolution/choosing/member-meaning.ts';
 import { selfInference } from '../resolution/choosing/receivers.ts';
+import { nameableField, namedStorage } from '../surface/checked-field.ts';
 import type { ReadMember, TypeMembers } from '../surface/denotation.ts';
 import { substitute } from '../types/parts/substitution.ts';
 import { fieldMembersOf } from '../types/traits/fields/field-reads.ts';
@@ -58,7 +59,9 @@ export function accessibleMembersOf(
   const callable = (candidates: readonly Candidate[]) =>
     access === undefined ? candidates : callableThrough(checker, access, candidates);
   return {
-    fields: fieldMembersOf(checker, type),
+    fields: fieldMembersOf(checker, type).filter((field) =>
+      nameableField(checker, module, field, namedStorage(type, access?.target)),
+    ),
     variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],
     methods: declarationsOf(callable(methods.met)),
     getters: gettersOf(checker, type, callable(getters.met)),
