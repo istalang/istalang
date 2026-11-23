@@ -6,9 +6,8 @@
  * 8's arguments never emptying a type, Rule 9's exact type match, Rule 10's literal identity, and
  * design 8's strip after substitution at both entrances lowering reads types through.
  *
- * - Rule 2's budget is asked in a child process: a question that never ends would hang this one,
- *   and the rule is that it ends, with an answer or with `budgetAnswer`. Measured on the types it
- *   reads, never on the steps taken, it gives one verdict whatever order a question's types come in.
+ * - A child process bounds the time even if a solver stops returning. Admitted inputs also have
+ *   distinct descriptor and search budgets, and a question's verdict is stable across input orders.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -23,11 +22,20 @@ import { instantiationBy } from '../../wiring/body/facts/instantiation.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
+import { budgetAnswer, noAnswer, yesAnswer } from '../type/answers.ts';
 import { membersOf, nominalType, type Type } from '../type/index.ts';
-import { intType, literalType, noneType, stringType, tupleType } from '../type/primitives.ts';
+import {
+  boolType,
+  intType,
+  literalType,
+  neverType,
+  noneType,
+  stringType,
+  tupleType,
+} from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { differenceOf, meetOf, unionOf } from './index.ts';
-import { areDisjoint, isBelow, isEmpty } from './questions.ts';
+import { areDisjoint, emptyTogether, isBelow, isEmpty } from './questions.ts';
 import { universe } from './universe.test-kit.ts';
 
 const { checker, rules, named } = universe();
@@ -85,7 +93,34 @@ describe("Rule 1: each form's values", () => {
   });
 });
 
+function booleanPoints(width: number): readonly Type[] {
+  return Array.from({ length: 2 ** width }, (_, bits) =>
+    tupleType(
+      Array.from({ length: width }, (__, at) => literalType(Math.floor(bits / 2 ** at) % 2 === 1)),
+    ),
+  );
+}
+
 describe('Rule 2: a question past its budget', () => {
+  it('admits 4,096 clauses and lets an empty positive decide beside an oversized descriptor', () => {
+    const atoms = Array.from({ length: 4097 }, (_, i) => literalType(BigInt(i)));
+    const admitted = unionOf(atoms.slice(1), noProgramRules);
+    const oversized = unionOf(atoms, noProgramRules);
+    expect(emptyTogether([admitted], [], noProgramRules)).toBe(noAnswer);
+    expect(emptyTogether([oversized], [], noProgramRules)).toBe(budgetAnswer);
+    expect(emptyTogether([oversized, neverType], [], noProgramRules)).toBe(yesAnswer);
+  });
+
+  it.each([
+    [10, yesAnswer],
+    [11, budgetAnswer],
+  ] as const)('checks all points of a %i-Boolean product', (width, expected) => {
+    const product = tupleType(Array.from({ length: width }, () => boolType));
+    expect(isBelow(product, unionOf(booleanPoints(width), noProgramRules), noProgramRules)).toBe(
+      expected,
+    );
+  });
+
   it('ends, answering or saying budget: four Bools below their sixteen one-value tuples', () => {
     const from = (module: string) => JSON.stringify(new URL(module, import.meta.url).href);
     const program = `
@@ -114,13 +149,7 @@ describe('Rule 2: a question past its budget', () => {
     // checking order to reach a question would compute it.
     const width = 6;
     const bools = tupleType(Array.from({ length: width }, () => named('Bool')));
-    const each = Array.from({ length: 2 ** width }, (_, bits) =>
-      tupleType(
-        Array.from({ length: width }, (__, at) =>
-          literalType(Math.floor(bits / 2 ** at) % 2 === 1),
-        ),
-      ),
-    );
+    const each = booleanPoints(width);
     const large = differenceOf(bools, unionOf(each, noProgramRules), noProgramRules);
     const first = unionOf([intType, bools], noProgramRules);
     const second = unionOf([large, intType], noProgramRules);
@@ -132,8 +161,7 @@ describe('Rule 2: a question past its budget', () => {
   });
 
   it('decides a question well inside the measure: Int below twenty differences of it', () => {
-    // About forty distinct types, shallow: the budget is their size (measures.ts), never the steps
-    // a search takes over them, and every Int is in all of these differences but one.
+    // A small input and a short proof: every Int is in all of these differences but one.
     const each = Array.from({ length: 20 }, (_, value) =>
       differenceOf(intType, literalType(BigInt(value)), noProgramRules),
     );
@@ -144,13 +172,7 @@ describe('Rule 2: a question past its budget', () => {
     // One type, one key: five Bools against every one-value tuple of them but one.
     const width = 5;
     const bools = tupleType(Array.from({ length: width }, () => named('Bool')));
-    const others = Array.from({ length: 2 ** width }, (_, bits) =>
-      tupleType(
-        Array.from({ length: width }, (__, at) =>
-          literalType(Math.floor(bits / 2 ** at) % 2 === 1),
-        ),
-      ),
-    ).filter((_, bits) => bits !== 2 ** (width - 1));
+    const others = booleanPoints(width).filter((_, bits) => bits !== 2 ** (width - 1));
     const written = unionOf(others, noProgramRules);
     const reversed = unionOf([...others].reverse(), noProgramRules);
     expect(keyOf(reversed)).toBe(keyOf(written));
