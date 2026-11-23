@@ -59,6 +59,43 @@ describe('a type found where a value must have it exactly', () => {
     'fn collect<T>(first: T, ...rest: Array<T>) -> Int: rest.length()',
   ];
 
+  it('keeps failed reference evidence local when a later overload accepts the call', () => {
+    const main = [
+      'fn ap<T>(f: &fn(Int) -> (T, Bool), x: T) -> Bool: false',
+      'fn ap<T>(f: &fn(Int) -> (Int, T), x: T) -> T: x',
+      'fn g() -> String:',
+      '  let p = fn(n: Int) -> (Int, String): (1, "a")',
+      '  return ap(&p, "ok")',
+    ].join('\n');
+    expect(reportedErrors(main)).toEqual([]);
+  });
+
+  it.each([
+    [
+      '1',
+      checkerDiagnostics.typeMismatch.code,
+      'Expected fn(Int) -> (Int, Bool), found fn(Int) -> (Int, String).',
+    ],
+    [
+      '"bad"',
+      checkerDiagnostics.cannotInfer.code,
+      "Can't infer 'T' for 'ap'; give the type arguments explicitly.",
+    ],
+  ])(
+    'keeps the rejected reference’s evidence when explaining the following argument %s',
+    (value, code, message) => {
+      const main = [
+        'fn ap<T>(f: &fn(Int) -> (T, Bool), x: T) -> Int: 0',
+        'fn f() -> Int:',
+        '  let g = fn(a: Int) -> (Int, String): (1, "a")',
+        `  return ap(&g, ${value})`,
+      ].join('\n');
+      expect(
+        diagnosedAt(stdProgramOf({ main }), 'main').diagnostics.map((d) => [d.code, d.message]),
+      ).toEqual([[code, message]]);
+    },
+  );
+
   it.each([
     ['a reference after an optional', 'setLast(maybe, &n)'],
     ['a reference before an optional', 'setFirst(&n, maybe)'],

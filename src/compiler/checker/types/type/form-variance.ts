@@ -2,7 +2,7 @@
  * How the structural forms relate their values at each position (proposal 21, Rule 1, §6.4): the
  * one home of variance for tuples, shapes and function types, as a declaration's own variance is
  * its fixpoint's (../variance/variance.ts). Every reader goes through `formPositions` (or
- * `childVariances`, `parameterVariance`, `roleVariance`) and `sameArity`, so no other module lists
+ * `childVariances`, `functionSlots`) and `sameArity`, so no other module lists
  * a form's positions or which way one relates.
  *
  * - A tuple's items and a shape's fields are covariant: a tuple of `Int`s is a tuple of `Int?`s.
@@ -20,10 +20,9 @@
  * It sits beside the representation because the algebra (../algebra/), below `variance/`, reads it.
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AnonymousStructType, FunctionType, NominalType, TupleType, Type } from './index.ts';
 import { markOrder, type QualifierOrder, sendabilityOrder } from './mark-orders.ts';
-import { typeChildren } from './type-children.ts';
+import { type FunctionRole, functionSlots, orderedSlots, typeChildren } from './type-children.ts';
 import type { TypeRules } from './type-rules.ts';
 import type { Variance } from './variance-lattice.ts';
 
@@ -51,7 +50,7 @@ const formVariance = {
   result: covariant,
   mark: { kind: 'ordered', order: markOrder },
   send: { kind: 'ordered', order: sendabilityOrder },
-} as const satisfies Record<string, FormVariance>;
+} as const satisfies Record<FunctionRole | 'item', FormVariance>;
 
 /** A form built from types: a tuple, a shape or a function type. */
 export type StructuralForm = TupleType | AnonymousStructType | FunctionType;
@@ -66,82 +65,22 @@ export interface FormPosition {
   readonly variance: FormVariance;
 }
 
-/** How a form relates its values at a position of `role`. */
-export function roleVariance(role: FormRole): FormVariance {
-  return formVariance[role];
+/** One child of a structural form with its language-defined variance. */
+export function formPosition(role: FormRole, type: Type): FormPosition {
+  return { type, role, variance: formVariance[role] };
 }
 
-/** How a function type relates its values at a parameter, taken by `&` where `byReference`. */
-export function parameterVariance(byReference: boolean): FormVariance {
-  return roleVariance(parameterRole(byReference));
-}
-
-/** The role of a function type's parameter, taken by `&` where `byReference`. */
-function parameterRole(byReference: boolean): FormRole {
-  return byReference ? 'reference' : 'parameter';
-}
-
-/**
- * `form`'s positions in `typeChildren`'s order (type-children.ts), each with its role and variance,
- * so no reader computes where a function's result is or which way a position relates.
- */
+/** A form's positions in the same order as its immediate type children. */
 export function formPositions(form: StructuralForm): readonly FormPosition[] {
-  const roles = ownRoles(form);
-  const children = typeChildren(form);
-  if (roles.length !== children.length) {
-    unreachable(`A ${form.kind} type's variances and its parts disagree on their positions.`);
+  if (form.kind !== 'function') {
+    return typeChildren(form).map((type) => formPosition('item', type));
   }
-  return children.map((type, index) => {
-    const role = roles[index] as FormRole;
-    return { type, role, variance: formVariance[role] };
-  });
+  return orderedSlots(functionSlots(form, formPosition));
 }
 
-/**
- * How `form` relates its values at each type it is built from, in `typeChildren`'s order
- * (type-children.ts), so a caller pairs the variances with the children of forms of `form`'s arity.
- */
+/** The variance of each immediate type child in structural order. */
 export function childVariances(form: StructuralForm): readonly FormVariance[] {
   return formPositions(form).map(({ variance }) => variance);
-}
-
-/** The roles of `form`'s positions, listed by the form's own positions. */
-function ownRoles(form: StructuralForm): readonly FormRole[] {
-  switch (form.kind) {
-    case 'tuple':
-      return form.elements.map(() => 'item');
-    case 'anonymous':
-      return form.fields.map(() => 'item');
-    default:
-      return [
-        ...form.parameters.map(({ reference }) => parameterRole(reference)),
-        ...(form.pack === undefined ? [] : ['pack' as const]),
-        'result',
-        'mark',
-        'send',
-      ];
-  }
-}
-
-/** A function type's ordered position (`mark`, `send`): its order, and two types' values there. */
-export interface QualifierPair {
-  readonly order: QualifierOrder;
-  readonly declared: Type;
-  readonly given: Type;
-}
-
-/**
- * The ordered positions of the function types `declared` and `given`, each with its order and their
- * two values there, as `childVariances` orders them: its mark, then its sendability.
- */
-export function qualifierPairs(
-  declared: FunctionType,
-  given: FunctionType,
-): readonly QualifierPair[] {
-  return [
-    { order: formVariance.mark.order, declared: declared.mark, given: given.mark },
-    { order: formVariance.send.order, declared: declared.send, given: given.send },
-  ];
 }
 
 /**

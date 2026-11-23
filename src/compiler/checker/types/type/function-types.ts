@@ -14,7 +14,7 @@
  *   text, and a function returning a future is an async one wherever its type is all that's known.
  * - Which function types are below which is the algebra's (proposal 21, Rule 1), by the per-form
  *   variance table (form-variance.ts). Fitting part by part and inference compare two function
- *   types' parameters and results through `functionShapeFits`, a declared pack taking whatever
+ *   types' parameters and results through `matchFunctionParts` (paired-parts.ts), a declared pack taking whatever
  *   parameters are left. Where a future is expected of a function, the value it gives may go into
  *   that future's (`resultFitOf`): a plain function's call then gives a future already resolved.
  */
@@ -38,7 +38,7 @@ import {
   type WrittenThrough,
 } from './index.ts';
 import { persistenceOf } from './mark-orders.ts';
-import { errorType, sendType, tupleElements, tupleType } from './primitives.ts';
+import { errorType, sendType, tupleElements } from './primitives.ts';
 
 export const plainSend: Type = sendType('plain');
 
@@ -153,73 +153,6 @@ export function fillsPack(type: Type): boolean {
  */
 export function takesNothing(type: Type): type is FunctionType {
   return type.kind === 'function' && type.parameters.length === 0 && type.pack === undefined;
-}
-
-/**
- * How two function types' parameters are compared: the declared one's type and the given one's at
- * a position, and whether both take it by `&`, which they do alike or don't compare.
- */
-export type ParameterRelation = (declared: Type, given: Type, byReference: boolean) => boolean;
-
-/**
- * Whether two function types take the same parameters, each by value or by `&` alike, and give the
- * same result, their types compared by `parts` and `results`: exactly (`sameNormalForm`), as a value
- * fits part by part (fitting/fit/parts.ts), or as inference matches a declared type against a given
- * one. How their marks and sendabilities relate is the caller's to compare, by their orders.
- * A pack on either side takes the other's parameters past its own fixed ones, as their tuple, or
- * the other's own pack when none are left (§8.1).
- */
-export function functionShapeFits(
-  declared: FunctionType,
-  given: FunctionType,
-  parts: ParameterRelation,
-  results: ((declared: Type, given: Type) => boolean) | undefined = (declaredResult, givenResult) =>
-    parts(declaredResult, givenResult, false),
-): boolean {
-  const fixed = Math.min(declared.parameters.length, given.parameters.length);
-  const samePrefix = declared.parameters.slice(0, fixed).every((parameter, index) => {
-    const other = given.parameters[index];
-    return (
-      other !== undefined &&
-      parameter.reference === other.reference &&
-      parts(parameter.type, other.type, parameter.reference)
-    );
-  });
-  return (
-    samePrefix && sameRest(declared, given, fixed, parts) && results(declared.result, given.result)
-  );
-}
-
-/**
- * Whether the parameters past `fixed` match: none on either side, or a pack taking the other side's
- * rest (`restOf`).
- */
-function sameRest(
-  declared: FunctionType,
-  given: FunctionType,
-  fixed: number,
-  parts: ParameterRelation,
-): boolean {
-  if (declared.pack === undefined && given.pack === undefined) {
-    return declared.parameters.length === fixed && given.parameters.length === fixed;
-  }
-  const declaredRest = restOf(declared, fixed);
-  const givenRest = restOf(given, fixed);
-  return (
-    declaredRest !== undefined && givenRest !== undefined && parts(declaredRest, givenRest, false)
-  );
-}
-
-/**
- * `type`'s parameters from `start` on as one pack: its own pack when none are left, otherwise the
- * tuple of those, `Unit` of none; undefined when they can't be one, since one takes a `&`.
- */
-function restOf(type: FunctionType, start: number): Type | undefined {
-  const rest = type.parameters.slice(start);
-  if (type.pack !== undefined) {
-    return rest.length === 0 ? type.pack : undefined;
-  }
-  return rest.some((slot) => slot.reference) ? undefined : tupleType(rest.map((slot) => slot.type));
 }
 
 /** What awaiting a value gives (§15.2): the value it resumes with, and the kind of its wait. */

@@ -101,7 +101,10 @@ export class ConstraintSystem {
       reading: this.reading,
       view: this.#view,
       fixAs: (variable, type, site) =>
-        this.#store.addEqual(variable, fixedBound(type, this.#variables.callOf(variable), site)),
+        this.#store.add(variable, {
+          role: 'equal',
+          bound: fixedBound(type, this.#variables.callOf(variable), site),
+        }),
     };
     const ops: SystemOperations = {
       fitting,
@@ -111,7 +114,7 @@ export class ConstraintSystem {
       binding: () => this.#binding,
       under: (matching, run) => this.#as(matching, run),
       atomic: (probe) => this.#atomic(probe),
-      trial: (probe) => this.#trial(probe),
+      trial: (probe) => this.#probe(probe),
       constrain: (found, expected) => this.#constrain(found, expected),
       equal: (declared, given) => this.#equal(declared, given),
       meetError: (declared) => this.#meetError(declared, errorType),
@@ -172,12 +175,25 @@ export class ConstraintSystem {
     });
   }
 
-  /** Matches `declared` against a type `given` must be exactly, as `matching` says. */
+  /** A rejected probe retains the reason its bounds conflicted for overload diagnostics. */
   matchExactly(declared: Type, given: Type, matching: Matching): boolean {
-    return this.#as(matching, () => {
-      this.#meetError(declared, given);
-      return this.#notes.made(() => this.#equal(declared, given));
-    });
+    return this.#as(matching, () =>
+      this.#notes.made(() => this.#atomic(() => this.#equal(declared, given))),
+    );
+  }
+
+  /** One candidate can use partial equalities to explain a rejection, isolated by its outer probe. */
+  collectEqualities<Result>(
+    read: (equal: (declared: Type, given: Type, matching: Matching) => boolean) => Result,
+    accepted?: (result: Result) => boolean,
+  ): Result {
+    return this.#probe(
+      () =>
+        read((declared, given, matching) =>
+          this.#as(matching, () => this.#notes.made(() => this.#equal(declared, given))),
+        ),
+      accepted,
+    );
   }
 
   /**
@@ -331,22 +347,24 @@ export class ConstraintSystem {
     this.#notes.adopt(other.#notes);
   }
 
-  /** Runs `probe` and undoes every bound it added, whether or not it held. */
-  #trial(probe: () => boolean): boolean {
+  /** Restores every speculative change, including on an exception, unless its result commits it. */
+  #probe<Result>(run: () => Result, commit: (result: Result) => boolean = () => false): Result {
     const mark = this.#store.mark();
-    const held = probe();
-    this.#store.rollback(mark);
-    return held;
+    let kept = false;
+    try {
+      const result = run();
+      kept = commit(result);
+      return result;
+    } finally {
+      if (!kept) {
+        this.#store.rollback(mark);
+      }
+    }
   }
 
-  /** Runs `probe`, undoing every bound it added when it fails. */
+  /** A successful relation commits the bounds it found. */
   #atomic(probe: () => boolean): boolean {
-    const mark = this.#store.mark();
-    const held = probe();
-    if (!held) {
-      this.#store.rollback(mark);
-    }
-    return held;
+    return this.#probe(probe, (held) => held);
   }
 
   /** Whether a value of `found` fits `expected`, bounding the variables either mentions. */

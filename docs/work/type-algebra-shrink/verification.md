@@ -79,7 +79,7 @@ Use the before version as a black box where a public result has multiple valid r
 
 ## New source-level findings
 
-The following programs use the normal checker with the standard library at `ce74b76a`. The [tracker](../tracker.md) records B188–B190. They require independent correctness decisions. The refactoring forecast assigns no line savings to fixing them.
+The following programs use the normal checker with the standard library at `ce74b76a`. The [tracker](../tracker.md) records the open findings. Phase 5 closes B190 and records the distinct repeated-trait candidate ordering as B191. They require independent correctness decisions. The refactoring forecast assigns no line savings to fixing them.
 
 **B188. Compound trait inference re-enters a declaration still being computed.**
 
@@ -118,6 +118,8 @@ fn f(s: S) -> Int: take(s)
 ```
 
 Baseline reports 5101 on `take(s)` and identifies the witness result as `(Int, Bool)`. An in-memory change making exact matching transactional instead reports 5100, unable to infer `T` for `read`. Both reject the program. The partial binding also reproduces at the inference entry with a fresh type variable, independent of witness selection.
+
+Phase 5 measures two observations for B190. During a tentative exact comparison, conformance can read every binding available after the baseline comparison, including an inferred prefix of a rejected result. After the probe returns, each live bound has its pre-probe value. An ordinary successful exact match still commits its bindings. In the 90-by-90 universe, 18 ordered pairs exposed a difference in live bindings after failure, across 30 probes in the forward, reverse and match-then-reverse sequences. All 30 partial binding observations match the baseline during the tentative read. Source parity includes 5101 with the witness result `(Int, Bool)`, subsequent overloads, and the two existing B191 candidate orders. In a by-reference argument, an inferred prefix can explain a 5001 mismatch for that argument or a 5100 conflict with the following argument. A candidate collects this evidence across all of its arguments and commits bindings only when accepted.
 
 ## Verification of the larger review
 

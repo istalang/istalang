@@ -36,6 +36,7 @@ import type { QualifierOrder } from '../type/mark-orders.ts';
 import {
   type Bound,
   type BoundRole,
+  type BoundUse,
   isAdvice,
   isShape,
   type LowerBound,
@@ -131,7 +132,7 @@ export class BoundStore {
     return { below: this.#below.get(parameter) ?? [], above: this.#above.get(parameter) ?? [] };
   }
 
-  /** The store's state as a key: a new one after every change (`#changed`), rollbacks included. */
+  /** The store's state as a key: a new one after every change (`logged`), rollbacks included. */
   get revision(): number {
     return this.#revision;
   }
@@ -159,16 +160,16 @@ export class BoundStore {
     if (lower === upper || (this.#above.get(lower) ?? []).includes(upper)) {
       return true;
     }
-    this.#link(this.#above, lower, upper);
-    this.#link(this.#below, upper, lower);
+    this.#put(this.#above, lower, [...(this.#above.get(lower) ?? []), upper]);
+    this.#put(this.#below, upper, [...(this.#below.get(upper) ?? []), lower]);
     const below = this.of(lower);
     const above = this.of(upper);
     return (
-      [...joining(below.lower), ...asLower(below.equal)].every(
-        (bound) => this.addLower(upper, bound) || isAdvice(bound),
+      [...joining(below.lower), ...(below.equal === undefined ? [] : [asLower(below.equal)])].every(
+        (bound) => this.add(upper, { role: 'lower', bound }) || isAdvice(bound),
       ) &&
-      [...above.upper, ...asUpper(above.equal)].every(
-        (bound) => this.addUpper(lower, bound) || isAdvice(bound),
+      [...above.upper, ...(above.equal === undefined ? [] : [above.equal])].every(
+        (bound) => this.add(lower, { role: 'upper', bound }) || isAdvice(bound),
       )
     );
   }
@@ -193,13 +194,16 @@ export class BoundStore {
     // A store copied from `into` shares its bounds as objects: only those added since go back.
     const known = new Set<Bound | LowerBound>([...theirs.lower, ...theirs.upper]);
     for (const bound of mine.lower.filter((each) => !known.has(each))) {
-      into.addLower(variable, { ...bound, type: mapped(bound.type) });
+      into.add(variable, { role: 'lower', bound: { ...bound, type: mapped(bound.type) } });
     }
     for (const bound of mine.upper.filter((each) => !known.has(each))) {
-      into.addUpper(variable, { ...bound, type: mapped(bound.type) });
+      into.add(variable, { role: 'upper', bound: { ...bound, type: mapped(bound.type) } });
     }
     if (mine.equal !== undefined && mine.equal !== theirs.equal) {
-      into.addEqual(variable, { ...mine.equal, type: mapped(mine.equal.type) });
+      into.add(variable, {
+        role: 'equal',
+        bound: { ...mine.equal, type: mapped(mine.equal.type) },
+      });
     }
     for (const above of related) {
       if (held.has(above)) {
@@ -208,49 +212,58 @@ export class BoundStore {
     }
   }
 
-  /** Adds a lower bound; false when it disagrees with the bounds it is checked against. */
-  addLower(parameter: OpenKey, bound: LowerBound): boolean {
+  /** Checks a bound in its direction, then propagates it in the order of its variable links. */
+  add(parameter: OpenKey, use: BoundUse): boolean {
+    const { role, bound } = use;
     const bounds = this.of(parameter);
-    if (bounds.lower.some((each) => this.#isSame(each, bound))) {
+    if (role !== 'equal' && bounds[role].some((each) => this.#isSame(each, bound))) {
       return true;
     }
     const checked = checkedAgainst(bounds, bound);
-    const lower = [...bounds.lower, bound];
-    // An item apart is judged by what its literal's items agree on, never against these.
-    const agrees =
-      bound.isApart === true ||
-      (this.#takes(parameter, checked.equal, bound) &&
-        checked.upper.every((upper) => this.#agree(parameter, bound, upper)));
-    if (agrees) {
-      this.#set(parameter, { ...bounds, lower });
-      this.#advised(parameter, bounds, bound, 'lower');
+    if (role === 'equal' && checked.equal !== undefined) {
+      return this.#equate(parameter, checked.equal, bound);
     }
-    return (
-      agrees &&
-      (bound.isApart === true ||
-        (this.#above.get(parameter) ?? []).every((upper) => this.addLower(upper, bound)))
+    if (role !== 'lower' && !this.#admits(parameter, bound.type)) {
+      return false;
+    }
+    const apart = role === 'lower' && bound.isApart === true;
+    if (!(apart || this.#compatible(parameter, use, checked))) {
+      return false;
+    }
+    const next = role === 'equal' ? bound : [...bounds[role], bound];
+    this.#put(this.#bounds, parameter, { ...bounds, [role]: next });
+    this.#advised(parameter, bounds, bound, role);
+    return apart || this.#propagate(parameter, use);
+  }
+
+  /** Equalities travel down as upper bounds first, then up as ordinary lower bounds. */
+  #propagate(parameter: OpenKey, { role, bound }: BoundUse): boolean {
+    if (
+      role !== 'lower' &&
+      !(this.#below.get(parameter) ?? []).every((neighbor) =>
+        this.add(neighbor, { role: 'upper', bound }),
+      )
+    ) {
+      return false;
+    }
+    if (role === 'upper') {
+      return true;
+    }
+    const lower = role === 'lower' ? bound : asLower(bound);
+    return (this.#above.get(parameter) ?? []).every((upper) =>
+      this.add(upper, { role: 'lower', bound: lower }),
     );
   }
 
-  /** Adds an upper bound; false when it disagrees with the bounds it is checked against. */
-  addUpper(parameter: OpenKey, bound: Bound): boolean {
-    const bounds = this.of(parameter);
-    if (bounds.upper.some((each) => this.#isSame(each, bound))) {
-      return true;
-    }
-    if (!this.#admits(parameter, bound.type)) {
-      return false;
-    }
-    const checked = checkedAgainst(bounds, bound);
-    const agrees =
-      (checked.equal === undefined || this.#agree(parameter, checked.equal, bound)) &&
-      joining(checked.lower).every((lower) => this.#agree(parameter, lower, bound));
-    if (agrees) {
-      this.#set(parameter, { ...bounds, upper: [...bounds.upper, bound] });
-      this.#advised(parameter, bounds, bound, 'upper');
-    }
+  /** A lower bound must fit the equality and upper bounds, an upper must take the converse. */
+  #compatible(parameter: OpenKey, { role, bound }: BoundUse, checked: VariableBounds): boolean {
+    const takes = (lower: Bound) => this.#agree(parameter, lower, bound);
+    const fits = (upper: Bound) => this.#agree(parameter, bound, upper);
+    const { equal } = checked;
     return (
-      agrees && (this.#below.get(parameter) ?? []).every((lower) => this.addUpper(lower, bound))
+      (role === 'lower' ||
+        ((equal === undefined || takes(equal)) && joining(checked.lower).every(takes))) &&
+      (role === 'upper' || ((equal === undefined || fits(equal)) && checked.upper.every(fits)))
     );
   }
 
@@ -293,49 +306,6 @@ export class BoundStore {
         this.#agree(parameter, below, added);
       }
     }
-  }
-
-  /** Links `to` after `from` in `links`, undone on rollback. */
-  #link(links: Map<OpenKey, readonly OpenKey[]>, from: OpenKey, to: OpenKey): void {
-    const before = links.get(from);
-    links.set(from, [...(before ?? []), to]);
-    this.#changed(() => {
-      if (before === undefined) {
-        links.delete(from);
-      } else {
-        links.set(from, before);
-      }
-    });
-  }
-
-  /** Adds an equality; false when it disagrees with the bounds it is checked against. */
-  addEqual(parameter: OpenKey, bound: Bound): boolean {
-    const bounds = this.of(parameter);
-    const checked = checkedAgainst(bounds, bound);
-    const { equal } = checked;
-    if (equal !== undefined) {
-      return this.#equate(parameter, equal, bound);
-    }
-    const agrees =
-      this.#admits(parameter, bound.type) &&
-      joining(checked.lower).every((lower) => this.#agree(parameter, lower, bound)) &&
-      checked.upper.every((upper) => this.#agree(parameter, bound, upper));
-    if (agrees) {
-      this.#set(parameter, { ...bounds, equal: bound });
-      this.#advised(parameter, bounds, bound, 'equal');
-    }
-    return (
-      agrees &&
-      (this.#below.get(parameter) ?? []).every((lower) => this.addUpper(lower, bound)) &&
-      (this.#above.get(parameter) ?? []).every((upper) =>
-        asLower(bound).every((lower) => this.addLower(upper, lower)),
-      )
-    );
-  }
-
-  /** Whether an equality of `parameter`, if any, takes a value of `bound`. */
-  #takes(parameter: OpenKey, equal: Bound | undefined, bound: Bound): boolean {
-    return equal === undefined || this.#agree(parameter, bound, equal);
   }
 
   /**
@@ -398,14 +368,15 @@ export class BoundStore {
     }
   }
 
-  #set(parameter: OpenKey, bounds: VariableBounds): void {
-    const before = this.#bounds.get(parameter);
-    this.#bounds.set(parameter, bounds);
-    this.#changed(() => {
+  /** Every relation or stored bound is replaced as a whole, with its previous value on the undo log. */
+  #put<Value>(map: Map<OpenKey, Value>, key: OpenKey, value: Value): void {
+    const before = map.get(key);
+    map.set(key, value);
+    this.logged(() => {
       if (before === undefined) {
-        this.#bounds.delete(parameter);
+        map.delete(key);
       } else {
-        this.#bounds.set(parameter, before);
+        map.set(key, before);
       }
     });
   }
@@ -415,11 +386,6 @@ export class BoundStore {
    * (notes.ts).
    */
   logged(undo: () => void): void {
-    this.#changed(undo);
-  }
-
-  /** Records a change made, by how to undo it. */
-  #changed(undo: () => void): void {
     this.#undo.push(undo);
     this.#revision += 1;
   }
@@ -431,13 +397,8 @@ function joining(lower: readonly LowerBound[]): readonly LowerBound[] {
 }
 
 /** An equality as the lower bound it is to a variable above the one it holds for. */
-function asLower(equal: Bound | undefined): readonly LowerBound[] {
-  return equal === undefined ? [] : [{ ...equal, fresh: false, isShape: false }];
-}
-
-/** An equality as the upper bound it is to a variable below the one it holds for. */
-function asUpper(equal: Bound | undefined): readonly Bound[] {
-  return equal === undefined ? [] : [equal];
+function asLower(equal: Bound): LowerBound {
+  return { ...equal, fresh: false, isShape: false };
 }
 
 /**
