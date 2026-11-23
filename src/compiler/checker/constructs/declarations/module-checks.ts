@@ -59,6 +59,7 @@ export class ModuleChecks {
         this.#witnessOverlaps.get(module);
         this.#expansions.get(module);
         rules.typeParameters.checkNoted(module);
+        checker.annotations.checkWarnedUses(module);
         this.#lifetimes.get(module);
       },
     });

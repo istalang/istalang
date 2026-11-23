@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-22
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -406,6 +406,8 @@ Sugar is split by whether it has typing consequences:
 - **Done in a body's flow** (`checker/rules/flow/build/`, which lowering writes from), following the checker's decisions: `?.`/`??`/`is` as branches, comprehensions as loops, a struct literal's defaults as its fields function's call. **Done mechanically in lowering**: overload bodies (a prologue computing their defaults), conversions into unions, instantiation, capture structs.
 
 Each phase returns its diagnostics as values; there is no global sink. Codes are unique, with one catalog per phase.
+
+A committed call or function-value use can name a declaration with `@Warn` (§5.5). Body checking notes the declaration and use site after calls are bound. A local function read as a bare callee is a use at that bound call; another read takes it as a value. Once its declarations have been checked, the module resolves the annotation and emits its message. Identical diagnostics across field passes report once. This also permits a callback inside an annotation to reference its owner. Probes contribute no warning.
 
 ## Seams and composition
 

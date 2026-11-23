@@ -3,7 +3,7 @@
  * stands toward the constraint scope it is checked in, one entry per kind, so a kind added to the
  * syntax tree fails to compile until it says. BodyScopes places an expression by it; what reads a
  * part settled instead (a callee, a condition, a subject) says so where it reads it
- * (`BodyContext.settled`), and a field loop's passes each settle on their own (body-checker.ts
+ * (`BodyContext.settled`), and a field loop's passes each settle on their own (body-checker/index.ts
  * `fieldPasses`).
  *
  * - A literal written where a part of a joining composite takes it is fresh in the scope

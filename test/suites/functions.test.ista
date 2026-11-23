@@ -51,7 +51,7 @@ fn builtDefaults() -> Array<String>:
     `${area(Shape.Circle())} ${area(Shape.Circle(3))} ${area(circle())}`
     `${strings.padStart("ab", 4)}|${strings.padStart("ab", 4, "*")}|${pad("ab", 3)}`
     `${strings.indexOf("hello", "l")} ${strings.indexOf("hello", "l", 3)}`
-    `${strings.slice("hello", 1)} ${strings.slice("hello", 1, 3)}`
+    `${"hello"[1..]} ${"hello"[1..3]}`
     `${Decimal.from(3).toFixed(1)} ${Decimal.from(3).toFixed(2)}`
   ]
 

@@ -16,7 +16,7 @@ import { type Declaration, typeParametersOf } from '../../syntax/declarations/in
 import { nodesUnder, type SyntaxTree } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { Entity } from '../entities.ts';
-import type { LocalResult } from './local-binder.ts';
+import type { LocalResult } from './local-result.ts';
 import type { ModuleScope } from './module-scope.ts';
 
 /** What one module's bindings declared. */

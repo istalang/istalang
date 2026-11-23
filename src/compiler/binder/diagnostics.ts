@@ -9,6 +9,9 @@
 import { defineDiagnostics } from '../../foundation/diagnostics/catalog.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
 
+const patternAdvice =
+  "Qualify the intended constant or compare with '==' in a guard. Use a fresh name to bind (§11.3).";
+
 export const binderDiagnostics = defineDiagnostics('binder', {
   undeclared: {
     code: 4000,
@@ -104,6 +107,10 @@ export const binderDiagnostics = defineDiagnostics('binder', {
     message: (name: string) =>
       `'${name}' is no module's namespace or enum, so no name follows its '.'.`,
   },
+  patternHidesConstant: {
+    code: 4025,
+    message: (name: string) => `The pattern would bind over constant '${name}'. ${patternAdvice}`,
+  },
   conflictingExports: {
     code: 4023,
     message: (name: string) => `Conflicting declarations are exported as '${name}'.`,
@@ -114,8 +121,8 @@ export const binderDiagnostics = defineDiagnostics('binder', {
   },
   ambiguousName: {
     code: 4022,
-    message: (name: string) =>
-      `'${name}' is ambiguous here: a '*' import gives it, and so does another import, a declaration or the prelude (§13.1).`,
+    message: (name: string, use?: 'pattern') =>
+      `'${name}' is ambiguous here: a '*' import gives it, and so does another import, a declaration or the prelude (§13.1).${use === 'pattern' ? ` ${patternAdvice}` : ''}`,
   },
   transientReads: {
     code: 4021,

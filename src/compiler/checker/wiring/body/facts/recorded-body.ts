@@ -2,7 +2,7 @@
  * What checking a body recorded, as its facts are read from it (index.ts): the body's own records
  * (body-records.ts), the units that keep records of their own constructs, what it produces, and
  * the roots it was checked from; and how a written node a desugaring rebuilt reads at its core.
- * The body checker is all of its units (body-checker.ts).
+ * The body checker is all of its units (body-checker/index.ts).
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';

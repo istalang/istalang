@@ -23,79 +23,79 @@
  *   name used in it is captured where it is used (`useEntity`).
  */
 
-import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Entity, VariantEntity } from '../../../binder/entities.ts';
-import type { ModuleId } from '../../../program/program.ts';
-import type { Expression, FieldLoopHeader } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
-import type { Block, Statement, VariableDeclaration } from '../../../syntax/statements/index.ts';
-import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { SignatureParameter } from '../../check.ts';
-import { rootScope } from '../../constructs/closures/function-scope.ts';
-import { FunctionScopes } from '../../constructs/closures/functions.ts';
-import { inferLambda } from '../../constructs/closures/lambdas.ts';
-import { declareOwnCall } from '../../constructs/closures/own-calls.ts';
-import { ReturnScope } from '../../constructs/closures/returns.ts';
-import { ValueCalls } from '../../constructs/closures/value-calls.ts';
-import { FieldReads } from '../../constructs/expressions/access/member-access.ts';
-import { OptionalChains } from '../../constructs/expressions/access/optionals.ts';
-import { CollectionForms } from '../../constructs/expressions/collections/collections.ts';
-import { expressionHandlers } from '../../constructs/expressions/expressions.ts';
-import { memberBuilt, postponed, postponedAdmits } from '../../constructs/expressions/postponed.ts';
-import { StructLiterals } from '../../constructs/expressions/structs/literal-sources.ts';
-import { Iterations } from '../../constructs/loops/iteration.ts';
-import { CheckedPatterns } from '../../constructs/patterns/matching.ts';
-import { declareParameter, declareTargets } from '../../constructs/patterns/targets.ts';
-import { LabelTargets } from '../../constructs/statements/loops.ts';
-import { checkBlock, statementHandlers } from '../../constructs/statements/statements.ts';
-import { VariableScope } from '../../constructs/statements/variables.ts';
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { Entity, VariantEntity } from '../../../../binder/entities.ts';
+import type { ModuleId } from '../../../../program/program.ts';
+import type { Expression, FieldLoopHeader } from '../../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
+import type { Block, Statement } from '../../../../syntax/statements/index.ts';
+import type { Identifier, Invalid } from '../../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import { rootScope } from '../../../constructs/closures/function-scope.ts';
+import { FunctionScopes } from '../../../constructs/closures/functions.ts';
+import { inferLambda } from '../../../constructs/closures/lambdas.ts';
+import { ReturnScope } from '../../../constructs/closures/returns.ts';
+import { ValueCalls } from '../../../constructs/closures/value-calls.ts';
+import { FieldReads } from '../../../constructs/expressions/access/member-access.ts';
+import { OptionalChains } from '../../../constructs/expressions/access/optionals.ts';
+import { CollectionForms } from '../../../constructs/expressions/collections/collections.ts';
+import { expressionHandlers } from '../../../constructs/expressions/expressions.ts';
+import {
+  memberBuilt,
+  postponed,
+  postponedAdmits,
+} from '../../../constructs/expressions/postponed.ts';
+import { StructLiterals } from '../../../constructs/expressions/structs/literal-sources.ts';
+import { Iterations } from '../../../constructs/loops/iteration.ts';
+import { CheckedPatterns } from '../../../constructs/patterns/matching.ts';
+import { LabelTargets } from '../../../constructs/statements/loops.ts';
+import { checkBlock, statementHandlers } from '../../../constructs/statements/statements.ts';
+import { VariableScope } from '../../../constructs/statements/variables.ts';
 import type {
   BodyContext,
   CheckedPasses,
   Enclosing,
   Returns,
-} from '../../contexts/body-context.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import type { FieldPassType, PassTable } from '../../contexts/passes.ts';
-import { keyBinding, Passes } from '../../contexts/passes.ts';
-import { Desugarings } from '../../desugaring/index.ts';
-import { handledBy } from '../../resolution/applying/call-kinds.ts';
-import { ImplicitCalls } from '../../resolution/applying/implicit.ts';
-import { CallRecords } from '../../resolution/calls/call-records.ts';
-import { blockTail } from '../../rules/agreement.ts';
-import { checkDisposeUses } from '../../rules/disposal/disposal.ts';
-import { checkDropped } from '../../rules/disposal/dropped.ts';
-import type { FlowRoot } from '../../rules/flow/build/index.ts';
-import { FlowDecisions } from '../../rules/flow/flow-decisions.ts';
-import { freshLiteralOf } from '../../rules/placeholders.ts';
-import { checkTestingCalls } from '../../rules/testing.ts';
-import { statementPlace } from '../../surface/checked-annotation.ts';
+} from '../../../contexts/body-context.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import type { FieldPassType, PassTable } from '../../../contexts/passes.ts';
+import { keyBinding, Passes } from '../../../contexts/passes.ts';
+import { Desugarings } from '../../../desugaring/index.ts';
+import { handledBy } from '../../../resolution/applying/call-kinds.ts';
+import { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
+import { CallRecords } from '../../../resolution/calls/call-records.ts';
+import type { FlowRoot } from '../../../rules/flow/build/index.ts';
+import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
+import { freshLiteralOf } from '../../../rules/placeholders.ts';
+import { statementPlace } from '../../../surface/checked-annotation.ts';
 import {
   type CheckedBody,
   type CoreExpression,
   type FieldGiver,
   isSugar,
   type ValueSite,
-} from '../../surface/checked-body.ts';
-import { type Admits, collectionTarget } from '../../types/fitting/expected.ts';
-import { type Fit, isExact } from '../../types/fitting/fit/index.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
-import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts';
-import { errorType, unitType } from '../../types/type/primitives.ts';
-import { keysOwner } from '../../types/written/key-types.ts';
-import { type BodyKind, ownScopeOf } from './body-kinds.ts';
-import { BodyLocals, type Here } from './body-locals.ts';
-import { bodyRecords } from './body-records.ts';
-import { BodyScopes, closed } from './body-scopes.ts';
-import { checkedAt } from './facts/index.ts';
-import { settlingBy } from './facts/record-settling.ts';
-import { unitsRecorded } from './facts/recorded-body.ts';
-import { reportedFit } from './reported-fits.ts';
-import { WrittenTypes } from './written-types.ts';
+} from '../../../surface/checked-body.ts';
+import { type Admits, collectionTarget } from '../../../types/fitting/expected.ts';
+import { type Fit, isExact } from '../../../types/fitting/fit/index.ts';
+import { unfolded } from '../../../types/type/computed-types.ts';
+import type { FieldMember, FunctionType, Type } from '../../../types/type/index.ts';
+import { errorType } from '../../../types/type/primitives.ts';
+import { keysOwner } from '../../../types/written/key-types.ts';
+import { type BodyKind, ownScopeOf } from '../body-kinds.ts';
+import { BodyLocals, type Here } from '../body-locals.ts';
+import { bodyRecords } from '../body-records.ts';
+import { BodyScopes, closed } from '../body-scopes.ts';
+import { checkedAt } from '../facts/index.ts';
+import { settlingBy } from '../facts/record-settling.ts';
+import { unitsRecorded } from '../facts/recorded-body.ts';
+import { reportedFit } from '../reported-fits.ts';
+import { WrittenTypes } from '../written-types.ts';
+
+import { diagnoseBody } from './diagnose.ts';
+import { BodyRoots } from './roots.ts';
 
 export class BodyChecker implements BodyContext {
   readonly checker: CheckerContext;
@@ -126,8 +126,7 @@ export class BodyChecker implements BodyContext {
   readonly recordWritten = (node: Expression, type: Type) => this.writtenTypes.record(node, type);
   readonly inPass = (type: Type): Type => this.#passes.bound(type, this.checker.typeRules);
   readonly sugars = new Desugarings(this.#passes);
-  /** The body's own result, which only the body's own function returns into. */
-  readonly #result: ReturnScope;
+  readonly roots: BodyRoots;
   readonly locals: BodyLocals;
   readonly scopes: BodyScopes;
 
@@ -146,9 +145,10 @@ export class BodyChecker implements BodyContext {
       decidesItems: (expected) => collectionTarget(checker, expected) !== undefined,
       here,
     });
-    this.#result = new ReturnScope(kind.declaredResult, kind.kind === 'function');
-    const root = rootScope(ownScopeOf(this.checker, kind), this.#result);
+    const returns = new ReturnScope(kind.declaredResult, kind.kind === 'function');
+    const root = rootScope(ownScopeOf(this.checker, kind), returns);
     this.functions = new FunctionScopes(root, this.#passes);
+    this.roots = new BodyRoots(this, returns, (roots, type) => this.#finished(roots, type));
   }
 
   get inAsync(): boolean {
@@ -167,41 +167,6 @@ export class BodyChecker implements BodyContext {
     return this.functions.current.enclosing;
   }
 
-  /** Checks a function's body against its parameters and its declared result, if any. */
-  checkFunction(body: Block, parameters: readonly SignatureParameter[]): CheckedBody {
-    for (const parameter of parameters) {
-      declareParameter(this, parameter);
-    }
-    declareOwnCall(this);
-    const tail = this.block(body, this.#result.declared);
-    const result = this.#result.result(this, blockTail(body, tail));
-    return this.#finished([{ root: body, parameters }], result);
-  }
-
-  /**
-   * What checking a function's default `values` found (signatures.ts), once they are all checked,
-   * each with the parameters before it, which it sees.
-   */
-  defaults(values: readonly FlowRoot[]): CheckedBody {
-    return this.#finished(values, unitType);
-  }
-
-  /** Checks a value of its own, such as a constant's initializer, against the declared result. */
-  checkValue(node: Expression): CheckedBody {
-    const { declared } = this.#result;
-    const type = this.expect(node, declared);
-    return this.#finished([{ root: node, parameters: [] }], declared ?? type);
-  }
-
-  /** Checks a top-level constant (§5.1): its initializer as `checkValue` does, then its targets. */
-  checkConstant(declaration: VariableDeclaration): CheckedBody {
-    const { declared } = this.#result;
-    const type = this.expect(declaration.initializer, declared);
-    const value = declared ?? type;
-    declareTargets(this, declaration, value);
-    return this.#finished([{ root: declaration.initializer, parameters: [] }], value);
-  }
-
   /**
    * The body checked from `roots`, each taking its parameters, after the rules over a whole body
    * ran on it: those over its calls, then those over its flow (rules/flow/).
@@ -209,15 +174,10 @@ export class BodyChecker implements BodyContext {
   #finished(roots: readonly FlowRoot[], given: Type): CheckedBody {
     const result = this.#passes.settleBody(settlingBy(this.locals.settle(), this.checker), given);
     this.variables.warnUnchanged(this);
-    const calls = this.calls.entries();
-    const named = [...calls, ...this.calls.valueEntries()];
-    checkDisposeUses(this, named, checkTestingCalls(this, calls));
     const flows = { module: this.module, concrete: (type: Type) => type, roots };
     const recorded = { records: this.#records, units: unitsRecorded(this), result, flows };
     const body = checkedAt(recorded, this.#passes.root);
-    for (const { root } of roots) {
-      checkDropped(this, body.flowOf(root, this.checker));
-    }
+    diagnoseBody(this, body, roots);
     return body;
   }
 
