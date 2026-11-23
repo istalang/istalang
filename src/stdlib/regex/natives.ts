@@ -10,36 +10,27 @@
  * the edge (foundation/text/code-points.ts).
  */
 
-import { LRUCache } from 'lru-cache';
-import { RE2JS, RE2JSException } from 're2js';
+import { RE2JS } from 're2js';
 import type { NativeKeys } from '../../definition/extern-key.ts';
 import type { TypeId } from '../../definition/operands.ts';
 import type { TypeDefinition } from '../../definition/tables/types.ts';
 import { fieldValueOf, structOf } from '../../definition/values/declared-values.ts';
 import { closureFreeMap } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
-import { memo } from '../../foundation/structures/memo.ts';
 import { codePointPositions } from '../../foundation/text/code-points.ts';
 import { type NativeContext, type Natives, Panic } from '../../runtime/natives.ts';
 import { arrayOf, int, text } from '../values/arguments.ts';
 import { resultTypeArgument } from '../values/results.ts';
+import { compile, regexProblem } from './compile.ts';
 import { split } from './split.ts';
 
 const regexTypeName = 'Regex';
 
-/**
- * Each pattern's compiled program, or what is wrong with it: enough for a program's own patterns,
- * bounded for the ones that come from outside.
- */
-const compiled = new LRUCache<string, RE2JS | string>({ max: 256 });
-
 export const regexNatives = (keys: NativeKeys): Natives<NativeContext> => {
   const regex = keys.type(regexTypeName);
   return {
-    [keys.ofStatic(regexTypeName, '_problem', 'String')]: ([source]) => {
-      const program = compile(text(source));
-      return typeof program === 'string' ? program : '';
-    },
+    [keys.ofStatic(regexTypeName, '_problem', 'String')]: ([source]) =>
+      regexProblem(text(source)) ?? '',
     [keys.of('test', regex, 'String')]: ([pattern, s], context) =>
       programOf(context, pattern).test(text(s)),
     [keys.of('_found', regex, 'String', 'Int')]: ([pattern, s, count], context) => {
@@ -64,20 +55,6 @@ export const regexNatives = (keys: NativeKeys): Natives<NativeContext> => {
     [keys.of('escape', 'String')]: ([s]) => RE2JS.quote(text(s)),
   };
 };
-
-/** The compiled program of `pattern`, or what is wrong with it. */
-function compile(pattern: string): RE2JS | string {
-  return memo(compiled, pattern, () => {
-    try {
-      return RE2JS.compile(pattern);
-    } catch (error) {
-      if (error instanceof RE2JSException) {
-        return error.message;
-      }
-      throw error;
-    }
-  });
-}
 
 /** What a parse's `Err` and a use's panic both say of an invalid `pattern`. */
 function invalidPattern(pattern: string, reason: string): string {

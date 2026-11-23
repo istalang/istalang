@@ -15,13 +15,15 @@ export interface Region {
   readonly lineBreaks: 'ignored' | 'end' | 'separate' | 'betweenItems';
   /** Index of the first token that may start a line without reading as a break. */
   start: number;
+  /** Start offset of the list item being parsed, for operator indentation. */
+  listItemStart?: number;
   readonly closer: Closer | undefined;
   /** Whether the closer is this region's own, rather than one it keeps from an enclosing region. */
   readonly ownsCloser: boolean;
   /** A block's column; undefined for any other region. */
   readonly column: number | undefined;
   /**
-   * Index of the token where a bracket no closer matches ends the region, or ends a region around
+   * Source offset where a bracket no closer matches ends the region, or ends a region around
    * it (`entered`).
    */
   readonly until: number | undefined;

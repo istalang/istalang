@@ -8,6 +8,8 @@
 
 import { isTestModulePath } from '../../foundation/language/well-known/testing.ts';
 import type { Span } from '../../foundation/text/span.ts';
+import { stdLiterals } from '../../stdlib/std-literals.ts';
+import { projectImports } from '../../stdlib/stdlib-loader.ts';
 import { type AnchoredSpan, spanIn } from '../syntax/tree/positions.ts';
 import {
   buildProgram,
@@ -52,6 +54,7 @@ export interface ProgramOfOptions {
   /** The snapshot whose unchanged trees the new one reuses. */
   readonly previous?: Program | undefined;
   readonly roles?: ProgramOptions['roles'];
+  readonly stdLiterals?: ProgramOptions['stdLiterals'];
   /** Loaders asked after the in-memory one, such as the std modules'. */
   readonly loaders?: readonly ModuleLoader[] | undefined;
 }
@@ -59,13 +62,24 @@ export interface ProgramOfOptions {
 /** The program over `files`, loaded from `roots`. */
 export function programOf(
   files: Files,
-  { roots = Object.keys(files).slice(0, 1), previous, roles, loaders = [] }: ProgramOfOptions = {},
+  {
+    roots = Object.keys(files).slice(0, 1),
+    previous,
+    roles,
+    stdLiterals: literals = stdLiterals,
+    loaders = [],
+  }: ProgramOfOptions = {},
 ): Program {
   const load = memoryLoader(files);
   const anywhere = idOf('');
   const located = roots.flatMap((key) => load(key, anywhere) ?? []);
   return buildProgram(
-    { roots: located, loaders: [load, ...loaders], ...(roles === undefined ? {} : { roles }) },
+    {
+      stdLiterals: literals,
+      roots: located,
+      loaders: [projectImports(load), ...loaders],
+      ...(roles === undefined ? {} : { roles }),
+    },
     previous,
   );
 }

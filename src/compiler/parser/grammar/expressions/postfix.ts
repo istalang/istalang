@@ -47,11 +47,17 @@ import type { InfixParselet } from './parselet.ts';
  * `name<…>`, before its call's `(` or as a value, or `name<…>{…}`; undefined when the `<` is a
  * comparison.
  */
-export function parseTypeApplication(parser: Parser, left: Expression): Expression | undefined {
+export function parseTypeApplication(
+  parser: Parser,
+  left: Expression,
+  canFollowRegex: (parser: Parser) => boolean,
+): Expression | undefined {
   return appliedName(parser, left, () =>
     parser.speculate(() => {
       const parsed = parser.typeArguments();
-      return namesTypesOnly(parsed) && endsTypeArguments(parser) ? parsed : undefined;
+      return namesTypesOnly(parsed) && endsTypeArguments(parser, canFollowRegex)
+        ? parsed
+        : undefined;
     }),
   );
 }
@@ -137,13 +143,22 @@ function typeNamesOf(node: SyntaxNode): readonly Identifier[] {
  * broken over lines (§2.1); or a token no expression starts with, `)`, `,` or the line's end among
  * them, but not what is left of a `>>` or `>=` whose `>` closed them.
  */
-function endsTypeArguments(parser: Parser): boolean {
-  return (
-    atPostfix(parser, '(') ||
-    atPostfix(parser, '{') ||
-    breakSeparatesItems(parser) ||
-    !(parser.startsExpression() || parser.cursor.atRestAfterAngle)
-  );
+function endsTypeArguments(parser: Parser, canFollowRegex: (parser: Parser) => boolean): boolean {
+  if (atPostfix(parser, '(') || atPostfix(parser, '{') || breakSeparatesItems(parser)) {
+    return true;
+  }
+  const { cursor } = parser;
+  if (cursor.provisionalSlash()) {
+    const mark = cursor.mark();
+    if (!cursor.readRegex(true)) {
+      return true;
+    }
+    cursor.advance();
+    const compares = canFollowRegex(parser);
+    cursor.reset(mark);
+    return !compares;
+  }
+  return !(parser.startsExpression() || cursor.atRestAfterAngle);
 }
 
 function parseCall(parser: Parser, callee: Expression, isOptional: boolean): Call {

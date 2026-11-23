@@ -9,7 +9,6 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { reportedOnce } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { createSourceText } from '../../../../../foundation/text/source-text.ts';
-import { scan } from '../../../../scanner/scan.ts';
 import type { StructDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxTree } from '../../../../syntax/tree/index.ts';
@@ -21,7 +20,7 @@ import {
 } from '../../../../syntax/tree/tree.test-kit.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import { dumpClean, lines, reported } from '../../../parse.test-kit.ts';
-import { parse } from '../../../parse.ts';
+import { parse, scan } from '../../../parse.ts';
 
 function parseModuleText(text: string): SyntaxTree {
   const source = createSourceText('test.ista', text);

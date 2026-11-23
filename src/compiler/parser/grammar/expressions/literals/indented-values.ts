@@ -24,6 +24,7 @@
  */
 
 import { bindsInPattern } from '../../../../../foundation/language/naming.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
 import type {
   Expression,
@@ -37,6 +38,7 @@ import {
   type LiteralForm,
 } from '../../../../syntax/expressions/literals/indented-values.ts';
 import type { StringLiteral } from '../../../../syntax/expressions/literals/literals.ts';
+import { isStringKind } from '../../../../syntax/tokens/index.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import { skipUntil } from '../../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
@@ -44,6 +46,7 @@ import { parseBlockBelow } from '../../../layout/bodies.ts';
 import { type ItemRules, parseLines } from '../../../layout/index.ts';
 import type { Parser } from '../../../parser.ts';
 import { nested } from '../../nesting.ts';
+import { parseLiteral } from '../../parts/literals.ts';
 import { parseSpread, spreadOpener } from '../../parts/spreads.ts';
 import {
   parseStructComprehension,
@@ -199,7 +202,7 @@ function parseEntry(parser: Parser): IndentedEntry {
     const name = parser.identifier();
     return { kind: 'FieldInitializer', span: name.span, name, value: undefined };
   }
-  if (cursor.at('string') && next === ':') {
+  if (isStringKind(cursor.kind) && next === ':') {
     const key = parseKey(parser);
     cursor.advance();
     const value = parseValue(parser, start);
@@ -218,9 +221,8 @@ function parseEntry(parser: Parser): IndentedEntry {
 }
 
 function parseKey(parser: Parser): StringLiteral {
-  const token = parser.cursor.advance();
-  const value = token.kind === 'string' ? token.value : '';
-  return { kind: 'StringLiteral', span: parser.anchor(token.span), value };
+  const key = parseLiteral(parser);
+  return key.kind === 'StringLiteral' ? key : unreachable('A quoted key denotes a String.');
 }
 
 /**
@@ -280,7 +282,7 @@ function startsKeyedValue(parser: Parser): boolean {
   if (cursor.kindAt(1) !== ':') {
     return false;
   }
-  if (cursor.at('string')) {
+  if (isStringKind(cursor.kind)) {
     return true;
   }
   const after = cursor.kindAt(2);

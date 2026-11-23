@@ -25,8 +25,7 @@
  */
 
 import { type builders, printer as docPrinter } from 'prettier/doc';
-import { parse } from '../compiler/parser/parse.ts';
-import { scan } from '../compiler/scanner/scan.ts';
+import { parse, scan } from '../compiler/parser/parse.ts';
 import {
   childrenOf,
   extentIn,

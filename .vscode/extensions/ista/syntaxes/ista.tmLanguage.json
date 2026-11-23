@@ -5,6 +5,7 @@
   "patterns": [
     { "include": "#comment" },
     { "include": "#string" },
+    { "include": "#regex" },
     { "include": "#annotation" },
     { "include": "#declaration" },
     { "include": "#modifier" },
@@ -67,10 +68,14 @@
       "patterns": [
         {
           "name": "constant.character.escape.ista",
-          "match": "\\\\([nt\\\\\"'`$]|u\\{[0-9A-Fa-f]{1,6}\\})"
+          "match": "\\\\(?:[nrt\\\\\"'`$]|0(?![0-9])|x[0-9A-Fa-f]{2}|u\\{[0-9A-Fa-f]{1,6}\\})"
         },
         { "name": "invalid.illegal.escape.ista", "match": "\\\\." }
       ]
+    },
+    "regex": {
+      "match": "(?:^(?=[ \\t]*/[^/ \\t])|(?<=[(\\[{:;,=+*/%&|^~<>-])|(?<=\\?\\?)|(?<=\\bwhile)|(?<=\\belif)|(?<=\\bcase)|(?<=\\bmatch)|(?<=\\breturn)|(?<=\\bif)|(?<=\\bin)|(?<=\\bawait)|(?<=\\band)|(?<=\\bor)|(?<=\\bnot))[ \\t]*(/(?!/)(?:\\\\.|\\[\\^?\\]?(?:\\\\.|\\[:\\^?[A-Za-z]+:\\]|[^\\]\\\\])*\\]|[^/\\\\\\[\\r\\n])+/[a-zA-Z]*)",
+      "captures": { "1": { "name": "string.regexp.ista" } }
     },
     "annotation": {
       "name": "storage.type.annotation.ista",

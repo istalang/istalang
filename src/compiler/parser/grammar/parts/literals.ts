@@ -21,6 +21,7 @@ export function literalFrom(parser: Parser, token: CursorToken): Literal | undef
       return { kind: 'DurationLiteral', span, value: token.value };
     case 'float':
       return { kind: 'FloatLiteral', span, value: token.value };
+    case 'rawString':
     case 'string':
       return { kind: 'StringLiteral', span, value: token.value };
     case 'true':

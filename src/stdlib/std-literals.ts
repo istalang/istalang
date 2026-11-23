@@ -1,0 +1,5 @@
+/** The std implementation of the compiler's pure literal operations. Regex.parse and slash
+ * literals consult the same cached RE2 compilation, including its error message. */
+import { regexProblem } from './regex/compile.ts';
+
+export const stdLiterals = { checkRegex: regexProblem };

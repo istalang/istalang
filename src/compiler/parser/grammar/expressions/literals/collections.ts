@@ -122,7 +122,7 @@ function parseComprehension(parser: Parser): ComprehensionParts {
     parser.expect(':');
     return { header, body: parser.expression() };
   }
-  const iterable = parser.expression();
+  const iterable = parser.cursor.beforeClause('if', () => parser.expression());
   const condition = parser.cursor.eat('if') === undefined ? undefined : parser.expression();
   parser.expect(':');
   const body = parser.expression();

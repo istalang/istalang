@@ -18,7 +18,16 @@ import type {
 import { modifiersText } from '../../compiler/syntax/tokens/modifiers.ts';
 import { childrenOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { asCompact } from '../layout/compact.ts';
-import { angled, bracketed, enclosed, hasComments, hugging, tupleList } from '../layout/lists.ts';
+import {
+  angled,
+  bracketed,
+  enclosed,
+  hasComments,
+  hugging,
+  parenthesized,
+  tupleList,
+} from '../layout/lists.ts';
+import { lastCodeText } from '../layout/printed-text.ts';
 import { oneLine } from '../layout/widths.ts';
 import type { Printer, Printers } from '../printer.ts';
 import { isClarified } from './clarifying-parentheses.ts';
@@ -56,6 +65,7 @@ type ExpressionKind = Exclude<
       | 'IntegerLiteral'
       | 'FloatLiteral'
       | 'DurationLiteral'
+      | 'RegexLiteral'
       | 'StringLiteral'
       | 'BooleanLiteral'
       | 'NoneLiteral'
@@ -140,7 +150,13 @@ function operatorRun(
   operations: readonly Operation[],
 ): builders.Doc {
   const operands = [first, ...operations.map(([, operand]) => operand)];
-  const [firstDoc, ...rest] = operands.map((operand) => printer.print(operand));
+  const [firstDoc, ...rest] = operands.map((operand, index) => {
+    const doc = printer.print(operand);
+    // Joining lines can otherwise turn two divisions after a type application into one regex (§8.1).
+    return operations[index]?.[0] === '/' && lastCodeText(doc)?.endsWith('>')
+      ? parenthesized(doc)
+      : doc;
+  });
   if (printer.inBrackets(node)) {
     return group([
       firstDoc ?? '',

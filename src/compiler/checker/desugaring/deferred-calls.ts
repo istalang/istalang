@@ -243,6 +243,7 @@ function computesNothing(context: BodyContext, node: Expression): boolean {
     case 'StringLiteral':
     case 'BooleanLiteral':
     case 'DurationLiteral':
+    case 'RegexLiteral':
     case 'NoneLiteral':
     case 'Lambda':
       return true;

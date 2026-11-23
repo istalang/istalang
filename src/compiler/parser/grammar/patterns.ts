@@ -100,6 +100,7 @@ const patternParselets: Partial<Record<CursorKind, PatternParselet>> = {
   float: parseLiteralPattern,
   duration: parseLiteralPattern,
   string: parseLiteralPattern,
+  rawString: parseLiteralPattern,
   true: parseLiteralPattern,
   false: parseLiteralPattern,
   none: parseLiteralPattern,
