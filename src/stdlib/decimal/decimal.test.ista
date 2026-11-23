@@ -56,7 +56,9 @@ fn divisions() -> Array<(String, String, Int, Rounding, String)>: [
 ]
 
 fn dividedByZero(): d("1") / 0
-fn floorDividedByZero(): d("1") // d("0")
+fn integerDividedByZero(): div(d("1"), 0)
+fn floorDividedByZero(): floorDiv(d("1"), d("0"))
+fn moduloByZero(): mod(d("1"), 0)
 fn remainderByZero(): 1 % d("0")
 fn dividedToPlacesByZero(): decimal.divide(d("1"), 0, 2)
 fn negativePlaces(): d("1").round(-1)
@@ -167,7 +169,7 @@ fn suite() -> Array<Test>: [
       assertEq(String(decimal.divide(d("1"), d("8"), 2)), "0.13")
       assertEq(String(decimal.divide(2, d("3"), 1)), "0.7")
     })
-    test("// floors and % takes the divisor's sign, so a == (a // b) * b + a % b", fn(): {
+    test("floorDiv pairs with mod and div pairs with % for both divisor signs", fn(): {
       for a, b, quotient, remainder in [
         ("-7", "2", "-4", "1")
         ("7", "-2", "-4", "-1")
@@ -175,9 +177,13 @@ fn suite() -> Array<Test>: [
         ("-7.5", "2", "-4", "0.5")
         ("0.3", "0.1", "3", "0")
       ]:
-        assertEq((a, b, String(d(a) // d(b)), String(d(a) % d(b))), (a, b, quotient, remainder))
-        assert(d(a) == (d(a) // d(b)) * d(b) + d(a) % d(b))
-      assertEq([String(d("7.5") // 2), String(-7 % d("2.5"))], ["3", "0.5"])
+        assertEq(
+          (a, b, String(floorDiv(d(a), d(b))), String(mod(d(a), d(b))))
+          (a, b, quotient, remainder)
+        )
+        assert(d(a) == floorDiv(d(a), d(b)) * d(b) + mod(d(a), d(b)))
+        assert(d(a) == div(d(a), d(b)) * d(b) + d(a) % d(b))
+      assertEq([String(div(d("7.5"), 2)), String(-7 % d("2.5"))], ["3", "-2"])
     })
     test("compares with an int on either side", fn(): {
       assert(d("1.5") < 2 and 2 > d("1.5") and d("2.0") <= 2 and d("-0.1") < d("0"))
@@ -187,6 +193,8 @@ fn suite() -> Array<Test>: [
     })
     test("every division by zero panics", async fn(): {
       assertEq(await expectPanic(dividedByZero), "Division by zero.")
+      assertEq(await expectPanic(integerDividedByZero), "Division by zero.")
+      assertEq(await expectPanic(moduloByZero), "Division by zero.")
       assertEq(await expectPanic(floorDividedByZero), "Division by zero.")
       assertEq(await expectPanic(remainderByZero), "Division by zero.")
       assertEq(await expectPanic(dividedToPlacesByZero), "Division by zero.")

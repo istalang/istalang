@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [language, guide]
 ---
 
@@ -362,7 +362,7 @@ Only `*.test.ista` files may import `'testing'` (`Suite`, `Test`, `test`, `group
 - **Operator & call traps:** Indent with spaces only. `??` mixed with `and`/`or` needs parentheses. `f<Int>(x)` and `f<Int>` take type arguments, read so only when the names in `<…>` start with a capital and nothing after the `>` goes on with a comparison: `a < b > (c)` and `f(a < b, c > d)` compare variables, while `a < B > (c)` is a call; parenthesize such a comparison as `(a < B) > c`.
 
 **Types, unions, and generics**
-- **No implicit `Int` → `Float` conversion.** `0` is `Int`, not `Float` (unlike TS `number`); write `0.0` or `Float(n)` where `Float` or `Float?` is expected. `/` yields `Float`; `//` and `%` are integer division/remainder (panicking on 0). `1.5h` is an error; write `90m`.
+- **No implicit `Int` → `Float` conversion.** `0` is `Int`, not `Float` (unlike TS `number`); write `0.0` or `Float(n)` where `Float` or `Float?` is expected. `/` yields `Float`; `div(a, b)` and `%` truncate toward zero. For floor division and modulo use `floorDiv(a, b)` and `mod(a, b)`. All four panic on a zero divisor. `1.5h` is an error; write `90m`.
 - **Unions are never inferred.** `if c: 1 else: "a"` or `if c: none else: "err"` is a compile error unless the expected type (`Int | String`, `String?`) is known from a type annotation or return type.
 - **Generic variants as call arguments:** In `min(Prop.Fixed(1))` where `Prop<Sc, T>.Fixed` does not mention `Sc`, qualified `Prop.Fixed(1)` is checked before `min` is chosen and fails with `Can't infer 'Sc'`. Write the bare variant `min(Fixed(1))` (which defers to the parameter's expected type) or give explicit type arguments `Prop.Fixed<Sc, Int>(1)`.
 - **Lambdas passed to generic functions:** A lambda with an untyped parameter `fn(sc): …` needs the call's parameter type to already know `Sc`. When `Sc` only comes from the enclosing return context, annotate the lambda parameter (`fn(sc: OrderScope): …`).

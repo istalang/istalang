@@ -186,6 +186,16 @@ export const isParselet: InfixParselet = {
   },
 };
 
+export const removedFloorDivision: InfixParselet = {
+  level: 'multiplicative',
+  parse(parser, left) {
+    const operator = parser.cursor.advance();
+    parser.report(parserDiagnostics.removedFloorDivision(operator.span, operator.kind));
+    parser.expression(tighterLevel('multiplicative'));
+    return { kind: 'Invalid', span: parser.spanFrom(parser.startOf(left)) };
+  },
+};
+
 export function binaryParselet(operator: BinaryOperator): InfixParselet {
   return {
     level: binaryOperators[operator].level,

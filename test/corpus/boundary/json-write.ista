@@ -16,7 +16,7 @@ enum Shape { Circle(radius: Float), Dot }
 struct Money { cents: Int, currency: String }
 
 fn toString(self: Money) -> String:
-  String(self.cents // 100) + "." + String(self.cents % 100) + " " + self.currency
+  String(floorDiv(self.cents, 100)) + "." + String(mod(self.cents, 100)) + " " + self.currency
 
 fn toJson(self: Money) -> Json: encodeText(self)
 

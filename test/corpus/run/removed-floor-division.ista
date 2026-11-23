@@ -1,0 +1,5 @@
+# error: 2073 at 3:39
+# error: 2073 at 5:5
+fn quotient(a: Int, b: Int) -> Int: a // b
+fn assign(n: &Int):
+  n //= 2

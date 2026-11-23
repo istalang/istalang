@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [proposal, language, patterns, annotations, stdlib, literals, lifetimes]
 ---
 
@@ -102,8 +102,10 @@ Two annotations the prelude declares, ordinary structs as every annotation is (�
 
 ### 6. `%` as most languages; no `//`
 
+Implemented. See §10.2 for both quotient/remainder laws and §19.2 for the module functions. The behaviour table retains the post-P21 baseline.
+
 - **`a % b` truncates,** taking the dividend's sign, as C, Java, JavaScript, Go, Rust, Kotlin and Swift: `-7 % 3 == -1`.
-- **`//` goes.** With truncating `%`, pairing it with the old floor quotient would break `a == q * b + r` for negative operands. Name the two quotient conventions explicitly. The parser reports `div(a, b)` and `floorDiv(a, b)`, which argument-dependent lookup resolves in the operands’ home modules. `//` stays one token, scanned before a regex slash (Rule 23). Primitive `/` retains IEEE Float division, and Decimal division retains Rule 8’s precision and zero panic.
+- **`//` goes.** With truncating `%`, pairing it with the old floor quotient would break `a == q * b + r` for negative operands. Name the two quotient conventions explicitly. Diagnostic 2073 reports `div(a, b)` and `floorDiv(a, b)` for `//`, or assignment of their result for `//=`. Argument-dependent lookup resolves these calls in the operands’ home modules. `//` stays one token, scanned before a regex slash (Rule 23). Primitive `/` retains IEEE Float division, and Decimal division retains Rule 8’s precision and zero panic.
 - **Integer division is two pairs of functions,** each pair `(q, r)` keeping `a == q * b + r`:
   - `math.div(a, b)` truncates, pairing with `%` (C's `/` on integers);
   - `math.floorDiv(a, b)` floors, pairing with `math.mod(a, b)`, the floored modulo (Python's `//` and `%`, Java's `floorDiv` and `floorMod`), for cyclic indexes: `math.mod(-1, 7) == 6`.

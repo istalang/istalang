@@ -71,31 +71,33 @@ describe('reading an instance back', () => {
     await expect(test.runtime.wake('p/1')).rejects.toThrow(FormatError);
   });
 
-  it('refuses a previous Definition envelope before running or changing a waiting instance', async () => {
-    // Reproduce the v6 wire format independently of the current format name and version.
-    // The IR schema is unchanged and this program has no ranges.
-    const previous = defineBinaryFormat('istalang-definition', 6, tables).write(
-      waitingProgram.definition,
-    );
-    const hash = contentHash(previous);
-    const { store, clock } = await readingBack((snapshot) =>
-      written({ ...snapshot, definition: hash }),
-    );
-    store.writeDefinition(hash, previous);
-    const { runtime } = testRuntime({ store, clock, natives: {} });
-    const before = store.readSnapshot('p/1');
-    const commits = store.commits.length;
-    const definitions = store.definitions.length;
-    const refused = 'istalang-definition version 6 is not supported';
-    expect(() =>
-      runtime.deploy({ definition: waitingProgram.definition, hash, bytes: previous }),
-    ).toThrow(refused);
-    expect(store.definitions).toHaveLength(definitions);
-    clock.set(10n);
-    await expect(runtime.wake('p/1')).rejects.toThrow(refused);
-    expect(store.readSnapshot('p/1')).toBe(before);
-    expect(store.commits).toHaveLength(commits);
-  });
+  it.each([6, 7, 8])(
+    'refuses a v%i Definition before running or changing a waiting instance',
+    async (version) => {
+      // The version check runs before the host interprets any instruction or admits the bytes.
+      const previous = defineBinaryFormat('istalang-definition', version, tables).write(
+        waitingProgram.definition,
+      );
+      const hash = contentHash(previous);
+      const { store, clock } = await readingBack((snapshot) =>
+        written({ ...snapshot, definition: hash }),
+      );
+      store.writeDefinition(hash, previous);
+      const { runtime } = testRuntime({ store, clock, natives: {} });
+      const before = store.readSnapshot('p/1');
+      const commits = store.commits.length;
+      const definitions = store.definitions.length;
+      const refused = `istalang-definition version ${version} is not supported`;
+      expect(() =>
+        runtime.deploy({ definition: waitingProgram.definition, hash, bytes: previous }),
+      ).toThrow(refused);
+      expect(store.definitions).toHaveLength(definitions);
+      clock.set(10n);
+      await expect(runtime.wake('p/1')).rejects.toThrow(refused);
+      expect(store.readSnapshot('p/1')).toBe(before);
+      expect(store.commits).toHaveLength(commits);
+    },
+  );
 
   it('refuses a snapshot whose Definition the store lacks', async () => {
     const test = await readingBack((snapshot) =>
