@@ -17,8 +17,8 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keysOf } from '../../types/traits/fields/field-types.ts';
-import { keyName } from '../../types/traits/struct-keys.ts';
-import { keyParameter, membersOf, type Type } from '../../types/type/index.ts';
+import { partitionKeys } from '../../types/traits/struct-keys.ts';
+import { keyParameter, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType, tupleType } from '../../types/type/primitives.ts';
 import { keyedFieldType } from '../../types/type/type-rules.ts';
 import { declareTargets } from '../patterns/targets.ts';
@@ -112,31 +112,19 @@ function fieldPassesOver(
   if (keys.kind === 'error') {
     return undefined;
   }
-  const members = membersOf(keys).filter((member) => !isPrimitive(member, 'Never'));
-  if (members.length === 0) {
-    return [noFieldPass];
-  }
-  const named = members.flatMap((member): FieldPassType[] => {
-    const name = keyName(member);
-    return name === undefined
-      ? []
-      : [
-          {
-            visits: { kind: 'field', name },
-            key: member,
-            value: keyedFieldType(checker.typeRules, subject, member),
-          },
-        ];
+  const domain = partitionKeys(keys);
+  const pass = (visits: FieldPassType['visits'], key: Type): FieldPassType => ({
+    visits,
+    key,
+    value: keyedFieldType(checker.typeRules, subject, key),
   });
-  const others = members.filter((member) => keyName(member) === undefined);
-  if (others.length === 0) {
-    return named;
+  const passes = domain.named.map(({ name, key }) => pass({ kind: 'field', name }, key));
+  if (domain.remaining.length > 0) {
+    passes.push(
+      pass({ kind: 'others' }, keyParameter(header, unionOf(domain.remaining, checker.typeRules))),
+    );
   }
-  const key = keyParameter(header, unionOf(others, checker.typeRules));
-  return [
-    ...named,
-    { visits: { kind: 'others' }, key, value: keyedFieldType(checker.typeRules, subject, key) },
-  ];
+  return passes.length === 0 ? [noFieldPass] : passes;
 }
 
 /**

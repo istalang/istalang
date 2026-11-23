@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-21
+last_updated: 2026-11-23
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -12,6 +12,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 
 ## Units
 
+- traverse the written fields and defaults of a struct or each enum variant in declaration order → `writtenFieldGroups` in `src/compiler/syntax/declarations/field-defaults.ts`. A single row's defaults are resolved on demand. Use `validFields` there to drop parser recovery entries.
 - scan a `SourceText` into tokens, comments and diagnostics → `scan` (`src/compiler/scanner/scan.ts`)
 - parse a `SourceText` and `ScanResult` into a `SyntaxTree`, keeping a previous tree's nodes for every segment an edit left alike → `parse` (`src/compiler/parser/parse.ts`)
 - print a `SyntaxTree`, a `SourceText` or a text in the canonical format, refusing one with syntax errors → `formatTree`, `formatSource`, `formatText` (`src/formatter/format.ts`); a module's text as `ista fmt` and editors write it, kept as written when its banner holds `# disable-ista-formatter` → `formatModule` (`formatSource` and `formatText` go through it, `formatTree` never)

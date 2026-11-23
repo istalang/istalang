@@ -33,9 +33,11 @@ import {
 } from '../../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import {
+  type FieldedDeclaration,
+  writtenFieldGroups,
+} from '../../../syntax/declarations/field-defaults.ts';
+import {
   type DeclaredField,
-  type DeclaredStruct,
-  type EnumDeclaration,
   type Field,
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
@@ -44,9 +46,6 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { nominalsIn } from '../../types/parts/type-parts.ts';
 import type { FieldMember, ParameterKey, Type } from '../../types/type/index.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom, growingEdgesFrom } from './edges.ts';
-
-/** A declaration with fields of its own: a struct's, shared or not, or an enum's variants'. */
-export type FieldedDeclaration = DeclaredStruct | EnumDeclaration;
 
 interface FieldEdge extends ArgumentEdge {
   readonly declaration: FieldedDeclaration;
@@ -233,21 +232,14 @@ function reachedBy(edge: FieldEdge): FieldedDeclaration {
   return edge.reached;
 }
 
-/** The fields `declaration` declares: a struct's, or every variant's of an enum. */
-function declaredFieldsOf(declaration: FieldedDeclaration): readonly DeclaredField[] {
-  const fields =
-    declaration.kind === 'EnumDeclaration'
-      ? declaration.variants.flatMap((variant) =>
-          variant.kind === 'Variant' ? variant.fields : [],
-        )
-      : declaration.fields;
-  return fields.filter((field) => field.kind === 'DeclaredField');
-}
-
 function writtenFieldsOf(declaration: FieldedDeclaration): readonly DeclaredField[] {
-  return declaredFieldsOf(declaration).filter((field) => field.type !== undefined);
+  return writtenFieldGroups(declaration).flatMap((row) =>
+    row.fields.filter((field) => field.type !== undefined),
+  );
 }
 
 function defaultedFieldsOf(declaration: FieldedDeclaration): readonly DeclaredField[] {
-  return declaredFieldsOf(declaration).filter((field) => field.type === undefined);
+  return writtenFieldGroups(declaration).flatMap((row) =>
+    row.fields.filter((field) => field.type === undefined),
+  );
 }

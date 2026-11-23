@@ -16,21 +16,18 @@ import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { AssociatedType, RequiredAssociatedType } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { unionOf } from '../algebra/index.ts';
 import { sameConstraint } from '../identity/identity.ts';
 import { substituteStructConstraint } from '../parts/struct-constraint.ts';
-import { constraintOn, substitute, substituteConstraint } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { constraintOn, substituteConstraint } from '../parts/substitution.ts';
 import { isOpaque } from '../type/computed-types.ts';
-import { inFieldOrder } from '../type/field-order.ts';
 import type { Constraint, Type, TypeParameterType, VariableType } from '../type/index.ts';
-import { keyParameter, membersOf, parameterType, typeParameterOf } from '../type/index.ts';
-import { isPrimitive, literalType } from '../type/primitives.ts';
+import { parameterType, typeParameterOf } from '../type/index.ts';
 import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
-import { keyedFieldType } from '../type/type-rules.ts';
 import { askGuaranteed, type Guaranteed } from '../type/value-guarantees.ts';
-import { commonRules } from './common-entry-rules.ts';
 import { constraintSubstitution, requiredAssociatedTypes } from './constraints.ts';
+import { FieldBounds } from './fields/field-bounds.ts';
+import { mappedFields } from './fields/mapped-fields.ts';
+import { keyMembers } from './struct-keys.ts';
 
 /**
  * The constraints `type` meets by what it is, each with `Self` the type itself: a type parameter's,
@@ -62,8 +59,28 @@ export function structConstraintsOn(
   );
 }
 
+/** The established and remaining fields of the bounds on a type, when they require a struct. */
+export function fieldBoundsOf(checker: CheckerContext, type: Type): FieldBounds | undefined {
+  const models = structConstraintsOn(checker, type);
+  return models.length === 0 ? undefined : new FieldBounds(models);
+}
+
 /** A type that meets nothing by what it is: a known type meets what its witnesses make it. */
 const meetsNothing = (): readonly never[] => [];
+
+const noDeclaredBounds = {
+  primitive: meetsNothing,
+  literal: meetsNothing,
+  nominal: meetsNothing,
+  anonymous: meetsNothing,
+  tuple: meetsNothing,
+  function: meetsNothing,
+  union: meetsNothing,
+  keys: meetsNothing,
+  match: meetsNothing,
+  recursive: meetsNothing,
+  error: meetsNothing,
+};
 
 /** What a type parameter, or a variable standing for one, is declared to meet. */
 const parameterConstraints = (
@@ -93,18 +110,8 @@ const constraintsByKind: Handlers<CheckerContext, Guaranteed, [self: Type], read
           ? rule.traits.map((trait) => constraintOn(trait, self, checker.typeRules))
           : [],
       ),
-    primitive: meetsNothing,
-    literal: meetsNothing,
-    nominal: meetsNothing,
-    anonymous: meetsNothing,
-    tuple: meetsNothing,
-    function: meetsNothing,
-    union: meetsNothing,
-    keys: meetsNothing,
+    ...noDeclaredBounds,
     mapped: meetsNothing,
-    match: meetsNothing,
-    recursive: meetsNothing,
-    error: meetsNothing,
   };
 
 /**
@@ -132,59 +139,12 @@ const structConstraintsByKind: Handlers<
   associated: (checker, type) => boundsOf(checker, type).structs,
   field: (checker, type) =>
     entryRules(checker, type).flatMap((rule) => (rule.kind === 'meets' ? rule.structs : [])),
-  mapped: (checker, type) => [mappedStructConstraint(checker, type)],
+  mapped: (checker, type) => [
+    mappedFields(checker, type).constraint((value) => fieldRule(checker, value)),
+  ],
   any: meetsNothing,
-  primitive: meetsNothing,
-  literal: meetsNothing,
-  nominal: meetsNothing,
-  anonymous: meetsNothing,
-  tuple: meetsNothing,
-  function: meetsNothing,
-  union: meetsNothing,
-  keys: meetsNothing,
-  match: meetsNothing,
-  recursive: meetsNothing,
-  error: meetsNothing,
+  ...noDeclaredBounds,
 };
-
-/**
- * The struct constraint a mapped struct type whose keys aren't known yet meets by its shape
- * (§5.2): it is a struct type, each field its braces or a known key name has that field's type,
- * and each other field has its value for one of the keys not known yet: that type, or what it is
- * known to meet, unless the value differs from key to key in a way known only per instantiation.
- */
-function mappedStructConstraint(
-  checker: CheckerContext,
-  type: Extract<Type, { readonly kind: 'mapped' }>,
-): StructConstraintModel {
-  const rules = checker.typeRules;
-  const keys = membersOf(type.keys);
-  const names = keys.flatMap((key) =>
-    key.kind === 'literal' && typeof key.value === 'string' ? [key.value] : [],
-  );
-  const named = inFieldOrder([
-    ...type.named.map((field) => ({ name: field.name, rule: fieldRule(checker, field.type) })),
-    ...names.map((name) => ({
-      name,
-      rule: fieldRule(checker, keyedFieldType(rules, type, literalType(name))),
-    })),
-  ]);
-  const otherKeys = unionOf(
-    keys.filter((key) => !(key.kind === 'literal' && typeof key.value === 'string')),
-    rules,
-  );
-  if (isPrimitive(otherKeys, 'Never')) {
-    return { named, others: undefined };
-  }
-  const { parameter } = type;
-  const value = substitute(
-    type.value,
-    new Map([[parameter, keyParameter(parameter, otherKeys)]]),
-    rules,
-  );
-  const varies = openKeysIn(value).includes(parameter) && !isOpaque(value);
-  return { named, others: varies ? undefined : fieldRule(checker, value) };
-}
 
 /** What a field of type `type` meets: that type, or, not known yet, what it is known to meet. */
 function fieldRule(checker: CheckerContext, type: Type): EntryRule {
@@ -241,17 +201,6 @@ function keyedFieldTypes(
 }
 
 /**
- * The keys `key` may be, each one key: a union's members, a member parameter's union's, at any
- * depth (§8.1); anything else, itself.
- */
-export function keyMembers(checker: CheckerContext, key: Type): readonly Type[] {
-  return membersOf(key).flatMap((member) => {
-    const union = checker.fitting.memberUnionOf(member);
-    return union === undefined ? [member] : keyMembers(checker, union);
-  });
-}
-
-/**
  * What the struct constraints of a field's struct ask of it, by the key naming it: the entries
  * naming a literal key; for the other keys (a `KeysType`), the others' entries, since only a field
  * that is there has a type; for a key not known yet, what each of the keys it may be is asked
@@ -262,25 +211,7 @@ export function entryRules(checker: CheckerContext, type: Type): readonly EntryR
   if (type.kind !== 'field') {
     return [];
   }
-  const models = structConstraintsOn(checker, type.of);
-  const rulesOf = (key: Type): readonly EntryRule[] => {
-    if (key.kind === 'literal' && typeof key.value === 'string') {
-      const name = key.value;
-      return models.flatMap(
-        (model) => model.named.find((entry) => entry.name === name)?.rule ?? [],
-      );
-    }
-    if (key.kind === 'keys') {
-      return models.flatMap((model) => model.others ?? []);
-    }
-    const members = keyMembers(checker, key);
-    const [only] = members;
-    if (members.length === 1 && only !== undefined) {
-      return only === key ? [] : rulesOf(only);
-    }
-    return commonRules(checker, members.map(rulesOf));
-  };
-  return rulesOf(type.key);
+  return fieldBoundsOf(checker, type.of)?.rulesAt(checker, type.key) ?? [];
 }
 
 /**

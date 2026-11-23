@@ -29,11 +29,13 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';
 import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { type MatchType, unfolded } from '../type/computed-types.ts';
+import { nominalPartsOf } from '../type/field-projections.ts';
 import type { FunctionType, NominalType, Type } from '../type/index.ts';
 import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 
@@ -105,20 +107,19 @@ export function laidOutView(reader: FieldReader): ValueView {
 
 /** The types of the parts a declared type's values hold, as checked and instantiated. */
 function checkedFieldTypes(reader: FieldReader, type: NominalType): readonly Type[] {
-  const { declaration } = type.entity;
-  switch (declaration.kind) {
-    case 'StructDeclaration':
-      return (reader.fieldsOf(type) ?? []).map((field) => field.type);
-    case 'SharedStructDeclaration':
-      return (reader.sharedValueOf(type)?.fields ?? []).map((field) => field.type);
-    case 'EnumDeclaration':
-      return (reader.variantsOf(type) ?? []).flatMap(({ fields }) =>
-        fields.map((field) => field.type),
-      );
-    case 'ExternStructDeclaration':
+  if (type.entity.declaration.kind === 'SharedStructDeclaration') {
+    return reader.sharedValueOf(type)?.fields.map((field) => field.type) ?? [];
+  }
+  const parts = nominalPartsOf(reader, type);
+  switch (parts.kind) {
+    case 'fields':
+      return parts.fields;
+    case 'variants':
+      return parts.variants.flatMap((variant) => variant.fields);
+    case 'opaque':
       return type.arguments;
     default: {
-      const unhandled: never = declaration;
+      const unhandled: never = parts;
       return unhandled;
     }
   }
@@ -130,21 +131,14 @@ function writtenFieldTypes(reader: WrittenReader, type: NominalType): readonly T
   if (declaration.kind === 'ExternStructDeclaration') {
     return type.arguments;
   }
-  const fields =
-    declaration.kind === 'EnumDeclaration'
-      ? declaration.variants.flatMap((variant) =>
-          variant.kind === 'Variant' ? variant.fields : [],
-        )
-      : declaration.fields;
+  const fields = writtenFieldGroups(declaration).flatMap((row) => row.fields);
   const module = reader.moduleOf(declaration);
   const substitution = substitutionFor(
     typeParametersOf(declaration.typeParameters),
     type.arguments,
   );
   return fields.flatMap((field) =>
-    field.kind === 'DeclaredField' &&
-    field.type !== undefined &&
-    !reader.isEndlessField(declaration, field)
+    field.type !== undefined && !reader.isEndlessField(declaration, field)
       ? [substitute(reader.resolveType(module, field.type), substitution, reader.typeRules)]
       : [],
   );

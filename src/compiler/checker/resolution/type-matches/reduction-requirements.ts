@@ -31,7 +31,7 @@ import type { EntryTable } from '../../../../foundation/structures/entries/index
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import {
   type FieldsFunction,
-  fieldsFunctionOf,
+  fieldsFunctionsOf,
 } from '../../../syntax/declarations/field-defaults.ts';
 import {
   type AssociatingDeclaration,
@@ -53,6 +53,7 @@ import { spellingText, typeText } from '../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../types/type/computed-types.ts';
 import type { RecursiveUse, Type, UnreducedUse } from '../../types/type/index.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
+import { declaredMembers } from '../../types/written/declared-fields.ts';
 import { aliasInstance, type TypeMatchQueries } from '../../types/written/type-match.ts';
 
 /**
@@ -173,38 +174,23 @@ export class ReductionRequirements {
   /** The types `declaration` holds (the banner). */
   #held(declaration: Exclude<Instantiable, TypeAliasDeclaration>): readonly Type[] {
     const checker = this.#checker;
-    switch (declaration.kind) {
-      case 'FunctionDeclaration':
-        return this.#functionTypes(declaration);
-      case 'EnumDeclaration':
-        return [
-          ...checker
-            .declaredVariantsOf(declaration)
-            .flatMap(({ fields }) => fields.map((field) => field.type)),
-          ...declaration.variants.flatMap((variant) =>
-            variant.kind === 'Variant'
-              ? this.#defaultsReach(fieldsFunctionOf(declaration, variant))
-              : [],
-          ),
-        ];
-      case 'ExternStructDeclaration':
-        return [];
-      default:
-        return [
-          ...checker.declaredFieldsOf(declaration).map((field) => field.type),
-          ...this.#defaultsReach(fieldsFunctionOf(declaration)),
-        ];
+    if (declaration.kind === 'FunctionDeclaration') {
+      return this.#functionTypes(declaration);
     }
+    if (declaration.kind === 'ExternStructDeclaration') {
+      return [];
+    }
+    return [
+      ...declaredMembers(checker, declaration).map((field) => field.type),
+      ...fieldsFunctionsOf(declaration).flatMap((defaults) => this.#defaultsReach(defaults)),
+    ];
   }
 
   /**
    * What the defaults of a struct's or variant's fields reach through their calls and the structs
    * without fields they make (§5.2).
    */
-  #defaultsReach(fields: FieldsFunction | undefined): readonly Type[] {
-    if (fields === undefined) {
-      return [];
-    }
+  #defaultsReach(fields: FieldsFunction): readonly Type[] {
     const checker = this.#checker;
     const bodies = [checker.defaultsOf(fields)];
     const nodes = nodesUnder(checker.inputs.treeOf(checker.moduleOf(fields)), fields);

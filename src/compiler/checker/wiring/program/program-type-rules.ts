@@ -51,22 +51,23 @@ import { associatedTypeOf, type Expansion } from '../../types/traits/associated-
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
 import { requiredTypes } from '../../types/traits/constraints.ts';
 import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
-import { entryRules, keyMembers } from '../../types/traits/known-constraints.ts';
+import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
+import { entryRules } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
-import { isKeyWithin, mappedTypeOf } from '../../types/traits/struct-keys.ts';
+import { isKeyWithin, keyMembers } from '../../types/traits/struct-keys.ts';
 import { type FieldOfType, type KeysType, unfolded } from '../../types/type/computed-types.ts';
+import { nominalPartsOf } from '../../types/type/field-projections.ts';
 import { functionType } from '../../types/type/function-types.ts';
 import {
   type AnonymousStructType,
   type Constraint,
-  type NominalType,
   type Type,
   typeParameterOf,
   type VariedDeclaration,
 } from '../../types/type/index.ts';
 import { errorType, literalType, stringType } from '../../types/type/primitives.ts';
 import { typesNamedBy } from '../../types/type/struct-constraint-model.ts';
-import type { NominalParts, TypeRules } from '../../types/type/type-rules.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
 import { futuresOf } from '../../types/type/well-known.ts';
 import {
@@ -74,6 +75,7 @@ import {
   type HeldPart,
   varianceOf,
 } from '../../types/variance/variance.ts';
+import { declaredMembers } from '../../types/written/declared-fields.ts';
 import { programQualifiers } from './program-kinds.ts';
 
 /** An associated type asked for: its owner and its name. */
@@ -278,26 +280,6 @@ function fieldBound(checker: CheckerContext, type: FieldOfType): Type | undefine
   return unionOf(bounds, rules);
 }
 
-/** What a value of the nominal `type` is built from (`TypeRules.partsOf`), substituted. */
-function nominalPartsOf(checker: CheckerContext, type: NominalType): NominalParts {
-  const typesOf = (fields: readonly { readonly type: Type }[] | undefined) =>
-    (fields ?? []).map((field) => field.type);
-  switch (type.entity.declaration.kind) {
-    case 'ExternStructDeclaration':
-      return { kind: 'opaque' };
-    case 'EnumDeclaration':
-      return {
-        kind: 'variants',
-        variants: (checker.variantsOf(type) ?? []).map(({ name, fields }) => ({
-          name,
-          fields: typesOf(fields),
-        })),
-      };
-    default:
-      return { kind: 'fields', fields: typesOf(checker.fieldsOf(type)) };
-  }
-}
-
 /**
  * The answers of the one search for the instantiations a type meets (`Fitting.metInstantiation`,
  * `Fitting.proposedInstantiations`), kept in `checker`'s entries: fitting, dispatch and a misfit's
@@ -406,9 +388,5 @@ function partsOf(
     );
     return [...requirements, ...fields.map(given), ...bounds];
   }
-  const fields =
-    declaration.kind === 'StructDeclaration'
-      ? checker.declaredFieldsOf(declaration)
-      : checker.declaredVariantsOf(declaration).flatMap((variant) => variant.fields);
-  return fields.map((field) => given(field.type));
+  return declaredMembers(checker, declaration).map((field) => given(field.type));
 }

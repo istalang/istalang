@@ -32,6 +32,7 @@ import {
   type DeclaredStruct,
   declaredFunctions,
   type EnumDeclaration,
+  type Field,
   type FunctionDeclaration,
   hasDefault,
   type Module,
@@ -63,16 +64,52 @@ export function functionsOf(module: Pick<Module, 'items'>): readonly FunctionDec
   return [...declaredFunctions(module), ...module.items.flatMap(fieldsFunctionsOf)];
 }
 
-/** The functions the fields of `item` read as: a struct's, or each of an enum's variants'. */
-export function fieldsFunctionsOf(item: Declaration | Invalid): readonly FunctionDeclaration[] {
+/** The fields among `fields` the parser made whole, in declaration order. */
+export function validFields<Written extends Field>(
+  fields: readonly (Written | Invalid)[],
+): readonly Written[] {
+  return fields.filter((field): field is Written => field.kind !== 'Invalid');
+}
+
+/** A written row keeps field evaluation order, including a variant's parameter order. */
+interface WrittenFieldGroup {
+  readonly name: string;
+  readonly fields: readonly DeclaredField[];
+  readonly defaults: () => FieldsFunction | undefined;
+}
+
+export type FieldedDeclaration = DeclaredStruct | EnumDeclaration;
+
+const writtenGroups = new WeakMap<FieldedDeclaration, readonly WrittenFieldGroup[]>();
+
+/** The rows as written, with field defaults evaluated only by a caller that needs them. */
+export function writtenFieldGroups(declaration: FieldedDeclaration): readonly WrittenFieldGroup[] {
+  return memo(writtenGroups, declaration, () => {
+    const row = (
+      owner: DeclaredStruct | Variant,
+      defaults: WrittenFieldGroup['defaults'],
+    ): WrittenFieldGroup => ({
+      name: owner.name.text,
+      fields: validFields(owner.fields),
+      defaults,
+    });
+    return declaration.kind === 'EnumDeclaration'
+      ? declaration.variants.flatMap((variant) =>
+          variant.kind === 'Variant'
+            ? [row(variant, () => fieldsFunctionOf(declaration, variant))]
+            : [],
+        )
+      : [row(declaration, () => fieldsFunctionOf(declaration))];
+  });
+}
+
+/** The functions the fields of `item` read as, in evaluation order. */
+export function fieldsFunctionsOf(item: Declaration | Invalid): readonly FieldsFunction[] {
   switch (item.kind) {
     case 'StructDeclaration':
     case 'SharedStructDeclaration':
-      return present(fieldsFunctionOf(item));
     case 'EnumDeclaration':
-      return item.variants.flatMap((variant) =>
-        variant.kind === 'Variant' ? present(fieldsFunctionOf(item, variant)) : [],
-      );
+      return writtenFieldGroups(item).flatMap((row) => row.defaults() ?? []);
     default:
       return [];
   }
@@ -167,10 +204,6 @@ function fieldParameter(field: DeclaredField | Invalid): Parameter | Invalid {
 function valueType(type: TypeNode): TypeNode {
   const written = unparenthesizedType(type);
   return written.kind === 'ReferenceType' ? written.referent : type;
-}
-
-function present<T>(value: T | undefined): readonly T[] {
-  return value === undefined ? [] : [value];
 }
 
 /**

@@ -48,7 +48,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/checked-body.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from '../../types/traits/fields/writes.ts';
-import { keyMembers } from '../../types/traits/known-constraints.ts';
+import { keyMembers } from '../../types/traits/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Passing } from '../choosing/call-arguments.ts';

@@ -24,22 +24,26 @@
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
-import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import { mappedItems, sameItems } from '../../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../../foundation/structures/memo.ts';
-import { fieldsFunctionOf } from '../../../../syntax/declarations/field-defaults.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import {
+  type FieldedDeclaration,
+  validFields,
+  writtenFieldGroups,
+} from '../../../../syntax/declarations/field-defaults.ts';
 import type {
   DeclaredField,
   DeclaredStruct,
   EnumDeclaration,
   Field,
-  FunctionDeclaration,
-  Variant,
 } from '../../../../syntax/declarations/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { LaidOutField, VariantMember } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { type FieldedDeclaration, TypeExpansion } from '../../../rules/expansion/types.ts';
+import { TypeExpansion } from '../../../rules/expansion/types.ts';
 import {
+  noSubstitution,
   type Substitution,
   substitute,
   substitutionFor,
@@ -47,6 +51,7 @@ import {
 import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/field-order.ts';
+import { mapRowFields, withFieldType } from '../../../types/type/field-projections.ts';
 import {
   type AnonymousStructType,
   type FieldMember,
@@ -55,8 +60,7 @@ import {
   type Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import type { TypeRules } from '../../../types/type/type-rules.ts';
-import { declaredField, validFields } from '../../../types/written/declared-fields.ts';
+import { declaredField } from '../../../types/written/declared-fields.ts';
 
 /** Whether two fields are named, typed and declared alike. */
 function sameField(first: FieldMember, second: FieldMember): boolean {
@@ -74,6 +78,12 @@ function sameField(first: FieldMember, second: FieldMember): boolean {
 
 /** Whether two lists of fields name, type and declare their fields alike, in order. */
 const sameFields = sameItems<FieldMember>(sameField);
+
+/** Name order is fixed by syntax even while a field default is being checked. */
+const namedFields = new WeakMap<
+  DeclaredStruct,
+  readonly { readonly name: string; readonly field: DeclaredField }[]
+>();
 
 export class Layouts {
   readonly #checker: CheckerContext;
@@ -151,22 +161,25 @@ export class Layouts {
       return this.fieldNamed(unfolded(type), name);
     }
     if (type.kind === 'anonymous') {
-      return positioned(type.fields, name, (field) => field);
+      return positioned(
+        memo(this.#laidOut, type.fields, () => inFieldOrder(type.fields)),
+        name,
+        (field) => field,
+      );
     }
     if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'StructDeclaration') {
       return undefined;
     }
     const { declaration } = type.entity;
-    const named = validFields(declaration.fields).map((field) => ({
-      name: field.name.text,
-      field,
-    }));
-    return positioned(named, name, ({ field }) =>
-      substitutedField(
-        this.#cut(declaration, this.#typed.get(field, declaration)),
-        substitutionOf(type),
-        this.#checker.typeRules,
+    const named = memo(namedFields, declaration, () =>
+      inFieldOrder(
+        (
+          writtenFieldGroups(declaration)[0] ?? unreachable('A struct declares one field group.')
+        ).fields.map((field) => ({ name: field.name.text, field })),
       ),
+    );
+    return positioned(named, name, ({ field }) =>
+      this.#member(declaration, this.#typed.get(field, declaration), substitutionOf(type)),
     );
   }
 
@@ -212,37 +225,29 @@ export class Layouts {
     if (declaration.kind !== 'EnumDeclaration') {
       return undefined;
     }
-    const substitution = substitutionOf(type);
-    return this.#variants.get(declaration).map((variant) => ({
-      name: variant.name,
-      fields: this.#instantiated(declaration, variant.fields, substitution),
-    }));
+    return this.declaredVariantsOf(declaration, substitutionOf(type));
   }
 
   /** A struct's fields as declared, in declaration order, the order evaluation follows. */
   declaredFieldsOf(declaration: DeclaredStruct): readonly FieldMember[] {
-    return this.#fields.get(declaration).map((member) => this.#cut(declaration, member));
+    return this.#instantiated(declaration, this.#fields.get(declaration), noSubstitution);
   }
 
-  declaredVariantsOf(declaration: EnumDeclaration): readonly VariantMember[] {
-    return this.#variants.get(declaration).map((variant) => ({
-      name: variant.name,
-      fields: variant.fields.map((member) => this.#cut(declaration, member)),
-    }));
+  declaredVariantsOf(
+    declaration: EnumDeclaration,
+    substitution = noSubstitution,
+  ): readonly VariantMember[] {
+    return mappedItems(this.#variants.get(declaration), (row) =>
+      mapRowFields(row, (fields) => this.#instantiated(declaration, fields, substitution)),
+    );
   }
 
   /** `declaration`'s variants, each with its fields, as `#typedFields` types them. */
   #variantsOf(declaration: EnumDeclaration, typing: Typing): readonly VariantMember[] {
-    return declaration.variants.flatMap((variant) =>
-      variant.kind === 'Variant'
-        ? [
-            {
-              name: variant.name.text,
-              fields: this.#typedFields(declaration, variant.fields, typing),
-            },
-          ]
-        : [],
-    );
+    return writtenFieldGroups(declaration).map((row) => ({
+      name: row.name,
+      fields: this.#typedFields(declaration, row.fields, typing),
+    }));
   }
 
   /**
@@ -261,22 +266,28 @@ export class Layouts {
     );
   }
 
-  /** `fields` of `declaration`, each cut or not (`#cut`), substituted by `substitution`. */
+  /** `fields` of `declaration`, projected after the expansion cut and argument substitution. */
   #instantiated(
     declaration: FieldedDeclaration,
     fields: readonly FieldMember[],
     substitution: Substitution,
   ): readonly FieldMember[] {
-    return fields.map((member) =>
-      substitutedField(this.#cut(declaration, member), substitution, this.#checker.typeRules),
-    );
+    return mappedItems(fields, (member) => this.#member(declaration, member, substitution));
   }
 
-  /** `member` of `declaration`, as the error type if it would make the instantiation endless. */
-  #cut(declaration: FieldedDeclaration, member: FieldMember): FieldMember {
+  /** Expansion is cut on read, after the per-field and declaration entries have closed. */
+  #member(
+    declaration: FieldedDeclaration,
+    member: FieldMember,
+    substitution: Substitution,
+  ): FieldMember {
     const field = member.declared?.node;
-    const endless = field !== undefined && this.isEndlessField(declaration, field);
-    return endless ? { ...member, type: errorType } : member;
+    return withFieldType(
+      member,
+      field !== undefined && this.isEndlessField(declaration, field)
+        ? errorType
+        : substitute(member.type, substitution, this.#checker.typeRules),
+    );
   }
 
   /** Whether `field` of `declaration` makes its instantiations endless, cut where it is read. */
@@ -289,14 +300,14 @@ export class Layouts {
    * field its default types reads as an error.
    */
   #typedAlone(declaration: FieldedDeclaration, field: DeclaredField, typing: Typing): FieldMember {
-    const { fields, defaults } = fieldsHolding(declaration, field);
-    const module = this.#checker.moduleOf(declaration);
-    const index = validFields(fields).indexOf(field);
+    const row =
+      writtenFieldGroups(declaration).find((each) => each.fields.includes(field)) ??
+      unreachable('A declared field belongs to a written field group.');
     return declaredField(
       this.#checker,
-      module,
-      { field, index },
-      { defaults: typing === 'typed' ? defaults : undefined },
+      this.#checker.moduleOf(declaration),
+      { field, index: row.fields.indexOf(field) },
+      { defaults: typing === 'typed' ? row.defaults() : undefined },
     );
   }
 }
@@ -307,47 +318,18 @@ export class Layouts {
  */
 type Typing = 'typed' | 'standing';
 
-/** The fields of `declaration` holding `field`, a struct's or a variant's, and their defaults. */
-function fieldsHolding(
-  declaration: FieldedDeclaration,
-  field: DeclaredField,
-): {
-  readonly fields: readonly (DeclaredField | Invalid)[];
-  readonly defaults: FunctionDeclaration | undefined;
-} {
-  if (declaration.kind !== 'EnumDeclaration') {
-    return { fields: declaration.fields, defaults: fieldsFunctionOf(declaration) };
-  }
-  const variant = declaration.variants.find(
-    (each): each is Variant => each.kind === 'Variant' && each.fields.includes(field),
-  );
-  return {
-    fields: variant?.fields ?? [],
-    defaults: variant === undefined ? undefined : fieldsFunctionOf(declaration, variant),
-  };
-}
-
 /** The member `name` names among `named`, in field order, made by `member`, and its position. */
 function positioned<Named extends { readonly name: string }>(
   named: readonly Named[],
   name: string,
   member: (found: Named) => FieldMember,
 ): LaidOutField | undefined {
-  const laidOut = inFieldOrder(named);
-  const index = laidOut.findIndex((each) => each.name === name);
-  const found = laidOut[index];
+  const index = named.findIndex((each) => each.name === name);
+  const found = named[index];
   return found === undefined ? undefined : { member: member(found), index };
 }
 
 /** The type arguments of `type`, by the type parameters of its declaration. */
 function substitutionOf(type: NominalType): Substitution {
   return substitutionFor(type.entity.declaration.typeParameters, type.arguments);
-}
-
-function substitutedField(
-  field: FieldMember,
-  substitution: Substitution,
-  rules: TypeRules,
-): FieldMember {
-  return { ...field, type: substitute(field.type, substitution, rules) };
 }

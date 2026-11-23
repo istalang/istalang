@@ -19,13 +19,13 @@ import type { Constraint, FieldMember, TupleType, Type } from '../../type/index.
 import { isPrimitive, literalType } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { requiredFields, requiredFieldType } from '../constraints.ts';
-import { knownConstraints, structConstraintsOn } from '../known-constraints.ts';
-import { partFieldOf } from './field-types.ts';
+import { fieldBoundsOf, knownConstraints } from '../known-constraints.ts';
+import { storedFieldOf } from './field-types.ts';
 
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
  * (proposal 21, Rule 6; §4.2): a struct's, or, on a type known only per instantiation or a meet, one
- * it stores (`storesField`), else one a trait of its constraints requires (§8.1, §8.2). Where
+ * it stores (`storedFieldOf`), else one a trait of its constraints requires (§8.1, §8.2). Where
  * several require it, a value of the type holds a value of each one's field type, so it reads as
  * their meet, through the first (`take` on `any(Takes<Int>) & any(Takes<String>)` is a
  * `fn(Int | String) -> Int`); `through`, where they hold it, reads it alone, as conformance asks.
@@ -40,9 +40,10 @@ export function fieldOf(
   if (type.kind === 'nominal' || type.kind === 'anonymous') {
     return structFieldOf(checker, type, name);
   }
-  const stored = storesField(checker, type, name)
-    ? checker.typeRules.fieldType(type, literalType(name))
-    : undefined;
+  const stored =
+    storedFieldOf(checker, type, name) === undefined
+      ? undefined
+      : checker.typeRules.fieldType(type, literalType(name));
   if (stored !== undefined) {
     return { member: { name, type: stored }, read: namedFieldRead(checker, type, name) };
   }
@@ -141,9 +142,7 @@ function fieldNamesOn(checker: CheckerContext, part: LaidOutPart): readonly stri
     ...knownConstraints(checker, part).flatMap(({ trait }) =>
       requiredFields(trait).map(({ name }) => name.text),
     ),
-    ...structConstraintsOn(checker, part).flatMap((model) =>
-      model.named.map((entry) => entry.name),
-    ),
+    ...(fieldBoundsOf(checker, part)?.names ?? []),
   ];
 }
 
@@ -161,35 +160,12 @@ export function laidOutTupleOf(type: Type, rules: AlgebraRules): TupleType | und
   return met?.kind === 'tuple' ? met : undefined;
 }
 
-/**
- * Whether a value of `type`, known only per instantiation or a meet, stores the field `name`: a
- * part fixes it (`partFieldOf`), so `x.a` on `{ a: Int? } & T` reads it.
- */
-function storesField(checker: CheckerContext, type: Type, name: string): boolean {
-  return askLaidOut(
-    type,
-    (part) => partFieldOf(checker, part, name)?.kind === 'fixed',
-    (answers) => answers.some(Boolean),
-  );
-}
-
-/**
- * The type the field `name` of `type` has in every instance (§8.1): each part, as it is laid out,
- * fixes it (`partFieldOf`), and it is their meet; undefined where a part leaves it to an instance,
- * which may narrow it.
- */
+/** The field type every instance fixes, including every bounding part of a meet. */
 export function fixedFieldTypeOf(
   checker: CheckerContext,
   type: Type,
   name: string,
 ): Type | undefined {
-  const parts = askLaidOut(
-    type,
-    (part): readonly Type[] | undefined => {
-      const field = partFieldOf(checker, part, name);
-      return field?.kind === 'fixed' ? [field.type] : undefined;
-    },
-    (answers) => (answers.includes(undefined) ? undefined : answers.flatMap((each) => each ?? [])),
-  );
-  return parts === undefined ? undefined : meetOfAll(parts, checker.typeRules);
+  const field = storedFieldOf(checker, type, name);
+  return field?.fixed ? field.type : undefined;
 }
