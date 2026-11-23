@@ -33,7 +33,13 @@ import { fillsPack } from '../../types/type/function-types.ts';
 import type { ParameterSlot, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { argumentSlotsOf, type Binder, isBinding } from './binding.ts';
-import type { CallArgument, Inapplicability, Misfit, Takes } from './call-arguments.ts';
+import type {
+  ArgumentMatching,
+  CallArgument,
+  Inapplicability,
+  Misfit,
+  Takes,
+} from './call-arguments.ts';
 import { packInapplicability, packItems } from './packs.ts';
 
 /**
@@ -94,8 +100,16 @@ export function takenBy(
   });
   const slots = argumentSlotsOf(takes.parameters, binding);
   const packed = packItems(takes, binding);
-  const matchPacks = () => packInapplicability(takes, binding, callArguments, inference);
-  const judged = judgedArguments(callArguments, { slots, packed, matchPacks }, inference);
+  // A rejected candidate's later arguments explain conflicts with the earlier ones, including
+  // a prefix inferred from a mismatching reference. None of those bounds reaches another choice.
+  const judged = inference.collectEqualities(
+    (equal) => {
+      const matching = { inference, equal };
+      const matchPacks = () => packInapplicability(takes, binding, callArguments, matching);
+      return judgedArguments(callArguments, { slots, packed, matchPacks, ...matching });
+    },
+    (result) => !('kind' in result),
+  );
   return 'kind' in judged ? judged : { inference, binding, slots, waiting: judged.waiting };
 }
 
@@ -214,7 +228,7 @@ export function typeArgumentsInapplicability(
  * By argument number, the slot each argument fills, and the arguments a pack takes together, which
  * `matchPacks` matches, saying why they don't fill it.
  */
-interface BoundArguments {
+interface BoundArguments extends ArgumentMatching {
   readonly slots: ReadonlyMap<number, ParameterSlot>;
   readonly packed: ReadonlySet<number>;
   readonly matchPacks: () => Inapplicability | undefined;
@@ -231,7 +245,6 @@ interface BoundArguments {
 function judgedArguments(
   callArguments: readonly CallArgument[],
   bound: BoundArguments,
-  inference: Inference,
 ): Inapplicability | Waiting {
   const misfits: Misfit[] = [];
   const waiting = new Set<number>();
@@ -250,7 +263,7 @@ function judgedArguments(
       const argument = callArguments[index];
       const judgement =
         argument !== undefined && !bound.packed.has(index) && isJudged(argument)
-          ? judgedArgument(index, argument, bound.slots, inference)
+          ? judgedArgument(index, argument, bound)
           : 'fits';
       if (typeof judgement === 'object' && 'kind' in judgement) {
         return judgement;
@@ -276,20 +289,20 @@ function judgedArguments(
 function judgedArgument(
   index: number,
   argument: CallArgument,
-  slots: ReadonlyMap<number, ParameterSlot>,
-  inference: Inference,
+  matching: BoundArguments,
 ): 'fits' | 'waits' | Misfit | Inapplicability {
-  const slot = slots.get(index);
+  const slot = matching.slots.get(index);
   if (slot === undefined) {
     unreachable(`Argument ${index} was bound to no parameter.`);
   }
   if (argument.passing !== 'receiver' && slot.reference !== (argument.passing === 'reference')) {
     return { kind: 'reference', index, reference: slot.reference };
   }
+  const { inference } = matching;
   const conflicts = inference.conflicts.size;
   const severalMembers = inference.severalMembers.size;
   const { waits } = inference;
-  const fits = argument.type === undefined || typedFits(slot, argument, argument.type, inference);
+  const fits = typedFits(slot, argument, matching);
   const conflict = addedBy(inference.conflicts, conflicts);
   if (conflict?.kind === 'TypeParameter') {
     return { kind: 'conflict', parameter: conflict };
@@ -315,14 +328,17 @@ function judgedArgument(
 function typedFits(
   slot: ParameterSlot,
   argument: CallArgument,
-  type: Type,
-  inference: Inference,
+  { inference, equal }: ArgumentMatching,
 ): boolean {
+  const { type } = argument;
+  if (type === undefined) {
+    return true;
+  }
   if (argument.passing === 'receiver' && (argument.literal === undefined || slot.reference)) {
-    return inference.matchReceiver(slot.type, type, slot.reference);
+    return inference.matchReceiver(slot.type, type, slot.reference, equal);
   }
   if (argument.exact === true || argument.passing === 'reference') {
-    return inference.matchExactly(slot.type, type);
+    return equal(slot.type, type);
   }
   return argument.literal === undefined
     ? inference.match(slot.type, type)

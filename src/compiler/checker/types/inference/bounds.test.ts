@@ -9,24 +9,24 @@ import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { store, variable } from './bounds.test-kit.ts';
+import type { BoundUse } from './variable-bounds.ts';
 
 const argument = (type: Type) => ({ type, advice: false, by: undefined }) as const;
+
+const lowerBound = (type: Type, isApart = false): BoundUse => ({
+  role: 'lower',
+  bound: { ...argument(type), fresh: false, isShape: false, isApart },
+});
 
 const types = (bounds: readonly { readonly type: Type }[]) => bounds.map(({ type }) => type);
 
 describe('two related variables', () => {
   it('hand each other the bounds they had', () => {
     const [lower, upper, bounds] = [variable('T'), variable('U'), store()];
+    expect(bounds.add(lower, lowerBound(intType))).toBe(true);
     expect(
-      bounds.addLower(lower, {
-        type: intType,
-        fresh: false,
-        isShape: false,
-        advice: false,
-        by: undefined,
-      }),
+      bounds.add(upper, { role: 'upper', bound: { type: intType, advice: true, by: undefined } }),
     ).toBe(true);
-    expect(bounds.addUpper(upper, { type: intType, advice: true, by: undefined })).toBe(true);
     expect(bounds.relate(lower, upper)).toBe(true);
     expect(types(bounds.of(upper).lower)).toEqual([intType]);
     expect(types(bounds.of(lower).upper)).toEqual([intType]);
@@ -35,28 +35,35 @@ describe('two related variables', () => {
   it('hand each other the bounds added later, and a disagreement fails', () => {
     const [lower, upper, bounds] = [variable('T'), variable('U'), store()];
     expect(bounds.relate(lower, upper)).toBe(true);
-    expect(bounds.addUpper(upper, { type: intType, advice: false, by: undefined })).toBe(true);
+    expect(
+      bounds.add(upper, { role: 'upper', bound: { type: intType, advice: false, by: undefined } }),
+    ).toBe(true);
     expect(types(bounds.of(lower).upper)).toEqual([intType]);
     const mark = bounds.mark();
-    expect(
-      bounds.addLower(lower, {
-        type: stringType,
-        fresh: false,
-        isShape: false,
-        advice: false,
-        by: undefined,
-      }),
-    ).toBe(false);
+    expect(bounds.add(lower, lowerBound(stringType))).toBe(false);
     bounds.rollback(mark);
     expect(bounds.of(lower).lower).toEqual([]);
   });
+
+  it.each([true, false])(
+    'keeps the first lower bound’s forwarding policy (apart first = %s)',
+    (apartFirst) => {
+      const [lower, upper, bounds] = [variable('T'), variable('U'), store()];
+      bounds.add(lower, lowerBound(intType, apartFirst));
+      bounds.add(lower, lowerBound(intType, !apartFirst));
+      expect(bounds.relate(lower, upper)).toBe(true);
+      expect(types(bounds.of(upper).lower)).toEqual(apartFirst ? [] : [intType]);
+    },
+  );
 
   it('are unrelated again once rolled back', () => {
     const [lower, upper, bounds] = [variable('T'), variable('U'), store()];
     const mark = bounds.mark();
     bounds.relate(lower, upper);
     bounds.rollback(mark);
-    expect(bounds.addUpper(upper, { type: intType, advice: false, by: undefined })).toBe(true);
+    expect(
+      bounds.add(upper, { role: 'upper', bound: { type: intType, advice: false, by: undefined } }),
+    ).toBe(true);
     expect(bounds.of(lower).upper).toEqual([]);
   });
 });
@@ -66,14 +73,14 @@ describe('an equality', () => {
     const [below, middle, above, bounds] = [variable('T'), variable('U'), variable('V'), store()];
     expect(bounds.relate(below, middle)).toBe(true);
     expect(bounds.relate(middle, above)).toBe(true);
-    expect(bounds.addEqual(middle, argument(intType))).toBe(true);
+    expect(bounds.add(middle, { role: 'equal', bound: argument(intType) })).toBe(true);
     expect(types(bounds.of(below).upper)).toEqual([intType]);
     expect(types(bounds.of(above).lower)).toEqual([intType]);
   });
 
   it('a variable already holds reaches one related to it later', () => {
     const [below, middle, bounds] = [variable('T'), variable('U'), store()];
-    expect(bounds.addEqual(middle, argument(intType))).toBe(true);
+    expect(bounds.add(middle, { role: 'equal', bound: argument(intType) })).toBe(true);
     expect(bounds.relate(below, middle)).toBe(true);
     expect(types(bounds.of(below).upper)).toEqual([intType]);
   });
@@ -83,13 +90,13 @@ describe('a variable refusing a bound', () => {
   it('takes it neither as an upper bound nor as an equality, directly or through a relation', () => {
     const [below, above, bounds] = [variable('T'), variable('U'), store()];
     bounds.admit(below, (bound) => !sameNormalForm(bound, stringType));
-    expect(bounds.addUpper(below, argument(stringType))).toBe(false);
-    expect(bounds.addEqual(below, argument(stringType))).toBe(false);
+    expect(bounds.add(below, { role: 'upper', bound: argument(stringType) })).toBe(false);
+    expect(bounds.add(below, { role: 'equal', bound: argument(stringType) })).toBe(false);
     expect(bounds.relate(below, above)).toBe(true);
     const mark = bounds.mark();
-    expect(bounds.addUpper(above, argument(stringType))).toBe(false);
+    expect(bounds.add(above, { role: 'upper', bound: argument(stringType) })).toBe(false);
     bounds.rollback(mark);
-    expect(bounds.addUpper(above, argument(intType))).toBe(true);
+    expect(bounds.add(above, { role: 'upper', bound: argument(intType) })).toBe(true);
   });
 });
 
@@ -98,7 +105,7 @@ describe('the store as a key', () => {
     const [parameter, bounds] = [variable('T'), store()];
     const seen = [bounds.revision];
     const mark = bounds.mark();
-    bounds.addUpper(parameter, argument(intType));
+    bounds.add(parameter, { role: 'upper', bound: argument(intType) });
     seen.push(bounds.revision);
     bounds.rollback(mark);
     seen.push(bounds.revision);
@@ -109,7 +116,7 @@ describe('the store as a key', () => {
 
   it('stands while nothing changes', () => {
     const [parameter, bounds] = [variable('T'), store()];
-    bounds.addUpper(parameter, argument(intType));
+    bounds.add(parameter, { role: 'upper', bound: argument(intType) });
     const before = bounds.revision;
     bounds.of(parameter);
     bounds.relatedOf(parameter);

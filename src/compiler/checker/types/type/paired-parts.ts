@@ -1,0 +1,172 @@
+/**
+ * Matching a structural head exposes its children with their roles (§4.6, §8.1).
+ * Fixed type cases read function slots in written order. Inference may instead bind a pack
+ * to the other's fixed suffix and checks qualifiers first, preserving partial evidence.
+ */
+
+import { sameItems } from '../../../../foundation/structures/equality.ts';
+import {
+  argumentVariance,
+  argumentVariances,
+  type FormPosition,
+  type FormRole,
+  type FormVariance,
+  formPosition,
+  formPositions,
+  sameArity,
+} from './form-variance.ts';
+import type { Constraint, FieldMember, FunctionType, Type } from './index.ts';
+import { tupleType } from './primitives.ts';
+import { type FunctionSlots, functionSlots, typeChildren } from './type-children.ts';
+import type { TypeRules } from './type-rules.ts';
+
+export interface TypePair {
+  readonly first: Type;
+  readonly second: Type;
+  readonly role: FormRole | 'argument';
+  readonly variance: FormVariance;
+}
+
+function pair(slot: FormPosition, second: Type): TypePair {
+  return { first: slot.type, second, role: slot.role, variance: slot.variance };
+}
+
+/** Nominal or trait argument pairs, invariant for an exact match or an unspecified variance. */
+function pairedArguments(
+  first: readonly Type[],
+  second: readonly Type[],
+  variances: readonly FormVariance[] = [],
+): readonly TypePair[] | undefined {
+  return first.length === second.length
+    ? first.map((type, index) => ({
+        first: type,
+        second: second[index] as Type,
+        role: 'argument',
+        variance: variances[index] ?? argumentVariance(undefined),
+      }))
+    : undefined;
+}
+
+const sameTrait = (first: Constraint, second: Constraint) => first.trait === second.trait;
+
+/** The child pairs once a trait requirement has been selected by its caller's search. */
+export function pairedConstraint(
+  first: Constraint,
+  second: Constraint,
+  variances?: () => readonly FormVariance[],
+): readonly TypePair[] | undefined {
+  return sameTrait(first, second)
+    ? pairedArguments(first.arguments, second.arguments, variances?.())
+    : undefined;
+}
+
+const sameNames = sameItems<FieldMember>((first, second) => first.name === second.name);
+const sameTraits = sameItems(sameTrait);
+
+/** Fitting uses declaration identity and program variance when comparing nominal arguments. */
+export function pairedFitParts(
+  first: Type,
+  second: Type,
+  rules: Pick<TypeRules, 'varianceOf' | 'awaitedOf'>,
+): readonly TypePair[] | undefined {
+  if (first.kind !== 'nominal') {
+    return pairedParts(first, second);
+  }
+  return second.kind === 'nominal' && first.entity.declaration === second.entity.declaration
+    ? pairedArguments(first.arguments, second.arguments, argumentVariances(first, rules))
+    : undefined;
+}
+
+/** Fixed structural children in written order. Exact nominal heads share their bound entity. */
+export function pairedParts(first: Type, second: Type): readonly TypePair[] | undefined {
+  switch (first.kind) {
+    case 'nominal':
+      return second.kind === 'nominal' && first.entity === second.entity
+        ? pairedArguments(first.arguments, second.arguments)
+        : undefined;
+    case 'any':
+      return second.kind === 'any' && sameTraits(first.constraints, second.constraints)
+        ? pairedArguments(typeChildren(first), typeChildren(second))
+        : undefined;
+    case 'function':
+      return second.kind === 'function' ? fixedFunctionPairs(first, second) : undefined;
+    case 'anonymous':
+      if (second.kind !== 'anonymous' || !sameNames(first.fields, second.fields)) {
+        return undefined;
+      }
+      break;
+    case 'tuple':
+      if (second.kind !== 'tuple' || second.elements.length !== first.elements.length) {
+        return undefined;
+      }
+      break;
+    default:
+      return undefined;
+  }
+  const others = typeChildren(second);
+  return formPositions(first).map((slot, index) => pair(slot, others[index] as Type));
+}
+
+/** In a fixed match no binding is visible until the two heads agree on passing and arity. */
+function fixedFunctionPairs(
+  first: FunctionType,
+  second: FunctionType,
+): readonly TypePair[] | undefined {
+  const pairs: TypePair[] = [];
+  const take = (part: TypePair) => {
+    pairs.push(part);
+    return true;
+  };
+  return matchFunctionParts(first, second, take, 'fixedSlots') ? pairs : undefined;
+}
+
+/** Visits function pairs in matching order, aligning a pack with the other's remaining parameters. */
+export function matchFunctionParts(
+  first: FunctionType,
+  second: FunctionType,
+  visit: (part: TypePair) => boolean,
+  policy: 'bindPack' | 'fixedSlots' = 'bindPack',
+): boolean {
+  const one = functionSlots(first, formPosition);
+  const other = functionSlots(second, formPosition);
+  const qualifiers = () =>
+    one.qualifiers.every((slot, index) =>
+      visit(pair(slot, (other.qualifiers[index] as FormPosition).type)),
+    );
+  if (!(policy === 'fixedSlots' ? sameArity(first, second) : qualifiers())) {
+    return false;
+  }
+  const fixed = Math.min(one.parameters.length, other.parameters.length);
+  for (let index = 0; index < fixed; index += 1) {
+    const left = one.parameters[index] as FormPosition;
+    const right = other.parameters[index] as FormPosition;
+    if (left.role !== right.role || !visit(pair(left, right.type))) {
+      return false;
+    }
+  }
+  if (one.pack !== undefined || other.pack !== undefined) {
+    const left = suffixOf(one, fixed);
+    const right = suffixOf(other, fixed);
+    if (
+      left === undefined ||
+      right === undefined ||
+      !visit(pair(formPosition('pack', left), right))
+    ) {
+      return false;
+    }
+  } else if (one.parameters.length !== other.parameters.length) {
+    return false;
+  }
+  return visit(pair(one.result, other.result.type)) && (policy === 'bindPack' || qualifiers());
+}
+
+/** A fixed suffix becomes a tuple of by-value arguments. An open suffix must be the entire pack. */
+function suffixOf(slots: FunctionSlots<FormPosition>, start: number): Type | undefined {
+  const rest = slots.parameters.slice(start);
+  if (slots.pack !== undefined) {
+    return rest.length === 0 ? slots.pack.type : undefined;
+  }
+  return rest.some((slot) => slot.role === 'reference')
+    ? undefined
+    : tupleType(rest.map((slot) => slot.type));
+}

@@ -27,12 +27,10 @@ export function settlesOn(
   uses: readonly BoundUse[],
   settling: Settling,
 ): boolean {
-  const added = uses.every((use) => {
-    if (use.role === 'lower') {
-      return store.addLower(variable, { ...use.bound, by: undefined });
-    }
-    const bound = { ...use.bound, by: undefined };
-    return use.role === 'upper' ? store.addUpper(variable, bound) : store.addEqual(variable, bound);
+  const withoutCall = <Use extends BoundUse>(use: Use): Use => ({
+    ...use,
+    bound: { ...use.bound, by: undefined },
   });
+  const added = uses.every((use) => store.add(variable, withoutCall(use)));
   return added && settleOne(variable, new Map(), view, settling) !== undefined;
 }

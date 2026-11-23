@@ -63,6 +63,28 @@ const holes: Readonly<Record<string, (type: Type) => Type>> = (() => {
   };
 })();
 
+describe('exact inference probes', () => {
+  it('releases earlier tuple-slot bindings before trying another candidate', () => {
+    const inference = new Inference([variable], fitting);
+    const declared = tupleType([opened, named('Bool')]);
+    const evidence = inference.withTentativeEquality(
+      declared,
+      tupleType([named('Int'), named('String')]),
+      () => inference.boundOf(variable),
+    );
+    expect(evidence).toEqual(named('Int'));
+    expect(inference.boundOf(variable)).toBeUndefined();
+    expect(inference.matchExactly(declared, tupleType([named('Int'), named('String')]))).toBe(
+      false,
+    );
+    expect(inference.boundOf(variable)).toBeUndefined();
+    expect(inference.matchExactly(declared, tupleType([named('String'), named('Bool')]))).toBe(
+      true,
+    );
+    expect(typeText(inference.boundOf(variable) as Type)).toBe('String');
+  });
+});
+
 /** The pairs of `founds` and `parts` that `breaks`, shown. */
 function brokenBy<Part>(
   founds: readonly Type[],

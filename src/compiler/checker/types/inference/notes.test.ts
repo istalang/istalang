@@ -26,12 +26,15 @@ const anyChange: fc.Arbitrary<Change> = fc.oneof(
   fc.tuple(anyVariable, anyType).map(
     ([key, type]): Change =>
       (bounds) =>
-        bounds.addLower(key, { type, fresh: false, isShape: false, advice: false, by: undefined }),
+        bounds.add(key, {
+          role: 'lower',
+          bound: { type, fresh: false, isShape: false, advice: false, by: undefined },
+        }),
   ),
   fc.tuple(anyVariable, anyType).map(
     ([key, type]): Change =>
       (bounds) =>
-        bounds.addUpper(key, { type, advice: false, by: undefined }),
+        bounds.add(key, { role: 'upper', bound: { type, advice: false, by: undefined } }),
   ),
   fc.tuple(anyVariable, anyVariable).map(
     ([lower, upper]): Change =>

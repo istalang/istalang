@@ -202,7 +202,7 @@ export class OpenLocals {
     }
     const shown = ({ bound }: BoundUse) =>
       typeText('fresh' in bound && bound.fresh === true ? baseOf(bound.type) : bound.type);
-    const chosen = pair.earlier.role === 'chosen';
+    const chosen = pair.earlier.role === 'equal' && pair.earlier.bound.chosen === true;
     report({
       ...checkerDiagnostics.localUses(at.span, shown(pair.later), shown(pair.earlier), chosen),
       related: [

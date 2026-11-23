@@ -35,12 +35,13 @@ import { fitsAsIs } from '../fitting/as-is.ts';
 import { entersAny } from '../fitting/fit/any-entry.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { type Advise, adviseTupleLiterals } from '../fitting/fit/literal-advice.ts';
-import { argumentsFitAs, fitsByParts, type PartsRelation } from '../fitting/fit/parts.ts';
+import { fitsByParts, type PartsRelation, pairsFit } from '../fitting/fit/parts.ts';
 import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { constraintOn } from '../parts/substitution.ts';
 import { openKeysIn, reducesOnceKnown, waitsOnFinding } from '../parts/type-parts.ts';
+import { partitionMembers, remainingMembers } from '../parts/union-partition.ts';
 import {
   type Answer,
   answerFor,
@@ -54,6 +55,7 @@ import {
 import { argumentVariance } from '../type/form-variance.ts';
 import type { AnyType, DifferenceType, MeetType, OpenKey, Type, UnionType } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
+import { pairedConstraint } from '../type/paired-parts.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { givesNothing } from './equal.ts';
 import { relatedThroughParts } from './through-parts.ts';
@@ -187,12 +189,8 @@ function intoUnionHolding(expected: UnionType, found: Type, relating: Relating):
   if (found.kind !== 'union') {
     return false;
   }
-  const holding = (member: Type) => mentionsVariable(member, relating);
-  const open = expected.members.filter(holding);
-  const fixed = expected.members.filter((member) => !holding(member));
-  const left = found.members.filter(
-    (member) => !fixed.some((each) => sameNormalForm(each, member)),
-  );
+  const { open, fixed } = partitionMembers(expected.members, relating.isUnknown);
+  const left = remainingMembers(found.members, fixed);
   if (left.length === 0) {
     return true;
   }
@@ -215,16 +213,13 @@ function intoUnionHolding(expected: UnionType, found: Type, relating: Relating):
  * and its members with variables go into what is left, so `T` is bounded by `Int`, never `Int?`.
  */
 function fromUnionHolding(expected: UnionType, found: UnionType, relating: Relating): boolean {
-  const holding = (member: Type) => mentionsVariable(member, relating);
-  const fixed = found.members.filter((member) => !holding(member));
+  const { open, fixed } = partitionMembers(found.members, relating.isUnknown);
   if (!fixed.every((member) => relating.constrain(member, expected))) {
     return false;
   }
-  const left = expected.members.filter(
-    (member) => !fixed.some((each) => sameNormalForm(each, member)),
-  );
+  const left = remainingMembers(expected.members, fixed);
   const rest = left.length === 0 ? expected : unionOf(left, relating.fitting);
-  return found.members.filter(holding).every((member) => relating.constrain(member, rest));
+  return open.every((member) => relating.constrain(member, rest));
 }
 
 /**
@@ -387,10 +382,13 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
   const { fitting } = relating;
   return everyAnswer(target.constraints, (constraint) => {
     const variances = fitting.varianceOf(constraint.trait).map(argumentVariance);
-    const sought = constraintOn(constraint, found, fitting).arguments;
+    const sought = constraintOn(constraint, found, fitting);
     const relates = ({ self, constraint: met }: ProposedInstantiation) =>
       (sameNormalForm(self, found) || relating.equal(self, found)) &&
-      argumentsFitAs(variances, met.arguments, sought, partsRelation(relating));
+      pairsFit(
+        pairedConstraint(met, sought, () => variances),
+        partsRelation(relating),
+      );
     return throughOne(fitting.proposedInstantiations(found, constraint.trait), relating, (each) =>
       answerFor(relates(each)),
     );

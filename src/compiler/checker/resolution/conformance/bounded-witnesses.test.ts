@@ -5,6 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
@@ -14,6 +16,23 @@ const { endlessConformance, notConforming } = checkerDiagnostics;
 // type arguments miss its bounds yields to one meeting them, judged on the goals the search runs,
 // where a trait goal still being chosen counts as unmet (witness-outcomes.ts).
 describe('a witness among bounded overloads', () => {
+  it('explains a wrong witness result using the arguments its matching prefix identified', () => {
+    const main = [
+      'trait Need { fn read(self: Self) -> (Int, String) }',
+      'struct S {}',
+      'fn read<T>(self: S) -> (T, Bool): panic("never")',
+      'fn take<T is Need>(v: T) -> Int: 0',
+      'fn f(s: S) -> Int: take(s)',
+    ].join('\n');
+    const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
+    expect(diagnostics.map(({ code, message }) => [code, message])).toEqual([
+      [
+        checkerDiagnostics.notConforming.code,
+        "S doesn't satisfy Need: it needs 'read' giving (Int, String), where the one declared gives (Int, Bool).",
+      ],
+    ]);
+  });
+
   const named = [
     'trait Named { fn name(self: Self) -> String }',
     'fn name<T is Stringable>(self: T) -> String: "bounded"',

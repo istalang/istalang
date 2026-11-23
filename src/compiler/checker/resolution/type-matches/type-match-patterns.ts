@@ -25,7 +25,6 @@
  *   again while it is matched holds, as two unfoldings equal so far stay equal, so matching ends.
  */
 
-import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
@@ -39,9 +38,11 @@ import {
   openKeysIn,
   unaliased,
 } from '../../types/parts/type-parts.ts';
+import { partitionMembers, remainingMembers } from '../../types/parts/union-partition.ts';
 import { isStructType } from '../../types/traits/struct-keys.ts';
 import {
   type Answer,
+  everyAnswer,
   everyAsked,
   firstHolding,
   mustHold,
@@ -50,11 +51,11 @@ import {
   yesAnswer,
 } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
+import { pairedParts } from '../../types/type/paired-parts.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
-import { typeChildren } from '../../types/type/type-children.ts';
 import type { CasePatternForm, InferVariable } from '../../types/written/type-match.ts';
 import { silentMeets } from '../conformance/conformance.ts';
 import { type Meets, structShortfall } from '../conformance/shortfalls/index.ts';
@@ -186,64 +187,20 @@ function matchUnfolded(matching: Matching, pattern: Type, type: Type): Answer {
   );
 }
 
-/** A match of one pattern against a type of its kind, part by part (`matchParts`). */
-interface PartsMatch {
-  readonly type: Type;
-  /** Whether `one` and `other`, the two types' parts in order, match each by each. */
-  readonly parts: (one: readonly Type[], other: readonly Type[]) => Answer;
-}
-
-/** A pattern of a kind that matches only the very type it is. */
-const matchesItself = ({ type }: PartsMatch, pattern: Type): Answer => sameOrFails(pattern, type);
-
-/** Whether a pattern of each kind matches a type of its kind part by part (`matchParts`). */
-const partsMatches: Handlers<PartsMatch, Type, [], Answer> = {
-  nominal: ({ type, parts }, pattern) =>
-    type.kind === 'nominal' && pattern.entity === type.entity
-      ? parts(pattern.arguments, type.arguments)
-      : noAnswer,
-  anonymous: ({ type, parts }, pattern) =>
-    type.kind === 'anonymous' &&
-    pattern.fields.map(({ name }) => name).join() === type.fields.map(({ name }) => name).join()
-      ? parts(typeChildren(pattern), typeChildren(type))
-      : noAnswer,
-  function: ({ type, parts }, pattern) =>
-    type.kind === 'function' &&
-    pattern.parameters.map((each) => each.reference).join() ===
-      type.parameters.map((each) => each.reference).join() &&
-    (pattern.pack === undefined) === (type.pack === undefined)
-      ? parts(typeChildren(pattern), typeChildren(type))
-      : noAnswer,
-  tuple: ({ type, parts }, pattern) => parts(typeChildren(pattern), typeChildren(type)),
-  any: ({ type, parts }, pattern) =>
-    type.kind === 'any' &&
-    pattern.constraints.length === type.constraints.length &&
-    pattern.constraints.every(({ trait }, index) => type.constraints[index]?.trait === trait)
-      ? parts(typeChildren(pattern), typeChildren(type))
-      : sameOrFails(pattern, type),
-  primitive: matchesItself,
-  literal: matchesItself,
-  union: matchesItself,
-  meet: matchesItself,
-  difference: matchesItself,
-  parameter: matchesItself,
-  variable: matchesItself,
-  associated: matchesItself,
-  field: matchesItself,
-  keys: matchesItself,
-  mapped: matchesItself,
-  match: matchesItself,
-  recursive: matchesItself,
-  error: matchesItself,
-};
-
-/** Whether two types of one kind, neither a union, match part by part. */
 function matchParts(matching: Matching, pattern: Type, type: Type): Answer {
-  const parts = (one: readonly Type[], other: readonly Type[]): Answer =>
-    one.length === other.length
-      ? everyAsked(one.map((each, index) => () => matchType(matching, each, other[index] ?? each)))
-      : noAnswer;
-  return handlerOf(partsMatches, pattern)({ type, parts }, pattern);
+  const pairs = pairedParts(pattern, type);
+  if (pairs !== undefined) {
+    return everyAnswer(pairs, ({ first, second }) => matchType(matching, first, second));
+  }
+  switch (pattern.kind) {
+    case 'nominal':
+    case 'anonymous':
+    case 'tuple':
+    case 'function':
+      return noAnswer;
+    default:
+      return sameOrFails(pattern, type);
+  }
 }
 
 /** A match where two types are one; else no match, the types being known. */
@@ -256,16 +213,17 @@ function sameOrFails(pattern: Type, type: Type): Answer {
  */
 function matchUnion(matching: Matching, members: readonly Type[], type: Type): Answer {
   const { typeRules } = matching.checker;
-  const binding = members.filter((member) => mentionsVariable(matching, member));
+  const { open: binding, fixed } = partitionMembers(members, (key) =>
+    isCaseVariable(matching, key),
+  );
   if (binding.length === 0) {
     return sameOrFails(unionOf(members, typeRules), type);
   }
   const given = membersOf(type);
-  const fixed = members.filter((member) => !binding.includes(member));
-  if (!fixed.every((member) => given.some((each) => sameNormalForm(each, member)))) {
+  if (remainingMembers(fixed, given).length > 0) {
     return noAnswer;
   }
-  let rest = given.filter((each) => !fixed.some((member) => sameNormalForm(each, member)));
+  let rest = remainingMembers(given, fixed);
   const whole = binding.filter((member) => isVariable(matching, member));
   for (const member of binding.filter((each) => !whole.includes(each))) {
     const taken = firstMatched(matching, member, rest);
@@ -383,8 +341,12 @@ function variableMeets(
   return awaitsInstantiation(type) ? pendingAnswer : noAnswer;
 }
 
+function isCaseVariable(matching: Matching, key: OpenKey): boolean {
+  return matching.variables.has(key as TypeParameter);
+}
+
 function mentionsVariable(matching: Matching, type: Type): boolean {
-  return openKeysIn(type).some((each) => matching.variables.has(each as TypeParameter));
+  return openKeysIn(type).some((each) => isCaseVariable(matching, each));
 }
 
 function ruleMentionsVariable(

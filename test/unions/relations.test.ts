@@ -64,6 +64,36 @@ describe('an invariant position', () => {
     ]);
   });
 
+  it('relates multiple open value members in their written order', () => {
+    const declared = 'fn test<A, B>(x: (A, Int) | (String, B)) -> Int: 0';
+    expect(codesOf(declared, 'fn call(x: (Bool, Int) | (String, Int)) -> Int: test(x)')).toEqual(
+      [],
+    );
+    expect(codesOf(declared, 'fn call(x: (String, Int) | (Bool, Int)) -> Int: test(x)')).toEqual([
+      checkerDiagnostics.cannotInfer.code,
+    ]);
+  });
+
+  it('requires explicit arguments for an ambiguous pairing of record-shaped members', () => {
+    const declared = 'fn pair<A, B>(s: Shared<{ x: A } | { y: B }>) -> Int: 0';
+    const head = 'fn f(s: Shared<{ x: Int } | { y: Bool }>) -> Int: ';
+    expect(codesOf(declared, `${head}pair(s)`)).toEqual([checkerDiagnostics.typeMismatch.code]);
+    expect(codesOf(declared, `${head}pair<Int, Bool>(s)`)).toEqual([]);
+  });
+
+  it('preserves the diagnosed order of repeated-trait witness candidates (B191)', () => {
+    const trait = 'trait Conv<T> { fn conv(self: Self) -> T }';
+    const pick = 'fn pick<X>(v: Shared<any(Conv<(X, Bool)>) & any(Conv<(Int, Int)>)>) -> Int: 0';
+    const check = (first: string, second: string) =>
+      codesOf(
+        trait,
+        pick,
+        `fn f(v: Shared<any(Conv<${first}>) & any(Conv<${second}>)>) -> Int: pick(v)`,
+      );
+    expect(check('(Int, Int)', '(String, Bool)')).toEqual([checkerDiagnostics.cannotInfer.code]);
+    expect(check('(String, Bool)', '(Int, Int)')).toEqual([]);
+  });
+
   it('matches union members as a set, in any order (B126)', () => {
     const declarations = [
       'struct Box<T> { v: T }',
