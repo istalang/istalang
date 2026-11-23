@@ -35,7 +35,8 @@ import {
 } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { coreUnionOf } from './identity.ts';
-import { type Slot, TermGraph } from './recursive-terms.ts';
+import { TermGraph } from './recursive-terms.ts';
+import type { Slot } from './term-signatures.ts';
 import { typeKeys } from './type-keys.ts';
 
 /** A group of bodies closing together, and what each one reads as. */
