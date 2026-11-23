@@ -73,8 +73,8 @@ it('diagnoses conflicting non-functions on a cyclic export graph', () => {
   }
 });
 
-it('answers its home for a primitive type', () => {
-  const program = preludeProgramOf({ main: 'fn f(n: Int): n' });
+it('keeps the primitive home of a prelude export when the project also defines math', () => {
+  const program = preludeProgramOf({ main: 'fn f(n: Int): n', math: 'const projectOnly = 1' });
   const int = entityOfName(program, 'main', 'Int', 0);
   expect(int && bindProgram(program).moduleOf(int)).toBe(program.roles.math);
 });

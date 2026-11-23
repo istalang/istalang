@@ -8,7 +8,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { lines, roundTripOf, unexplainedLongLines } from './format.test-kit.ts';
-import { formatText } from './format.ts';
+import { formatText, formatTextWithin } from './format.ts';
 
 describe('lists on one line vs broken across lines (§4, §6)', () => {
   it('prints short field, constraint and mapped struct types on one line with ", "', () => {
@@ -160,3 +160,50 @@ describe('property: formatting generated short and broken lists reparses to the 
     );
   });
 });
+
+it('shows list item boundaries before glued operators and regexes when the list breaks', () => {
+  const pad = `"${'a'.repeat(96)}"`;
+  const text = lines(`const xs = [${pad}, -1, *p, ..2, /x+/, /y/i]`);
+  expect(formatText(text)).toBe(
+    lines('const xs = [', `  ${pad},`, '  -1,', '  *p,', '  ..2,', '  /x+/,', '  /y/i', ']'),
+  );
+  expect(formatText('const xs = [/x/, /y/i]')).toBe('const xs = [/x/, /y/i]\n');
+});
+
+it('preserves a raw expression when the formatted function body breaks', () => {
+  const raw = `"""${String.raw`C:\temp\x00`}${'x'.repeat(105)}"""`;
+  const text = lines(`fn path() -> String: ${raw}`);
+  const { actual, expected, formatted } = roundTripOf(text);
+  expect(formatted).toContain(raw);
+  expect(actual).toEqual(expected);
+});
+
+it('uses the first printed token to mark a split, including introduced parentheses', () => {
+  const source = `const xs = ["${'a'.repeat(40)}", -n * m % k, **ptr]`;
+  const printed = formatTextWithin(source, 30);
+  expect(printed).toBe(
+    lines('const xs = [', `  "${'a'.repeat(40)}"`, '  (-n * m) % k,', '  **ptr', ']'),
+  );
+  expect(formatTextWithin(printed ?? '', 30)).toBe(printed);
+});
+
+it('keeps short inline raw text on its header and preserves the doc slot when broken', () => {
+  const source = 'fn f() -> String: """value"""';
+  expect(formatTextWithin(source, 80)).toBe(lines(source));
+  const narrow = formatTextWithin(source, 20);
+  expect(narrow).toBe(lines('fn f() -> String:', '  ("""value""")'));
+  expect(formatTextWithin(narrow ?? '', 20)).toBe(narrow);
+});
+
+it.each(['-3', '/x/.pattern.length()'])(
+  'keeps two divisions after type arguments when joining lines before %s',
+  (divisor) => {
+    const input = lines('fn f(): [value<Int> / 2', `    / ${divisor}]`);
+    const result = roundTripOf(input);
+    expect(result.formatted).toContain('(value<Int>) / 2 /');
+    expect(result.actual).toEqual(result.expected);
+    const narrow = formatTextWithin(input, 20);
+    expect(narrow).toBeDefined();
+    expect(formatTextWithin(narrow ?? '', 20)).toBe(narrow);
+  },
+);

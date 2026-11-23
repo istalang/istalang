@@ -11,8 +11,7 @@ import { invalidPrograms, runPrograms } from '../../../../test/corpus/programs.t
 import { specExamples } from '../../../../test/corpus/spec-examples.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { textOf } from '../../../foundation/text/span.ts';
-import { parse } from '../../parser/parse.ts';
-import { scan } from '../../scanner/scan.ts';
+import { parse, scan } from '../../parser/parse.ts';
 import type { Call } from '../expressions/calls.ts';
 import {
   bodyOf,

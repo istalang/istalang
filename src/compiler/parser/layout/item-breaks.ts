@@ -8,7 +8,7 @@
  *   postfix operators, a type's and a pattern's), and in the list itself. After an operator, a
  *   `.`, a `:` or an opening bracket nothing asks, so the break is read past;
  * - the next line's first token can start an item. That is derived from the expression grammar's
- *   tables (grammar/expressions/expression.ts, `startsItemOnNewLine`), with a spread's and a struct
+ *   tables (grammar/expressions/expression.ts, `lineStartRole`), with a spread's and a struct
  *   comprehension's openers, and from the openers a list's own items start with, which its parser
  *   passes in (`itemOpeners`): an annotated entry's `@`, an import's `*`. None is listed here. A
  *   token both starting and continuing an operand starts an item when it would apply to the
@@ -17,7 +17,8 @@
  *   parts from the rest of its line: glued to what follows (`-1`, against `- 1`), or alone at its line's end (a lone
  *   `..`, the range open at both ends). So every line a broken list puts one item on reads back as
  *   that item.
- * Comments and blank lines change nothing: the decision reads the break's two tokens.
+ * A spaced symbol continues only when deeper than its item's first line. The list diagnoses a
+ * shallower continuation when it consumes the separator; all queries stay pure.
  *
  * An optional part after a complete item (`& B` after `any(A)` or a constraint, a range's end after
  * `a..`, a range pattern's) is the item's continuation too: it is taken only where the break
@@ -48,14 +49,40 @@ export function breakSeparatesItems(
   ahead = 0,
   itemOpeners: ReadonlySet<CursorKind> = noItemOpeners,
 ): boolean {
+  return itemBreak(parser, ahead, itemOpeners) !== 'continuation';
+}
+
+/** Probing leaves the cursor untouched. The list reports a misindented operator only when it
+ * commits to the boundary and recovers at the operand after it. */
+export function itemBreak(
+  parser: Parser,
+  ahead: number,
+  itemOpeners: ReadonlySet<CursorKind>,
+): 'continuation' | 'separator' | 'misindented' {
   const { cursor } = parser;
   if (!cursor.startsLineInList(ahead)) {
-    return false;
+    return 'continuation';
   }
   const token = cursor.peek(ahead);
+  if (itemOpeners.has(token.kind) || cursor.provisionalSlash(ahead, 'glued')) {
+    return 'separator';
+  }
   const next = cursor.peek(ahead + 1);
+  const start = parser.lineStartRole(token.kind, next.kind);
+  if (start === 'always') {
+    return 'separator';
+  }
+  if (start === 'never') {
+    return 'continuation';
+  }
   const spaced = next.kind !== 'lineBreak' && !next.firstOnLine && next.span.start > token.span.end;
-  return itemOpeners.has(token.kind) || parser.startsItemOnNewLine(token.kind, next.kind, spaced);
+  if (!spaced && token.kind !== '/') {
+    return 'separator';
+  }
+  const at = cursor.listItemStart;
+  return at !== undefined && parser.columnOf(token) <= parser.indentationAt(at)
+    ? 'misindented'
+    : 'continuation';
 }
 
 /**
@@ -68,7 +95,10 @@ export function continues(parser: Parser): boolean {
 
 /** Consumes `kind` where it continues the current item (`continues`), as an optional part of it. */
 export function eatContinuing(parser: Parser, kind: TokenKind): Token | undefined {
-  return continues(parser) ? parser.cursor.eat(kind) : undefined;
+  if (!(parser.cursor.at(kind) && continues(parser))) {
+    return undefined;
+  }
+  return parser.cursor.eat(kind);
 }
 
 /** Whether `kind` comes next as a postfix bracket of the operand before it: on that line. */

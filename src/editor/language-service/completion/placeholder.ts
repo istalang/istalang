@@ -21,8 +21,7 @@
  * String literal's text takes the literals a value expected there may be (places/string-text.ts).
  */
 
-import { parse } from '../../../compiler/parser/parse.ts';
-import { scan } from '../../../compiler/scanner/scan.ts';
+import { parse, scan } from '../../../compiler/parser/parse.ts';
 import { isModuleDirective } from '../../../compiler/syntax/declarations/module-directives.ts';
 import {
   buildsShared,
@@ -186,7 +185,9 @@ export function isInComment({ tree, offset }: Cursor): boolean {
 
 /** The placeholder fell inside a template's or a docstring's text, not in code. */
 function isLiteralText(node: SyntaxNode | undefined): boolean {
-  return node?.kind === 'TemplateText' || node?.kind === 'Docstring';
+  return (
+    node?.kind === 'TemplateText' || node?.kind === 'Docstring' || node?.kind === 'RegexLiteral'
+  );
 }
 
 const numbers: ReadonlySet<string> = new Set(['integer', 'float', 'duration']);

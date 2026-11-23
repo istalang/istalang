@@ -83,6 +83,7 @@ const typeParselets: Partial<Record<CursorKind, TypeParselet>> = {
   '&': parseMisplacedReferenceType,
   keyof: parseKeyofType,
   string: parseLiteralType,
+  rawString: parseLiteralType,
   integer: parseLiteralType,
   true: parseLiteralType,
   false: parseLiteralType,

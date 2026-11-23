@@ -14,6 +14,8 @@ import {
   reportedOnce,
 } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { textOf } from '../../foundation/text/span.ts';
+import { stdLiterals } from '../../stdlib/std-literals.ts';
+import { diagnoseModule } from '../compile.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
 import {
@@ -90,7 +92,7 @@ describe('a path names exactly one module', () => {
   }
 
   function load(text: string, ...loaders: ModuleLoader[]): Program {
-    return buildProgram({ roots: [moduleOf(main, text)], loaders });
+    return buildProgram({ stdLiterals, roots: [moduleOf(main, text)], loaders });
   }
 
   function reportedFor(program: Program): Reported | undefined {
@@ -156,7 +158,7 @@ describe('reading', () => {
           }
         : undefined;
     const roots = [counting('main', idOf(''))].filter((root) => root !== undefined);
-    buildProgram({ roots, loaders: [counting] });
+    buildProgram({ stdLiterals, roots, loaders: [counting] });
     expect(Object.fromEntries(reads)).toEqual({ main: 1, a: 1, b: 1 });
   });
 
@@ -173,6 +175,7 @@ describe('reading', () => {
     });
     const main = { id: idOf('main'), name: 'main', label: 'main', read: () => "import x from 'x'" };
     buildProgram({
+      stdLiterals,
       roots: [main],
       loaders: [() => located(idOf('one')), () => located(idOf('two'))],
     });
@@ -241,7 +244,7 @@ describe('a random module graph', () => {
             : { id: idOf(key), name: key, label: key, read: () => files[key] ?? '' };
         const load = memoryLoader(files);
         const roots = [load('m0', idOf(''))].filter((root) => root !== undefined);
-        const program = buildProgram({ roots, loaders: [load, extra] });
+        const program = buildProgram({ stdLiterals, roots, loaders: [load, extra] });
         expect(program.modules.has(idOf('m0'))).toBe(true);
       }),
     );
@@ -270,4 +273,18 @@ describe('rebuilding from a previous snapshot', () => {
     const after = programOf({ ...files, main: "import a from 'a'" }, { previous: before });
     expect(loadedPaths(after)).toEqual(['main', 'a']);
   });
+});
+
+it('validates regex syntax against this program even when it reuses an unchanged tree', () => {
+  const files = { main: 'fn f(): if false: /a(/ else: /ok/' };
+  const first = programOf(files);
+  expect(diagnoseModule(first, idOf('main')).diagnostics.map((d) => d.code)).toContain(
+    programDiagnostics.invalidRegex.code,
+  );
+  const acceptAll = { checkRegex: () => undefined };
+  const second = programOf(files, { previous: first, stdLiterals: acceptAll });
+  expect(moduleAt(second, 'main').tree).toBe(moduleAt(first, 'main').tree);
+  expect(diagnoseModule(second, idOf('main')).diagnostics.map((d) => d.code)).not.toContain(
+    programDiagnostics.invalidRegex.code,
+  );
 });

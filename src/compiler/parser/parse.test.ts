@@ -19,12 +19,11 @@ import {
 } from '../../../test/corpus/spec-examples.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 import { textOf } from '../../foundation/text/span.ts';
-import { scan } from '../scanner/scan.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { dump, errorNodes, spanViolations, strayBodies } from '../syntax/tree/tree.test-kit.ts';
 import { parserDiagnostics } from './diagnostics.ts';
 import { bodyOf, functionOf } from './parse.test-kit.ts';
-import { parse } from './parse.ts';
+import { parse, scan } from './parse.ts';
 
 function parseText(text: string): SyntaxTree {
   const source = createSourceText('example.ista', text);

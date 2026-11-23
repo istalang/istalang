@@ -13,7 +13,7 @@
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { codePointWidth } from '../../foundation/text/code-points.ts';
 import { lineBreakLength } from '../../foundation/text/line-map.ts';
-import { isHexDigit } from './characters.ts';
+import { endsLine, isDecimalDigit, isHexDigit } from './characters.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
 import type { ScannedLexeme } from './lexeme.ts';
 
@@ -26,6 +26,8 @@ interface Decoded {
 const simpleEscapes: ReadonlyMap<string, string> = new Map([
   ['n', '\n'],
   ['t', '\t'],
+  ['r', '\r'],
+  ['0', '\0'],
   ['\\', '\\'],
   ['"', '"'],
   ["'", "'"],
@@ -34,7 +36,7 @@ const simpleEscapes: ReadonlyMap<string, string> = new Map([
 ]);
 
 /** The valid escapes, as the invalid-escape diagnostic lists them. */
-export const validEscapes = [...simpleEscapes.keys(), 'u{…}']
+export const validEscapes = [...simpleEscapes.keys(), 'xNN', 'u{…}']
   .map((escaped) => `\\${escaped}`)
   .join(', ');
 
@@ -80,6 +82,14 @@ export function scanEscape(
   diagnostics: Diagnostic[],
 ): Decoded | undefined {
   const escaped = text[backslash + 1];
+  if (escaped === 'x') {
+    return scanHexEscape(text, backslash, diagnostics);
+  }
+  if (escaped === '0' && isDecimalDigit(text[backslash + 2])) {
+    const digit = backslash + 2;
+    diagnostics.push(scannerDiagnostics.ambiguousNul({ start: backslash, end: digit + 1 }));
+    return { end: digit, value: '\0' };
+  }
   const simple = escaped === undefined ? undefined : simpleEscapes.get(escaped);
   if (simple !== undefined) {
     return { end: backslash + 2, value: simple };
@@ -96,6 +106,21 @@ export function scanEscape(
     scannerDiagnostics.invalidEscape({ start: backslash, end }, sequence, validEscapes),
   );
   return { end, value: sequence.slice(1) };
+}
+
+/** A byte escape is two hex digits exactly; a following digit belongs to the string. */
+function scanHexEscape(text: string, backslash: number, diagnostics: Diagnostic[]): Decoded {
+  const from = backslash + 2;
+  const until = from + 2;
+  let end = from;
+  while (end < until && isHexDigit(text[end])) {
+    end += 1;
+  }
+  if (end === until) {
+    return { end, value: String.fromCodePoint(Number.parseInt(text.slice(from, end), 16)) };
+  }
+  diagnostics.push(scannerDiagnostics.invalidHexEscape({ start: backslash, end }));
+  return { end, value: '' };
 }
 
 /** Decodes `\u{…}`; a malformed one yields an empty value and one diagnostic over what it read. */
@@ -120,9 +145,4 @@ function scanUnicodeEscape(text: string, backslash: number, diagnostics: Diagnos
     return { end, value: '' };
   }
   return { end, value: String.fromCodePoint(codePoint) };
-}
-
-/** Whether a line break or the end of the text stands at `offset`. */
-function endsLine(text: string, offset: number): boolean {
-  return offset >= text.length || lineBreakLength(text, offset) > 0;
 }

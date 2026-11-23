@@ -26,21 +26,17 @@
  */
 const beneathEveryLayer = ['foundation/structures', 'foundation/language'];
 
+const syntaxDependencies = ['foundation/text', 'foundation/diagnostics', 'compiler/syntax'];
+
 const layers = {
   'foundation/structures': [],
   'foundation/language': [],
   'foundation/text': [],
   'foundation/diagnostics': ['foundation/text'],
   'compiler/syntax': ['foundation/text', 'foundation/diagnostics'],
-  'compiler/scanner': ['foundation/text', 'foundation/diagnostics', 'compiler/syntax'],
-  'compiler/parser': ['foundation/text', 'foundation/diagnostics', 'compiler/syntax'],
-  'compiler/program': [
-    'foundation/text',
-    'foundation/diagnostics',
-    'compiler/syntax',
-    'compiler/scanner',
-    'compiler/parser',
-  ],
+  'compiler/scanner': syntaxDependencies,
+  'compiler/parser': [...syntaxDependencies, 'compiler/scanner'],
+  'compiler/program': [...syntaxDependencies, 'compiler/parser'],
   'compiler/binder': [
     'foundation/text',
     'foundation/diagnostics',
@@ -74,13 +70,7 @@ const layers = {
     'definition',
   ],
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],
-  formatter: [
-    'foundation/text',
-    'foundation/diagnostics',
-    'compiler/syntax',
-    'compiler/scanner',
-    'compiler/parser',
-  ],
+  formatter: [...syntaxDependencies, 'compiler/parser'],
   project: ['foundation/text', 'foundation/diagnostics', 'compiler/program', 'stdlib'],
   'editor/language-service': [
     'foundation/text',

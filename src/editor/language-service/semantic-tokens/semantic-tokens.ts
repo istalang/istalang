@@ -81,8 +81,10 @@ function typeOf(
     case 'float':
     case 'duration':
       return 'number';
+    case 'regex':
+      return 'regexp';
     case 'string':
-    case 'docstring':
+    case 'rawString':
       return 'string';
     case 'unknown':
     case 'end':

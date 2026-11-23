@@ -5,10 +5,9 @@
 
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { editedProgramOf } from '../../compiler/compile.test-kit.ts';
-import { parse } from '../../compiler/parser/parse.ts';
+import { parse, scan } from '../../compiler/parser/parse.ts';
 import { idOf } from '../../compiler/program/program.test-kit.ts';
 import { type ModuleId, type Program, programModule } from '../../compiler/program/program.ts';
-import { scan } from '../../compiler/scanner/scan.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 

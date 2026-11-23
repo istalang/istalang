@@ -29,7 +29,7 @@ import type { Diagnostic } from '../../../../src/foundation/diagnostics/diagnost
 import { persistences } from '../../../../src/foundation/language/well-known/index.ts';
 import { isTestModulePath } from '../../../../src/foundation/language/well-known/testing.ts';
 import type { Span } from '../../../../src/foundation/text/span.ts';
-import { stdlibLoader, stdRoles } from '../../../../src/stdlib/stdlib-loader.ts';
+import { stdEnvironment } from '../../../../src/stdlib/stdlib-loader.ts';
 import { applyEdits } from '../../edits.ts';
 import { type IstaSource, insertion, type Pass, type Rewrite, readIsta } from '../../pass.ts';
 
@@ -129,7 +129,7 @@ const mainModule = { id: moduleIdOf(new URL('memory:main')), name: 'main', label
 
 function programOf(text: string, path: string): Program {
   const root: LocatedModule = { ...mainModule, isTest: isTestModulePath(path), read: () => text };
-  return buildProgram({ roots: [root], loaders: [stdlibLoader()], roles: stdRoles() });
+  return buildProgram({ roots: [root], ...stdEnvironment() });
 }
 
 /** The innermost function of `functions` whose header or body holds `offset`. */

@@ -35,6 +35,7 @@ describe('loadProject', () => {
       'main.ista',
       'std:prelude',
       'std:time',
+      'std:regex',
       'std:json',
       'std:lifetimes',
       'std:testing',
@@ -69,6 +70,7 @@ describe('loadProject', () => {
     expect(program.roles).toEqual({
       prelude: 'std:prelude',
       time: 'std:time',
+      regex: 'std:regex',
       json: 'std:json',
       lifetimes: 'std:lifetimes',
       testing: 'std:testing',
@@ -80,6 +82,7 @@ describe('loadProject', () => {
       ['main', false],
       ['prelude', true],
       ['time', true],
+      ['regex', true],
       ['json', true],
       ['lifetimes', true],
       ['testing', true],

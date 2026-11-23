@@ -58,13 +58,38 @@ export const scannerDiagnostics = defineDiagnostics('scanner', {
     code: 1012,
     message: () => "Unterminated template value: no '}' closes it.",
   },
-  unterminatedDocstring: {
+  unterminatedRawString: {
     code: 1013,
-    message: () => 'Unterminated docstring: no """ closes it.',
+    message: () => 'Unterminated triple-quoted string: no """ closes it.',
   },
   templateNestingTooDeep: {
     code: 1014,
     message: (limit: number) =>
       `Templates nest more than ${limit} deep here; this value is read as text.`,
+  },
+
+  unterminatedRegex: {
+    code: 1015,
+    message: () => 'A regex literal must close with / on the same line.',
+  },
+  invalidRegexFlag: {
+    code: 1016,
+    message: (flag: string) =>
+      flag === 'g'
+        ? "Use findAll or replaceAll for all matches. A Regex takes no 'g' flag."
+        : `Unknown regex flag '${flag}'. The available flags are i, m and s.`,
+  },
+  invalidHexEscape: {
+    code: 1017,
+    message: () => 'A \\x escape takes exactly two hex digits.',
+  },
+  ambiguousNul: {
+    code: 1018,
+    message: () =>
+      'Octal escapes are not supported. Use \\x00 to write NUL before a decimal digit.',
+  },
+  duplicateRegexFlag: {
+    code: 1019,
+    message: (flag: string) => `Duplicate regex flag '${flag}'.`,
   },
 });

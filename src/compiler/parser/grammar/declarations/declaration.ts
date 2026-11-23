@@ -15,6 +15,7 @@
  * `ista const`, whichever word it is, so a wrong one costs one diagnostic.
  */
 
+import type { Span } from '../../../../foundation/text/span.ts';
 import type {
   ContextConstantDeclaration,
   Declaration,
@@ -154,8 +155,9 @@ function namedNext(parser: Parser): boolean {
 }
 
 /** A whole source file: declarations at column 0. */
-export function parseModule(parser: Parser): Module {
-  const { value: items, doc } = parseModuleLines(parser, moduleRules);
+export function parseModule(parser: Parser, onMalformedItem?: (span: Span) => void): Module {
+  const rules = onMalformedItem === undefined ? moduleRules : { ...moduleRules, onMalformedItem };
+  const { value: items, doc } = parseModuleLines(parser, rules);
   const { end } = parser.cursor.token.span;
   return { kind: 'Module', span: parser.anchor({ start: 0, end }), items, ...documentedBy(doc) };
 }

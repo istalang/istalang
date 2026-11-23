@@ -10,13 +10,8 @@
 
 import { globSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import {
-  buildProgram,
-  type LocatedModule,
-  type Program,
-  stdNameOf,
-} from '../compiler/program/program.ts';
-import { type StdSources, stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
+import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
+import { type StdSources, stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import { fileLoader, locateFile, sourceExtension } from './file-loader.ts';
 import { diskFiles, type ProjectFiles, statOnDisk } from './project-files.ts';
 
@@ -135,17 +130,10 @@ export function loadProject(
     path,
     module: locateFile(resolve(cwd, path), cwd, files),
   }));
-  const fromDisk = fileLoader(cwd, files);
   const program = buildProgram(
     {
       roots: [...roots.flatMap(({ module }) => module ?? []), ...buffers],
-      // Std dependencies are part of the shipped library. Project imports still consult both loaders.
-      loaders: [
-        (path, importer) =>
-          stdNameOf(importer) === undefined ? fromDisk(path, importer) : undefined,
-        stdlibLoader(std),
-      ],
-      roles: stdRoles(std),
+      ...stdEnvironment([fileLoader(cwd, files)], std),
     },
     previous,
   );

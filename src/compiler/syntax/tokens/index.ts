@@ -150,8 +150,15 @@ export function isContextualWord(word: string): word is ContextualWord {
 export type Keyword = (typeof keywords)[number];
 export type Punctuator = (typeof punctuators)[number];
 
+/** Both quoted forms read as String literals outside a documented position. */
+export const rawStringDelimiter = '"""';
+
+export function isStringKind(kind: string): kind is 'string' | 'rawString' {
+  return kind === 'string' || kind === 'rawString';
+}
+
 /** A token whose value is decoded from its text. */
-type LiteralKind = 'integer' | 'float' | 'duration' | 'string' | 'template' | 'docstring';
+type LiteralKind = 'integer' | 'float' | 'duration' | 'string' | 'regex' | 'template' | 'rawString';
 
 /** `unknown` covers characters that start no token; `end` is the empty token at end of input. */
 export type TokenKind = Keyword | Punctuator | LiteralKind | 'identifier' | 'unknown' | 'end';
@@ -163,12 +170,17 @@ interface TokenOf<Kind extends TokenKind> {
   readonly firstOnLine: boolean;
 }
 
+export interface RegexToken extends TokenOf<'regex'> {
+  readonly value: string;
+}
+
 export type Token =
+  | RegexToken
   /** `integer` holds its value; `duration` holds milliseconds (`5d` is 432_000_000n). */
   | (TokenOf<'integer' | 'duration'> & { readonly value: bigint })
   | (TokenOf<'float'> & { readonly value: number })
-  /** The decoded text: a string's escapes resolved, a docstring's lines laid out (§2.3). */
-  | (TokenOf<'string' | 'docstring'> & { readonly value: string })
+  /** The decoded text: a string's escapes resolved, a raw string’s lines laid out (§2.3), a regex’s effective pattern (§3.1). */
+  | (TokenOf<'string' | 'rawString'> & { readonly value: string })
   /** `texts` has one more item than `values`: the text before each value, and the text after. */
   | (TokenOf<'template'> & {
       readonly texts: readonly TemplateTextPart[];

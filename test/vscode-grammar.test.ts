@@ -16,6 +16,7 @@ import { primitiveNames } from '../src/foundation/language/primitives.ts';
 
 const grammarShape = z.object({
   repository: z.object({
+    regex: z.object({ match: z.string() }),
     modifier: z.object({ match: z.string() }),
     declaration: z.object({ patterns: z.array(z.object({ match: z.string() })) }),
     keyword: z.object({ patterns: z.array(z.object({ match: z.string() })) }),
@@ -105,4 +106,16 @@ it("highlights `get` before a function's name as a getter's, and a function name
   expect(head('fn get(self: Box) -> Int')).toEqual({ get: undefined, name: 'get' });
   expect(head('fn Box.get() -> Box')).toEqual({ get: undefined, name: 'get' });
   expect(head('fn get: get > 0')).toBeUndefined();
+});
+
+it.each([
+  ['maybe ?? /#/', '/#/'],
+  ['8 / /#/.pattern.length()', '/#/'],
+  ['while /#/.test(s)', '/#/'],
+  ['return /#/', '/#/'],
+  ['[/[/]/i]', '/[/]/i'],
+  ['r = /[[:digit:]/]/', '/[[:digit:]/]/'],
+])('scopes the slash literal in %s', (source, literal) => {
+  const pattern = new RegExp(grammar.repository.regex.match, 'u');
+  expect(pattern.exec(source)?.[1]).toBe(literal);
 });

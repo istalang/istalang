@@ -74,6 +74,7 @@ const sugarKinds = [
   'DeferredCall',
   'IndentedValue',
   'Range',
+  'RegexLiteral',
   'TemplateLiteral',
   'Unwrap',
 ] as const;

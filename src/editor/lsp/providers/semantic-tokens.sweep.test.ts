@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scan } from '../../../compiler/scanner/scan.ts';
+import { scan } from '../../../compiler/parser/parse.ts';
 import { isKeyword, type Token } from '../../../compiler/syntax/tokens/index.ts';
 import {
   nodesUnder,
@@ -17,8 +17,9 @@ const literals = {
   integer: 'number',
   float: 'number',
   duration: 'number',
+  regex: 'regexp',
   string: 'string',
-  docstring: 'string',
+  rawString: 'string',
   template: 'string',
 };
 

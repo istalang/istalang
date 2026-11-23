@@ -3,18 +3,21 @@
  * formatter breaks a line inside a construct:
  * - items of a block, one per line, keeping one blank line where the source had any;
  * - lists in brackets, `()`, `[]` and a struct literal's `{}`, and field lists in braces: on one
- *   line, separated by `, `, when they fit, else one item per line with no `,`, since a line break
+ *   line, separated by `, `, when they fit, else one item per line. A comma marks the split before an
+ *   operator-shaped item. A line break
  *   between two items separates them as `,` does (spec §2.1). Every item starts with a token that
  *   starts an item on a new line, so the broken list reads back as the one printed.
  * Everywhere else a line break would end the construct, so nothing else here breaks a line.
  */
 
 import { builders, utils } from 'prettier/doc';
+import { needsLeadingComma } from '../../compiler/parser/parse.ts';
 import { extentIn, type SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { memo } from '../../foundation/structures/memo.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import { hasBlankLine } from '../comments/comments.ts';
 import type { Printer } from '../printer.ts';
+import { firstCodeText } from './printed-text.ts';
 
 const {
   breakParent,
@@ -33,11 +36,15 @@ const {
  * Items one per line, with one blank line where the source had one or more between them, and
  * after a declaration with a body or members printed on several lines (`spacedDeclaration`).
  */
-export function itemLines(printer: Printer, items: readonly SyntaxNode[]): builders.Doc {
+export function itemLines(
+  printer: Printer,
+  items: readonly SyntaxNode[],
+  first?: builders.Doc,
+): builders.Doc {
   return items.map((item, index) => {
     const previous = items[index - 1];
     if (previous === undefined) {
-      return printer.print(item);
+      return first ?? printer.print(item);
     }
     const blank = blankBetween(printer, previous, item) ? hardline : blankAfter(previous);
     return [hardline, blank, printer.print(item)];
@@ -108,6 +115,19 @@ export function tupleList(
   return commaList(printer, owner, elements, { open: '(', close: ')', trailingComma });
 }
 
+/** A broken list keeps a comma before an operator-shaped item that would read as a continuation with a space. */
+function commaItems(printer: Printer, items: readonly SyntaxNode[]): builders.Doc {
+  return items.map((item, index) => {
+    const doc = printer.print(item);
+    if (index === 0) {
+      return doc;
+    }
+    const first = firstCodeText(doc);
+    const comma = first !== undefined && needsLeadingComma(first) ? ',' : ifBreak('', ',');
+    return [comma, line, doc];
+  });
+}
+
 /** What a comma list stands between, and what follows its last item. */
 interface ListEnds {
   readonly open: builders.Doc;
@@ -127,14 +147,7 @@ function commaList(
   }
   return group([
     open,
-    indent([
-      inside,
-      softline,
-      join(
-        [ifBreak('', ','), line],
-        items.map((item) => printer.print(item)),
-      ),
-    ]),
+    indent([inside, softline, commaItems(printer, items)]),
     trailingComma,
     softline,
     close,
@@ -193,19 +206,7 @@ export function fieldList(
   if (fields.length === 0) {
     return inside === '' ? '{}' : group(['{', indent(inside), softline, '}']);
   }
-  return group([
-    '{',
-    indent([
-      inside,
-      line,
-      join(
-        [ifBreak('', ','), line],
-        fields.map((field) => printer.print(field)),
-      ),
-    ]),
-    line,
-    '}',
-  ]);
+  return group(['{', indent([inside, line, commaItems(printer, fields)]), line, '}']);
 }
 
 /** Type arguments or parameters, `<A, B>`: `<` is no bracket (spec §2.1), so they never break. */

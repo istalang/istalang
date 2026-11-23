@@ -5,12 +5,28 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { moduleIdOf } from '../compiler/program/program.ts';
+import { moduleIdOf, stdModuleIdOf } from '../compiler/program/program.ts';
 import { stdModuleSources } from './std-sources.ts';
-import { stdlibLoader, stdRoles } from './stdlib-loader.ts';
+import { stdEnvironment, stdlibLoader, stdRoles } from './stdlib-loader.ts';
 
 const importer = moduleIdOf(new URL('file:///app/main.ista'));
 const load = stdlibLoader({ time: 'fn now(): 1\n', inbox: '' });
+
+it('limits shipped imports to the configured standard library', () => {
+  const local = {
+    id: moduleIdOf(new URL('./json.ista', importer)),
+    name: 'json',
+    label: 'json.ista',
+    read: () => '',
+  };
+  const { loaders } = stdEnvironment([() => local], { json: '' });
+  const regex = stdModuleIdOf('regex');
+  const targets = (path: string, origin: typeof importer) =>
+    loaders.flatMap((resolve) => resolve(path, origin)?.id ?? []);
+  expect(targets('json', regex)).toEqual([stdModuleIdOf('json')]);
+  expect(targets('projectOnly', regex)).toEqual([]);
+  expect(targets('json', importer)).toEqual([local.id, stdModuleIdOf('json')]);
+});
 
 describe('stdlibLoader', () => {
   it('loads a std module by name, under the std scheme, marked as shipped', () => {
@@ -49,6 +65,7 @@ describe('stdRoles', () => {
     expect(Object.values(roles).map(({ id }) => id)).toEqual([
       'std:prelude',
       'std:time',
+      'std:regex',
       'std:json',
       'std:lifetimes',
       'std:testing',

@@ -16,9 +16,15 @@
  * a program can't be built without its prelude.
  */
 
-import type { LocatedModule, ModuleId, ModuleLoader } from '../compiler/program/program.ts';
+import type {
+  LocatedModule,
+  ModuleId,
+  ModuleLoader,
+  ProgramOptions,
+} from '../compiler/program/program.ts';
 import { stdModuleIdOf, stdNameOf } from '../compiler/program/program.ts';
 import { type LanguageModule, languageModules } from '../foundation/language/well-known/index.ts';
+import { stdLiterals } from './std-literals.ts';
 import { stdModuleSources } from './std-sources.ts';
 
 /** Std module sources by name. */
@@ -36,6 +42,23 @@ export function stdRoles(
   return Object.fromEntries(
     Object.values(languageModules).map((role) => [role, roleModule(role, sources)]),
   ) as Record<LanguageModule, LocatedModule>;
+}
+
+/** A shipped module resolves dependencies within the standard library even when a project has a namesake. */
+export function projectImports(load: ModuleLoader): ModuleLoader {
+  return (path, importer) => (stdNameOf(importer) === undefined ? load(path, importer) : undefined);
+}
+
+/** Standard sources, role identities and literal semantics delivered together to every app. */
+export function stdEnvironment(
+  projectLoaders: readonly ModuleLoader[] = [],
+  sources: StdSources = stdModuleSources,
+): Pick<ProgramOptions, 'loaders' | 'roles' | 'stdLiterals'> {
+  return {
+    loaders: [...projectLoaders.map(projectImports), stdlibLoader(sources)],
+    roles: stdRoles(sources),
+    stdLiterals,
+  };
 }
 
 /** The loader of the std modules in `sources`. */

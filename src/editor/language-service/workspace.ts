@@ -21,9 +21,8 @@
 
 import { type Checker, checkProgram } from '../../compiler/checker/check.ts';
 import { anyGroupingsOf, diagnoseModule, type ModuleDiagnostics } from '../../compiler/compile.ts';
-import { parse } from '../../compiler/parser/parse.ts';
+import { parse, scan } from '../../compiler/parser/parse.ts';
 import type { ModuleId, Program } from '../../compiler/program/program.ts';
-import { scan } from '../../compiler/scanner/scan.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import type { AnyGroupings } from '../../compiler/syntax/types/index.ts';
 import { memo } from '../../foundation/structures/memo.ts';

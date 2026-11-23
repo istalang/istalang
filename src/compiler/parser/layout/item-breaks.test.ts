@@ -251,7 +251,7 @@ describe('mixed separators, comments, blank lines and templates (§6)', () => {
       '  -1',
       '  # comment before spaced subtraction',
       '',
-      '  - 2',
+      '    - 2',
       ']',
     );
     expect(dumpClean('expression', broken)).toBe(dumpClean('expression', '[a, -1 - 2]'));
@@ -312,3 +312,13 @@ describe('lists the rule reaches beyond brackets', () => {
     );
   });
 });
+
+it.each(['-', '*', '**', '&', '..', '..=', '/'])(
+  'requires deeper indentation for leading %s continuations',
+  (op) => {
+    const aligned = `[\n  10\n  ${op} 2\n]`;
+    const nested = `[\n  10\n    ${op} 2\n]`;
+    expect(reported('expression', aligned).codes).toEqual([2110]);
+    expect(dumpClean('expression', nested)).toBe(dumpClean('expression', `[10 ${op} 2]`));
+  },
+);

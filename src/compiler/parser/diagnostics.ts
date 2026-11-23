@@ -21,6 +21,11 @@ const misplacedGetterTexts: Record<MisplacedGetter, string> = {
 };
 
 export const parserDiagnostics = defineDiagnostics('parser', {
+  operatorIndent: {
+    code: 2110,
+    message: (operator: string) =>
+      `Indent '${operator}' deeper than the first line of the item it continues (§2.1).`,
+  },
   expected: {
     code: 2001,
     message: (expected: string, found: string) => `Expected ${expected}, found ${found}.`,
@@ -327,11 +332,6 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   emptyTemplateValue: {
     code: 2100,
     message: () => "A template's value holds an expression: write it inside the braces (§3.1).",
-  },
-  misplacedDocstring: {
-    code: 2101,
-    message: () =>
-      'A docstring stands first in the body of a function, struct, enum or trait, on the line after a declaration without one, or first in a module (§2.3).',
   },
   misplacedLabel: {
     code: 2130,

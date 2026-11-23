@@ -78,6 +78,10 @@ describe('the place a cursor is in', () => {
     expect(placeIn(...pair, 'fn f(p: Pair) -> Int: p. # a‸', '  first')).toBe('nothing');
   });
 
+  it('offers no identifiers in a regex pattern', () => {
+    expect(placeIn('fn f(): /pre‸fix/i')).toBe('nothing');
+  });
+
   it("is nothing in a docstring's text", () => {
     expect(placeIn('"""A module, ‸documented."""', '', 'fn f() -> Int: 1')).toBe('nothing');
   });

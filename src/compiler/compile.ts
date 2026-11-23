@@ -25,6 +25,7 @@ import { type Checker, checkProgram } from './checker/check.ts';
 import { anyGroupingsIn } from './checker/types/written/any-grouping.ts';
 import { lower, lowerTests, type Suite } from './lowering/lower.ts';
 import { type ModuleId, type Program, programModule } from './program/program.ts';
+import { literalDiagnostics } from './program/std-literals.ts';
 import type { FunctionDeclaration } from './syntax/declarations/index.ts';
 import { isMain } from './syntax/declarations/starts.ts';
 import type { AnyGroupings } from './syntax/types/index.ts';
@@ -60,6 +61,7 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
       source: tree.source,
       diagnostics: [
         ...tree.diagnostics,
+        ...literalDiagnostics(tree, program.stdLiterals),
         ...diagnostics,
         ...bindProgram(program).diagnosticsOf(id),
         ...(isStd ? [] : checkProgram(program).diagnosticsOf(id)),
