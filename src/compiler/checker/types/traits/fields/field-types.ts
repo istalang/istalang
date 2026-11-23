@@ -39,7 +39,7 @@ function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined
         entries().map((field) => field.name),
         without,
       );
-      return without.length === 0 ? aliasedAs(domain, { kind: 'keys', of }) : domain;
+      return without.length === 0 ? aliasedAs(domain, { kind: 'keyof', of }) : domain;
     };
     return {
       kind: 'closed',

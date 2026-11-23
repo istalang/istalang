@@ -9,6 +9,7 @@
 
 import { z } from 'zod';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { ConstantId, FunctionId, Label, Register } from '../operands.ts';
 import { callInstructions } from './calls.ts';
 import { controlInstructions } from './control.ts';
@@ -109,7 +110,20 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     written: [i.dst],
     read: [
       ...(i.callee.kind === 'value' ? [i.callee.register] : []),
-      ...i.arguments.flatMap((argument) => (argument.kind === 'value' ? [argument.register] : [])),
+      ...i.arguments.flatMap((argument) => {
+        switch (argument.kind) {
+          case 'omitted':
+            return [];
+          case 'value':
+            return [argument.register];
+          case 'whenGiven':
+            return [argument.condition, argument.register];
+          default: {
+            const unhandled: never = argument;
+            return unreachable(`Unknown call argument ${String(unhandled)}.`);
+          }
+        }
+      }),
     ],
     functions: i.callee.kind === 'function' ? [i.callee.function] : [],
   }),

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [reuse, lowering, definition, ir, instructions]
 ---
 
@@ -57,6 +57,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 - call the codec writing or reading a type, closed within an instance → `codecCall`, or `foundCodecCall` where a type may have none (`src/compiler/lowering/synthesized/boundary/codec-calls.ts`)
 - read JSON crossing in from the host, a mismatch handled as its source says (a host's `result` panics the instance, an `input` fails the host's call) → `inboundOf`, `emitInbound` (`src/compiler/lowering/synthesized/boundary/inbound.ts`)
 - write a derived codec's body from its type's form, one writer per direction → `derivedCodecEntry` (`src/compiler/lowering/synthesized/boundary/codecs.ts`), which direction an instance is from `ownEntryOf` (`src/compiler/lowering/tables/own-entries.ts`); a new form kind is a case in `Encoder.write` and `Decoder.read`
+- pass decoded fields to their initializer prologue → `Checker.json.fieldsCall` selects the same fields function as a source literal; Definition `Argument.whenGiven` supplies the decoded register only for a present key (§17.4).
 - apply a checker-recorded `Fit` (conversion plus optional wraps) to a register → `fittedValue`; fit a value of one type to another inside a synthesized entry, as the checker fits them → `fittedIn`; pass an entry's parameters on to a function of another type, or fit what it gave into what the entry gives (a wrapping, a trait dispatch) → `fittedArguments`, `fittedResult` (`src/compiler/lowering/functions/fits/index.ts`); a conversion of parts is rebuilt where the layout changes (`changesLayout`, `rebuilt`, `fits/parts.ts`) by one entry per pair of types (`ConversionEntry`, `src/compiler/lowering/tables/instances.ts`)
 - emit a constant or convert a `ConstantForm` / `CheckedAnnotation` → `emitConstant`, `constantValue`, `annotationValues` (`src/compiler/lowering/tables/constants.ts`); a constant closure’s body and specialization → `ConstantClosureOwner`; the types a form's value is built of → `typesIn` (`src/compiler/checker/surface/constant-form.ts`)
 - list an instruction's operands, the registers it moves out of among them, where control goes from it, or whether it ends a block → `operandsOf` (`moved`, which the verifier and codegen both read), `successorsOf`, `endsBlock` (`src/definition/instructions/instruction.ts`); what it owns, borrows and lets go of, and the registers owning before each instruction → the verifier's `effects` table, `owningBefore` (`src/definition/validation/ownership.ts`)

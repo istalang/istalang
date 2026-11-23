@@ -2,6 +2,23 @@
 import { expect, it } from 'vitest';
 import { navigable, renamed } from './navigation.test-kit.ts';
 
+it('renames field keys through a re-export of their declaring type', () => {
+  const client = (key: string) => `import Exposed from 'bridge'
+import Box from 'lib'
+fn key() -> keyof(Exposed) | keyof(Box): "${key}"
+fn read(b: Exposed) -> Int: b["${key}"]
+`;
+  const { program, named } = navigable({
+    main: client('tag'),
+    bridge: "export Box as Exposed from 'lib'\n",
+    lib: 'struct Box { tag: Int }\n',
+  });
+  expect(renamed(program, named('lib', 'tag'), 'label')).toEqual({
+    main: client('label'),
+    lib: 'struct Box { label: Int }\n',
+  });
+});
+
 it('renames a forwarded alias independently from the declaration, across star and namespace routes', () => {
   const files = {
     main: "import * as api from 'facade'\nfn use(): api.count(1)\n",

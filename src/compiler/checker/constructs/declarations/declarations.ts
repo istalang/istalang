@@ -55,6 +55,7 @@ import { functionPlace } from '../../surface/checked-annotation.ts';
 import { namesMemberParameter } from '../../types/traits/struct-keys.ts';
 import { namesOneType } from '../../types/type/index.ts';
 import { outcomeOf } from '../../types/type/well-known.ts';
+import { checkWrittenKeys } from '../../types/written/key-types.ts';
 import { checkFiniteAlias, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';
 
@@ -78,7 +79,13 @@ function checkTypeParameters(checker: CheckerContext, declaration: GenericDeclar
       checker.report(module, checkerDiagnostics.memberOfMemberParameter(memberOf.span, name.text));
     }
     if (parameter.defaultType !== undefined) {
-      checker.resolveType(checker.moduleOf(declaration), parameter.defaultType);
+      const module = checker.moduleOf(declaration);
+      checker.resolveType(module, parameter.defaultType);
+      checkWrittenKeys(
+        { checker, module, report: (d) => checker.report(module, d) },
+        parameter.defaultType,
+        () => checker.memberUnionOf(parameter),
+      );
     }
   }
 }

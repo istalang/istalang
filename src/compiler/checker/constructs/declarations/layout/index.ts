@@ -208,13 +208,18 @@ export class Layouts {
    * for its type arguments, as a shape written at its declaration; undefined for another type, or
    * a struct with an annotated field, whose shape would drop what the annotation says.
    */
-  nominalShapeOf(type: Type): AnonymousStructType | undefined {
+  nominalShapeOf(
+    type: Type,
+    include?: (field: FieldMember) => boolean,
+  ): AnonymousStructType | undefined {
     if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'StructDeclaration') {
       return undefined;
     }
     const fields = this.fieldsOf(type) ?? [];
     const annotated = fields.some((field) => (field.declared?.node.annotations?.length ?? 0) > 0);
-    return annotated ? undefined : shapeType(type.entity.declaration, fields);
+    return annotated
+      ? undefined
+      : shapeType(type.entity.declaration, include === undefined ? fields : fields.filter(include));
   }
 
   /**

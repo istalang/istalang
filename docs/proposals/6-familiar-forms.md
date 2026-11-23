@@ -177,15 +177,19 @@ Implemented in §5.1 for module constants and annotation fields.
 
 ### 16. Decoding JSON fills defaults
 
+Implemented in §17.4 and §5.2.
+
 - A field missing from an inbound object takes its default (§5.2), computed as a struct literal leaving the field out computes it: in declaration order, each seeing the fields before it. A variant’s fields follow the same rule. Decode supplied fields first, as a literal evaluates supplied arguments before running omitted defaults. For a type with a derived decoder, a missing field with no default is `none` if its type admits `None`, and fails otherwise. `Int | None` already *is* `Int?`. The field rule does not give every union a JSON codec (§17.4).
 - So a field `retries: Int? = 3` reads `3` when missing and `none` from `null`.
 - A `@JsonSkip` field reads back as its default, and as its type's `default()` only without one; a skipped field needs one of the two.
 
 ### 17. `_` fields are private to their module
 
+Implemented in §5.2.
+
 - A field whose name starts with `_`, a struct's, a shared struct's or a variant's, can be named only in the module declaring its type (§13.1), and in a test module importing it, as a `_` top-level name can: `s._x`, `s->_x`, `T{_x: …}`, a pattern naming it, `&s._x`. Elsewhere naming it is a compile error.
-- **A key is a name too.** A written key starting with `_` names the field it keys, under the same rule: `s["_x"]`, and a `"_x"` literal of type `keyof(S)`. Member syntax never reaches a `_` key through a keyed `index` (§10.2): `x._k` there is a compile error wherever it is written, since the `index`'s module is not the field's.
-- Outside its module, a literal of the type can omit the private field when it has a default, or copy it by spreading an existing value. A required private field without either prevents direct construction there. Decoding (Rule 16) and a field loop's places (§11.2) still reach it, as privacy is of names: an invariant isn't guaranteed by it.
+- **A key is a name too.** A written key starting with `_` names the field it keys. Where the expected type is a union, the literal needs one accessible key or ordinary-text interpretation among the arms that accept it. A direct access selects the receiver’s declaration. Examples include `s["_x"]`, and a `"_x"` literal of type `keyof(S)`. Member syntax never reaches a `_` key through a keyed `index` (§10.2): `x._k` there is a compile error wherever it is written, since the `index`'s module is not the field's.
+- Outside its module, a literal of the type can omit the private field when it has a default, or copy it by spreading an existing value. A required private field without a spread prevents construction by name there. Existing positional forms, such as `Secret{2}` or `Choice.Some(2)`, can still supply it. `Secret{_n}` is a named shorthand and `Choice.Some(_n: 2)` uses a label, so each requires access. Decoding (Rule 16) and a field loop's places (§11.2) still reach it, as privacy is of names: an invariant isn't guaranteed by it.
 - **Privacy is of names, not of data.** A value is copied whole (§7.2): `==`, persistence, JSON, spreads (`T{...s}`), field loops, `keyof` and mapped types reach every field, as they do today. A field loop outside the module reads `_x` as a key like any other; it never names it.
 - **Anonymous shapes have no owner.** A shape’s underscore keys are nameable, including after copying an eligible nominal value into an equal shape (§5.2). Mapped shapes follow the same rule. Privacy applies when the written name selects a nominal declaration; `_ = e` discards under Rule 18.
 

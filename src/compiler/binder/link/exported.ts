@@ -1,6 +1,6 @@
-/** Imports and re-exports resolve the published binding, including its contributors. Only a
- * named import in a test module can reach a private declaration (§13.1, §18). */
-import { isTestModule, type ModuleId, type Program } from '../../program/program.ts';
+/** Imports and re-exports retain a binding’s contributors. A test can also name a private
+ * declaration of a directly imported module, in the import list or through its namespace (§13.1). */
+import { type ModuleId, mayImportPrivate, type Program } from '../../program/program.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Bindings, BoundName } from '../bindings.ts';
 import { asBinding, declaredName } from '../bindings.ts';
@@ -20,11 +20,9 @@ export function importedName(
   source: ModuleId,
   name: Identifier,
 ): BoundName | undefined {
-  if (isTestModule(modules.program, links.module)) {
-    const privateEntity = modules.locals.get(source)?.privates.get(name.text);
-    if (privateEntity !== undefined) {
-      return declaredName(privateEntity);
-    }
+  const privateEntity = modules.locals.get(source)?.privates.get(name.text);
+  if (privateEntity !== undefined && mayImportPrivate(modules.program, links.module, source)) {
+    return declaredName(privateEntity);
   }
   return exportedName(modules, links, source, name);
 }

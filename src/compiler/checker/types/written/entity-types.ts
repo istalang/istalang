@@ -8,12 +8,11 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Entity } from '../../../binder/entities.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { substitutionFor } from '../parts/substitution.ts';
-import { aliasedAs } from '../type/alias-uses.ts';
+import { aliasedAs, type DeclaredAliasUse } from '../type/alias-uses.ts';
 import { fnType } from '../type/function-types.ts';
 import { type NominalDeclaration, nominalType, parameterType, type Type } from '../type/index.ts';
 import { errorType, primitiveType } from '../type/primitives.ts';
-import { aliasInstance } from './type-match.ts';
+import { aliasAtArguments, aliasInstance } from './type-match.ts';
 
 /**
  * The type `entity` names, given the arguments `typeArgumentsOf` finds for a generic declaration: a
@@ -50,14 +49,8 @@ export function typeOfEntity(
           if (typeArguments === undefined) {
             return errorType;
           }
-          // No arguments name a generic alias as a whole, its own parameters standing in it.
-          const substitution =
-            typeArguments.length === 0
-              ? new Map()
-              : substitutionFor(declaration.typeParameters, typeArguments);
-          const aliased = checker.aliasedType(declaration);
-          const type = aliasInstance(declaration, aliased, substitution, checker.typeRules);
-          return aliasedAs(type, { kind: 'alias', declaration, arguments: typeArguments });
+          const use: DeclaredAliasUse = { kind: 'alias', declaration, arguments: typeArguments };
+          return aliasedAs(aliasAtArguments(checker, declaration, use), use);
         }
         case 'AssociatedType':
           // Named bare inside its own declaration, it is the type it stands for there (§5.2).

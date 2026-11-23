@@ -95,6 +95,7 @@ export interface ConstraintNote {
  * through these alone, never through `program`.
  */
 export interface ProgramInputs {
+  readonly mayNamePrivate: (reader: ModuleId, owner: ModuleId) => boolean;
   /** `module`'s top-level items, as its tree holds them. */
   readonly itemsOf: (module: ModuleId) => SyntaxTree['root']['items'];
   /** The modules `module`'s imports name. */

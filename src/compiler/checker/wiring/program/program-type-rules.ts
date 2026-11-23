@@ -59,7 +59,6 @@ import { type FieldOfType, type KeysType, unfolded } from '../../types/type/comp
 import { nominalPartsOf } from '../../types/type/field-projections.ts';
 import { functionType } from '../../types/type/function-types.ts';
 import {
-  type AnonymousStructType,
   type Constraint,
   type Type,
   typeParameterOf,
@@ -105,7 +104,7 @@ interface ProgramTypeRules {
 /** What the program's rules read of its declarations: struct layouts. */
 interface TypeRuleSeams {
   /** A nominal struct's shape, which its layouts know. */
-  readonly layouts: { readonly nominalShapeOf: (type: Type) => AnonymousStructType | undefined };
+  readonly layouts: { readonly nominalShapeOf: Fitting['shapeOf'] };
 }
 
 /** The rules of `checker`'s program, its answers kept in its entries. */
@@ -160,7 +159,7 @@ export function programTypeRules(
   const fitting: Fitting = {
     ...typeRules,
     ...instantiationsIn(checker),
-    shapeOf: (type) => layouts.nominalShapeOf(type),
+    shapeOf: (type, include) => layouts.nominalShapeOf(type, include),
     ...futures,
   };
   return { typeRules, fitting };

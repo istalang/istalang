@@ -29,11 +29,11 @@ import { parentOf } from '../../../syntax/tree/index.ts';
 import type { StructType, TypeNode } from '../../../syntax/types/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { KeySource } from '../../surface/checked-field.ts';
 import { unionOf } from '../algebra/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { membersOf, namesOneType, type StructValueType, type Type } from '../type/index.ts';
 import { errorType, isPrimitive, literalType } from '../type/primitives.ts';
-import { keysOwner } from '../written/key-types.ts';
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or a shape.
@@ -198,17 +198,17 @@ export function isKeyWithin(checker: CheckerContext, key: Type, keys: Type): boo
  * undefined. A String literal compared with it is a key of that struct too (§5.2).
  */
 export function keyOwnerOfValue(
-  context: Pick<BodyContext, 'checker' | 'entityOf' | 'typeOf' | 'resolveType'>,
+  context: Pick<BodyContext, 'entityOf' | 'typeOf' | 'resolveType'>,
   value: Expression,
-): Type | undefined {
+): KeySource | undefined {
   const bare = unparenthesized(value);
   const entity = bare.kind === 'Identifier' ? context.entityOf(bare) : undefined;
   const keys =
     entity?.kind === 'type' && entity.declaration.kind === 'TypeParameter'
       ? entity.declaration.memberOf
       : undefined;
-  if (keys?.kind === 'KeyofType') {
-    return context.resolveType(keys.owner);
+  if (keys !== undefined) {
+    return context.resolveType(keys);
   }
   if (entity?.kind === 'variable' && entity.owner.kind === 'FieldHeader') {
     const { key, subject } = entity.owner;
@@ -216,9 +216,9 @@ export function keyOwnerOfValue(
       key.span.segment === entity.name.span.segment &&
       key.span.from <= entity.name.span.from &&
       entity.name.span.to <= key.span.to;
-    return inKey ? context.typeOf(subject) : undefined;
+    return inKey ? { kind: 'keyof', of: context.typeOf(subject) } : undefined;
   }
-  return keysOwner(context.checker.fitting, context.typeOf(value));
+  return context.typeOf(value);
 }
 
 /**
@@ -228,7 +228,7 @@ export function keyOwnerOfValue(
 export function recordPatternKeys(
   context: Pick<BodyContext, 'recordKey'>,
   pattern: Pattern,
-  owner: Type | undefined,
+  owner: KeySource | undefined,
 ): void {
   if (owner === undefined) {
     return;

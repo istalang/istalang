@@ -247,13 +247,13 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     instantiated: (fieldGivenBy, by) => readThrough(fieldGivenBy, by.field),
     joined: firstFound,
   },
-  keyOwnerOf: {
+  keyFieldsOf: {
     at:
       ({ records }, pass) =>
       (literal) =>
-        records.keyOwners.get(literal, pass),
-    instantiated: (keyOwnerOf, by) => readThrough(keyOwnerOf, by.concrete),
-    joined: firstFound,
+        records.keyFields.get(literal, pass) ?? [],
+    instantiated: (fieldsOf, by) => (literal) => fieldsOf(literal).map(by.field),
+    joined: everyListed,
   },
   coreOf: {
     at:

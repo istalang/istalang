@@ -42,7 +42,7 @@ import type { EntryTable } from '../../../../foundation/structures/entries/index
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { directFunction } from '../../../binder/function-names.ts';
-import { typeParametersOf } from '../../../syntax/declarations/index.ts';
+import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { callWithTypes } from '../../resolution/applying/silent-choice.ts';
@@ -58,18 +58,20 @@ import {
   type JsonDirection,
   type JsonField,
   jsonTraits,
+  type SkippedValue,
   variantTagKey,
 } from '../../surface/json-form.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/resolved-call.ts';
-import { optionalInner, sameNormalForm } from '../../types/identity/identity.ts';
+import { admitsNone } from '../../types/algebra/index.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/type-parts.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownConstraint } from '../../types/traits/constraints.ts';
+import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
+import { declaresDefault } from '../../types/type/field-defaults.ts';
 import type {
-  Constraint,
   FieldMember,
   LiteralType,
   NominalType,
@@ -79,6 +81,7 @@ import type {
 } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import type { Annotations } from '../annotations/index.ts';
+import { partMissing } from './codec-parts.ts';
 
 /**
  * Why a handle has no codec, a std one such as a slot or a shared struct alike: its values have an
@@ -93,12 +96,6 @@ const unionHasNoForm = 'a JSON form, which a union has only as an optional or as
 interface JsonFormSeams {
   readonly checker: CheckerContext;
   readonly annotations: Annotations;
-}
-
-/** What a derived codec writes and reads of a type: each part's type, named for a diagnostic. */
-interface Part {
-  readonly name: string;
-  readonly type: Type;
 }
 
 /**
@@ -153,8 +150,27 @@ export class JsonForms implements JsonCodecs {
     return { kind: 'derived', call: this.#jsonCall(derivedCodecs[direction], [type]) };
   }
 
-  skippedDefaultOf(type: Type): ResolvedCall | undefined {
-    return defaultWitness(searchSite(this.#seams.checker), type);
+  fieldsCall(type: NominalType, variant?: string): FunctionCall {
+    const { declaration } = type.entity;
+    if (declaration.kind !== 'StructDeclaration' && declaration.kind !== 'EnumDeclaration') {
+      return unreachable('Only a struct or variant declares JSON field initializers.');
+    }
+    const row = writtenFieldGroups(declaration).find(
+      ({ name }) => name === (variant ?? declaration.name.text),
+    );
+    const entry = row?.defaults();
+    return (
+      (entry && callWithTypes(this.#seams.checker, [directFunction(entry)], type.arguments)) ??
+      unreachable('A decoded row with an initializer has an instantiable fields entry.')
+    );
+  }
+
+  skippedValueOf(field: FieldMember): SkippedValue | undefined {
+    if (declaresDefault(field)) {
+      return { kind: 'initializer' };
+    }
+    const call = defaultWitness(searchSite(this.#seams.checker), field.type);
+    return call && { kind: 'witness', call };
   }
 
   codecOf(type: Type, direction: JsonDirection): ResolvedCall | undefined {
@@ -260,7 +276,11 @@ export class JsonForms implements JsonCodecs {
   }
 
   #record(type: StructValueType, fields: readonly FieldMember[]): FormOrNone {
-    return { kind: 'record', type, fields: fields.map((field) => this.#field(field)) };
+    return {
+      kind: 'record',
+      type,
+      fields: fields.map((field) => this.#field(field)),
+    };
   }
 
   #enum(type: NominalType): FormOrNone {
@@ -281,14 +301,20 @@ export class JsonForms implements JsonCodecs {
 
   #field(field: FieldMember): JsonField {
     const { annotations } = this.#seams;
+    const { name, type } = field;
+    const key = annotations.jsonNameOf(field);
+    if (annotations.fieldHas(field, 'jsonSkip')) {
+      const missing = this.skippedValueOf(field);
+      if (missing !== undefined) {
+        return { kind: 'skipped', name, type, key, missing };
+      }
+    }
     return {
-      name: field.name,
-      key: annotations.jsonNameOf(field),
-      type: field.type,
-      skipped: annotations.fieldHas(field, 'jsonSkip')
-        ? this.skippedDefaultOf(field.type)
-        : undefined,
-      optional: optionalInner(field.type) !== undefined,
+      kind: 'key',
+      name,
+      type,
+      key,
+      missing: { kind: declaresDefault(field) ? 'initializer' : this.#missing(type) },
       codec: annotations.fieldHas(field, 'jsonBigInt')
         ? {
             write: this.callOf(codecHelpers.encodeBigInt, []),
@@ -296,6 +322,11 @@ export class JsonForms implements JsonCodecs {
           }
         : undefined,
     };
+  }
+
+  #missing(type: Type): 'none' | 'required' {
+    const rules = this.#seams.checker.typeRules;
+    return mustHold(admitsNone(type, rules), budgetReadingOf(rules)) ? 'none' : 'required';
   }
 
   /**
@@ -338,55 +369,4 @@ function literalsForm(union: UnionType): DerivedForm | undefined {
     }
   }
   return { kind: 'literals', type: union, groups };
-}
-
-/** The first part of `form` that doesn't meet `constraint` within `search`, said as it lacks. */
-function partMissing(
-  form: DerivedForm,
-  constraint: Constraint,
-  search: CodecSearch,
-): string | undefined {
-  const failing = partsOf(form).find(({ type }) => !search(type, constraint));
-  return failing === undefined
-    ? undefined
-    : `its ${failing.name} to be ${constraint.trait.name.text}`;
-}
-
-/**
- * The parts a derived codec writes and reads through their own types' codecs. A host value's are
- * its type arguments, whose values its host's JSON holds (§17.2); a host handle crosses as its id,
- * holding none.
- */
-function partsOf(form: DerivedForm): readonly Part[] {
-  const crossing = (fields: readonly JsonField[]): readonly Part[] =>
-    fields
-      .filter((field) => field.skipped === undefined && field.codec === undefined)
-      .map((field) => ({ name: `field '${field.name}'`, type: field.type }));
-  switch (form.kind) {
-    case 'record':
-      return crossing(form.fields);
-    case 'enum':
-      return form.variants.flatMap((variant) => crossing(variant.fields));
-    case 'tuple':
-      return form.type.elements.map((type, index) => ({ name: `element ${index}`, type }));
-    case 'literals':
-      return form.groups.map(({ base }) => ({ name: 'base', type: base }));
-    case 'difference':
-      return [{ name: 'left side', type: form.type.of }];
-    case 'host': {
-      const { declaration } = form.type.entity;
-      if (isHandleDeclaration(declaration)) {
-        return [];
-      }
-      const parameters = typeParametersOf(declaration.typeParameters);
-      return form.type.arguments.map((type, index) => ({
-        name: `type argument '${parameters[index]?.name.text ?? index}'`,
-        type,
-      }));
-    }
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
-  }
 }

@@ -1,0 +1,31 @@
+# Missing nullable fields bypass the codec; supplied JSON null remains observable by it (§17.4).
+import * as json, Json from 'json'
+import assertEq, mock, Suite, Test, test from 'testing'
+
+struct Row { n: Json }
+fn increment(n: Int) -> Int: n + 1
+struct Counts { z: Int = increment(0), a: Int = increment(z) }
+@Suite{"json › field decoding"}
+fn suite() -> Array<Test>: [
+  test("calls supplied codec once", fn(): {
+    const m = mock(Json.fromJson, fn(j: Json, path: String) -> Result<Json>: Ok(42))
+    const missing = json.parse<Row>("{}")
+    const supplied = json.parse<Row>("{\"n\":null}")
+    assertEq(
+      (missing, supplied)
+      (
+        Ok(Row{none})
+        Ok(Row{42})
+      )
+    )
+    assertEq(m.calls().length(), 1)
+  })
+  test("runs only omitted initializers, once in declaration order", fn(): {
+    const m = mock(increment, fn(n: Int) -> Int: n + 1)
+    const missing = json.parse<Counts>("{}")
+    const supplied = json.parse<Counts>("{\"z\":5}")
+    assertEq(missing, Ok(Counts{z: 1, a: 2}))
+    assertEq(supplied, Ok(Counts{z: 5, a: 6}))
+    assertEq(m.calls(), [(0,), (1,), (5,)])
+  })
+]
