@@ -1,7 +1,7 @@
 /**
  * Key types (docs/proposals/4-computed-types.md §8): `keyof(S)`, `S[K]`, `keyof({})` as `Never`, the
  * precedence of `.Name`, `[K]` and `?` over `keyof` and `|`, `a < b[c] > (d)` read as a call, `s[k]`
- * read before any `index`, a single key as a place (written, compound-assigned, passed by `&`, the
+ * read before any `op_index`, a single key as a place (written, compound-assigned, passed by `&`, the
  * receiver of a method taking `&self`), writes through several keys converting into each field,
  * and what a key may not do.
  */
@@ -42,11 +42,11 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
     ).toBe(42);
   });
 
-  it('reads `s[k]` before any `index` when `K` is within `keyof(S)`, and calls `index` on `s["field"]` when `S` declares `index`', async () => {
+  it('reads `s[k]` before any `op_index` when `K` is within `keyof(S)`, and calls `op_index` on `s["field"]` when `S` declares `op_index`', async () => {
     const decls = [
       ...keyDecls,
       'struct WithIndex { region: String }',
-      'fn index(self: WithIndex, k: String) -> String: `indexed:${k}`',
+      'fn op_index(self: WithIndex, k: String) -> String: `indexed:${k}`',
       'fn readKey(s: Settings, k: keyof(Settings)) -> Int | String: s[k]',
     ];
     expect(
@@ -59,7 +59,7 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
           '  case Int as n: String(n)',
           '  case str: str',
           'const w = WithIndex{region: "us"}',
-          // `w` has `index(WithIndex, String)`, so `"region"` infers as `String` and calls `index`
+          // `w` has `op_index(WithIndex, String)`, so `"region"` infers as `String` and calls `op_index`
           'const viaIndex = w["region"]',
           // `k` has literal type `"region"` (within `keyof(WithIndex)`), so `w[k]` reads the field!
           'const k: "region" = "region"',

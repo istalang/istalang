@@ -50,6 +50,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {
+  conventionOf,
   isAlias,
   ownCallEntity,
   qualifies,
@@ -321,9 +322,10 @@ export class LocalBinder {
     return defined;
   }
 
-  /** Declares a camelCase variable whose declaring node is `owner`. */
+  /** Declares the local name of `owner`, which may itself be a function. */
   declareVariable(scope: Scope, name: Identifier, owner: VariableOwner): void {
-    this.declare(scope, name, variableEntity(this.module, name, owner), { convention: 'value' });
+    const entity = variableEntity(this.module, name, owner);
+    this.declare(scope, name, entity, { convention: conventionOf(entity) });
   }
 
   /**

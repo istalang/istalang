@@ -270,7 +270,7 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
         bindConstraints(binder, member.constraints, inner);
         return;
       default:
-        binder.checkConvention(member.name, 'value');
+        binder.checkConvention(member.name, 'function');
         bindFunction(binder, member, inner);
     }
   });

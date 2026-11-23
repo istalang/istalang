@@ -134,7 +134,7 @@ function readPart(builder: FlowBuilder, node: TupleElement, part: Part): ValueId
   return into;
 }
 
-/** `a[k]`: the call of the container's `index`, or the field a key names. */
+/** `a[k]`: the call of the container's `op_index`, or the field a key names. */
 function index(builder: FlowBuilder, node: Index): ValueId {
   const container = stepTarget(builder, node, node.target);
   const key = builder.expression(node.index);

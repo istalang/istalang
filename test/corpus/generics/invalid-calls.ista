@@ -10,7 +10,7 @@ import * as time from 'time'
 
 struct Money { cents: Int }
 
-fn add(left: Money, right: Money) -> Money:
+fn op_add(left: Money, right: Money) -> Money:
   Money{cents: left.cents + right.cents}
 
 fn identity<T>(value: T) -> T: value
@@ -20,12 +20,12 @@ fn same<T>(first: T, second: T) -> T: first
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const a = identity<Int, String>(1)
-  const b = add<Int>(
+  const b = op_add<Int>(
     Money{cents: 1}
     Money{cents: 2}
   )
   const c = same(1, "x")
-  const d = time.add(
+  const d = time.op_add(
     Money{cents: 1}
     Money{cents: 2}
   )

@@ -5,7 +5,7 @@
  * - A place is a variable, or a field, tuple element or indexed element of one, at any depth
  *   (syntax `isPlace`, by which the parser reports a target or `&` argument that is none). A field
  *   or item whose write its value's type refuses is no place (types/traits/fields/writes.ts), nor
- *   a getter, whose value is computed on each read (§5.2), nor a keyed read, a call of `index`
+ *   a getter, whose value is computed on each read (§5.2), nor a keyed read, a call of `op_index`
  *   (§10.2). Its root decides: a
  *   `let` may change, and so may a reference parameter, which changes the caller's place. A
  *   by-value parameter is as if declared `const` (§6.1), and a `const`, top-level or local, is
@@ -13,11 +13,11 @@
  *   or an extern constant (§17.2).
  * - A change counts as the root `let` being changed, so it isn't warned about as never reassigned.
  *   A reference marks its root as referenced, which lowering gives storage a reference can reach,
- *   and so does an element written, since its `setIndex` takes the container by `&`.
- * - Writing an indexed element (`xs[i] = v`, `&m[k]`, `a[i].b = v`) reads it with the `index`
- *   its indexing resolved and writes it back with `setIndex(&container, key, element)`, found like
- *   an operator's function, so any type with a `setIndex` takes element writes (§6.2, §10.2). Each
- *   indexed step of a changing place records its `setIndex`, and both functions must run at once
+ *   and so does an element written, since its `op_setIndex` takes the container by `&`.
+ * - Writing an indexed element (`xs[i] = v`, `&m[k]`, `a[i].b = v`) reads it with the `op_index`
+ *   its indexing resolved and writes it back with `op_setIndex(&container, key, element)`, found like
+ *   an operator's function, so any type with an `op_setIndex` takes element writes (§6.2, §10.2). Each
+ *   indexed step of a changing place records its `op_setIndex`, and both functions must run at once
  *   (collection-functions.ts).
  * - A field a key reads, `s[k]` (§10.2), is a field path, as `s.name` is: no accessor. A key of one
  *   name is one field. A key that may name several is no place to pass by `&`, which would let the
@@ -114,7 +114,7 @@ function changePlace(context: BodyContext, node: Expression, use: PlaceUse): boo
 /**
  * Whether a place passed by `&` reaches one field wherever a key reads one: a key that may name
  * several is reported (§7.3). An element written past such a key passes its container by `&` to
- * `setIndex`, so it is passed by `&` too.
+ * `op_setIndex`, so it is passed by `&` too.
  */
 function referencesOneField(
   context: BodyContext,
@@ -139,7 +139,7 @@ function referencesOneField(
   return true;
 }
 
-/** Whether `step` reaches an element through its container's `index`, not a field by a key. */
+/** Whether `step` reaches an element through its container's `op_index`, not a field by a key. */
 function isElementStep(context: BodyContext, step: Index): boolean {
   return context.fieldReads.of(step) === undefined;
 }
@@ -402,7 +402,7 @@ function accessorsOf(context: BodyContext, node: Expression): readonly (Derefere
 }
 
 /**
- * Makes the `setIndex` writing back each element the place `node` reaches; false after a report.
+ * Makes the `op_setIndex` writing back each element the place `node` reaches; false after a report.
  */
 function writesAccessors(context: BodyContext, node: Expression): boolean {
   return accessorsOf(context, node).every(
@@ -410,7 +410,7 @@ function writesAccessors(context: BodyContext, node: Expression): boolean {
   );
 }
 
-/** Makes the `setIndex` writing back the element `node` reads, changed; false after a report. */
+/** Makes the `op_setIndex` writing back the element `node` reads, changed; false after a report. */
 function writesElement(context: BodyContext, node: Index): boolean {
   const container = context.typeOf(node.target);
   const key = context.typeOf(node.index);

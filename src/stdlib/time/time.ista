@@ -15,24 +15,24 @@ extern fn now() -> Time
 
 extern K fn at<K in Persistence>(time: Time) -> Future<Unit, K>
 
-fn add(left: Time, right: Duration) -> Time:
+fn op_add(left: Time, right: Duration) -> Time:
   Time{value: left.value + right.value}
 
-fn add(left: Duration, right: Duration) -> Duration:
+fn op_add(left: Duration, right: Duration) -> Duration:
   Duration{value: left.value + right.value}
 
-fn multiply(left: Duration, right: Int) -> Duration:
+fn op_multiply(left: Duration, right: Int) -> Duration:
   Duration{value: left.value * right} # Duration * int
 
 K fn delay<K in Persistence>(duration: Duration) -> Future<Unit, K>:
   at(now() + duration)
 
 # Times and durations are ordered as the milliseconds they hold (§8.4 `Comparable`).
-fn compare(left: Time, right: Time) -> Int:
-  compare(left.value, right.value)
+fn op_compare(left: Time, right: Time) -> Int:
+  op_compare(left.value, right.value)
 
-fn compare(left: Duration, right: Duration) -> Int:
-  compare(left.value, right.value)
+fn op_compare(left: Duration, right: Duration) -> Int:
+  op_compare(left.value, right.value)
 
 # ISO 8601 text (§19.2, §17.4). Both are Stringable and Parsable, and cross as JSON as that text.
 #

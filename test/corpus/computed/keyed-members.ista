@@ -1,6 +1,6 @@
 # outcome: "Berlin|Berlin|5|Berlin|5|ACME|hi Ada|none|7"
-# Keyed members (§10.2): `x["k"]` chooses an `index` keyed by a member parameter as its call
-# `index(x, "k")` does, the key its literal type, and `x.k`, where `x`'s type has no member `k`,
+# Keyed members (§10.2): `x["k"]` chooses an `op_index` keyed by a member parameter as its call
+# `op_index(x, "k")` does, the key its literal type, and `x.k`, where `x`'s type has no member `k`,
 # is `x["k"]`. Each key is its own instantiation, so each read has its own type; a chain chooses
 # each read once its receiver is known, and `x.k(…)` calls the function a read gives.
 
@@ -21,7 +21,7 @@ fn scope<S is struct { [_] is Node }>(self: Group<S>) -> Reads<S>:
 
 struct Reads<S is struct { [_] is Node }> { m: S }
 
-fn index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
+fn op_index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
   self.m[key].scope()
 
 struct Company { size: Field<Int>, name: Field<String> }
@@ -31,7 +31,7 @@ type Event = "greet" | "count"
 
 struct Hooks { name: String }
 
-fn index<K in Event>(self: Hooks, key: K) -> fn(String) -> String:
+fn op_index<K in Event>(self: Hooks, key: K) -> fn(String) -> String:
   match key:
     case "greet": fn(who: String) -> String: `hi ${who}`
     case _: fn(who: String) -> String: `${who.length()}`
@@ -50,7 +50,7 @@ ista async fn _main() -> String:
     m: Supplier:
       city: Field{value: "Berlin"}
       company: Group{fields: company}
-  const called: String? = index(d, "city")
+  const called: String? = op_index(d, "city")
   const city: String? = d["city"]
   const size: Int? = d["company"]["size"]
   const memberCity: String? = d.city

@@ -5,7 +5,7 @@
  * implicit, is a call of the flow, or a function it names as a value; and a program checking
  * accepts runs no code of unknown value, tests nothing it can't tell, and computes no value of no
  * type. Its every body is swept: functions', defaults', and constants' initializers. Two calls
- * checking records are never made: the `index` of an element an assignment writes with `setIndex`
+ * checking records are never made: the `op_index` of an element an assignment writes with `op_setIndex`
  * alone (build/places.ts), and an array pattern's item or rest no test or binding reads, as a
  * wildcard's.
  */
@@ -48,7 +48,7 @@ interface Held {
   /** The nodes their temporaries are of, and the nodes of the places they name. */
   readonly nodes: Set<unknown>;
   readonly calls: Set<ResolvedCall>;
-  /** The elements written with `setIndex`. */
+  /** The elements written with `op_setIndex`. */
   readonly written: Set<unknown>;
   /** Where code checking found a mistake in runs, which a program it accepts has none of. */
   readonly unknown: SyntaxNode[];

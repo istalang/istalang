@@ -1,6 +1,6 @@
 # outcome: "a=10;b=7; 17 3 100 0 1"
 # A program's own collection type (§3.3, §10.2, §8.4): a map literal of it starts from its
-# `default()` and assigns each entry with its `setIndex`, a spread's items included; `for` runs the
+# `default()` and assigns each entry with its `op_setIndex`, a spread's items included; `for` runs the
 # cursor its `iterate` gives; and its elements are places, also inside an array of them.
 
 import * as runtime from 'runtime'
@@ -9,12 +9,12 @@ struct Bag { keys: Array<String>, values: Array<Int> }
 
 fn Bag.default() -> Bag: Bag{keys: [], values: []}
 
-fn index(self: Bag, key: String) -> Int:
+fn op_index(self: Bag, key: String) -> Int:
   const position = self.keys.indexOf(key)
   if position < 0: panic("No " + key + " in the bag.")
   else: self.values[position]
 
-fn setIndex(self: &Bag, key: String, value: Int):
+fn op_setIndex(self: &Bag, key: String, value: Int):
   const position = self.keys.indexOf(key)
   if position < 0:
     self.keys.push(key)

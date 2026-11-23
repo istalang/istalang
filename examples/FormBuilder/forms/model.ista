@@ -137,11 +137,11 @@ fn load<S is struct { [_] is FormNode }>(self: Group<S>, v: Group<S>.Seen) -> Un
   for f, node in ...self.fields: node.load(v[f])
 
 # What an expression reads of a group: each node by its name, `data.company.size`, read through
-# the keyed `index` (§10.2), so each read is tracked alone. A scope is no value: nothing compares,
+# the keyed `op_index` (§10.2), so each read is tracked alone. A scope is no value: nothing compares,
 # passes or encodes one, and no whole-value read is given until an expression needs one.
 struct GroupScope<S is struct { [_] is FormNode }> { _m: S }
 
-fn index<S is struct { [_] is FormNode }, K in keyof(S)>(self: GroupScope<S>, key: K) -> S[K].Scope:
+fn op_index<S is struct { [_] is FormNode }, K in keyof(S)>(self: GroupScope<S>, key: K) -> S[K].Scope:
   self._m[key].scope()
 
 # A repeat. R is the row's node: a Group, a single Field (a multiselect's choice), or a mounted form.

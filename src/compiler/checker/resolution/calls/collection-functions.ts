@@ -1,18 +1,18 @@
 /**
  * A collection's own functions (§3.3, §10.2).
  *
- * - Writing an element is one call, whoever writes it: `setIndex(&container, key, element)`,
- *   found like an operator's function, so any type with a `setIndex` takes element writes. A
+ * - Writing an element is one call, whoever writes it: `op_setIndex(&container, key, element)`,
+ *   found like an operator's function, so any type with an `op_setIndex` takes element writes. A
  *   place's element written (`xs[i] = v`, `&m[k]`) and a map literal's entry of a declared type
  *   (§3.3: an entry is `c[k] = v`) both make it here.
- * - They run at once: an element is read with `index` and written back with `setIndex` around the
+ * - They run at once: an element is read with `op_index` and written back with `op_setIndex` around the
  *   change that the statement or call making it needs done there and then, and a map literal of a
- *   declared type assigns its entries with `setIndex` before the literal has a value. An async one
+ *   declared type assigns its entries with `op_setIndex` before the literal has a value. An async one
  *   would give a future where a value or a finished write is needed, so none may be async.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { collectionFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
@@ -33,7 +33,7 @@ interface ElementWrite {
 }
 
 /**
- * Makes the `setIndex` call writing an element; false after a report. One written into a local
+ * Makes the `op_setIndex` call writing an element; false after a report. One written into a local
  * whose uses still decide its type, as `m["a"] = 1` into an open `[:]`, is made once they have, so
  * what is written bounds the local rather than settling it first (proposal 21, Rule 3).
  */
@@ -50,10 +50,10 @@ export function writeElement(context: BodyContext, write: ElementWrite): boolean
   return made ?? true;
 }
 
-/** Makes the `setIndex` call writing an element as it now stands; false after a report. */
+/** Makes the `op_setIndex` call writing an element as it now stands; false after a report. */
 function madeElementWrite(context: BodyContext, write: ElementWrite): boolean {
   const { node, role, container, key, element } = write;
-  const name = collectionFunctions.setIndex;
+  const name = operatorFunctions.setIndex;
   const made = implicitCall(context, {
     node,
     role,

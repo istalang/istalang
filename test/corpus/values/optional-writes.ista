@@ -9,7 +9,7 @@ struct Pair { first: Int?, second: Int }
 
 struct Count { n: Int }
 
-fn add(left: Count?, right: Int) -> Count:
+fn op_add(left: Count?, right: Int) -> Count:
   Count{n: (left?.n ?? 0) + right}
 
 fn early(stop: Bool) -> Unit?:

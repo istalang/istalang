@@ -1,6 +1,6 @@
 # outcome: "x|Berlin|5|Ada|Ada|Ada|ACME|-|in"
 # A call whose result is computed from its own type parameters (§8.1) — an associated type, a
-# field's type, a keyed `index`'s `S[K].Scope`, `S[K].Inner.Scope` with `S` given by its receiver
+# field's type, a keyed `op_index`'s `S[K].Scope`, `S[K].Inner.Scope` with `S` given by its receiver
 # — gives what takes it the type that result reduces to, so a generic call it is passed to infers
 # from it: `text(scopeOf(…))` gives `T` a `String`.
 
@@ -14,7 +14,7 @@ fn scope<T>(self: Field<T>) -> T?: self.value
 
 struct Reads<S is struct { [_] is Node }> { m: S }
 
-fn index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
+fn op_index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
   self.m[key].scope()
 
 fn scopeOf<N is Node>(node: N) -> N.Scope: node.scope()
@@ -57,7 +57,7 @@ ista async fn _main() -> String:
     text(scopeOf(Field{value: "x"}))
     text(fieldOf(place, "city"))
     text(fieldOf(place, "zip"))
-    text(index(d, "name"))
+    text(op_index(d, "name"))
     text(d["name"])
     text(d.name)
     text(some?.company)

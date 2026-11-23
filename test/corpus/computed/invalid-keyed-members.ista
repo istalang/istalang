@@ -6,7 +6,7 @@
 # error: 5013 at 42:9
 # error: 5228 at 43:5
 # Keyed members (§10.2): each key reads with its own type; a name no key or member serves lists the
-# keys (a name a member and a keyed index both serve is rules/getters.test.ts's); a map's `index`
+# keys (a name a member and a keyed index both serve is rules/getters.test.ts's); a map's `op_index`
 # takes any String, so its members keep their meaning; a keyed read is no place.
 
 trait Node { type Scope, fn scope(self: Self) -> Self.Scope }
@@ -24,7 +24,7 @@ fn scope<S is struct { [_] is Node }>(self: Group<S>) -> Reads<S>:
 
 struct Reads<S is struct { [_] is Node }> { m: S }
 
-fn index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
+fn op_index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
   self.m[key].scope()
 
 struct Company { size: Field<Int>, name: Field<String> }

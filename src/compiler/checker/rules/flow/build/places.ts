@@ -5,11 +5,11 @@
  * - A place is a variable or the value behind a handle (`*x`, `x->`), with fields, tuple elements
  *   and keyed fields read off it: a `Place` of parts.
  * - An indexed element is reached through its container's accessors instead: read with the
- *   container's `index` where the place is entered, the read part then the place's root, which a
+ *   container's `op_index` where the place is entered, the read part then the place's root, which a
  *   compound assignment reads and `&` passes. A change to it is made to it as it stands then: read
- *   anew, changed, and written back with `setIndex(&container, key, element)` (the implicit
+ *   anew, changed, and written back with `op_setIndex(&container, key, element)` (the implicit
  *   `write`), innermost first, so what changed another part meanwhile stays changed. An assignment
- *   ending at an element writes it with `setIndex` alone, never reading it.
+ *   ending at an element writes it with `op_setIndex` alone, never reading it.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -65,7 +65,7 @@ function enteredAt(builder: FlowBuilder, node: Expression): EnteredPlace {
 
 /**
  * `entered` stepped into by `step`, the place it then names: a part of it, or an element its
- * container's `index` reads, changed by reading it anew and writing it back.
+ * container's `op_index` reads, changed by reading it anew and writing it back.
  */
 function stepInto(builder: FlowBuilder, entered: EnteredPlace, step: PlaceStep): EnteredPlace {
   const { place, changing } = entered;
@@ -121,7 +121,7 @@ function changed({ place, changing }: EnteredPlace, change: (now: Place) => void
   }
 }
 
-/** The element of `container` at `key`, read now with the `index` checking resolved at `node`. */
+/** The element of `container` at `key`, read now with the `op_index` checking resolved at `node`. */
 function indexed(builder: FlowBuilder, node: Index, container: Place, key: ValueId): ValueId {
   return resolvedCall(builder, builder.body.resolved.get(node), {
     site: node,
@@ -138,7 +138,7 @@ interface AssignedPlace {
 
 /**
  * Enters the place `target` names for an assignment: a variable assigned whole, a part of a place,
- * or an element its container's `setIndex` writes, never read unless asked to (a map may not hold
+ * or an element its container's `op_setIndex` writes, never read unless asked to (a map may not hold
  * its key yet).
  */
 export function enterAssigned(builder: FlowBuilder, target: Expression): AssignedPlace {
@@ -217,7 +217,7 @@ interface Element {
   readonly element: ValueId;
 }
 
-/** `setIndex(&container, key, element)`: the element written back into its container. */
+/** `op_setIndex(&container, key, element)`: the element written back into its container. */
 function writeElement(builder: FlowBuilder, index: Index, { container, key, element }: Element) {
   const place: Argument = { kind: 'place', place: container };
   implicitCall(builder, 'write', { site: index, passed: [place, key, element] });

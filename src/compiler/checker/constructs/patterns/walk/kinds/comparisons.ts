@@ -7,7 +7,7 @@
  *   (../selections.ts), and a field's `==` its type fixes to fail here (§11.3), each a `never` test
  *   (surface/checked-pattern.ts).
  * - A field compared with `==` or `!=` follows `==`'s rule (resolution/calls/equality.ts); any other
- *   comparison calls `compare`. Compared with `==` with a value fitting the field's type, it
+ *   comparison calls `op_compare`. Compared with `==` with a value fitting the field's type, it
  *   counts as a pattern for exhaustiveness (`opt == none` takes an optional's `None`).
  */
 
@@ -55,9 +55,9 @@ export function literal(walk: Reporting, node: LiteralPattern, part: ValuePart):
 }
 
 /**
- * A field compared by an operator: an ordering through `compare`, `==` and `!=` built in, ruled
+ * A field compared by an operator: an ordering through `op_compare`, `==` and `!=` built in, ruled
  * out where the part's type fixes it to fail, and testing nothing where it fixes it to pass;
- * refused where its value, or a `compare` call, was reported where it was checked.
+ * refused where its value, or an `op_compare` call, was reported where it was checked.
  */
 export function comparison(
   walk: Reporting,

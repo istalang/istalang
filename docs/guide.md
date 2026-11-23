@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-21
+last_updated: 2026-11-23
 tags: [language, guide]
 ---
 
@@ -98,7 +98,7 @@ const a, b = (1, "x")          # destructuring
 | `Future<T, K>` `Slot<T>` `Inbox<T>` `Shared<T>` `WeakRef<T>` `Instance<T>` | **handles**: copying copies the handle, and `==` compares identity |
 
 - **Literals:** `"a"` `'a'` `` `x=${x}` `` `42` `1_000` `0x1F` `0b1010` `3.14` `true` `none` `500ms` `30s` `15m` `2h` `5d` `[1, 2]` `["k": 1]` `[:]` `[...xs, 3]` `(1, "x")` `(x,)` `0..10` `0..=10` `0..10 by 2`.
-- **Names:** types, traits and variants are `PascalCase`; functions, variables and fields are `camelCase` (both compiler-enforced). Leading `_` on a top-level declaration makes it module-private.
+- **Names:** types, traits and variants are `PascalCase`; variables and fields are `camelCase`. Functions follow camelCase and may also use the exact operator names (§5.2, §10.2). Leading `_` on a top-level declaration makes it module-private.
 - **Keywords:** `fn`, `async`, `await`, `let`, `const`, `if`, `elif`, `else`, `for`, `in`, `while`, `match`, `case`, `select`, `return`, `break`, `continue`, `struct`, `enum`, `trait`, `import`, `extern`, `drop`, `is`, `and`, `or`, `not`, `true`, `false`, `none`, `as` are reserved everywhere (never field or variable names). `type`, `shared`, `live`, `ista`, `gives`, `takes`, `new`, `from`, `sendable`, `any`, `keyof`, `infer`, `hold` and `by` are contextual and may name fields or functions.
 
 ### 2.3 Data: structs, enums, optionals (§5.2, §5.3, §5.4)
@@ -183,7 +183,7 @@ fn swap<A, B>(p: Pair<A, B>) -> Pair<B, A>: Pair{first: p.second, second: p.firs
 
 trait Monoid:
     fn Self.zero() -> Self
-    fn add(left: Self, right: Self) -> Self
+    fn op_add(left: Self, right: Self) -> Self
 
 fn sum<T is Monoid>(xs: Array<T>) -> T:
     let total = T.zero()
@@ -192,8 +192,8 @@ fn sum<T is Monoid>(xs: Array<T>) -> T:
 ```
 
 - **Traits & `any(Trait)`.** Traits constrain type parameters (`T is Sendable & Comparable`), and `any(Trait)` types heterogeneous values (`Array<any(View<Sc>)>`, `any(Showable)?`) when the trait is object-safe (every required function takes `Self` first, uses `Self` nowhere else, and is not static). Conformance is structural like Go and TypeScript (**never** Rust's `impl Trait for Type:`): declare top-level functions beside the type or the trait.
-- **Operators are functions.** `a + b` calls `add`, `<`/`>`/`<=`/`>=` call `compare`, `x[k]` calls `index`, `x[k] = v` calls `setIndex`, `for x in c` calls `iterate`, `x in c` calls `includes`, and `T(x)` calls `T.from`. `==` and `!=` are built in (structural on values, identity on handles) and cannot be overloaded.
-- **Keyed members.** An `index` whose key is a member parameter of String literals (`K in keyof(S)`) serves member syntax: `x.k`, where `x`'s type has no member `k`, is `x["k"]`, each key read with its own type (`scope.company.size`). Read only; a name served by both a member and the index is an error.
+- **Operators are functions.** `a + b` calls `op_add`, `<`/`>`/`<=`/`>=` call `op_compare`, `x[k]` calls `op_index`, `x[k] = v` calls `op_setIndex`, `for x in c` calls `iterate`, `x in c` calls `includes`, and `T(x)` calls `T.from`. `==` and `!=` are built in (structural on values, identity on handles) and cannot be overloaded.
+- **Keyed members.** An `op_index` whose key is a member parameter of String literals (`K in keyof(S)`) serves member syntax: `x.k`, where `x`'s type has no member `k`, is `x["k"]`, each key read with its own type (`scope.company.size`). Read only; a name served by both a member and the index is an error.
 - **Packs & member parameters.** `<...A>` is a tuple pack (`fn(...args: A) -> R`); `<K in U>` stands for a single member of union `U` per instantiation (`struct Entry<S is struct, K in keyof(S)>`). When every member of `U` is a literal type, `K` is also a value: `fn describe<S in Status>() -> String: S`.
 
 **Computed types and field loops (§5.2, §8.1, §4.6, §11.2):**
@@ -318,7 +318,7 @@ import * as time from 'time'                      # a standard-library module
 import helper from './helper'                     # relative to this file
 ```
 
-- **Import lists and renames.** Bare names stay on one line, `import a, b as bee from 'x'`; a longer list goes in parentheses and may break one name per line: `import (approve, decide as decidePurchase) from 'purchase/approve'`. Only an alias is in scope, so `import f as add` clashes with the prelude's `add`.
+- **Import lists and renames.** Bare names stay on one line, `import a, b as bee from 'x'`; a longer list goes in parentheses and may break one name per line: `import (approve, decide as decidePurchase) from 'purchase/approve'`. Only an alias is in scope, so `import f as length` clashes with the prelude's `length`.
 - **Prelude (no import needed):** `Int`, `Float`, `Bool`, `String`, `None`, `Unit`, `Never`, `Optional`, `Result`/`Ok`/`Err`, `Error`, `Step`, `Range`, `Array`, `Map`, `Slot`, `Future`, `Resolver`, `WeakRef`, `Instance`, `Shared`, `Deferred`, `Waypoint`, `Fn`, the marks `Mark`, `Persistence` and `Sendability`, `panic`, `spawn`, `defer`, and built-in traits (`Sendable`, `DataKind`, `Awaitable`, `Disposable`, `Iterable`, `Container`, `Indexable`, `IndexAssignable`, `Convertible`, `Default`, `Stringable`, `Parsable`, `Comparable`, arithmetic/bitwise traits).
 - **Standard library (must be imported):**
   - `'inbox'`: `Inbox`, `Revertible`

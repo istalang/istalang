@@ -17,7 +17,7 @@
  *   a bare one chosen by expected type resolve to the same entity.
  */
 
-import { type Convention, isPrivate } from '../../../foundation/language/naming.ts';
+import { isPrivate } from '../../../foundation/language/naming.ts';
 import type { ModuleId } from '../../program/program.ts';
 import {
   boundName,
@@ -32,6 +32,7 @@ import { targetNames } from '../../syntax/patterns.ts';
 import { type Identifier, isMissingName } from '../../syntax/tree/node.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {
+  conventionOf,
   type Entity,
   type FunctionsEntity,
   functionsEntity,
@@ -119,21 +120,16 @@ class TopLevelDefiner {
       case 'ExternConstantDeclaration':
       case 'ContextConstantDeclaration': {
         const { name } = item;
-        this.#define(name, variableEntity(this.#binder.module, name, item), 'declaration', 'value');
+        this.#define(name, variableEntity(this.#binder.module, name, item), 'declaration');
         return;
       }
       case 'VariableDeclaration':
         for (const name of item.targets.flatMap(targetNames)) {
-          this.#define(
-            name,
-            variableEntity(this.#binder.module, name, item),
-            'declaration',
-            'value',
-          );
+          this.#define(name, variableEntity(this.#binder.module, name, item), 'declaration');
         }
         return;
       default:
-        this.#define(item.name, typeEntity(this.#binder.module, item), 'declaration', 'type');
+        this.#define(item.name, typeEntity(this.#binder.module, item), 'declaration');
     }
   }
 
@@ -146,14 +142,14 @@ class TopLevelDefiner {
           if (imported.alias !== undefined && !isMissingName(imported.name)) {
             this.#binder.record(imported.name, placeholder);
           }
-          if (this.#define(boundName(imported), placeholder, 'import', undefined)) {
+          if (this.#define(boundName(imported), placeholder, 'import')) {
             this.imports.push(placeholder);
           }
           break;
         }
         case 'ImportedNamespace': {
           const entity = namespaceEntity(this.#binder.module, imported, declaration);
-          this.#define(imported.alias, entity, 'import', 'value');
+          this.#define(imported.alias, entity, 'import');
           break;
         }
         case 'ImportedAll':
@@ -165,14 +161,10 @@ class TopLevelDefiner {
     }
   }
 
-  #define(
-    name: Identifier,
-    entity: LocalEntity,
-    origin: Origin,
-    convention: Convention | undefined,
-  ): boolean {
+  #define(name: Identifier, entity: LocalEntity, origin: Origin): boolean {
     const clash = clashRule(this.topLevel.get(name.text)?.origin, origin);
-    const rules = convention === undefined ? { clash } : { convention, clash };
+    const rules =
+      entity.kind === 'import' ? { clash } : { convention: conventionOf(entity), clash };
     const defined = this.#binder.declare(this.scope, name, entity, rules);
     if (defined) {
       this.topLevel.set(name.text, { name, entity, origin });
@@ -184,10 +176,10 @@ class TopLevelDefiner {
   #defineFunction(node: FunctionDeclaration): void {
     const set = node.owner === undefined ? this.#functionSets.get(node.name.text) : undefined;
     if (set !== undefined && set.overloads[0] === node) {
-      this.#define(node.name, set, 'declaration', 'value');
+      this.#define(node.name, set, 'declaration');
       return;
     }
-    this.#binder.checkConvention(node.name, 'value');
+    this.#binder.checkConvention(node.name, 'function');
     if (set !== undefined) {
       this.#binder.record(node.name, set);
     }

@@ -10,6 +10,7 @@
  * otherwise.
  */
 
+import { operatorFunctions } from '../../../foundation/language/well-known/implicit-calls.ts';
 import type { TokenKind } from '../tokens/index.ts';
 
 const precedenceLevels = [
@@ -32,7 +33,7 @@ const precedenceLevels = [
 
 export type PrecedenceLevel = (typeof precedenceLevels)[number];
 
-/** The relation `compare`'s int is in for an ordering operator (§10.2). */
+/** The relation `op_compare`'s int is in for an ordering operator (§10.2). */
 export type Relation = 'less' | 'lessOrEqual' | 'greater' | 'greaterOrEqual';
 
 /** What a binary operator does (§10.2). */
@@ -41,8 +42,12 @@ export type BinaryMeaning =
    * Calls `function` with both operands, so a type gives it meaning through the function's trait.
    */
   | { readonly kind: 'call'; readonly function: string }
-  /** Calls `function`, `compare`, and is whether its int is in `relation`. */
-  | { readonly kind: 'order'; readonly function: 'compare'; readonly relation: Relation }
+  /** Calls `function`, `op_compare`, and is whether its int is in `relation`. */
+  | {
+      readonly kind: 'order';
+      readonly function: typeof operatorFunctions.compare;
+      readonly relation: Relation;
+    }
   /** The built-in `==` every type has, negated for `!=`. */
   | { readonly kind: 'equality'; readonly negated: boolean }
   /** `and` and `or`: on bools, the right side run, and given, only when the left one is `rightWhen`. */
@@ -67,7 +72,8 @@ export interface BinaryOperatorEntry {
 }
 
 const call = (name: string) => ({ kind: 'call', function: name }) as const;
-const order = (relation: Relation) => ({ kind: 'order', function: 'compare', relation }) as const;
+const order = (relation: Relation) =>
+  ({ kind: 'order', function: operatorFunctions.compare, relation }) as const;
 const membership = (negated: boolean) =>
   ({ kind: 'membership', function: 'includes', negated }) as const;
 
@@ -87,21 +93,21 @@ export const binaryOperators = {
   '!=': { level: 'comparison', meaning: { kind: 'equality', negated: true } },
   in: { level: 'comparison', meaning: membership(false) },
   'not in': { level: 'comparison', meaning: membership(true) },
-  '|': { level: 'bitwiseOr', meaning: call('bitOr') },
-  '^': { level: 'bitwiseXor', meaning: call('bitXor') },
-  '&': { level: 'bitwiseAnd', meaning: call('bitAnd') },
-  '<<': { level: 'shift', meaning: call('shiftLeft') },
-  '>>': { level: 'shift', meaning: call('shiftRight') },
-  '+': { level: 'additive', meaning: call('add') },
-  '-': { level: 'additive', meaning: call('subtract') },
-  '*': { level: 'multiplicative', meaning: call('multiply') },
-  '/': { level: 'multiplicative', meaning: call('divide') },
+  '|': { level: 'bitwiseOr', meaning: call(operatorFunctions.bitOr) },
+  '^': { level: 'bitwiseXor', meaning: call(operatorFunctions.bitXor) },
+  '&': { level: 'bitwiseAnd', meaning: call(operatorFunctions.bitAnd) },
+  '<<': { level: 'shift', meaning: call(operatorFunctions.shiftLeft) },
+  '>>': { level: 'shift', meaning: call(operatorFunctions.shiftRight) },
+  '+': { level: 'additive', meaning: call(operatorFunctions.add) },
+  '-': { level: 'additive', meaning: call(operatorFunctions.subtract) },
+  '*': { level: 'multiplicative', meaning: call(operatorFunctions.multiply) },
+  '/': { level: 'multiplicative', meaning: call(operatorFunctions.divide) },
   '//': { level: 'multiplicative', meaning: call('floorDivide') },
-  '%': { level: 'multiplicative', meaning: call('remainder') },
+  '%': { level: 'multiplicative', meaning: call(operatorFunctions.remainder) },
   '**': {
     level: 'power',
     associativity: 'right',
-    meaning: call('power'),
+    meaning: call(operatorFunctions.power),
     refusesPrefixedLeft: true,
   },
 } as const satisfies Record<string, BinaryOperatorEntry>;
@@ -126,7 +132,7 @@ export type ComparisonOperator = BinaryOperatorOf<'order' | 'equality'>;
  */
 export type ChainingOperator = BinaryOperatorOf<'order' | 'equality' | 'membership'>;
 
-/** The chaining operators that call a function, `compare` or `includes`, rather than `==`. */
+/** The chaining operators that call a function, `op_compare` or `includes`, rather than `==`. */
 export type ImplicitOperator = BinaryOperatorOf<'order' | 'membership'>;
 
 /** What a prefix operator that builds a `Unary` node does: calls `function`, or negates a bool. */
@@ -134,8 +140,8 @@ type UnaryMeaning = ReturnType<typeof call> | { readonly kind: 'negation' };
 
 /** Prefix operators that build a `Unary` node; `await`, `*` and `&` have nodes of their own. */
 export const unaryOperators = {
-  '-': { level: 'prefix', meaning: call('negate') },
-  '~': { level: 'prefix', meaning: call('bitNot') },
+  '-': { level: 'prefix', meaning: call(operatorFunctions.negate) },
+  '~': { level: 'prefix', meaning: call(operatorFunctions.bitNot) },
   not: { level: 'not', meaning: { kind: 'negation' } },
 } as const satisfies Record<
   string,
@@ -219,7 +225,7 @@ export function isChainingOperator(kind: string): kind is ChainingOperator {
   return isComparisonOperator(kind) || meaningOf(kind) === 'membership';
 }
 
-/** Whether an operator calls `compare` or `includes` (`ImplicitOperator`). */
+/** Whether an operator calls `op_compare` or `includes` (`ImplicitOperator`). */
 export function isImplicitOperator(kind: string): kind is ImplicitOperator {
   return meaningOf(kind) === 'order' || meaningOf(kind) === 'membership';
 }

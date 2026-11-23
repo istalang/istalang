@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-21
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -96,7 +96,7 @@ const fact = fn f(n: Int) -> Int: { ... }             # named lambda: f calls it
 g(&value)    Float(3)    a[1..3]    m["a"] = 2         # reference, conversion, slice, index
 
 trait Addable<T = Self>:
-    fn add(left: T, right: T) -> T
+    fn op_add(left: T, right: T) -> T
 fn sum<T is Addable & Monoid>(xs: Array<T>) -> T: ...
 fn label<S in Status>(s: S) -> String: ...            # S stands for one member of Status
 fn title<S is struct { title: String, [_] is Stringable }>(s: S): ...  # struct constraint

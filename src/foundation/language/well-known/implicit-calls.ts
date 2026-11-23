@@ -4,12 +4,29 @@
  * array patterns, panics and disposal.
  */
 
-/** The functions collections go through (§10.2, §8.4): `x[k]`, `x[k] = v`, `for` and spreads. */
-export const collectionFunctions = {
-  index: 'index',
-  setIndex: 'setIndex',
-  iterate: 'iterate',
+/** Symbol-dispatched function names (§10.2), including the reserved callable spelling. */
+export const operatorFunctions = {
+  add: 'op_add',
+  subtract: 'op_subtract',
+  multiply: 'op_multiply',
+  divide: 'op_divide',
+  remainder: 'op_remainder',
+  negate: 'op_negate',
+  power: 'op_power',
+  bitAnd: 'op_bitAnd',
+  bitOr: 'op_bitOr',
+  bitXor: 'op_bitXor',
+  bitNot: 'op_bitNot',
+  shiftLeft: 'op_shiftLeft',
+  shiftRight: 'op_shiftRight',
+  compare: 'op_compare',
+  index: 'op_index',
+  setIndex: 'op_setIndex',
+  call: 'op_call',
 } as const;
+
+/** The function loops, comprehensions and spreads call (§8.4). */
+export const iterateFunction = 'iterate';
 
 /**
  * The functions an untagged template calls (§3.1): each value's `toString`, as a method, and the

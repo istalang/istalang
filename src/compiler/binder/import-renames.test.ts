@@ -37,7 +37,12 @@ describe('an import renaming a name', () => {
     ['an alias like an import', "import a, b as a from 'lib'", d.duplicateImport, 'a'],
     ['an alias like a declaration', "import a as f from 'lib'\nfn f(): 2", d.importClash, 'f'],
     ['an alias like a prelude type', "import Point as Error from 'lib'", d.preludeClash, 'Error'],
-    ['a function renamed as a prelude one', "import a as add from 'lib'", d.preludeClash, 'add'],
+    [
+      'a function renamed as a prelude one',
+      "import a as op_add from 'lib'",
+      d.preludeClash,
+      'op_add',
+    ],
     ['a missing export renamed', "import nothing as x from 'lib'", d.missingExport, 'nothing'],
     ['a private export renamed', "import _hidden as h from 'lib'", d.privateExport, '_hidden'],
   ])('reports %s once, at the name', (_, main, rule, name) => {

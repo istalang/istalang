@@ -14,7 +14,7 @@ fn scope<T>(self: Field<T>) -> T?: self.value
 
 struct Reads<S is struct { [_] is Node }> { m: S }
 
-fn index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
+fn op_index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
   self.m[key].scope()
 
 struct Person { name: Field<String> }
@@ -25,7 +25,7 @@ fn keysAt<S is struct { [_] is struct }, K in keyof(S)>(self: S, key: K) -> keyo
   panic("keys")
 
 fn read(maybe: Reads<Person>?) -> Int:
-  const named: Int = maybe?.index("name")
+  const named: Int = maybe?.op_index("name")
   const keyed: Int = maybe?.name
   const indexed: Int = maybe?.["name"]
   named + keyed + indexed
