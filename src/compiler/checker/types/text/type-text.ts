@@ -18,7 +18,7 @@ import type { RestPattern } from '../../../syntax/patterns.ts';
 import { modifiersText } from '../../../syntax/tokens/modifiers.ts';
 import { folded } from '../identity/folding.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import type { AliasUse } from '../type/alias-uses.ts';
+import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
 import { modifiersOf } from '../type/function-types.ts';
 import {
@@ -84,7 +84,7 @@ function associatedText(of: Type, name: string): string {
 function ownerText(type: Type): string {
   const text = typeText(type);
   const bindsLoosely =
-    type.alias === undefined &&
+    namedSpelling(type) === undefined &&
     (type.kind === 'union' ||
       type.kind === 'function' ||
       type.kind === 'difference' ||
@@ -100,7 +100,7 @@ function ownerText(type: Type): string {
  */
 export function writtenAndNamedText(type: Type): string {
   const written = typeText(type);
-  if (type.alias === undefined) {
+  if (namedSpelling(type) === undefined) {
     return written;
   }
   const named = typeText({ ...type, alias: undefined });
@@ -164,8 +164,8 @@ const textsOf: Handlers<undefined, Type, [], string> = {
  */
 export function typeText(given: Type): string {
   // A type equal to a recursive alias, as what one unfolds to is, reads as that alias.
-  const type = given.alias === undefined && holdsRecursion(given) ? folded(given) : given;
-  const { alias } = type;
+  const type = namedSpelling(given) === undefined && holdsRecursion(given) ? folded(given) : given;
+  const alias = namedSpelling(type);
   if (alias !== undefined) {
     return spellingText(alias);
   }
@@ -281,12 +281,15 @@ function nominalTypeText(type: NominalType): string {
  */
 function unionText(type: UnionType): string {
   const member = (each: Type) =>
-    each.kind === 'function' && each.alias === undefined ? `(${typeText(each)})` : typeText(each);
+    each.kind === 'function' && namedSpelling(each) === undefined
+      ? `(${typeText(each)})`
+      : typeText(each);
   const only = soleMemberBesideNone(type);
   if (only === undefined) {
     return type.members.map(member).join(' | ');
   }
-  const operator = only.alias === undefined && (printsAsMeet(only) || only.kind === 'difference');
+  const operator =
+    namedSpelling(only) === undefined && (printsAsMeet(only) || only.kind === 'difference');
   return operator ? `(${typeText(only)})?` : `${member(only)}?`;
 }
 
@@ -304,7 +307,7 @@ function soleMemberBesideNone(type: UnionType): Type | undefined {
  */
 function operandText(type: Type, side: 'meet' | 'of' | 'minus'): string {
   const text = typeText(type);
-  if (type.alias !== undefined) {
+  if (namedSpelling(type) !== undefined) {
     return text;
   }
   const loose =
@@ -406,13 +409,13 @@ function boundName(declaration: TypeParameter | RestPattern | TypeAliasDeclarati
 }
 
 /** A spelling as source writes it: an alias with its arguments, an associated type, or keys. */
-export function spellingText(alias: AliasUse): string {
+export function spellingText(alias: Exclude<AliasUse, { kind: 'operator' }>): string {
   switch (alias.kind) {
     case 'alias':
       return parameterizedText(alias.declaration.name.text, alias.arguments);
     case 'associated':
       return associatedText(alias.of, alias.name);
-    case 'keys':
+    case 'keyof':
       return `keyof(${typeText(alias.of)})`;
     default: {
       const unhandled: never = alias;

@@ -15,6 +15,7 @@
  * only where it may stand, as the first item.
  */
 
+import { nameableField } from '../../../../compiler/checker/surface/checked-field.ts';
 import { itemField } from '../../../../compiler/checker/surface/struct-items.ts';
 import type { FieldMember, Type } from '../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../compiler/checker/types/type/index.ts';
@@ -210,7 +211,7 @@ function literalItems(
   const variables = visibleNames(cursor, (entity) => entity.kind === 'variable');
   const given = new Set(others.map((named) => fields[itemField(named, fields)]));
   const offered = fields
-    .filter((field) => !given.has(field))
+    .filter((field) => !given.has(field) && nameableField(cursor.checker, cursor.module, field))
     .flatMap((field): readonly Candidate[] => [
       ...variables.filter((variable) => variable.name === field.name),
       { name: field.name, subject: { kind: 'field', field } },

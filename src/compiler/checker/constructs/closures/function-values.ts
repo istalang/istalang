@@ -41,6 +41,7 @@ import { expectedFunction, writtenNominal } from '../../types/fitting/expected.t
 import { typeText } from '../../types/text/type-text.ts';
 import { type FunctionType, isNominalEntity, type Type } from '../../types/type/index.ts';
 import { errorType, expectsError } from '../../types/type/primitives.ts';
+import { checkKeyArguments } from '../../types/written/key-types.ts';
 import { fieldlessStructOf } from '../../types/written/named-types.ts';
 
 /** The type of the function `named` names as a value; the error type after a report. */
@@ -81,6 +82,14 @@ export function recordedValue(
     return errorType;
   }
   // A function named as a value calls nothing yet (Rule 4: holding isn't calling).
+  if (site.kind === 'TypeApplication') {
+    checkKeyArguments(
+      context,
+      application.candidate.declaration,
+      site.typeArguments,
+      made.instantiation.typeArguments,
+    );
+  }
   context.calls.recordValue(site, callMade(application, made.instantiation));
   return made.type;
 }
@@ -107,7 +116,10 @@ export function checkAppliedFunction(
     fieldlessStructOf(context.checker, entity) !== undefined
   ) {
     const written = node.typeArguments.map((argument) => context.resolveType(argument));
-    return writtenNominal(context, node.span, entity, written);
+    return writtenNominal(context, node.span, entity, {
+      types: written,
+      nodes: node.typeArguments,
+    });
   }
   const isNamedAlone = entity?.kind !== 'variant' && entity?.kind !== 'type';
   if (!isNamedAlone || context.expression(target, expected).kind !== 'error') {

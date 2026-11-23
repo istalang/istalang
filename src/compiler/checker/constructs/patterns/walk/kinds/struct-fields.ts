@@ -17,6 +17,7 @@ import type { FieldTarget } from '../../../../../syntax/statements/targets.ts';
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { declaredFieldAtKey } from '../../../../surface/checked-field.ts';
 import type { PartBinding } from '../../../../surface/checked-pattern.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
@@ -72,7 +73,11 @@ function fieldTypeNamed(taking: Reporting, part: ValuePart, name: Identifier): T
     return errorType;
   }
   if (type.kind !== 'error') {
-    context.recordField(name, { name: name.text, type });
+    context.recordField(name, {
+      ...declaredFieldAtKey(context.checker, part.type, name.text),
+      name: name.text,
+      type,
+    });
   }
   return type;
 }

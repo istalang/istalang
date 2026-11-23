@@ -4,11 +4,11 @@
  * doesn't fit: each part's codec and each helper returns a `Result`, and an `Err` is passed on as
  * this codec's own, with the path it names. A literal type, or a union of literals, reads its base
  * and accepts only a value equal to one of its literals; a difference reads its left side and
- * refuses a value its right side holds. A field the JSON lacks is `none` when its
- * type is optional, and an `Err` otherwise; a `@JsonSkip` field is never read and gets its type's
- * `default()`.
+ * refuses a value its right side holds. Omitted fields run their declared defaults through the fields entry after supplied
+ * members have decoded. JSON field presence is independent of the JSON value stored there.
  */
 
+import type { Argument } from '../../../../definition/instructions/calls.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import {
   type CodecHelper,
@@ -22,16 +22,19 @@ import {
   variantTagKey,
 } from '../../../checker/surface/json-form.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
+import { namedValues } from '../../../checker/types/type/field-order.ts';
 import {
   type LiteralType,
   membersOf,
   type NominalType,
+  type StructValueType,
   type Type,
 } from '../../../checker/types/type/index.ts';
 import { intType, stringType } from '../../../checker/types/type/primitives.ts';
-import { type ClosedCall, closeCall } from '../../calls/closed-calls.ts';
+import { type ClosedCall, closeCall, closeFunctionCall } from '../../calls/closed-calls.ts';
 import { literalValue, oneValueIn } from '../../values/members/index.ts';
 import { branchOnMembers } from '../../values/members/tests.ts';
+import { noneOf } from '../../values/optionals.ts';
 import type { SynthesizedCode } from '../index.ts';
 import { codecCall } from './codec-calls.ts';
 
@@ -59,8 +62,7 @@ export class Decoder {
       }
       case 'record': {
         const fields = this.#passed(code.call(this.#helper(codecHelpers.fields), [json, path]));
-        const values = this.#fields(form.fields, { object: fields, path });
-        code.return(this.#ok(code.struct(form.type, values)));
+        code.return(this.#ok(this.#construct(form.type, form.fields, { object: fields, path })));
         return;
       }
       case 'tuple': {
@@ -113,11 +115,7 @@ export class Decoder {
       code.code.branch(code.equal(tag, name), matched, next, code.span);
       code.code.place(matched);
       code.return(
-        this.#ok(
-          code.variant(type, variant.name, [
-            ...this.#fields(variant.fields, { object: fields, path }).values(),
-          ]),
-        ),
+        this.#ok(this.#construct(type, variant.fields, { object: fields, path }, variant.name)),
       );
       code.code.place(next);
     }
@@ -193,36 +191,97 @@ export class Decoder {
     code.return(code.call(this.#helper(codecHelpers.notAmong, [laidOut]), [json, path, spelled]));
   }
 
-  /**
-   * Each field's value by its name, in the order of `fields`, read from `object` at `path` by its
-   * codec or, when skipped, its type's `default()`.
-   */
-  #fields(
+  /** Decode every supplied field before a missing or skipped initializer can execute. */
+  #construct(
+    type: StructValueType,
     fields: readonly JsonField[],
-    { object, path }: { readonly object: Register; readonly path: Register },
-  ): ReadonlyMap<string, Register> {
-    return new Map(fields.map((field) => [field.name, this.#field(field, { object, path })]));
-  }
-
-  /** `field`'s value, as `#fields` reads it. */
-  #field(
-    field: JsonField,
-    { object, path }: { readonly object: Register; readonly path: Register },
+    input: { object: Register; path: Register },
+    variant?: string,
   ): Register {
     const code = this.#code;
-    if (field.skipped !== undefined) {
-      return code.call(closeCall(field.skipped, undefined, code.checker), []);
+    const args = new Map<string, Register | Argument>();
+    for (const field of fields) {
+      if (field.kind === 'key') {
+        args.set(field.name, this.#field(field, input));
+      }
     }
+    for (const field of fields) {
+      if (field.kind === 'skipped') {
+        args.set(
+          field.name,
+          field.missing.kind === 'initializer'
+            ? { kind: 'omitted' }
+            : code.call(closeCall(field.missing.call, undefined, code.checker), []),
+        );
+      }
+    }
+    if (type.kind === 'nominal' && fields.some((f) => f.missing.kind === 'initializer')) {
+      const call = code.checker.json.fieldsCall(type, variant);
+      const instance = closeFunctionCall(call, undefined, code.checker);
+      const target = code.tables.leavingOutIndex(instance);
+      const argumentsInOrder = instance.declaration.parameters.map((parameter) => {
+        const name = parameter.kind === 'Parameter' ? parameter.name?.text : undefined;
+        return (
+          (name === undefined ? undefined : args.get(name)) ??
+          unreachable('Each decoded field supplies a parameter.')
+        );
+      });
+      return code.call(target, argumentsInOrder, code.tables.declared.concrete(type));
+    }
+    const values = fields.map(({ name }) => {
+      const arg = args.get(name);
+      return typeof arg === 'number'
+        ? arg
+        : unreachable('A row without initializers has every field.');
+    });
+    return variant !== undefined && type.kind === 'nominal'
+      ? code.variant(type, variant, values)
+      : code.struct(type, namedValues(fields, values));
+  }
+
+  /** Only a present key runs its codec when omission selects a declared initializer. */
+  #field(
+    field: Extract<JsonField, { kind: 'key' }>,
+    { object, path }: { readonly object: Register; readonly path: Register },
+  ): Register | Argument {
+    const code = this.#code;
     const key = code.constant(field.key, stringType);
-    const at = code.call(this.#helper(codecHelpers.fieldPath), [path, key]);
-    const json = field.optional
-      ? code.call(this.#helper(codecHelpers.optionalField), [object, key])
-      : this.#passed(code.call(this.#helper(codecHelpers.field), [object, key, path]));
-    const decode =
-      field.codec === undefined
-        ? this.#codec(field.type)
-        : closeCall(field.codec.read, undefined, code.checker);
-    return this.#passed(code.call(decode, [json, at]));
+    const read = () => {
+      const at = code.call(this.#helper(codecHelpers.fieldPath), [path, key]);
+      const json =
+        field.missing.kind === 'required'
+          ? this.#passed(code.call(this.#helper(codecHelpers.field), [object, key, path]))
+          : code.call(this.#helper(codecHelpers.optionalField), [object, key]);
+      const decode =
+        field.codec === undefined
+          ? this.#codec(field.type)
+          : closeCall(field.codec.read, undefined, code.checker);
+      return this.#passed(code.call(decode, [json, at]));
+    };
+    if (field.missing.kind === 'required') {
+      return read();
+    }
+    const condition = code.call(this.#helper(codecHelpers.hasField), [object, key]);
+    const present = code.code.newLabel();
+    const done = code.code.newLabel();
+    code.code.branch(condition, present, done, code.span);
+    code.code.place(present);
+    const register = read();
+    if (field.missing.kind === 'initializer') {
+      code.code.place(done);
+      return { kind: 'whenGiven', condition, register };
+    }
+    // A supplied null goes to the replaceable codec; a missing nullable field always holds none.
+    const layout = code.tables.declared.concrete(field.type);
+    const join = code.code.newLabel();
+    const dst = code.code.allocate(code.typed(layout));
+    code.code.emit({ kind: 'copy', span: code.span, dst, src: register });
+    code.code.jump(join, code.span);
+    code.code.place(done);
+    const absent = noneOf(code, layout, code.span);
+    code.code.emit({ kind: 'move', span: code.span, dst, src: code.code.take(absent, code.span) });
+    code.code.place(join);
+    return dst;
   }
 
   /** The value an `Ok` in `result` holds; an `Err` is returned as this codec's own. */

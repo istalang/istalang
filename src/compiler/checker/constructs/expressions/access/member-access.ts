@@ -36,6 +36,7 @@ import { membersNamed, type NamedMembers } from '../../../resolution/choosing/me
 import { namedFunctions } from '../../../resolution/choosing/named-functions.ts';
 import { readGetter, readKeyed } from '../../../rules/getters.ts';
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/checked-field.ts';
+import { namedStorage } from '../../../surface/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
@@ -294,7 +295,7 @@ export function recordFieldRead(
   found: FoundField,
 ): void {
   context.fieldReads.record(access, found.read);
-  context.recordField(access.member, found.member);
+  context.recordField(access.member, found.member, namedStorage(found.read.on, access.target));
 }
 
 /** The field reads of one body, by name or by key, recorded as each is checked. */

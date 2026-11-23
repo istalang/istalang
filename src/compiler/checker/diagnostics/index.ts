@@ -80,6 +80,10 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
     code: 5012,
     message: (name: string) => `'${name}' is not a struct.`,
   },
+  privateField: {
+    code: 5031,
+    message: (field: string) => `Field '${field}' is private to its declaring module.`,
+  },
   unknownField: {
     code: 5013,
     message: (type: string, field: string) => `${type} has no field '${field}'.`,

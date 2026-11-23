@@ -6,7 +6,8 @@
  *   in one place.
  * - **Arguments are borrowed.** The callee holds none of them unless it copies one; a `&` argument
  *   is a reference register (./places.ts). A parameter the call leaves out is `omitted`, which the
- *   callee's prologue computes.
+ *   callee's prologue computes. A `whenGiven` argument reads its value register only when its
+ *   condition holds. Its producer may leave that register empty on the absent path.
  * - **An async callee starts an execution** of its own right away, and `dst` owns the future it
  *   gives (§6.1); the instruction is the same, the callee's entry saying which it is.
  * - **Rebinding** (§18) is asked only in a Definition built to run tests: `rebound` stands where a
@@ -28,6 +29,7 @@ export type Callee = z.output<typeof callee>;
 const argument = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('value'), register }),
   z.strictObject({ kind: z.literal('omitted') }),
+  z.strictObject({ kind: z.literal('whenGiven'), condition: register, register }),
 ]);
 
 export type Argument = z.output<typeof argument>;

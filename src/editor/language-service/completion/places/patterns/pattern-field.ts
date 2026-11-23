@@ -5,6 +5,7 @@
  * has no positional items, so nothing else may stand there.
  */
 
+import { nameableField } from '../../../../../compiler/checker/surface/checked-field.ts';
 import type { StructPattern } from '../../../../../compiler/syntax/patterns.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
@@ -29,6 +30,8 @@ export function offerPatternFields(
     ),
   );
   return fieldsMatchedBy(cursor, parsed, pattern)
-    .filter(({ name }) => !tested.has(name))
+    .filter(
+      (field) => !tested.has(field.name) && nameableField(cursor.checker, cursor.module, field),
+    )
     .map((field): Candidate => ({ name: field.name, subject: { kind: 'field', field } }));
 }

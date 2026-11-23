@@ -14,6 +14,7 @@ import {
 import type {
   Constraint,
   DifferenceType,
+  FieldMember,
   LiteralType,
   NominalType,
   StructValueType,
@@ -31,22 +32,20 @@ export const jsonTraits = {
   read: wellKnown.decodable,
 } as const satisfies Record<JsonDirection, WellKnownDeclaration>;
 
-/** A field of a struct or variant as its derived codecs write and read it (§17.4). */
-export interface JsonField {
-  readonly name: string;
-  /** Its name in JSON: its own, or its `@JsonName` (§5.5). */
-  readonly key: string;
-  readonly type: Type;
-  /**
-   * `@JsonSkip`: never written, read back as what this call gives, its type's `default()`;
-   * undefined for a field that crosses.
-   */
-  readonly skipped: ResolvedCall | undefined;
-  /** Whether its type is optional, so JSON lacking it reads as `none` rather than failing. */
-  readonly optional: boolean;
-  /** `@JsonBigInt`: the field's own codecs, in place of its type's. */
-  readonly codec: Readonly<Record<JsonDirection, FunctionCall>> | undefined;
-}
+/** How decoding fills a skipped field: omission selects its initializer, otherwise a Default witness runs. */
+export type SkippedValue =
+  | { readonly kind: 'initializer' }
+  | { readonly kind: 'witness'; readonly call: ResolvedCall };
+
+/** Each field crosses through its codec or is skipped. Its missing-key decision is already checked. */
+export type JsonField = { readonly name: string; readonly type: Type; readonly key: string } & (
+  | {
+      readonly kind: 'key';
+      readonly missing: { readonly kind: 'initializer' | 'none' | 'required' };
+      readonly codec: Readonly<Record<JsonDirection, FunctionCall>> | undefined;
+    }
+  | { readonly kind: 'skipped'; readonly missing: SkippedValue }
+);
 
 /**
  * The key naming an enum value's variant in its JSON object (§17.4), which the json module's
@@ -103,6 +102,8 @@ export interface JsonFormQueries {
    * host, though it isn't Encodable or Decodable.
    */
   readonly codecOf: (type: Type, direction: JsonDirection) => ResolvedCall | undefined;
+  /** The fields entry that evaluates omitted initializers, specialized for the decoded type. */
+  readonly fieldsCall: (type: NominalType, variant?: string) => FunctionCall;
   /** The call to the json module's helper `name` with `typeArguments`. */
   readonly callOf: (name: CodecHelper, typeArguments: readonly Type[]) => FunctionCall;
 }
@@ -135,8 +136,7 @@ export interface JsonCodecs extends JsonFormQueries {
   /** The codec derived for `type`, which declares none, its parts judged within `search`. */
   readonly derivedOf: (type: Type, direction: JsonDirection, search: CodecSearch) => DerivedCodec;
   /**
-   * What a `@JsonSkip` field of `type` reads back as, never written (§17.4): its type's
-   * `default()`; undefined when it has none, where the annotation may not stand.
+   * The type's `default()` for a skipped field without its own initializer (§17.4).
    */
-  readonly skippedDefaultOf: (type: Type) => ResolvedCall | undefined;
+  readonly skippedValueOf: (field: FieldMember) => SkippedValue | undefined;
 }

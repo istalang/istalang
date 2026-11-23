@@ -12,12 +12,11 @@ import { withPushed } from '../../../../foundation/structures/stack.ts';
 import type { AssociatedType, RequiredAssociatedType } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { typeKeys } from '../identity/type-keys.ts';
-import { substitutionFor } from '../parts/substitution.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { isMatchAlias } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
-import { aliasInstance } from '../written/type-match.ts';
+import { aliasAtArguments } from '../written/type-match.ts';
 import { associatedDeclarationsOn } from './known-constraints.ts';
 
 /**
@@ -42,9 +41,7 @@ export function associatedTypeOf(
   if (of.kind !== 'nominal' || declared.kind !== 'AssociatedType') {
     return { kind: 'associated', of, name };
   }
-  const substitution = substitutionFor(of.entity.declaration.typeParameters, of.arguments);
-  const aliased = checker.aliasedType(declared);
-  const instance = () => aliasInstance(declared, aliased, substitution, checker.typeRules);
+  const instance = () => aliasAtArguments(checker, declared, of);
   const use = { kind: 'associated', of, name } as const;
   if (isMatchAlias(declared)) {
     // A type `match` body finds its own recursion as it reduces

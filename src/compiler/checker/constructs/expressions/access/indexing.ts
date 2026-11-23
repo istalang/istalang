@@ -23,7 +23,9 @@ import { stoppedOperation } from '../../../resolution/calls/stopped-operations.t
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { readsByIndex } from '../../../resolution/choosing/keyed-indexes.ts';
 import { takesAsSelf } from '../../../resolution/choosing/receivers.ts';
+import { namedStorage } from '../../../surface/checked-field.ts';
 import { keyedFieldRead } from '../../../types/traits/fields/field-reads.ts';
+import { aliasedAs, type KeysUse } from '../../../types/type/alias-uses.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { keyedFieldType } from '../../../types/type/type-rules.ts';
@@ -37,10 +39,16 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
     return stopped;
   }
   const rules = context.checker.typeRules;
+  const selected: KeysUse = {
+    kind: 'keyof',
+    of: container,
+    storage: namedStorage(container, node.target),
+  };
   const keys = rules.keysOf(container, []);
   const byKey = keys.kind !== 'error';
   const indexed = byKey && declaresIndex(context, container);
-  const key = context.settled(node.index, byKey && !indexed ? keys : undefined);
+  const expectedKey = selected.storage === undefined ? keys : aliasedAs(keys, selected);
+  const key = context.settled(node.index, byKey && !indexed ? expectedKey : undefined);
   const stoppedByKey = stoppedOperation(context, node, [
     ...operands,
     { node: node.index, type: key },
@@ -49,11 +57,12 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
     return stoppedByKey;
   }
   if (byKey && rules.isKeyOf(key, container)) {
+    context.recordKey(node.index, selected);
     context.fieldReads.record(node, keyedFieldRead(context.checker, container, key));
     return keyedFieldType(rules, container, key);
   }
   if (byKey && !indexed) {
-    context.fit(key, keys, node.index);
+    context.fit(key, expectedKey, node.index);
     return errorType;
   }
   const literal = writtenLiteral(unparenthesized(node.index));

@@ -360,8 +360,8 @@ export interface BodyFacts {
    * target, or a call pattern's argument by position, an item of the rest field among them (§11.3).
    */
   readonly fieldGivenBy: (giver: FieldGiver) => FieldMember | undefined;
-  /** The struct whose key a String literal of this body was checked as (§5.2); else undefined. */
-  readonly keyOwnerOf: (literal: StringLiteral) => Type | undefined;
+  /** The fields a String literal of this body names through its expected key domain (§5.2). */
+  readonly keyFieldsOf: (literal: StringLiteral) => readonly FieldMember[];
   /**
    * The core tree a sugar was checked as, and the core call a written call it makes was rebuilt as
    * (checker/desugaring/); undefined for any other node, and for a sugar refused.

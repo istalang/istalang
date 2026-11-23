@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -22,7 +22,7 @@ tags: [language, spec]
 | `Indexable<K, V, C = Self>` | `op_index(self, key) -> V` | `x[k]` |
 | `IndexAssignable<K, V, C = Self>` | `op_setIndex(self: &C, key, value)` | `x[k] = v` |
 | `Convertible<From, T = Self>` | `fn Self.from(value: From) -> Self` | `T(x)` |
-| `Default` | `fn Self.default() -> Self` | map literals for other types (§3.3); what a `@JsonSkip` field reads back as (§17.4) |
+| `Default` | `fn Self.default() -> Self` | map literals for other types (§3.3); the fallback for a `@JsonSkip` field with no declared initializer (§17.4) |
 | `Stringable` | `toString(self) -> String` | `String(x)`; appending to a string with `+` (§10.2); map keys in JSON, and `json.encodeText` (§17.4) |
 | `Parsable` | `fn Self.parse(text: String) -> Result<Self>`, failing with the prelude's `Error.unparsed(text, what)`: code `parse`, message `'<text>' is not <what>.`, `what` naming the type with its article (`an Int`) | reading map keys from JSON, and `json.decodeText` (§17.4) |
 | `Encodable`, `Decodable` | `toJson(self) -> json.Json`, and `fn Self.fromJson(json: json.Json, path: String) -> Result<Self>`, the codecs that write and read a type as JSON (§17.4); each implies `Sendable`, since a value written as JSON and read back is a copy, as sending makes one. Declared in the `json` module, so code naming them imports them; derived for a struct, an enum, a tuple, a literal type, a union of literals or a host type declaring neither function | extern parameters, and extern results and constants (§17.2); `json` |

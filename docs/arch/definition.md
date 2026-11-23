@@ -1,10 +1,10 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v7) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v8) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -173,7 +173,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Map literal (§3.1) | `map` for a `Map`: a spread of a map is a spread entry, which copies its entries, and any other spread the loop `for` runs, each `(key, value)` item an entry added with `map` to what the entries before it built; for another `IndexAssignable`+`Default` type, a call to `default`, then an `op_setIndex` call per entry, and for a spread the loop `for` runs, with an `op_setIndex` call per item |
 | Tuple, `()` (§4.5) | `tuple`; `()` is the unit constant |
 | Range `a..b`, `a..=b`, open ends, `by` a step (§3.1, §19.3) | A literal of the prelude’s `Range`, with its typed `RangeEnd` constructor. Operands are evaluated in written order. Constants use the same struct and variant forms. |
-| Struct literal: named, shorthand, positional, `struct{…}` (§5.2) | the fields evaluated as written; `struct` takes them by name into its type's layout. A literal leaving fields out instead `call`s its struct's entry with every field in declaration order, each left out `omitted`, which computes them in its prologue, each seeing the fields before it, then builds the struct, a shared struct's in a new cell |
+| Struct literal: named, shorthand, positional, `struct{…}` (§5.2) | the fields evaluated as written; `struct` takes them by name into its type's layout. A literal leaving fields out instead `call`s its struct's entry with every field in declaration order, each left out `omitted`. A derived JSON decoder can supply a field using `whenGiven`, whose condition records key presence. Both reach the same fields entry, which computes omitted arguments in its prologue, each seeing the fields before it, then builds the struct, a shared struct's in a new cell |
 | Updated copy `T{...r, f: v}` (§5.2) | the spread value once, `structField` for each field not given, then `struct` |
 | Struct without fields, written bare (§5.2) | `struct` with no fields; a constant when it is one |
 | Enum variant (§5.3) | `variant`; a constant variant (§5.1) carries the concrete enum type, the tag selected by its declared name and its field values in declaration order. `Expired()` is the fieldless value; a call of a variant's constructor binds its arguments as any call does, defaults and a rest included, then builds `variant` of the parameters in place, with no `call`; one leaving fields out calls the constructor's own entry instead, which computes them in its prologue and builds the same, as it does for what is handed an entry to call later |

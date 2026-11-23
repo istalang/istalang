@@ -134,6 +134,7 @@ export function resolveConstraint(
       at: node.span,
       declaration: trait,
       types: written,
+      nodes: node.typeArguments,
       self,
     },
   );

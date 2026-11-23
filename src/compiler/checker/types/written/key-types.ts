@@ -11,8 +11,11 @@
  *   known yet; one entry at most. Its value is resolved once, its parameter standing for every key.
  */
 
-import { followsConvention, isUnnamed } from '../../../../foundation/language/naming.ts';
+import { followsConvention, isPrivate, isUnnamed } from '../../../../foundation/language/naming.ts';
+import { type GenericDeclaration, typeParametersOf } from '../../../syntax/declarations/index.ts';
+import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
 import { isKeyword } from '../../../syntax/tokens/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type {
   IndexedType,
@@ -20,14 +23,16 @@ import type {
   StructType,
   TypeNode,
 } from '../../../syntax/types/index.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
+import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { type Substitution, substitute } from '../parts/substitution.ts';
+import type { KeySource } from '../../surface/checked-field.ts';
+import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
+import { aliasedAs } from '../type/alias-uses.ts';
 import { keyParameter, membersOf, type ParameterKey, shapeType, type Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
-import type { TypeRules } from '../type/type-rules.ts';
 import { declaredFields } from './declared-fields.ts';
+import { checkKeyName } from './field-visibility.ts';
 import { reportWritten, type Written } from './written.ts';
 
 /** `keyof(S)` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
@@ -36,7 +41,9 @@ export function keysWritten(written: Written, node: TypeNode, owner: Type): Type
   if (keys.kind === 'error' && owner.kind !== 'error') {
     reportWritten(written, checkerDiagnostics.noStructKeys(node.span, typeText(owner)));
   }
-  return keys;
+  return keys.alias?.kind === 'keyof' && keys.alias.of === owner
+    ? keys
+    : aliasedAs(keys, { kind: 'keyof', of: owner });
 }
 
 /**
@@ -45,6 +52,10 @@ export function keysWritten(written: Written, node: TypeNode, owner: Type): Type
  */
 export function fieldWritten(written: Written, node: IndexedType, owner: Type, key: Type): Type {
   const { checker } = written;
+  checkWrittenKeys({ ...written, report: (d) => reportWritten(written, d) }, node.key, () => ({
+    kind: 'keyof',
+    of: owner,
+  }));
   const keys = keysWritten(written, node.owner, owner);
   const type = checker.typeRules.fieldType(owner, key);
   if (type !== undefined) {
@@ -148,35 +159,81 @@ function isFieldName(name: string): boolean {
   return !(isUnnamed(name) || isKeyword(name)) && followsConvention(name, 'value');
 }
 
-/**
- * The struct `type` is a key of: one whose keys it is, `keyof(S)` reduced (spelled so) or not yet,
- * or a member parameter within them, its member union read through `rules`; else undefined. A
- * String literal checked as such a type names that struct's field (lookup/key-denotations.ts).
- */
-export function keysOwner(
-  rules: Pick<TypeRules, 'memberUnionOf'>,
-  type: Type | undefined,
-): Type | undefined {
-  if (type?.alias?.kind === 'keys') {
-    return type.alias.of;
-  }
-  if (type?.kind === 'keys') {
-    return type.of;
-  }
-  const union = type === undefined ? undefined : rules.memberUnionOf(type);
-  return union === undefined ? undefined : keysOwner(rules, union);
-}
-
-/**
- * The struct a value given where `declared` stands is a key of, the instantiation giving
- * `substitution`: a member parameter's union, or the declared type itself, read through it, so a
- * literal given for `K in keyof(S)` names a field of the struct `S` becomes.
- */
-export function givenKeysOwner(
-  rules: TypeRules,
-  declared: Type,
+/** The instantiated expected key domain, including a member parameter's declared bound. */
+export function givenKeyType(
+  checker: Pick<CheckerContext, 'typeRules'>,
+  declared: Type | undefined,
   substitution: Substitution,
 ): Type | undefined {
-  const union = rules.memberUnionOf(declared) ?? declared;
-  return union === undefined ? undefined : keysOwner(rules, substitute(union, substitution, rules));
+  if (declared === undefined) {
+    return;
+  }
+  const union = checker.typeRules.memberUnionOf(declared) ?? declared;
+  return substitute(union, substitution, checker.typeRules);
+}
+
+/** Operands of a key-type expression that still name fields of the same record. */
+export function keyTypeOperands(node: SyntaxNode): readonly TypeNode[] | undefined {
+  switch (node.kind) {
+    case 'OptionalType':
+    case 'ParenthesizedType':
+      return [node.inner];
+    case 'UnionType':
+      return node.members;
+    case 'MeetType':
+      return node.parts;
+    case 'DifferenceType':
+      return [node.of, node.minus];
+    default:
+      return undefined;
+  }
+}
+
+function privateKeysIn(node: TypeNode): readonly StringLiteral[] {
+  const operands = keyTypeOperands(node);
+  if (operands !== undefined) {
+    return operands.flatMap(privateKeysIn);
+  }
+  return node.kind === 'LiteralType' &&
+    node.value.kind === 'StringLiteral' &&
+    isPrivate(node.value.value)
+    ? [node.value]
+    : [];
+}
+
+/** Written key types are checked at their spelling, once their contextual record is known. */
+export function checkWrittenKeys(
+  where: CheckedModule,
+  node: TypeNode,
+  ownerOf: () => KeySource | undefined,
+): void {
+  const keys = privateKeysIn(node);
+  const owner = keys.length === 0 ? undefined : ownerOf();
+  if (owner !== undefined) {
+    for (const key of keys) {
+      checkKeyName(where, owner, key);
+    }
+  }
+}
+
+/** Explicit arguments of member parameters can denote keys of an earlier type argument. */
+export function checkKeyArguments(
+  where: CheckedModule,
+  declaration: GenericDeclaration,
+  written: readonly TypeNode[],
+  args: readonly Type[],
+): void {
+  const parameters = typeParametersOf(declaration.typeParameters);
+  let substitution: Substitution | undefined;
+  const ownerOf = (index: number) => {
+    const parameter = parameters[index];
+    if (parameter === undefined) {
+      return;
+    }
+    substitution ??= substitutionFor(declaration.typeParameters, args);
+    return givenKeyType(where.checker, where.checker.memberUnionOf(parameter), substitution);
+  };
+  for (const [index, node] of written.entries()) {
+    checkWrittenKeys(where, node, () => ownerOf(index));
+  }
 }

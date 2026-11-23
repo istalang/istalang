@@ -23,7 +23,12 @@ import type { Entries } from '../../../../foundation/structures/entries/index.ts
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
 import type { Bindings, VariantEntity } from '../../../binder/entities.ts';
 import type { ModuleId, Program } from '../../../program/program.ts';
-import { isStdModule, programModule } from '../../../program/program.ts';
+import {
+  importedModules,
+  isStdModule,
+  mayNamePrivate,
+  programModule,
+} from '../../../program/program.ts';
 import type { EnumDeclaration, FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import { ancestorsOf, bodyOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { CheckerNote, ProgramInputs } from '../../contexts/context.ts';
@@ -35,6 +40,10 @@ export function programInputs(
   bindings: Bindings,
 ): ProgramInputs {
   return {
+    mayNamePrivate: entries.input({
+      name: 'private name access',
+      read: (reader: ModuleId, owner: ModuleId) => mayNamePrivate(program, reader, owner),
+    }),
     itemsOf: entries.input({
       name: 'items of',
       read: (module: ModuleId) => programModule(program, module).tree.root.items,
@@ -47,7 +56,7 @@ export function programInputs(
     }),
     importedBy: entries.input({
       name: 'imported by',
-      read: (module: ModuleId) => [...(program.modules.get(module)?.imports.values() ?? [])],
+      read: (module: ModuleId) => importedModules(program, module),
       equal: sameItems(),
     }),
     role: entries.input({

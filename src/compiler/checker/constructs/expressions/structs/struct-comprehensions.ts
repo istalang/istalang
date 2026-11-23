@@ -28,6 +28,7 @@ import type { BodyContext, CheckedPasses } from '../../../contexts/body-context.
 import type { FieldPassType } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
+import { declaredFieldAtKey } from '../../../surface/checked-field.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
@@ -346,7 +347,11 @@ function checkNamedItem(
     context.expression(value);
     return undefined;
   }
-  context.recordField(item.name, { name: item.name.text, type });
+  context.recordField(item.name, {
+    ...declaredFieldAtKey(context.checker, expected, item.name.text),
+    name: item.name.text,
+    type,
+  });
   context.expect(value, type);
   return key;
 }

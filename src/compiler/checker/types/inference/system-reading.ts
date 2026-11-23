@@ -197,13 +197,11 @@ export function takesShape(target: Type, shape: Type, fitting: Fitting): boolean
  * those without a default (§5.2); undefined for a target that is no struct.
  */
 export function shapeTaking(target: Type, shape: Type, fitting: Fitting): Type | undefined {
-  const fields = target.kind === 'nominal' ? fitting.shapeOf(target) : undefined;
-  if (shape.kind !== 'anonymous' || fields?.kind !== 'anonymous') {
+  if (shape.kind !== 'anonymous' || target.kind !== 'nominal') {
     return undefined;
   }
   const given = new Set(shape.fields.map(({ name }) => name));
-  const taken = fields.fields.filter((field) => given.has(field.name) || !declaresDefault(field));
-  return { ...fields, fields: taken };
+  return fitting.shapeOf(target, (field) => given.has(field.name) || !declaresDefault(field));
 }
 
 /** The variables of the system `type` mentions that aren't taken as found yet. */

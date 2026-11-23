@@ -39,6 +39,7 @@ import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { optionalInner } from '../identity/identity.ts';
 import { type ShapeKey, typeKeys } from '../identity/type-keys.ts';
+import { unfolded } from '../type/computed-types.ts';
 import {
   isNominalEntity,
   membersOf,
@@ -251,7 +252,7 @@ export function enumsExpected(expected: Type | undefined) {
   );
 }
 
-/** The types a value named by its type's member may be of where `expected` is expected. */
+/** The types a value named by its type's member may be of, unfolding recursive declarations (§4.6). */
 export function candidatesOf(expected: Type | undefined): readonly Type[] {
-  return expected === undefined ? [] : membersOf(expected);
+  return expected === undefined ? [] : membersOf(unfolded(expected)).map(unfolded);
 }

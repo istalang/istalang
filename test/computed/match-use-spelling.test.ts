@@ -1,13 +1,12 @@
 /**
- * An associated type's unreduced type `match` use reads as source writes it, through the type that
- * declares it (§5.2, §4.6): `Bad<T>.Data`, in hovers and in every message alike, never the
- * associated type's own name given its owner's arguments.
+ * A type selected by an associated `match` guides construction through its result (§4.6).
+ * An unreduced use reads through its declaring type in hovers and messages: `Bad<T>.Data` (§5.2).
  */
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
-import { hoverCodeAt } from '../written-types.test-kit.ts';
+import { codesOf, hoverCodeAt } from '../written-types.test-kit.ts';
 
 const declarations = [
   'struct Bad<T>:',
@@ -16,6 +15,22 @@ const declarations = [
   '    case Int: String',
   '    case _: Bool',
 ];
+
+it('constructs a recursive enum selected by an associated match in branches and generic calls', () => {
+  expect(
+    codesOf(
+      'type R = Result<Int, Array<R>>',
+      'struct Holder<T>:',
+      '  value: T',
+      '  type Output = match T:',
+      '    case Int: R',
+      '    case _: Bool',
+      'fn id<T>(x: T) -> T: x',
+      'fn nested() -> Holder<Int>.Output: id(Ok(9))',
+      'fn branch(flag: Bool, x: R) -> Holder<Int>.Output: if flag: Ok(x?) else: Err([x])',
+    ),
+  ).toEqual([]);
+});
 
 describe("an associated type's unreduced use", () => {
   it('reads through its owner in a hover', () => {

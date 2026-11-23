@@ -4,7 +4,7 @@
  * see is reported on the importer's side, as private or as not exported.
  */
 
-import { isTestModule, type ModuleId, type Program } from '../../program/program.ts';
+import { type ModuleId, mayNamePrivate, type Program } from '../../program/program.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import type { Entity } from '../entities.ts';
@@ -27,7 +27,7 @@ export function exportedTo(
   const target = locals.get(module);
   const entity =
     target?.exports.get(name.text) ??
-    (isTestModule(program, links.module) ? target?.privates.get(name.text) : undefined);
+    (mayNamePrivate(program, links.module, module) ? target?.privates.get(name.text) : undefined);
   if (entity === undefined && target !== undefined) {
     const label = program.modules.get(module)?.tree.source.path ?? module;
     links.diagnostics.push(

@@ -10,7 +10,7 @@
  *   computes. A value that isn't a struct is no annotation.
  * - What an annotation means decides where it may stand, and none on a shape's field, which has no
  *   declaration to carry one (§5.5): the json module's on fields (`@JsonSkip` only on a field
- *   whose type, as declared, has a default to read back as, which JSON forms decide,
+ *   with a declared initializer or a default witness for its type,
  *   rules/boundary/json-forms.ts; `@JsonBigInt` only on an `Int`), `@Waypoint` on a statement that
  *   waits, `@Suite` on a function (rules/testing.ts says which), `lifetimes`' `@Holds` on an extern
  *   struct and `@Keeps` on an extern function, both of the std's only, since a host keeps no
@@ -53,7 +53,6 @@ import { sameForm, typesIn } from '../../surface/constant-form.ts';
 import { openKeysIn, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/declared-fields.ts';
 import { computeConstant, refusalOf } from '../computation/index.ts';
 import { type Known, known, type Placed, placements, placeText } from './placements.ts';
@@ -120,7 +119,10 @@ export class Annotations implements AnnotationChecks {
    */
   ofField(field: FieldMember): readonly CheckedAnnotation[] {
     const { declared } = field;
-    return declared === undefined ? [] : this.of(declared.module, declared.node, { kind: 'field' });
+    return declared === undefined ||
+      (declared.kind === 'structural' && declared.node.kind === 'DeclaredField')
+      ? []
+      : this.of(declared.module, declared.node, { kind: 'field' });
   }
 
   /** The name a field has in JSON (§17.4): its `@JsonName`, or its own. */
@@ -206,7 +208,7 @@ export class Annotations implements AnnotationChecks {
       return undefined;
     }
     const field = declaredFieldOf(checker, module, owner, node as Field);
-    return { kind: 'field', type: field?.declared?.type ?? errorType };
+    return field && { kind: 'field', field };
   }
 
   /**
@@ -227,7 +229,7 @@ export class Annotations implements AnnotationChecks {
     const means = placements[this.knownOf(annotation) ?? 'any'];
     const { json } = this.#seams.checker;
     const misplaced = means(place, {
-      isDefault: (held) => held.kind === 'error' || json.skippedDefaultOf(held) !== undefined,
+      maySkip: (field) => field.type.kind === 'error' || json.skippedValueOf(field) !== undefined,
       isStd: this.#seams.checker.isStd(module),
     });
     if (misplaced === 'elsewhere') {

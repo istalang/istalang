@@ -26,7 +26,7 @@ export const boundaryTemplates = {
   skippedWithoutDefault: {
     code: 5905,
     message: (type: string) =>
-      `A field '@JsonSkip' leaves out reads back as its type's default(), and ${type} isn't Default.`,
+      `A field '@JsonSkip' leaves out needs an initializer or its type's default(), and ${type} isn't Default.`,
   },
   bigIntNotInt: {
     code: 5906,

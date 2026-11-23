@@ -17,9 +17,10 @@ import {
   plainResultExpected,
   sameNominal,
 } from '../../../compiler/checker/types/fitting/expected.ts';
-import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
+import { unfolded } from '../../../compiler/checker/types/type/computed-types.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../compiler/checker/types/type/index.ts';
+import { literalText } from '../../../compiler/checker/types/type/primitives.ts';
 import { futuresOf } from '../../../compiler/checker/types/type/well-known.ts';
 import { enumsExpected } from '../../../compiler/checker/types/written/named-types.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
@@ -94,9 +95,15 @@ function variantsOf(
  */
 export function expectedLiterals(cursor: Cursor, place: Place): readonly Candidate[] {
   const expected = expectedTypeAt(cursor, place);
-  return (expected === undefined ? [] : membersOf(expected)).flatMap((member): Candidate[] =>
-    member.kind === 'literal' && typeof member.value !== 'boolean'
-      ? [{ name: typeText(member), subject: { kind: 'literal', type: member } }]
+  if (expected === undefined) {
+    return [];
+  }
+  return membersOf(unfolded(expected)).flatMap((member): Candidate[] =>
+    member.kind === 'literal' &&
+    typeof member.value !== 'boolean' &&
+    (typeof member.value !== 'string' ||
+      cursor.checker.literalKey(cursor.module, expected, member.value).nameable)
+      ? [{ name: literalText(member.value), subject: { kind: 'literal', type: member } }]
       : [],
   );
 }

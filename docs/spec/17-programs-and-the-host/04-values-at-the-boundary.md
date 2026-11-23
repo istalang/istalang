@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -21,13 +21,13 @@ The mapping follows JavaScript's `JSON.stringify`:
 
 | Type | JSON |
 | --- | --- |
-| struct, named or anonymous, deriving its codecs | object keyed by field name, or, in a named struct, by the name given with `@JsonName`; a named struct's fields marked `@JsonSkip` are left out, and read back as their type's `default()` (§8.4), so only a field whose type is `Default` may be skipped |
+| struct, named or anonymous, deriving its codecs | object keyed by field name, or, in a named struct, by the name given with `@JsonName`; a field marked `@JsonSkip` is omitted on write and ignores its key on read, taking its declared initializer or, without one, its type's `default()` (§8.4) |
 | `Array<T>`, tuple | array; a tuple's has exactly its length |
 | `Map<K, V>` | object keyed by each key's `toString`, so `K` must be `Stringable` (and `Parsable` to be read) |
 | `Int` | number, parsed and printed exactly at any size; a string of its digits with `@JsonBigInt` |
 | `Float` | number; NaN and ±Infinity are written as `null`, as JavaScript does, so they can't be read back: a `Float` that may be missing is a `Float?` |
 | `Bool`, `String` | boolean, string |
-| `T?`, which is `T \| None` | `null`, or a missing field, for `none`; `T` may itself be a union of literals |
+| `T?`, which is `T \| None` | `null` for `none`; `T` may itself be a union of literals |
 | literal type, union of literals | the literal: string, number or boolean; reading another value fails |
 | enum deriving its codecs | object with a `"_type"` field naming the variant, plus the variant's fields |
 | `Decimal`, `Regex`, `Time`, `Duration`, `Zone`, `DateTime` | string, their `toString` text, by `json.encodeText`: `"-12.5"`, `"2026-10-25T12:00:00.000Z"`, `"PT1H30M"` |
@@ -35,4 +35,4 @@ The mapping follows JavaScript's `JSON.stringify`:
 | `Unit` | `null` |
 | extern type | whatever JSON its host gives it, handed back unchanged, by `json` too. A disposable one keeps that JSON while the instance holds it (§17.2) |
 
-Every object's keys are emitted sorted, in UTF-16 order as JavaScript sorts strings, so equal values always produce the same JSON, whatever order a struct declares its fields in or a map stores its entries in. Unknown fields in inbound objects are ignored, so producers can add fields without breaking consumers. A missing field that isn't optional fails validation, even one with a default (§5.2). A type that isn't `Encodable`, or `Decodable`, can't cross that way, at the boundary or through `json`, which is a compile error where it would: a function type, a handle (§7.2), a union other than `T | None` and a union of literals, even of members that cross (§21), a map whose keys aren't `Stringable`, or a type with a part that can't cross. So is an enum deriving its codecs with a variant field whose key, its name or its `@JsonName`, is `_type`, which would collide with the tag.
+Every object's keys are emitted sorted, in UTF-16 order as JavaScript sorts strings, so equal values always produce the same JSON, whatever order a struct declares its fields in or a map stores its entries in. Unknown fields in inbound objects are ignored, so producers can add fields without breaking consumers. A derived struct or variant decoder checks the supplied fields through their codecs, including explicitly supplied `null`. A missing key with a field initializer takes that initializer once, in declaration order in the declaring module (§5.2), after all supplied fields decode successfully. A missing key with no initializer gives `none` directly when the field type admits it and fails otherwise. A variant’s rest field follows that rule as an array field. Its constructor collects positional arguments into an array, while its derived decoder reads the array from the named JSON key. Thus `tries: Int? = 3` reads as `3` from `{}` and as `none` from `{"tries":null}`. A skipped field needs an initializer or a `Default` witness. A type that isn't `Encodable`, or `Decodable`, can't cross that way, at the boundary or through `json`, which is a compile error where it would: a function type, a handle (§7.2), a union other than `T | None` and a union of literals, even of members that cross (§21), a map whose keys aren't `Stringable`, or a type with a part that can't cross. So is an enum deriving its codecs with a variant field whose key, its name or its `@JsonName`, is `_type`, which would collide with the tag.

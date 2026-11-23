@@ -434,7 +434,9 @@ function aliasKeyOf(alias: AliasUse | undefined, key: (part: Type) => string): s
       return ` as ${identityOf(alias.declaration)}<${alias.arguments.map(key).join(',')}>`;
     case 'associated':
       return ` as ${key(alias.of)}.${alias.name}`;
-    case 'keys':
+    case 'operator':
+      return ` as ${alias.operator}[${alias.operands.map(key).join(',')}]`;
+    case 'keyof':
       return ` as keyof ${key(alias.of)}`;
     default: {
       const unhandled: never = alias;

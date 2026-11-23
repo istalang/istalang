@@ -30,6 +30,7 @@ import type { Identifier } from '../syntax/tree/node.ts';
 import type { FieldDeclaration } from '../syntax/types/index.ts';
 import type { AnnotationQueries } from './surface/checked-annotation.ts';
 import type { CheckedBody } from './surface/checked-body.ts';
+import type { KeySource, LiteralKey } from './surface/checked-field.ts';
 import type { ConstantForm } from './surface/constant-form.ts';
 import type { LookupQueries } from './surface/denotation.ts';
 import type { JsonFormQueries } from './surface/json-form.ts';
@@ -97,6 +98,10 @@ export interface ContextConstantQueries {
 export interface Checker {
   readonly program: Program;
   readonly bindings: Bindings;
+  /** Whether the module may spell the literal here, and the fields its expected type names. */
+  readonly literalKey: (module: ModuleId, source: KeySource, name: string) => LiteralKey;
+  /** May this module spell a field selected from the given nominal owner? Shapes have none. */
+  readonly canNameField: (module: ModuleId, owner: ModuleId | undefined, name: string) => boolean;
   /** Keys for types, and numbers for the identities they are made of, alike in every checker. */
   readonly typeKeys: TypeKeys;
   /** Every diagnostic of checking `module`, which checks all of its declarations. */
