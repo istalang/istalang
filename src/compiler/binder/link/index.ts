@@ -38,7 +38,7 @@ import {
   type VariantEntity,
 } from '../entities.ts';
 import { type ModuleBindings, transientsOf } from '../module/bind-module.ts';
-import type { FreeName, QualifiedPath } from '../module/local-binder.ts';
+import type { FreeName, QualifiedPath } from '../module/local-result.ts';
 import { noOwnCall } from '../module/own-calls.ts';
 import { unresolvedName } from '../naming.ts';
 import {
@@ -52,7 +52,13 @@ import { localBinding, type ModuleLinks, resolvedImport } from './module-links.t
 import { primitiveDeclarations } from './primitive-homes.ts';
 import { type AliasLookup, qualifierOf } from './qualifiers.ts';
 import { linkExports } from './re-exports.ts';
-import { beyondTopLevel, outerBinding, refuseAmbiguousUses, unambiguous } from './star-imports.ts';
+import {
+  beyondTopLevel,
+  checkPatternConstants,
+  outerBinding,
+  refuseAmbiguousUses,
+  unambiguous,
+} from './star-imports.ts';
 import { linkTopLevel, scopeFunctions } from './top-level.ts';
 import { intrinsicNames } from './top-level-rules.ts';
 import { unseenFunction } from './unseen-functions.ts';
@@ -239,6 +245,7 @@ class Linker {
       this.#resolveFree(id, links, free);
     }
     refuseAmbiguousUses(links);
+    checkPatternConstants(links, (text) => this.#beyondTopLevel(id).get(text));
     for (const head of links.local.linkedHeads) {
       this.#refuseFunctionHead(id, links, head);
     }

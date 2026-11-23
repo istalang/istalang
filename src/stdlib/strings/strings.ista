@@ -23,6 +23,7 @@ fn endsWith(self: String, suffix: String) -> Bool:
   const start = utf16Length(self) - utf16Length(suffix)
   start >= 0 and self._between(start, utf16Length(self)) == suffix
 
+@Warn{"write xs[a..b]"}
 extern fn slice(self: String, start: Int = 0, end: Int? = none) -> String
 
 fn split(self: String, separator: String) -> Array<String>:
@@ -129,7 +130,7 @@ fn _padding(text: String, length: Int, fill: String) -> String:
   const missing = length - text.length()
   const fillLength = fill.length()
   if missing <= 0 or fillLength == 0: return ""
-  fill.repeat(div(missing, fillLength)) + fill.slice(0, missing % fillLength)
+  fill.repeat(div(missing, fillLength)) + fill[0..(missing % fillLength)]
 
 fn _placeholder(digits: String) -> Int:
   match Int.parse(digits):
@@ -150,10 +151,7 @@ fn _strayBrace(template: String, brace: String) -> Never:
 
 extern fn length(self: String) -> Int
 fn at(self: String, index: Int) -> String?:
-  const found = self.slice(
-    index
-    if index == -1: none else: index + 1
-  )
+  const found = self[index..=index]
   if found == "": none else: found
 
 extern fn includes(self: String, search: String) -> Bool

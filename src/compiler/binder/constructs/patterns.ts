@@ -38,6 +38,9 @@ const patternHandlers: Handlers<LocalBinder, Pattern | PatternPart, [Binding], v
       rest.length === 0 &&
       (binding.bindings.declaration !== undefined || bindsInPattern(name.text));
     if (binds) {
+      if (binding.bindings.declaration === undefined) {
+        binder.patternBinding(name, binding.scope);
+      }
       define(binder, binding.bindings, name, node);
     } else {
       binder.path(node.path, binding.scope, 'value');

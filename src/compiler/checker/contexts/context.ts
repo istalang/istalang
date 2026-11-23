@@ -72,13 +72,19 @@ export type ConstraintCheck =
 
 /**
  * What an entry notes while it computes (foundation/structures/entries/): a diagnostic reported in
- * a module, or a constraint check to run once that module is checked (`constrainLater`).
+ * a module, or a constraint or annotated use to check once that module’s declarations settle.
  */
 export type CheckerNote =
   | {
       readonly kind: 'diagnostic';
       readonly module: ModuleId;
       readonly diagnostic: Diagnostic<AnchoredSpan, ModuleId>;
+    }
+  | {
+      readonly kind: 'annotatedUse';
+      readonly module: ModuleId;
+      readonly span: AnchoredSpan;
+      readonly declaration: FunctionDeclaration;
     }
   | ConstraintNote;
 
@@ -299,6 +305,8 @@ export interface RootGoals {
 
 /** What declarations ask of annotations beyond later phases' queries (rules/annotations.ts). */
 export interface AnnotationChecks extends AnnotationQueries {
+  /** Reports @Warn after the module's uses are settled and the annotations themselves are checked. */
+  readonly checkWarnedUses: (module: ModuleId) => void;
   /**
    * Checks the annotations of each of `fields`, declared together, and reports each field whose
    * JSON name an earlier one already has.

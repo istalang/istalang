@@ -55,8 +55,8 @@ fn Decimal.parse(text: String) -> Result<Decimal>:
     )
   const point = text.indexOf(".")
   if point < 0: return Ok(_decimal(_int(text), 0))
-  const fraction = text.slice(point + 1)
-  Ok(_of(_int(text.slice(0, point) + fraction), fraction.length()))
+  const fraction = text[point + 1..]
+  Ok(_of(_int(text[0..point] + fraction), fraction.length()))
 
 # Exactly `places` digits after the point: `-12.50`.
 fn toFixed(self: Decimal, places: Int, mode: Rounding = Rounding.HalfAwayFromZero) -> String:
@@ -297,7 +297,7 @@ fn _written(units: Int, scale: Int) -> String:
   if scale == 0: return sign + digits
   const padded = digits.padStart(scale + 1, "0")
   const point = padded.length() - scale
-  sign + padded.slice(0, point) + "." + padded.slice(point)
+  sign + padded[0..point] + "." + padded[point..]
 
 # How many digits an int's magnitude has.
 fn _digitCount(value: Int) -> Int:

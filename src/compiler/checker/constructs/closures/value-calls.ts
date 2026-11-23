@@ -16,8 +16,11 @@
  *   scope, and is fitted, or reported, once it settles, with every type as it settled.
  */
 
+import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Call, CallArgument } from '../../../syntax/expressions/calls.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import { calledName } from '../../../syntax/expressions/readings.ts';
+import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { BodyContext, ValueCallRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassRecords, PassTable } from '../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -79,6 +82,7 @@ export function valueParameterTypes(
 /** The calls of function values in one body, recorded as each is checked. */
 export class ValueCalls implements ValueCallRecord {
   readonly #calls: PassTable<Call, ValueCallMade>;
+  readonly #localReads = new Map<Identifier, FunctionDeclaration>();
 
   constructor(passes: Passes) {
     this.#calls = passes.table();
@@ -94,6 +98,29 @@ export class ValueCalls implements ValueCallRecord {
 
   has(node: Call): boolean {
     return this.#calls.has(node);
+  }
+
+  readLocal(name: Identifier, declaration: FunctionDeclaration): void {
+    this.#localReads.set(name, declaration);
+  }
+
+  /** A bare callee warns at the bound call. Other readings of the function acquire a value. */
+  *localUses(): Iterable<readonly [NodeOf<string>, FunctionDeclaration]> {
+    if (this.#localReads.size === 0) {
+      return;
+    }
+    const values = new Map(this.#localReads);
+    for (const [site, made] of this.#calls.entries()) {
+      const callee = calledName(site);
+      if (callee.kind === 'Identifier') {
+        const local = this.#localReads.get(callee);
+        values.delete(callee);
+        if (local !== undefined && made.binding !== undefined) {
+          yield [site, local];
+        }
+      }
+    }
+    yield* values;
   }
 
   /** The calls as `pass` sees them. */

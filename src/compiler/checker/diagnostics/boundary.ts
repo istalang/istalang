@@ -72,6 +72,12 @@ export const boundaryTemplates = {
       `The host's extern '${name}' is unmarked or 'live': only the runtime runs ista code or fills an ista future (proposal 8, Rule 9). Declare it 'extern live', and reach it from ista code through 'runtime.delegate'.`,
   },
 
+  warnedFunction: {
+    code: 5915,
+    severity: 'warning',
+    message: (name: string, message: string) => message || `'${name}' is marked @Warn.`,
+  },
+
   // Tests, 5950–5999 (§18): suite functions, and the testing module's calls whose arguments
   // its signatures can't constrain.
   suiteSignature: {

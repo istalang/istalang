@@ -47,14 +47,12 @@ import { ContextConstantChecks } from '../../constructs/declarations/context-con
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
 import {
   type DefaultsBody,
-  defaultsBody,
   Parameters,
 } from '../../constructs/declarations/functions/parameters.ts';
 import { StaticFunctions } from '../../constructs/declarations/functions/statics.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
 import { TypeParameters } from '../../constructs/declarations/type-parameters.ts';
-import { declareParameter } from '../../constructs/patterns/targets.ts';
 import type {
   CheckerContext,
   CheckerNote,
@@ -88,7 +86,8 @@ import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/literal-key.ts';
 import type { StaticOwner } from '../../types/written/named-types.ts';
 import type { TypeMatchQueries } from '../../types/written/type-match.ts';
-import { BodyChecker } from '../body/body-checker.ts';
+import { BodyChecker } from '../body/body-checker/index.ts';
+import type { BodyRoots } from '../body/body-checker/roots.ts';
 import type { BodyKind } from '../body/body-kinds.ts';
 import { programDisposals } from './program-disposals.ts';
 import { isStdInput, programInputs, recordedBindings } from './program-inputs.ts';
@@ -250,7 +249,10 @@ export class ProgramChecker implements CheckerContext {
       return unreachable('A function with no body had its body checked.');
     }
     const kind: BodyKind = { kind: 'function', declaration, isAsync, declaredResult };
-    return new BodyChecker(this, module, kind).checkFunction(body, this.parametersOf(declaration));
+    return new BodyChecker(this, module, kind).roots.checkFunction(
+      body,
+      this.parametersOf(declaration),
+    );
   }
 
   /**
@@ -261,18 +263,13 @@ export class ProgramChecker implements CheckerContext {
     module: ModuleId,
     declaredResult: Type | undefined,
     within?: FunctionDeclaration | ContextConstantDeclaration,
-  ): BodyChecker {
-    return new BodyChecker(this, module, { kind: 'value', declaredResult, within });
+  ): BodyRoots {
+    return new BodyChecker(this, module, { kind: 'value', declaredResult, within }).roots;
   }
 
   /** The body a function's parameter defaults are checked in, each seeing those before it. */
   #defaultsBody(declaration: FunctionDeclaration): DefaultsBody {
-    const body = this.#valueBody(this.moduleOf(declaration), undefined, declaration);
-    return defaultsBody({
-      expect: (value, declared) => body.expect(value, declared),
-      declare: (parameter) => declareParameter(body, parameter),
-      finished: (roots) => body.defaults(roots),
-    });
+    return this.#valueBody(this.moduleOf(declaration), undefined, declaration).parameterDefaults();
   }
 
   report(module: ModuleId, diagnostic: Diagnostic<AnchoredSpan, ModuleId>): void {

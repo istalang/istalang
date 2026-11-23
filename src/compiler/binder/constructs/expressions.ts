@@ -25,7 +25,8 @@ import {
   underFields,
   underLoop,
 } from '../module/flow.ts';
-import { bindRejected, holdsNoNames, type LocalBinder, type Role } from '../module/local-binder.ts';
+import { bindRejected, holdsNoNames, type LocalBinder } from '../module/local-binder.ts';
+import type { Role } from '../module/local-result.ts';
 import type { Scope } from '../module/scope.ts';
 
 /**

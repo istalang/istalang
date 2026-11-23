@@ -43,6 +43,17 @@ fn arrays() -> Array<Test>: [
     })
   ])
   group("searching", [
+    test("unique keeps the first equal item in order", fn(): {
+      const a = Item{name: "a", rank: 1}
+      const b = Item{name: "b", rank: 2}
+      const items = [b, a, Item{name: "b", rank: 2}]
+      assertEq(items.unique(), [b, a])
+      assertEq(items.length(), 3)
+      const nan = 0.0 / 0.0
+      const floats = [-0.0, 0.0, nan, nan].unique()
+      assertEq(floats.length(), 3)
+      assert(1.0 / floats[0] < 0.0)
+    })
     test("find and findIndex give the first item its test accepts", fn(): {
       assertEq([1, 2, 3, 4].find(isEven), 2)
       assertEq([1, 2, 3, 4].findIndex(isEven), 1)
@@ -130,6 +141,28 @@ fn maps() -> Array<Test>: [
   test("includes a key exactly when it has one", fn(): {
     const ages = ["ada": 36]
     assert(ages.includes("ada") and ages.has("ada") and not ages.includes("bob"))
+  })
+]
+
+fn optionalText(number: Int?) -> String: `value=${number}`
+
+fn boxedText(value: any(Stringable) | None) -> String?: (value?).toString()
+fn showBox(value: any(Stringable)) -> String: `${value}`
+
+@Suite{"prelude › optional text"}
+fn optionalTexts() -> Array<Test>: [
+  test("converts absent and present values inside templates and concatenation", fn(): {
+    assertEq(none.toString(), "none")
+    assertEq(optionalText(none), "value=none")
+    assertEq(optionalText(4), "value=4")
+    const missing: Int? = none
+    assertEq("value=" + missing, "value=none")
+    assertEq(missing + "!", "none!")
+  })
+  test("keeps boxed none absent in an optional operation", fn(): {
+    assertEq(showBox(none), "none")
+    assertEq(boxedText(none), none)
+    assertEq(boxedText(4), "4")
   })
 ]
 

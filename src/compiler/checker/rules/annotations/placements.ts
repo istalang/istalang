@@ -21,6 +21,7 @@ export const known = {
   jsonBigInt: wellKnown.jsonBigInt,
   waypoint: wellKnown.waypoint,
   suite: wellKnown.suite,
+  warn: wellKnown.warn,
   holds: wellKnown.holds,
   keeps: wellKnown.keeps,
   parametric: wellKnown.parametric,
@@ -76,7 +77,8 @@ export const placements: Record<
     }
     return place.waits ? undefined : (at) => checkerDiagnostics.waypointWithoutWait(at);
   },
-  suite: (place) => (place.kind === 'function' ? undefined : 'elsewhere'),
+  suite: functionOnly,
+  warn: functionOnly,
   holds: (place, { isStd }) => {
     if (place.kind !== 'struct') {
       return 'elsewhere';
@@ -95,6 +97,10 @@ export const placements: Record<
       ? undefined
       : 'elsewhere',
 };
+
+function functionOnly(place: Placed): 'elsewhere' | undefined {
+  return place.kind === 'function' ? undefined : 'elsewhere';
+}
 
 /** How a diagnostic names `place`. */
 export function placeText(place: Placed): string {

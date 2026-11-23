@@ -330,8 +330,12 @@ describe('completion', () => {
     expect(names('fn g() -> Int: 1', 'fn f() -> Int:', '  g.‸', '  1')).toEqual([]);
     expect(names('fn f() -> Int:', '  nope.‸', '  1')).toEqual([]);
     expect(names('fn f() -> Int:', '  let x = nope', '  x.‸', '  1')).toEqual([]);
-    expect(names('fn f(o: Int?) -> Int:', '  o.‸', '  1')).toEqual([]);
+    expect(names('struct Opaque', 'fn f(o: Opaque?) -> Int:', '  o.‸', '  1')).toEqual([]);
     expect(names('fn f(o: Int) -> Int:', '  o?.‸', '  1')).toEqual([]);
+  });
+
+  it('offers toString on an optional with Stringable members', () => {
+    expect(names('fn f(o: Int?) -> Int:', '  o.‸', '  1')).toEqual(['toString']);
   });
 
   it("offers neither a namespace's nor a type's members after `?.`", () => {
