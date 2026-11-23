@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-09
-last_updated: 2026-11-20
+last_updated: 2026-11-23
 tags: [proposal, language, types, generics, tuples, packs, rests, f3, f26]
 ---
 
@@ -13,6 +13,8 @@ tags: [proposal, language, types, generics, tuples, packs, rests, f3, f26]
 A function or type can take any number of type arguments, each its own type, and map, constrain
 and iterate them, with no mechanism of its own: a tuple is a product keyed by position, as a struct
 is keyed by name, so proposal 4's computed types serve both.
+
+The [WIP variadic tuples plan](../work/variadic-tuples/plan.md) covers the product and bracket phases. Its [design open questions](../work/variadic-tuples/design.md#open-questions) collect outstanding language and implementation decisions.
 
 ## Example
 

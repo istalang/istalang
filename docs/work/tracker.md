@@ -34,11 +34,12 @@ tags: [tracker]
 | Proposal 14, inert functions (`docs/work/done/inert-functions/plan.md`) | done (reviewer approved, QA passed; B89 left) |
 | Computed, and FormBuilder on it (`docs/work/done/computed/plan.md`) | done (merge review approved) |
 | Proposal 15, stable host references (`docs/work/done/stable-host-references/plan.md`) | done (reviewer approved, QA passed; FormBuilder may rely on it) |
-| Proposal 21, type algebra: one engine for type questions (`docs/proposals/done/21-type-algebra.md`, `docs/work/done/type-algebra/`) | done on branch `type-algebra`, waiting for the human to merge it (merge review approved, merge QA passed; Q98, B139's type match, B142, B143, B145, B147, B148, B152, B154, B156, B159 left) |
-| Type-algebra shrink ([plan](type-algebra-shrink/plan.md), [actual line counts](type-algebra-shrink/ledger.md#measured-phase-results)) | done on `type-algebra`; six phases, 420 net production lines removed |
+| Proposal 21, type algebra: one engine for type questions (`docs/proposals/done/21-type-algebra.md`, `docs/work/done/type-algebra/`) | Integrated on local `main` (merge review approved and QA passed). Open follow-ups from that review include Q98, B139’s type match, B142, B143, B145, B147, B148, B152, B154, B156 and B159. |
+| Type-algebra shrink ([plan](type-algebra-shrink/plan.md), [actual line counts](type-algebra-shrink/ledger.md#measured-phase-results)) | Integrated on local `main` at `b0b5024d0`. Six phases removed 420 net production lines. |
 | M8 Packages | planned |
 | Proposal 6, familiar forms (`docs/work/familiar-forms/plan.md`) | planned (plan in review); starts after proposal 21 |
-| Proposal 19, narrowing (`docs/proposals/19-narrowing.md`, `docs/work/narrowing/`) | not planned: split out of proposal 6 |
+| Proposal 19, narrowing ([plan](narrowing/plan.md), [design and open questions](narrowing/design.md#open-questions)) | WIP. Release scope, optional propagation ownership and compatibility decisions await finalization. |
+| Proposal 12, variadic tuples ([plan](variadic-tuples/plan.md), [design and open questions](variadic-tuples/design.md#open-questions)) | WIP. Independent plan for products, rests, brackets and pattern refinement. |
 | Proposal 20, trailing lambdas (`docs/proposals/20-trailing-lambdas.md`, `docs/work/trailing-lambdas/`) | not planned: split out of proposal 6 |
 
 ## Filed
@@ -55,7 +56,7 @@ Language or toolchain features deferred by decision, not defects.
 | --- | --- | --- | --- | --- |
 | F1 | Project root ignores `ista.json`: spec §13.1 makes the directory holding `ista.json` the root, with the working directory only as a fallback, but `project/project.ts` always uses the working directory. Implement it with `ista.json` in M8. | medium | M8 (`ista.json`) | phase review M2.1 2026-10-24 |
 | F2 | A program type iterated by position hand-writes the cursor the prelude's private `_cursor(count, item)` already is (prelude.ista; the corpus `Bag`, test/corpus/collections/declared.ista). Export it as `cursor` (spec §8.4) once a std or program type needs one; the human chose not to before then. | easy | a std or program type that iterates by position | review group F 2026-10-27 |
-| F3 | Variadic tuples (proposal 12): tuples as products keyed by position over proposal 4's machinery, a pack as `A is tuple` (replacing `<...A>`), struct rests taking named arguments, several tuple rests with equal keys, a `where` clause for key equality, inference through mappings of a parameter's keys, variance per element. Three or four phases. | big | variance-inference C3, C4 | proposal 12 2026-11-09 |
+| F3 | Variadic tuples (proposal 12), including product-key operations, tuple constraints, rests, key equality, mapping inference, brackets and pattern refinement. See the [WIP phase gates](variadic-tuples/plan.md). | big | variance-inference C3 and C4 landed. Stage two needs branch-region semantics. | proposal 12 2026-11-09 |
 | F4 | Upgrading a running instance to a new program version: its frames and snapshot carry the old Definition's ids. Decide a migration story (per-function version pins, drain-and-switch, or explicit migrations). | big | your design decision (migration story); can start now | language-features plan 2026-10-27 |
 | F5 | Queries: reading a running instance's state from the host without an inbox round trip. | medium | your host-API decision; can start now | language-features plan 2026-10-27 |
 | F6 | Idempotency keys for extern calls, so a host can de-duplicate a call re-issued after a crash between the call and its commit. | medium | your host-API decision; can start now | language-features plan 2026-10-27 |

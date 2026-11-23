@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-20
+last_updated: 2026-11-23
 tags: [proposal-19, narrowing, research]
 ---
 
@@ -22,7 +22,7 @@ which stays proposal 6's). Sizes are new + changed lines including tests. Paths 
 | variant facts | 400 | a variant kind of field read, an enum variant's remaining type |
 | decisions since | 150 | `??`/`?.`/`x?` warnings, the `else:` hint, `t.0` narrowing, proposal 12's text |
 
-## Mechanism today
+## Mechanism at the original baseline
 
 `is` regions are the binder's (`binder/module/flow.ts`); the checker has no narrowing
 (`decided-conditions.ts`: "Nothing narrows"); a name's type is per entity (`access/names.ts`
@@ -50,3 +50,18 @@ completion needs a per-receiver variant fact.
   `case None` into warning 5422; the corpus will show where.
 - Region derivation must stay a pure function of the tree, so the language service's partial
   re-checks see the same facts.
+
+
+## Baseline probes
+
+A second investigation on local `main` at `b0b5024d0` checked the earlier research against the shipped algebra and pattern walk. The observations below are from the compiler, and model the proposed narrowing with existing explicit types where needed. Four independent reviewers requested changes before implementation. Their unresolved findings are consolidated in the [WIP design](design.md#open-questions). The [plan](plan.md) draws on both investigations.
+
+| Probe | Observation |
+| --- | --- |
+| `fn choose<T>(x: T, y: T) -> T: x ?? y` | Error 5406. Changing the first parameter to `T?` compiles. |
+| P19’s string-valued `if/elif` example | Errors 5001 and 5006. An explicit `else` compiles. A one-arm test on the singleton type `"a"` gives both the always-true warning 5421 and the result-typing errors. |
+| `fn f(x: Int) -> Int: x!` | Error 5406 and warning 5411. The proposal needs an explicit decision on both. |
+| `let y = x` then `y = none` inside `if x != none` | Compiles for `x: Int?` today. |
+| Two `pick` overloads accepting `Int?` and `Int`, returning different strings | Executing with 7 returned `"optional/int"` for the current `if x != none: return pick(x)` followed by the equivalent `match` path calling `pick` on its bound remainder. P19 would expose the same narrower type at the first call. |
+| A parameter explicitly typed `Int - 0`, copied to `let i = n` | Assigning `i - 1` back to `i` gives 5001. An explicit `let i: Int = n` compiles. Pushing zero into an inferred array of that same parameter also gives 5001. These probes model the proposed narrowed type using shipped syntax. |
+| Guarded `if x != none: return accept(x!)` with `x: Int?` | Compiles today with warning 5411. The plain-`Int` probe above shows why a new rule is needed if this should stay a warning after narrowing. |
