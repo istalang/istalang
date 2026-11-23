@@ -215,6 +215,7 @@ function checkAlias(checker: CheckerContext, alias: AliasDeclaration): void {
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], void> = {
   ImportDeclaration: annotatedNowhere('an import'),
+  ExportDeclaration: annotatedNowhere('a re-export'),
   ExternStructDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, { kind: 'struct', isExtern: true });
     checkTypeParameters(checker, node);

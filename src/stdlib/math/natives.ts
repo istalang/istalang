@@ -8,7 +8,10 @@ import type { NativeKeys } from '../../definition/extern-key.ts';
 import type { NativeContext, Natives } from '../../runtime/natives.ts';
 import { float } from '../values/arguments.ts';
 
+import { textFormNatives } from './text-forms.ts';
+
 export const mathNatives = (keys: NativeKeys): Natives<NativeContext> => ({
+  ...textFormNatives(keys),
   [keys.of('floor', 'Float')]: ([x]) => Math.floor(float(x)),
   [keys.of('ceil', 'Float')]: ([x]) => Math.ceil(float(x)),
   [keys.of('sqrt', 'Float')]: ([x]) => Math.sqrt(float(x)),

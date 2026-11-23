@@ -8,6 +8,8 @@ import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../program/program.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import type { BoundName } from '../bindings.ts';
+import { aliasName, declaredName } from '../bindings.ts';
 import type { Entity } from '../entities.ts';
 import type { ModuleBindings } from '../module/bind-module.ts';
 import type { ImportPlaceholder, LocalEntity } from '../module/scope.ts';
@@ -17,8 +19,8 @@ export interface ModuleLinks {
   readonly module: ModuleId;
   readonly local: ModuleBindings;
   /** Free names and the later parts of qualified names. */
-  readonly resolved: Map<Identifier, Entity>;
-  readonly imports: Map<ImportPlaceholder, Entity>;
+  readonly resolved: Map<Identifier, BoundName>;
+  readonly imports: Map<ImportPlaceholder, BoundName>;
   /** Per name, the distinct entities its `*` imports bind (star-imports.ts). */
   readonly starred: ReadonlyMap<string, readonly Entity[]>;
   /** Names that linking found denote nothing, though their tree resolved them or left them free. */
@@ -31,5 +33,24 @@ export function resolvedImport(
   links: ModuleLinks,
   entity: LocalEntity | undefined,
 ): Entity | undefined {
-  return entity?.kind === 'import' ? links.imports.get(entity) : entity;
+  return entity?.kind === 'import' ? links.imports.get(entity)?.entity : entity;
+}
+
+/** The export token before `as` reads the source binding; the alias and its uses read the local spelling. */
+export function localBinding(
+  links: ModuleLinks,
+  local: LocalEntity | undefined,
+  name?: Identifier,
+): BoundName | undefined {
+  if (local === undefined) {
+    return undefined;
+  }
+  if (local.kind !== 'import') {
+    return declaredName(local);
+  }
+  const bound = links.imports.get(local);
+  const { imported } = local;
+  return bound !== undefined && imported.name !== name && imported.alias !== undefined
+    ? aliasName(bound, { module: links.module, name: imported.alias })
+    : bound;
 }

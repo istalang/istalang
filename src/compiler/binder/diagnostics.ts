@@ -104,6 +104,14 @@ export const binderDiagnostics = defineDiagnostics('binder', {
     message: (name: string) =>
       `'${name}' is no module's namespace or enum, so no name follows its '.'.`,
   },
+  conflictingExports: {
+    code: 4023,
+    message: (name: string) => `Conflicting declarations are exported as '${name}'.`,
+  },
+  reexportNamespace: {
+    code: 4024,
+    message: () => 'A re-export lists names or a bare star.',
+  },
   ambiguousName: {
     code: 4022,
     message: (name: string) =>

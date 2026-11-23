@@ -27,11 +27,14 @@ import { sliceBounds } from '../positions.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, int, optionalInt, text } from '../values/arguments.ts';
 
+import { stringNatives } from './sequence.ts';
+
 const optionalIntKey = knownTypeKey(wellKnown.optional, 'Int');
 
 const graphemeSegmenter = new Intl.Segmenter('und', { granularity: 'grapheme' });
 
 export const stringsNatives = (keys: NativeKeys): Natives<NativeContext> => ({
+  ...stringNatives(keys),
   [keys.of('indexOf', 'String', 'String', 'Int')]: ([s, search, from]) => {
     const whole = text(s);
     const found = whole.indexOf(text(search), utf16Offset(whole, Number(int(from))));

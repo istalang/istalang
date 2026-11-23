@@ -7,12 +7,9 @@
  * (§13.1). Every module it loads is marked as shipped with the toolchain, so its externs need no
  * host.
  *
- * Five std modules the language itself refers to are handed to a program by role: the prelude,
- * which every module sees without importing it and no import names; `time`, whose `Duration`
- * types every duration literal (§3.1); `json`, whose codecs every value crossing to a host goes
- * through (§17.4); `lifetimes`, whose `Holds` and `Keeps` the std's externs are annotated with
- * (§5.5); and `testing`, which only test modules may import (§18). All but the prelude are loaded
- * with every program but visible only where imported.
+ * Language roles supply the prelude, the primitive homes, and the std declarations that syntax,
+ * codecs, lifetimes and testing require. An ordinary module sees their public names through
+ * imports, prelude exports and argument-dependent lookup (§13.1).
  *
  * Tests lay sources of their own over the shipped ones. The loader then answers only theirs, while
  * each role still loads, from theirs when they give its module and from the shipped one otherwise:
@@ -20,12 +17,8 @@
  */
 
 import type { LocatedModule, ModuleId, ModuleLoader } from '../compiler/program/program.ts';
-import { stdModuleIdOf } from '../compiler/program/program.ts';
-import {
-  type LanguageModule,
-  languageModules,
-  stdScheme,
-} from '../foundation/language/well-known/index.ts';
+import { stdModuleIdOf, stdNameOf } from '../compiler/program/program.ts';
+import { type LanguageModule, languageModules } from '../foundation/language/well-known/index.ts';
 import { stdModuleSources } from './std-sources.ts';
 
 /** Std module sources by name. */
@@ -40,13 +33,9 @@ export function preludeModule(): LocatedModule {
 export function stdRoles(
   sources: StdSources = stdModuleSources,
 ): Readonly<Record<LanguageModule, LocatedModule>> {
-  return {
-    prelude: roleModule(languageModules.prelude, sources),
-    time: roleModule(languageModules.time, sources),
-    json: roleModule(languageModules.json, sources),
-    lifetimes: roleModule(languageModules.lifetimes, sources),
-    testing: roleModule(languageModules.testing, sources),
-  };
+  return Object.fromEntries(
+    Object.values(languageModules).map((role) => [role, roleModule(role, sources)]),
+  ) as Record<LanguageModule, LocatedModule>;
 }
 
 /** The loader of the std modules in `sources`. */
@@ -77,8 +66,8 @@ function roleModule(role: LanguageModule, sources: StdSources): LocatedModule {
 
 /** The shipped source of the std module `id`; undefined for an id that names none. */
 export function stdSourceOf(id: ModuleId): string | undefined {
-  const url = new URL(id);
-  return url.protocol === `${stdScheme}:` ? shippedSources.get(url.pathname) : undefined;
+  const name = stdNameOf(id);
+  return name === undefined ? undefined : shippedSources.get(name);
 }
 
 const shippedSources: ReadonlyMap<string, string> = new Map(Object.entries(stdModuleSources));

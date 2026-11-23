@@ -11,6 +11,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { isKeyword, keywords } from '../src/compiler/syntax/tokens/index.ts';
 import { headForms, modifierGroups } from '../src/compiler/syntax/tokens/modifiers.ts';
+import { compareOrdered } from '../src/foundation/language/order.ts';
 import { primitiveNames } from '../src/foundation/language/primitives.ts';
 
 const grammarShape = z.object({
@@ -46,7 +47,7 @@ it('highlights exactly the primitive types as primitives', () => {
     ({ name }) => name === 'support.type.primitive.ista',
   );
   expect(primitives.flatMap((p) => alternationWords(p.match)).toSorted()).toEqual(
-    primitiveNames.toSorted(),
+    primitiveNames.toSorted(compareOrdered),
   );
 });
 

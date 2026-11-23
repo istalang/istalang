@@ -38,6 +38,8 @@ describe('loadProject', () => {
       'std:json',
       'std:lifetimes',
       'std:testing',
+      'std:math',
+      'std:strings',
     ]);
     expect(textOf(program, 'time')).toBe('fn now(): 1');
     expect(textOf(program, 'prelude')).not.toBe('');
@@ -61,7 +63,7 @@ describe('loadProject', () => {
     expect(program.modules.get(lib)?.name).toBe('lib');
   });
 
-  it('loads the prelude, time, json, lifetimes and testing with every program, by their roles, and what they import', () => {
+  it('loads every language role and its dependencies', () => {
     const root = tempProject({ 'main.ista': '' });
     const { program } = loadProject(root, ['main.ista']);
     expect(program.roles).toEqual({
@@ -70,6 +72,8 @@ describe('loadProject', () => {
       json: 'std:json',
       lifetimes: 'std:lifetimes',
       testing: 'std:testing',
+      math: 'std:math',
+      strings: 'std:strings',
     });
     const shipped = [...program.modules.values()].map((module) => [module.name, module.isStd]);
     expect(shipped).toEqual([
@@ -79,6 +83,8 @@ describe('loadProject', () => {
       ['json', true],
       ['lifetimes', true],
       ['testing', true],
+      ['math', true],
+      ['strings', true],
       ['endings', true],
       ['inbox', true],
     ]);
@@ -180,4 +186,40 @@ describe('findProjectSources', () => {
     utimesSync(lib, tick, tick);
     expect(findProjectSources(root)).toEqual(walkedSources(root));
   });
+});
+
+it('keeps standard module dependencies inside std when a project also defines math', () => {
+  const root = tempProject({
+    'main.ista': 'fn f(x: Int): x.abs()',
+    'math.ista': 'fn projectOnly(): 1',
+  });
+  const { modules } = loadProject(root, ['main.ista']).program;
+  expect([...modules.values()].flatMap((m) => m.diagnostics)).toEqual([]);
+  expect([...modules.values()].filter((m) => !m.isStd).map((m) => m.name)).toEqual(['main']);
+  const bare = overlaidFiles(
+    new Map([[join(root, 'main.ista'), "import projectOnly from 'math'"]]),
+  );
+  expect(
+    [...loadProject(root, ['main.ista'], { files: bare }).program.modules.values()]
+      .flatMap((m) => m.diagnostics)
+      .map((d) => d.code),
+  ).toEqual([programDiagnostics.ambiguousImport.code]);
+  const files = overlaidFiles(
+    new Map([[join(root, 'main.ista'), "import projectOnly from './math'"]]),
+  );
+  expect(
+    [...loadProject(root, ['main.ista'], { files }).program.modules.values()].some(
+      (m) => !m.isStd && m.name === 'math',
+    ),
+  ).toBe(true);
+});
+
+it('reports a missing standard dependency even when the project can supply that name', () => {
+  const root = tempProject({ 'main.ista': "import x from 'time'", 'other.ista': 'const y = 1' });
+  const std = { prelude: '', time: "export y as x from 'other'" };
+  const { program } = loadProject(root, ['main.ista'], { std });
+  const { time } = program.roles;
+  expect(time && program.modules.get(time)?.diagnostics.map((d) => d.code)).toEqual([
+    programDiagnostics.unresolvedImport.code,
+  ]);
 });

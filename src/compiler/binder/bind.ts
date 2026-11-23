@@ -14,7 +14,7 @@
 
 import { memo } from '../../foundation/structures/memo.ts';
 import type { Program } from '../program/program.ts';
-import type { Bindings } from './entities.ts';
+import type { Bindings } from './bindings.ts';
 import { link } from './link/index.ts';
 import { bindModule } from './module/bind-module.ts';
 

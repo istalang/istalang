@@ -327,8 +327,18 @@ describe('moduleOf', () => {
       const bindings = bindProgram(program);
       return modules
         .flatMap((module) => resolvedNames(program, module))
-        .filter(({ entity }) => entity.kind !== 'primitive' && entity.kind !== 'variants')
-        .filter(({ entity }) => bindings.moduleOf(entity) === undefined);
+        .filter(({ entity }) => {
+          if (entity.kind === 'primitive' || entity.kind === 'variants') {
+            return false;
+          }
+          if (entity.kind === 'functions' && entity.origin === undefined) {
+            return (
+              bindings.moduleOf(entity) !== undefined ||
+              entity.overloads.some((fn) => bindings.declarationModuleOf(fn) === undefined)
+            );
+          }
+          return bindings.moduleOf(entity) === undefined;
+        });
     });
     expect(
       undeclared.map(({ module, name }) => `${module}:${name.span.from} ${name.text}`),
@@ -383,11 +393,5 @@ describe('moduleOf', () => {
     );
     expect(locals.map((entity) => bindings.isTopLevel(entity))).toEqual([false, false, false]);
     expect(['limit', 'f'].map((text) => bindings.isTopLevel(named(text)))).toEqual([true, true]);
-  });
-
-  it('answers nothing for a primitive type', () => {
-    const program = preludeProgramOf({ main: 'fn f(n: Int): n' });
-    const int = entityOfName(program, 'main', 'Int', 0) ?? unreachable('No int.');
-    expect(bindProgram(program).moduleOf(int)).toBeUndefined();
   });
 });

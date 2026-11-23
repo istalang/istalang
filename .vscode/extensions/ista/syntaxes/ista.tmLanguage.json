@@ -131,6 +131,11 @@
           "captures": { "1": { "name": "keyword.operator.new.ista" } }
         },
         {
+          "comment": "A re-export starts a module item (§13.1).",
+          "match": "^(export)\\b(?=\\s*(?:[A-Za-z_(]|\\*))",
+          "captures": { "1": { "name": "keyword.control.import.ista" } }
+        },
+        {
           "match": "\\b(from)(?=\\s*['\"])",
           "captures": { "1": { "name": "keyword.control.import.ista" } }
         },

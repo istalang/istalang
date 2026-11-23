@@ -141,3 +141,22 @@ describe('a workspace', () => {
     });
   });
 });
+
+it('rechecks the importer after a re-export changes origin or disappears', () => {
+  const files = {
+    main: "import n from 'api'\nfn result() -> Int: n()\n",
+    api: "export n from 'numbers'",
+    numbers: 'fn n() -> Int: 1',
+    words: 'fn n() -> String: "one"',
+  };
+  const { workspace } = workspaceOver(files);
+  expect(workspace.diagnosticsOf(idOf('main'))?.diagnostics).toEqual([]);
+  for (const api of ["export n from 'words'", '', files.api]) {
+    workspace.write(idOf('api'), api);
+    const fresh = workspaceOver({ ...files, api }).workspace;
+    expect(workspace.diagnosticsOf(idOf('main'))?.diagnostics).toEqual(
+      fresh.diagnosticsOf(idOf('main'))?.diagnostics,
+    );
+    expect(workspace.diagnosticsOf(idOf('main'))?.diagnostics.length === 0).toBe(api === files.api);
+  }
+});

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -13,7 +13,7 @@ tags: [language, spec]
 **Literals:**
 
 - **Strings:** `"…"` or `'…'` on a single line, with the escapes `\n`, `\t`, `\\`, `\"`, `\'`, `` \` ``, `\$` and `\u{…}`, which takes 1 to 6 hex digits naming a Unicode scalar value. Any other escape is a compile error.
-- **Templates:** `` `Purchase ${req.id} awaits ${who}` `` is a `String`. Each `${…}` holds an expression, whose value is written as text by `(value).toString()`, a method call (§6.2), so a program's own type, a type parameter that is `Stringable`, an `any(Stringable)` and a union whose members all are work; a value with no such `toString` giving a `String` is a compile error. A template takes a String's escapes: `\${` writes `${`, and a `$` not before `{` is plain text. Inside `${…}` line breaks are ignored, since its one expression is no list, and a `#` comment runs to the end of its line. A template without values is a constant, as a String literal is. For text whose shape comes from data, `strings.format` remains (§19.2).
+- **Templates:** `` `Purchase ${req.id} awaits ${who}` `` is a `String`. Each `${…}` holds an expression, whose value is written as text by `(value).toString()`, a method call (§6.2), so a program's own type, a type parameter that is `Stringable`, an `any(Stringable)` and a union whose members all are work; a value with no such `toString` giving a `String` is a compile error. A template takes a String's escapes: `\${` writes `${`, and a `$` not before `{` is plain text. Inside `${…}` line breaks are ignored, since its one expression is no list, and a `#` comment runs to the end of its line. A template without values is a constant, as a String literal is. For text whose shape comes from data, use `template.format(...values)` (§19.2).
 - **Tagged templates:** `` tag`a ${x} b` `` is the call `tag(["a ", " b"], x)`: the texts, one more than the values, then each value. It is an ordinary call, so `tag` is any function, method or function value, and its parameters decide what the values must be, as `fn sql(parts: Array<String>, ...values: Array<any(Stringable)>)` takes any text-writable ones. A tag stands on the template's line, as a call's `(` does.
 - **Multi-line text:** a template, and a docstring (§2.3), may span lines. A line break in it is `\n`, whichever the source uses. If the opening delimiter ends its line, that line break goes, and so does the one before a closing delimiter alone on its line, with the spaces before it. Then every line after the first loses the leading spaces they all share; blank lines don't count. Indentation is read before escapes are, so an escaped `\n` or `\t` is never a line break or indentation. A template, a `${…}` or a docstring left open runs to the end of the file, as in JavaScript; the error points at its opening delimiter:
 

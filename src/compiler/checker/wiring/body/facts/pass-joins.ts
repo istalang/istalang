@@ -13,6 +13,7 @@
  */
 
 import { distinctItems, sameItems } from '../../../../../foundation/structures/equality.ts';
+import { sameNameOrigins } from '../../../../binder/function-names.ts';
 import { constructedVariant } from '../../../../syntax/declarations/field-defaults.ts';
 import type { PassAnswers } from '../../../contexts/pass-views.ts';
 import type { PassRecords } from '../../../contexts/passes.ts';
@@ -104,6 +105,7 @@ export function distinctCallees<Node>(answers: readonly PassRecords<Node, Resolv
 function sameCallee(one: ResolvedCall, other: ResolvedCall): boolean {
   return (
     one.function === other.function &&
+    sameNameOrigins(one.origins, other.origins) &&
     (constructedVariant(one.function) === undefined ||
       sameNormalForms(one.typeArguments, other.typeArguments))
   );

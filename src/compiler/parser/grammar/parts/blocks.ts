@@ -64,7 +64,8 @@ export function parseModuleItem(parser: Parser): Declaration | Invalid {
 }
 
 function parseBlockItem(parser: Parser): Statement | Invalid {
-  const item = parseAnyItem(parser);
+  // Only a module exports. In a body `export(x)` can call a function and `export * n` can multiply.
+  const item = parser.atWord('export') ? parser.statement() : parseAnyItem(parser);
   return item.kind === 'Invalid' || allowedInBlock(item)
     ? item
     : misplaced(parser, item, parserDiagnostics.declarationInBlock);

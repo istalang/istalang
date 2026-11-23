@@ -14,6 +14,7 @@
  * alias, so renaming either leaves the other's names alone (`actedOnBy`).
  */
 
+import type { NameOrigin } from '../../../compiler/binder/bindings.ts';
 import { type Checker, checkProgram } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import { type ModuleId, type Program, programModule } from '../../../compiler/program/program.ts';
@@ -46,6 +47,7 @@ export interface NamePlace {
 /** A declaration a name denotes, and the name declaring it. */
 export interface DeclaredAt {
   readonly declared: Declared;
+  readonly origins: readonly NameOrigin[];
   readonly at: NamePlace;
 }
 
@@ -53,22 +55,19 @@ export interface DeclaredAt {
  * The declarations `name` of `module` denotes, each once: two for a shorthand, the field a key
  * names for a String literal, none for nothing.
  */
-function declarationsOf(
-  checker: Checker,
-  module: ModuleId,
-  name: WrittenName,
-): readonly DeclaredAt[] {
+function denotedAt(checker: Checker, module: ModuleId, name: WrittenName): readonly DeclaredAt[] {
   const denotations =
     name.kind === 'Identifier'
       ? checker.lookup.denotationsOf(module, name)
       : checker.lookup.keyDenotationsOf(module, name);
-  const found = denotations.flatMap(({ declared }) => {
+  return denotations.flatMap(({ declared, origins }) => {
     const at = declaringNameOf(checker, declared);
-    return at === undefined ? [] : [{ declared, at }];
+    return at === undefined ? [] : [{ declared, at, origins }];
   });
-  return found.filter(
-    ({ at }, index) => found.findIndex((other) => isSamePlace(other.at, at)) === index,
-  );
+}
+
+function distinctPlaces(found: readonly DeclaredAt[]): readonly DeclaredAt[] {
+  return found.filter(({ at }, i) => found.findIndex((other) => isSamePlace(other.at, at)) === i);
 }
 
 /**
@@ -81,17 +80,11 @@ export function actedOnBy(
   module: ModuleId,
   name: WrittenName,
 ): readonly DeclaredAt[] {
-  const declarations = declarationsOf(checker, module, name);
-  const alias = name.kind === 'Identifier' ? checker.bindings.aliasOf(module, name) : undefined;
-  if (alias === undefined) {
-    return declarations;
-  }
-  const aliased = declarations.map((each) =>
-    each.declared.kind === 'field' ? each : { ...each, at: { module, name: alias } },
+  const declarations = denotedAt(checker, module, name);
+  const aliased = declarations.flatMap((each) =>
+    each.origins.map((origin) => (origin === 'declaration' ? each : { ...each, at: origin })),
   );
-  return aliased.filter(
-    ({ at }, index) => aliased.findIndex((other) => isSamePlace(other.at, at)) === index,
-  );
+  return distinctPlaces(aliased);
 }
 
 /** Whether two names stand in one place: they are one name, though read through two nodes. */
@@ -129,7 +122,7 @@ export function nameAt(program: Program, module: ModuleId, offset: number): Name
     return undefined;
   }
   const checker = checkProgram(program);
-  const declarations = declarationsOf(checker, module, name);
+  const declarations = distinctPlaces(denotedAt(checker, module, name));
   if (name.kind === 'StringLiteral' && declarations.length === 0) {
     return undefined;
   }

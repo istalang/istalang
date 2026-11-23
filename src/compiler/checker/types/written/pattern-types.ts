@@ -105,7 +105,10 @@ type DowncastTarget = PatternType | { readonly kind: 'unheld'; readonly type: Ty
  * one, so an alias of an `any` type names none. Checking and completion both read it.
  */
 export function downcastTargetOf(
-  checker: Pick<Checker, 'aliasedType' | 'typeRules' | 'traitObjects' | 'wellKnownEntity'>,
+  checker: Pick<
+    Checker,
+    'bindings' | 'aliasedType' | 'typeRules' | 'traitObjects' | 'wellKnownEntity'
+  >,
   name: PatternName,
   type: Type,
 ): DowncastTarget {
@@ -152,7 +155,7 @@ export function namesOwnType(named: PatternType, type: Type): boolean {
 /** What a pattern naming a type selects of a union's members reads of the program. */
 export type MemberNaming = Pick<
   Checker,
-  'aliasedType' | 'typeRules' | 'variantsOf' | 'wellKnownEntity'
+  'bindings' | 'aliasedType' | 'typeRules' | 'variantsOf' | 'wellKnownEntity'
 >;
 
 /**

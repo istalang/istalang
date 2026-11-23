@@ -18,7 +18,6 @@
  *   checker to pick from.
  */
 
-import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Convention } from '../../foundation/language/naming.ts';
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
 import { memo, SequenceMemo } from '../../foundation/structures/memo.ts';
@@ -31,8 +30,6 @@ import type {
   ExternConstantDeclaration,
   ExternStructDeclaration,
   FunctionDeclaration,
-  ImportDeclaration,
-  ImportedNamespace,
   RequiredAssociatedType,
   SharedStructDeclaration,
   StructDeclaration,
@@ -42,6 +39,10 @@ import type {
   Variant,
 } from '../syntax/declarations/index.ts';
 import type {
+  ImportDeclaration,
+  ImportedNamespace,
+} from '../syntax/declarations/module-directives.ts';
+import type {
   Comprehension,
   FieldHeader,
   Lambda,
@@ -50,7 +51,7 @@ import type {
 } from '../syntax/expressions/index.ts';
 import type { AsPattern, BindFieldPattern, NamePattern, RestPattern } from '../syntax/patterns.ts';
 import type { For, VariableDeclaration } from '../syntax/statements/index.ts';
-import type { Identifier, NodeOf } from '../syntax/tree/node.ts';
+import type { Identifier } from '../syntax/tree/node.ts';
 
 /**
  * The call of an async function, which the function's name denotes before a `.` inside it (§16):
@@ -102,14 +103,13 @@ export function localFunctionOf(
 }
 
 /**
- * A module's top-level functions sharing a name (§6.3); `overloadsOf` adds the prelude's. A called
+ * A module’s published overloads (§6.3). Lexical lookup also joins visible prelude overloads. A called
  * name no scope defines denotes a set with no overloads, which argument-dependent lookup may fill.
  */
 export interface FunctionsEntity {
   readonly kind: 'functions';
-  /** The module whose bindings made it (module/bind-module.ts). */
-  readonly module: ModuleId;
-  readonly name: string;
+  /** A locally bound name (or one left for ADL). A join has no single owning binding. */
+  readonly origin?: { readonly module: ModuleId; readonly name: string };
   readonly overloads: readonly FunctionDeclaration[];
 }
 
@@ -267,6 +267,8 @@ export function moduleStampOf(entity: Entity): ModuleId | undefined {
     case 'primitive':
     case 'variants':
       return undefined;
+    case 'functions':
+      return entity.origin?.module;
     default:
       return entity.module;
   }
@@ -323,78 +325,14 @@ export function namespaceEntity(
   return memo(namespaces, imported, () => ({ kind: 'namespace', module, imported, declaration }));
 }
 
-/** The top-level functions `overloads` of `module`, all named `name`, as one set. */
+/** Intern a set by original declaration identity. Only an original binding has one home and spelling. */
 export function functionsEntity(
-  module: ModuleId,
-  name: string,
+  origin: FunctionsEntity['origin'],
   overloads: readonly FunctionDeclaration[],
 ): FunctionsEntity {
-  return functionSets.get(overloads, () => ({ kind: 'functions', module, name, overloads }));
-}
-
-/** The names of a whole program, bound. */
-export interface Bindings {
-  /**
-   * What `name` in `module` denotes: a reference's entity, or the entity a declaring name
-   * introduces. Undefined when it denotes nothing (a diagnostic says why), and for a member the
-   * checker resolves by type, such as `x.field` or `Duration.zero`.
-   */
-  readonly entityOf: (module: ModuleId, name: Identifier) => Entity | undefined;
-  /** The names a module exports: its own top-level declarations not starting with `_`. */
-  readonly exportsOf: (module: ModuleId) => ReadonlyMap<string, Entity>;
-  /**
-   * The module declaring `entity`, at its top level or inside a declaration; argument-dependent
-   * lookup starts there (§13.1). Undefined for what no module declares: a primitive type, or the
-   * candidates of a bare variant.
-   */
-  readonly moduleOf: (entity: Entity) => ModuleId | undefined;
-  /** Whether `entity` is one of its module's top-level names rather than declared inside one. */
-  readonly isTopLevel: (entity: Entity) => boolean;
-  /**
-   * The module whose item, or item's type parameter, trait member, associated type or field
-   * function, `node` is; undefined for a local declaration, or one this program doesn't hold.
-   */
-  readonly itemModuleOf: (node: NodeOf<string>) => ModuleId | undefined;
-  /**
-   * The module declaring `node`, an item's part as `itemModuleOf` finds or a declaration inside an
-   * item: a variable, a local function, a type parameter; undefined for one this program doesn't
-   * hold.
-   */
-  readonly declarationModuleOf: (node: NodeOf<string>) => ModuleId | undefined;
-  /**
-   * The names visible at `offset` in `module`, each with what it denotes there: its scopes'
-   * (§7.1), its top level's and imports', then the prelude's exports, then, for any other name an
-   * enum of the program has a variant by, those variants, in the order a free name resolves.
-   */
-  readonly visibleAt: (module: ModuleId, offset: number) => ReadonlyMap<string, Entity>;
-  /** A function set's overloads, the prelude's of the same name joined (§13.1). */
-  readonly overloadsOf: (functions: FunctionsEntity) => readonly FunctionDeclaration[];
-  /** The variants a bare name may denote; the expected type picks one (§5.3). */
-  readonly candidatesOf: (variants: VariantsEntity) => readonly VariantEntity[];
-  /**
-   * The variable the async function `node` of `module` holds its own call in (§16); undefined
-   * unless its name before a `.` reads it.
-   */
-  readonly ownCallOf: (
-    module: ModuleId,
-    node: FunctionDeclaration | Lambda,
-  ) => VariableEntity | undefined;
-  /**
-   * What `name` denotes at the top level of `module`: a declaration or import of its own, or the
-   * prelude's. Operators and method calls look up their function's name this way (§6.2, §10.2),
-   * since nothing binds it in the tree.
-   */
-  readonly topLevelNamed: (module: ModuleId, name: string) => Entity | undefined;
-  /** Every name the top level of `module` sees, each denoting what `topLevelNamed` finds for it. */
-  readonly topLevelNames: (module: ModuleId) => readonly string[];
-  /** The transients `module` declares (§7.1), wherever the function bodies they lead stand. */
-  readonly transientsOf: (module: ModuleId) => readonly VariableEntity[];
-  /**
-   * The alias of the renaming import (§13.1) through which `name` of `module` denotes its entity:
-   * for the alias and each of its uses; undefined for any other name, the export's own name in the
-   * import among them. The alias declares a name of its own, which tools rename apart from the
-   * export.
-   */
-  readonly aliasOf: (module: ModuleId, name: Identifier) => Identifier | undefined;
-  readonly diagnosticsOf: (module: ModuleId) => readonly Diagnostic[];
+  return functionSets.get(overloads, () => ({
+    kind: 'functions',
+    overloads,
+    ...(origin ? { origin } : {}),
+  }));
 }

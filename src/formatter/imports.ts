@@ -27,10 +27,10 @@
 
 import { builders } from 'prettier/doc';
 import {
-  type ImportDeclaration,
   type ImportItem,
   isBoundByAll,
-} from '../compiler/syntax/declarations/index.ts';
+  type ModuleDirective,
+} from '../compiler/syntax/declarations/module-directives.ts';
 import { compareOrdered } from '../foundation/language/order.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { annotated } from './layout/bodies.ts';
@@ -43,7 +43,7 @@ const { group, hardline, hardlineWithoutBreakParent, ifBreak, indent, join, line
   builders;
 
 /** `imports`, the module's, merged by path and sorted, one statement per line. */
-export function importBlock(printer: Printer, imports: readonly ImportDeclaration[]): builders.Doc {
+export function importBlock(printer: Printer, imports: readonly ModuleDirective[]): builders.Doc {
   const statements = mergedByPath(imports).map((merged): Statement => {
     const doc = merged.length === 1 ? printer.print(merged[0]) : mergedStatement(printer, merged);
     return { merged, doc, isOneLine: printsOnOneLine(doc, printer.width) };
@@ -61,7 +61,8 @@ interface Statement {
 }
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-export const importPrinters: Printers<ImportDeclaration | ImportItem> = {
+export const importPrinters: Printers<ModuleDirective | ImportItem> = {
+  ExportDeclaration: (printer, node) => statement(printer, [node]),
   ImportDeclaration: (printer, node) => statement(printer, [node]),
   ImportedName: (printer, node) =>
     node.alias === undefined
@@ -73,17 +74,17 @@ export const importPrinters: Printers<ImportDeclaration | ImportItem> = {
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
 /** A non-empty run of import statements printed as one. */
-type Merged = readonly [ImportDeclaration, ...ImportDeclaration[]];
+type Merged = readonly [ModuleDirective, ...ModuleDirective[]];
 
 /** `imports` grouped by path, in the order each path first appears (banner). */
-function mergedByPath(imports: readonly ImportDeclaration[]): readonly Merged[] {
-  const byPath = new Map<string, ImportDeclaration[]>();
+function mergedByPath(imports: readonly ModuleDirective[]): readonly Merged[] {
+  const byPath = new Map<string, ModuleDirective[]>();
   const groups: Merged[] = [];
   for (const declaration of imports) {
     const alone = isAnnotated(declaration);
     const joined = alone ? undefined : byPath.get(pathOf(declaration));
     if (joined === undefined) {
-      const started: Merged & ImportDeclaration[] = [declaration];
+      const started: Merged & ModuleDirective[] = [declaration];
       groups.push(started);
       // An annotated import is a group of one, which nothing joins.
       if (!alone) {
@@ -96,7 +97,7 @@ function mergedByPath(imports: readonly ImportDeclaration[]): readonly Merged[] 
   return groups;
 }
 
-function isAnnotated(declaration: ImportDeclaration): boolean {
+function isAnnotated(declaration: ModuleDirective): boolean {
   return (declaration.annotations ?? []).length > 0;
 }
 
@@ -128,11 +129,16 @@ function mergedStatement(printer: Printer, merged: Merged): builders.Doc {
     return { item, doc: [before, doc, after] };
   });
   const commenting = { commented: true, inside: '' };
-  return ['import ', listed(placed, commenting), ' from ', printer.print(first.path)];
+  return [
+    first.kind === 'ImportDeclaration' ? 'import ' : 'export ',
+    listed(placed, commenting),
+    ' from ',
+    printer.print(first.path),
+  ];
 }
 
 /** Whether comments stand around `declaration`, after its `(` or around its path. */
-function hasOwnComments(printer: Printer, declaration: ImportDeclaration): boolean {
+function hasOwnComments(printer: Printer, declaration: ModuleDirective): boolean {
   return (
     hasComments(printer, declaration) ||
     hasComments(printer, declaration.path) ||
@@ -152,7 +158,7 @@ function statement(printer: Printer, merged: Merged): builders.Doc {
     items.some((item) => hasComments(printer, item));
   const inside = merged.map((declaration) => printer.dangling(declaration));
   return annotated(printer, first, [
-    'import ',
+    first.kind === 'ImportDeclaration' ? 'import ' : 'export ',
     listed(placed, { commented, inside }),
     ' from ',
     printer.print(first.path),
@@ -160,7 +166,7 @@ function statement(printer: Printer, merged: Merged): builders.Doc {
 }
 
 /** `declaration`'s items: the formatter refuses trees with syntax diagnostics, so none is Invalid. */
-function itemsOf(declaration: ImportDeclaration): readonly ImportItem[] {
+function itemsOf(declaration: ModuleDirective): readonly ImportItem[] {
   return declaration.items.map((item) =>
     item.kind === 'Invalid' ? unreachable('A tree the formatter prints holds no Invalid.') : item,
   );
@@ -169,7 +175,7 @@ function itemsOf(declaration: ImportDeclaration): readonly ImportItem[] {
 /** An item and the statement it was written in. */
 interface Owned {
   readonly item: ImportItem;
-  readonly owner: ImportDeclaration;
+  readonly owner: ModuleDirective;
 }
 
 /**
@@ -243,7 +249,7 @@ function filledNames(names: readonly Placed[]): builders.Doc {
   );
 }
 
-function pathOf(declaration: ImportDeclaration): string {
+function pathOf(declaration: ModuleDirective): string {
   return declaration.path.kind === 'StringLiteral' ? declaration.path.value : '';
 }
 

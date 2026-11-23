@@ -29,6 +29,7 @@
 
 import { staticName } from '../../../../foundation/language/static-names.ts';
 import type { Entity, FunctionsEntity, VariantNaming } from '../../../binder/entities.ts';
+import { directFunction } from '../../../binder/function-names.ts';
 import {
   declaredFunctionName,
   fieldsFunctionOf,
@@ -53,10 +54,12 @@ import { enumsExpected, namedType } from '../../types/written/named-types.ts';
 import { markMaking } from '../applying/call-kinds.ts';
 import { type Instantiation, instantiate } from '../conformance/conformance.ts';
 import { typeArgumentsInapplicability, writtenFor } from './applicability.ts';
+import { staticTargetOf } from './argument-homes.ts';
 import type { CallArgument, Passing, SignatureSlot } from './call-arguments.ts';
 import { callMade } from './calls-made.ts';
-import { type Candidate, callCandidates, staticCandidates, staticTargetOf } from './candidates.ts';
+import { type Candidate, staticCandidates } from './candidates.ts';
 import { type Application, type Choice, chooseAsValue, signatureOf } from './choice.ts';
+import { visibleFunctions } from './named-candidates.ts';
 
 /**
  * Functions an expression names as a value: where, by what name in messages, which, and any type
@@ -129,23 +132,11 @@ function topLevelFunctions(
   site: Identifier | MemberAccess,
   entity: FunctionsEntity,
 ): NamedFunctions {
-  const { checker } = context;
   const name = site.kind === 'Identifier' ? site : site.member;
-  const named = checker.bindings.overloadsOf(entity);
   return {
     site,
     name: name.text,
-    candidates: (expected) => {
-      const shape = expectedFunction(expected);
-      return shape === undefined
-        ? named.map((declaration) => ({ declaration }))
-        : callCandidates(
-            checker,
-            named,
-            name.text,
-            shape.parameters.map(({ type }) => type),
-          );
-    },
+    candidates: () => visibleFunctions(context, site, entity),
   };
 }
 
@@ -168,7 +159,7 @@ function variantConstructors(
       : {
           site,
           name: declaredFunctionName(constructs),
-          candidates: () => [{ declaration: constructs }],
+          candidates: () => [directFunction(constructs)],
         };
   }
   return {
@@ -178,7 +169,7 @@ function variantConstructors(
       const enums = enumsExpected(plainResultExpected(expected, checker.fitting));
       const chosen = checker.inputs.variantNamed(naming.name, enums);
       const constructs = chosen && fieldsFunctionOf(chosen.enum, chosen.variant);
-      return constructs === undefined ? [] : [{ declaration: constructs }];
+      return constructs === undefined ? [] : [directFunction(constructs)];
     },
   };
 }

@@ -13,7 +13,7 @@ fn toJson(self: Name) -> Json: self.text
 fn Name.fromJson(json: Json, path: String) -> Result<Name>:
   Ok(Name{text: String.fromJson(json, path)?})
 
-fn toJson(self: Point) -> Json: "not this one"
+fn toJson(self: Point | Unit) -> Json: "not this one"
 
 extern fn greet(name: Name) -> Name
 

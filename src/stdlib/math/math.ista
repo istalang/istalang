@@ -4,8 +4,11 @@
 # Rounding keeps a float a float, so NaN and the infinities pass through as IEEE 754 has them and
 # `Int(x)` converts the result exactly; `floor` and `ceil` are `round` in one mode. `min`, `max` and
 # `clamp` are written once, over `Comparable`, so every ordered type has them: a `Decimal`, a `Time`
-# or a program's own. Each function takes its number as `self`, so once imported by name it is also
+# or a program's own. Each function takes its number as `self`, so the numeric home finds it as
 # a method: `x.abs()`, `x.round()`. Powers are the `**` operator (§10.2).
+
+extern struct Int
+extern struct Float
 
 enum Rounding:
   Floor
@@ -67,3 +70,85 @@ fn clamp<T is Comparable>(self: T, low: T, high: T) -> T:
   if low > high:
     panic("clamp's low bound is above its high bound.")
   if self < low: low elif self > high: high else: self
+
+# Operators on primitives (§10.2). The backend implements those on two operands of one type, and
+# declaring them here lets an operator resolve like any other call. Mixed operands are overloads,
+# as a program's own are, written over those: mixing int and float converts the int and gives a
+# float, and `/` always gives a float.
+extern fn op_add(left: Int, right: Int) -> Int
+extern fn op_add(left: Float, right: Float) -> Float
+fn op_add(left: Int, right: Float) -> Float: Float(left) + right
+fn op_add(left: Float, right: Int) -> Float: left + Float(right)
+extern fn op_subtract(left: Int, right: Int) -> Int
+extern fn op_subtract(left: Float, right: Float) -> Float
+fn op_subtract(left: Int, right: Float) -> Float:
+  Float(left) - right
+
+fn op_subtract(left: Float, right: Int) -> Float:
+  left - Float(right)
+
+extern fn op_multiply(left: Int, right: Int) -> Int
+extern fn op_multiply(left: Float, right: Float) -> Float
+fn op_multiply(left: Int, right: Float) -> Float:
+  Float(left) * right
+
+fn op_multiply(left: Float, right: Int) -> Float:
+  left * Float(right)
+
+fn op_divide(left: Int, right: Int) -> Float:
+  Float(left) / Float(right)
+
+extern fn op_divide(left: Float, right: Float) -> Float
+fn op_divide(left: Int, right: Float) -> Float:
+  Float(left) / right
+
+fn op_divide(left: Float, right: Int) -> Float:
+  left / Float(right)
+
+extern fn floorDivide(left: Int, right: Int) -> Int
+extern fn op_remainder(left: Int, right: Int) -> Int
+# An int to an int power stays an int, which a negative exponent can't; a float operand makes the
+# result a float.
+extern fn op_power(base: Int, exponent: Int) -> Int
+extern fn op_power(base: Float, exponent: Float) -> Float
+fn op_power(base: Int, exponent: Float) -> Float:
+  Float(base) ** exponent
+
+fn op_power(base: Float, exponent: Int) -> Float:
+  base ** Float(exponent)
+
+# The bitwise operators work on an int's two's complement of unbounded width, as Python's do, so
+# `~x` is `-x - 1` and `>>` rounds toward negative infinity; a negative shift count panics.
+extern fn op_bitAnd(left: Int, right: Int) -> Int
+extern fn op_bitOr(left: Int, right: Int) -> Int
+extern fn op_bitXor(left: Int, right: Int) -> Int
+extern fn op_bitNot(value: Int) -> Int
+extern fn op_shiftLeft(value: Int, count: Int) -> Int
+extern fn op_shiftRight(value: Int, count: Int) -> Int
+extern fn op_negate(value: Int) -> Int
+extern fn op_negate(value: Float) -> Float
+extern fn op_compare(left: Int, right: Int) -> Int
+extern fn op_compare(left: Float, right: Float) -> Int
+fn op_compare(left: Int, right: Float) -> Int:
+  op_compare(Float(left), right)
+
+fn op_compare(left: Float, right: Int) -> Int:
+  op_compare(left, Float(right))
+
+extern fn Float.from(value: Int) -> Float
+extern fn Int.from(value: Float) -> Int
+extern fn toString(self: Int) -> String
+extern fn toString(self: Float) -> String
+fn Int.parse(text: String) -> Result<Int>:
+  _parsed(Int._read(text), text, "an Int")
+
+fn Float.parse(text: String) -> Result<Float>:
+  _parsed(Float._read(text), text, "a Float")
+
+# What `text` reads as, as `toString` writes it: one value, or none.
+extern fn Int._read(text: String) -> Array<Int>
+extern fn Float._read(text: String) -> Array<Float>
+# The one value `read` holds, else the error of `text` not reading as `what`.
+fn _parsed<T>(read: Array<T>, text: String, what: String) -> Result<T>:
+  if read.length() == 1: Ok(read[0])
+  else: Err(Error.unparsed(text, what))

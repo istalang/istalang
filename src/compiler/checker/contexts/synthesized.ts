@@ -11,7 +11,9 @@
  *   through the checker's bindings (`withSynthesizedNames`) as it reads a written one.
  */
 
-import type { Bindings, Entity } from '../../binder/entities.ts';
+import type { Bindings } from '../../binder/bindings.ts';
+import { declaredName } from '../../binder/bindings.ts';
+import type { Entity } from '../../binder/entities.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Sugar } from '../surface/checked-body.ts';
@@ -50,5 +52,11 @@ export function withSynthesizedNames(bindings: Bindings): Bindings {
   return {
     ...bindings,
     entityOf: (module, name) => names.get(name) ?? bindings.entityOf(module, name),
+    originsOf: (module, name) => {
+      const entity = names.get(name);
+      return entity === undefined
+        ? bindings.originsOf(module, name)
+        : declaredName(entity).bindings;
+    },
   };
 }

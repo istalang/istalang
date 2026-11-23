@@ -3,6 +3,7 @@
  * dispatch from a bound entity to its type, which resolution, named types and pattern walks share.
  */
 
+import { isPrimitiveName } from '../../../../foundation/language/primitives.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Entity } from '../../../binder/entities.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
@@ -23,7 +24,7 @@ import { aliasInstance } from './type-match.ts';
  * whether written in a type (`namedType`) or in a value's place (named-types.ts).
  */
 export function typeOfEntity(
-  checker: Pick<CheckerContext, 'aliasedType' | 'typeRules' | 'wellKnownEntity'>,
+  checker: Pick<CheckerContext, 'aliasedType' | 'typeRules' | 'wellKnownEntity' | 'bindings'>,
   entity: Entity,
   typeArgumentsOf: (
     declaration: NominalDeclaration | TypeAliasDeclaration,
@@ -71,9 +72,7 @@ export function typeOfEntity(
           if (typeArguments === undefined) {
             return errorType;
           }
-          return isFnType(checker, entity)
-            ? fnType(typeArguments, byReference)
-            : nominalType(entity, typeArguments);
+          return declaredType(checker, entity, typeArguments, byReference);
         }
       }
     }
@@ -88,4 +87,28 @@ export function isFnType(
   entity: Entity | undefined,
 ): boolean {
   return entity === checker.wellKnownEntity(wellKnown.fn);
+}
+
+function declaredType(
+  checker: Pick<CheckerContext, 'wellKnownEntity' | 'bindings'>,
+  entity: Extract<Entity, { kind: 'type' }>,
+  args: readonly Type[],
+  references: readonly boolean[],
+): Type {
+  return (
+    intrinsicType(checker, entity) ??
+    (isFnType(checker, entity) ? fnType(args, references) : nominalType(entity, args))
+  );
+}
+
+/** The std declaration owns an intrinsic only in the module assigned that role. */
+function intrinsicType(
+  checker: Pick<CheckerContext, 'wellKnownEntity' | 'bindings'>,
+  entity: Extract<Entity, { kind: 'type' }>,
+): Type | undefined {
+  const { declaration } = entity;
+  const name = declaration.name.text;
+  return isPrimitiveName(name) && checker.bindings.primitiveNamed(name) === entity
+    ? primitiveType(name)
+    : undefined;
 }

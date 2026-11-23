@@ -4,13 +4,15 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-17
+last_updated: 2026-11-23
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
 # Std modules and natives
 
 ## Units
+
+- move an operation on a primitive → declare it beside the primitive in its home (§4.1), key its native or inline operation by that module, and keep public prelude names visible through a named re-export (§13.1).
 
 - register a std module → `stdModule`, `knownTypeKey`, `futureKey` (`src/stdlib/std-module.ts`); build a module's extern keys, a std module's or the prelude's anywhere a key is spelled → `nativeKeysOf`, `NativeKeys` (`src/definition/extern-key.ts`)
 - load std modules in the compiler, with sources laid over the shipped ones in tests → `stdlibLoader`, `stdRoles`, `StdSources`; a std module's shipped text by its `std:` id → `stdSourceOf`; the names an import may give a std module by → `importableStdModules` (`src/stdlib/stdlib-loader.ts`)

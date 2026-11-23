@@ -7,7 +7,11 @@ import { corpusFiles } from '../../test/corpus/programs.ts';
 import { specExamples } from '../../test/corpus/spec-examples.ts';
 import { parse } from '../compiler/parser/parse.ts';
 import { scan } from '../compiler/scanner/scan.ts';
-import { type ImportDeclaration, isBoundByAll } from '../compiler/syntax/declarations/index.ts';
+import {
+  isBoundByAll,
+  isModuleDirective,
+  type ModuleDirective,
+} from '../compiler/syntax/declarations/module-directives.ts';
 import {
   extentIn,
   nodesUnder,
@@ -78,22 +82,19 @@ export function roundTripOf(text: string) {
  */
 function dumpAsFormatted(tree: SyntaxTree): string {
   const { items } = tree.root;
-  const imports = items.filter((item) => item.kind === 'ImportDeclaration');
+  const imports = items.filter(isModuleDirective);
+  const pathKey = (directive: ModuleDirective) => directive.kind + dump(tree, directive.path);
   const allPaths = new Set(
     imports.flatMap((each) =>
-      each.items.some((item) => item.kind === 'ImportedAll') ? [dump(tree, each.path)] : [],
+      each.items.some((item) => item.kind === 'ImportedAll') ? [pathKey(each)] : [],
     ),
   );
-  const binds = (declaration: ImportDeclaration) => (item: ImportDeclaration['items'][number]) =>
-    !(
-      item.kind === 'ImportedName' &&
-      isBoundByAll(item) &&
-      allPaths.has(dump(tree, declaration.path))
-    );
+  const binds = (declaration: ModuleDirective) => (item: ModuleDirective['items'][number]) =>
+    !(item.kind === 'ImportedName' && isBoundByAll(item) && allPaths.has(pathKey(declaration)));
   const imported = imports.flatMap((item) =>
-    item.items.filter(binds(item)).map((each) => `${dump(tree, item.path)} ${dump(tree, each)}`),
+    item.items.filter(binds(item)).map((each) => `${pathKey(item)} ${dump(tree, each)}`),
   );
-  const others = items.filter((item) => item.kind !== 'ImportDeclaration');
+  const others = items.filter((item) => !isModuleDirective(item));
   return [
     ...imported.toSorted(),
     ...others.map((item) => dumpViewed(tree, item, asFormatted)),

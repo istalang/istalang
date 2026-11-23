@@ -21,10 +21,18 @@
 import type { LanguageModule } from '../../../../foundation/language/well-known/index.ts';
 import type { Entries } from '../../../../foundation/structures/entries/index.ts';
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
-import type { Bindings, VariantEntity } from '../../../binder/entities.ts';
+import type {
+  Bindings,
+  NameBinding,
+  NamedFunction,
+  Publication,
+} from '../../../binder/bindings.ts';
+import type { Entity, VariantEntity } from '../../../binder/entities.ts';
+import { sameNameOrigins, sameOrigin } from '../../../binder/function-names.ts';
 import type { ModuleId, Program } from '../../../program/program.ts';
 import { isStdModule, programModule } from '../../../program/program.ts';
 import type { EnumDeclaration, FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { ImportItem } from '../../../syntax/declarations/module-directives.ts';
 import { ancestorsOf, bodyOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { CheckerNote, ProgramInputs } from '../../contexts/context.ts';
 
@@ -47,7 +55,10 @@ export function programInputs(
     }),
     importedBy: entries.input({
       name: 'imported by',
-      read: (module: ModuleId) => [...(program.modules.get(module)?.imports.values() ?? [])],
+      read: (module: ModuleId) =>
+        [...(program.modules.get(module)?.directiveTargets ?? [])].flatMap(([directive, source]) =>
+          directive.kind === 'ImportDeclaration' ? [source] : [],
+        ),
       equal: sameItems(),
     }),
     role: entries.input({
@@ -96,6 +107,12 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
   const sameNames = sameEntries();
   return {
     entityOf: entries.input({ name: 'entity of', read: bindings.entityOf }),
+    primitiveNamed: entries.input({ name: 'primitive declaration', read: bindings.primitiveNamed }),
+    publicationsOf: entries.input({
+      name: 'published bindings',
+      read: bindings.publicationsOf,
+      equal: samePublications,
+    }),
     exportsOf: entries.input({ name: 'exports of', read: bindings.exportsOf, equal: sameNames }),
     moduleOf: entries.input({ name: 'module of entity', read: bindings.moduleOf }),
     isTopLevel: entries.input({ name: 'is top level', read: bindings.isTopLevel }),
@@ -105,10 +122,10 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
       read: bindings.declarationModuleOf,
     }),
     visibleAt: entries.input({ name: 'visible at', read: bindings.visibleAt, equal: sameNames }),
-    overloadsOf: entries.input({
-      name: 'overloads of',
-      read: bindings.overloadsOf,
-      equal: sameList,
+    functionsNamed: entries.input({
+      name: 'function overloads in scope',
+      read: bindings.functionsNamed,
+      equal: sameFunctions,
     }),
     candidatesOf: entries.input({
       name: 'candidates of',
@@ -127,7 +144,11 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
       read: bindings.transientsOf,
       equal: sameList,
     }),
-    aliasOf: entries.input({ name: 'alias of', read: bindings.aliasOf }),
+    originsOf: entries.input({
+      name: 'name origins',
+      read: bindings.originsOf,
+      equal: sameBindings,
+    }),
     diagnosticsOf: entries.input({
       name: 'binder diagnostics of',
       read: bindings.diagnosticsOf,
@@ -143,3 +164,16 @@ export function isStdInput(entries: Entries<CheckerNote>, program: Program) {
     read: (module: ModuleId | undefined) => isStdModule(program, module),
   });
 }
+
+const sameBindings = sameItems<NameBinding>(
+  (a, b) => a.entity === b.entity && sameOrigin(a.spelling, b.spelling),
+);
+const sameRoutes = sameEntries<ImportItem | undefined, readonly Entity[]>(sameItems());
+const samePublications = sameEntries<string, Publication>(
+  (a, b) =>
+    a.entity === b.entity && sameRoutes(a.routes, b.routes) && sameBindings(a.bindings, b.bindings),
+);
+const sameFunctions = sameItems<NamedFunction>(
+  (a, b) =>
+    a.declaration === b.declaration && a.name === b.name && sameNameOrigins(a.origins, b.origins),
+);
