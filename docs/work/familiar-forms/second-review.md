@@ -1,14 +1,16 @@
 ---
 description: the second round of review (2026-11-20) — proposal 6 with its decisions and plan, and the split into proposals 6, 19 and 20 — each finding explained with what is done, what was applied and the human's two choices; read for why proposal 6 and its plan changed on 2026-11-20
 owner: tech-lead
-status: active
+status: archived
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-23
 tags: [review, proposal-6, proposal-19, proposal-20, familiar-forms]
 ---
 
 # Second review
+
+Historical review of the 2026-11-20 plan. Use the [post-P21 revalidation](revalidation.md) and [current batch plan](plan.md) for implementation.
 
 Two fresh reviewers read the uncommitted docs. One read proposal 6, its decisions and its plan. The
 other checked the split into proposals 6, 19 and 20 against the last commit. Their raw reports are

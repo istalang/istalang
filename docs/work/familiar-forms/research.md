@@ -1,137 +1,69 @@
 ---
-description: per-rule implementation research for proposal 6 (familiar forms) — current mechanism, touch points, size, dependencies and risks of each of its rules; read before planning or implementing any of them
+description: implementation contracts and regression cases for each P6 batch on the integrated type algebra. Read with the batch plan before changing a compiler or std boundary.
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
-last_updated: 2026-11-20
+last_verified: 2026-11-23
+last_updated: 2026-11-23
 tags: [proposal-6, research, familiar-forms]
 ---
 
-# Proposal 6 — implementation research
+# P6 implementation contracts
 
-Probed against `main` at `4d93595d`. Each research agent's full brief and report is in
-`research-raw/`, one file per group of rules; the narrowing one (it also covers Rule 11) moved to
-`../narrowing/research-raw/narrowing.md`. Rules 1 and 10 are now proposal 19's
-(`../narrowing/research.md`) and Rule 12 proposal 20's (`../trailing-lambdas/research.md`). Sizes are new + changed LOC including tests:
-S < 100, M < 400, L < 1200, XL above. Paths are under `src/` unless rooted elsewhere.
+The [baseline](revalidation.md) was checked at `b0b5024d0`. The [original investigations](research-raw/) and two earlier reviews used the pre-P21 compiler. Their line estimates and paths are historical. Rule numbers below refer to the [proposal](../../proposals/6-familiar-forms.md).
 
-## Sizes
+## Rules 3, 13 and 20 · Numbers and constants
 
-| Rule | Size | ~LOC | Dominated by |
-|---|---|---|---|
-| 2a `@Warn`, `unique`, `Map.set` | M | 200 | tests; the warning in `judgedCall` and function values |
-| 2b `@AliasFor`, formatter, LSP | L+ | 1100 | `ista fmt` and LSP formatting given a checked program; code-action provider |
-| 3 compile-time numbers into `Float`/`Decimal` | L | 1000 + 600 | overload rank, joins, exactness, `Decimal` constants; since: `==` on literals, decimal operands, fractional literal types |
-| 4a `export … from` | L | 770 | binder chains, `export *` cycles, one exports reader for 7 sites |
-| 4b primitive homes, lookup, clash | L | 470 | primitives as `extern struct`s, clash vs home modules |
-| 5 operator lines indented, formatter `,` | M | 250 | item-start indentation the list loop doesn't track |
-| 6 `%` truncates, no `//`, `div`/`floorDiv`/`mod` | M | 400 | 26 `//` sites; `%` audit in `time.ista`, `decimal.ista` |
-| 7 slices clamp, negatives count from the end | S/M | 270 | `stdlib/positions.ts` `selectionOf`, `splicesOf`; the single-index path |
-| 8 rounding default | S | 15 + tests | six `.ista` defaults (not `decimal.ista`'s 2-arg `divide`) |
-| 9 open ranges iterate | S | 40 + tests | `_steps`/`bounded` with an optional count |
-| 11 `?` on optionals | M | 230 | `propagate.ts`, `returns.ts`, three diagnostics |
-| 13 enum constants | S/M | 150 | `ConstantForm` variant kind, `Computation` call case |
-| 14 `"""` as text | M | 300 | scanner escapes, parser literal, formatter rewrite to template |
-| 15 pattern over constant | S | 80 | binder probe + link-time check |
-| 16 JSON fills defaults | L | 400 | defaults are static per call site; decoder needs presence at run time |
-| 17 `_` fields private | M/L | 400 | ~8 field-naming sites without one resolution point |
-| 18 explicit lifetimes | L | 150 new, −680 source, −450 tests | ~500 `.ista` lines migrated, judgment per site |
-| 19 `op_` names | L (mechanical) | ~390 sites | renames; one name table is the only new logic |
-| 20 `const` literal types | M | 250 | `writtenLiteral` → compile-time literal (≈10 callers) |
-| 21 escapes `\r` `\0` `\xNN` | S | 40 | `scanner/strings.ts` `simpleEscapes`, `scanEscape` |
-| 22 `none` prints `None` | S | 20 | one prelude `toString(self: None)`; union conformance exists |
-| 23 regex literals | L | 700 | scanner decides `/` by previous token; node through ~10 phases |
-| 24 `op_call` | M | 350 | struct callee → `ResolvedCall` with receiver; flow/lowering unchanged |
+- Separate exact compile-time constants from runtime types. Retain the signed decimal coefficient and base-ten exponent for a pending fractional constant, including aliases across modules. In hover, show the constant and its default Float type. A concrete Float has only its IEEE value, even after a successful literal pattern. No fractional atom, source tag or special decoder enters the type algebra. Integer singletons already carry the exact value: use it equally for a literal, a pattern binding, a parameter or an effectful call of that type. Test both normal completion and panic before construction.
+- Feed all producers into P21’s one join (`types/fitting/join.ts`) while fresh aggregates and exact constants can still be built. Test every permutation of `[1, 2.5, price]` with a concrete Decimal price, a general Float together with a Decimal (rejected), nested fresh arrays, and a previously stored array (its elements retain their representation). Keep expected-type variants and inference bounds private to a candidate until overload selection commits. Include method receivers and ordinary calls, with B182 and B185 as baseline controls.
+- Read every §3.1 Float spelling before rounding. Test contextual Decimal equality, inequality, order and literal patterns in both operand orders where applicable. Confirm that two decimals rounding to the same Float compare equal as Floats and distinct as Decimals. Compare an integer with its finite Float round trip, including exact and inexact integers above 2⁵³. Check signed Float zero through a const alias and a stored Float. A value matched as Float remains Float. Test `Float | Decimal` with a fraction (Float) and with an integer (ambiguous).
+- Share exact Decimal normalization with the std constructor. Today `_of` normalizes in `stdlib/decimal/decimal.ista` and the externs store/read units and scale. Use a single pure std operation through the program’s service. The compiler checks the supported canonical coefficient/scale sizes before expanding a large exponent. Test the success/error boundary cheaply with a smaller injected capacity as well as the production diagnostic for `1e999999999`. Float-only compilation never requests a Decimal payload.
+- Exercise the existing decided-condition and ruled-out-pattern paths with inferred singleton constants. Verify that a skipped `if` body or `match` guard and body reports no argument-type errors, changing the constant exposes an error in a now-live arm, and the deciding comparison’s operands still run once. Preserve field-loop pass diagnostics (§11.2).
+- Extend `checker/surface/constant-form.ts`, `rules/computation/` and `lowering/tables/constants.ts` together. A top-level constant, its alias and an annotation must all build the same enum value, named or inferred, fieldless or with defaulted fields. Reject an argument or required default that compile time cannot evaluate. Include a qualified constant pattern against a union containing its own literal (B183).
 
-## Dependencies
+## Rules 5, 14, 21 and 23 · Scanning and the std seam
 
-- **19 → 6:** `Remaindering` requires `op_remainder`; `floorDivide` is deleted by 6, not renamed.
-- **19 → 24:** `op_call` needs the `op_` naming exception (`fn op_call` is 4013 today).
-- **20 → 3:** only the "`const` converts" part.
-- **19 → 24 → 18:** with `op_call` in place, the lifetimes migration writes `hold e` once. Rule 18's block forms (`hold onExit { … }`, `start { await … }`) come with proposal 20, which needs no code here.
-- **21 → 14:** one escape set.
-- **4a → 4b:** the prelude re-exports primitives. Rule 23 needs neither: `regex` is loaded in every program, and `Regex` already has its home.
-- **4a → 18:** the prelude re-exports `holder`, `onExit` and `start` from `lifetimes`.
-- **Proposal 21 → all:** every batch starts after it; Rules 3 and 20 are built on its engine and join, and Rule 18's `holder()` gets its mark from its use-site inference.
-- **5 ↔ 23:** a line-leading `/` in brackets.
-- **13 and 3:** both edit `ConstantForm`, `Computation`, `lowering/tables/constants.ts`, so they are one batch.
-- **Proposal 19 vs Rules 3 and 20:** both edit name reads (`access/names.ts`, flow `named`) and trigger the "always true" warning — a merge overlap; whichever lands second keeps one message.
-- **17 → 18:** `Holder.kept`, `Deferred.run` become `_` fields once 17 lands (not blocking).
+The lexical batch introduces `ProgramOptions.stdLiterals`, stored on the immutable Program and supplied at the project and test composition roots. It ships `checkRegex` first. The numeric batch follows and adds `decimalConstant` everywhere the service is constructed. Both operations are pure.
 
-## Per rule: mechanism today and risks
+```ts
+interface StdLiterals {
+  checkRegex(pattern: string): string | undefined
+  decimalConstant(coefficient: bigint, exponent: bigint):
+    | { kind: 'value', units: bigint, scale: bigint }
+    | { kind: 'outOfRange' }
+}
+```
 
-**11 (`?` on optionals).** `control/propagate.ts`, `closures/returns.ts`, `rules/flow/build/control.ts`
-(reuse `presentOr`). `x?` on a non-optional reports what `??` does (5406) until proposal 19 makes
-both warnings.
+`checkRegex` takes the effective pattern including inline flags and returns the existing RE2 error message or `undefined` for success. `decimalConstant` reads coefficient × 10^exponent. Its successful result has the std Decimal’s canonical units and nonnegative scale. `outOfRange` becomes a diagnostic at the requesting expression. Keep fractional source constants compact until Decimal materialization. Compiler layers import only the contract. The std owns the implementation, including preflighting the coefficient size before expansion. Programs sharing a parsed tree still respect the current program’s service. Load the regex role through `stdRoles`; ordinary module lookup still governs visible names.
 
-**2.** Annotations are tables (`checker/rules/annotations/placements.ts`, `named.ts`). A body-less
-header is parse error 2001 today. Calls go through `judgedCall`
-(`resolution/applying/call-kinds.ts`); values through `recordValue`. `ista fmt` and LSP formatting
-format a tree alone (`cli/commands/fmt.ts`, `lsp/providers/formatting.ts`); no code-action provider
-exists. The proposal's `any` header doesn't match `some`'s marked signature
-(`M fn some<T, M in Mark>(… Fn<(T,), Bool, M>)`). A rename must be recorded only where the target's
-name resolves to the same function at the use.
+A previous-token heuristic alone cannot distinguish the second item in a multiline regex list from division. Track expression position, bracket/item context, newlines, indentation and glue. `//` remains a single token. Verify `a / b`, same-line division next to a regex, two regex items across a newline, a deeper spaced division, comments, slash inside a class, paired backslashes, rejected flags and malformed input inside template interpolation. Compare fresh and incrementally edited trees. Format at both narrow and wide widths, retaining commas where a split remains multiline. Verify raw triple-quoted text retains its delimiter, backslashes, backticks, literal interpolation markers and decoded content after formatting, in both documentation and expression position. A leading docstring alone in a String-returning body still gives Unit.
 
-**3, 20.** `literalOrBase` (`types/unions/unions.ts`) is the one home of a literal's type; `let`
-widens (`types/unions/widening.ts`); written literals are "fresh" through `writtenLiteral` (≈10
-callers), which must become "compile-time literal" (a name of a literal `const` too). The decided
-branch is already unchecked (`decisions.ruleOut`): 0 LOC. Rule 3: `formAdmits` gains an Int-first
-preference; `literalForm` gains `Float`/`Decimal`; `FloatLiteral` must keep its digits (scanner keeps
-only `Number(text)`); overload choice needs a "taken as is beats converted" rank (the prelude's
-mixed `add(Int, Float)` etc. otherwise tie); `joinedLower` must split so a type argument inferred
-from a literal stays `Int`. `Decimal` normalization at compile time would be a second home of
-`_of` unless passed in through a seam: the std seam on `ProgramOptions` (plan, Contracts). The conversion is a step in
-checking, not a fit (`../type-algebra/decisions.md`): literal types join before values are built.
+## Rules 7–9 · Range as a public value
 
-**4.** Primitives live in the binder's outermost scope (`binder/module/scope.ts`); argument-dependent
-lookup is the checker's (`resolution/choosing/candidates.ts`: `argumentDependent`,
-`declaringModule`, private). Exports are read directly at 7 sites. Clashes compare against the
-prelude only (`constructs/declarations/functions/clashes.ts`). Witness search would have to keep the prelude:
-today a user trait is met by `String` through the prelude's `length`, which breaks once `String`'s
-home is `strings`. The human's answer moves a primitive's functions to its home with it
-(`second-review.md`, choice 1), so the home finds them.
+Today `_inclusiveRange` adds the step’s sign immediately. On a nonempty sequence `xs[0..=-1]` then loses the distinction from `xs[0..0]` before the indexer sees it. Rule 7 preserves the written end in the public Range. Use the proposal’s public `RangeEnd` enum and persist the variant that was written. Land Rule 13 first: today a top-level half-open range already computes as a struct constant. Both endpoint forms must continue through the one constant evaluator. `start` and `step` retain their meanings. Derive a half-open span only when a consumer knows its domain. Selection first resolves a supplied negative bound against the sequence length, then applies inclusivity in the step direction and clamps. Keep omitted reverse-stop distinct from explicit −1.
 
-**5, 14, 21, 23.** Escapes have one home (`scanner/strings.ts`). Docstrings are raw tokens
-(`templates.ts` `scanDocstring`); `const t = """…"""` is error 2101 (`layout/index.ts`). An
-indented lone `"""…"""` body is taken as the docstring (`layout/bodies.ts`). `breakSeparatesItems`
-(`layout/item-breaks.ts`) is a pure probe: the indentation error is reported where the token is
-consumed. The formatter's list separators have one home (`formatter/layout/lists.ts` `commaList`).
-Regex: the scanner must decide `/` by the previous token (a parser rescan would have to unrecord
-comments and strings); amend its "context-free" banner. The checker may import no std, so it checks
-a pattern through a function the compiler's builder passes in (the human's answer), wrapping
-`compile()` of `stdlib/regex/natives.ts`, re2js's one entry point. re2js accepts `(?ims)`. `regex` joins the std modules every program loads (`ProgramOptions.roles`); `json`, the reason
-once given against it, already is one. The pattern check comes through the std seam.
+- Migrate desugaring, explicit Range literals and field reads, `stdlib/ranges.ts`, `positions.ts`, the prelude cursor, membership and bounded random draws. Check direct and saved ranges, both step signs, empties, reversed bounds, out-of-range single-index reads and writes, inclusive end −1 and inclusive end 0 descending, and a string containing a supplementary code point. Test splice position and stepped assignment cardinality.
+- Public equality and map keys now distinguish `0..=2` from `0..3`, though they iterate the same integers. Update examples of field access, `keyof`, shape/field iteration, derived JSON and persisted program data. Round-trip a range through the host codec and suspend/resume a loop carrying it. This is an observable greenfield schema change. Keep zero-step panics, startless iteration errors and `random.integer`’s bounded, nonempty requirement. Exercise a start-only loop with a finite break.
+- Check positive and negative ties for the default and explicit rounding modes. Preserve the existing 34-significant-digit Decimal division overload, including its half-even tie. The public `decimal.divide(a,b,places,mode)` is an ordinary named function and survives the two-operand operator rename.
 
-**6–9, 22.** `%` floors today, in one native (`runtime/run/primitives.ts`, `codegen/primitives.ts`,
-`definition/instructions/primitive-ops.ts`); no compile-time folding. `math` has no `div`/`mod`;
-`math` can't import `decimal`, so `Decimal`'s `div`/`mod` are declared in `decimal`. Slices have one
-home (`stdlib/positions.ts`). Range iteration goes through `_steps`/`_cursor` (`prelude.ista`,
-`range-natives.ts`). Error 5060 is in `checker/desugaring/templates.ts`; `"a" + x` on an optional
-changes too.
+## Rules 4 and 19 · Modules and operator lookup
 
-**18, 24.** `hold` modifiers, `hold(name)`, labels and `drop` run through syntax, `constructs/statements/loops.ts`,
-`checked-body.ts`, flow `keep`, `lowering/flow/hold-lists.ts`; nothing in the runtime. Must-use
-(`rules/disposal/must-use.ts`) already checks at any depth; `_ =` must reuse its holding predicate.
-`defer` is std (`prelude.ista`); `onExit` is it renamed, and requires `Unit` today. Calling a struct
-value is 5506 (`constructs/closures/value-calls.ts`); `op_call` becomes a `ResolvedCall` with the
-callee as receiver, which flow and lowering already handle. Usages to migrate: ~170 `hold …`,
-~290 `_ =`, ~40 `drop <expr>`, ~70 `defer`.
+Rename the syntax-dispatched functions and their traits, user declarations and implicit operations by *signature*. Keep word operations such as `includes`, the public decimal rounding overloads and the temporary `floorDivide`. Check native keys, primitive-op recognition, codegen, dynamic trait dispatch, ordinary calls and shadowing together.
 
-**13, 15, 16, 17.** Constants and annotation arguments share `computeConstant`
-(`checker/rules/computation/index.ts`); a variant call falls to 5026. Reuse `calledVariant`,
-`#default`. Rule 15: bare names bind in `binder/constructs/patterns.ts`; top-level names resolve at
-link time (`binder/link/index.ts`). Rule 16: the decoder is synthesized IR
-(`lowering/synthesized/boundary/decoder.ts`); left-out defaults are computed in the fields
-function's prologue from a static `omitted` argument, so run-time presence needs a new argument
-kind (definition schema, codegen). Rule 17: top-level `_` privacy is `module-scope.ts` +
-`link/exported.ts` (`isTestModule`); fields have no check, and ~8 sites name a field
-(member access, literal fields, patterns, variant arguments, keys, keyed index, completion);
-`FieldMember.declared.module` gives the predicate.
+Model a primitive’s home through its std declaration identity. References still construct the primitive checker type (including Bool’s two literals and Never’s empty set). Test an unrelated extern struct, literal receivers, bound and unbound method calls, a cross-module trait witness and mixed primitive overloads. A shape and a union have no ADL home. Re-export previously public function names from their new homes. Verify `xs.map(length)` and direct calls select the original declarations through the prelude, while a new bare callback such as `trim` needs an import. Check disjoint local/re-exported overloads and a true signature clash separately.
 
-## Proposal text fixed
+Use the existing public `Bindings.exportsOf` query. Consolidate direct binder reads behind it while linking named, aliased and star exports. Loading must follow re-export edges as well as imports. Deduplicate by original declaration identity, distinguish a diamond from competing exports, and resolve cycles independently of root order. Test a cycle with a concrete origin, a named cycle with no origin, private/test-only names and a re-export that imports no local name. Recheck a changed re-export in the editor, including a removed export. Declaration-time clash checks use the same argument homes and overload rules as calls. A re-export from a package-internal module remains P18/F41.
 
-The research's corrections to the proposal's text were folded in on 2026-11-20: the formatter given
-no checked program today, JSON defaults needing a run-time omitted argument, the behaviour table's
-codes (`trim(s)` is 5103, the `@AliasFor` header 2001), `any`'s mark, `rem` (it is `%`), and Rule
-23's garbled sentence. The narrowing ones went with proposal 19.
+## Rules 2, 6, 15 and 22 · Calls, patterns and library operations
+
+- P21 already passes semantic data from `compiler/compile.ts` (`anyGroupingsOf`) through the CLI and workspace into `formatModule`. Extend that handoff with checked alias-use edits. Match result, receiver, asyncness, marks, parameter modes, generics/bounds and rest shape. Check against the original target declaration and reject cycles or a missing/ambiguous target. Rebind labels by position. Verify target overload, parameter bindings and evaluation order for the *whole* edited use. Suppress a rewrite that would change them, including after an import rename or shadowing; keep navigation to the resolved target. Cover values, defaults, named calls with reordered labels, syntax errors vs independent type errors, CLI/LSP parity, quick fixes and idempotence.
+- Exercise both alias directions at their public calls: array `any/all` and future `some/every`. Check the future aliases against their canonical operations for success and failure, and verify that formatting `futures.some(fs)` and `futures.every(fs)` preserves the module qualifier.
+- Record `@Warn` on committed uses only, including function values and calls through aliases. One call emits one warning. Test `unique` using language equality, map writes through a mutable place, and array and string slice warnings. Reconcile the std’s own calls. Rule 15 covers bare names in testing patterns, with control cases for qualified constants, shorthand fields, `as` bindings and declaration patterns. Rule 22 exercises both interpolation and String concatenation for present/absent values, plus a union with a non-Stringable member. Adding `None.toString` also makes `any(Stringable) | None` collapse under P21. Exercise a boxed None with interpolation and postfix propagation after Rules 11 and 22 integrate.
+- Test signed quotient/remainder identities for all divisor signs, truncating versus flooring, mixed Decimal/Int arguments and panics at zero. Audit sign-sensitive uses in `decimal.ista` and `time.ista`. The operator diagnostic belongs to the parser; the lexical batch owns token boundaries.
+
+## Rules 11, 16–18 and 24 · Values, fields and lifetimes
+
+- P6 owns both exits for optional postfix `?`. Use P21’s presence operation, preserve the existing Result path and Never short circuit, and evaluate the operand exactly once. Test `None`, ordinary and multi-member optionals, boxed `any(Sendable)` holding None, explicit `Result<T,E>?`, an incompatible enclosing result, generic instantiation and propagation from a closure. A boxed trait object uses optional semantics even if a boxed Result would be admissible. An explicit mixed Result/None type requires `match`. P19’s N1 changes the diagnostic for a redundant operator after P6 integrates.
+- Put visibility at written field-name resolution. Reuse `types/traits/fields/` for record projections and write constraints; protect private names on named structs, shared structs and enum payloads in access, construction, keys, patterns and completion. A test module must import the declaring module. Anonymous and mapped shapes expose their keys. Preserve data operations and name-free field loops. Test `s["_x"]`, `keyof(S)`, spreads and a copy into a shape, both inside and outside the owner. Preserve P21’s read-only meet/difference restrictions.
+- Decode present values with the field codec, including explicit null. Use key presence to select omission, and compute declared defaults once in declaration order through the same fields entry as source construction. Distinguish absent, supplied null, malformed present input and `@JsonSkip`. A malformed present field must fail before a missing field’s default runs, including a default that would panic. Cover a default depending on an earlier field, a skipped field whose default supplies a non-Default type, variant fields and failure paths. Persist the semantic omitted-argument form in the versioned Definition; test encoding, loading and executing it, keeping layout in concrete lowering. An eligible automatic codec is still required.
+- Implement `op_call` as an ordinary resolved overload with a receiver. Cover named/default arguments, a callable field competing with a method, deferred and ordinary calls, and a type name that remains a conversion. Reuse `mustUseAs`’s holdings analysis for discards without rejecting an ignored Result that holds nothing disposable. Check captured/shared holders, cycles, cancellation only on last release and reverse creation order. Keep the existing §6.5 eager-argument timing until P20. Test P21’s inferred holder mark through the new call syntax before migrating old owners. Confirm moved cleanup types and helpers resolve via the prelude wherever currently public.

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-23
 tags: [proposal, language, types, type-algebra]
 ---
 
@@ -60,7 +60,7 @@ fn collect() -> Array<Int?>:
   | --- | --- |
   | a literal type | its one value |
   | `Int`, `String` | every value of that base; a literal type is below its base |
-  | `Float` | every `Float`; a fractional literal type (proposal 6) is below it, as Rule 10 says |
+  | `Float` | every IEEE Float value |
   | `Bool` | `true \| false` (Rule 7) |
   | a tuple | values built from values of its items; empty only as Rule 8 says. A tuple splits across a union: `(Bool,)` is below `(true,) \| (false,)` |
   | a struct or enum instance | values built from values of its parts; empty only as Rule 8 says. Instances are ordered by their arguments (next row) and never split across a union: `Box<Bool>` isn't below `Box<true> \| Box<false>` |
@@ -208,12 +208,7 @@ hold.it work()             # work is ista: the holder is at least ista
 - **Between types that convert into each other,** the least wrapped wins. A conversion applies once,
   so `Int` and `(Int,)` join to `Int`, and `Int`, `(Int,)` and `((Int,),)` join to `(Int,)`, the only
   one the other two convert into.
-- **Proposal 6's number literals:** "converts into" includes proposal 6's step that builds an
-  expression of an integer literal type as a `Float` or `Decimal`. So `1` and `2.5` join to `Float`,
-  `[[1], [2.5]]` is an `Array<Array<Float>>`, and `[n, 2.5]` for `const n = 5` is an
-  `Array<Float>`. The join happens before any value is built. The step is never a fit: a `Float` is
-  a `number` and an `Int` a `bigint` at run time, so a fit reaching inside `Box<5>` would rebuild
-  the box.
+- [P6 Rule 3](../6-familiar-forms.md#3-numbers-built-in-context) specifies contextual numeric construction before this join commits to a representation.
 - **An ordered position joins by its order** (Rule 14.1): bounds on a mark or a sendability join to
   the least element of the order above every bound, as §9.2 settles a mark. `"simple"` and
   `"ista"` join to `"ista"`, so a holder given a simple call and then an ista one is an ista holder;
@@ -362,14 +357,7 @@ hold.it work()             # work is ista: the holder is at least ista
 
 ### 10. A literal type's identity includes its base
 
-- **`1` and `1.0` are two types:** `let n = 1` widens to `Int`, and `let p = 1.0` to `Float`.
-- **Fractional literal types come with proposal 6;** §4.3 has `String`, `Int` and `Bool` literal
-  types today. Each is identified by its exact decimal, so `12.50` and `12.5` are one type. Two
-  different decimals may round to one `Float`, so the engine keeps them apart from `Float`'s values:
-  - a fractional literal type is below `Float` only, and never decided disjoint from another one;
-  - a test against one is never decided: for `const p = 0.1` and
-    `const q = 0.1000000000000000055511151231257827`, `p == q` is computed when the program runs;
-  - it goes into a `Decimal` only through proposal 6's literal step (Rule 5).
+- The integer singleton `1` has base Int. `let n = 1` widens to Int and `let p = 1.0` has type Float. Only String, Int and Bool have written literal types (§4.3). The original sketch of exact-decimal atoms under Float was prospective. [P6 Rule 3](../6-familiar-forms.md#3-numbers-built-in-context) specifies exact fractional constants.
 
 ### 11. Widening, one operation, by variance
 
@@ -567,8 +555,7 @@ writes them call-like.
   pattern; `case any` still binds a variable named `any`.
 - **§11.4.** `any(T)` is never covered by its known types (Rule 13); an empty variant needs no case.
 - **§19.1.** `Fn`'s variance (Rule 14.1).
-- **Proposal 6.** Its number step is a join rule here (Rule 5), and its fractional literal types
-  follow Rule 10.
+- **Proposal 6.** Its scalar construction feeds the single join in Rule 5.
 - **Proposal 12.** An element test's binder is the meet or difference of `A[0]` with what the test
   covers, unreduced until instantiation, not a lazy remaining type. A trait test is written
   `h is any(Awaitable)`, not with a bare trait name.
@@ -598,8 +585,7 @@ writes them call-like.
    and `docs/arch/architecture.md` records the three units when the first lands.
 2. **Representation, one component per kind, as CDuce and Elixir build it.**
    - `Int` as unions of intervals, which makes ranges exact (B130); `String` as finite or cofinite
-     sets of values; fractional literal types (proposal 6) as one opaque atom per exact decimal,
-     below `Float` and never decided disjoint from one another (Rule 10); `Bool`, `None` and `Unit`
+     sets of values; Float as a primitive component; `Bool`, `None` and `Unit`
      as bits.
    - An enum as its set of variants, each with its payload's fields; a nominal struct as an atom
      whose arguments order instances by the variance table and whose invariant arguments are exact
@@ -696,7 +682,7 @@ From `docs/work/done/type-algebra/decisions.md` and the review of this proposal
    before values are built (Rule 5), not a fit.
 7. **A part with no values empties the whole** (Rule 8).
 8. **`Bool` is `true | false` everywhere** (Rule 7).
-9. **`1` and `1.0` are two types** (Rule 10).
+9. **Integer and Float spellings default to different bases** (Rule 10). The proposed fractional singleton extension was superseded during P6 review.
 10. **`"a"` is a `String` in every test** (Rule 9).
 11. **A `(None,)` is never `none`:** tests don't see through conversions (Rule 9), for proposal 12's
     sake.
