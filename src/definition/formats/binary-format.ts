@@ -27,6 +27,8 @@ export function contentHash(bytes: Uint8Array): string {
 export interface BinaryFormat<Value> {
   /** Encodes a value; throws FormatError where it doesn't fit the format. */
   readonly write: (value: Value) => Uint8Array;
+  /** Checks the envelope without decoding a body already held in memory. */
+  readonly requireHeader: (bytes: Uint8Array) => void;
   /** Decodes bytes; throws FormatError where they aren't this format's, of its version. */
   readonly read: (bytes: Uint8Array) => Value;
 }
@@ -43,7 +45,10 @@ export function defineBinaryFormat<Body extends z.ZodType>(
   body: Body,
 ): BinaryFormat<z.output<Body>> {
   const envelope = avroCodecOf(z.strictObject({ ...header, body }));
+  const requireHeader = (bytes: Uint8Array) =>
+    requireEnvelope(name, version, headerOf(bytes, name));
   return {
+    requireHeader,
     write(value) {
       try {
         return envelope.write({ format: name, version, body: value });
@@ -52,7 +57,7 @@ export function defineBinaryFormat<Body extends z.ZodType>(
       }
     },
     read(bytes) {
-      requireEnvelope(name, version, headerOf(bytes, name));
+      requireHeader(bytes);
       try {
         return (envelope.read(bytes) as { readonly body: z.output<Body> }).body;
       } catch (error) {

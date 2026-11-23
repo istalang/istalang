@@ -28,7 +28,7 @@ fn abs(self: Float) -> Float:
 extern fn floor(self: Float) -> Float
 extern fn ceil(self: Float) -> Float
 
-fn round(self: Float, mode: Rounding = Rounding.HalfEven) -> Float:
+fn round(self: Float, mode: Rounding = Rounding.HalfAwayFromZero) -> Float:
   match mode:
     case Rounding.Floor: self.floor()
     case Rounding.Ceiling: self.ceil()

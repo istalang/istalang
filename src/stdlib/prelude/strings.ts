@@ -33,7 +33,7 @@ export const stringNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   },
   [keys.of(operatorFunctions.index, 'String', range)]: ([s, span], context) => {
     const whole = text(s);
-    const selection = selectionOf(rangeOf(context, span), codePointCount(whole), what);
+    const selection = selectionOf(rangeOf(context, span), codePointCount(whole));
     return selection.kind === 'span'
       ? codePointSlice(whole, selection.start, selection.end)
       : selection.positions.map(codePointsAt(whole)).join('');

@@ -785,19 +785,19 @@ struct Error:
   code: String
   trace: String = _trace()
 
-struct Range { start: Int?, end: Int?, step: Int = 1 }
+enum RangeEnd:
+  Open
+  Exclusive(value: Int)
+  Inclusive(value: Int)
 
-# The range `..=` builds: its end stored one past the written one in the step's direction, so
-# every range is half-open (§19.3).
-fn _inclusiveRange(start: Int?, end: Int, step: Int) -> Range:
-  Range{start, end: if step < 0: end - 1 else: end + 1, step}
+struct Range { start: Int?, end: RangeEnd, step: Int = 1 }
 
 extern fn includes(self: Range, value: Int) -> Bool
 
 extern fn panic(message: String) -> Never
 
 # Collections (§19.2, §10.2, §8.4). Indexing panics outside the bounds, while `at` and `get` return an
-# optional, and `at` and `slice` count a negative index from the end, as JavaScript does. A string
+# optional. Every sequence position counts a negative index from the end. A string
 # counts code points. Methods taking a function are code, below, since only code calls one.
 @_Parametric
 extern fn length<T>(self: Array<T>) -> Int
@@ -1005,7 +1005,7 @@ M fn _merged<T, M in Mark>(left: Array<T>, right: Array<T>, order: Fn<(T, T), In
 # Iteration (§8.4): `iterate` gives a cursor, which gives the next item each time it is called and
 # `Done` once there are no more. A cursor holds what it runs over as `iterate` was given it, so
 # changing the original meanwhile changes nothing, and it persists as any closure does: a range's
-# holds two ints, never its items.
+# holds its progress, never its items.
 fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
   _cursor(self.length(), fn position: self[position])
 
@@ -1013,11 +1013,20 @@ fn iterate<K, V>(self: Map<K, V>) -> fn() -> Step<(K, V)>:
   _cursor(self.size(), fn position: self._entryAt(position))
 
 fn iterate(self: Range) -> fn() -> Step<Int>:
-  const start, step, count = self._steps()
-  _cursor(count, fn position: start + position * step)
+  const step = self.step
+  const bounds: (Int, Int?) = match self.end:
+    case RangeEnd.Open: (self._first(), none)
+    case _:
+      # Build the optional count here so the whole native tuple needs no conversion function.
+      const start, length = self._boundedSteps()
+      (start, length)
+  const first, count = bounds
+  _cursor(count, fn position: first + position * step)
 
-# A range's start, its step and how many ints it reaches; one without both ends panics.
-extern fn _steps(self: Range) -> (Int, Int, Int)
+# The cursor takes an optional count. Istalang supplies none in the open case and wraps the
+# bounded count in the other, so each path reads the range once and natives return only ints.
+extern fn _first(self: Range) -> Int
+extern fn _boundedSteps(self: Range) -> (Int, Int)
 
 # A string's cursor steps over its code points by where each starts in its UTF-16 text, so reading
 # the next one never counts from the start.
@@ -1031,8 +1040,8 @@ fn iterate(self: String) -> fn() -> Step<String>:
 
   next
 
-# The cursor of `count` items, the item at each position read by `item`.
-fn _cursor<T>(count: Int, item: fn(Int) -> T) -> fn() -> Step<T>:
+# The cursor reads the item at each position; an open count keeps advancing.
+fn _cursor<T>(count: Int?, item: fn(Int) -> T) -> fn() -> Step<T>:
   let position = 0
   fn next() -> Step<T>:
     if position == count: return Done

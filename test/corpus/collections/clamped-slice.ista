@@ -1,5 +1,5 @@
-# panic: The range 2..5 is out of range for an array of length 3.
-# A slice outside the bounds panics (§10.2); `slice` clamps instead.
+# outcome: 1
+# Slicing clamps the written end to the sequence length (§10.2).
 
 import * as runtime from 'runtime'
 

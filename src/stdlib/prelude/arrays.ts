@@ -44,7 +44,7 @@ export const arrayNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   },
   [keys.of(operatorFunctions.index, array, range)]: ([xs, span], context) => {
     const elements = elementsOf(xs);
-    return arrayOf(selected(elements, selectionOf(rangeOf(context, span), elements.length, what)));
+    return arrayOf(selected(elements, selectionOf(rangeOf(context, span), elements.length)));
   },
   [keys.ofStatic(wellKnown.array.name, 'default')]: () => arrayOf([]),
   [keys.of('_positionOf', 'Int', 'Int')]: ([index, length]) =>
@@ -75,7 +75,7 @@ const changingNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     [xs, span, replacement],
     context,
   ) => {
-    const selection = selectionOf(rangeOf(context, span), elementsOf(xs).length, what);
+    const selection = selectionOf(rangeOf(context, span), elementsOf(xs).length);
     const changes = context.changes(0);
     for (const { start, count, items } of splicesOf(selection, elementsOf(replacement))) {
       changes.splice(start, count, items);
@@ -88,8 +88,7 @@ const changingNatives = (keys: NativeKeys): Natives<NativeContext> => ({
 const patternNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   [keys.of('_patternItem', array, 'Int')]: ([xs, offset]) => {
     const elements = elementsOf(xs);
-    const position = atPosition(int(offset), elements.length);
-    return elements[position ?? checkedIndex(int(offset), elements.length, what)] ?? null;
+    return elements[checkedIndex(int(offset), elements.length, what)] ?? null;
   },
   [keys.of('_patternRest', array, 'Int', 'Int')]: ([xs, before, after]) => {
     const elements = elementsOf(xs);

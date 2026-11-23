@@ -1,38 +1,53 @@
 /**
- * A prelude `Range`'s values (§19.3): which ints it reaches, for iteration, membership, slicing
- * (positions.ts) and random draws alike. One home, so they can't disagree.
- *
- * - A range is read through its declaration, by its fields' names (values/arguments.ts).
- * - The step's sign is the direction, and the end is never reached: `..=` stored its end one past
- *   the written one in that direction. A range whose end lies the other way reaches nothing, as
- *   Python's `range` does. A step of 0 would reach its start forever, which is a bug in the
- *   program, so it panics (§12).
- * - An open start or end reaches without bound that way; only a range with both ends can be
- *   counted, and only one with a start can step by more than 1.
+ * A range keeps the endpoint the program constructed, including its inclusivity. Integer
+ * consumers count from the written start. Slices resolve positions against a sequence first;
+ * only then can either domain turn an inclusive endpoint into an exclusive stop (§19.3).
  */
 
-import { fieldValueOf } from '../definition/values/declared-values.ts';
+import { declaredVariant, fieldValueOf } from '../definition/values/declared-values.ts';
 import type { Value } from '../definition/values/values.ts';
+import { rangeEndLayout } from '../foundation/language/well-known/variants.ts';
+import { unreachable } from '../foundation/structures/unreachable.ts';
 import { type NativeContext, Panic } from '../runtime/natives.ts';
 import { int, optionalInt } from './values/arguments.ts';
 
-/** A range as natives read it: its ends, each undefined when open, and its step, never 0. */
+type RangeEnd =
+  | { readonly kind: typeof rangeEndLayout.open }
+  | {
+      readonly kind: typeof rangeEndLayout.exclusive | typeof rangeEndLayout.inclusive;
+      readonly value: bigint;
+    };
+
+/** A prelude Range with its validated stride. */
 export interface RangeValue {
   readonly start: bigint | undefined;
-  readonly end: bigint | undefined;
+  readonly end: RangeEnd;
   readonly step: bigint;
 }
 
-/** The prelude `Range` `range` is. */
-export function rangeOf(
-  context: Pick<NativeContext, 'types'>,
-  range: Value | undefined,
-): RangeValue {
-  const end = (name: string) => optionalInt(context, fieldValueOf(context.types, range, name));
+type Types = Pick<NativeContext, 'types'>;
+
+/** Reads the tag and payload by their declared names, independent of Definition layout. */
+function endpointOf({ types }: Types, endpoint: Value): RangeEnd {
+  const { name } = declaredVariant(types, endpoint);
+  switch (name) {
+    case rangeEndLayout.open:
+      return { kind: name };
+    case rangeEndLayout.inclusive:
+    case rangeEndLayout.exclusive:
+      return { kind: name, value: int(fieldValueOf(types, endpoint, rangeEndLayout.valueField)) };
+    default:
+      return unreachable(`Unexpected RangeEnd variant '${name}'.`);
+  }
+}
+
+/** The prelude `Range` the native was passed; zero step panics on use. */
+export function rangeOf(context: Types, range: Value | undefined): RangeValue {
+  const field = (name: string) => fieldValueOf(context.types, range, name);
   const read = {
-    start: end('start'),
-    end: end('end'),
-    step: int(fieldValueOf(context.types, range, 'step')),
+    start: optionalInt(context, field('start')),
+    end: endpointOf(context, field('end')),
+    step: int(field('step')),
   };
   if (read.step === 0n) {
     throw new Panic(`The range ${textOf(read)} has a step of 0.`);
@@ -40,48 +55,70 @@ export function rangeOf(
   return read;
 }
 
-/** A range with both ends. */
+/** The exclusive stop, after resolving the written bound in the consumer's coordinate system. */
+export function exclusiveStop(
+  { end, step }: RangeValue,
+  resolve: (bound: bigint) => bigint = (bound) => bound,
+): bigint | undefined {
+  if (end.kind === rangeEndLayout.open) {
+    return undefined;
+  }
+  const bound = resolve(end.value);
+  if (end.kind === rangeEndLayout.exclusive) {
+    return bound;
+  }
+  return step > 0n ? bound + 1n : bound - 1n;
+}
+
+/** Integer coordinates with an exclusive stop and a nonzero step. */
 interface BoundedRange {
   readonly start: bigint;
   readonly end: bigint;
   readonly step: bigint;
 }
 
-/** `range` with both ends; `doing` names what needs them in the panic of an open one. */
+/** The integer origin required to iterate or count a range. */
+export function firstOf(range: RangeValue, doing: string): bigint {
+  if (range.start === undefined) {
+    throw new Panic(`${doing} needs a range with a start, not ${textOf(range)}.`);
+  }
+  return range.start;
+}
+
+/** The half-open integer bounds of a range with both ends. */
 export function bounded(range: RangeValue, doing: string): BoundedRange {
-  const { start, end } = range;
-  if (start === undefined || end === undefined) {
+  const start = firstOf(range, doing);
+  const end = exclusiveStop(range);
+  if (end === undefined) {
     throw new Panic(`${doing} needs a range with both ends, not ${textOf(range)}.`);
   }
   return { start, end, step: range.step };
 }
 
-/**
- * How many ints `range` reaches: `start`, `start + step`, … before `end` in the step's direction.
- */
+/** How many strides from `start` fall before the exclusive stop in their direction. */
 export function countOf({ start, end, step }: BoundedRange): bigint {
   const distance = step > 0n ? end - start : start - end;
   const stride = step > 0n ? step : -step;
   return distance > 0n ? (distance + stride - 1n) / stride : 0n;
 }
 
-/**
- * Whether `range` reaches `value`: between its ends that way, and a whole number of steps from its
- * start. A step longer than 1 with no start has nothing to count from, so it panics.
- */
+/** Membership uses absolute integers; each step is measured from the start when present. */
 export function reaches(range: RangeValue, value: bigint): boolean {
-  const { start, end, step } = range;
+  const { start, step } = range;
   if (start === undefined && step !== 1n && step !== -1n) {
     throw new Panic(`The range ${textOf(range)} has no start for its step to count from.`);
   }
+  const end = exclusiveStop(range);
   const afterStart = start === undefined || (step > 0n ? value >= start : value <= start);
   const beforeEnd = end === undefined || (step > 0n ? value < end : value > end);
   const onStep = start === undefined || (value - start) % step === 0n;
   return afterStart && beforeEnd && onStep;
 }
 
-/** `range` as written: `a..b`, an end left out when open, and `by` a step other than 1. */
+/** Writes a range as stored, including the endpoint kind and any non-unit step. */
 export function textOf({ start, end, step }: RangeValue): string {
-  const ends = `${start ?? ''}..${end ?? ''}`;
+  const written = end.kind === rangeEndLayout.open ? '' : end.value.toString();
+  const dots = end.kind === rangeEndLayout.inclusive ? '..=' : '..';
+  const ends = `${start ?? ''}${dots}${written}`;
   return step === 1n ? ends : `${ends} by ${step}`;
 }

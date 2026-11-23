@@ -1,18 +1,64 @@
 /**
- * Positions in sequences: `at` agrees with JavaScript's, indexing and slicing panic exactly outside
- * the bounds and otherwise select what JavaScript's `slice` would, and a stepped range selects
- * what Python's extended slice would.
+ * The oracle selects actual indices in traversal order using the written endpoint comparison,
+ * independent of the half-open coordinates that natives derive. Single reads and forward spans
+ * also agree with JavaScript's at and slice, including limits outside the sequence.
  */
 
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { expect, it } from 'vitest';
 import { Panic } from '../runtime/natives.ts';
-import { atPosition, checkedIndex, selected, selectionOf, splicesOf } from './positions.ts';
+import {
+  atPosition,
+  checkedIndex,
+  selected,
+  selectionOf,
+  sliceBounds,
+  splicesOf,
+} from './positions.ts';
 import type { RangeValue } from './ranges.ts';
 
-/** What `run` gives, or that it panicked. */
-function outcomeOf<Result>(run: () => Result): Result | 'panic' {
+const sizes = fc.integer({ min: 0, max: 20 });
+const bound = fc.oneof(
+  fc.bigInt({ min: -30n, max: 30n }),
+  fc.constantFrom(2n ** 80n, -(2n ** 80n)),
+);
+const start = fc.option(bound, { nil: undefined });
+const step = fc.constantFrom(1n, -1n, 2n, -2n, 3n, -3n, 2n ** 80n);
+const end = fc.oneof(
+  fc.constant({ kind: 'Open' } as const),
+  fc.record({ kind: fc.constantFrom('Inclusive' as const, 'Exclusive' as const), value: bound }),
+);
+const ranges = fc.record({ start, end, step });
+
+function indices(size: number): number[] {
+  return Array.from({ length: size }, (_, i) => i);
+}
+
+/** Walk the legal positions, keeping the first in bounds and every stride thereafter. */
+function selectedPositions(size: number, range: RangeValue) {
+  const forward = range.step > 0n;
+  const position = (v: bigint) => Number(v < 0n ? BigInt(size) + v : v);
+  const openStart = forward ? 0 : size - 1;
+  const first = range.start === undefined ? openStart : position(range.start);
+  const endpoint = range.end;
+  const order = forward ? indices(size) : indices(size).reverse();
+  const candidates = order.filter((i) => {
+    if (forward ? i < first : i > first) {
+      return false;
+    }
+    if (endpoint.kind === 'Open') {
+      return true;
+    }
+    const last = position(endpoint.value);
+    if (endpoint.kind === 'Inclusive' && i === last) {
+      return true;
+    }
+    return forward ? i < last : i > last;
+  });
+  return candidates.filter((_, n) => BigInt(n) % range.step === 0n);
+}
+
+function orPanic<T>(run: () => T): T | 'panic' {
   try {
     return run();
   } catch (error) {
@@ -23,138 +69,59 @@ function outcomeOf<Result>(run: () => Result): Result | 'panic' {
   }
 }
 
-const sizes = fc.nat({ max: 20 });
-const positions = fc.bigInt({ min: -30n, max: 30n });
-const ends = fc.option(positions, { nil: undefined });
-const steps = fc.bigInt({ min: -4n, max: 4n }).filter((step) => step !== 0n);
-
-describe('positions in sequences', () => {
-  it('read `at` as JavaScript does, a negative index counting from the end', () => {
-    fc.assert(
-      fc.property(sizes, positions, (size, key) => {
-        const items = Array.from({ length: size }, (_, index) => index);
-        const at = atPosition(key, size);
-        expect(at === undefined ? undefined : items[at]).toBe(items.at(Number(key)));
-      }),
-    );
-  });
-
-  it('index only inside the bounds, panicking outside', { timeout: slowTestTimeout }, () => {
-    fc.assert(
-      fc.property(sizes, positions, (size, key) => {
-        const inside = key >= 0n && key < BigInt(size);
-        expect(outcomeOf(() => checkedIndex(key, size, 'an array'))).toEqual(
-          inside ? Number(key) : 'panic',
-        );
-      }),
-    );
-  });
-
-  it('slice only inside the bounds, open ends meaning the whole length', {
-    timeout: slowTestTimeout,
-  }, () => {
-    fc.assert(
-      fc.property(sizes, ends, ends, (size, start, end) => {
-        const from = start ?? 0n;
-        const to = end ?? BigInt(size);
-        const inside = from >= 0n && from <= to && to <= BigInt(size);
-        expect(outcomeOf(() => selectionOf({ start, end, step: 1n }, size, 'an array'))).toEqual(
-          inside ? { kind: 'span', start: Number(from), end: Number(to) } : 'panic',
-        );
-      }),
-    );
-  });
-
-  it("select with a step what Python's extended slice selects, inside the bounds", {
-    timeout: slowTestTimeout,
-  }, () => {
-    fc.assert(
-      fc.property(sizes, ends, ends, steps, (size, start, end, step) => {
-        const items = Array.from({ length: size }, (_, index) => index);
-        const range = { start, end, step };
-        expect(outcomeOf(() => selected(items, selectionOf(range, size, 'an array')))).toEqual(
-          isInside(range, size) ? pythonSlice(items, range) : 'panic',
-        );
-      }),
-    );
-  });
-
-  it('replace a span by any number of items, and a stepped slice by as many as it selects', {
-    timeout: slowTestTimeout,
-  }, () => {
-    fc.assert(
-      fc.property(sizes, steps, fc.nat({ max: 10 }), (size, step, count) => {
-        const items = Array.from({ length: size }, (_, index) => index);
-        const range = { start: undefined, end: undefined, step };
-        const replacement = Array.from({ length: count }, (_, index) => -index - 1);
-        const selection = selectionOf(range, size, 'an array');
-        expect(outcomeOf(() => spliced(items, selection, replacement))).toEqual(
-          replacedAsPython(items, range, replacement),
-        );
-      }),
-    );
-  });
+it('indexes from either end like at, and panics only when there is no such item', () => {
+  fc.assert(
+    fc.property(sizes, bound, (size, key) => {
+      const expected = indices(size).at(Number(key));
+      expect(atPosition(key, size)).toBe(expected);
+      expect(orPanic(() => checkedIndex(key, size, 'an array'))).toBe(expected ?? 'panic');
+    }),
+  );
 });
 
-/** `items` with the splices replacing `selection` by `replacement` made, as `op_setIndex` makes them. */
-function spliced(
-  items: readonly number[],
-  selection: ReturnType<typeof selectionOf>,
-  replacement: readonly number[],
-): number[] {
-  const changed = [...items];
-  for (const { start, count, items: inserted } of splicesOf(selection, replacement)) {
-    changed.splice(start, count, ...inserted);
-  }
-  return changed;
-}
+it('spells slice(start, end) as the corresponding exclusive or open forward range', () => {
+  fc.assert(
+    fc.property(sizes, bound, start, (size, from, to) => {
+      const items = indices(size);
+      const span = sliceBounds(size, from, to);
+      expect(items.slice(span.start, span.end)).toEqual(
+        items.slice(Number(from), to === undefined ? undefined : Number(to)),
+      );
+    }),
+  );
+});
 
-/** Whether `range`'s ends, defaulted by its step's direction, lie inside a sequence of `size`. */
-function isInside(range: RangeValue, size: number): boolean {
-  const { from, to, forward } = pythonEnds(range, size);
-  return forward
-    ? from >= 0n && from <= to && to <= BigInt(size)
-    : to >= -1n && to <= from && from < BigInt(size);
-}
+it('reads the selected positions, resolving negative endpoints before testing inclusivity', () => {
+  fc.assert(
+    fc.property(sizes, ranges, (size, range) => {
+      const selection = selectionOf(range, size);
+      expect(selected(indices(size), selection)).toEqual(selectedPositions(size, range));
+    }),
+  );
+});
 
-/** A range's ends as Python's slices default them: by the step's direction. */
-function pythonEnds({ start, end, step }: RangeValue, size: number) {
-  const forward = step > 0n;
-  return {
-    forward,
-    from: start ?? (forward ? 0n : BigInt(size) - 1n),
-    to: end ?? (forward ? BigInt(size) : -1n),
-  };
-}
-
-/** Python's `items[a:b:step] = replacement` over the whole of `items`, or that it would raise. */
-function replacedAsPython(
-  items: readonly number[],
-  range: RangeValue,
-  replacement: readonly number[],
-): number[] | 'panic' {
-  if (range.step === 1n) {
-    return [...replacement];
-  }
-  const selectedPositions = pythonSlice(items, range);
-  if (selectedPositions.length !== replacement.length) {
-    return 'panic';
-  }
-  const changed = [...items];
-  for (const [index, position] of selectedPositions.entries()) {
-    changed[position] = replacement[index] ?? Number.NaN;
-  }
-  return changed;
-}
-
-/**
- * Python's `items[start:end:step]` for ends already inside, an end of -1 meaning before the first.
- */
-function pythonSlice(items: readonly number[], range: RangeValue): number[] {
-  const { from, to, forward } = pythonEnds(range, items.length);
-  const result: number[] = [];
-  for (let position = from; forward ? position < to : position > to; position += range.step) {
-    result.push(items[Number(position)] ?? Number.NaN);
-  }
-  return result;
-}
+it('splices at the clamped start or replaces exactly the selected stepped items', () => {
+  fc.assert(
+    fc.property(sizes, ranges, sizes, (size, range, count) => {
+      const items = indices(size);
+      const expected = [...items];
+      const replacement = indices(count).map((i) => -i - 1);
+      const positions = selectedPositions(size, range);
+      const selection = selectionOf(range, size);
+      if (range.step === 1n) {
+        expected.splice(Number(range.start ?? 0), positions.length, ...replacement);
+      } else {
+        for (const [i, index] of positions.entries()) {
+          expected[index] = replacement[i] as number;
+        }
+      }
+      const outcome = orPanic(() => {
+        for (const splice of splicesOf(selection, replacement)) {
+          items.splice(splice.start, splice.count, ...splice.items);
+        }
+        return items;
+      });
+      expect(outcome).toEqual(range.step !== 1n && count !== positions.length ? 'panic' : expected);
+    }),
+  );
+});

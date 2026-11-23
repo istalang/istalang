@@ -1,6 +1,6 @@
 /**
  * The functions the language's constructs call by name, with no call written in the source (§3.1,
- * §8.4, §10.2, §11.3, §12, §19.1, §11.1, §16): indexing and iteration, conversions, templates, a range's inclusive end,
+ * §8.4, §10.2, §11.3, §12, §19.1, §11.1, §16): indexing and iteration, conversions, templates,
  * array patterns, panics and disposal.
  */
 
@@ -36,9 +36,6 @@ export const templateFunctions = {
   toString: 'toString',
   join: 'join',
 } as const;
-
-/** The range `..=` builds, its end one past the written end in the step's direction (§19.3). */
-export const inclusiveRangeFunction = '_inclusiveRange';
 
 /**
  * What an array pattern calls in the prelude once its length test passed (§11.3): its length, an

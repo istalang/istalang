@@ -6,16 +6,17 @@
 import type { NativeKeys } from '../../definition/extern-key.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives.ts';
-import { bounded, countOf, rangeOf, reaches } from '../ranges.ts';
+import { bounded, countOf, firstOf, rangeOf, reaches } from '../ranges.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { int } from '../values/arguments.ts';
 
 const range = knownTypeKey(wellKnown.range);
 
 export const rangeNatives = (keys: NativeKeys): Natives<NativeContext> => ({
-  [keys.of('_steps', range)]: ([value], context) => {
-    const iterated = bounded(rangeOf(context, value), 'Iterating');
-    return { kind: 'tuple', elements: [iterated.start, iterated.step, countOf(iterated)] };
+  [keys.of('_first', range)]: ([value], context) => firstOf(rangeOf(context, value), 'Iterating'),
+  [keys.of('_boundedSteps', range)]: ([value], context) => {
+    const span = bounded(rangeOf(context, value), 'Iterating');
+    return { kind: 'tuple', elements: [span.start, countOf(span)] };
   },
   [keys.of('includes', range, 'Int')]: ([value, item], context) =>
     reaches(rangeOf(context, value), int(item)),
