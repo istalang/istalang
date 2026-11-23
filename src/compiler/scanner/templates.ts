@@ -15,6 +15,7 @@ import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { lineBreakLength } from '../../foundation/text/line-map.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { TemplateValue, Token } from '../syntax/tokens/index.ts';
+import { rawStringDelimiter } from '../syntax/tokens/index.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
 import type { ScannedLexeme } from './lexeme.ts';
 import { type LinePiece, layOutLines, PieceReader } from './multi-line.ts';
@@ -35,8 +36,6 @@ export interface ScannedValue {
  * templates nest too deeply to hold another value, which leaves `${` as text.
  */
 type ValueScanner = (from: number) => ScannedValue | undefined;
-
-export const docstringDelimiter = '"""';
 
 /** Scans the template whose backtick is at `start`. */
 export function scanTemplate(
@@ -159,15 +158,15 @@ class TemplateScanner {
 }
 
 /** Scans the docstring whose opening `"""` is at `start`. */
-export function scanDocstring(
+export function scanRawString(
   text: string,
   start: number,
   diagnostics: Diagnostic[],
 ): ScannedLexeme {
-  const bodyStart = start + docstringDelimiter.length;
+  const bodyStart = start + rawStringDelimiter.length;
   const reader = new PieceReader(text, bodyStart);
   let offset = bodyStart;
-  while (offset < text.length && !text.startsWith(docstringDelimiter, offset)) {
+  while (offset < text.length && !text.startsWith(rawStringDelimiter, offset)) {
     const breakLength = lineBreakLength(text, offset);
     if (breakLength > 0) {
       reader.add({ kind: 'break' }, offset, offset + breakLength);
@@ -175,10 +174,10 @@ export function scanDocstring(
     offset += Math.max(breakLength, 1);
   }
   const [value = ''] = layOutLines([reader.piecesUpTo(offset)]);
-  const token = { kind: 'docstring', value } as const;
+  const token = { kind: 'rawString', value } as const;
   if (offset < text.length) {
-    return { end: offset + docstringDelimiter.length, token };
+    return { end: offset + rawStringDelimiter.length, token };
   }
-  diagnostics.push(scannerDiagnostics.unterminatedDocstring({ start, end: bodyStart }));
+  diagnostics.push(scannerDiagnostics.unterminatedRawString({ start, end: bodyStart }));
   return { end: offset, token };
 }

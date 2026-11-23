@@ -25,9 +25,8 @@ import {
 import type { InfixWord, OperandWord } from '../../../syntax/tokens/grammar-words.ts';
 import { isKeyword } from '../../../syntax/tokens/index.ts';
 import type { CursorKind } from '../../cursor/index.ts';
-import { misplacedDocstring } from '../../layout/docstrings.ts';
 import { atPostfix, breakSeparatesItems } from '../../layout/item-breaks.ts';
-import type { Parser } from '../../parser.ts';
+import type { ListItemStart, Parser } from '../../parser.ts';
 import { headAhead } from '../parts/heads.ts';
 import { parseLiteral } from '../parts/literals.ts';
 import { spreadOpener } from '../parts/spreads.ts';
@@ -75,7 +74,14 @@ const prefixParselets: Partial<Record<CursorKind, PrefixParselet>> = {
   duration: parseLiteral,
   string: parseLiteral,
   template: parseTemplate,
-  docstring: misplacedDocstring,
+  rawString: parseLiteral,
+  regex: (parser) => {
+    const token = parser.cursor.advance();
+    if (token.kind !== 'regex') {
+      return parser.missing('a regex literal');
+    }
+    return { kind: 'RegexLiteral', span: parser.anchor(token.span), pattern: token.value };
+  },
   true: parseLiteral,
   false: parseLiteral,
   none: parseLiteral,
@@ -160,6 +166,7 @@ const infixParselets: Partial<Record<CursorKind, InfixParselet>> = {
 
 /** An expression whose operators all bind at least as tightly as `minLevel`. */
 export function parseExpression(parser: Parser, minLevel: PrecedenceLevel): Expression {
+  parser.cursor.readRegex();
   const parselet = prefixParselets[parser.cursor.kind];
   const first =
     parselet === undefined
@@ -192,7 +199,7 @@ function extend(
     return undefined;
   }
   if (atPostfix(parser, '<')) {
-    const application = parseTypeApplication(parser, left);
+    const application = parseTypeApplication(parser, left, canFollowRegex);
     if (application !== undefined) {
       return application;
     }
@@ -210,7 +217,26 @@ function extend(
  */
 export function startsExpression(parser: Parser): boolean {
   const { cursor } = parser;
-  return prefixParselets[cursor.kind] !== undefined && !spellsBinary(cursor.kind, cursor.kindAt(1));
+  return (
+    cursor.provisionalSlash() ||
+    (prefixParselets[cursor.kind] !== undefined && !spellsBinary(cursor.kind, cursor.kindAt(1)))
+  );
+}
+
+/** A second bare operand would be stranded. A deferred call and a struct literal both require
+ * a name-shaped left operand. Only the two-word infix `not in` can follow, as startsExpression tests. */
+function canFollowRegex(parser: Parser): boolean {
+  const { cursor } = parser;
+  if (cursor.startsLineInList() || cursor.atFollowingClause || !parser.startsExpression()) {
+    return true;
+  }
+  const next = infixParselets[cursor.kind];
+  return (
+    next !== undefined &&
+    next !== deferredCallParselet &&
+    next !== structLiteralParselet &&
+    next !== notInParselet
+  );
 }
 
 /** Whether a word of `kind` spells a binary operator with the `next` token (`not in`). */
@@ -233,16 +259,23 @@ const listItemOpeners: ReadonlySet<CursorKind> = new Set([spreadOpener, structCo
  * binary operator with the `next` token (`not in`); and where it is a symbol no space parts from
  * the rest of its line (`spaced`), as `-1` and a lone `..` aren't, and `- 1` is.
  */
-export function startsItemOnNewLine(kind: CursorKind, next: CursorKind, spaced: boolean): boolean {
+export function lineStartRole(kind: CursorKind, next: CursorKind): ListItemStart {
   if (listItemOpeners.has(kind)) {
-    return true;
+    return 'always';
+  }
+  // Slash has two lexical goals: its prefix form is the entire regex token.
+  if (kind === '/') {
+    return 'glued';
   }
   if (prefixParselets[kind] === undefined) {
-    return false;
+    return 'never';
   }
   const infix = infixParselets[kind];
   if (infix === undefined || infix.level === 'postfix' || infix.onOperandLine === true) {
-    return true;
+    return 'always';
   }
-  return isKeyword(kind) ? !spellsBinary(kind, next) : !spaced;
+  if (isKeyword(kind)) {
+    return spellsBinary(kind, next) ? 'never' : 'always';
+  }
+  return 'glued';
 }

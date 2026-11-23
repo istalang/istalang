@@ -76,6 +76,7 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   IntegerLiteral: holdsNoNames,
   FloatLiteral: holdsNoNames,
   DurationLiteral: holdsNoNames,
+  RegexLiteral: holdsNoNames,
   StringLiteral: holdsNoNames,
   BooleanLiteral: holdsNoNames,
   NoneLiteral: holdsNoNames,

@@ -11,19 +11,43 @@
  */
 
 import type { SourceText } from '../../foundation/text/source-text.ts';
+import { scanWithGoals } from '../scanner/scan.ts';
 import type { ScanResult } from '../syntax/tokens/index.ts';
+import { matchPunctuator } from '../syntax/tokens/punctuators.ts';
+import { regexTokensIn } from '../syntax/tokens/walk.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { parseModule } from './grammar/declarations/declaration.ts';
+import { lineStartRole } from './grammar/expressions/expression.ts';
 import { createParser } from './grammar/index.ts';
 import { bodiesHeldBy } from './incremental/held-bodies.ts';
 import { reusingSegments } from './incremental/reuse.ts';
+import { slashGoalResolver } from './slash-goals.ts';
+
+/** Scans with this grammar's disambiguation of slash literals. All source tools share the result. */
+export function scan(source: SourceText): ScanResult {
+  return scanWithGoals(source, slashGoalResolver(source));
+}
 
 export function parse(source: SourceText, scanned: ScanResult, previous?: SyntaxTree): SyntaxTree {
   const parser = createParser(source, scanned);
   const root = parseModule(parser);
   const diagnostics = [...scanned.diagnostics, ...parser.diagnostics];
-  const parsed = { source, root, bases: parser.bases, comments: scanned.comments, diagnostics };
+  const regexes = source.text.includes('/') ? regexTokensIn(scanned.tokens) : [];
+  const parsed = {
+    source,
+    root,
+    regexes,
+    bases: parser.bases,
+    comments: scanned.comments,
+    diagnostics,
+  };
   return previous === undefined
     ? { ...parsed, bodies: bodiesHeldBy([root], parser.recordedBodies) }
     : reusingSegments({ ...parsed, bodies: parser.recordedBodies }, previous);
+}
+
+/** A broken list marks an item whose leading symbol would continue the previous item with a space. */
+export function needsLeadingComma(text: string): boolean {
+  const first = matchPunctuator(text, 0);
+  return first !== undefined && lineStartRole(first, 'end') === 'glued';
 }

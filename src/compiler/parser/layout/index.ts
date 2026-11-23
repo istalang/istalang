@@ -51,10 +51,12 @@ import {
 import { parserDiagnostics } from '../diagnostics.ts';
 import type { Parser } from '../parser.ts';
 import { annotationOpener, parseAnnotation, rejectAnnotations } from './annotations.ts';
-import { misplacedDocstring, parseDocstring, type WithDocstring } from './docstrings.ts';
+import { parseDocstring, type WithDocstring } from './docstrings.ts';
 
 /** How to parse one kind of item, what separates two of them, and how they take annotations. */
 export interface ItemRules<Item extends SyntaxNode> {
+  /** A module goal scan records failed items to confine bracket recovery to their text. */
+  readonly onMalformedItem?: (span: Span) => void;
   readonly parseItem: (parser: Parser) => Item | Invalid;
   readonly separator: ItemSeparator;
   /**
@@ -210,8 +212,12 @@ function parseLine<Item extends SyntaxNode>(
 ): LineItem<Item> {
   return parser.cursor.onOneLine(() => {
     const reported = parser.diagnostics.length;
+    const start = rules.onMalformedItem === undefined ? undefined : parser.cursor.token.span.start;
     const step = parseLineItem(parser, rules, pending, headsSegment);
     const skipped = skipToSeparator(parser, reported, rules.separator);
+    if (start !== undefined && parser.diagnostics.length > reported) {
+      rules.onMalformedItem?.({ start, end: parser.cursor.previousEnd });
+    }
     return { ...step, items: [...step.items, ...skipped] };
   });
 }
@@ -233,7 +239,7 @@ function parseLineItem<Item extends SyntaxNode>(
   if (headsSegment) {
     parser.markItemStart();
   }
-  const item = parser.cursor.at('docstring') ? misplacedDocstring(parser) : rules.parseItem(parser);
+  const item = rules.parseItem(parser);
   const annotations = {
     leading: [...pending, ...before],
     trailing: parseTrailingAnnotations(parser),
@@ -323,8 +329,7 @@ function moveToItem(parser: Parser): boolean {
   const next = cursor.lineStart;
   if (next !== undefined) {
     const place = placeOfNextLine(parser, next);
-    // A deeper docstring reads as one below the item before; it is reported as misplaced instead.
-    if (place === 'deeper' && next.kind !== 'docstring') {
+    if (place === 'deeper') {
       parser.report(parserDiagnostics.unexpectedIndent(next.span));
     } else if (place === 'strayDedent') {
       parser.report(parserDiagnostics.inconsistentDedent(next.span));

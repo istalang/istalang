@@ -34,9 +34,10 @@
  * crossed in the current region since the mark.
  */
 
-import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
+import { withPushed } from '../../../foundation/structures/stack.ts';
 import type { Span } from '../../../foundation/text/span.ts';
-import type { TemplateValue, Token, TokenKind } from '../../syntax/tokens/index.ts';
+import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
+import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
 import {
   type BracketOpener,
   bracketClosers,
@@ -57,6 +58,7 @@ import {
   topLevelRegion,
   unbracketedRegion,
 } from './regions.ts';
+import { endsAngleList, type Indentation, lineHeadOf, restAfterAngle, tokenAt } from './tokens.ts';
 
 /** What stands in for the next token where a line break ends the current construct. */
 interface LineBreak {
@@ -70,28 +72,21 @@ export type CursorToken = Token | LineBreak;
 export type CursorKind = CursorToken['kind'];
 
 interface CursorMark {
+  readonly goalMark: number | undefined;
   readonly index: number;
   readonly remainder: Token | undefined;
   readonly regionStart: number;
 }
 
-/** How indentation reads a token list: where brackets left open end, and each token's column. */
-interface Indentation {
-  /**
-   * Where each bracket no closer matches ends, by the index its region starts at
-   * (brackets.ts).
-   */
-  readonly unclosedEnds: ReadonlyMap<number, number>;
-  readonly columnOf: (token: Token) => number;
-}
-
 export class Cursor {
   readonly #tokens: readonly Token[];
+  readonly #goals: SlashGoals | undefined;
   /** Undefined in a template's value, where no line ends a bracket or a list. */
   readonly #indentation: Indentation | undefined;
   /** The regions enclosing the current one, outermost first. */
   readonly #enclosing: Region[] = [];
   #current: Region = topLevelRegion();
+  readonly #clauses: { kind: TokenKind; region: Region }[] = [];
   #index = 0;
   /** The `=` left of a `>=` whose `>` closed type arguments; it stands at `#index`. */
   #remainder: Token | undefined;
@@ -99,14 +94,20 @@ export class Cursor {
   readonly inTemplateValue: boolean;
 
   /**
-   * `tokens` must end with the `end` token, as a ScanResult's or `templateValue`'s do;
+   * `tokens` ends with the `end` token unless `goals` supplies further lookahead;
    * `indentation` reads theirs.
    */
-  constructor(tokens: readonly Token[], templateValue?: TemplateValue, indentation?: Indentation) {
+  constructor(
+    tokens: readonly Token[],
+    valueOrigin?: number,
+    indentation?: Indentation,
+    goals?: SlashGoals,
+  ) {
     this.#tokens = tokens;
+    this.#goals = goals;
     this.#indentation = indentation;
-    this.#origin = templateValue === undefined ? 0 : templateValue.span.start + 2;
-    this.inTemplateValue = templateValue !== undefined;
+    this.#origin = valueOrigin ?? 0;
+    this.inTemplateValue = valueOrigin !== undefined;
   }
 
   get index(): number {
@@ -120,6 +121,30 @@ export class Cursor {
 
   get kind(): CursorKind {
     return this.token.kind;
+  }
+
+  /** Reads an operand before an optional clause in this region, such as a comprehension guard. */
+  beforeClause<Result>(kind: TokenKind, parse: () => Result): Result {
+    return withPushed(this.#clauses, { kind, region: this.#current }, parse);
+  }
+
+  get atFollowingClause(): boolean {
+    const clause = this.#clauses.at(-1);
+    return clause?.region === this.#current && this.at(clause.kind);
+  }
+
+  /** Whether the scanner is waiting for the grammar to interpret this slash. */
+  provisionalSlash(ahead = 0, spacing?: 'glued'): boolean {
+    if (this.#goals === undefined) {
+      return false;
+    }
+    const kind = this.kindAt(ahead);
+    return (kind === '/' || kind === '/=') && this.#goals.hasChoice(this.#index + ahead, spacing);
+  }
+
+  /** Selects the operand goal at this slash, optionally requiring a closing delimiter. */
+  readRegex(requireCloser = false): boolean {
+    return this.provisionalSlash() && this.#goals?.asRegex(this.#index, requireCloser) === true;
   }
 
   /** What the token `ahead` positions further on reads as. */
@@ -185,11 +210,19 @@ export class Cursor {
 
   /** The state to return to if speculation fails. */
   mark(): CursorMark {
-    return { index: this.#index, remainder: this.#remainder, regionStart: this.#current.start };
+    return {
+      index: this.#index,
+      remainder: this.#remainder,
+      regionStart: this.#current.start,
+      goalMark: this.#goals?.mark(),
+    };
   }
 
   /** Returns to the state `mark` recorded, in the region it was recorded in. */
   reset(mark: CursorMark): void {
+    if (mark.goalMark !== undefined) {
+      this.#goals?.reset(mark.goalMark);
+    }
     this.#index = mark.index;
     this.#remainder = mark.remainder;
     this.#current.start = mark.regionStart;
@@ -197,14 +230,7 @@ export class Cursor {
 
   /** The first token on the line where `offset` falls, whose column is the line's indentation. */
   lineHead(offset: number): Token {
-    let head = Math.max(
-      lastIndexAtMost(this.#tokens, (token) => token.span.start, offset),
-      0,
-    );
-    while (head > 0 && this.#tokens[head]?.firstOnLine === false) {
-      head -= 1;
-    }
-    return this.#tokens[head] ?? endOfNothing;
+    return lineHeadOf(this.#tokens, offset);
   }
 
   /** At a line break layout may cross: the token that starts the next line. */
@@ -231,7 +257,7 @@ export class Cursor {
       const { kind } = this.#rawAt(this.#index);
       const closer = bracketClosers.get(kind);
       if (closer !== undefined) {
-        const own = bracketRegion(this.#index, closer, this.#unclosedEnd(this.#index + 1));
+        const own = bracketRegion(this.#index, closer, this.#unclosedEnd(this.#index));
         pending.push(entered(own, pending.at(-1) ?? this.#current));
       } else if (pending.some((group) => group.closer === kind)) {
         pending.splice(pending.findLastIndex((group) => group.closer === kind));
@@ -240,7 +266,7 @@ export class Cursor {
       }
       this.#remainder = undefined;
       this.#index += 1;
-      while (this.#index >= (pending.at(-1)?.until ?? Number.POSITIVE_INFINITY)) {
+      while (pending.length > 0 && this.#isPastEnd(this.#index, pending.at(-1))) {
         pending.pop();
       }
     } while (pending.length > 0);
@@ -274,6 +300,15 @@ export class Cursor {
     return token.firstOnLine && token.kind !== 'end' && !this.#isPastEnd(index);
   }
 
+  /** Marks the start of this item, so continuation indentation is relative to its first line. */
+  startListItem(): void {
+    this.#current.listItemStart = this.token.span.start;
+  }
+
+  get listItemStart(): number | undefined {
+    return this.#current.listItemStart;
+  }
+
   /** The current region's column, if it is a block. */
   get blockColumn(): number | undefined {
     return this.#current.column;
@@ -287,7 +322,7 @@ export class Cursor {
   /** Runs `parse` inside the bracket `opener` opens, which its closer ends; the cursor past it. */
   within<Result>(opener: BracketOpener, parse: () => Result): Result {
     const { closer } = openers[opener];
-    const until = this.#unclosedEnd(this.#index);
+    const until = this.#unclosedEnd(this.#index - 1);
     return this.#inRegion(bracketRegion(this.#index, closer, until), parse);
   }
 
@@ -297,13 +332,13 @@ export class Cursor {
     const region =
       opener === '<'
         ? angleListRegion(this.#index)
-        : listRegion(this.#index, closer, this.#unclosedEnd(this.#index));
+        : listRegion(this.#index, closer, this.#unclosedEnd(this.#index - 1));
     return this.#inRegion(region, parse);
   }
 
   /** Runs `parse` inside `{…}` whose lines form a block at `column`, as a block expression's do. */
   withinBlockBraces<Result>(column: number, parse: () => Result): Result {
-    return this.#inLineRegion(blockBracesRegion(column, this.#unclosedEnd(this.#index)), parse);
+    return this.#inLineRegion(blockBracesRegion(column, this.#unclosedEnd(this.#index - 1)), parse);
   }
 
   /** Runs `parse` inside a block at `column`, starting at the next token. */
@@ -367,35 +402,26 @@ export class Cursor {
       return false;
     }
     if (region.angleOpener !== undefined) {
-      return this.#endsAngleList(region.angleOpener, index);
+      return endsAngleList(
+        this.#indentation,
+        this.#tokens,
+        region.angleOpener,
+        this.#readAt(index),
+      );
     }
     return (
       index > region.start && (region.lineBreaks === 'end' || region.lineBreaks === 'separate')
     );
   }
 
-  /**
-   * Whether the line headed by the token at `index` ends the `<…>` list opened at `opener`
-   * (`Region.angleOpener`): it stands no deeper than the `<`'s line, and its head isn't the `>`.
-   */
-  #endsAngleList(opener: number, index: number): boolean {
-    const indentation = this.#indentation;
-    const angle = this.#tokens[opener];
-    if (indentation === undefined || angle === undefined || this.#readAt(index).kind === '>') {
-      return false;
-    }
-    const { columnOf } = indentation;
-    return columnOf(this.#rawAt(index)) <= columnOf(this.lineHead(angle.span.start));
-  }
-
   /** Where the bracket whose region starts at `start` ends if no closer matches it. */
-  #unclosedEnd(start: number): number | undefined {
-    return this.#indentation?.unclosedEnds.get(start);
+  #unclosedEnd(opener: number): number | undefined {
+    return this.#indentation?.unclosedEnds.get(this.#rawAt(opener).span.start);
   }
 
   /** Whether `index` is at or past where a bracket no closer matches ends the current region. */
-  #isPastEnd(index: number): boolean {
-    return index >= (this.#current.until ?? Number.POSITIVE_INFINITY);
+  #isPastEnd(index: number, region: Region | undefined = this.#current): boolean {
+    return region?.until !== undefined && this.#rawAt(index).span.start >= region.until;
   }
 
   /**
@@ -414,16 +440,6 @@ export class Cursor {
     if (index === this.#index && this.#remainder !== undefined) {
       return this.#remainder;
     }
-    return this.#tokens[Math.min(index, this.#tokens.length - 1)] ?? endOfNothing;
+    return this.#goals?.read(index) ?? tokenAt(this.#tokens, index);
   }
 }
-
-/** What is left of a token starting with `>` once that `>` has closed a `<…>`. */
-const restAfterAngle: ReadonlyMap<TokenKind, '=' | '>' | '>='> = new Map([
-  ['>=', '='],
-  ['>>', '>'],
-  ['>>=', '>='],
-] as const);
-
-/** Stands in only if a caller breaks the contract and passes no tokens at all. */
-const endOfNothing: Token = { kind: 'end', span: { start: 0, end: 0 }, firstOnLine: true };

@@ -7,9 +7,8 @@
 import { pathToFileURL } from 'node:url';
 import { corpusDirectory, corpusFiles } from '../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
-import { parse } from '../../compiler/parser/parse.ts';
+import { parse, scan } from '../../compiler/parser/parse.ts';
 import { type ModuleId, type Program, stdModuleIdOf } from '../../compiler/program/program.ts';
-import { scan } from '../../compiler/scanner/scan.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 import { stdModuleSources } from '../../stdlib/std-sources.ts';

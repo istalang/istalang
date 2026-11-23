@@ -35,6 +35,7 @@ describe('loadProject', () => {
       'main.ista',
       'std:prelude',
       'std:time',
+      'std:regex',
       'std:json',
       'std:lifetimes',
       'std:testing',
@@ -61,12 +62,13 @@ describe('loadProject', () => {
     expect(program.modules.get(lib)?.name).toBe('lib');
   });
 
-  it('loads the prelude, time, json, lifetimes and testing with every program, by their roles, and what they import', () => {
+  it('loads the standard environment with every program, by their roles, and what they import', () => {
     const root = tempProject({ 'main.ista': '' });
     const { program } = loadProject(root, ['main.ista']);
     expect(program.roles).toEqual({
       prelude: 'std:prelude',
       time: 'std:time',
+      regex: 'std:regex',
       json: 'std:json',
       lifetimes: 'std:lifetimes',
       testing: 'std:testing',
@@ -76,6 +78,7 @@ describe('loadProject', () => {
       ['main', false],
       ['prelude', true],
       ['time', true],
+      ['regex', true],
       ['json', true],
       ['lifetimes', true],
       ['testing', true],

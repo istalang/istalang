@@ -75,8 +75,6 @@ describe('malformed strings', () => {
     ["'open", unterminatedString.code, "'open"],
     ['"ends in backslash\\', unterminatedString.code, '"ends in backslash\\'],
     ['"\\q"', invalidEscape.code, '\\q'],
-    ['"\\r"', invalidEscape.code, '\\r'],
-    ['"\\0"', invalidEscape.code, '\\0'],
     ['"\\😀"', invalidEscape.code, '\\😀'],
     ['"\\u41"', invalidUnicodeEscape.code, '\\u'],
     ['"\\u{}"', invalidUnicodeEscape.code, '\\u{}'],
@@ -102,7 +100,20 @@ describe('malformed strings', () => {
   it('lists the valid escapes in its message', () => {
     const [diagnostic] = scanText('"\\q"').diagnostics;
     expect(diagnostic?.message).toBe(
-      "Invalid escape sequence '\\q'. Valid escapes are \\n, \\t, \\\\, \\\", \\', \\`, \\$, \\u{…}.",
+      "Invalid escape sequence '\\q'. Valid escapes are \\n, \\t, \\r, \\0, \\\\, \\\", \\', \\`, \\$, \\xNN, \\u{…}.",
     );
   });
+});
+
+it('reads byte escapes in ordinary strings and templates and refuses ambiguous NULs', () => {
+  expect(soleToken(String.raw`"\r\0\xFF"`)).toMatchObject({ value: '\r\0ÿ' });
+  expect(soleToken('`\\r\\0\\xFF`')).toMatchObject({ texts: [{ value: '\r\0ÿ' }] });
+  for (const source of [String.raw`"\012"`, String.raw`"\x1"`, String.raw`"\xGF"`]) {
+    expect(scanText(source).diagnostics).toHaveLength(1);
+  }
+});
+
+it('explains the octal reading of a NUL followed by a digit', () => {
+  const [problem] = scanText(String.raw`"\012"`).diagnostics;
+  expect(problem?.message).toContain('Octal');
 });

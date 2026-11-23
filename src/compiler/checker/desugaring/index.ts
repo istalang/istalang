@@ -28,6 +28,7 @@ import { chainedComparisons } from './chained-comparisons.ts';
 import { deferredCalls } from './deferred-calls.ts';
 import { indentedValues } from './indented-values.ts';
 import { ranges } from './ranges.ts';
+import { regexLiteral } from './regex.ts';
 import { templates } from './templates.ts';
 import { unwraps } from './unwrap.ts';
 
@@ -53,6 +54,7 @@ const desugars: { readonly [Kind in SugarKind]: Desugar<Extract<Sugar, { readonl
     DeferredCall: deferredCalls,
     IndentedValue: indentedValues,
     Range: ranges,
+    RegexLiteral: regexLiteral,
     TemplateLiteral: templates,
     Unwrap: unwraps,
   };

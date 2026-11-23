@@ -13,6 +13,7 @@
  */
 
 import type { Token } from '../../../../src/compiler/syntax/tokens/index.ts';
+import { endsOperand } from '../../../../src/compiler/syntax/tokens/operand-ends.ts';
 import { insertion, type Rewrite } from '../../pass.ts';
 import { type TokenRun, wordAt } from '../../token-runs.ts';
 import { callEndAfter, memberAccesses } from './call-chain.ts';
@@ -21,27 +22,6 @@ const rule = 'spawn-chain';
 
 /** What may follow a call on its line and continue the expression it ends. */
 const continuations: ReadonlySet<string> = new Set([...memberAccesses, '[', '(', '?', '!']);
-
-/** What ends an operand, which an operand can't follow. */
-const operandEnds: ReadonlySet<string> = new Set([
-  'identifier',
-  'integer',
-  'float',
-  'duration',
-  'string',
-  'template',
-  'docstring',
-  'true',
-  'false',
-  'none',
-  ')',
-  ']',
-  '}',
-  '?',
-  '!',
-  '>',
-  '>>',
-]);
 
 /**
  * The words that took an operand as keywords and take a call as names: read by their text, so a
@@ -71,14 +51,17 @@ function startsOperand(run: TokenRun, index: number): boolean {
     run.tokens[index + 1]?.kind !== '(' &&
     (token.firstOnLine ||
       before === undefined ||
-      !(endsOperand(run, index - 1) || memberAccesses.has(before.kind)))
+      !(endsTakerOperand(run, index - 1) || memberAccesses.has(before.kind)))
   );
 }
 
 /** Whether the token at `index` ends an operand, which a taker's word doesn't. */
-function endsOperand(run: TokenRun, index: number): boolean {
+function endsTakerOperand(run: TokenRun, index: number): boolean {
   const token = run.tokens[index];
-  return token !== undefined && operandEnds.has(token.kind) && !takerWords.has(wordAt(run, index));
+  return (
+    (token?.kind === '>' || token?.kind === '>>' || endsOperand(token)) &&
+    !takerWords.has(wordAt(run, index))
+  );
 }
 
 function continues(token: Token): boolean {

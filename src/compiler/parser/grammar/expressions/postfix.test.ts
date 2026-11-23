@@ -140,6 +140,80 @@ describe('type arguments (§8.1)', () => {
   });
 
   it.each([
+    [
+      'a < B > /x/',
+      {
+        kind: 'ChainedComparison',
+        operands: [
+          { kind: 'Identifier' },
+          { kind: 'Identifier' },
+          { kind: 'RegexLiteral', pattern: 'x' },
+        ],
+      },
+    ],
+    [
+      'f() > /x/',
+      {
+        kind: 'Binary',
+        operator: '>',
+        left: { kind: 'Call' },
+        right: { kind: 'RegexLiteral', pattern: 'x' },
+      },
+    ],
+    [
+      'value<Int> / 2',
+      {
+        kind: 'Binary',
+        operator: '/',
+        left: { kind: 'TypeApplication' },
+        right: { kind: 'IntegerLiteral' },
+      },
+    ],
+    [
+      '(value<Int>) / x',
+      {
+        kind: 'Binary',
+        operator: '/',
+        left: { kind: 'Parenthesized', expression: { kind: 'TypeApplication' } },
+      },
+    ],
+    [
+      'value<Int> / x / y',
+      {
+        kind: 'Binary',
+        operator: '/',
+        left: { kind: 'Binary', operator: '/', left: { kind: 'TypeApplication' } },
+        right: { kind: 'Identifier', text: 'y' },
+      },
+    ],
+    [
+      'value<Int> / x / by',
+      { kind: 'Binary', operator: '/', right: { kind: 'Identifier', text: 'by' } },
+    ],
+    [
+      'value<Int> / x / { y; z }',
+      { kind: 'Binary', operator: '/', right: { kind: 'BlockExpression' } },
+    ],
+    [
+      '[for y in a < B > /x/ if y: y]',
+      {
+        kind: 'Comprehension',
+        iterable: { kind: 'ChainedComparison' },
+        condition: { kind: 'Identifier', text: 'y' },
+      },
+    ],
+    ['value<Array<Int>> / 2', { kind: 'Binary', operator: '/', left: { kind: 'TypeApplication' } }],
+  ])('resolves the slash after %s', (text, tree) => {
+    const { node, diagnostics, scanDiagnostics, rest } = parseAs('expression', text);
+    expect({ diagnostics, scanDiagnostics, rest }).toEqual({
+      diagnostics: [],
+      scanDiagnostics: [],
+      rest: 0,
+    });
+    expect(node).toMatchObject(tree);
+  });
+
+  it.each([
     ['parse<Int>', `(TypeApplication parse [${named('Int')}])`],
     [
       'Result.Ok<Int, String>',

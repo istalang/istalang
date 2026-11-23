@@ -5,8 +5,7 @@
 
 import { corpusFiles } from '../../test/corpus/programs.ts';
 import { specExamples } from '../../test/corpus/spec-examples.ts';
-import { parse } from '../compiler/parser/parse.ts';
-import { scan } from '../compiler/scanner/scan.ts';
+import { parse, scan } from '../compiler/parser/parse.ts';
 import { type ImportDeclaration, isBoundByAll } from '../compiler/syntax/declarations/index.ts';
 import {
   extentIn,
@@ -148,7 +147,7 @@ export function unexplainedLongLines(tree: SyntaxTree): readonly string[] {
   );
   const tokens = [
     ...scan(tree.source).tokens.filter(
-      ({ kind }) => kind === 'string' || kind === 'template' || kind === 'docstring',
+      ({ kind }) => kind === 'string' || kind === 'template' || kind === 'rawString',
     ),
     ...tree.comments,
   ];

@@ -29,6 +29,7 @@ import {
 } from '../../../../../compiler/syntax/tokens/grammar-words.ts';
 import { isKeyword, type Token } from '../../../../../compiler/syntax/tokens/index.ts';
 import { isModifierWord } from '../../../../../compiler/syntax/tokens/modifiers.ts';
+import { endsOperand } from '../../../../../compiler/syntax/tokens/operand-ends.ts';
 import {
   childrenOf,
   extentIn,
@@ -307,28 +308,6 @@ function heldLabelOf(tree: SyntaxTree, closing: Token): Token | undefined {
   const { start } = extentIn(tree, call.callee);
   return codeTokensOf(tree).find(({ span }) => span.start === start);
 }
-
-/** Whether `token` is an operand's last: a name, a literal, a closing bracket, `?` or `!`. */
-function endsOperand(token: Token | undefined): token is Token {
-  return token !== undefined && operandEnds.has(token.kind);
-}
-
-const operandEnds: ReadonlySet<string> = new Set([
-  'identifier',
-  'integer',
-  'float',
-  'duration',
-  'string',
-  'template',
-  'true',
-  'false',
-  'none',
-  ')',
-  ']',
-  '}',
-  '?',
-  '!',
-]);
 
 /**
  * What may go on after the operand right before the cursor: an infix word, `by` after a range

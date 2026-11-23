@@ -17,8 +17,8 @@ import { fileLoader, locateFile, moduleIdOfFile } from '../../../../../project/f
 import type { ProjectFiles } from '../../../../../project/project-files.ts';
 import {
   importableStdModules,
+  stdEnvironment,
   stdlibLoader,
-  stdRoles,
 } from '../../../../../stdlib/stdlib-loader.ts';
 import { completionsAt } from '../../index.ts';
 
@@ -58,8 +58,7 @@ function offeredAt(
   previous = buildProgram(
     {
       roots: project.flatMap((name) => locateFile(fileOf(name), root, files) ?? []),
-      loaders: [stdlibLoader(), fileLoader(root, files)],
-      roles: stdRoles(),
+      ...stdEnvironment([fileLoader(root, files)]),
     },
     previous,
   );

@@ -84,6 +84,8 @@ function dumpLeaf(node: SyntaxNode): string | undefined {
       return String(node.value);
     case 'DurationLiteral':
       return `${node.value}ms`;
+    case 'RegexLiteral':
+      return node.pattern;
     case 'StringLiteral':
       return JSON.stringify(node.value);
     case 'NoneLiteral':
@@ -110,11 +112,11 @@ export type NodeView = (node: SyntaxNode) => SyntaxNode;
  * that takes two shapes as one meaning compares them alike.
  */
 export function dumpViewed(tree: TreeBodies, node: SyntaxNode, view: NodeView): string {
-  const leaf = dumpLeaf(node);
+  const shown = view(node);
+  const leaf = dumpLeaf(shown);
   if (leaf !== undefined) {
     return leaf;
   }
-  const shown = view(node);
   const fields = fieldsOf(tree, node, shown)
     .filter(([name]) => name !== 'kind' && name !== 'span')
     .map(([name, value]) => dumpField(tree, name, value, view))

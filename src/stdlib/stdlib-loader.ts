@@ -7,25 +7,31 @@
  * (§13.1). Every module it loads is marked as shipped with the toolchain, so its externs need no
  * host.
  *
- * Five std modules the language itself refers to are handed to a program by role: the prelude,
- * which every module sees without importing it and no import names; `time`, whose `Duration`
+ * The language refers to std modules by role: the prelude, visible in every module;
+ * `time`, whose `Duration`
  * types every duration literal (§3.1); `json`, whose codecs every value crossing to a host goes
  * through (§17.4); `lifetimes`, whose `Holds` and `Keeps` the std's externs are annotated with
- * (§5.5); and `testing`, which only test modules may import (§18). All but the prelude are loaded
- * with every program but visible only where imported.
+ * (§5.5); `regex`, whose literals construct Regex (§3.1); and `testing`, which only test modules
+ * may import (§18). The other std names are visible where imported.
  *
  * Tests lay sources of their own over the shipped ones. The loader then answers only theirs, while
  * each role still loads, from theirs when they give its module and from the shipped one otherwise:
  * a program can't be built without its prelude.
  */
 
-import type { LocatedModule, ModuleId, ModuleLoader } from '../compiler/program/program.ts';
+import type {
+  LocatedModule,
+  ModuleId,
+  ModuleLoader,
+  ProgramOptions,
+} from '../compiler/program/program.ts';
 import { stdModuleIdOf } from '../compiler/program/program.ts';
 import {
   type LanguageModule,
   languageModules,
   stdScheme,
 } from '../foundation/language/well-known/index.ts';
+import { stdLiterals } from './std-literals.ts';
 import { stdModuleSources } from './std-sources.ts';
 
 /** Std module sources by name. */
@@ -43,10 +49,19 @@ export function stdRoles(
   return {
     prelude: roleModule(languageModules.prelude, sources),
     time: roleModule(languageModules.time, sources),
+    regex: roleModule(languageModules.regex, sources),
     json: roleModule(languageModules.json, sources),
     lifetimes: roleModule(languageModules.lifetimes, sources),
     testing: roleModule(languageModules.testing, sources),
   };
+}
+
+/** Standard sources, role identities and literal semantics delivered together to every app. */
+export function stdEnvironment(
+  loaders: readonly ModuleLoader[] = [],
+  sources: StdSources = stdModuleSources,
+): Pick<ProgramOptions, 'loaders' | 'roles' | 'stdLiterals'> {
+  return { loaders: [...loaders, stdlibLoader(sources)], roles: stdRoles(sources), stdLiterals };
 }
 
 /** The loader of the std modules in `sources`. */

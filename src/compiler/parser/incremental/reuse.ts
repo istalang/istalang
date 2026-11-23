@@ -3,8 +3,8 @@
  * text the edit left alike (docs/work/done/m6-m7/incremental-checking.md §2).
  *
  * The module is scanned and parsed whole, since layout makes the bounds of an edited region subtle,
- * and then each segment of the new tree whose text equals one of the old tree's is given the old
- * one's nodes. Spans are anchored to segments, so an old segment's nodes stand at their new place
+ * and then segments with the same text, indentation and relative regex positions keep the old
+ * nodes. Spans are anchored to segments, so an old segment's nodes stand at their new place
  * once the tree gives that segment its new start, and everything keyed by them (bindings, checked
  * results) outlives the edit.
  *
@@ -21,7 +21,9 @@
  *   the new parse's.
  */
 
+import { sameItems } from '../../../foundation/structures/equality.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
+import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { lineStartAt } from '../../../foundation/text/line-map.ts';
 import type {
@@ -52,6 +54,7 @@ interface Run<Node extends Listed> {
 interface SegmentText {
   readonly text: string;
   readonly column: number;
+  readonly regexStarts: readonly number[];
 }
 
 /**
@@ -128,8 +131,7 @@ class SegmentReuse {
     return (
       old.text !== undefined &&
       run.text !== undefined &&
-      old.text.text === run.text.text &&
-      old.text.column === run.text.column &&
+      sameSegmentText(old.text, run.text) &&
       old.nodes.length === run.nodes.length &&
       old.nodes.every((node, index) => this.#sameNode(node, run.nodes[index]))
     );
@@ -188,7 +190,7 @@ class SegmentReuse {
     }
     const before = segmentText(this.#previous, oldBody.span.segment, oldBody.span.to);
     const after = segmentText(this.#fresh, body.span.segment, body.span.to);
-    if (before.text === after.text && before.column === after.column) {
+    if (sameSegmentText(before, after)) {
       this.#move(oldBody.span.segment, body.span.segment);
     } else {
       this.#newBodies.set(old, body);
@@ -246,5 +248,26 @@ function memberRunsOf(tree: SyntaxTree, trait: TraitDeclaration): readonly Run<M
 function segmentText(tree: SyntaxTree, segment: Segment, to: number): SegmentText {
   const { start, end } = spanIn(tree, { segment, from: 0, to });
   const lineStart = lineStartAt(tree.source.text, start);
-  return { text: tree.source.text.slice(lineStart, end), column: start - lineStart };
+  const regexStarts: number[] = [];
+  const before = lastIndexAtMost(tree.regexes, (token) => token.span.start, lineStart - 1);
+  for (let i = before + 1; i < tree.regexes.length; i += 1) {
+    const token = tree.regexes[i];
+    if (token === undefined || token.span.start >= end) {
+      break;
+    }
+    regexStarts.push(token.span.start - lineStart);
+  }
+  return { text: tree.source.text.slice(lineStart, end), column: start - lineStart, regexStarts };
+}
+
+const sameOffsets = sameItems<number>();
+
+/** A change before unchanged bytes may make a division slash into one quoted token. Matching
+ * source and relative regex starts determines the entire tokenization of the segment. */
+function sameSegmentText(before: SegmentText, after: SegmentText): boolean {
+  return (
+    before.text === after.text &&
+    before.column === after.column &&
+    sameOffsets(before.regexStarts, after.regexStarts)
+  );
 }

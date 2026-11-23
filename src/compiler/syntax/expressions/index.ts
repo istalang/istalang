@@ -25,7 +25,7 @@ import type { FunctionQualifiers } from '../tokens/modifiers.ts';
 import type { Identifier, Invalid, Missing, NodeOf } from '../tree/node.ts';
 import type { NamedType, TypeNode } from '../types/index.ts';
 import type { Call, DeferredCall, NamedArgument, Reference, TypeApplication } from './calls.ts';
-import type { Literal, StringLiteral } from './literals/literals.ts';
+import type { Literal, RegexLiteral, StringLiteral } from './literals/literals.ts';
 import type { BinaryOperator, ChainingOperator, UnaryOperator } from './operators.ts';
 
 /** `...xs` inside an array, map, call or struct literal. */
@@ -366,6 +366,7 @@ export interface SelectCase extends NodeOf<'SelectCase'> {
 export type Expression =
   | Identifier
   | Literal
+  | RegexLiteral
   | ArrayLiteral
   | MapLiteral
   | Comprehension

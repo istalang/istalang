@@ -67,7 +67,7 @@ export function parseMatch(parser: Parser): Expression {
 /** `case pattern if guard: body`. */
 function parseMatchCase(parser: Parser): MatchCase | Invalid {
   return parseCase(parser, (start) => {
-    const pattern = parser.pattern();
+    const pattern = parser.cursor.beforeClause('if', () => parser.pattern());
     const guard = parser.cursor.eat('if') === undefined ? undefined : parser.expression();
     const body = parseHeaderBody(parser, start);
     return { kind: 'MatchCase', span: parser.spanFrom(start), pattern, guard, body };

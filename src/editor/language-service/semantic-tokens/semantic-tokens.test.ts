@@ -10,6 +10,14 @@ function highlighted(...lines: readonly string[]): readonly (readonly [string, s
 }
 
 describe('highlighting', () => {
+  it('keeps division, a regex containing # and a raw string distinct', () => {
+    const tokens = highlighted('fn f(): 8 / /#/.pattern.length()', 'const path = """raw#text"""');
+    expect(tokens).toContainEqual(['/', 'operator']);
+    expect(tokens).toContainEqual(['/#/', 'regexp']);
+    expect(tokens).toContainEqual(['"""raw#text"""', 'string']);
+    expect(tokens.map(([, kind]) => kind)).not.toContain('comment');
+  });
+
   it('shows a contextual word as a keyword where it acts as one, and as a name elsewhere', () => {
     expect(highlighted('fn f(from: Pair): new Pair{type: from}')).toEqual([
       ['fn', 'keyword'],

@@ -14,8 +14,7 @@ import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.t
 import { createSourceText } from '../../foundation/text/source-text.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
-import { parse } from '../parser/parse.ts';
-import { scan } from '../scanner/scan.ts';
+import { parse, scan } from '../parser/parse.ts';
 import { nodesUnder } from '../syntax/tree/index.ts';
 import { lastName } from '../syntax/tree/node.ts';
 import { spanIn } from '../syntax/tree/positions.ts';

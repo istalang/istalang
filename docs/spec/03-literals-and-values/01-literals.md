@@ -3,8 +3,8 @@ description: string, template, tagged-template, multi-line, number, collection, 
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_verified: 2026-11-23
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -12,10 +12,12 @@ tags: [language, spec]
 
 **Literals:**
 
-- **Strings:** `"…"` or `'…'` on a single line, with the escapes `\n`, `\t`, `\\`, `\"`, `\'`, `` \` ``, `\$` and `\u{…}`, which takes 1 to 6 hex digits naming a Unicode scalar value. Any other escape is a compile error.
+- **Strings:** `"…"` or `'…'` on a single line, with the escapes `\n`, `\t`, `\r`, `\0`, `\xNN` (exactly two hex digits), `\\`, `\"`, `\'`, `` \` ``, `\$` and `\u{…}`, which takes 1 to 6 hex digits naming a Unicode scalar value. A decimal digit immediately following `\0` is an error. Write `\x00` before a digit. Any other escape is a compile error.
+- **Raw strings.** In expression position `"""…"""` gives a String up to the first closing triple quote. Backslashes and interpolation markers are literal. Its lines follow the multi-line rule below. A standalone first triple-quoted line in a declaration's indented body supplies documentation (§2.3). Use `return """…"""` to return raw text there.
+- **Regex literals.** `/pattern/flags` constructs the `regex` module's `Regex` (§19.2). The pattern must be nonempty, stay on one line and compile as RE2. This syntax check also applies in an unreachable branch. A backslash pairs with its next character. `\/` denotes a slash, and a slash inside `[…]` stays in the class. Other escapes go to RE2 as written. ASCII letters immediately following the closing slash form the flag suffix. Each supported flag may appear once. The effective inline group uses `ims` order, so `/x/si` and `/x/is` both equal `Regex{"(?is)x"}`. Explicit constructors and `Regex.parse` preserve their pattern text. The formatter preserves the written literal. For example, `/^ab/i` has pattern `"(?i)^ab"` and `/[/]/.test("/")` returns true. Use `findAll` or `replaceAll` for all matches. A slash starts a regex where an operand can begin, including inside a template interpolation. A slash after an operand divides. §8.1 resolves the ambiguity with a type application ending in `>`. A new line in a list follows §2.1. Two adjacent slashes form `//`.
 - **Templates:** `` `Purchase ${req.id} awaits ${who}` `` is a `String`. Each `${…}` holds an expression, whose value is written as text by `(value).toString()`, a method call (§6.2), so a program's own type, a type parameter that is `Stringable`, an `any(Stringable)` and a union whose members all are work; a value with no such `toString` giving a `String` is a compile error. A template takes a String's escapes: `\${` writes `${`, and a `$` not before `{` is plain text. Inside `${…}` line breaks are ignored, since its one expression is no list, and a `#` comment runs to the end of its line. A template without values is a constant, as a String literal is. For text whose shape comes from data, `strings.format` remains (§19.2).
 - **Tagged templates:** `` tag`a ${x} b` `` is the call `tag(["a ", " b"], x)`: the texts, one more than the values, then each value. It is an ordinary call, so `tag` is any function, method or function value, and its parameters decide what the values must be, as `fn sql(parts: Array<String>, ...values: Array<any(Stringable)>)` takes any text-writable ones. A tag stands on the template's line, as a call's `(` does.
-- **Multi-line text:** a template, and a docstring (§2.3), may span lines. A line break in it is `\n`, whichever the source uses. If the opening delimiter ends its line, that line break goes, and so does the one before a closing delimiter alone on its line, with the spaces before it. Then every line after the first loses the leading spaces they all share; blank lines don't count. Indentation is read before escapes are, so an escaped `\n` or `\t` is never a line break or indentation. A template, a `${…}` or a docstring left open runs to the end of the file, as in JavaScript; the error points at its opening delimiter:
+- **Multi-line text:** templates and raw triple-quoted text, including docstrings (§2.3), may span lines. A line break in it is `\n`, whichever the source uses. If the opening delimiter ends its line, that line break goes, and so does the one before a closing delimiter alone on its line, with the spaces before it. Then every line after the first loses the leading spaces they all share; blank lines don't count. Indentation is read before escapes are, so an escaped `\n` or `\t` is never a line break or indentation. A template, a `${…}` or a docstring left open runs to the end of the file, as in JavaScript; the error points at its opening delimiter:
 
 ```ista statements
 const message = `

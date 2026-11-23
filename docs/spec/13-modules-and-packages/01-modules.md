@@ -3,7 +3,7 @@ description: modules, exports, imports, paths, project sources, argument-depende
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
+last_verified: 2026-11-23
 last_updated: 2026-11-23
 tags: [language, spec]
 ---
@@ -39,4 +39,5 @@ fn _normalize(id: String) -> String:     # private to this module
 - **Cycles.** Modules contain only declarations, never top-level code, so import cycles are allowed.
 - **Argument-dependent lookup.** A function is also found through the modules that declare its arguments' types. `a + b` on two `Duration`s finds `op_add` in `Duration`'s module without an explicit import. Only the arguments' own types count, not their type arguments, so `Inbox<T>`, a handle the `inbox` module declares (§5.4), finds that module's functions, while an `Array<Duration>` doesn't find `Duration`'s. Only exported functions are found this way, and a call through a namespace (`m.f(x)`) looks only in `m`. A shape (§5.2) or a union (§4.2) has no module, so argument-dependent lookup finds nothing for it: its functions are found as any function is, by import.
 - **Externs** are bound by module-qualified name, so two modules can declare externs with the same short name.
+- The toolchain loads `regex` for slash literals (§3.1). To refer to the type by name, import it from `'regex'`.
 - **The prelude** is imported implicitly into every module. A module's top-level declarations and the names its imports bind can't reuse a prelude name, with one exception: a top-level function, declared or imported under its own name, joins the prelude's overloads of its name, as `fn op_add(left: Time, right: Duration)` does (§10.2). A function imported under another name joins nothing, so an alias can't take a prelude name.
