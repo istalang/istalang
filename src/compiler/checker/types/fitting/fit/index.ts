@@ -50,7 +50,8 @@ import {
   sameNormalForm,
 } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { layoutDecided, openKeysIn, reducesOnceKnown } from '../../parts/type-parts.ts';
+import { layoutDecided, reducesOnceKnown } from '../../parts/type-parts.ts';
+import { partitionMembers } from '../../parts/union-partition.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { type Answer, budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
@@ -64,6 +65,7 @@ import type {
   UnionType,
 } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
+import { pairedConstraint } from '../../type/paired-parts.ts';
 import { baseOf, isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { fitsAsIs, isValueOf, standsAsIs } from '../as-is.ts';
@@ -74,7 +76,7 @@ import { type Conversion, madeValueOf } from './conversion.ts';
 import { type Advise, adviseTupleLiterals } from './literal-advice.ts';
 import { asyncFitOf } from './made-async.ts';
 import { singleConversion } from './one-element-tuples.ts';
-import { argumentsFitAs, fitsByParts, type PartsRelation } from './parts.ts';
+import { fitsByParts, type PartsRelation, pairsFit } from './parts.ts';
 
 /**
  * How a value fits: converted first, then, where `into` is given, put into that union, as its
@@ -437,8 +439,7 @@ function intoMember(member: Type, expected: UnionType, rules: Matching): Type | 
 
 /** The member of `expected` that `member`'s values are values of as their base, if any. */
 function baseMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
-  const literals = rules.memberUnionOf(member) ?? member;
-  const base = literals === undefined ? undefined : literalsBase(literals);
+  const base = literalsBase(rules.memberUnionOf(member) ?? member);
   return base !== undefined && hasMember(expected, base) ? base : undefined;
 }
 
@@ -448,12 +449,9 @@ function baseMember(member: Type, expected: UnionType, rules: Matching): Type | 
  * don't take (§8.1).
  */
 function ownMember(found: Type, expected: UnionType, rules: Matching): Type | undefined {
-  const isGeneric = (member: Type) => openKeysIn(member).length > 0;
+  const { fixed, open } = partitionMembers(expected.members);
   const isOwn = (member: Type) => rules.exact(member, found);
-  return (
-    expected.members.find((member) => !isGeneric(member) && isOwn(member)) ??
-    expected.members.find((member) => isGeneric(member) && isOwn(member))
-  );
+  return fixed.find(isOwn) ?? open.find(isOwn);
 }
 
 /**
@@ -491,13 +489,12 @@ export function constraintFits(found: Constraint, expected: Constraint, fitting:
   const rules = matchingWith(fitting);
   return (
     sameConstraint(found, expected) ||
-    (found.trait === expected.trait &&
-      argumentsFitAs(
+    pairsFit(
+      pairedConstraint(found, expected, () =>
         fitting.varianceOf(found.trait).map(argumentVariance),
-        found.arguments,
-        expected.arguments,
-        rules,
-      ))
+      ),
+      rules,
+    )
   );
 }
 

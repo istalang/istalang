@@ -37,15 +37,10 @@ export function fromConsumer(bound: BoundRole, call: CallVariables | undefined):
 }
 
 /** A type a parameter's argument must be at least; `fresh` when a written literal gave it. */
-export interface LowerBound {
-  readonly type: Type;
-  /** The use written in the code that gave it, if one did (`Bound`). */
-  readonly site?: NodeOf<string> | undefined;
+export interface LowerBound extends Bound {
   readonly fresh: boolean;
   /** Whether it is a struct literal's shape, which a struct its fields give takes (§5.2). */
   readonly isShape: boolean;
-  readonly advice: boolean;
-  readonly by: CallVariables | undefined;
   /**
    * Whether it bounds its own variable alone, never one related to it: an item of a collection
    * literal whose items agree on no one type, which settles on what it goes into (design.md §4).
@@ -89,14 +84,12 @@ export interface VariableBounds {
 export type BoundUse =
   | { readonly role: 'lower'; readonly bound: LowerBound }
   /** From above, exactly, or exactly as a choice made now fixed it. */
-  | { readonly role: 'upper' | 'equal' | 'chosen'; readonly bound: Bound };
+  | { readonly role: 'upper' | 'equal'; readonly bound: Bound };
 
 /** `bounds` as the uses that gave them, each in its role. */
 export function usesIn({ equal, lower, upper }: VariableBounds): readonly BoundUse[] {
   return [
-    ...(equal === undefined
-      ? []
-      : [{ role: equal.chosen === true ? 'chosen' : 'equal', bound: equal } as const]),
+    ...(equal === undefined ? [] : [{ role: 'equal', bound: equal } as const]),
     ...lower.map((bound) => ({ role: 'lower' as const, bound })),
     ...upper.map((bound) => ({ role: 'upper' as const, bound })),
   ];

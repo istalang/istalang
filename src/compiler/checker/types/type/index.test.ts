@@ -10,9 +10,10 @@ import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
-import { functionShapeFits, functionType, plainSend } from './function-types.ts';
+import { functionType, plainSend } from './function-types.ts';
 import type { FunctionType, Type } from './index.ts';
 import { simpleMark } from './mark-orders.ts';
+import { matchFunctionParts, pairedParts } from './paired-parts.ts';
 import { boolType, intType, stringType, tupleType, unitType } from './primitives.ts';
 import { noProgramRules } from './type-rules.test-kit.ts';
 
@@ -74,10 +75,36 @@ describe('a function type ending in a pack', () => {
           }
           return sameNormalForm(declared, given);
         };
-        expect(functionShapeFits(packed(fixed), plain([...fixed, ...rest]), parts)).toBe(true);
+        expect(
+          matchFunctionParts(packed(fixed), plain([...fixed, ...rest]), ({ first, second }) =>
+            parts(first, second),
+          ),
+        ).toBe(true);
         expect(found).toEqual([tupleType(rest)]);
       }),
     );
+  });
+
+  it('exposes the role and order of fixed function positions, including qualifiers', () => {
+    const base = packed([intType]);
+    const first = functionType({ ...base, parameters: [{ type: intType, reference: true }] });
+    const fixed = pairedParts(first, first);
+    expect(fixed?.map(({ role, variance }) => [role, variance.kind])).toEqual([
+      ['reference', 'same'],
+      ['pack', 'contravariant'],
+      ['result', 'covariant'],
+      ['mark', 'ordered'],
+      ['send', 'ordered'],
+    ]);
+    const order: string[] = [];
+    expect(
+      matchFunctionParts(first, first, ({ role }) => {
+        order.push(role);
+        return true;
+      }),
+    ).toBe(true);
+    expect(order).toEqual(['mark', 'send', 'reference', 'pack', 'result']);
+    expect(pairedParts(packed([]), plain([intType]))).toBeUndefined();
   });
 
   it('is no plain function type, nor one with more fixed parameters', () => {

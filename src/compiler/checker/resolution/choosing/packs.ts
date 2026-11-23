@@ -7,11 +7,10 @@
  */
 
 import { type Binding, passedOf } from '../../surface/resolved-call.ts';
-import type { Inference } from '../../types/inference/infer.ts';
 import { isPack } from '../../types/type/function-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/primitives.ts';
-import type { CallArgument, Inapplicability, Takes } from './call-arguments.ts';
+import type { ArgumentMatching, CallArgument, Inapplicability, Takes } from './call-arguments.ts';
 
 /** The arguments `binding` gives the pack rest parameters of `takes`, by argument number. */
 export function packItems(takes: Takes, binding: Binding): ReadonlySet<number> {
@@ -32,14 +31,14 @@ export function packInapplicability(
   takes: Takes,
   binding: Binding,
   callArguments: readonly CallArgument[],
-  inference: Inference,
+  { inference, equal }: ArgumentMatching,
 ): Inapplicability | undefined {
   for (const [parameter, slot] of takes.parameters.entries()) {
     const source = binding[parameter];
     if (slot.rest?.kind === 'pack' && source?.kind === 'rest') {
       const items = source.items.map(passedOf);
       const found = packOf(items.map(({ index }) => callArguments[index]));
-      if (found === undefined || !inference.matchExactly(slot.type, found)) {
+      if (found === undefined || !equal(slot.type, found)) {
         const expected = inference.substituted(slot.type);
         return { kind: 'pack', index: items[0]?.index ?? 0, expected, found };
       }

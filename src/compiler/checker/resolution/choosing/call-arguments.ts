@@ -7,6 +7,7 @@
  */
 
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { ExactMatch, Inference } from '../../types/inference/infer.ts';
 import type { RestSlot } from '../../types/type/function-types.ts';
 import type { LiteralType, ParameterSlot, Type } from '../../types/type/index.ts';
 import type { BindingFailure } from './binding.ts';
@@ -21,6 +22,12 @@ export interface SignatureSlot extends ParameterSlot {
   readonly isReceiver: boolean;
   readonly hasDefault: boolean;
   readonly rest: RestSlot | undefined;
+}
+
+/** A candidate's inference and the tentative exact matches that can explain its argument conflicts. */
+export interface ArgumentMatching {
+  readonly inference: Inference;
+  readonly equal: ExactMatch;
 }
 
 /** What `takenBy` matches: a signature's type parameters and parameters. */

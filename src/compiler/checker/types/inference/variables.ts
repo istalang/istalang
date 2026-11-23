@@ -144,6 +144,33 @@ export class CallVariables {
     return found;
   }
 
+  /** A substitution keyed by the original parameters, with each variable's type read as requested. */
+  byParameter(
+    found: ReadonlyMap<OpenKey, Type>,
+    read: (type: Type) => Type = (type) => type,
+  ): Map<OpenKey, Type> {
+    const restored = new Map<OpenKey, Type>();
+    for (const [variable, type] of found) {
+      const parameter = this.parameterOf(variable);
+      if (parameter !== undefined) {
+        restored.set(parameter, read(type));
+      }
+    }
+    return restored;
+  }
+
+  /** The given types of this call alone, in declaration order. */
+  givenIn(read: (variable: OpenKey) => Type | undefined): Map<OpenKey, Type> {
+    const given = new Map<OpenKey, Type>();
+    for (const [parameter, { variable }] of this.#renaming) {
+      const type = read(variable);
+      if (type !== undefined) {
+        given.set(parameter, type);
+      }
+    }
+    return given;
+  }
+
   /** The variables, in their parameters' order. */
   get variables(): readonly Variable[] {
     return [...this.#inferred.keys()];

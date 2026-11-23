@@ -25,6 +25,7 @@ import { type AsIsRules, standsAsIs } from '../fitting/as-is.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { openKeysIn, waitsOnFinding } from '../parts/type-parts.ts';
+import { partitionMembers, remainingMembers } from '../parts/union-partition.ts';
 import {
   type Answer,
   answerFor,
@@ -36,17 +37,14 @@ import {
   someAnswer,
   yesAnswer,
 } from '../type/answers.ts';
-import { qualifierPairs } from '../type/form-variance.ts';
-import { functionShapeFits } from '../type/function-types.ts';
-import type {
-  AnonymousStructType,
-  AnyType,
-  FunctionType,
-  OpenKey,
-  Type,
-  UnionType,
-} from '../type/index.ts';
+import type { AnyType, FunctionType, OpenKey, Type, UnionType } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
+import {
+  matchFunctionParts,
+  pairedConstraint,
+  pairedParts,
+  type TypePair,
+} from '../type/paired-parts.ts';
 import { typeChildren } from '../type/type-children.ts';
 import { relatedThroughParts } from './through-parts.ts';
 
@@ -123,23 +121,15 @@ function equalHolding(declared: Type, given: Type, equating: Equating): Answer {
 
 /** Whether `declared`, built of other types or none, is `given`, part by part. */
 function equalParts(declared: Type, given: Type, equating: Equating): Answer {
-  const all = (declaredParts: readonly Type[], givenParts: readonly Type[]) =>
-    declaredParts.length === givenParts.length
-      ? everyAnswer(declaredParts.keys(), (index) =>
-          equalTypes(declaredParts[index] as Type, givenParts[index] as Type, equating),
-        )
-      : noAnswer;
+  const all = (pairs: readonly TypePair[] | undefined) =>
+    pairs === undefined
+      ? noAnswer
+      : everyAnswer(pairs, ({ first, second }) => equalTypes(first, second, equating));
   switch (declared.kind) {
     case 'nominal':
-      return given.kind === 'nominal' && given.entity === declared.entity
-        ? all(declared.arguments, given.arguments)
-        : noAnswer;
     case 'anonymous':
-      return given.kind === 'anonymous' && sameFieldNames(declared, given)
-        ? all(typeChildren(declared), typeChildren(given))
-        : noAnswer;
     case 'tuple':
-      return given.kind === 'tuple' ? all(declared.elements, given.elements) : noAnswer;
+      return all(pairedParts(declared, given));
     case 'function':
       return given.kind === 'function' ? equalFunctions(declared, given, equating) : noAnswer;
     case 'any':
@@ -151,31 +141,26 @@ function equalParts(declared: Type, given: Type, equating: Equating): Answer {
 
 /**
  * Whether two function types are the same: their mark and sendability, then their shape, paired as
- * `functionShapeFits` pairs them. Each pair's answer is kept, so one not yet decided stays so.
+ * `matchFunctionParts` pairs them. Each pair's answer is kept, so one not yet decided stays so.
  */
 function equalFunctions(declared: FunctionType, given: FunctionType, equating: Equating): Answer {
   const answers: Answer[] = [];
-  const holds = (part: Type, other: Type) => {
+  const paired = matchFunctionParts(declared, given, ({ first: part, second: other }) => {
     const answer = equalTypes(part, other, equating);
     answers.push(answer);
     return mayHold(answer, budgetReadingOf(equating.fitting));
-  };
-  const paired =
-    qualifierPairs(declared, given).every((pair) => holds(pair.declared, pair.given)) &&
-    functionShapeFits(declared, given, holds);
+  });
   return paired ? everyAnswer(answers, (answer) => answer) : noAnswer;
 }
 
 /** A union matched against a type it must equal, as the banner says. */
 function equalUnion(declared: UnionType, given: Type, equating: Equating): Answer {
-  const mentionsUnknown = (member: Type) => openKeysIn(member).some(equating.isUnknown);
-  const open = declared.members.filter(mentionsUnknown);
-  const fixed = declared.members.filter((member) => !mentionsUnknown(member));
+  const { open, fixed } = partitionMembers(declared.members, equating.isUnknown);
   const givenMembers = membersOf(given);
-  if (!fixed.every((member) => givenMembers.some((each) => sameNormalForm(each, member)))) {
+  if (remainingMembers(fixed, givenMembers).length > 0) {
     return noAnswer;
   }
-  const left = givenMembers.filter((each) => !fixed.some((member) => sameNormalForm(each, member)));
+  const left = remainingMembers(givenMembers, fixed);
   if (left.length === 0) {
     return yesAnswer;
   }
@@ -271,23 +256,13 @@ function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
 function equalConstraints(
   declared: AnyType,
   given: AnyType,
-  all: (declared: readonly Type[], given: readonly Type[]) => Answer,
+  all: (pairs: readonly TypePair[] | undefined) => Answer,
 ): Answer {
   return given.constraints.length === declared.constraints.length
     ? everyAnswer(declared.constraints, (constraint) =>
-        someAnswer(given.constraints, (other) =>
-          other.trait === constraint.trait ? all(constraint.arguments, other.arguments) : noAnswer,
-        ),
+        someAnswer(given.constraints, (other) => all(pairedConstraint(constraint, other))),
       )
     : noAnswer;
-}
-
-/** Whether two shapes name the same fields; both keep them in name order (types/type/index.ts). */
-function sameFieldNames(first: AnonymousStructType, second: AnonymousStructType): boolean {
-  return (
-    first.fields.length === second.fields.length &&
-    first.fields.every((field, index) => field.name === second.fields[index]?.name)
-  );
 }
 
 /**
