@@ -133,9 +133,12 @@ Proposal 19 (narrowing) carries it.
 
 ### 11. `?` on optionals
 
+Implemented in §12. The behavior table retains its pre-P6 baseline.
+
 - `x?` on a value whose type holds `None` gives the value without `None`, or returns `none` from the enclosing function, whose result type must hold `None`. `?` on a `Result` is unchanged (§12).
-- Follow §10.4’s presence test for a boxed `any(Sendable)`: a boxed `none` propagates, and a present value (even a boxed Result) continues in its present representation. An explicitly mixed `Result<T,E> | None` is a compile error under `?`: take it apart with `match`. A `Result`'s `?` in a function returning an optional, or an optional's in one returning a `Result`, is a compile error naming the conversion to write (`?? return Err(…)`, `match`).
+- Follow §10.4’s presence test for a boxed `any(Sendable)`: a boxed `none` propagates, and a present value (even a boxed Result) continues in its present representation. An explicitly mixed `Result<T,E> | None` is a compile error under `?`: take it apart with `match`. A `Result`'s `?` in a function returning an optional, or an optional's in one returning a `Result`, requires an explicit conversion. The two `match` examples in [§12](../spec/12-errors-and-panics/00-errors-and-panics.md) turn `none` into `Err("missing")` and an `Err` into `none`.
 - `x?` on a value whose type holds neither `None` nor a `Result` is a compile error, as `??` on a non-optional is (5406). Proposal 19 makes the three of them warnings.
+- Ordinary returns and the tail infer the function’s result before its early exits are checked. `fn pass(x: Int?) -> Int?: x?` accepts the absent exit. Without the annotation, its inferred `Int` result rejects it.
 - `x?.b` stays an optional chain (§10.4), `?.` being one token: propagating, then reading, is `(x?).b`.
 
 ### 12. Moved: deferred calls and their block form
@@ -285,6 +288,7 @@ Every value holding a disposable, a future included, has an owner the code names
 | 9 | `for i in 3..:` | panics: "Iterating needs a range with both ends" | counts up until `break` |
 | 11 | `xs.at(0)?` in a function returning `Int?` | error 5403: `?` takes a `Result` | the item, or returns `none` |
 | 11 | `x?` with `x: any(Sendable)` in a compatible function | error 5403 | a boxed none exits, a present value continues |
+| 11 | `x?` or `x ?? false` for `x: any(Sendable) - Int` in a compatible function | errors 5403 and 5406 respectively | both recognize boxed absence and preserve the present value’s exclusions |
 | 11 | `n?`, `n: Int` | error 5403: `?` takes a `Result` | error: `?` on a non-optional, as `n ?? 0` is |
 | 18 | `_ = defer log(x)` | runs at the block's end | error: no `defer`; `hold onExit log(x)`, with `hold` where the run should end |
 | 18 | `_ = work()` for an async `work` | holds the future until the block ends | compile error naming `await`, keeping, `drop` |

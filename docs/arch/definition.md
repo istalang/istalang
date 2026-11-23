@@ -3,8 +3,8 @@ description: the Definition (compiled program, IR v4, persisted as avsc bytes v6
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-16
-last_updated: 2026-11-22
+last_verified: 2026-11-23
+last_updated: 2026-11-23
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -217,7 +217,8 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | `x is P` (§11.3) | the same tests, producing a boolean |
 | `?.`, `??` (§10.4) | `switch` on the optional's variants (lowering/values/optionals.ts) |
 | `x!` (§10.4) | `switch` on the optional's variants: a member's gives its value, `None`'s calls the prelude's `panic`, which never returns |
-| `e?` on `Result` (§12) | `switch` on `Result`; the `Err` path returns a new `Err` of the function's own `Result` type, holding the same error |
+| `e?` on `Result` (§12) | `switch` on `Result`; the `Err` path returns a new `Err` of the function's own `Result` type, holding the converted error |
+| `e?` on an optional (§12) | The same presence branch and present-value read as `??`. The absent path returns `none` of the enclosing result type. |
 | `panic(m)` (§12) | a call to prelude `panic` |
 | Building an `Error` (§12) | a `call` to its struct's entry, which computes `trace` in its prologue by a prelude extern that formats the frames' spans through the modules' line starts, leaving out the entry's own frame, still in its prologue |
 | Imports, type aliases (§13.1, §4.6) | nothing at runtime; `modules` lists module ids for spans |

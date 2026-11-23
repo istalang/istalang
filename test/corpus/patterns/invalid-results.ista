@@ -1,10 +1,10 @@
-# error: 5403 at 15:45
+# error: 5437 at 15:45
 # error: 5404 at 17:24
 # error: 5405 at 20:17
 # error: 5404 at 28:17
 # error: 5025 at 33:3
-# `?` takes a Result apart (§12): never an optional, and only inside a function whose own Result
-# holds the same error type, declared or inferred. A Result must be used.
+# `?` propagates none or an Err only when the enclosing function can return it (§12).
+# A propagated error must fit the declared or inferred error type. A Result must be used.
 
 import * as runtime from 'runtime'
 

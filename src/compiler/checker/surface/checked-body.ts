@@ -18,6 +18,7 @@ import type {
   FieldsLiteral,
   Lambda,
   MapLiteral,
+  Propagate,
   Spread,
   StructComprehension,
 } from '../../syntax/expressions/index.ts';
@@ -52,6 +53,7 @@ import type {
 } from './checked-pattern.ts';
 import type { JoinedBody } from './denotation.ts';
 import type { FlowFunction } from './flow-ir.ts';
+import type { PropagationExit } from './propagation.ts';
 import type {
   FunctionCall,
   FunctionNaming,
@@ -387,6 +389,8 @@ export interface BodyFacts {
    * The operands an operation on a value of type `Never` runs before it stops (§4.1); else undefined.
    */
   readonly stopsAt: (operation: Expression | Assignment) => readonly Expression[] | undefined;
+  /** The exit checking selected for a postfix `?` (§12). */
+  readonly propagationOf: (node: Propagate) => PropagationExit | undefined;
   /** The value an `if`'s condition always has, by its operands' types; undefined when not fixed. */
   readonly decidedOf: (condition: Expression) => boolean | undefined;
   /** What the body produces: `T` for an async function returning `Future<T>`. */
