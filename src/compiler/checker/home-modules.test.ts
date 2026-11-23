@@ -106,3 +106,11 @@ it('locates a conflict at a contributing re-export and leaves a facade forwardin
   expect(reportedAt('api', files)).toEqual(reportedOnce(5105, 'two as pick'));
   expect(reportedAt('outer', files)).toEqual(reportedNothing);
 });
+
+it.each(['format', 'graphemes', 'utf16Length'])(
+  'takes the receiver of strings.%s by position',
+  (method) => {
+    const source = `import * as strings from 'strings'\nfn f(): strings.${method}(self: "abc")`;
+    expect(reported(source)).toEqual(reportedOnce(5118, 'self'));
+  },
+);
