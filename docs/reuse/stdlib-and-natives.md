@@ -3,8 +3,8 @@ description: std modules, native keys/capabilities, sequence positions, ranges, 
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-13
-last_updated: 2026-11-17
+last_verified: 2026-11-23
+last_updated: 2026-11-23
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -31,6 +31,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - implement `Encodable`/`Decodable` in `.ista` for a `Stringable`/`Parsable` type → `json.encodeText`, `json.decodeText` (`src/stdlib/json/json.ista`)
 - write a part of a value as JSON inside a codec → `json.encode(part)`, never `part.toJson()`, so a host gets the same object for a part kept (`src/stdlib/json/json.ista`)
 - wrap a disposable host resource as a `Revertible<T>` in `.ista` → `Revertible.holding` (`src/stdlib/inbox/inbox.ista`)
+- validate a regex from the compiler or `Regex.parse` → `regexProblem` shares the native engine/cache in `src/stdlib/regex/compile.ts`; toolchain roots pass `stdEnvironment()` (`src/stdlib/stdlib-loader.ts`) to `buildProgram`
 - declare `.ista` test suites, cases, groups or setups → `@Suite`, `test`, `group`, `skip`, `only`, `setups` (`src/stdlib/testing/testing.ista`)
 - assert conditions, equality or panics in `.ista` tests → `assert`, `assertEq`, `expectPanic` (`src/stdlib/testing/testing.ista`)
 - mock functions or inspect spawned instances in `.ista` tests → `mock`, `calls`, `handle`, `spawnCrashingEveryAwait` (`src/stdlib/testing/testing.ista`); a value typed by a generic function's signature handed through untyped code, recovered without a cast → a per-signature transient the offer enters nested (`_metCalls`, `src/stdlib/testing/testing.ista`)

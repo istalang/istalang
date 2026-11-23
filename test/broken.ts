@@ -7,7 +7,7 @@
  */
 
 import fc from 'fast-check';
-import { scan } from '../src/compiler/scanner/scan.ts';
+import { scan } from '../src/compiler/parser/parse.ts';
 import { createSourceText } from '../src/foundation/text/source-text.ts';
 
 interface Mutation {

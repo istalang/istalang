@@ -1,9 +1,9 @@
 # The regex module (spec §19.2): regular expressions in RE2's syntax, run in time linear in the text.
 #
 # A regex is its pattern, a plain struct, so it is a value like any other: copied, sent, persisted
-# and compared by its text. `Regex{"\\d+"}` is a literal one, a pattern written in the program,
-# which panics where it is used if it is invalid, as a bug does; `Regex.parse` checks a pattern
-# that comes from outside. Positions count code points, as a string's indexing does.
+# and compared by its text. A slash literal such as /\d+/ is checked at compile time. An invalid
+# pattern built with Regex{pattern} panics where used; Regex.parse checks dynamic input.
+# Positions count code points, as a string's indexing does.
 
 import * as json from 'json'
 

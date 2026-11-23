@@ -4,16 +4,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  reportedNothing,
-  reportedOnce,
-} from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { reportedNothing } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
-import { parserDiagnostics } from '../diagnostics.ts';
 import { lines, parseAs, reported } from '../parse.test-kit.ts';
 
 const q3 = '"""';
-const { misplacedDocstring } = parserDiagnostics;
 const sentence = /\.$/u;
 
 /**
@@ -78,16 +73,45 @@ describe('where a docstring stands', () => {
   });
 });
 
-describe('a docstring anywhere else', () => {
+describe('triple quotes in expression position', () => {
   it.each([
-    ['second in a body', lines('fn f():', '    1', `    ${q3}Late.${q3}`)],
-    ['in an if', lines('fn f():', '    if x:', `        ${q3}No.${q3}`, '        1')],
-    ['as a value', `const x = ${q3}No.${q3}`],
+    ['a later statement', lines('fn f():', '    1', `    ${q3}Late.${q3}`)],
+    ['a branch', lines('fn f():', '    if x:', `        ${q3}Raw.${q3}`, '        1')],
+    ['a constant', `const x = ${q3}Raw.${q3}`],
+    ['a receiver on the first line', lines('fn f():', `    ${q3}Raw.${q3}.length()`)],
+  ])('parses %s', (_, text) => {
+    expect(reported('module', text)).toEqual(reportedNothing);
+  });
+});
+
+describe('triple quotes in a declaration list', () => {
+  it.each([
     ['after an import', lines("import * as t from 'time'", `${q3}Late.${q3}`)],
     ['below a variable', lines('const x = 1', `    ${q3}No.${q3}`)],
   ])('is reported %s', (_, text) => {
-    expect(reported('module', text)).toEqual(
-      reportedOnce(misplacedDocstring.code, expect.any(String)),
-    );
+    const quoted = text.replaceAll(q3, '"');
+    const { codes } = reported('module', text);
+    expect(codes).toContain(2013);
+    expect(codes).toEqual(reported('module', quoted).codes);
   });
 });
+
+it('reads raw strings in a type-match arm', () => {
+  expect(reported('module', 'type F<T> = match T:\n  case _: """x"""')).toEqual(reportedNothing);
+});
+
+it('reads raw quoted keys in indented maps', () => {
+  expect(reported('module', 'const names: Map<String,Int> =\n  """a""": 1')).toEqual(
+    reportedNothing,
+  );
+});
+
+it.each(['; const surprise = 1', ' @Tag'])(
+  'does not consume a non-standalone raw string below a declaration (%s)',
+  (tail) => {
+    const text = lines('struct X {}', `  ${q3}text${q3}${tail}`);
+    expect(reported('module', text).codes.length).toBeGreaterThan(0);
+    const [item] = (parseAs('module', text).node as Module).items;
+    expect(item?.kind === 'StructDeclaration' && item.doc).toBeUndefined();
+  },
+);

@@ -14,7 +14,7 @@ import { buildProgram, moduleIdOf } from '../../src/compiler/program/program.ts'
 import { languageModules } from '../../src/foundation/language/well-known/index.ts';
 import { findProjectSources, findSources, loadProject } from '../../src/project/project.ts';
 import { stdModuleSources } from '../../src/stdlib/std-sources.ts';
-import { stdlibLoader, stdRoles } from '../../src/stdlib/stdlib-loader.ts';
+import { stdEnvironment } from '../../src/stdlib/stdlib-loader.ts';
 
 export const repoRoot = resolve(import.meta.dirname, '../..');
 export const formBuilderDir = resolve(repoRoot, 'examples/FormBuilder');
@@ -97,8 +97,7 @@ export function programOf(
   return buildProgram(
     {
       roots: [{ id, name, label: `${name}.ista`, isTest, read: () => text }],
-      loaders: [stdlibLoader()],
-      roles: stdRoles(),
+      ...stdEnvironment(),
     },
     previous,
   );

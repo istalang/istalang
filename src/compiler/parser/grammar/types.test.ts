@@ -120,9 +120,9 @@ describe('meets and differences (§4.2)', () => {
   });
 
   it.each([
-    ['(\n  A\n  - B\n)', `(ParenthesizedType (DifferenceType ${a} ${b}))`],
+    ['(\n  A\n    - B\n)', `(ParenthesizedType (DifferenceType ${a} ${b}))`],
     ['(\n  A\n  -1\n)', `(TupleType [${a} (LiteralType (Unary - 1))])`],
-    ['(\n  A\n  & B\n)', `(ParenthesizedType (MeetType [${a} ${b}]))`],
+    ['(\n  A\n    & B\n)', `(ParenthesizedType (MeetType [${a} ${b}]))`],
   ])(
     "reads %j: a `-` glued to an integer starting a list's line starts an item (§2.1)",
     (text, tree) => {

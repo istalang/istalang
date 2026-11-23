@@ -8,8 +8,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { parse } from '../../src/compiler/parser/parse.ts';
-import { scan } from '../../src/compiler/scanner/scan.ts';
+import { parse, scan } from '../../src/compiler/parser/parse.ts';
 import { formatText, formatTree } from '../../src/formatter/format.ts';
 import { createSourceText } from '../../src/foundation/text/source-text.ts';
 import { brokenText } from '../broken.ts';

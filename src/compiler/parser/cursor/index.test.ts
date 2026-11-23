@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
-import { scan } from '../../scanner/scan.ts';
+import { scan } from '../parse.ts';
 import { Cursor } from './index.ts';
 
 function cursorOver(text: string): Cursor {

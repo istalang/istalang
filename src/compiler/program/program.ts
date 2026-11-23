@@ -29,13 +29,13 @@ import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { type LanguageModule, stdScheme } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
-import { parse } from '../parser/parse.ts';
-import { scan } from '../scanner/scan.ts';
+import { parse, scan } from '../parser/parse.ts';
 import type { ImportDeclaration } from '../syntax/declarations/index.ts';
 import type { StringLiteral } from '../syntax/expressions/literals/literals.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { type AnchoredSpan, diagnosticIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
+import type { StdLiterals } from './std-literals.ts';
 
 declare const isModuleUrl: unique symbol;
 
@@ -91,6 +91,7 @@ export interface ProgramModule {
 }
 
 export interface Program {
+  readonly stdLiterals: StdLiterals;
   readonly roots: readonly ModuleId[];
   /**
    * The std modules the language refers to (foundation/language/well-known/index.ts), as the app
@@ -121,6 +122,7 @@ export function isStdModule(program: Program, module: ModuleId | undefined): boo
 }
 
 export interface ProgramOptions {
+  readonly stdLiterals: StdLiterals;
   /** The modules to start from, located by the app that names them. */
   readonly roots: readonly LocatedModule[];
   /**
@@ -150,12 +152,21 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
       const before = previous?.modules.get(id)?.tree;
       const tree = reusableTree(before, source) ?? parse(source, scan(source), before);
       const { imports, diagnostics, found } = resolveImports(tree, id, options.loaders);
-      modules.set(id, { id, name, isStd, isTest, tree, imports, diagnostics });
+      modules.set(id, {
+        id,
+        name,
+        isStd,
+        isTest,
+        tree,
+        imports,
+        diagnostics,
+      });
       queue.push(...found);
     }
   }
   return {
     roots: [...new Set(options.roots.map(({ id }) => id))],
+    stdLiterals: options.stdLiterals,
     roles: Object.fromEntries(roles.map(([role, { id }]) => [role, id])),
     modules,
   };

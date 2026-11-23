@@ -94,9 +94,11 @@ Two annotations the prelude declares, ordinary structs as every annotation is (�
 
 ### 5. A line starting with an operator: shown by the formatter, joined only when indented
 
-- **§2.1's rule stays, and takes `/`:** in brackets, a line starting with `-`, `*`, `&`, `..`, `..=` or `/` glued to its operand (`-2`, `/a+/`) starts an item, and one followed by a space (`- 2`, `/ count`) continues the item before it. `[1 ⏎ -2 ⏎ -3]` is three items, and `[/a+/ ⏎ /b+/]` two regexes (Rule 23).
+Implemented with Rules 14, 21 and 23. The current rules are in §2.1, §2.3 and §3.1. The behaviour table retains its post-P21 comparison point.
+
+- **§2.1's rule stays, and takes `/`:** in brackets, a line starting with `-`, `*`, `**`, `&`, `..`, `..=` or `/` glued to its operand (`-2`, `/a+/`) starts an item, and one followed by a space (`- 2`, `/ count`) continues the item before it. `[1 ⏎ -2 ⏎ -3]` is three items, and `[/a+/ ⏎ /b+/]` two regexes (Rule 23).
 - **A continuing line is indented deeper** than the line its item starts on. A spaced `- 2` line at the same indentation is a compile error, since it can start no item either: never a silent join. `x = (a ⏎     - b)`, indented as people write it, is `a - b`.
-- **The formatter writes a `,`** at the end of a line whose next line starts with a glued `-`, `*`, `&`, `..` or `..=`, or a `/` (Rule 23), and only there, though a list broken over lines otherwise drops its commas (§2.1): `[1, ⏎ -2]`, `(a, ⏎ -b)`. Formatted code then shows every such split, so `(a, ⏎ -b)` reads as the tuple it is.
+- **The formatter writes a `,`** at the end of a line whose next line starts with a glued `-`, `*`, `**`, `&`, `..` or `..=`, or a `/` (Rule 23), and only there, though a list broken over lines otherwise drops its commas (§2.1): `[1, ⏎ -2]`, `(a, ⏎ -b)`. Formatted code then shows every such split, so `(a, ⏎ -b)` reads as the tuple it is.
 - Outside brackets nothing continues past a line break but an indented value (§3.2), as today. Its `- item` lines are untouched: there a line's leading `- ` is the item marker, after a `key:` that opens the listing, and `- -1` stays the item −1.
 
 ### 6. `%` as most languages; no `//`
@@ -224,8 +226,8 @@ Every value holding a disposable, a future included, has an owner the code names
 - **`/pattern/flags`** is a `Regex` (§19.2), as in JavaScript: sugar for `Regex{"(?flags)pattern"}` on the existing `regex` module, nothing new beneath it. `/\d+/` is `Regex{"\\d+"}`, `/^ab/i` is `Regex{"(?i)^ab"}`.
 - **The pattern is raw:** its text between the slashes goes to the engine unescaped. `\/` is read as a `/`, and a `/` inside `[…]` doesn't end the literal, as in JavaScript: `/[/]/` matches a slash. A backslash pairs with the character after it, as in JavaScript, so in `/a\\/` the backslash is escaped and the `/` ends the literal. It stays on one line and can't be empty.
 - **Checked at compile time:** an invalid pattern is a compile error, where `Regex{…}` panics where it is used.
-- **Flags:** `i`, `m` and `s`, as the engine's inline flags. `g` is a compile error naming `findAll` and `replaceAll`, since a `Regex` keeps no position and a method chooses one match or all; `y`, `u`, `d` and `v` are compile errors too.
-- **Where it starts:** a `/` where an expression can start (for example after `return`, `if`, an infix operator, an opening delimiter, or at the start of a template interpolation) opens a regex; after an operand it divides, as JavaScript reads it. `//` is one token, never an empty regex (Rule 6). In brackets, a line starting with a glued `/` opens a regex item, and one starting with `/ ` continues the item before it, indented deeper (Rule 5).
+- **Flags:** each of `i`, `m` and `s` may be supplied once, in any order. The literal constructs its effective prefix in `ims` order, so `/x/si` and `/x/is` equal `Regex{"(?is)x"}`. The formatter preserves the written flag order. `g` is a compile error naming `findAll` and `replaceAll`, since a `Regex` keeps no position and a method chooses one match or all; `y`, `u`, `d` and `v` are compile errors too.
+- **Where it starts:** a `/` where an expression can start (for example after `return`, `if`, an infix operator, an opening delimiter, or at the start of a template interpolation) opens a regex; after an operand it divides. §8.1 specifies the tie when `>` could end a type application or introduce a comparison before the slash. `//` is one token, never an empty regex (Rule 6). In brackets, a line starting with a glued `/` opens a regex item, and one starting with `/ ` continues the item before it, indented deeper (Rule 5).
 - `Regex`'s home is `regex` (Rule 4), and `regex` is loaded in every program, as `time`, whose types every duration literal has, `json` and `lifetimes` are: a literal needs no import, and its methods are found through its home.
 - The methods stay the regex's, receiving the text: `/\d+/.replaceAll(s, "#")`, `/x/.test(s)`; JavaScript's `s.replace(/x/, y)` is a type error, `replace` on a `String` taking a `String`.
 
@@ -351,7 +353,7 @@ Every value holding a disposable, a future included, has an owner the code names
 
 - **§4.1, §4.2.** Build known scalar integers and exact fractional constants in context. Join all producers before building new values. Prefer the default base where available.
 - **§2.3, §3.1, §4.3.** Exact fractional constants in numeric contexts, exponent spellings included. Raw triple-quoted expression text uses the same backslash and layout rules as documentation.
-- **§2.1.** A spaced `-`, `*`, `&`, `..`, `..=` or `/` line continues its item only indented deeper; the formatter writes the `,` before a glued one.
+- **§2.1.** A spaced `-`, `*`, `**`, `&`, `..`, `..=` or `/` line continues its item only indented deeper; the formatter writes the `,` before a glued one.
 - **§3.1, §4.1, §8.4, §10.2, §17.4, §19.2–3.** A Range retains its written end and inclusivity across construction, equality, encoding and persistence. Slicing resolves the bound against the sequence length. Iteration and membership interpret it as an integer bound. Random draws still require both ends.
 - **§5.1.** Enum values in constants.
 - **§10.2, §8.4, §3.4.** `%` truncating; `//` and `FloorDivisible` gone, `Remaindering`; `math.div`, `math.floorDiv`; clamping slices and negative positions; `==` and literal patterns sharing Rule 3’s numeric context.

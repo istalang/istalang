@@ -6,7 +6,7 @@
  * parser's cursor where `>` closes type arguments.
  */
 
-import { type Punctuator, punctuators } from '../syntax/tokens/index.ts';
+import { type Punctuator, punctuators } from './index.ts';
 
 const candidatesByFirstChar: ReadonlyMap<string, readonly Punctuator[]> = Map.groupBy(
   [...punctuators].sort((left, right) => right.length - left.length),

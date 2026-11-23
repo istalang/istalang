@@ -11,7 +11,7 @@
 import { globSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
-import { type StdSources, stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
+import { type StdSources, stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import { fileLoader, locateFile, sourceExtension } from './file-loader.ts';
 import { diskFiles, type ProjectFiles, statOnDisk } from './project-files.ts';
 
@@ -133,8 +133,7 @@ export function loadProject(
   const program = buildProgram(
     {
       roots: [...roots.flatMap(({ module }) => module ?? []), ...buffers],
-      loaders: [fileLoader(cwd, files), stdlibLoader(std)],
-      roles: stdRoles(std),
+      ...stdEnvironment([fileLoader(cwd, files)], std),
     },
     previous,
   );

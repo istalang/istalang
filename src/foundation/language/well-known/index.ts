@@ -18,6 +18,7 @@ export const languageModules = {
   prelude: 'prelude',
   time: 'time',
   json: 'json',
+  regex: 'regex',
   lifetimes: 'lifetimes',
   testing: 'testing',
 } as const;
@@ -71,6 +72,7 @@ export const wellKnown = {
   step: { module: 'prelude', name: 'Step' },
   /** What a duration literal is (§3.1). */
   duration: { module: 'time', name: 'Duration' },
+  regex: { module: 'regex', name: 'Regex' },
   /** A point in time, which the host boundary writes as ISO 8601 (§17.4). */
   time: { module: 'time', name: 'Time' },
   /** The marker trait of values that may leave an instance, derived rather than declared (§7.4). */

@@ -21,6 +21,7 @@ export const semanticTypes = [
   'label',
   'string',
   'number',
+  'regexp',
   'comment',
   'operator',
 ] as const;

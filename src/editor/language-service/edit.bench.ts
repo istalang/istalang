@@ -34,7 +34,7 @@ const { Workspace } = await built<typeof import('./workspace.ts')>(
 const { buildProgram, moduleIdOf } = await built<
   typeof import('../../compiler/program/program.ts')
 >('compiler/program/program.js');
-const { stdlibLoader, stdRoles } =
+const { stdEnvironment } =
   await built<typeof import('../../stdlib/stdlib-loader.ts')>('stdlib/stdlib-loader.js');
 
 const module = moduleIdOf(new URL('file:///project/main.test.ista'));
@@ -53,8 +53,7 @@ function workspace() {
             read: () => open.get(module) ?? '',
           },
         ],
-        loaders: [stdlibLoader()],
-        roles: stdRoles(),
+        ...stdEnvironment(),
       },
       previous,
     ),

@@ -23,7 +23,7 @@
 import type { Invalid } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { parserDiagnostics } from '../diagnostics.ts';
-import { breakSeparatesItems, noItemOpeners } from '../layout/item-breaks.ts';
+import { breakSeparatesItems, itemBreak, noItemOpeners } from '../layout/item-breaks.ts';
 import type { Parser } from '../parser.ts';
 import {
   type BracketOpener,
@@ -160,6 +160,7 @@ export function parseCommaSeparated<Item>(
   while (!atRegionEnd(parser)) {
     const before = cursor.index;
     const reported = parser.diagnostics.length;
+    cursor.startListItem();
     items.push(parseItem());
     if (!(atListSeparator(parser, itemOpeners) || atRegionEnd(parser))) {
       const expected = `',', a line break or ${describeCloser(cursor.closer)}`;
@@ -202,7 +203,12 @@ function takeListSeparator(
   if (cursor.eat(',') !== undefined) {
     return ',';
   }
-  return breakSeparatesItems(parser, 0, itemOpeners) ? 'lineBreak' : undefined;
+  const boundary = itemBreak(parser, 0, itemOpeners);
+  if (boundary === 'misindented') {
+    const operator = cursor.advance();
+    parser.report(parserDiagnostics.operatorIndent(operator.span, operator.kind));
+  }
+  return boundary === 'continuation' ? undefined : 'lineBreak';
 }
 
 /**

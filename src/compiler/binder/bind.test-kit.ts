@@ -11,7 +11,7 @@ import namesMain from '../../../test/corpus/names/main.ista';
 import { invalidPrograms, runPrograms } from '../../../test/corpus/programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo.ts';
-import { preludeModule, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
+import { preludeModule, stdEnvironment } from '../../stdlib/stdlib-loader.ts';
 import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import { type ModuleId, type Program, programModule } from '../program/program.ts';
@@ -37,7 +37,7 @@ export function preludeProgramOf(files: Files, previous?: Program): Program {
  * `previous`, the std modules every program loads are parsed once per test file, not per program.
  */
 export function stdProgramOf(files: Files, previous?: Program): Program {
-  const options = { roles: stdRoles(), loaders: [stdlibLoader()] };
+  const options = stdEnvironment();
   return programOf(files, { ...options, previous: previous ?? reusedBase('std-only', options) });
 }
 

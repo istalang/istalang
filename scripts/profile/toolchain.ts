@@ -13,9 +13,8 @@ import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts
 import { ProgramChecker } from '../../src/compiler/checker/wiring/program/program-checker.ts';
 import { compileTests, diagnose } from '../../src/compiler/compile.ts';
 import { lower } from '../../src/compiler/lowering/lower.ts';
-import { parse } from '../../src/compiler/parser/parse.ts';
+import { parse, scan } from '../../src/compiler/parser/parse.ts';
 import { moduleIdOf } from '../../src/compiler/program/program.ts';
-import { scan } from '../../src/compiler/scanner/scan.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/index.ts';
 import { encodeDefinition } from '../../src/definition/definition.ts';
 import { completionsAt } from '../../src/editor/language-service/completion/index.ts';

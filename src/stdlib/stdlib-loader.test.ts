@@ -49,6 +49,7 @@ describe('stdRoles', () => {
     expect(Object.values(roles).map(({ id }) => id)).toEqual([
       'std:prelude',
       'std:time',
+      'std:regex',
       'std:json',
       'std:lifetimes',
       'std:testing',

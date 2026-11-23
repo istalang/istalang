@@ -108,11 +108,13 @@ export function parseDocumentedMembers<Item extends SyntaxNode>(
 export function parseDocstringBelow(parser: Parser, headerStart: number): Docstring | undefined {
   const { cursor } = parser;
   const next = cursor.lineStart;
-  if (next?.kind !== 'docstring' || parser.columnOf(next) <= parser.indentationAt(headerStart)) {
+  if (next?.kind !== 'rawString' || parser.columnOf(next) <= parser.indentationAt(headerStart)) {
     return undefined;
   }
-  cursor.crossLineBreak();
-  return parseDocstring(parser);
+  return parser.speculate(() => {
+    cursor.crossLineBreak();
+    return parseDocstring(parser);
+  });
 }
 
 /** Items as a body reads them, and whether they head segments of their own. */

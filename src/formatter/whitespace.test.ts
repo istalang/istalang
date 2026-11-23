@@ -13,7 +13,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { scan } from '../compiler/scanner/scan.ts';
+import { scan } from '../compiler/parser/parse.ts';
 import type { Token } from '../compiler/syntax/tokens/index.ts';
 import { extentIn, nodesUnder, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import { dump } from '../compiler/syntax/tree/tree.test-kit.ts';
@@ -49,7 +49,7 @@ function freeGaps(text: string): readonly Gap[] {
   const deepestAt = (offset: number, edge: 'start' | 'end'): SyntaxNode | undefined =>
     nodes.findLast((node) => extentIn(tree, node)[edge] === offset);
   const multiLineStarts = tokens
-    .filter((token) => token.kind === 'template' || token.kind === 'docstring')
+    .filter((token) => token.kind === 'template' || token.kind === 'rawString')
     .filter((token) => lineBreak.test(text.slice(token.span.start, token.span.end)))
     .map((token) => token.span.start);
   const templateGaps = tokens.flatMap((token) =>

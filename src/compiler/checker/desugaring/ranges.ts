@@ -16,7 +16,7 @@ import type { Expression, Range } from '../../syntax/expressions/index.ts';
 import { endOf, startOf } from '../../syntax/tree/positions.ts';
 import { type Origin, synthesized } from '../contexts/synthesized.ts';
 import { intType } from '../types/type/primitives.ts';
-import { callOf, preludeName } from './core-nodes.ts';
+import { callOf, preludeName, structLiteralOf } from './core-nodes.ts';
 import type { Desugar } from './index.ts';
 
 export const ranges: Desugar<Range> = {
@@ -36,8 +36,7 @@ export const ranges: Desugar<Range> = {
       return callOf(origin, span, inclusive, [start, node.end, step]);
     }
     const end = node.end ?? none(origin, endOf(span));
-    const range = [preludeName(context, origin, wellKnown.range.name, span)] as const;
-    const type = { kind: 'NamedType', span, path: range, typeArguments: [] } as const;
+    const range = preludeName(context, origin, wellKnown.range.name, span);
     const fields = Object.entries({ start, end, step }).map(([name, value]) => {
       const key = synthesized(origin, {
         kind: 'Identifier',
@@ -51,12 +50,7 @@ export const ranges: Desugar<Range> = {
         value,
       } as const);
     });
-    return synthesized(origin, {
-      kind: 'StructLiteral',
-      span,
-      type: synthesized(origin, type),
-      items: fields,
-    } as const);
+    return structLiteralOf(origin, range, fields);
   },
   wording: {},
 };

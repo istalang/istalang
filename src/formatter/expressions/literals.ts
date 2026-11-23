@@ -14,7 +14,7 @@
  */
 
 import { builders, utils } from 'prettier/doc';
-import { scan } from '../../compiler/scanner/scan.ts';
+import { scan } from '../../compiler/parser/parse.ts';
 import type { Docstring } from '../../compiler/syntax/declarations/index.ts';
 import type { TemplateLiteral } from '../../compiler/syntax/expressions/index.ts';
 import type { Literal } from '../../compiler/syntax/expressions/literals/literals.ts';
@@ -30,12 +30,14 @@ import type { Printer, Printers } from '../printer.ts';
 const { lineSuffixBoundary, literalline, markAsRoot } = builders;
 
 /** Literals spanning lines, which print as copies. */
-type CopiedLiteral = TemplateLiteral | Docstring;
+type CopiedLiteral = TemplateLiteral | Docstring | Extract<Literal, { kind: 'StringLiteral' }>;
 
 /** Whether `node` is a template or docstring spanning lines. */
 export function isMultiLine(tree: SyntaxTree, node: SyntaxNode): node is CopiedLiteral {
   return (
-    (node.kind === 'TemplateLiteral' || node.kind === 'Docstring') &&
+    (node.kind === 'TemplateLiteral' ||
+      node.kind === 'Docstring' ||
+      node.kind === 'StringLiteral') &&
     splitLines(writtenText(tree, node)).length > 1
   );
 }
@@ -45,7 +47,9 @@ function writtenText(tree: SyntaxTree, node: SyntaxNode): string {
   return textOf(tree.source, spanIn(tree, node.span));
 }
 
-type LiteralNode = Literal | Extract<SyntaxNode, { kind: 'TemplateText' | 'Docstring' }>;
+type LiteralNode =
+  | Literal
+  | Extract<SyntaxNode, { kind: 'TemplateText' | 'Docstring' | 'RegexLiteral' }>;
 
 const asWritten = (printer: Printer, node: SyntaxNode): builders.Doc =>
   writtenText(printer.tree, node);
@@ -53,18 +57,23 @@ const asWritten = (printer: Printer, node: SyntaxNode): builders.Doc =>
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const literalPrinters: Printers<LiteralNode | TemplateLiteral> = {
   IntegerLiteral: asWritten,
+  RegexLiteral: asWritten,
   FloatLiteral: asWritten,
   DurationLiteral: asWritten,
-  StringLiteral: asWritten,
+  StringLiteral: printText,
   BooleanLiteral: asWritten,
   NoneLiteral: asWritten,
   TemplateText: asWritten,
-  Docstring: (printer, node) =>
-    isMultiLine(printer.tree, node) ? copied(printer.tree, node) : asWritten(printer, node),
+  Docstring: printText,
   TemplateLiteral: (printer, node) =>
     isMultiLine(printer.tree, node) ? copied(printer.tree, node) : oneLineTemplate(printer, node),
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
+
+function printText(printer: Printer, node: CopiedLiteral): builders.Doc {
+  const { tree } = printer;
+  return isMultiLine(tree, node) ? copied(tree, node) : asWritten(printer, node);
+}
 
 function oneLineTemplate(printer: Printer, node: TemplateLiteral): builders.Doc {
   const values = node.values.map((value) => printer.print(value));
@@ -130,7 +139,8 @@ function tokenValue(token: Token): unknown {
     case 'duration':
     case 'float':
     case 'string':
-    case 'docstring':
+    case 'rawString':
+    case 'regex':
       return [token.kind, String(token.value)];
     default:
       return token.kind;

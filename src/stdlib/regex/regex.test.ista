@@ -30,7 +30,7 @@ fn suite() -> Array<Test>: [
       assert(parsed("a(?=b)") != "ok")
       assert(parsed("(?<=a)b") != "ok")
     })
-    test("an invalid literal pattern panics where it is used", async fn(): {
+    test("an invalid pattern built with the constructor panics where it is used", async fn(): {
       assertEq(
         await expectPanic(fn(): Regex{"a)"}.test("a"))
         "'a)' is not a regular expression (error parsing regexp: unexpected ): `a)`)."
@@ -46,7 +46,10 @@ fn suite() -> Array<Test>: [
     })
     test("a regex is its pattern's text, in JSON too", fn(): {
       assertEq(String(Regex{"a+"}), "a+")
-      assertEq(json.stringify(Regex{"a+"}), "\"a+\"")
+      assert(/x/si == Regex{"(?is)x"})
+      assertEq(json.stringify(/x/si), json.stringify(/x/is))
+      assert(Regex{"(?si)x"} != /x/si)
+      assertEq(json.stringify(/a+/), "\"a+\"")
       assert(json.parse<Regex>("\"a+\"") is Ok(Regex{pattern is "a+"}))
       assert(json.parse<Regex>("\"(\"") is Err(...))
     })

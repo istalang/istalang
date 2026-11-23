@@ -4,10 +4,12 @@ import { diagnoseModule } from '../../compiler/compile.ts';
 import { type Files, idOf, programOf } from '../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../compiler/syntax/declarations/index.ts';
+import { nodesUnder } from '../../compiler/syntax/tree/index.ts';
 import { memo } from '../../foundation/structures/memo.ts';
 import { stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
 import { completionsAt } from './completion/index.ts';
 import { hoverAt } from './hover.ts';
+import { codeTokensOf } from './reading/tokens.ts';
 import { type OpenTexts, Workspace } from './workspace.ts';
 
 /** The program of `files`, with `open` laid over them, over the shipped std. */
@@ -140,4 +142,54 @@ describe('a workspace', () => {
       expect(checked).toHaveLength(2);
     });
   });
+});
+
+it('retokenizes a type application and comparison when a closing slash is added or removed', () => {
+  const main = idOf('main');
+  const { workspace } = workspaceOver({ main: '' });
+  for (const closed of [false, true, false]) {
+    const text = `fn main(): value<Int> /x${closed ? '/' : ''}\n`;
+    workspace.write(main, text);
+    const edited = workspace.treeOf(main);
+    const fresh = workspaceOver({ main: text }).workspace.treeOf(main);
+    expect(edited).toBeDefined();
+    expect(fresh).toBeDefined();
+    if (edited === undefined || fresh === undefined) {
+      throw new Error('missing module');
+    }
+    expect(edited.diagnostics).toEqual([]);
+    expect(codeTokensOf(edited)).toEqual(codeTokensOf(fresh));
+    expect(
+      codeTokensOf(edited)
+        .filter((t) => t.span.start === text.indexOf('/'))
+        .map((t) => t.kind),
+    ).toEqual([closed ? 'regex' : '/']);
+    const kinds = nodesUnder(edited, edited.root).map((node) => node.kind);
+    expect(kinds).toEqual(nodesUnder(fresh, fresh.root).map((node) => node.kind));
+    expect(kinds).toContain(closed ? 'RegexLiteral' : 'TypeApplication');
+  }
+});
+
+it('keeps a recovered function identical to a fresh workspace when an open index is removed and restored', () => {
+  const main = idOf('main');
+  const { workspace } = workspaceOver({ main: '' });
+  const ok = 'fn ok():\n  a\n  / ]/\n';
+  const broken = 'fn bad(): xs[1\n';
+  for (const header of [broken, '', broken, 'fn bad(): xs[1]\n']) {
+    const text = header + ok;
+    workspace.write(main, text);
+    const edited = workspace.treeOf(main);
+    const fresh = workspaceOver({ main: text }).workspace.treeOf(main);
+    if (edited === undefined || fresh === undefined) {
+      throw new Error('missing module');
+    }
+    expect(edited.diagnostics).toEqual(fresh.diagnostics);
+    expect(edited.diagnostics.filter((d) => d.span.start >= header.length)).toEqual([]);
+    expect(codeTokensOf(edited)).toEqual(codeTokensOf(fresh));
+    expect(codeTokensOf(edited).at(-1)).toMatchObject({ kind: 'regex', value: ' ]' });
+    expect(nodesUnder(edited, edited.root).map((node) => node.kind)).toEqual(
+      nodesUnder(fresh, fresh.root).map((node) => node.kind),
+    );
+    expect(nodesUnder(edited, edited.root).some((node) => node.kind === 'RegexLiteral')).toBe(true);
+  }
 });

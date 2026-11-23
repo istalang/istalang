@@ -10,16 +10,22 @@ import { kindsAndTexts, scanText, soleToken } from './scan.test-kit.ts';
 
 describe('punctuators', () => {
   it.each(punctuators)('scans %s alone', (punctuator) => {
-    expect(soleToken(punctuator)?.kind).toBe(punctuator);
+    const code = punctuator.startsWith('/') ? scanText(`n ${punctuator}`) : undefined;
+    expect(code?.tokens[1]?.kind ?? soleToken(punctuator)?.kind).toBe(punctuator);
   });
 
   it('separates any sequence of punctuators written with spaces', () => {
     fc.assert(
-      fc.property(fc.array(fc.constantFrom(...punctuators), { maxLength: 30 }), (sequence) => {
-        const scanned = scanText(sequence.join(' '));
-        expect(scanned.diagnostics).toEqual([]);
-        expect(kindsAndTexts(scanned).map(([kind]) => kind)).toEqual(sequence);
-      }),
+      fc.property(
+        fc.array(fc.constantFrom(...punctuators.filter((p) => p !== '/' && p !== '/=')), {
+          maxLength: 30,
+        }),
+        (sequence) => {
+          const scanned = scanText(sequence.join(' '));
+          expect(scanned.diagnostics).toEqual([]);
+          expect(kindsAndTexts(scanned).map(([kind]) => kind)).toEqual(sequence);
+        },
+      ),
     );
   });
 

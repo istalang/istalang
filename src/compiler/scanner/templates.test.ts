@@ -14,7 +14,7 @@ import { losslessnessViolations, scanMalformed, scanText, soleToken } from './sc
 const {
   invalidEscape,
   templateNestingTooDeep,
-  unterminatedDocstring,
+  unterminatedRawString,
   unterminatedTemplate,
   unterminatedTemplateValue,
 } = scannerDiagnostics;
@@ -120,7 +120,7 @@ describe('docstrings', () => {
     [`${q3}\n    Raw: \\d and "quotes".\n    ${q3}`, 'Raw: \\d and "quotes".'],
     [`${q3}${q3}`, ''],
   ])('scans %j', (text, value) => {
-    expect(soleToken(text)).toMatchObject({ kind: 'docstring', value });
+    expect(soleToken(text)).toMatchObject({ kind: 'rawString', value });
   });
 
   it('scans "" as an empty string, not a docstring', () => {
@@ -140,7 +140,7 @@ describe('malformed', () => {
   });
 
   it('reports a docstring with no closing delimiter at its opening one', () => {
-    expect(scanMalformed(`${q3}open`)).toMatchObject(reportedOnce(unterminatedDocstring.code, q3));
+    expect(scanMalformed(`${q3}open`)).toMatchObject(reportedOnce(unterminatedRawString.code, q3));
   });
 
   it('reports a backslash ending a line of a template, and keeps the line break', () => {

@@ -45,9 +45,11 @@ import {
   spanIn,
 } from '../syntax/tree/positions.ts';
 import type { TypeLevel, TypeNode } from '../syntax/types/index.ts';
-import { unclosedBracketEnds } from './cursor/brackets.ts';
 import { Cursor, type CursorKind } from './cursor/index.ts';
 import { parserDiagnostics } from './diagnostics.ts';
+
+/** How the grammar reads an opener on the next line of a list (§2.1). */
+export type ListItemStart = 'always' | 'glued' | 'never';
 
 /** The entry point of each grammar category, wired in by grammar/index.ts. */
 export interface Grammar {
@@ -68,11 +70,9 @@ export interface Grammar {
    */
   readonly value: (parser: Parser, opener: number) => Expression;
   /**
-   * Whether a token of `kind`, first on its line inside a list, starts an item rather than
-   * continuing the one before (layout/item-breaks.ts), given the `next` token's kind, and `spaced`
-   * when a space parts the two on one line.
+   * Whether an item-start on a new list line (§2.1) depends on glue to its operand.
    */
-  readonly startsItemOnNewLine: (kind: CursorKind, next: CursorKind, spaced: boolean) => boolean;
+  readonly lineStartRole: (kind: CursorKind, next: CursorKind) => ListItemStart;
   readonly type: (parser: Parser, minLevel: TypeLevel) => TypeNode;
   /** A parameter's type, the one place `&T` is allowed (§7.3). */
   readonly parameterType: (parser: Parser) => TypeNode;
@@ -114,15 +114,12 @@ export class Parser implements SegmentBases {
   readonly #bases = new Map<Segment, number>();
   #place: Place;
   #speculationDepth = 0;
-  #nesting = 0;
+  readonly #nesting: { depth: number };
 
-  constructor(source: SourceText, tokens: readonly Token[], grammar: Grammar) {
+  constructor(source: SourceText, cursor: Cursor, grammar: Grammar, nesting = { depth: 0 }) {
     this.#source = source;
-    const tokenColumn = (token: Token) => this.columnOf(token);
-    this.#cursor = new Cursor(tokens, undefined, {
-      unclosedEnds: unclosedBracketEnds(tokens, tokenColumn),
-      columnOf: tokenColumn,
-    });
+    this.#cursor = cursor;
+    this.#nesting = nesting;
     this.#grammar = grammar;
     this.#place = { segment: { kind: 'module' }, base: 0, itemStart: undefined };
     this.#bases.set(this.#place.segment, 0);
@@ -138,7 +135,7 @@ export class Parser implements SegmentBases {
    */
   withinTemplateValue<Result>(value: TemplateValue, parse: () => Result): Result {
     const outer = this.#cursor;
-    this.#cursor = new Cursor(value.tokens, value);
+    this.#cursor = new Cursor(value.tokens, value.span.start + 2);
     const result = this.#cursor.ignoringLineBreaks(parse);
     this.#cursor = outer;
     return result;
@@ -264,12 +261,12 @@ export class Parser implements SegmentBases {
    * limit is reached (grammar/nesting.ts).
    */
   descend<Result>(parse: () => Result): Result | undefined {
-    if (this.#nesting >= nestingLimit) {
+    if (this.#nesting.depth >= nestingLimit) {
       return undefined;
     }
-    this.#nesting += 1;
+    this.#nesting.depth += 1;
     const result = parse();
-    this.#nesting -= 1;
+    this.#nesting.depth -= 1;
     return result;
   }
 
@@ -304,9 +301,9 @@ export class Parser implements SegmentBases {
     return this.#grammar.value(this, opener);
   }
 
-  /** The grammar's `startsItemOnNewLine`. */
-  startsItemOnNewLine(kind: CursorKind, next: CursorKind, spaced: boolean): boolean {
-    return this.#grammar.startsItemOnNewLine(kind, next, spaced);
+  /** The grammar's list boundary classification. */
+  lineStartRole(kind: CursorKind, next: CursorKind): ListItemStart {
+    return this.#grammar.lineStartRole(kind, next);
   }
 
   type(minLevel: TypeLevel = 'union'): TypeNode {
@@ -443,8 +440,8 @@ export class Parser implements SegmentBases {
         return this.cursor.inTemplateValue ? "'}'" : 'the end of the input';
       case 'template':
         return 'a template';
-      case 'docstring':
-        return 'a docstring';
+      case 'rawString':
+        return 'a triple-quoted string';
       case 'identifier':
         return `name '${this.textOf(this.cursor.token)}'`;
       case 'integer':

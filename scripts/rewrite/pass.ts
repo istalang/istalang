@@ -12,8 +12,7 @@
  * reports.
  */
 
-import { parse } from '../../src/compiler/parser/parse.ts';
-import { scan } from '../../src/compiler/scanner/scan.ts';
+import { parse, scan } from '../../src/compiler/parser/parse.ts';
 import type { Token } from '../../src/compiler/syntax/tokens/index.ts';
 import type { SyntaxTree } from '../../src/compiler/syntax/tree/index.ts';
 import { createSourceText, type SourceText } from '../../src/foundation/text/source-text.ts';

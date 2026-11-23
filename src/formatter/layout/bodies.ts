@@ -18,13 +18,14 @@ import { builders } from 'prettier/doc';
 import type { Docstring } from '../../compiler/syntax/declarations/index.ts';
 import type { Annotatable, Annotation } from '../../compiler/syntax/items.ts';
 import type { Block } from '../../compiler/syntax/statements/index.ts';
+import { rawStringDelimiter } from '../../compiler/syntax/tokens/index.ts';
 import { extentIn, fieldChildrenOf, type SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import type { Printer } from '../printer.ts';
 import { standingIn } from './brackets.ts';
-import { blankBetween, hasComments, hugging, itemLines } from './lists.ts';
+import { blankBetween, hasComments, hugging, itemLines, parenthesized } from './lists.ts';
 
-const { hardline, indent, line } = builders;
+const { hardline, ifBreak, indent, line } = builders;
 
 /** Kinds that open a body of their own, which an `else` after them could continue. */
 const bodyOpeners: ReadonlySet<SyntaxNode['kind']> = new Set([
@@ -73,18 +74,22 @@ function startsWithBrace(printer: Printer, block: Block, statement: SyntaxNode):
  * `block` after its header's `:`, which the caller prints; the caller groups header and body, so a
  * comment ending the header's line breaks the body onto the next.
  */
-export function body(printer: Printer, block: Block): builders.Doc {
+export function body(
+  printer: Printer,
+  block: Block,
+  contents = printer.print(block),
+): builders.Doc {
   const [only, ...rest] = block.statements;
   const header = printer.dangling(block);
   if (only === undefined || rest.length > 0 || opensBody(only)) {
-    return [header, indent([hardline, printer.print(block)])];
+    return [header, indent([hardline, contents])];
   }
   if (startsWithBrace(printer, block, only)) {
-    return [header, ' ', printer.print(block)];
+    return [header, ' ', contents];
   }
-  const indented = indent([line, printer.print(block)]);
+  const indented = indent([line, contents]);
   return hugsItsBrackets(printer, only)
-    ? [header, hugging([' ', printer.print(block), ''], indented)]
+    ? [header, hugging([' ', contents, ''], indented)]
     : [header, indented];
 }
 
@@ -128,6 +133,25 @@ export function functionBody(
   block: Block,
 ): builders.Doc {
   if (doc === undefined) {
+    // On a broken header a bare raw-string value would occupy the documentation slot.
+    const [first] = block.statements;
+    if (
+      first?.kind === 'ExpressionStatement' &&
+      first.expression.kind === 'StringLiteral' &&
+      (first.annotations?.length ?? 0) === 0 &&
+      printer.tree.source.text.startsWith(
+        rawStringDelimiter,
+        extentIn(printer.tree, first.expression).start,
+      )
+    ) {
+      const text = printer.print(first.expression);
+      const guarded = printer.withComments(first, ifBreak(parenthesized(text), text));
+      return body(
+        printer,
+        block,
+        printer.withComments(block, itemLines(printer, block.statements, guarded)),
+      );
+    }
     return body(printer, block);
   }
   const blank = blankBetween(printer, doc, block) ? hardline : '';

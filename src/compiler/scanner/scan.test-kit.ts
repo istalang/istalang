@@ -16,8 +16,8 @@ import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnost
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { textOf } from '../../foundation/text/span.ts';
+import { scan } from '../parser/parse.ts';
 import type { ScanResult, Token } from '../syntax/tokens/index.ts';
-import { scan } from './scan.ts';
 
 interface ScannedText extends ScanResult {
   readonly source: SourceText;

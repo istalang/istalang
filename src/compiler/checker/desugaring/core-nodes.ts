@@ -11,11 +11,14 @@
  *   it holds. A core declaring constants is a block expression (§10.1), its value last.
  */
 
-import { languageModules } from '../../../foundation/language/well-known/index.ts';
+import {
+  languageModules,
+  type WellKnownDeclaration,
+} from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { synthesizedVariable } from '../../binder/entities.ts';
 import type { Call, CallArgument } from '../../syntax/expressions/calls.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
+import type { Expression, StructLiteral } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
@@ -93,10 +96,42 @@ export function preludeName(
   name: string,
   span: AnchoredSpan,
 ): Identifier {
-  const entity =
-    context.checker.wellKnownEntity({ module: languageModules.prelude, name }) ??
-    unreachable(`The prelude declares '${name}'.`);
-  return bound(synthesized(origin, { kind: 'Identifier', span, text: name } as const), entity);
+  return (
+    stdName(context, origin, { module: languageModules.prelude, name }, span) ??
+    unreachable(`The prelude declares '${name}'.`)
+  );
+}
+
+/** A well-known name, bound through its module role even when a caller shadows the spelling. */
+export function stdName(
+  context: BodyContext,
+  origin: Origin,
+  declaration: WellKnownDeclaration,
+  span: AnchoredSpan,
+): Identifier | undefined {
+  const entity = context.checker.wellKnownEntity(declaration);
+  return entity === undefined
+    ? undefined
+    : bound(
+        synthesized(origin, { kind: 'Identifier', span, text: declaration.name } as const),
+        entity,
+      );
+}
+
+/** Constructs the named struct at the sugar's span using ordinary field-initializer rules. */
+export function structLiteralOf(
+  origin: Origin,
+  name: Identifier,
+  items: StructLiteral['items'],
+): StructLiteral {
+  const { span } = name;
+  const type = synthesized(origin, {
+    kind: 'NamedType',
+    span,
+    path: [name],
+    typeArguments: [],
+  } as const);
+  return synthesized(origin, { kind: 'StructLiteral', span, type, items });
 }
 
 /** The String `value` at `span`. */
