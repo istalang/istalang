@@ -41,15 +41,7 @@ const helpers = [
   ['rt.builders', ['items', 'entries', 'cell', 'append', 'appendEntry']],
   [
     'rt.primitives',
-    [
-      'floorDivide',
-      'remainder',
-      'intPower',
-      'shiftLeft',
-      'shiftRight',
-      'floatCompare',
-      'intFromFloat',
-    ],
+    ['nonZero', 'intPower', 'shiftLeft', 'shiftRight', 'floatCompare', 'intFromFloat'],
   ],
   ['rt.places', ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference']],
   ['rt.transients', ['sharedTransient', 'shareTransient', 'unshareTransient']],

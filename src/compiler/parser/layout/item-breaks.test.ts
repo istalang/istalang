@@ -195,8 +195,8 @@ describe('what starts an item vs what continues an item (§6)', () => {
   it.each([
     [
       'binary operators (+, /, //, %, **, ==, !=, <, <=, >, >=, and, or, ??, |, ^, <<, >>)',
-      '[\n  a\n    + b\n    / c\n    // d\n    % e\n    ** f\n    == g\n    and h\n    or i\n    ?? j\n]',
-      '[a + b / c // d % e ** f == g and h or i ?? j]',
+      '[\n  a\n    + b\n    / c\n    % e\n    ** f\n    == g\n    and h\n    or i\n    ?? j\n]',
+      '[a + b / c % e ** f == g and h or i ?? j]',
     ],
     [
       'spaced "- 1", "* 2", "& mask", ".. 5" and "..= 5" continue the item',

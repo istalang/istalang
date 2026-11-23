@@ -4,7 +4,7 @@
  * - `and` inside `or`: `a or (b and c)`;
  * - a bitwise operator or a shift beside an operator of another level: `(a & b) == c`, which C
  *   reads as `a & (b == c)`, `(a & b) | c`, `a << (b + c)`;
- * - `%` beside `*`, `/` or `//`: `(a * b) % c`;
+ * - `%` beside `*` or `/`: `(a * b) % c`;
  * - `not` over a comparison: `not (a == b)`, never `(not a) == b`.
  * Each wraps an operand that binds tighter than its operator, so the parentheses change nothing
  * the program means. Parentheses written in the source are kept as any node is (Parenthesized).
@@ -43,7 +43,7 @@ function mixesBitwise(outer: PrecedenceLevel, inner: PrecedenceLevel): boolean {
   return outer !== inner && (bitwiseLevels.has(outer) || bitwiseLevels.has(inner));
 }
 
-/** Whether two binary operators read better apart: `and` inside `or`, `%` beside `*`, `/`, `//`. */
+/** Whether two binary operators read better apart: `and` inside `or`, `%` beside `*` or `/`. */
 function mixesOperators(outer: BinaryOperator, inner: BinaryOperator): boolean {
   if (outer === 'or') {
     return inner === 'and';

@@ -31,8 +31,7 @@ fn Decimal.from(value: Int) -> Decimal: _decimal(value, 0)
 # Truncates toward zero.
 fn Int.from(value: Decimal) -> Int:
   const units, scale = value._parts()
-  const divisor = 10 ** scale
-  if units < 0: -((-units) // divisor) else: units // divisor
+  math.div(units, 10 ** scale)
 
 # The nearest float, which reading its text gives.
 fn Float.from(value: Decimal) -> Float:
@@ -153,19 +152,36 @@ fn divide(
 ) -> Decimal:
   divide(Decimal(left), right, places, mode)
 
-# As on ints, `a == (a // b) * b + a % b`, and `%` takes the divisor's sign (§10.2).
-fn floorDivide(left: Decimal, right: Decimal) -> Decimal:
-  const dividend, divisor = _ratio(left, right)
-  Decimal(dividend // divisor)
+# Integer quotients and remainders on aligned units inherit the Int operations’ sign rules.
+fn div(a: Decimal, b: Decimal) -> Decimal:
+  const (x, y), _ = _aligned(a, b)
+  Decimal(math.div(x, y))
 
-fn floorDivide(left: Decimal, right: Int) -> Decimal:
-  left // Decimal(right)
+fn div(a: Decimal, b: Int) -> Decimal: div(a, Decimal(b))
 
-fn floorDivide(left: Int, right: Decimal) -> Decimal:
-  Decimal(left) // right
+fn div(a: Int, b: Decimal) -> Decimal: div(Decimal(a), b)
+
+fn floorDiv(a: Decimal, b: Decimal) -> Decimal:
+  const (x, y), _ = _aligned(a, b)
+  Decimal(math.floorDiv(x, y))
+
+fn floorDiv(a: Decimal, b: Int) -> Decimal:
+  floorDiv(a, Decimal(b))
+
+fn floorDiv(a: Int, b: Decimal) -> Decimal:
+  floorDiv(Decimal(a), b)
+
+fn mod(a: Decimal, b: Decimal) -> Decimal:
+  const (x, y), scale = _aligned(a, b)
+  _of(math.mod(x, y), scale)
+
+fn mod(a: Decimal, b: Int) -> Decimal: mod(a, Decimal(b))
+
+fn mod(a: Int, b: Decimal) -> Decimal: mod(Decimal(a), b)
 
 fn op_remainder(left: Decimal, right: Decimal) -> Decimal:
-  left - (left // right) * right
+  const (x, y), scale = _aligned(left, right)
+  _of(x % y, scale)
 
 fn op_remainder(left: Decimal, right: Int) -> Decimal:
   left % Decimal(right)
@@ -221,7 +237,7 @@ fn _of(units: Int, scale: Int) -> Decimal:
     const taken = math.min(run, places)
     const divisor = 10 ** taken
     if rest % divisor == 0:
-      rest = rest // divisor
+      rest = math.div(rest, divisor)
       places -= taken
       run *= 2
     else: run = 1
@@ -249,26 +265,25 @@ fn _scaledQuotient(dividend: Int, divisor: Int, shift: Int, mode: Rounding) -> I
 # `dividend / divisor` rounded to an int in `mode`: a tie compares twice the remainder with the
 # divisor, so it is found exactly.
 fn _rounded(dividend: Int, divisor: Int, mode: Rounding) -> Int:
-  if divisor < 0: return _rounded(-dividend, -divisor, mode)
-  const quotient = dividend // divisor
+  const towardZero = math.div(dividend, divisor)
   const remainder = dividend % divisor
-  if remainder == 0: return quotient
-  const half = op_compare(2 * remainder, divisor)
-  const below = quotient
-  const above = quotient + 1
+  if remainder == 0: return towardZero
+  const negative = (dividend < 0) != (divisor < 0)
+  const away = if negative: towardZero - 1 else: towardZero + 1
+  const half = op_compare(2 * math.abs(remainder), math.abs(divisor))
   match mode:
-    case Rounding.Floor: below
-    case Rounding.Ceiling: above
-    case Rounding.TowardZero:
-      if dividend < 0: above else: below
-    case Rounding.AwayFromZero:
-      if dividend < 0: below else: above
+    case Rounding.Floor:
+      if negative: away else: towardZero
+    case Rounding.Ceiling:
+      if negative: towardZero else: away
+    case Rounding.TowardZero: towardZero
+    case Rounding.AwayFromZero: away
     case Rounding.HalfEven:
-      if half < 0 or (half == 0 and below % 2 == 0): below
-      else: above
+      if half < 0 or (half == 0 and towardZero % 2 == 0):
+        towardZero
+      else: away
     case Rounding.HalfAwayFromZero:
-      if half < 0 or (half == 0 and dividend < 0): below
-      else: above
+      if half < 0: towardZero else: away
 
 # A count of places after the point; a negative one is a bug in the program.
 fn _checkedPlaces(places: Int):

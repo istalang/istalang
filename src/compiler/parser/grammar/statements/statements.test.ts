@@ -73,7 +73,7 @@ describe('assignments', () => {
   it.each([
     ['_ = startSomething()', '(Assignment [_] = (Call startSomething []))'],
     ['count += 1', '(Assignment [count] += 1)'],
-    ['x[k] //= 2', '(Assignment [(Index x k)] //= 2)'],
+    ['x[k] %= 2', '(Assignment [(Index x k)] %= 2)'],
     ['u->name = "x"', '(Assignment [(MemberAccess (Dereference -> u) name)] = "x")'],
     ['*u = v', '(Assignment [(Dereference * u)] = v)'],
     ['a, b = (b, a)', '(Assignment [a b] = (Tuple [b a]))'],

@@ -63,7 +63,7 @@ describe('ista build', () => {
   it("gives the host's externs to the program and its panics back", async () => {
     const root = project({
       'main.ista':
-        'extern live async fn ask() -> Int\nlive async fn main() -> Int: 100 // await ask()\n',
+        'extern live async fn ask() -> Int\nlive async fn main() -> Int: div(100, await ask())\n',
     });
     const out = output();
     expect((await ista(root, 'build', 'main.ista', '--out', out)).code).toBe(0);

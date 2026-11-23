@@ -1,10 +1,10 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v7) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v9) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -26,6 +26,7 @@ carries one carries an `EncodedDefinition` (value, bytes, hash) or the text a bu
 (hash and base64 bytes), both made and read by `definition.ts` alone, so a change of encoding stays
 there. The host checks the envelope before admitting an in-memory deployment and when loading a
 stored Definition. Every other version is refused before execution or changes to instance state.
+Version 9 assigns primitive operations to truncating integer division and remainder. A version 7 Definition encodes floored results at those positions and needs its matching runtime. Version 8 belongs to the field-defaults ABI.
 An instance stays pinned to its original hash and needs a compatible runtime to resume.
 
 The toolchain's own output is trusted: encoded once, never read back or validated again.

@@ -57,7 +57,7 @@ fn repeat(self: String, count: Int) -> String:
   let rest = count
   while rest > 0:
     if rest % 2 == 1: repeated += doubled
-    rest = rest // 2
+    rest = div(rest, 2)
     if rest > 0: doubled += doubled
   repeated
 
@@ -129,7 +129,7 @@ fn _padding(text: String, length: Int, fill: String) -> String:
   const missing = length - text.length()
   const fillLength = fill.length()
   if missing <= 0 or fillLength == 0: return ""
-  fill.repeat(missing // fillLength) + fill.slice(0, missing % fillLength)
+  fill.repeat(div(missing, fillLength)) + fill.slice(0, missing % fillLength)
 
 fn _placeholder(digits: String) -> Int:
   match Int.parse(digits):

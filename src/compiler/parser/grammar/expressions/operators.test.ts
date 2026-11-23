@@ -12,7 +12,7 @@ describe('levels and associativity', () => {
   it.each([
     ['a or b and c', '(Binary a or (Binary b and c))'],
     ['a - b - c', '(Binary (Binary a - b) - c)'],
-    ['a // b % c', '(Binary (Binary a // b) % c)'],
+    ['a / b % c', '(Binary (Binary a / b) % c)'],
     ['a + b * c', '(Binary a + (Binary b * c))'],
     ['not a == b', '(Unary not (Binary a == b))'],
     ['not a and b', '(Binary (Unary not a) and b)'],
@@ -73,6 +73,7 @@ describe('reports', () => {
     ['-x.y ** 2 ** 3', prefixBeforePower.code, '-x.y ** 2 ** 3'],
     ['0..=', expected.code, ''],
     ['1 +', expected.code, ''],
+    ['a // b', parserDiagnostics.removedFloorDivision.code, '//'],
     ['1 + )', expected.code, ')'],
     ['a +\nb', expected.code, ''],
   ])('reports %j once', (text, code, spanText) => {

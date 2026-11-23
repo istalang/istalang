@@ -238,9 +238,10 @@
         { "name": "keyword.operator.range.ista", "match": "\\.\\.=?" },
         { "name": "keyword.operator.optional.ista", "match": "\\?->|\\?\\.|\\?\\?|\\?" },
         { "name": "keyword.operator.reference.ista", "match": "&" },
+        { "name": "invalid.illegal.operator.ista", "match": "//=?" },
         {
           "name": "keyword.operator.ista",
-          "match": "//=|//|\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|[-+*/%<>=]"
+          "match": "\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|[-+*/%<>=]"
         }
       ]
     },
