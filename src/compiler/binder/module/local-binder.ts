@@ -60,74 +60,10 @@ import {
   variableEntity,
 } from '../entities.ts';
 import { namingViolation } from '../naming.ts';
+import type { FreeName, LocalResult, PathRole, QualifiedPath, Role } from './local-result.ts';
 import { functionsNamed, holdsOwnCall, noOwnCall } from './own-calls.ts';
-import type { LocalEntity, Miss, Scope, ScopeSnapshot } from './scope.ts';
-import { type Visibility, VisibilityNotes } from './visibility.ts';
-
-/**
- * How a name is used: read as a value, named as a type, assigned to, or called. A called name that
- * no scope defines may still name functions argument-dependent lookup finds (§13.1), which only the
- * checker can tell, so it is no diagnostic here.
- */
-export type Role = 'value' | 'type' | 'assignment' | 'callee';
-
-/** A name no scope of its tree defines, resolved when the program is linked. */
-export interface FreeName {
-  readonly name: Identifier;
-  readonly role: Role;
-  readonly miss: Miss | undefined;
-  /**
-   * For a value or a callee, what it denotes if some enum of the program has a variant by its
-   * name: a variant is a value, and one with fields a function too (§5.3).
-   */
-  readonly variants: VariantsEntity | undefined;
-}
-
-/**
- * A qualified name whose head may be a module or an enum, and where it is written (`PathRole`). In
- * an expression, a part after an enum may also be a static function (`Color.default()`), which
- * only the checker can tell.
- */
-export interface QualifiedPath {
-  readonly parts: QualifiedName;
-  readonly role: PathRole;
-}
-
-/**
- * Where a path is written, which says what may follow a part nothing qualifies: in an expression a
- * value's member, in a type an associated type (§5.2), naming a pattern's or literal's type
- * nothing.
- */
-type PathRole = 'expression' | 'type' | 'named';
-
-/** What binding one tree produced. */
-export interface LocalResult {
-  readonly entities: ReadonlyMap<Identifier, LocalEntity>;
-  /**
-   * The variable each async function holds its own call in, when its name before a `.` reads it.
-   */
-  readonly ownCalls: ReadonlyMap<FunctionDeclaration | Lambda, VariableEntity>;
-  /**
-   * Names before a `.` that only linking can tell name functions, imported or the prelude's, which
-   * then denote no call (`useBeforeMember`).
-   */
-  readonly linkedHeads: readonly Identifier[];
-  readonly free: readonly FreeName[];
-  /**
-   * Uses of what the module's top level declares or imports, which a `*` import's name of theirs
-   * makes ambiguous (../link/star-imports.ts).
-   */
-  readonly topLevelUses: readonly Identifier[];
-  readonly paths: readonly QualifiedPath[];
-  readonly diagnostics: readonly Diagnostic<AnchoredSpan>[];
-  readonly visibility: Visibility;
-  /**
-   * What a bare name denotes when it may be any variant so named: one entity per name per module.
-   */
-  readonly variantsNamed: (name: string) => VariantsEntity;
-  /** Every entity the tree's scopes defined. */
-  readonly defined: ReadonlySet<LocalEntity>;
-}
+import type { LocalEntity, Scope, ScopeSnapshot } from './scope.ts';
+import { VisibilityNotes } from './visibility.ts';
 
 /** Per module, by its items, the entity of each bare name that may be any variant so named. */
 const variantsByModule = new SequenceMemo<Module['items'][number], Map<string, VariantsEntity>>();
@@ -193,6 +129,7 @@ export class LocalBinder {
   readonly module: ModuleId;
   readonly #entities = new Map<Identifier, LocalEntity>();
   readonly #free: FreeName[] = [];
+  readonly #patternBindings: Identifier[] = [];
   readonly #topLevelUses: Identifier[] = [];
   readonly #paths: QualifiedPath[] = [];
   readonly #diagnostics: Diagnostic<AnchoredSpan>[] = [];
@@ -213,6 +150,7 @@ export class LocalBinder {
       ownCalls: this.#ownCalls,
       linkedHeads: this.#linkedHeads,
       free: this.#free,
+      patternBindings: this.#patternBindings,
       topLevelUses: this.#topLevelUses,
       paths: this.#paths,
       diagnostics: this.#diagnostics,
@@ -236,6 +174,13 @@ export class LocalBinder {
     this.#diagnostics.push(diagnostic);
   }
 
+  /** A testing binder obscures a module constant only where no closer local already hides it. */
+  patternBinding(name: Identifier, scope: Scope): void {
+    if (scope.bindingLevel(name.text) !== 'local') {
+      this.#patternBindings.push(name);
+    }
+  }
+
   /** Resolves a use of `name`, or leaves it free for linking. */
   use(name: Identifier, scope: Scope, role: Role): void {
     if (isMissingName(name) || (isUnnamed(name.text) && role === 'assignment')) {
@@ -252,7 +197,7 @@ export class LocalBinder {
       this.#free.push({ name, role, miss: scope.explainMiss(name.text), variants });
     } else {
       this.record(name, entity);
-      if (scope.resolvesAtTopLevel(name.text)) {
+      if (scope.bindingLevel(name.text) === 'module') {
         this.#topLevelUses.push(name);
       }
     }

@@ -10,7 +10,7 @@ They meet on **node identity**. The binder memoizes one `VariableEntity` per dec
 @answer scope="Binder, checker body storage, and their readers · worktree p4-computed at 5403091 · 2026-11-05"
 @meta locale=en
 @source entities title="Entity kinds and their memo maps" path=src/compiler/binder/entities.ts lines=60:236
-@source localbinder title="LocalBinder: use, declare, record" path=src/compiler/binder/module/local-binder.ts lines=146:272
+@source localbinder title="LocalBinder: use, declare, record" path=src/compiler/binder/module/local-binder.ts lines=124:274
 @source scope title="Scope: define, lookup, misses" path=src/compiler/binder/module/scope.ts lines=67:161
 @source bindmodule title="bindModule: memo on the tree" path=src/compiler/binder/module/bind-module.ts lines=38:54
 @source statements title="Block pre-pass and variable declarations" path=src/compiler/binder/constructs/statements.ts lines=89:143
@@ -19,11 +19,12 @@ They meet on **node identity**. The binder memoizes one `VariableEntity` per dec
 @source links title="ModuleLinks and resolvedImport" path=src/compiler/binder/link/module-links.ts lines=15:33
 @source inputs title="recordedBindings: each answer an entry input" path=src/compiler/checker/wiring/program/program-inputs.ts lines=67:95
 @source variables title="VariableScope and checkVariableDeclaration" path=src/compiler/checker/constructs/statements/variables.ts lines=36:149
-@source names title="checkName, variableType, declaredOutsideBodies" path=src/compiler/checker/constructs/expressions/access/names.ts lines=24:98
+@source names title="checkName, readVariable, declaredOutsideBodies" path=src/compiler/checker/constructs/expressions/access/names.ts lines=35:177
 @source functions title="FunctionScopes.noteUse: captures" path=src/compiler/checker/constructs/closures/functions.ts lines=30:103
 @source passes title="Passes and PassTable" path=src/compiler/checker/contexts/passes.ts lines=27:198
 @source targets title="declareTargets" path=src/compiler/checker/constructs/patterns/targets.ts lines=15:26
-@source bodychecker title="BodyChecker tables and #checkedAt" path=src/compiler/checker/wiring/body/body-checker.ts lines=91:400
+@source bodychecker title="BodyChecker records and finished body" path=src/compiler/checker/wiring/body/body-checker/index.ts lines=100:313
+@source bodyfacts title="CheckedBody for a field pass" path=src/compiler/checker/wiring/body/facts/index.ts lines=337:343
 @source lowervars title="Lowering: registers by declaring Identifier" path=src/compiler/lowering/flow/writer.ts lines=206:221
 @source lowernames title="Lowering: a global name read" path=src/compiler/lowering/flow/parts.ts lines=148:178
 @source passbody title="Lowering: reading a field pass's body" path=src/compiler/lowering/functions/frames.ts lines=97:116
@@ -65,8 +66,8 @@ A `VariableOwner` is one of 14 node kinds: `VariableDeclaration`, `Parameter`, `
 | `VariableScope.#inCell` | declaring `Identifier` | in set | `noteReferenced`, `noteCaptured` | lowering: cell register |
 | `VariableScope.#references` | declaring `Identifier` | in set | `&` parameters | capture check, `isChangeable` |
 | `VariableScope.#targets` | `TargetOwner` node, per pass | `TargetBinding[]` with `path` | `declareTargets` | lowering `bindTargets` |
-| `BodyChecker.#types` | every `Expression`, per pass | `Type` | `#record` after each handler | lowering `typeOf`, hover |
-| `BodyChecker.#fits` | `ValueSite`, per pass | `Fit` (conversion, union member) | `fit` | lowering `fitted` |
+| `BodyChecker.#records.types` | every `Expression`, per pass | `Type` | `#record` after each handler | lowering `typeOf`, hover |
+| `BodyChecker.#records.fits` | `ValueSite`, per pass | `FitStep` (source, target and their fit) | `fit` | lowering `fitted` |
 | `CallRecords` (`BodyContext.calls`) | `ResolvedSite`, per pass | `ResolvedCall` | `calls.record` | lowering `closeCall`, signature help |
 | `FunctionScope.#captures` | declaring `Identifier` | `VariableEntity` | `noteUse` | `CheckedFunction.captures` |
 | lowering `Variables.#registers` | declaring `Identifier` | `Register` | `declareVariable` | `lowerNamed` via `registerOf(entity.name)` |
@@ -113,7 +114,7 @@ The example is `let total = price * qty`, later read inside a lambda: `fn(): log
 | vs-define | define | The entity's `name` is the declaring `Identifier` object itself; that object is the key everywhere after. | variable-flow | lb |
 | vs-input | entityOf | `useEntity` asks `Bindings.entityOf` through `recordedBindings`, so the answer joins the reads of the entry checking this body.[](source:inputs) | variable-flow | link |
 | vs-capture | noteUse | A frame captures the variable when its `reach` span does not enclose the declaring name's span; a captured `let` goes into `#inCell`.[](source:functions) | variable-flow | fns |
-| vs-type | typeOf | `variableType` asks `declaredOutsideBodies` first, then `VariableScope.typeOf(entity)`, which reads `#types` by `entity.name`. | variable-flow | vars |
+| vs-type | typeOf | `readVariable` asks `declaredOutsideBodies` first, then `VariableScope.typeOf(entity)`, which reads `#types` by `entity.name`. | variable-flow | vars |
 | vs-lower | registerOf | the flow writer declares a variable's register on its first write, a cell when `inCell(decl name)`, by `entity.name`; a read of it at a name is that register.[](source:lowervars) | variable-flow | low |
 
 ## How does one node get a different type in each field-loop pass? {#pass-records}
@@ -155,7 +156,7 @@ A field loop over `{ id: Int, label: String }` checks its body once per field. T
 | Lowering, a declaration | `targetsOf(owner)`, `inCell(name)` | `VariableScope.#targets`, `#inCell`, through `CheckedBody.instantiated` |
 | Lowering, a name read | `entityOf(name)`, then `registerOf(entity.name)` | binder, then lowering's own `#registers` |
 | Lowering, a closure | `functionOf(lambda).captures` | `FunctionScopes.#checked` |
-| Lowering, any value | `typeOf(node)`, `fitsAt(site)` | `BodyChecker.#types`, `#fits`, substituted per instance |
+| Lowering, any value | `typeOf(node)`, `fitsAt(site)` | `BodyChecker.#records.types`, `#records.fits`, substituted per instance.[](source:bodyfacts) |
 | Hover and inlay hints | `declaredTypeOf(entity.name)` | `bodyHolding(...)` then `VariableScope.#types`[](source:denotations) |
 | Completion | `visibleAt(module, offset)` | `VisibilityNotes` snapshot, then prelude, then variants |
 | The unused-`let` warning | `#types` entries without `#changed` | `VariableScope`, when the body finishes |

@@ -25,7 +25,8 @@ import { bindBlock } from '../constructs/statements.ts';
 import { bindType } from '../constructs/types.ts';
 import type { VariableEntity } from '../entities.ts';
 import { type Declared, declaredBy } from './declared.ts';
-import { LocalBinder, type LocalResult, type Walk } from './local-binder.ts';
+import { LocalBinder, type Walk } from './local-binder.ts';
+import type { LocalResult } from './local-result.ts';
 import { defineModuleScope, type ModuleScope } from './module-scope.ts';
 import { type LocalEntity, Scope } from './scope.ts';
 

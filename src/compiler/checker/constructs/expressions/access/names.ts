@@ -94,12 +94,7 @@ export function entityValueType(
     case undefined:
       return errorType;
     case 'variable':
-      if (entity.owner.kind === 'ContextConstantDeclaration') {
-        return contextConstantRead(context, node, entity.owner);
-      }
-      return localFunctionOf(entity) === undefined
-        ? variableType(context, entity)
-        : context.functions.typeOfFunction(context, node, entity);
+      return readVariable(context, node, entity);
     case 'functions': {
       const functions = namedFunctions(context, node);
       return functions === undefined ? errorType : checkFunctionValue(context, functions, expected);
@@ -143,9 +138,20 @@ function contextConstantRead(
   return context.checker.contextConstants.typeOf(declaration);
 }
 
-/** The type of `variable`, which isn't a local function, where a body reads it. */
-function variableType(context: BodyContext, variable: VariableEntity): Type {
-  return declaredOutsideBodies(context.checker, variable) ?? context.variables.typeOf(variable);
+/** Reading a local named function acquires a closure, or selects the callee of a value call. */
+function readVariable(context: BodyContext, name: Identifier, variable: VariableEntity): Type {
+  if (variable.owner.kind === 'ContextConstantDeclaration') {
+    return contextConstantRead(context, name, variable.owner);
+  }
+  const local = localFunctionOf(variable);
+  if (local === undefined) {
+    return declaredOutsideBodies(context.checker, variable) ?? context.variables.typeOf(variable);
+  }
+  const type = context.functions.typeOfFunction(context, name, variable);
+  if (type.kind !== 'error' && local.kind === 'FunctionDeclaration') {
+    context.valueCalls.readLocal(name, local);
+  }
+  return type;
 }
 
 /**

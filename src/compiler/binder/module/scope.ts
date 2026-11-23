@@ -170,10 +170,16 @@ export class Scope {
     return defining === undefined ? undefined : defining.#defined.get(name);
   }
 
-  /** Whether `name` resolves here to what the module's top level defines. */
-  resolvesAtTopLevel(name: string): boolean {
+  /** Where a name resolves, before the linker supplies imports and the prelude. */
+  bindingLevel(name: string): 'local' | 'module' | 'universe' | undefined {
     const defining = this.#definingScope(name, false);
-    return defining !== undefined && !defining.#isLocal && defining.#parent !== undefined;
+    if (defining === undefined) {
+      return undefined;
+    }
+    if (defining.#parent === undefined) {
+      return 'universe';
+    }
+    return defining.#isLocal ? 'local' : 'module';
   }
 
   /** The scope whose definition of `name` a lookup here finds. */

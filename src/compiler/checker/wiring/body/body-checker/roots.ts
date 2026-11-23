@@ -1,0 +1,74 @@
+/**
+ * Each separately checked body has its own function frame and result. Its root determines which
+ * bindings are present initially and which values, including omitted defaults, lowering can enter.
+ */
+
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { Block, VariableDeclaration } from '../../../../syntax/statements/index.ts';
+import type { SignatureParameter } from '../../../check.ts';
+import { declareOwnCall } from '../../../constructs/closures/own-calls.ts';
+import type { ReturnScope } from '../../../constructs/closures/returns.ts';
+import {
+  type DefaultsBody,
+  defaultsBody,
+} from '../../../constructs/declarations/functions/parameters.ts';
+import { declareParameter, declareTargets } from '../../../constructs/patterns/targets.ts';
+import type { BodyContext } from '../../../contexts/body-context.ts';
+import { blockTail } from '../../../rules/agreement.ts';
+import type { FlowRoot } from '../../../rules/flow/build/index.ts';
+import type { CheckedBody } from '../../../surface/checked-body.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { unitType } from '../../../types/type/primitives.ts';
+
+type Finish = (roots: readonly FlowRoot[], type: Type) => CheckedBody;
+
+export class BodyRoots {
+  readonly #context: BodyContext;
+  readonly #result: ReturnScope;
+  readonly #finished: Finish;
+
+  constructor(context: BodyContext, result: ReturnScope, finish: Finish) {
+    this.#context = context;
+    this.#result = result;
+    this.#finished = finish;
+  }
+
+  /** Checks a function's body against its parameters and its declared result, if any. */
+  checkFunction(body: Block, parameters: readonly SignatureParameter[]): CheckedBody {
+    for (const parameter of parameters) {
+      declareParameter(this.#context, parameter);
+    }
+    declareOwnCall(this.#context);
+    const tail = this.#context.block(body, this.#result.declared);
+    const result = this.#result.result(this.#context, blockTail(body, tail));
+    return this.#finished([{ root: body, parameters }], result);
+  }
+
+  /**
+   * Parameter defaults share a checking context. A parameter enters scope after its default,
+   * so each expression sees the preceding parameters.
+   */
+  parameterDefaults(): DefaultsBody {
+    return defaultsBody({
+      expect: (value, declared) => this.#context.expect(value, declared),
+      declare: (parameter) => declareParameter(this.#context, parameter),
+      finished: (roots) => this.#finished(roots, unitType),
+    });
+  }
+
+  /** Checks a value of its own, such as a constant's initializer, against the declared result. */
+  checkValue(node: Expression): CheckedBody {
+    const { declared } = this.#result;
+    const type = this.#context.expect(node, declared);
+    return this.#finished([{ root: node, parameters: [] }], declared ?? type);
+  }
+
+  /** Checks a top-level constant (§5.1): its initializer as `checkValue` does, then its targets. */
+  checkConstant(declaration: VariableDeclaration): CheckedBody {
+    const { declared } = this.#result;
+    const type = this.#context.expect(declaration.initializer, declared);
+    const value = declared ?? type;
+    declareTargets(this.#context, declaration, value);
+    return this.#finished([{ root: declaration.initializer, parameters: [] }], value);
+  }
+}

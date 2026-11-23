@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [reuse, checker, calls, resolution, overloads, traits, witnesses]
 ---
 
@@ -77,6 +77,8 @@ tags: [reuse, checker, calls, resolution, overloads, traits, witnesses]
 - check `for`/comprehension/spread iteration → `checkIterated`, `iteratedItem`, `checkLoopOver` (`src/compiler/checker/constructs/loops/iteration.ts`)
 
 ## One-way rules
+
+- Record an annotated declaration’s committed use with `noteFunctionUses` (`checker/rules/annotations/uses.ts`). The completed body supplies calls and function values, including implicit calls. A local function used as a value supplies its declaration at the name; when used as a bare callee, it supplies it at the successfully bound value call. The module resolves `@Warn` messages after checking its declarations. An alias must record its target at the source use.
 
 - Every resolved call is built through `callMade` (`src/compiler/checker/resolution/choosing/calls-made.ts`).
 - Extensible protocol calls (`iterate`, `op_setIndex`, `op_compare`, `includes`, `onAwait`) use `implicitCall`, or `applyImplicitCall` and `recordImplicitCall`; prelude-owned helpers use `preludeCall`.

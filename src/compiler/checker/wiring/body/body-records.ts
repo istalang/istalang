@@ -1,5 +1,5 @@
 /**
- * What checking one body records of its nodes (body-checker.ts), each record kept per pass of a
+ * What checking one body records of its nodes (body-checker/index.ts), each record kept per pass of a
  * field loop (passes.ts), so the body reads as each pass checked it, and the passes nested in it
  * the same way. The facts a CheckedBody answers are read from these records and from the body's
  * units (wiring/body/facts/recorded-body.ts).

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -88,6 +88,8 @@ tags: [reuse, language, modules, program, binder, names]
 - collect all phase diagnostics or compile a program or its tests to a `Definition` → `diagnose`, `compileProgram`, `compileTests` (`src/compiler/compile.ts`)
 
 ## One-way rules
+
+- Binding a testing pattern remembers a bare name only where no local definition hides it. Linking then checks the ordinary candidates for module constants, distinguishing a unique declaration from a star-import ambiguity (`checkPatternConstants` in `src/compiler/binder/link/star-imports.ts`).
 
 - Never spell a language-known module, declaration, variant, annotation or protocol function as a string literal; import it from `src/foundation/language/well-known/index.ts`.
 - Ask whether a name is the unnamed `_` with `isUnnamed`, whether a bare pattern name binds with `bindsInPattern`, and whether a name is cased as a type's with `casedAsType` (`src/foundation/language/naming.ts`); never compare against `'_'` or test a letter's case by hand.
