@@ -31,7 +31,7 @@ P21 and the type-algebra refactor are on main at `b0b5024d0`. The [proposal](../
 
 Each batch updates its proposal rows, affected spec chapters and reuse/architecture entries. Run `npm run verify` before every commit. Use cold QA for behavior batches. For the rename, run the red/green collision test, the parser’s `operators.test.ts`, the runtime’s `primitives.test.ts` and the operator corpus.
 
-Each implementer spawns a fresh Claude reviewer with `hcom claude --agent reviewer`. The reviewer’s first priority is code quality, especially DRY, cohesion, encapsulation of complexity and one consistent way to represent or implement each rule. Send the same reviewer the disposition of every reported issue and the revised diff after fixes, including fixes prompted by QA. Repeat until that reviewer clears the final diff. Include the reviewer’s identity and final verdict in the phase report.
+Each implementer starts two independent reviewers in parallel with `hcom claude --agent reviewer` and `hcom codex --hcom-system-prompt "$(agenti reviewer)"`. Give each the same phase diff and acceptance criteria. Their first priority is code quality, especially DRY, cohesion, encapsulation of complexity and one consistent way to represent or implement each rule. Send both original reviewers the disposition of every reported issue and the revised diff after fixes, including fixes prompted by QA. Both must clear the same final diff. Record both identities and verdicts in the phase report.
 
 Use independent worktrees for parallel batches. The lead integrates shared std declarations, updates `Holder` and `Deferred` fields when both owners have landed, and runs cross-batch cases against the integrated feature.
 
