@@ -23,6 +23,7 @@
 
 import { parse } from '../../../compiler/parser/parse.ts';
 import { scan } from '../../../compiler/scanner/scan.ts';
+import { isModuleDirective } from '../../../compiler/syntax/declarations/module-directives.ts';
 import {
   buildsShared,
   literalNaming,
@@ -100,7 +101,7 @@ export function parsedPlaceAt(cursor: Cursor): ParsedPlace | NothingPlace {
 
 function kindAt(cursor: Cursor, parsed: PlaceholderParse): ParsedPlaceKind | 'nothing' {
   const { chain } = parsed;
-  if (chain.some(isImport) || lineOpensWith(cursor, 'import')) {
+  if (chain.some(isModuleDirective) || lineOpensWith(cursor, 'import')) {
     return 'import';
   }
   if (chain.at(-1)?.kind === 'StringLiteral') {
@@ -181,10 +182,6 @@ function isTypeArgument(chain: readonly SyntaxNode[]): boolean {
 /** Whether the cursor is in a comment, which holds no code whatever surrounds it. */
 export function isInComment({ tree, offset }: Cursor): boolean {
   return tree.comments.some(({ span }) => span.start < offset && offset <= span.end);
-}
-
-function isImport(node: SyntaxNode): boolean {
-  return node.kind === 'ImportDeclaration';
 }
 
 /** The placeholder fell inside a template's or a docstring's text, not in code. */

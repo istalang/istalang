@@ -17,6 +17,8 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { NamedFunction } from '../../../binder/bindings.ts';
+import { directFunction } from '../../../binder/function-names.ts';
 import {
   type FunctionDeclaration,
   type TraitDeclaration,
@@ -43,8 +45,7 @@ import { defaultArgument } from '../../types/written/type-arguments.ts';
 import { type Meeting, requiredOf } from './meetings.ts';
 
 /** A call through a union's trait, as a candidate: the required function, and how it is reached. */
-interface MembersCall {
-  readonly declaration: FunctionDeclaration;
+interface MembersCall extends NamedFunction {
   readonly requirement: Requirement & { readonly origin: MembersRequirement };
 }
 
@@ -123,7 +124,7 @@ function membersCall(
   const origin: MembersRequirement = { kind: 'members', on, through, member };
   const substitution = constraintSubstitution(traitMetBy(through, on, rules), on);
   return {
-    declaration,
+    ...directFunction(declaration),
     requirement: {
       declaration,
       substitution,

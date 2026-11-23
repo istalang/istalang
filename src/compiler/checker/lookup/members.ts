@@ -17,6 +17,7 @@
  * nothing, so offering any member would mislead.
  */
 
+import { uniqueFunctions } from '../../binder/function-names.ts';
 import type { ModuleId } from '../../program/program.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { MemberAccess } from '../../syntax/expressions/index.ts';
@@ -60,7 +61,7 @@ export function accessibleMembersOf(
   return {
     fields: fieldMembersOf(checker, type),
     variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],
-    methods: declarationsOf(callable(methods.met)),
+    methods: uniqueFunctions(callable(methods.met)),
     getters: gettersOf(checker, type, callable(getters.met)),
     keys: keyed.flatMap((each) =>
       keyNamesOf(each).map((name) => ({
@@ -89,8 +90,7 @@ function gettersOf(
   type: Type,
   candidates: readonly Candidate[],
 ): readonly ReadMember[] {
-  const byDeclaration = new Map(candidates.map((each) => [each.declaration, each]));
-  return [...byDeclaration.values()].map((candidate) => {
+  return uniqueFunctions(candidates).map((candidate) => {
     const result = checker.resultOf(candidate.declaration);
     const taken = selfInference(checker, candidate, type);
     const read =
@@ -98,7 +98,7 @@ function gettersOf(
         ? result
         : substitute(result, taken.inference.substitution(), checker.typeRules);
     return {
-      name: candidate.declaration.name.text,
+      name: candidate.name,
       declaration: candidate.declaration,
       type: read,
     };

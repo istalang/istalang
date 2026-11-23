@@ -15,10 +15,13 @@
  */
 
 import type { ModuleId } from '../../program/program.ts';
-import type { ImportDeclaration } from '../../syntax/declarations/index.ts';
+import type { ImportDeclaration } from '../../syntax/declarations/module-directives.ts';
+import type { BoundName } from '../bindings.ts';
+import { declaredName } from '../bindings.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import type { Entity } from '../entities.ts';
 import type { ModuleBindings } from '../module/bind-module.ts';
+import type { LinkedModules } from './exported.ts';
 import { type ModuleLinks, resolvedImport } from './module-links.ts';
 import { reusesPrelude } from './top-level-rules.ts';
 
@@ -56,17 +59,19 @@ export function linkStarImports(
  */
 export function beyondTopLevel(
   starred: ReadonlyMap<string, readonly Entity[]>,
-  prelude: ModuleBindings | undefined,
+  prelude: ReadonlyMap<string, Entity> | undefined,
 ): ReadonlyMap<string, readonly Entity[]> {
   const beyond = new Map<string, readonly Entity[]>(
-    [...(prelude?.exports ?? [])].map(([text, entity]) => [text, [entity]]),
+    [...(prelude ?? [])].map(([text, entity]) => [text, [entity]]),
   );
   for (const [text, entities] of starred) {
-    const preludeEntity = prelude?.exports.get(text);
+    const preludeEntity = prelude?.get(text);
     const reuses = entities.some((entity) => reusesPrelude(text, entity, prelude));
     beyond.set(
       text,
-      preludeEntity !== undefined && reuses ? [...entities, preludeEntity] : entities,
+      preludeEntity !== undefined && reuses && !entities.includes(preludeEntity)
+        ? [...entities, preludeEntity]
+        : entities,
     );
   }
   return beyond;
@@ -96,4 +101,26 @@ export function refuseAmbiguousUses(links: ModuleLinks): void {
       links.refused.add(use);
     }
   }
+}
+
+/** Recover the contributing bindings behind the unique entity selected outside the local scope. */
+export function outerBinding(
+  modules: LinkedModules,
+  links: ModuleLinks,
+  text: string,
+  entity: Entity,
+): BoundName {
+  const targets = modules.program.modules.get(links.module)?.directiveTargets;
+  const sources = links.local.starImports.flatMap(
+    ({ declaration }) => targets?.get(declaration) ?? [],
+  );
+  const { prelude } = modules.program.roles;
+  if (prelude !== undefined && prelude !== links.module) {
+    sources.push(prelude);
+  }
+  const bindings = sources.flatMap((module) => {
+    const pub = modules.publicationsOf(module).get(text);
+    return pub?.entity === entity ? pub.bindings : [];
+  });
+  return bindings.length === 0 ? declaredName(entity) : { entity, bindings };
 }

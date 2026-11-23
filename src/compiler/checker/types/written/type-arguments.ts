@@ -95,6 +95,14 @@ export function defaultArgument(
 export function constrainArguments(checker: CheckerContext, module: ModuleId, list: ArgumentList) {
   noteConstraints(checker, module, list);
   const { at, declaration, types: typeArguments } = list;
+  // A fieldless non-generic extern with no associated types has no type match to reduce.
+  if (
+    declaration.kind === 'ExternStructDeclaration' &&
+    declaration.associatedTypes.length === 0 &&
+    declaration.typeParameters.length === 0
+  ) {
+    return;
+  }
   const reducesPerUse =
     declaration.kind !== 'TypeAliasDeclaration' ||
     declaration.type.kind === 'TypeMatch' ||

@@ -158,6 +158,7 @@ function names(...lines: readonly string[]): readonly string[] {
 it("offers a module's item words once each, only those a printed head starts with", () => {
   expect(names('‸')).toEqual([
     'import',
+    'export',
     'struct',
     'enum',
     'trait',

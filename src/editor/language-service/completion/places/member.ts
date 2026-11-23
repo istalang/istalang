@@ -18,14 +18,15 @@
  * for, the integer's members are offered, since `2.toString()` calls one (§3.1).
  */
 
+import type { NamedFunction } from '../../../../compiler/binder/bindings.ts';
 import {
   boundTypeEntity,
   type NamespaceEntity,
   namesType,
 } from '../../../../compiler/binder/entities.ts';
+import { directFunction } from '../../../../compiler/binder/function-names.ts';
 import type { Checker } from '../../../../compiler/checker/check.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
-import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/index.ts';
 import { chainStepOf } from '../../../../compiler/syntax/expressions/chains.ts';
 import type { Expression, MemberAccess } from '../../../../compiler/syntax/expressions/index.ts';
 import { callOfCallee, qualifiedPath } from '../../../../compiler/syntax/expressions/readings.ts';
@@ -41,7 +42,7 @@ import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../../../compiler/syntax/types/index.ts';
 import { importedModule } from '../../reading/namespaces.ts';
-import type { Candidate, Subject } from '../candidate.ts';
+import type { Candidate } from '../candidate.ts';
 import { type Cursor, touchingBefore } from '../cursor.ts';
 
 /**
@@ -179,7 +180,7 @@ function typeMembers(
   }
   return [
     ...associated,
-    ...(names === 'value' ? functionsThrough('type', statics) : []),
+    ...(names === 'value' ? functionsThrough('type', statics.map(directFunction)) : []),
     ...variants.map(
       (variant): Candidate => ({
         name: variant.name,
@@ -232,16 +233,11 @@ function linkOf(tree: SyntaxTree, access: MemberAccess): Expression {
 /** The methods or statics of `functions`, reached through a value or a type. */
 function functionsThrough(
   through: 'value' | 'type',
-  functions: readonly FunctionDeclaration[],
+  functions: readonly NamedFunction[],
 ): readonly Candidate[] {
-  return onePerName(functions, (declaration) => ({ kind: 'function', declaration, through }));
-}
-
-/** One candidate per name, overloads alike, naming one of them as `subjectOf` makes it. */
-function onePerName(
-  functions: readonly FunctionDeclaration[],
-  subjectOf: (declaration: FunctionDeclaration) => Subject,
-): readonly Candidate[] {
-  const byName = new Map(functions.map((each) => [each.name.text, each]));
-  return [...byName].map(([name, declaration]) => ({ name, subject: subjectOf(declaration) }));
+  const byName = new Map(functions.map(({ declaration, name }) => [name, declaration]));
+  return [...byName].map(([name, declaration]) => ({
+    name,
+    subject: { kind: 'function', declaration, through },
+  }));
 }

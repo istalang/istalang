@@ -19,14 +19,15 @@
 
 import { programModule } from '../../../../../compiler/program/program.ts';
 import {
-  type ImportDeclaration,
   importedNames,
-} from '../../../../../compiler/syntax/declarations/index.ts';
+  isModuleDirective,
+  type ModuleDirective,
+} from '../../../../../compiler/syntax/declarations/module-directives.ts';
 import type { Token } from '../../../../../compiler/syntax/tokens/index.ts';
-import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
 import { lineStartAt } from '../../../../../foundation/text/line-map.ts';
+import { textOf } from '../../../../../foundation/text/span.ts';
 import { codeTokensOf } from '../../../reading/tokens.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
@@ -36,18 +37,18 @@ import { modulePathsAt } from './module-paths.ts';
 type ImportPlace = Extract<ParsedPlace, { readonly kind: 'import' }>;
 
 export function offerImport(cursor: Cursor, { parsed }: ImportPlace): readonly Candidate[] {
-  const statement = parsed.chain.find(isImportDeclaration);
+  const statement = parsed.chain.find(isModuleDirective);
   if (statement !== undefined && parsed.chain.at(-1) === statement.path) {
     const opening = spanIn(parsed.tree, statement.path.span).start;
     return modulePathsAt(cursor, cursor.tree.source.text.slice(opening + 1, cursor.offset));
   }
   const { before } = cursor;
   if (statement !== undefined && startsName(cursor, statement, before)) {
-    return importable(cursor, spanIn(parsed.tree, statement.span).start);
+    return importable(cursor, spanIn(parsed.tree, statement.span).start, statement.kind);
   }
   switch (before?.kind) {
     case '*':
-      return [word('as')];
+      return statement?.kind === 'ExportDeclaration' ? [word('from')] : [word('as')];
     case 'identifier':
     case ')':
       return awaitsFrom(cursor, before) ? [word('from')] : [];
@@ -62,7 +63,7 @@ export function offerImport(cursor: Cursor, { parsed }: ImportPlace): readonly C
  */
 function startsName(
   cursor: Cursor,
-  statement: ImportDeclaration,
+  statement: ModuleDirective,
   before: Token | undefined,
 ): boolean {
   switch (before?.kind) {
@@ -72,14 +73,14 @@ function startsName(
     case '(':
       return statement.isParenthesized;
     case 'identifier':
-      return statement.isParenthesized && !onCursorLine(cursor, before);
+      return (
+        (statement.kind === 'ExportDeclaration' &&
+          textOf(cursor.tree.source, before.span) === 'export') ||
+        (statement.isParenthesized && !onCursorLine(cursor, before))
+      );
     default:
       return false;
   }
-}
-
-function isImportDeclaration(node: SyntaxNode): node is ImportDeclaration {
-  return node.kind === 'ImportDeclaration';
 }
 
 /** Whether `token` stands on the cursor's line. */
@@ -95,11 +96,15 @@ function onCursorLine({ tree, offset }: Cursor, token: Token): boolean {
 function awaitsFrom({ tree, name: written }: Cursor, last: Token): boolean {
   const tokens = codeTokensOf(tree);
   const at = tokens.indexOf(last);
-  const start = tokens.findLastIndex((token, index) => index <= at && token.kind === 'import');
+  const start = tokens.findLastIndex(
+    (token, index) =>
+      index <= at &&
+      (token.kind === 'import' ||
+        (token.kind === 'identifier' && textOf(tree.source, token.span) === 'export')),
+  );
   const end = tokens.findIndex((token, index) => index > at && token.firstOnLine);
   const rest = tokens.slice(at + 1, end === -1 ? undefined : end);
-  const isFrom = (token: Token) =>
-    token !== written && tree.source.text.slice(token.span.start, token.span.end) === 'from';
+  const isFrom = (token: Token) => token !== written && textOf(tree.source, token.span) === 'from';
   return endsNames(tokens, start, at) && !rest.some(isFrom);
 }
 
@@ -111,7 +116,7 @@ function endsNames(tokens: readonly Token[], start: number, at: number): boolean
   const before = tokens[at - 1]?.kind ?? 'end';
   switch (tokens[at]?.kind) {
     case 'identifier':
-      return start >= 0 && namePrefixes.has(before);
+      return start >= 0 && (at === start + 1 || namePrefixes.has(before));
     case ')':
       return start >= 0 && tokens[start + 1]?.kind === '(';
     default:
@@ -131,8 +136,12 @@ function word(name: 'as' | 'from'): Candidate {
  * yet, the name being written aside. The module is the one the program loaded for the checked
  * tree's import there, which starts where the placeholder's does.
  */
-function importable({ checker, module, tree, name }: Cursor, start: number): readonly Candidate[] {
-  const { imports } = programModule(checker.program, module);
+function importable(
+  { checker, module, tree, name }: Cursor,
+  start: number,
+  kind: ModuleDirective['kind'],
+): readonly Candidate[] {
+  const { directiveTargets: imports } = programModule(checker.program, module);
   const imported = [...imports].find(([node]) => spanIn(tree, node.span).start === start)?.[1];
   if (imported === undefined) {
     return [];
@@ -141,7 +150,7 @@ function importable({ checker, module, tree, name }: Cursor, start: number): rea
     spanIn(tree, identifier.span).start === name?.span.start;
   const taken = new Set(
     [...imports].flatMap(([node, from]) =>
-      from === imported
+      from === imported && node.kind === kind
         ? importedNames(node)
             .map((each) => each.name)
             .filter((each) => !isWritten(each))

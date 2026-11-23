@@ -15,12 +15,14 @@ import {
   type Documented,
   type FunctionDeclaration,
   functionWords,
-  type ImportDeclaration,
-  type ImportItem,
   type Module,
   membersAsWritten,
   type TypeParameters,
 } from '../compiler/syntax/declarations/index.ts';
+import type {
+  ImportItem,
+  ModuleDirective,
+} from '../compiler/syntax/declarations/module-directives.ts';
 import type { Annotation } from '../compiler/syntax/items.ts';
 import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/modifiers.ts';
 import { bodyOf, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
@@ -39,7 +41,7 @@ const { hardline, join } = builders;
 type DeclarationKind =
   | Exclude<
       Declaration | DeclarationPart,
-      { kind: 'VariableDeclaration' | 'Docstring' | ImportDeclaration['kind'] | ImportItem['kind'] }
+      { kind: 'VariableDeclaration' | 'Docstring' | ModuleDirective['kind'] | ImportItem['kind'] }
     >
   | Module
   | Annotation;
@@ -101,10 +103,14 @@ function members(
 export const declarationPrinters: Printers<DeclarationKind> = {
   Module: (printer, node) => {
     const imports = node.items.filter((item) => item.kind === 'ImportDeclaration');
-    const others = node.items.filter((item) => item.kind !== 'ImportDeclaration');
+    const exports = node.items.filter((item) => item.kind === 'ExportDeclaration');
+    const others = node.items.filter(
+      (item) => item.kind !== 'ImportDeclaration' && item.kind !== 'ExportDeclaration',
+    );
     const sections = [
       node.doc === undefined ? [] : [printer.print(node.doc)],
       imports.length === 0 ? [] : [importBlock(printer, imports)],
+      exports.length === 0 ? [] : [importBlock(printer, exports)],
       others.length === 0 ? [] : [itemLines(printer, others)],
     ].flat();
     // A module without items prints nothing of its own: its comments lead it

@@ -113,10 +113,12 @@ describe('the declarations a name denotes', () => {
     }
   });
 
-  it('are none for a primitive type, `None` among them, and where no name stands', () => {
+  it('reach each primitive declaration in its home and find nothing outside a name', () => {
     const { program, named } = navigable({ main: 'fn f(x: Int, n: None) -> Int: x\n' });
-    expect(declaredAt(program, named('main', 'Int'))).toEqual([]);
-    expect(declaredAt(program, named('main', 'None'))).toEqual([]);
+    expect(declaredAt(program, named('main', 'Int'))).toEqual([expect.stringContaining('math:')]);
+    expect(declaredAt(program, named('main', 'None'))).toEqual([
+      expect.stringContaining('prelude:'),
+    ]);
     expect(declaredAround(program, idOf('main'), 'fn'.length)).toEqual([]);
   });
 

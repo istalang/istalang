@@ -1,40 +1,49 @@
-/**
- * What an importer sees of another module by name (§13.1, §18): its export, or, for a test module,
- * its private declaration too, so a test can mock what a module keeps private. A name it doesn't
- * see is reported on the importer's side, as private or as not exported.
- */
-
+/** Imports and re-exports resolve the published binding, including its contributors. Only a
+ * named import in a test module can reach a private declaration (§13.1, §18). */
 import { isTestModule, type ModuleId, type Program } from '../../program/program.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
+import type { Bindings, BoundName } from '../bindings.ts';
+import { asBinding, declaredName } from '../bindings.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
-import type { Entity } from '../entities.ts';
 import type { ModuleBindings } from '../module/bind-module.ts';
 import type { ModuleLinks } from './module-links.ts';
 
-/** The program linked and every module's own bindings. */
-export interface LinkedModules {
+export interface LinkedModules
+  extends Pick<Bindings, 'primitiveNamed' | 'exportsOf' | 'publicationsOf'> {
   readonly program: Program;
   readonly locals: ReadonlyMap<ModuleId, ModuleBindings>;
 }
 
-/** What the module of `links` sees as `name` of `module`, or a diagnostic saying why nothing. */
-export function exportedTo(
-  { program, locals }: LinkedModules,
+export function importedName(
+  modules: LinkedModules,
   links: ModuleLinks,
-  module: ModuleId,
+  source: ModuleId,
   name: Identifier,
-): Entity | undefined {
-  const target = locals.get(module);
-  const entity =
-    target?.exports.get(name.text) ??
-    (isTestModule(program, links.module) ? target?.privates.get(name.text) : undefined);
-  if (entity === undefined && target !== undefined) {
-    const label = program.modules.get(module)?.tree.source.path ?? module;
-    links.diagnostics.push(
-      target.privates.has(name.text)
-        ? binderDiagnostics.privateExport(name.span, label, name.text)
-        : binderDiagnostics.missingExport(name.span, label, name.text),
-    );
+): BoundName | undefined {
+  if (isTestModule(modules.program, links.module)) {
+    const privateEntity = modules.locals.get(source)?.privates.get(name.text);
+    if (privateEntity !== undefined) {
+      return declaredName(privateEntity);
+    }
   }
-  return entity;
+  return exportedName(modules, links, source, name);
+}
+
+export function exportedName(
+  modules: LinkedModules,
+  links: ModuleLinks,
+  source: ModuleId,
+  name: Identifier,
+): BoundName | undefined {
+  const pub = modules.publicationsOf(source).get(name.text);
+  if (pub !== undefined) {
+    return asBinding(pub);
+  }
+  const label = modules.program.modules.get(source)?.tree.source.path ?? source;
+  links.diagnostics.push(
+    modules.locals.get(source)?.privates.has(name.text)
+      ? binderDiagnostics.privateExport(name.span, label, name.text)
+      : binderDiagnostics.missingExport(name.span, label, name.text),
+  );
+  return undefined;
 }

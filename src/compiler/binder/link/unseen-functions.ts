@@ -24,6 +24,6 @@ export function unseenFunction(
   return memo(
     ofModule,
     name,
-    () => ({ kind: 'functions', module: id, name, overloads: [] }) as const,
+    () => ({ kind: 'functions', origin: { module: id, name }, overloads: [] }) as const,
   );
 }

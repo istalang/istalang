@@ -21,6 +21,7 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { directFunction } from '../../../binder/function-names.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -230,7 +231,7 @@ export function completeCall(
       ? { kind: 'members' as const, candidate, instantiation }
       : closedThroughMembers(site, candidate, inferred, instantiation);
   if (closed?.kind === 'declared') {
-    return applyCall(context, { ...request, candidates: [{ declaration: closed.declaration }] });
+    return applyCall(context, { ...request, candidates: [directFunction(closed.declaration)] });
   }
   if (closed === undefined) {
     return undefined;

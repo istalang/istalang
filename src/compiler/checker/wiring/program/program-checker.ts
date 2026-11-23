@@ -23,14 +23,10 @@
  */
 
 import { type Diagnostic, isError } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type {
-  LanguageModule,
-  WellKnownDeclaration,
-} from '../../../../foundation/language/well-known/index.ts';
 import { Entries } from '../../../../foundation/structures/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { bindProgram } from '../../../binder/bind.ts';
-import type { Bindings, Entity } from '../../../binder/entities.ts';
+import type { Bindings } from '../../../binder/bindings.ts';
 import { type ModuleId, type Program, programModule } from '../../../program/program.ts';
 import type {
   AliasDeclaration,
@@ -69,7 +65,6 @@ import type {
 } from '../../contexts/context.ts';
 import { withSynthesizedNames } from '../../contexts/synthesized.ts';
 import { Lookup } from '../../lookup/lookup.ts';
-import { namedInModule } from '../../resolution/choosing/candidates.ts';
 import { rootSearches } from '../../resolution/conformance/conformance.ts';
 import { programRootGoals } from '../../resolution/conformance/root-goals.ts';
 import { traitObjectsOf } from '../../resolution/conformance/trait-objects.ts';
@@ -84,13 +79,7 @@ import { typeKeys } from '../../types/identity/type-keys.ts';
 import { resolveAnyType } from '../../types/traits/any-types.ts';
 import { boundKindsOf } from '../../types/traits/data-kind.ts';
 import { declaredMemberUnionOf } from '../../types/traits/struct-keys.ts';
-import {
-  type Constraint,
-  isNominalEntity,
-  type NominalType,
-  nominalType,
-  type Type,
-} from '../../types/type/index.ts';
+import type { Constraint, NominalType, Type } from '../../types/type/index.ts';
 import type {
   AssociatedBounds,
   StructConstraintModel,
@@ -108,6 +97,7 @@ import { programParametricity } from './program-parametricity.ts';
 import { type ResolvedTypes, resolvedTypesOf } from './program-resolved-types.ts';
 import { programSendability } from './program-sendability.ts';
 import { programTypeRules } from './program-type-rules.ts';
+import { standardNames } from './standard-names.ts';
 
 /** What a checker is made with, beside its program. */
 export interface CheckerOptions {
@@ -134,6 +124,9 @@ export class ProgramChecker implements CheckerContext {
   readonly typeRules: TypeRules;
   readonly fitting: Fitting;
   readonly bindings: Bindings;
+  readonly wellKnownEntity: CheckerContext['wellKnownEntity'];
+  readonly wellKnownType: CheckerContext['wellKnownType'];
+  readonly languageFunctions: CheckerContext['languageFunctions'];
   readonly inputs: ProgramInputs;
   readonly moduleOf = (declaration: Declaration | VariableDeclaration | TypeParameter): ModuleId =>
     this.bindings.declarationModuleOf(declaration) ??
@@ -179,15 +172,17 @@ export class ProgramChecker implements CheckerContext {
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
 
-  constructor(program: Program, { previous, tentative = false, observe }: CheckerOptions = {}) {
-    if (!tentative) {
-      previous?.entries.release();
-    }
+  constructor(program: Program, options: CheckerOptions = {}) {
     this.program = program;
-    this.entries = new Entries<CheckerNote>({ previous: previous?.entries, observe });
+    this.entries = revisionEntries(options);
     const bindings = bindProgram(program);
     this.bindings = withSynthesizedNames(recordedBindings(this.entries, bindings));
     this.inputs = programInputs(this.entries, program, bindings);
+    ({
+      wellKnownEntity: this.wellKnownEntity,
+      wellKnownType: this.wellKnownType,
+      languageFunctions: this.languageFunctions,
+    } = standardNames(this.inputs, this.bindings));
     this.isStd = isStdInput(this.entries, program);
     this.#resolvedTypes = resolvedTypesOf(this);
     ({ disposalOf: this.disposalOf, disposeKindsOf: this.disposeKindsOf } = programDisposals(this));
@@ -378,13 +373,8 @@ export class ProgramChecker implements CheckerContext {
     return this.#constants.constantNamed(module, name);
   }
 
-  languageFunctions(module: LanguageModule, name: string): readonly FunctionDeclaration[] {
-    const id = this.inputs.role(module);
-    return id === undefined ? [] : this.topLevelFunctions(id, name);
-  }
-
   topLevelFunctions(module: ModuleId, name: string): readonly FunctionDeclaration[] {
-    return namedInModule(this, module, name);
+    return this.bindings.functionsNamed(module, name).map((f) => f.declaration);
   }
 
   diagnosticsOf(module: ModuleId) {
@@ -394,23 +384,12 @@ export class ProgramChecker implements CheckerContext {
   checkItem(module: ModuleId, item: Declaration): void {
     this.#moduleChecks.checkItem(module, item);
   }
+}
 
-  /**
-   * What language module `module` declares as `name`, when the program has that module: what it
-   * exports, or a private name the toolchain itself uses, such as a json helper a codec calls.
-   */
-  wellKnownEntity({ module, name }: WellKnownDeclaration): Entity | undefined {
-    const id = this.inputs.role(module);
-    return id === undefined ? undefined : this.bindings.topLevelNamed(id, name);
+/** A tentative edit keeps the previous revision available for the next real edit. */
+function revisionEntries({ previous, tentative, observe }: CheckerOptions): Entries<CheckerNote> {
+  if (!tentative) {
+    previous?.entries.release();
   }
-
-  wellKnownType(
-    declaration: WellKnownDeclaration,
-    typeArguments: readonly Type[] = [],
-  ): NominalType | undefined {
-    const entity = this.wellKnownEntity(declaration);
-    return entity?.kind === 'type' && isNominalEntity(entity)
-      ? nominalType(entity, typeArguments)
-      : undefined;
-  }
+  return new Entries<CheckerNote>({ previous: previous?.entries, observe });
 }

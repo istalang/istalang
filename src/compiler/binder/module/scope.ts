@@ -29,16 +29,15 @@
  * moment, though the scope went on to define more.
  */
 
-import { primitiveNames } from '../../../foundation/language/primitives.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type {
-  FunctionDeclaration,
   ImportDeclaration,
   ImportedAll,
   ImportedName,
-} from '../../syntax/declarations/index.ts';
+} from '../../syntax/declarations/module-directives.ts';
 import type { Lambda } from '../../syntax/expressions/index.ts';
-import type { Entity, PrimitiveEntity } from '../entities.ts';
+import type { Entity } from '../entities.ts';
 
 /** `a`, or `a as b`, in `import a from 'path'`, until linking finds the export it names. */
 export interface ImportPlaceholder {
@@ -302,18 +301,4 @@ export class Scope {
       this.#misses.set(name, miss);
     }
   }
-}
-
-const primitives: readonly PrimitiveEntity[] = primitiveNames.map((name) => ({
-  kind: 'primitive',
-  name,
-}));
-
-/** The outermost scope: the primitive types (§4.1). */
-export function universe(): Scope {
-  const scope = Scope.root();
-  for (const primitive of primitives) {
-    scope.define(primitive.name, primitive);
-  }
-  return scope;
 }

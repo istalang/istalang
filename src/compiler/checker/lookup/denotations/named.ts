@@ -4,6 +4,7 @@
  * whose meaning the checker chose where they stand.
  */
 
+import type { NameOrigin } from '../../../binder/bindings.ts';
 import {
   boundTypeEntity,
   boundVariantEntity,
@@ -11,6 +12,7 @@ import {
   type VariableEntity,
   type VariantEntity,
 } from '../../../binder/entities.ts';
+import { declarationOrigins, namedFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import { type FunctionDeclaration, typeParametersOf } from '../../../syntax/declarations/index.ts';
@@ -48,24 +50,31 @@ export function named(
 }
 
 function fromEntity(site: NameSite, entity: Entity, type: Type | undefined): readonly Denotation[] {
-  const { checker, name, body } = site;
+  const { checker, module, name, body } = site;
+  const bindings = checker.bindings.originsOf(module, name);
+  const origins = bindings.map((binding) => binding.spelling);
   switch (entity.kind) {
     case 'variable':
       return [
         {
           declared: { kind: 'variable', entity },
+          origins,
           type: type ?? declaredVariableType(site, entity),
         },
       ];
     case 'functions':
       return (
         namedValueAt(site, name, type) ??
-        entity.overloads.map((each) => functionDenotation(each, type))
+        namedFunctions(name.text, bindings).map((fn) =>
+          functionDenotation(fn.declaration, type, fn.origins),
+        )
       );
     case 'type':
     case 'primitive':
     case 'self':
-      return [{ declared: { kind: 'type', entity }, type: type ?? entityType(checker, entity) }];
+      return [
+        { declared: { kind: 'type', entity }, origins, type: type ?? entityType(checker, entity) },
+      ];
     case 'variant':
       return namedValueAt(site, name, type) ?? [variantDenotation(entity, type)];
     case 'variants': {
@@ -74,7 +83,7 @@ function fromEntity(site: NameSite, entity: Entity, type: Type | undefined): rea
       return namedValueAt(site, name, type) ?? asValue;
     }
     case 'namespace':
-      return [{ declared: { kind: 'namespace', entity }, type: undefined }];
+      return [{ declared: { kind: 'namespace', entity }, origins, type: undefined }];
     default: {
       const unhandled: never = entity;
       return unhandled;
@@ -86,12 +95,17 @@ function fromEntity(site: NameSite, entity: Entity, type: Type | undefined): rea
  * A variant, with its enum's type: the value's it makes where checking typed one as that enum,
  * else the enum's own, as where checking failed.
  */
-function variantDenotation(entity: VariantEntity, type: Type | undefined): Denotation {
+function variantDenotation(
+  entity: VariantEntity,
+  type: Type | undefined,
+  origins = declarationOrigins,
+): Denotation {
   const { enum: declaration } = entity;
   const isItsEnum = type?.kind === 'nominal' && type.entity.declaration === declaration;
   const own = typeParametersOf(declaration.typeParameters).map(parameterType);
   return {
     declared: { kind: 'variant', entity },
+    origins,
     type: isItsEnum ? type : nominalType(boundTypeEntity(declaration), own),
   };
 }
@@ -154,8 +168,8 @@ function denotationsOf(
 function calledDenotation(called: ResolvedCall, type: Type | undefined): Denotation {
   const built = constructedVariant(called.function);
   return built === undefined
-    ? functionDenotation(called.function, type)
-    : variantDenotation(boundVariantEntity(built.variant), builtType(called));
+    ? functionDenotation(called.function, type, called.origins)
+    : variantDenotation(boundVariantEntity(built.variant), builtType(called), called.origins);
 }
 
 /**
@@ -172,6 +186,7 @@ export function builtType(called: ResolvedCall): Type | undefined {
 export function functionDenotation(
   declaration: FunctionDeclaration,
   type: Type | undefined,
+  origins: readonly NameOrigin[] = declarationOrigins,
 ): Denotation {
-  return { declared: { kind: 'function', declaration }, type };
+  return { declared: { kind: 'function', declaration }, origins, type };
 }

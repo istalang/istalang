@@ -7,7 +7,8 @@
  * formatter can't import the checker.
  */
 
-import { type Bindings, namesTrait } from '../../../binder/entities.ts';
+import type { Bindings } from '../../../binder/bindings.ts';
+import { namesTrait } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import { nodesUnder, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import { lastName } from '../../../syntax/tree/node.ts';

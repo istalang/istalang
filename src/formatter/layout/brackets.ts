@@ -63,6 +63,7 @@ export function standingIn(parent: SyntaxNode, child: SyntaxNode): Standing {
       return child === parent.key ? 'brackets' : 'outside';
     case 'MappedField':
       return child === parent.parameter ? 'brackets' : 'outside';
+    case 'ExportDeclaration':
     case 'ImportDeclaration':
       return listedIn(parent.isParenthesized ? parent.items : [], child);
     case 'Lambda':

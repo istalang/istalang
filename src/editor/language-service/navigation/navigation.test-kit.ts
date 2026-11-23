@@ -12,7 +12,7 @@ import { nodesUnder } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import type { NamePlace } from './declarations.ts';
 import { spanOfUse } from './declarations.ts';
-import type { NameEdit } from './rename.ts';
+import { type NameEdit, renameEdits } from './rename.ts';
 
 /**
  * A program of `files`, keyed by import path, and its names, the `nth` written as `text` in `key`;
@@ -64,4 +64,10 @@ export function edited(
 
 function keyOf(module: ModuleId): string {
   return decodeURIComponent(new URL(module).pathname);
+}
+
+/** The texts renaming `use` to `newName` makes, or why it is refused. */
+export function renamed(program: Program, use: NamePlace, newName: string) {
+  const renaming = renameEdits(program, use.module, spanOfUse(program, use).start, newName);
+  return renaming?.kind === 'renamed' ? edited(program, renaming.edits) : renaming;
 }

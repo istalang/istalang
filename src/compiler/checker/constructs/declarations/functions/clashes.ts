@@ -29,12 +29,12 @@
  * types/written/named-types.ts keys it, so an alias's are its type's (§4.6). A clash is reported
  * at the later declaration.
  */
-import { addToGroup } from '../../../../../foundation/structures/groups.ts';
+
 import { memo } from '../../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { directFunction } from '../../../../binder/function-names.ts';
 import type { ModuleId } from '../../../../program/program.ts';
 import {
-  declaredFunctions,
   type FunctionDeclaration,
   type TypeParameter,
   typeParametersOf,
@@ -64,55 +64,30 @@ import { budgetReadingOf, mustHold } from '../../../types/type/answers.ts';
 import type { RestSlot } from '../../../types/type/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { unitType } from '../../../types/type/primitives.ts';
-import { declaredOwnerOf, type StaticOwner } from '../../../types/written/named-types.ts';
+import { clashGroups } from './clash-groups.ts';
 
-/** Reports every function of `module` that clashes with an earlier one, or with the prelude's. */
+/** Checks each newly visible pair in the complete overload set at its declaration or re-export. */
 export function checkClashes(checker: CheckerContext, module: ModuleId): void {
-  const functions = declaredFunctions({ items: checker.inputs.itemsOf(module) });
-  // A static function whose owner names no type with statics belongs to none, so clashes with none.
-  const owned = functions.flatMap((item) => {
-    const owner = declaredOwnerOf(checker, module, item);
-    return item.owner !== undefined && owner === undefined ? [] : [{ item, owner }];
-  });
-  const groups = new Map<StaticOwner | undefined, Map<string, FunctionDeclaration[]>>();
-  for (const { item, owner } of owned) {
-    addToGroup(
-      memo(groups, owner, () => new Map<string, FunctionDeclaration[]>()),
-      item.name.text,
-      item,
-    );
-  }
   const shapes = new Map<FunctionDeclaration, Shape | undefined>();
   const shape = (declaration: FunctionDeclaration) =>
     memo(shapes, declaration, () => shapeOf(checker, declaration));
-  for (const { item, owner } of owned) {
-    const declared = groups.get(owner)?.get(item.name.text) ?? [];
-    const prelude = preludeOverloads(checker, module, item);
-    // A call of the name may mean any of them, so any may be the one it prefers.
-    const overloads = [...declared, ...prelude].map((declaration) => ({ declaration }));
-    const earlier = [...declared.slice(0, declared.indexOf(item)), ...prelude];
-    const clashes = earlier.map((other) => clash(checker, shape(item), shape(other), overloads));
-    const { span, text } = item.name;
+  for (const { name, span, pairs, all } of clashGroups(checker, module)) {
+    const overloads = all.map(directFunction);
+    const clashes = pairs.map(([first, second]) =>
+      clash(checker, shape(first), shape(second), overloads),
+    );
     if (clashes.includes('clash')) {
-      checker.report(module, checkerDiagnostics.overloadClash(span, text));
+      checker.report(module, checkerDiagnostics.overloadClash(span, name));
     } else if (clashes.includes('tooLarge')) {
-      const question = `Whether this '${text}' takes the same parameter types as another`;
-      checker.report(module, checkerDiagnostics.questionTooLarge(span, question));
+      checker.report(
+        module,
+        checkerDiagnostics.questionTooLarge(
+          span,
+          `Whether this '${name}' takes the same parameter types as another`,
+        ),
+      );
     }
   }
-}
-
-function preludeOverloads(
-  checker: CheckerContext,
-  module: ModuleId,
-  declaration: FunctionDeclaration,
-): readonly FunctionDeclaration[] {
-  const prelude = checker.inputs.role('prelude');
-  if (declaration.owner !== undefined || prelude === undefined || module === prelude) {
-    return [];
-  }
-  const exported = checker.bindings.exportsOf(prelude).get(declaration.name.text);
-  return exported?.kind === 'functions' ? checker.bindings.overloadsOf(exported) : [];
 }
 
 /**

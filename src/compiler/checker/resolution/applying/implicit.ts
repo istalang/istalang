@@ -21,6 +21,7 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { directFunction } from '../../../binder/function-names.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { binaryOperators, type ImplicitOperator } from '../../../syntax/expressions/operators.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -103,7 +104,7 @@ interface PreludeRequest {
 
 /** The prelude's functions of `name`, the only candidates of the language's own machinery. */
 function preludeCandidates(context: BodyContext, name: string): readonly Candidate[] {
-  return context.checker.languageFunctions('prelude', name).map((declaration) => ({ declaration }));
+  return context.checker.languageFunctions('prelude', name).map(directFunction);
 }
 
 /** Makes a prelude-owned implicit call and records it under its node and role. */

@@ -52,6 +52,8 @@ describe('stdRoles', () => {
       'std:json',
       'std:lifetimes',
       'std:testing',
+      'std:math',
+      'std:strings',
     ]);
   });
 });

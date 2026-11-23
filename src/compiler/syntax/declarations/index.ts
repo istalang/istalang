@@ -20,14 +20,12 @@
  * as an Invalid node, so a tree never holds a top-level statement.
  */
 
-import { isPrivate } from '../../../foundation/language/naming.ts';
 import type { Expression, Parameter } from '../expressions/index.ts';
-import type { StringLiteral } from '../expressions/literals/literals.ts';
 import type { Annotatable } from '../items.ts';
 import type { Block, VariableDeclaration } from '../statements/index.ts';
 import type { VarianceMarker } from '../tokens/grammar-words.ts';
 import type { FunctionQualifiers, ModifierWord } from '../tokens/modifiers.ts';
-import type { Identifier, Invalid, Missing, NodeOf } from '../tree/node.ts';
+import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../tree/positions.ts';
 import type {
   ConstraintNode,
@@ -36,6 +34,7 @@ import type {
   TypeMatch,
   TypeNode,
 } from '../types/index.ts';
+import type { ImportItem, ModuleDirective } from './module-directives.ts';
 
 /** `"""…"""`: what a declaration or module is for, in its own words (§2.3); tools read it. */
 export interface Docstring extends NodeOf<'Docstring'> {
@@ -330,51 +329,6 @@ export interface TypeAliasDeclaration extends NodeOf<'TypeAliasDeclaration'>, An
 /** What an alias or an associated type stands for: a type, or a type `match` (§4.6). */
 export type AliasBody = TypeNode | TypeMatch;
 
-/**
- * `import a, * as m, b as c from 'path'`, or the same items in parentheses, a list that may span
- * lines (§13.1, §2.1). `import * as m from 'path'` is one with a single item.
- */
-export interface ImportDeclaration extends NodeOf<'ImportDeclaration'>, Annotatable {
-  readonly items: readonly (ImportItem | Invalid)[];
-  readonly isParenthesized: boolean;
-  readonly path: StringLiteral | Missing;
-}
-
-/** What one item of an import binds: an export, the module as a namespace, or every export. */
-export type ImportItem = ImportedName | ImportedNamespace | ImportedAll;
-
-/** `a` or `a as b` in an import: the export `name` names, bound as `alias` where renamed. */
-export interface ImportedName extends NodeOf<'ImportedName'> {
-  readonly name: Identifier;
-  readonly alias: Identifier | undefined;
-}
-
-/** `* as m` in an import: the module bound under a namespace, used as `m.name`. */
-export interface ImportedNamespace extends NodeOf<'ImportedNamespace'> {
-  readonly alias: Identifier;
-}
-
-/** `*` in an import: every export of the module bound under its own name. */
-export type ImportedAll = NodeOf<'ImportedAll'>;
-
-/** The name an imported name binds in its module: its alias, or the export's own. */
-export function boundName({ name, alias }: ImportedName): Identifier {
-  return alias ?? name;
-}
-
-/**
- * Whether a bare `*` from `name`'s path binds it too, so listing it beside one adds nothing: a
- * public export under its own name (§13.1).
- */
-export function isBoundByAll(name: ImportedName): boolean {
-  return boundName(name).text === name.name.text && !isPrivate(name.name.text);
-}
-
-/** The names an import lists, its namespaces, `*` and what recovery skipped aside. */
-export function importedNames(declaration: ImportDeclaration): readonly ImportedName[] {
-  return declaration.items.filter((item) => item.kind === 'ImportedName');
-}
-
 /** A top-level `const`: the one kind of variable a module may declare (§5.1). */
 export type ConstantDeclaration = VariableDeclaration & {
   readonly isMutable: false;
@@ -383,7 +337,7 @@ export type ConstantDeclaration = VariableDeclaration & {
 };
 
 export type Declaration =
-  | ImportDeclaration
+  | ModuleDirective
   | StructDeclaration
   | SharedStructDeclaration
   | ExternStructDeclaration

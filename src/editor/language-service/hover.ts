@@ -19,6 +19,7 @@
  * apart, itself included, only that pattern's parts show what they give.
  */
 
+import { declarationOrigins } from '../../compiler/binder/function-names.ts';
 import type { Checker } from '../../compiler/checker/check.ts';
 import type { Denotation } from '../../compiler/checker/surface/denotation.ts';
 import {
@@ -159,7 +160,11 @@ function argumentHover(
   if (field === undefined) {
     return found;
   }
-  const denotation: Denotation = { declared: { kind: 'field', field }, type: field.type };
+  const denotation: Denotation = {
+    declared: { kind: 'field', field },
+    origins: declarationOrigins,
+    type: field.type,
+  };
   const fieldLines = denotationLines(checker, field.name, denotation);
   return {
     span: found?.span ?? spanIn(tree, argument.span),

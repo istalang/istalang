@@ -71,6 +71,7 @@ export function allowedInBlock(item: Item): item is Statement {
 
 function placeOf(item: Item): Place {
   switch (item.kind) {
+    case 'ExportDeclaration':
     case 'ImportDeclaration':
     case 'StructDeclaration':
     case 'SharedStructDeclaration':

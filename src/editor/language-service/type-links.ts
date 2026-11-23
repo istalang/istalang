@@ -2,8 +2,7 @@
  * The declared types a hover's code names, each with where it is declared, for an editor to link
  * to: an editor can't make the text of code clickable, so a hover lists them beside it. Each is a
  * struct, an enum or an extern type, found anywhere in the types shown (as a type argument, a
- * field's or a function's parameter); a primitive, a type parameter or `Self` is declared nowhere
- * to go to.
+ * field's or a function's parameter); primitive occurrences in the type text are omitted from the list.
  */
 
 import type { Checker } from '../../compiler/checker/check.ts';

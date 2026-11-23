@@ -4,10 +4,8 @@
  * where the pass says (the item the import must come before).
  */
 
-import type {
-  Declaration,
-  ImportedNamespace,
-} from '../../../src/compiler/syntax/declarations/index.ts';
+import type { Declaration } from '../../../src/compiler/syntax/declarations/index.ts';
+import type { ImportedNamespace } from '../../../src/compiler/syntax/declarations/module-directives.ts';
 import type { SyntaxTree } from '../../../src/compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../src/compiler/syntax/tree/positions.ts';
 import { type Edit, insertion } from '../pass.ts';
