@@ -15,6 +15,7 @@ import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
 import type { FieldMember } from '../../../types/type/index.ts';
 import { guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import { structKey, tupleKey } from '../exhaustiveness/shapes.ts';
+import { nameOfHead } from './covers.ts';
 import {
   elementParts,
   fieldPart,
@@ -103,7 +104,8 @@ export function takeApart<Target, Step extends PartStep>(
       elements.map((element, index) => partTaken(taking, element, parts[index] ?? part)),
     );
   }
-  const fields = structParts(taking, destructuring.type, part.type, destructuring.span);
+  const name = nameOfHead(taking.context, destructuring.type);
+  const fields = structParts(taking, name, part.type, destructuring.span);
   return takeStructFields(taking, destructuring.items, fields, part);
 }
 

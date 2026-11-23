@@ -1,6 +1,11 @@
+/**
+ * Enumerating finite values checks the matrix independently; explicit witness and signature
+ * examples also keep the user-visible spelling and the incremental dependency order stable.
+ */
+
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { analyze, type CaseShape, longArrays } from './exhaustiveness.ts';
+import { analyze, type CaseShape } from './exhaustiveness.ts';
 import {
   anyShape,
   type ConstructorKey,
@@ -9,6 +14,7 @@ import {
   lengthKey,
   type NamedKey,
   nothingShape,
+  preparedRows,
   type Shape,
   type Signature,
   sameConstructorKey,
@@ -233,10 +239,54 @@ const caseArbitrary = typeArbitrary.chain((type) =>
 );
 
 describe('analyze', () => {
+  it('reads witness-only constructors after reachability so incremental dependencies stay ordered', () => {
+    const pair: TestType = { kind: 'tuple', elements: [bool, bool] };
+    const yes = constructed('true', []);
+    const no = constructed('false', []);
+    const cases = [constructed('tuple', [anyShape, yes]), constructed('tuple', [yes, yes])].map(
+      (shape) => ({ shape, guarded: false }),
+    );
+    const reads: string[] = [];
+    const result = analyze<TestType>(
+      (type) => {
+        reads.push(type.kind);
+        return signature(type);
+      },
+      pair,
+      cases,
+      () => nothingShape,
+    );
+    expect(result).toEqual({
+      unreachable: [1],
+      ruledOut: [],
+      missing: [constructed('tuple', [no, no])],
+    });
+    const visit = ['tuple', 'bool', 'bool'];
+    expect(reads).toEqual([...visit, ...visit, ...visit, ...visit, 'bool', 'bool']);
+  });
+
+  it('keeps constructors supplied by the outside space when choosing a witness', () => {
+    const pair: TestType = { kind: 'tuple', elements: [bool, bool] };
+    const yes = constructed('true', []);
+    const no = constructed('false', []);
+    const outside = constructed('tuple', [no, nothingShape]);
+    expect(analyze(signature, pair, [], () => outside).missing).toEqual([
+      constructed('tuple', [yes, anyShape]),
+    ]);
+    expect(analyze(signature, pair, [], () => nothingShape).missing).toEqual([anyShape]);
+  });
+
+  it('rejects a guard in the supplied outside space, including inside a product', () => {
+    const pair: TestType = { kind: 'tuple', elements: [bool, bool] };
+    expect(() =>
+      analyze(signature, pair, [], () => constructed('tuple', [anyShape, guardShape])),
+    ).toThrow();
+  });
+
   it('reports the cases no value reaches, as enumerating every value finds them', () => {
     fc.assert(
       fc.property(caseArbitrary, ([type, cases]) => {
-        const values = valuesOf(type, longArrays(cases.map(({ shape }) => shape)));
+        const values = valuesOf(type, preparedRows(cases.map(({ shape }) => shape)).longer);
         const reached = (index: number, { shape }: CaseShape) =>
           values.some(
             (value) =>
@@ -255,7 +305,7 @@ describe('analyze', () => {
     fc.assert(
       fc.property(caseArbitrary, ([type, cases]) => {
         const covering = cases.filter(({ guarded }) => !guarded);
-        const longer = longArrays(cases.map(({ shape }) => shape));
+        const { longer } = preparedRows(cases.map(({ shape }) => shape));
         const unmatched = valuesOf(type, longer).filter(
           (value) => !covering.some(({ shape }) => matches(shape, value)),
         );

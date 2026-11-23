@@ -23,8 +23,6 @@
 
 import {
   isTakingApart,
-  type LiteralPattern,
-  type NamePattern,
   type Pattern,
   type PatternPart,
   patternHead,
@@ -36,17 +34,14 @@ import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
+import type { CoverJudged } from '../../../types/algebra/coverage.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
-import {
-  type CoverJudged,
-  literalMembers,
-  namesOwnType,
-} from '../../../types/written/pattern-types.ts';
-import { type JudgedCover, judgedCoverOf, literalCover } from './covers.ts';
-import { downcastOf } from './kinds/downcasts.ts';
-import { memberTaken, selectsMember } from './members.ts';
+import { literalMembers, namesOwnType } from '../../../types/written/pattern-types.ts';
+import type { JudgedCover, PatternHead } from './covers.ts';
+import { downcastType } from './kinds/downcasts.ts';
+import { memberTaken } from './members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
 import type { Selection } from './pattern-tests.ts';
 import type { Reporting } from './taking.ts';
@@ -57,12 +52,13 @@ import type { Reporting } from './taking.ts';
  */
 export function selectionOf(
   walk: Reporting,
-  node: Pattern | PatternPart,
+  head: PatternHead,
   part: ValuePart,
 ): Selection | 'ruledOut' | 'refused' | undefined {
+  const { node } = head;
   const { context } = walk;
   const own = ownTypeOf(part);
-  const cover = judgedCoverOf(context, node, own);
+  const cover = head.at(own);
   // An `any(…)` whose traits don't resolve was reported where they are written.
   if (node.kind === 'AnyPattern' && cover === undefined) {
     return 'refused';
@@ -74,22 +70,15 @@ export function selectionOf(
   // The rest of an `any` type is laid out as the `any` type, which a downcast tests (Rule 6).
   const laidOut = outerLayoutOf(own);
   if (laidOut.kind === 'any' && node.kind === 'LiteralPattern') {
-    return literalThroughAny(context, node, part, laidOut);
+    return literalThroughAny(context, cover?.covers, part, laidOut);
   }
   if (laidOut.kind === 'any' && node.kind === 'AnyPattern' && cover?.judged.kind === 'met') {
     return traitsWithin(part, laidOut, cover.judged, context.checker.typeRules);
   }
   if (laidOut.kind === 'any') {
-    return isDowncasting(context, node, laidOut)
-      ? downcastSelection(walk, node, part, laidOut)
-      : undefined;
+    return isDowncasting(head, laidOut) ? downcastSelection(walk, head, part, laidOut) : undefined;
   }
-  if (own.kind === 'union') {
-    return selectsMember(context, node, part)
-      ? (memberTaken(walk, node, part, own) ?? 'refused')
-      : undefined;
-  }
-  return undefined;
+  return own.kind === 'union' ? memberTaken(walk, head, part, own) : undefined;
 }
 
 /**
@@ -165,16 +154,11 @@ function refusedApart(
  * Whether `node`, against a part of the `any` type `type`, names a type to downcast to: a struct
  * or call pattern, or a name not naming `type` itself.
  */
-function isDowncasting(
-  context: BodyContext,
-  node: Pattern | PatternPart,
-  type: AnyType,
-): node is StructPattern | VariantCallPattern | NamePattern {
+function isDowncasting({ node, name }: PatternHead, type: AnyType): boolean {
   if (node.kind !== 'NamePattern') {
     return node.kind === 'StructPattern' || node.kind === 'VariantCallPattern';
   }
-  const entity = context.entityOf(lastName(node.path));
-  return entity === undefined || !namesOwnType(context.checker, entity, type);
+  return name?.binding === undefined || !namesOwnType(name.binding.type, type);
 }
 
 /**
@@ -183,25 +167,18 @@ function isDowncasting(
  */
 function downcastSelection(
   walk: Reporting,
-  node: StructPattern | VariantCallPattern | NamePattern,
+  head: PatternHead,
   part: ValuePart,
   from: AnyType,
 ): Selection | 'ruledOut' | 'refused' {
-  const downcast = downcastOf(walk, node, { from, own: ownTypeOf(part), path: part.path });
-  if (downcast === 'ruledOut') {
+  const to = downcastType(walk, head, ownTypeOf(part));
+  if (to === 'ruledOut') {
     return 'ruledOut';
   }
-  if (downcast === undefined) {
+  if (to === undefined) {
     return 'refused';
   }
-  const { test, to } = downcast;
-  const inside = partWithin(
-    part,
-    to,
-    [...part.path, { kind: 'downcast', to }],
-    walk.context.checker.typeRules,
-  );
-  return { test, part: inside, selects: to, decided: false };
+  return castWithin(part, { from, to, decided: false }, walk.context.checker.typeRules);
 }
 
 /** What the one judge says of a pattern covering some of its part's values. */
@@ -222,12 +199,21 @@ function traitsWithin(
   if (met.whole) {
     return undefined;
   }
-  const to = outerLayoutOf(met.type);
+  return castWithin(part, { from, to: outerLayoutOf(met.type), decided: true }, rules);
+}
+
+/** A checked downcast changes the path and the value seen by any remaining tests. */
+function castWithin(
+  part: ValuePart,
+  cast: { readonly from: AnyType; readonly to: Type; readonly decided: boolean },
+  rules: AlgebraRules,
+): Selection {
+  const { from, to, decided } = cast;
   return {
     test: { kind: 'downcast', path: part.path, from, to },
     part: partWithin(part, to, [...part.path, { kind: 'downcast', to }], rules),
     selects: to,
-    decided: true,
+    decided,
   };
 }
 
@@ -239,12 +225,11 @@ function traitsWithin(
  */
 function literalThroughAny(
   context: BodyContext,
-  node: LiteralPattern,
+  literal: Type | undefined,
   part: ValuePart,
   from: AnyType,
 ): Selection | undefined {
   const rules = context.checker.typeRules;
-  const literal = literalCover(node)?.covers;
   const [member] = literal === undefined ? [] : literalMembers([from], literal, rules);
   return member === undefined
     ? undefined

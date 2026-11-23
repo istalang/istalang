@@ -14,14 +14,13 @@
  *   apart from them.
  */
 
-import { constructorsTaken } from '../../../types/algebra/constructors-of.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { laidOutThrough, unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { type Analysis, analyze, type CaseShape } from './exhaustiveness.ts';
 import { anyShape, eitherOf, isNothing, nothingShape, type Shape } from './shape-forms.ts';
-import { keyedConstructorsOf, type ShapeChecker, signatureOf, takenShape } from './shapes.ts';
+import { keyedConstructorsOf, type ShapeChecker, selectedShape, signatureOf } from './shapes.ts';
 
 /** `analyze` of `cases` on `subject`, the values outside it covering first (the banner). */
 export function analyzedCases(
@@ -54,7 +53,7 @@ function outsideShape(checker: ShapeChecker, type: Type, shaping: Shaping): Shap
   if (value.kind === 'difference') {
     const { laidOut, takenOut } = laidOutThrough(value);
     return eitherOf([
-      ...takenOut.map((minus) => takenShape(constructorsTaken(laidOut, minus, checker.typeRules))),
+      ...takenOut.map((minus) => selectedShape(checker.typeRules, laidOut, minus) ?? nothingShape),
       outsideShape(checker, laidOut, inner),
     ]);
   }

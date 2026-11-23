@@ -6,34 +6,34 @@
  * camelCase name binds), compared with `==` and acting as a guard for exhaustiveness.
  */
 
-import type { Entity } from '../../../../../binder/entities.ts';
 import type { NamePattern } from '../../../../../syntax/patterns.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { comparable } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
-import {
-  namedSelection,
-  namesOwnType,
-  patternTypeOf,
-  selectionRefused,
-} from '../../../../types/written/pattern-types.ts';
+import { needsInstance, selectionRefused } from '../../../../types/written/named-selection.ts';
+import { namesOwnType, type PatternName } from '../../../../types/written/pattern-types.ts';
 import { anyShape, guardShape } from '../../exhaustiveness/shape-forms.ts';
-import { judgedCoverOf } from '../covers.ts';
+import type { JudgedCover, PatternHead } from '../covers.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';
 import type { Leaf } from '../pattern-tests.ts';
 import { byHead, shapedTake } from '../takes.ts';
 import { constructed, type Reporting } from '../taking.ts';
 import { namedVariant, type VariantPart } from './named-variants.ts';
 
-export function reference(walk: Reporting, node: NamePattern, part: ValuePart): Leaf | 'refused' {
+export function reference(
+  walk: Reporting,
+  node: NamePattern,
+  part: ValuePart,
+  head: PatternHead,
+): Leaf | 'refused' {
   const { context } = walk;
   const name = lastName(node.path);
-  const entity = context.entityOf(name);
+  const resolved = head.name?.binding;
+  const entity = resolved?.entity;
   if (entity?.kind === 'variant' || entity?.kind === 'variants') {
     const chosen = namedVariant(walk, node, entity, part);
     if (chosen !== undefined && !holdsNothing(chosen)) {
@@ -41,8 +41,11 @@ export function reference(walk: Reporting, node: NamePattern, part: ValuePart): 
     }
     return chosen === undefined ? 'refused' : variantLeaf(chosen);
   }
-  if (entity !== undefined && patternTypeOf(context.checker, entity).kind !== 'none') {
-    return typeLeaf(walk, node, entity, part);
+  if (resolved !== undefined && resolved.type.kind !== 'none') {
+    return typeLeaf(walk, { span: node.span, name }, resolved, {
+      type: part.type,
+      cover: head.at(part.type),
+    });
   }
   const constant = context.checker.constantNamed(context.module, name);
   if (constant === undefined) {
@@ -71,26 +74,25 @@ export function reference(walk: Reporting, node: NamePattern, part: ValuePart): 
  */
 function typeLeaf(
   walk: Reporting,
-  node: NamePattern,
-  entity: Entity,
-  part: ValuePart,
+  at: { readonly span: NamePattern['span']; readonly name: NamePattern['path'][number] },
+  name: PatternName,
+  part: { readonly type: ValuePart['type']; readonly cover: JudgedCover | undefined },
 ): Leaf | 'refused' {
-  const { context } = walk;
   if (part.type.kind === 'error') {
     return 'refused';
   }
   // A generic type named bare names none a type parameter's value is of, as on a union (§11.3).
-  const selection = namedSelection(context.checker, entity, undefined, part.type);
-  if (selection !== undefined && selection.kind !== 'members') {
-    const at = { span: node.span, name: lastName(node.path).text, given: 0 };
-    walk.report(selectionRefused(selection, at));
+  if (needsInstance(name, part.type)) {
+    walk.report(
+      selectionRefused({ kind: 'open' }, { span: at.span, name: at.name.text, given: 0 }),
+    );
     return 'refused';
   }
-  if (namesOwnType(context.checker, entity, part.type) || isWhollyCovered(context, node, part)) {
+  const judged = part.cover?.judged;
+  if (namesOwnType(name.type, part.type) || (judged?.kind === 'met' && judged.whole)) {
     return { tests: [], take: byHead(() => anyShape) };
   }
-  const named = { span: node.span, name: lastName(node.path) };
-  walk.report(otherTypeNamed(context.checker, entity, named, part.type));
+  walk.report(otherTypeNamed(name.type, at, part.type));
   return 'refused';
 }
 
@@ -110,10 +112,4 @@ function variantLeaf({ test, key, fields }: VariantPart): Leaf {
       fields.map(() => anyShape),
     );
   return { tests: [test], take: byHead(shaped) };
-}
-
-/** Whether the one judge says `node` covers every value of `part` (../covers.ts). */
-function isWhollyCovered(context: BodyContext, node: NamePattern, part: ValuePart): boolean {
-  const judged = judgedCoverOf(context, node, part.type)?.judged;
-  return judged?.kind === 'met' && judged.whole;
 }
