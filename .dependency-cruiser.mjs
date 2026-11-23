@@ -218,8 +218,8 @@ const checkerSurface = [
   'types/parts/type-parts.ts',
   'types/type/type-rules.ts',
   'types/fitting/fit/index.ts',
-  // The parts a conversion of parts pairs, which lowering rebuilds a value by.
-  'types/fitting/part-pairs.ts',
+  // The selected child conversions and selectors that lowering uses to rebuild values.
+  'types/fitting/conversion-parts.ts',
   'types/fitting/expected.ts',
   'types/fitting/unwrapped.ts',
   // The algebra's surface: lowering asks whether a type may be `none`, and strips its differences.

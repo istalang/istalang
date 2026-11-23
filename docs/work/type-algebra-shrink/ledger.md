@@ -44,6 +44,10 @@ No line from the original **402** has been added to the revised total. Primitive
 
 Against phase parent `be32bab22`, matching and inference reduced production TypeScript from 132,312 to 132,261 physical lines, with 605 additions and 656 deletions (51 removed, 153 forecast). The role-carrying pairing accounts for both fixed slots and pack suffixes. The two projections of function slots share their order with type traversal. Preserving rejected reference and witness diagnostics requires collecting partial bindings within the candidate. Trait candidate search and consumer-specific interpretations of each position also remain. Phase 6 can consume the ordered pairs of concrete functions and their variance after it refits the selected conversion.
 
+## Phase 6 measurement
+
+Against `7a8304746`, the conversion and instantiation work removes 103 net production TypeScript lines (782 added, 885 removed), taking the tree from 132,210 to 132,107. The working forecast was 160. Lowering retains recursive entries and layout decisions. Constant forms select one active member and can refuse a runtime-only conversion. Generic lifetime analysis retains unknown witness obligations. Settling and instantiation share the typed fact slots and choose their own treatment of expression types, field reads and refitted steps.
+
 ## Counted ranges
 
 All paths below are relative to `src/compiler/checker/`, except `../lowering/` which resolves into `src/compiler/lowering/`. Ranges are inclusive at the baseline. Each line belongs to at most one candidate, including the conditional one. Whole-file accounting for the primitive domain charges the replacement for everything retained. Candidate estimates include edits beyond their listed ranges as replacement costs. Source counts include comments and blanks. The phase acceptance measure is the full net change across production under `src/`, as specified in [verification](verification.md).

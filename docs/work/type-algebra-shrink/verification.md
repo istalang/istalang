@@ -138,3 +138,26 @@ The following inputs were recovered from the original experiments. Capture order
   - Generate `idx(8)` cases per subject, each with a depth-four shape followed by `guarded = !idx(4)`. Draw `idx(3)` for the outside shape. A nonzero result means nothing, otherwise generate at depth three. Replace the outside shape with nothing for an array subject or if the generated shape contains a guard. Record `missing`, `unreachable`, `ruledOut` and the ordered signature reads per analysis. [Baseline counts](systems.md#pattern-heads-narrowing-and-exhaustiveness)
 - **6,850 recursive roots.** Use the baseline `groups` arbitrary in `types/identity/recursive-types.test-kit.ts` with `fc.sample(groups, { seed: 240902, numRuns: 3500 })`. For each group, close the original, its `duplicated` version and its bodies built with `Bool`. Compare keys at the same root index after duplication and substitution. Bind both `open` and `selfOf('holds').declaration` to `Bool`. The independent bisimulation comparison pairs original root `i` with duplicated root `(i + 1) % duplicatedRootCount`. Also record the identity key, spelled key and text before and after substitution. The independent laws' existing disagreements are described in [the recursion evidence](kernel.md#recursive-identities-and-labelled-declaration-graphs).
 - **144 alias programs.** Define six spellings of `X` in order as `X`, `X?`, `(X, Int)`, `Array<X>`, `X | Bool` and `keyof(X)`. In three nested loops run `i = 0..5`, `j = 0..5`, `k = 0..3`. Declare `A<T>` as spelling `i` of `B<T>`. Declare `B<T>` as spelling `j` of `B<T>` for odd `k` and `C<T>` for even `k`. Declare `C<T>` as spelling `k` of `A<Bool>` for `k >= 2` and `A<T>` otherwise. End each program with `fn holds(a:A<Int>, b:B<Int>, c:C<Int>): ()`. Read the three parameter kinds, texts and identity keys, then the ordered diagnostic codes and messages. The baseline returned 432 parameter observations and 193 diagnostics.
+
+## Phase 6 replay inputs and results
+
+These comparisons use Node 24.9.0, the frozen compiler at `ce74b76a` and the same input ordering in a fresh process for each tree. The fixtures are deterministic. There is no random seed.
+
+| Replay | Inputs and observations | Baseline SHA-256 |
+|---|---|---|
+| Concrete parts | From the 8,100 saved universe pairs, select the 34 with a child-pair list. Compare the ordered source and destination type texts of every child for the selected conversion. | `491696cb81ff2e7aee5cd220d0b94bbd9ef93b1d7222ccf9a2db144f65d63aa8` |
+| Checked programs | 25 programs, 138 generic or instantiated body views, 331 records. Compare each selected fit, the union member and target before and after substitution, ordered lifetime witnesses, test and binding paths, field reads and closure types. Compare ordered diagnostics and, for all 23 runnable programs, the encoded Definition hash, constant table and runtime outcome. | `9a6dfb0423f1d7d10b0d57b002a1b685eb8ebbbed3d0e804daa0c01db091eb25` |
+| Fact slots and layout | Substitute the universe’s `T` with `Int - 0`, recursive `L`, `Int` and `String`, once by settling and once by instantiating. Observe fields, chains, assignments, pattern tests and bindings including their paths, and function captures. Compare layout changes on all 110 universe fits with a value conversion other than `none` or `undecided`. | `b9c260f36e2525e499e9e0316b09e522bd519d8f307b1a68d0a11850464019d2` |
+
+The source replay selects these registered `test/corpus` programs in order: `run/variance`, `run/variance-constants`, `arguments/async-fits`, `unions/collapse-fits`, `unions/collapse-patterns`, `unions/conversions`, `generics/phantom-recursive-alias`, `packs/packs`, `packs/witnesses`, `computed/field-loop-pass-types`, `computed/type-field-loops`, `trait-objects/variance`, `trait-objects/fields`, `closures/constants`, `shapes/conversion` and `values/field-defaults`. Nine focused inputs follow. A host passes a payload through a covariant extern struct (42). A split product exercises both tuple arms (6). A generic undecided conversion checks its caller’s disposable witness (5723). The remaining inputs exercise a tuple-difference constant (1), a refused member constant (5026), converted map values (31), empty constant collections (0), a forwarded reference beside a converted parameter (42), and an empty enum variant.
+
+The frozen source texts, drivers and observations are retained in the shared baseline cache, independent of phase and examiner worktrees. To replay from either checkout, run the following with that checkout’s dependencies. The NDJSON input for the universe uses the order documented above. Output files use compact UTF-8 JSON with bigint values spelled as decimal strings ending in `n`.
+
+```sh
+export P6_PROBES="$(git rev-parse --path-format=absolute --git-common-dir)/info/type-algebra-shrink/ce74b76a/phase6"
+node --import ./scripts/ista-text-hook.ts --input-type=module - replay < "$P6_PROBES/replay.mjs"
+node --import ./scripts/ista-text-hook.ts --input-type=module - replay < "$P6_PROBES/slots-layout.mjs"
+for observation in parts programs slots-layout; do
+  cmp "$P6_PROBES/baseline-$observation.json" "$P6_PROBES/replay-$observation.json" || exit 1
+done
+```

@@ -19,6 +19,7 @@ import type { Pattern } from '../../../../syntax/patterns.ts';
 import type { For } from '../../../../syntax/statements/index.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
 import { bodyOf, nodesUnder, type SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';
 import { namesBound, type PartStep } from '../../../surface/checked-pattern.ts';
@@ -26,8 +27,27 @@ import { substitutionFor } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
+import { instantiationBy } from './instantiation.ts';
+import { settlingBy } from './record-settling.ts';
 
 describe('an instantiated body', () => {
+  it('retains a recursive declaration root while unfolding an instantiated expression slot', () => {
+    const program = stdProgramOf({
+      'main.ista': 'type Tree = None | (Int, Tree)\nfn f<T>(x: T, tree: Tree): ()',
+    });
+    const checker = checkedApart(program);
+    const [parameter, tree] = parameterTypesOf(checker, program, 'f');
+    if (parameter?.kind !== 'parameter' || tree?.kind !== 'recursive') {
+      throw new Error('The fixture declares a type parameter and a recursive type.');
+    }
+    const substitution = new Map([[parameter.declaration, tree]]);
+    const instance = instantiationBy(substitution, checker);
+    const field = { name: 'value', type: parameter };
+    expect(settlingBy(substitution, checker)?.field(field).type.kind).toBe('recursive');
+    expect(instance.declared(parameter).kind).toBe('recursive');
+    expect(instance.field(field).type.kind).toBe('union');
+  });
+
   it("gives a loop's cursor the item type of its instantiation", () => {
     const text =
       'fn count<T>(xs: Array<T>) -> Int:\n  let n = 0\n  for x in xs:\n    n += 1\n  n\n';

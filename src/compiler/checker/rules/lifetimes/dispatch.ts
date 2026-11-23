@@ -12,7 +12,7 @@
  *   function putting it in.
  * - **What a copy puts into an `any`** is read off the checker's fit of it: the value itself,
  *   member by member, where it converts into one; its parts, where it converts part by part or into
- *   a shape (types/fitting/part-pairs.ts); a union's members, where it goes into a union member by
+ *   a shape (types/fitting/conversion-parts.ts); a union's members, where it goes into a union member by
  *   member. A value of a type not known yet, or of another `any`, puts in no witness known here:
  *   the call instantiating a generic checks the witnesses it gives (analysis/calls.ts), and what
  *   went into the other `any` was checked as it went in.
@@ -26,8 +26,13 @@ import {
   functionCallsWithin,
   type RequirementCall,
 } from '../../surface/resolved-call.ts';
+import {
+  conversionParts,
+  type PartRules,
+  partPairs,
+  splitProducts,
+} from '../../types/fitting/conversion-parts.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
-import { type PartRules, partPairs, splitProducts } from '../../types/fitting/part-pairs.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown, mentionsError } from '../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../types/type/index.ts';
@@ -147,8 +152,8 @@ function fitConversions(
       return membersOf(from).map((member) => ({ to: conversion.to, member }));
     case 'parts':
     case 'shape':
-      return partPairs(rules, from, conversion.to).flatMap(([part, target]) =>
-        anyConversionsBetween(rules, part, target, relating),
+      return partPairs(conversionParts(rules, from, conversion.to)).flatMap((part) =>
+        anyConversionsBetween(rules, part.from, part.to, relating),
       );
     case 'split':
       return (splitProducts(from) ?? []).flatMap((product) =>
