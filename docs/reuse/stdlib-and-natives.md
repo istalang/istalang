@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -41,6 +41,8 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - use deterministic fake clocks or fake queues in `.ista` tests → `withClock`, `FakeClock`, `FakeQueue` (`src/stdlib/testing/testing.ista`)
 
 ## One-way rules
+
+- For an integer quotient or remainder, use `div` and `%` for truncation, or `floorDiv` and `mod` for flooring. In generic code `Remaindering` supplies `op_remainder`. Decimal aligns units before applying the integer rules.
 
 - Every std module is listed once in `src/stdlib/std-sources.ts`; `stdlibLoader` reads it without natives (a cruiser rule), and `stdModules`, then `stdNatives`, attach the natives by name.
 - A std function that can be written over existing functions and the language's operators is `.ista` (AGENTS.md, Reduce): methods taking a function value (`map`, `filter`, `sort`, `futures.retry`, `docs/arch/architecture.md`), defaults, and helpers over other externs. A native is a primitive every backend implements (`docs/work/done/ir-first/design.md`): an operation on two operands of one type, a collection's length, item, key lookup and change, a string's code points, search and cut, what host libraries define (Unicode case and graphemes, regex, crypto, time zones), and the runtime's seams. Rules over positions and ranges keep their one home in `positions.ts` and `ranges.ts`, so the natives reading by them (`at`, `slice`, indexing by a range, `random.integer`) stay native. A loop in std code reads a string by offset (`_find`, `_between`), never by code point position, so it stays linear (`src/stdlib/strings/linearity.sweep.test.ts`).

@@ -329,6 +329,13 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "A call pattern's '...' is its last argument: it leaves the fields the others don't give (§11.3).",
   },
+  removedFloorDivision: {
+    code: 2073,
+    message: (operator: string) => {
+      const action = operator === '//=' ? 'Assign the result of' : 'Use';
+      return `'${operator}' was removed. ${action} floorDiv(a, b) for floor division or div(a, b) to truncate toward zero (§10.2).`;
+    },
+  },
   emptyTemplateValue: {
     code: 2100,
     message: () => "A template's value holds an expression: write it inside the braces (§3.1).",

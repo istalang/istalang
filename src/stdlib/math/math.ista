@@ -4,8 +4,8 @@
 # Rounding keeps a float a float, so NaN and the infinities pass through as IEEE 754 has them and
 # `Int(x)` converts the result exactly; `floor` and `ceil` are `round` in one mode. `min`, `max` and
 # `clamp` are written once, over `Comparable`, so every ordered type has them: a `Decimal`, a `Time`
-# or a program's own. Each function takes its number as `self`, so the numeric home finds it as
-# a method: `x.abs()`, `x.round()`. Powers are the `**` operator (§10.2).
+# or a program's own. Numeric receivers find methods such as `x.abs()` and `x.round()` in this
+# module. The integer quotient and modulo functions take two ordinary arguments (§10.2).
 
 extern struct Int
 extern struct Float
@@ -71,6 +71,16 @@ fn clamp<T is Comparable>(self: T, low: T, high: T) -> T:
     panic("clamp's low bound is above its high bound.")
   if self < low: low elif self > high: high else: self
 
+# Integer division and remainder (§10.2). div and % truncate toward zero. Moving an inexact
+# negative quotient down one gives the floor; its remainder then has the divisor's sign.
+extern fn div(a: Int, b: Int) -> Int
+
+fn floorDiv(a: Int, b: Int) -> Int:
+  const q = div(a, b)
+  if (a < 0) != (b < 0) and q * b != a: q - 1 else: q
+
+fn mod(a: Int, b: Int) -> Int: a - floorDiv(a, b) * b
+
 # Operators on primitives (§10.2). The backend implements those on two operands of one type, and
 # declaring them here lets an operator resolve like any other call. Mixed operands are overloads,
 # as a program's own are, written over those: mixing int and float converts the int and gives a
@@ -105,7 +115,6 @@ fn op_divide(left: Int, right: Float) -> Float:
 fn op_divide(left: Float, right: Int) -> Float:
   left / Float(right)
 
-extern fn floorDivide(left: Int, right: Int) -> Int
 extern fn op_remainder(left: Int, right: Int) -> Int
 # An int to an int power stays an int, which a negative exponent can't; a float operand makes the
 # result a float.

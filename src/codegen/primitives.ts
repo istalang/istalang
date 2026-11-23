@@ -2,10 +2,9 @@
  * Each primitive operation as inline JavaScript over its operands' expressions
  * (definition/instructions/primitive-ops.ts), so an `Int` loop runs as hand-written bigint code.
  *
- * An `Int` is a bigint and a `Float` a number, so most operations are one operator. Those that can
- * panic (a zero divisor, a negative shift or exponent, a float that is no number) or whose rule
- * differs from the operator's (floor division, a float's NaN ordering) call the runtime's helper
- * of the same name, which panics with the language's message.
+ * Integer division and remainder guard only the divisor, then use bigint's exact operators. A
+ * negative shift, negative power or nonfinite conversion panics through the runtime; its float
+ * comparison also supplies the result for an unordered pair.
  */
 
 import type { PrimitiveOp } from '../definition/instructions/primitive-ops.ts';
@@ -20,8 +19,8 @@ export const primitiveExpressions: Readonly<
   intAdd: ([a, b]) => `${a} + ${b}`,
   intSubtract: ([a, b]) => `${a} - ${b}`,
   intMultiply: ([a, b]) => `${a} * ${b}`,
-  intFloorDivide: ([a, b]) => `floorDivide(${a}, ${b})`,
-  intRemainder: ([a, b]) => `remainder(${a}, ${b})`,
+  intDivide: ([a, b]) => `${a} / nonZero(${b})`,
+  intRemainder: ([a, b]) => `${a} % nonZero(${b})`,
   intPower: ([a, b]) => `intPower(${a}, ${b})`,
   intNegate: ([a]) => `-${a}`,
   intCompare: ([a, b]) => compare(a ?? '', b ?? ''),

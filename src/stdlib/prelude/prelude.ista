@@ -15,10 +15,9 @@ import String from 'strings'
 
 export at, includes, iterate, length, op_add, op_compare, op_index, String, toString from 'strings'
 export (
-  Float, floorDivide, Int, op_add, op_bitAnd, op_bitNot, op_bitOr
-  op_bitXor, op_compare, op_divide, op_multiply, op_negate
-  op_power, op_remainder, op_shiftLeft, op_shiftRight, op_subtract
-  toString
+  Float, Int, op_add, op_bitAnd, op_bitNot, op_bitOr, op_bitXor
+  op_compare, op_divide, op_multiply, op_negate, op_power
+  op_remainder, op_shiftLeft, op_shiftRight, op_subtract, toString
 ) from 'math'
 
 extern struct Bool
@@ -992,7 +991,7 @@ fn _itemAt<T>(self: Array<T>, position: Int) -> T?:
 
 M fn _sorted<T, M in Mark>(items: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
   if items.length() <= 1: return items
-  const middle = items.length() // 2
+  const middle = div(items.length(), 2)
   _merged(_sorted(items[..middle], order), _sorted(items[middle..], order), order)
 
 # `left` and `right`, each sorted, merged into one sorted array; `left`'s items go first on a tie.
@@ -1104,8 +1103,7 @@ trait Multipliable<T = Self>:
 
 trait Divisible<T = Self> { fn op_divide(left: T, right: T) -> T }
 
-trait FloorDivisible<T = Self>:
-  fn floorDivide(left: T, right: T) -> T
+trait Remaindering<T = Self>:
   fn op_remainder(left: T, right: T) -> T
 
 trait Negatable<T = Self> { fn op_negate(value: T) -> T }

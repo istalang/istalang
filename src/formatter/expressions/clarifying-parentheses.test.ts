@@ -24,7 +24,7 @@ describe('clarifying parentheses', () => {
     ['a < b & c < d', 'a < (b & c) < d'],
     ['a & 1 is 0', '(a & 1) is 0'],
     ['a * b % c', '(a * b) % c'],
-    ['a % b // c', '(a % b) // c'],
+    ['a % b / c', '(a % b) / c'],
     ['not a == b', 'not (a == b)'],
     ['not a < b < c', 'not (a < b < c)'],
     ['not a in b', 'not (a in b)'],

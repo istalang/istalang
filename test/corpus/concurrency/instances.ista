@@ -5,7 +5,7 @@
 
 import * as runtime from 'runtime'
 
-ista async fn half(n: Int) -> Int: n // 2
+ista async fn half(n: Int) -> Int: div(n, 2)
 
 ista async fn relay(other: Instance<Int>) -> Int:
   match await other.result():

@@ -49,24 +49,24 @@ fn op_compare(left: Duration, right: Duration) -> Int:
 fn toString(self: Time) -> String:
   if self.value < -_maximumTime or self.value > _maximumTime:
     panic("The time " + self.value + " ms from the epoch has no ISO 8601 text.")
-  const year, month, day = _civilDate(self.value // _millisecondsPerDay)
-  const ofDay = self.value % _millisecondsPerDay
+  const year, month, day = _civilDate(floorDiv(self.value, _millisecondsPerDay))
+  const ofDay = mod(self.value, _millisecondsPerDay)
   const date = _yearText(year) + "-" + _padded(month, 2) + "-" + _padded(day, 2)
-  const hour = _padded(ofDay // _millisecondsPerHour, 2)
-  const minute = _padded((ofDay // _millisecondsPerMinute) % 60, 2)
-  const second = _padded((ofDay // _millisecondsPerSecond) % 60, 2)
+  const hour = _padded(div(ofDay, _millisecondsPerHour), 2)
+  const minute = _padded(div(ofDay, _millisecondsPerMinute) % 60, 2)
+  const second = _padded(div(ofDay, _millisecondsPerSecond) % 60, 2)
   date + "T" + hour + ":" + minute + ":" + second + "." + _padded(ofDay % 1000, 3) + "Z"
 
 fn toString(self: Duration) -> String:
   const magnitude = if self.value < 0: -self.value
   else: self.value
-  const seconds = (magnitude % _millisecondsPerMinute) // _millisecondsPerSecond
+  const seconds = div(magnitude % _millisecondsPerMinute, _millisecondsPerSecond)
   const milliseconds = magnitude % _millisecondsPerSecond
   let parts = ""
   if magnitude >= _millisecondsPerHour:
-    parts += String(magnitude // _millisecondsPerHour) + "H"
+    parts += String(div(magnitude, _millisecondsPerHour)) + "H"
   if magnitude % _millisecondsPerHour >= _millisecondsPerMinute:
-    parts += String((magnitude % _millisecondsPerHour) // _millisecondsPerMinute) + "M"
+    parts += String(div(magnitude % _millisecondsPerHour, _millisecondsPerMinute)) + "M"
   if seconds > 0 or milliseconds > 0:
     parts += String(seconds) + _fraction(milliseconds) + "S"
   const sign = if self.value < 0: "-" else: ""
@@ -172,23 +172,26 @@ const _maximumTime = 8_640_000_000_000_000
 # 146,097 days, from 0000-03-01, so a leap day ends a year (Howard Hinnant's `days_from_civil`).
 fn _civilDate(days: Int) -> (Int, Int, Int):
   const shifted = days + 719_468
-  const era = shifted // 146_097
+  const era = floorDiv(shifted, 146_097)
   const dayOfEra = shifted - era * 146_097
-  const yearOfEra = (dayOfEra - dayOfEra // 1460 + dayOfEra // 36_524 - dayOfEra // 146_096) // 365
-  const dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra // 4 - yearOfEra // 100)
-  const shiftedMonth = (5 * dayOfYear + 2) // 153
-  const day = dayOfYear - (153 * shiftedMonth + 2) // 5 + 1
+  const yearOfEra = div(
+    dayOfEra - div(dayOfEra, 1460) + div(dayOfEra, 36_524) - div(dayOfEra, 146_096)
+    365
+  )
+  const dayOfYear = dayOfEra - (365 * yearOfEra + div(yearOfEra, 4) - div(yearOfEra, 100))
+  const shiftedMonth = div(5 * dayOfYear + 2, 153)
+  const day = dayOfYear - div(153 * shiftedMonth + 2, 5) + 1
   const month = if shiftedMonth < 10: shiftedMonth + 3
   else: shiftedMonth - 9
   (yearOfEra + era * 400 + (if month <= 2: 1 else: 0), month, day)
 
 fn _civilDays(year: Int, month: Int, day: Int) -> Int:
   const marchYear = if month <= 2: year - 1 else: year
-  const era = marchYear // 400
+  const era = floorDiv(marchYear, 400)
   const yearOfEra = marchYear - era * 400
   const shiftedMonth = if month > 2: month - 3 else: month + 9
-  const dayOfYear = (153 * shiftedMonth + 2) // 5 + day - 1
-  const dayOfEra = yearOfEra * 365 + yearOfEra // 4 - yearOfEra // 100 + dayOfYear
+  const dayOfYear = div(153 * shiftedMonth + 2, 5) + day - 1
+  const dayOfEra = yearOfEra * 365 + div(yearOfEra, 4) - div(yearOfEra, 100) + dayOfYear
   era * 146_097 + dayOfEra - 719_468
 
 fn _daysInMonth(year: Int, month: Int) -> Int:
@@ -216,7 +219,7 @@ fn _fraction(milliseconds: Int) -> String:
   let digits = milliseconds
   let width = 3
   while digits % 10 == 0:
-    digits = digits // 10
+    digits = div(digits, 10)
     width -= 1
   "." + _padded(digits, width)
 
