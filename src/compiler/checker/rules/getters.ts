@@ -11,8 +11,8 @@
  *   nothing else and gives a value, not a future. Only a module's own function is one, which the
  *   parser holds: a trait requires a field instead, which a getter meets (§8.2), an extern's code
  *   is the host's, and a local function is no method.
- * - A keyed read (§10.2), `x.k` through an `index` whose key is a member parameter, is read alike:
- *   the call `index(x, "k")`, its key the member's name, typed as its literal type: a name, which
+ * - A keyed read (§10.2), `x.k` through an `op_index` whose key is a member parameter, is read alike:
+ *   the call `op_index(x, "k")`, its key the member's name, typed as its literal type: a name, which
  *   nothing checks as an expression. Only a key the index serves is read so
  *   (resolution/choosing/keyed-indexes.ts). Each key is its own instantiation, so
  *   each read has its own type.

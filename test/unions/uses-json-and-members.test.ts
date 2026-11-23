@@ -101,7 +101,7 @@ describe('using a union: traits, overloads, clashes, equality, sendability, must
     expect(
       codesOf(
         'fn needDefault<T is Default>() -> T: T.default()',
-        'fn needComparable<T is Comparable>(a: T, b: T) -> Int: compare(a, b)',
+        'fn needComparable<T is Comparable>(a: T, b: T) -> Int: op_compare(a, b)',
         'fn bad(x: Int | String):',
         '  _ = needDefault<Int | String>()',
         '  _ = needComparable(x, x)',

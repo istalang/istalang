@@ -96,7 +96,7 @@ describe('positions in sequences', () => {
   });
 });
 
-/** `items` with the splices replacing `selection` by `replacement` made, as `setIndex` makes them. */
+/** `items` with the splices replacing `selection` by `replacement` made, as `op_setIndex` makes them. */
 function spliced(
   items: readonly number[],
   selection: ReturnType<typeof selectionOf>,

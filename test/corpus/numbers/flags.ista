@@ -5,16 +5,16 @@ import * as runtime from 'runtime'
 
 struct Flags { bits: Int }
 
-fn bitAnd(left: Flags, right: Flags) -> Flags:
+fn op_bitAnd(left: Flags, right: Flags) -> Flags:
   Flags{left.bits & right.bits}
 
-fn bitOr(left: Flags, right: Flags) -> Flags:
+fn op_bitOr(left: Flags, right: Flags) -> Flags:
   Flags{left.bits | right.bits}
 
-fn bitXor(left: Flags, right: Flags) -> Flags:
+fn op_bitXor(left: Flags, right: Flags) -> Flags:
   Flags{left.bits ^ right.bits}
 
-fn bitNot(value: Flags) -> Flags: Flags{~value.bits}
+fn op_bitNot(value: Flags) -> Flags: Flags{~value.bits}
 
 fn either<T is Bitwise>(left: T, right: T) -> T: left | right
 

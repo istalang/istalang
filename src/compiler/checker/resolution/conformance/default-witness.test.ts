@@ -13,7 +13,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const bag = [
   'struct Bag { n: Int }',
-  'fn setIndex(self: &Bag, key: Int, value: Int):',
+  'fn op_setIndex(self: &Bag, key: Int, value: Int):',
   '  self.n = value',
 ].join('\n');
 

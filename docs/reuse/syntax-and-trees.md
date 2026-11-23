@@ -42,7 +42,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - list direct children that run in the same function body where they stand (skipping nested functions) → `bodyChildrenOf`, `nestsFunction` (`src/compiler/syntax/tree/index.ts`); over a checked body, a sugar's being its core → `childrenRunning`, and every child as checked → `checkedChildrenOf` (`src/compiler/checker/surface/checked-body.ts`); the one home of "runs now", which every walk asking it reads
 - look up operator precedence, associativity and meaning → `binaryOperators`, `unaryOperators`, `operatorLevels` (`src/compiler/syntax/expressions/operators.ts`)
 - classify operators or unwrap a compound assignment's operator → `isAssignmentOperator`, `compoundOperator` (`src/compiler/syntax/expressions/operators.ts`)
-- test whether a token kind is a comparison or chaining operator, or one calling `compare`/`includes` → `isComparisonOperator`, `isChainingOperator`, `isImplicitOperator` (`src/compiler/syntax/expressions/operators.ts`)
+- test whether a token kind is a comparison or chaining operator, or one calling `op_compare`/`includes` → `isComparisonOperator`, `isChainingOperator`, `isImplicitOperator` (`src/compiler/syntax/expressions/operators.ts`)
 - compute precedence levels for operator parsing and printing → `tighterLevel`, `rightOperandLevel`, `bindingPower` (`src/compiler/syntax/expressions/operators.ts`)
 - strip outer parentheses from an `Expression` → `unparenthesized` (`src/compiler/syntax/expressions/readings.ts`)
 - strip outer parentheses from a `Pattern` → `unparenthesizedPattern` (`src/compiler/syntax/patterns.ts`)

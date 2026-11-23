@@ -14,7 +14,7 @@ describe('calls between kinds', () => {
   it('judges the calls a construct makes as written ones: an operator, `in`, a template, `for`', () => {
     const source = [
       'struct B { n: Int }',
-      'ista fn compare(a: B, b: B) -> Int: 0',
+      'ista fn op_compare(a: B, b: B) -> Int: 0',
       'ista fn includes(self: B, x: Int) -> Bool: true',
       'ista fn toString(self: B) -> String: ""',
       'ista fn iterate(self: B) -> fn() -> Step<Int>: fn(): Step.Done',

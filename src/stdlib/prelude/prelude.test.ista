@@ -203,7 +203,7 @@ fn numbers() -> Array<Test>: [
       0.5
     ])
     assertEq([1 / 4, 3 / 0.5, 0.5 / 2, 4 ** 0.5, 0.5 ** 2], [0.25, 6.0, 0.25, 2.0, 0.25])
-    assert(1 < 1.5 and 2.5 > 2 and compare(2, 2.0) == 0 and compare(2.0, 3) < 0)
+    assert(1 < 1.5 and 2.5 > 2 and op_compare(2, 2.0) == 0 and op_compare(2.0, 3) < 0)
     assert(7 / 2 == 3.5 and 1 / 0 > 1e308 and -1 / 0.0 < -1e308)
   })
   test("a Bool writes and reads back its words, and refuses anything else", fn(): {
@@ -216,20 +216,33 @@ fn numbers() -> Array<Test>: [
   })
   test("an operator's function, passed as a value, computes as the operator does", async fn(): {
     const ints: Array<fn(Int, Int) -> Int> = [
-      add
-      subtract
-      multiply
+      op_add
+      op_subtract
+      op_multiply
       floorDivide
-      remainder
-      power
+      op_remainder
+      op_power
     ]
     assertEq(ints.map(fn operator: operator(-7, 2)), [-5, -9, -14, -4, 1, 49])
-    const bits: Array<fn(Int, Int) -> Int> = [bitAnd, bitOr, bitXor, shiftLeft, shiftRight, compare]
+    const bits: Array<fn(Int, Int) -> Int> = [
+      op_bitAnd
+      op_bitOr
+      op_bitXor
+      op_shiftLeft
+      op_shiftRight
+      op_compare
+    ]
     assertEq(bits.map(fn operator: operator(12, 2)), [0, 14, 14, 48, 3, 1])
-    const floats: Array<fn(Float, Float) -> Float> = [add, subtract, multiply, divide, power]
+    const floats: Array<fn(Float, Float) -> Float> = [
+      op_add
+      op_subtract
+      op_multiply
+      op_divide
+      op_power
+    ]
     assertEq(floats.map(fn operator: operator(1.5, 2.0)), [3.5, -0.5, 3.0, 0.75, 2.25])
-    const texts: Array<fn(String, String) -> Int> = [compare]
-    const joined: fn(String, String) -> String = add
+    const texts: Array<fn(String, String) -> Int> = [op_compare]
+    const joined: fn(String, String) -> String = op_add
     assertEq([texts[0]("a", "b"), texts[0]("b", "a")], [-1, 1])
     assertEq(joined("a", "b"), "ab")
     assertEq([1.9, -1.9].map(Int.from), [1, -1])

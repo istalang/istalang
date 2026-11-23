@@ -158,7 +158,11 @@ describe('binding reports, once and at the name', () => {
     ['an alias named Self', 'type Self = Int', d.builtInTypeName, 'Self'],
     ['a type parameter named as a primitive', 'fn f<Bool>(): 1', d.builtInTypeName, 'Bool'],
     ['a variant named as a primitive', 'enum Json { Bool, Text }', d.builtInTypeName, 'Bool'],
+    ['a variable given an operator name', 'const op_call = 1', d.valueNameConvention, 'op_call'],
+    ['a private operator spelling', 'fn _op_call(): 1', d.valueNameConvention, '_op_call'],
     ['a PascalCase function', 'fn Compute(): 1', d.valueNameConvention, 'Compute'],
+    ['an unknown operator function', 'fn op_apply(): 1', d.valueNameConvention, 'op_apply'],
+    ['a field given an operator name', 'struct P { op_add: Int }', d.valueNameConvention, 'op_add'],
     ['a PascalCase field', 'struct Point { X: Int }', d.valueNameConvention, 'X'],
     ['a snake_case variable', 'fn f():\n  const user_id = 1', d.valueNameConvention, 'user_id'],
     ['reading _', 'fn f():\n  _ = 1\n  drop _', d.unnamedRead, '_'],
@@ -170,6 +174,14 @@ describe('binding reports, once and at the name', () => {
     ],
   ])('%s', (_, text, rule, name) => {
     expect(boundReport({ main: text })).toEqual(reportedOnce(rule.code, name));
+  });
+
+  it('admits the reserved call spelling on a function and its requirement', () => {
+    expect(
+      boundReport({
+        main: 'trait T { fn op_call(self: Self) -> Int }\nfn op_call(n: Int) -> Int: n',
+      }),
+    ).toEqual(reportedNothing);
   });
 
   it.each([

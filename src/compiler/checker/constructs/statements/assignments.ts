@@ -176,7 +176,7 @@ type WrittenPart =
 /**
  * Records `node`'s parts, each place's with how its value fits it: at once, or, where a local's uses
  * still decide either type, once they have, the value bounding the local now as a value flowing in
- * (proposal 21, Rule 3), so a later write may still widen it, as the same `setIndex` call does.
+ * (proposal 21, Rule 3), so a later write may still widen it, as the same `op_setIndex` call does.
  */
 function recordWritten(
   context: BodyContext,

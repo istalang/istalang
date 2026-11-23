@@ -1,5 +1,5 @@
 /**
- * A field compared by an operator in a pattern (§11.3): one whose value, or whose `compare` call,
+ * A field compared by an operator in a pattern (§11.3): one whose value, or whose `op_compare` call,
  * was reported where it was checked refuses its pattern, so its `match` reports nothing more.
  */
 

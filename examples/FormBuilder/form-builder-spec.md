@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: examples/FormBuilder
 last_verified: 2026-11-15
-last_updated: 2026-11-15
+last_updated: 2026-11-23
 tags: [form-builder, specification, istalang]
 ---
 
@@ -430,7 +430,7 @@ The design uses Istalang as the guide describes it: structs, enums, generics, tr
 | 12 | Struct constraints satisfied by nested anonymous structs of generic nodes | `Group<{ a: Field<String>, b: Hidden<Field<Int>> }>` | `S is struct { [_] is FormNode }` | None found |
 | 13 | Empty struct declarations | Params of a def with none | `struct CategoryParams {}` | A `Unit` field |
 | 14 | Closure parameter types inferred from the expected type | Every generated closure | `item: fn(r1, row1, at): …` | Spell each one out |
-| 15 | Keyed members (proposal 16) | Scope variables read field by field, each read tracked | `data.company.size` through `fn index<S, K in keyof S>(self: GroupScope<S>, key: K) -> S[K].Scope` | A generated getter per field |
+| 15 | Keyed members (proposal 16) | Scope variables read field by field, each read tracked | `data.company.size` through `fn op_index<S, K in keyof S>(self: GroupScope<S>, key: K) -> S[K].Scope` | A generated getter per field |
 | 16 | Field loops over a type (proposal 17) | Making a model from its type | `struct{for K in keyof S: [K]: S[K].make(graph, data?.[K])}` | A generated factory per model |
 
 **The host must also provide:**

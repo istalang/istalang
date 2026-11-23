@@ -73,7 +73,7 @@ describe('a required field', () => {
 const monoid = [
   'trait Monoid:',
   '  fn Self.zero() -> Self',
-  '  fn add(left: Self, right: Self) -> Self',
+  '  fn op_add(left: Self, right: Self) -> Self',
   'fn sum<T is Monoid>(a: T, b: T) -> T:',
   '  T.zero() + a + b',
 ].join('\n');
@@ -98,7 +98,7 @@ describe('a required function', () => {
       [
         'struct Money { cents: Int }',
         'fn Money.zero() -> Money: Money{cents: 0}',
-        'fn add(left: Money?, right: Money?) -> Money: panic("unreached")',
+        'fn op_add(left: Money?, right: Money?) -> Money: panic("unreached")',
       ].join('\n'),
       'sum(Money{cents: 1}, Money{cents: 2}).cents',
       true,
@@ -131,7 +131,7 @@ describe('a required function', () => {
     const lib = [
       'struct Money { cents: Int }',
       'fn Money.zero() -> Money: Money{cents: 0}',
-      'fn add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}',
+      'fn op_add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}',
     ].join('\n');
     const call = 'sum(Money{cents: 1}, Money{cents: 2}).cents';
     const main = `import Money from 'lib'\n${monoid}\nfn main() -> Int: ${call}`;
@@ -148,7 +148,7 @@ describe('a required function', () => {
     (zeroIn, addIn, isUnmet) => {
       const zero = 'fn Money.zero() -> Money: Money{cents: 0}';
       const add =
-        'fn add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}';
+        'fn op_add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}';
       const placed = (module: string) =>
         [zeroIn === module ? zero : '', addIn === module ? add : ''].join('\n');
       const money = `struct Money { cents: Int }\n${placed('money')}`;

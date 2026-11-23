@@ -10,7 +10,7 @@
  *   the same presence branch as `??` and returns none on absence. On a Result it reads the Ok
  *   payload or returns an Err of the enclosing result type, converting its payload (§12).
  * - A comparison its operands' types decide is that constant, its operands still run; any other is
- *   the built-in `==`, or what the `compare` or `includes` checking made gives, related or negated.
+ *   the built-in `==`, or what the `op_compare` or `includes` checking made gives, related or negated.
  * - `await` hands what it waits on to its `onAwait`, suspends, and gives what it settled with. A
  *   `select` evaluates every case's awaitable, each holding the temporaries it computed, which a
  *   case losing releases and the scope around the `select` releases otherwise, and hands each to
@@ -232,7 +232,7 @@ export function unaryFlow(builder: FlowBuilder, node: Unary): ValueId {
 /**
  * Whether `node` holds, into `result`: the built-in `==`, `!=` negated; whether the `includes`
  * checking made at its right operand, which takes the collection first, gives true, negated for
- * `not in`; or whether the `compare` made there gives a result in its relation.
+ * `not in`; or whether the `op_compare` made there gives a result in its relation.
  */
 function compared(
   builder: FlowBuilder,

@@ -25,6 +25,7 @@
  *   (§11.3).
  */
 
+import { conventionOf } from '../../../compiler/binder/entities.ts';
 import {
   isStdModule,
   type ModuleId,
@@ -52,6 +53,7 @@ import {
 } from '../../../foundation/language/naming.ts';
 import { compareOrdered } from '../../../foundation/language/order.ts';
 import { codecFunctions } from '../../../foundation/language/well-known/codecs.ts';
+import { operatorFunctions } from '../../../foundation/language/well-known/implicit-calls.ts';
 import { entryFunction, receiverParameter } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
@@ -174,8 +176,6 @@ function targetRefusal(program: Program, { declared, at }: DeclaredAt): string |
     : undefined;
 }
 
-const conventions: readonly Convention[] = ['type', 'value'];
-
 function newNameRefusal(
   program: Program,
   { declared, at }: DeclaredAt,
@@ -194,54 +194,49 @@ function newNameRefusal(
   if (isPrivate(old) !== isPrivate(newName)) {
     return `A leading \`_\` makes a name private (§13.1); \`${newName}\` would change whether \`${old}\` is.`;
   }
+  const convention = declaredConvention(declared);
   const keepsCase =
     bindsInPattern(old) === bindsInPattern(newName) &&
-    conventions.every((each) => !followsConvention(old, each) || followsConvention(newName, each));
+    (!followsConvention(old, convention) || followsConvention(newName, convention));
   return keepsCase
     ? undefined
     : `\`${newName}\` is cased unlike \`${old}\`, and case decides what a name is (§4.1, §11.3).`;
+}
+
+/** Functions and fields denote individual declarations; the other names denote binder entities. */
+function declaredConvention(declared: DeclaredAt['declared']): Convention {
+  switch (declared.kind) {
+    case 'function':
+      return 'function';
+    case 'field':
+      return 'value';
+    default:
+      return conventionOf(declared.entity);
+  }
 }
 
 function meaningRefusal(name: string): string {
   return `The language reads \`${name}\` by name: a type may meet a trait or a struct constraint through it (§8.1, §8.2), a function be a method by it (§6.2), or the language call it; renaming could change what the program does.`;
 }
 
-/** A name a declaration may have, in the program that has it. */
-interface Naming {
-  readonly program: Program;
-  readonly name: string;
-}
-
-/**
- * Per kind of declaration, whether it means more than what names it, so named: a function or field
- * through which a type may meet a trait or the language calls, or a parameter making its function a
- * method.
- */
-const meansMoreAs: Handlers<Naming, DeclaredAt['declared'], [], boolean> = {
-  variable: ({ name }) => name === receiverParameter,
-  function: ({ program, name }) => namesCalledByName(program).has(name),
-  field: ({ program, name }) => namesCalledByName(program).has(name),
+/** A name looked up independently of written uses, through a trait, a constraint or an operator. */
+const readByName: Handlers<undefined, DeclaredAt['declared'], [], boolean> = {
+  variable: (_, { entity }) => conventionOf(entity) === 'function',
+  function: () => true,
+  field: () => true,
   variant: () => false,
-  type: ({ program, name }, { entity }) =>
-    isAssociated(entity) && namesCalledByName(program).has(name),
   namespace: () => false,
-};
-
-/**
- * Whether `entity` is an associated type (§5.2), by whose name a type meets a trait's requirement.
- */
-function isAssociated(
-  entity: Extract<DeclaredAt['declared'], { kind: 'type' }>['entity'],
-): boolean {
-  return (
+  type: (_, { entity }) =>
     entity.kind === 'type' &&
     (entity.declaration.kind === 'AssociatedType' ||
-      entity.declaration.kind === 'RequiredAssociatedType')
-  );
-}
+      entity.declaration.kind === 'RequiredAssociatedType'),
+};
 
 function meansMore(program: Program, declared: DeclaredAt['declared'], name: string): boolean {
-  return handlerOf(meansMoreAs, declared)({ program, name }, declared);
+  return (
+    (declared.kind === 'variable' && name === receiverParameter) ||
+    (handlerOf(readByName, declared)(undefined, declared) && namesCalledByName(program).has(name))
+  );
 }
 
 const calledByName = new WeakMap<Program, ReadonlySet<string>>();
@@ -259,6 +254,7 @@ function namesCalledByName(program: Program): ReadonlySet<string> {
       new Set([
         entryFunction,
         ...Object.values(codecFunctions),
+        ...Object.values(operatorFunctions),
         ...[...program.modules.values()].flatMap(({ tree }) => [
           ...tree.root.items.flatMap((item) =>
             item.kind === 'TraitDeclaration'

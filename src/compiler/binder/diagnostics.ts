@@ -76,7 +76,10 @@ export const binderDiagnostics = defineDiagnostics('binder', {
   },
   valueNameConvention: {
     code: 4013,
-    message: (name: string) => `Names of values, functions and fields are camelCase: '${name}'.`,
+    message: (name: string, convention: 'value' | 'function') =>
+      convention === 'function'
+        ? `Expected a camelCase function name or one of the operator names (§5.2), found '${name}'.`
+        : `Expected a camelCase value or field name, found '${name}'.`,
   },
   unnamedRead: {
     code: 4014,

@@ -1,18 +1,18 @@
 /**
- * Keyed indexes (§10.2): an `index` taking a receiver as `self`, its constraints met, whose key is a
+ * Keyed indexes (§10.2): an `op_index` taking a receiver as `self`, its constraints met, whose key is a
  * member parameter of String literals (`K in keyof(S)`, `K in "click" | "hover"`). Member syntax
  * reads through one: `x.k`, where `x`'s type has no member `k`, is `x["k"]` (member-meaning.ts).
  *
  * - The keys one takes are its member parameter's union as the receiver gives its type
  *   parameters, so `keyof(S)` on a `GroupScope<Supplier>` is Supplier's field names. An opaque
  *   receiver's keys hold the names its constraints give, and others no name serves.
- * - An `index` taking any `String`, as `Map<String, V>`'s does, is none: its key is no member
+ * - An `op_index` taking any `String`, as `Map<String, V>`'s does, is none: its key is no member
  *   parameter, so a map's members keep their meaning.
  *
  * A probe: it chooses nothing and reports nothing, so asking leaves no trace.
  */
 
-import { collectionFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -25,7 +25,7 @@ import { type Candidate, topLevelCandidates } from './candidates.ts';
 import { signatureOf } from './choice.ts';
 import { metSelfInference } from './receivers.ts';
 
-/** An `index` serving member names on a receiver, and the keys it takes there. */
+/** An `op_index` serving member names on a receiver, and the keys it takes there. */
 export interface KeyedIndex {
   readonly candidate: Candidate;
   /** String literal types, maybe beside a receiver's opaque other keys (`keys`). */
@@ -41,7 +41,7 @@ export function keyedIndexes(
   module: ModuleId,
   receiver: Type,
 ): readonly KeyedIndex[] {
-  const candidates = topLevelCandidates(checker, module, collectionFunctions.index, [receiver]);
+  const candidates = topLevelCandidates(checker, module, operatorFunctions.index, [receiver]);
   return candidates.flatMap((candidate) => keyedIndexOf(checker, candidate, receiver) ?? []);
 }
 

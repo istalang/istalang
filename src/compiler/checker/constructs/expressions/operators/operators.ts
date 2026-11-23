@@ -3,9 +3,9 @@
  *
  * - An operator's meaning (syntax/expressions/operators.ts) decides how it is checked. Arithmetic,
  *   negation, the orderings and `in` call functions (resolution/calls/operators.ts); an ordering is
- *   `Bool` whatever `compare` returns, since lowering turns its int into the relation. `item in c`
+ *   `Bool` whatever `op_compare` returns, since lowering turns its int into the relation. `item in c`
  *   calls `includes(c, item)`, which must give a `Bool`.
- * - An ordering's `compare` and a membership's `includes` are implicit calls, made at the right
+ * - An ordering's `op_compare` and a membership's `includes` are implicit calls, made at the right
  *   operand. A chain `a < b == c` is sugar for its links
  *   (checker/desugaring/chained-comparisons.ts).
  * - `==` and `!=` are built in for every type and can't be overloaded (resolution/calls/equality.ts).
@@ -95,7 +95,7 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type): 
 
 /**
  * `node`, a comparison: an equality, or its call made at its right operand, an ordering's
- * `compare` or `in`'s `includes`; an operand with no value stops it
+ * `op_compare` or `in`'s `includes`; an operand with no value stops it
  * (resolution/calls/stopped-operations.ts).
  */
 function checkComparison(context: BodyContext, node: Comparison): Type {

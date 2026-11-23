@@ -31,7 +31,7 @@ export function namingViolation(
   }
   return convention === 'type'
     ? binderDiagnostics.typeNameConvention(name.span, name.text)
-    : binderDiagnostics.valueNameConvention(name.span, name.text);
+    : binderDiagnostics.valueNameConvention(name.span, name.text, convention);
 }
 
 const missDiagnostics = {

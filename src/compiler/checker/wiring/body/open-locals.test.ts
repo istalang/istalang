@@ -248,7 +248,7 @@ describe("an open local's uses, as written", () => {
     ['two entries written', inF(['let m = [:]', 'm["a"] = 1', 'm["b"] = "x"', 'm.size()'])],
     [
       'an entry set by a call, then one written',
-      inF(['let m = [:]', 'm.setIndex("a", 1)', 'm["b"] = "x"', 'm.size()']),
+      inF(['let m = [:]', 'm.op_setIndex("a", 1)', 'm["b"] = "x"', 'm.size()']),
     ],
   ])(
     'report values no one type allows at the later write, naming the earlier: %s',

@@ -1,6 +1,6 @@
 /**
- * Keyed reads (§10.2, rules/getters.ts): `x.k` read through an `index` whose key is a member
- * parameter, beside the members of its name, and the shapes of `index` that serve one. Reading and
+ * Keyed reads (§10.2, rules/getters.ts): `x.k` read through an `op_index` whose key is a member
+ * parameter, beside the members of its name, and the shapes of `op_index` that serve one. Reading and
  * calling them end to end is the corpus's (test/corpus/computed/keyed-members.ista).
  */
 
@@ -13,7 +13,7 @@ describe('a keyed read (§10.2)', () => {
   const tagged = [
     'struct Tagged:',
     '  name: String',
-    'fn index<K in "name" | "id" | "size" | "note">(self: Tagged, key: K) -> String: key',
+    'fn op_index<K in "name" | "id" | "size" | "note">(self: Tagged, key: K) -> String: key',
     'fn get id(self: Tagged) -> String: "id"',
     'fn size(self: Tagged) -> Int: 1',
   ].join('\n');
@@ -38,10 +38,10 @@ describe('a keyed read (§10.2)', () => {
     const declarations = [
       'struct Box:',
       '  n: Int',
-      'fn index<K in "a">(self: &Box, key: K) -> Int: 1',
+      'fn op_index<K in "a">(self: &Box, key: K) -> Int: 1',
       'struct Trio:',
       '  n: Int',
-      'fn index<K in "a">(self: Trio, key: K, extra: Int) -> Int: extra',
+      'fn op_index<K in "a">(self: Trio, key: K, extra: Int) -> Int: extra',
     ].join('\n');
     const body = ['const b = Box{n: 1}', 'const t = Trio{n: 1}', '_ = b.a', '_ = t.a'];
     expect(reported(`${declarations}\n\n${inFunction(body.join('\n'))}`)).toEqual({
@@ -64,8 +64,8 @@ describe('a keyed read (§10.2)', () => {
       '  tag: String',
       '  step: fn() -> String',
       '  pick: fn() -> String',
-      'fn index<S is struct { [_] is Node }, K in keyof(S)>(self: S, key: K) -> Int: 1',
-      'fn index<S in "x" | "y", K in "k">(self: S, key: K) -> Int: 2',
+      'fn op_index<S is struct { [_] is Node }, K in keyof(S)>(self: S, key: K) -> Int: 1',
+      'fn op_index<S in "x" | "y", K in "k">(self: S, key: K) -> Int: 2',
       'fn get name<S is struct { [_] is Node }>(self: S) -> String: "node"',
       'fn get tag<S in "x" | "y">(self: S) -> String: self',
       'fn step<S is struct { [_] is Node }>(self: S) -> String: "node"',
@@ -94,13 +94,13 @@ describe('a keyed read (§10.2)', () => {
       'struct Empty',
       'struct Reads<S is struct>:',
       '  m: S',
-      'fn index<S is struct, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]: self.m[key]',
+      'fn op_index<S is struct, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]: self.m[key]',
       'struct Held<T>:',
       '  v: T',
       'struct NoText:',
       '  n: Int',
       'fn get shown<T is Stringable>(self: Held<T>) -> String: "x"',
-      'fn index<T, K in "a">(self: Held<T>, key: K) -> Int: 1',
+      'fn op_index<T, K in "a">(self: Held<T>, key: K) -> Int: 1',
     ].join('\n');
     const body = [
       'const r = Reads{m: Empty}',
@@ -123,7 +123,7 @@ describe('a keyed read (§10.2)', () => {
       '  run: fn(fn() -> String) -> String',
       'struct Client<S is struct>:',
       '  ops: S',
-      'fn index<S is struct, K in keyof(S)>(self: Client<S>, key: K) -> S[K]:',
+      'fn op_index<S is struct, K in keyof(S)>(self: Client<S>, key: K) -> S[K]:',
       '  self.ops[key]',
       'fn word() -> String: "ok"',
     ].join('\n');

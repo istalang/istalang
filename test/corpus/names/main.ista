@@ -29,7 +29,7 @@ type Entries<T> = Array<(String, T)>
 
 fn Money.zero() -> Money: Money{cents: 0}
 
-fn add(left: Money, right: Money) -> Money:
+fn op_add(left: Money, right: Money) -> Money:
   Money{cents: left.cents + right.cents}
 
 fn read(self: Note) -> String: self.text

@@ -90,7 +90,7 @@ function expressions({ left, right, places, mode, exponent }: Case): [string, st
     [`String(${x} + ${y})`, written(a.plus(b))],
     [`String(${x} - ${y})`, written(a.minus(b))],
     [`String(${x} * ${y})`, written(a.times(b))],
-    [`String(decimal.compare(${x}, ${y}))`, String(a.cmp(b))],
+    [`String(decimal.op_compare(${x}, ${y}))`, String(a.cmp(b))],
     [`String(${x}.round(${places}, Rounding.${mode}))`, written(rounded)],
     [`${x}.toFixed(${places}, Rounding.${mode})`, fixed(rounded, places)],
   ];

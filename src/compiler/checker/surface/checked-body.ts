@@ -347,7 +347,7 @@ export interface BodyFacts {
   readonly chainOf: (link: Expression) => ChainLink | undefined;
   /**
    * How `reading`, `s.name` or `s[k]` by a key, reaches its field; undefined where it reads no
-   * field: a name of a namespace or a type, or an element `index` gives.
+   * field: a name of a namespace or a type, or an element `op_index` gives.
    */
   readonly fieldReadOf: (reading: FieldReading) => FieldRead | undefined;
   /**

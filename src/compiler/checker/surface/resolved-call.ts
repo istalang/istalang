@@ -21,7 +21,7 @@ import type { AnyType, Constraint, Type } from '../types/type/index.ts';
  *   its type parameters' constraints calls (`witnesses`), and where each of its parameters takes
  *   its value from at the call (`binding`, §6.1).
  * - `requirement`: a function a constraint requires, on one of the calling function's own type
- *   parameters, such as `add` under `T is Addable`, on an `any` type, or on a union through a trait
+ *   parameters, such as `op_add` under `T is Addable`, on an `any` type, or on a union through a trait
  *   it meets (§6). Which function it is depends, for a type parameter, on the caller's
  *   instantiation: the `witnesses` of the call that made it; for an `any` type, on the type of the
  *   value it is called with (§8.3); for a union, on how the union meets the trait: a function
@@ -258,7 +258,7 @@ export function instantiatingTypesOf(call: ResolvedCall): readonly Type[] {
 /**
  * Nodes the checker resolves to the function they call: the nodes a call can be written as, a
  * call, a deferred call, read as the call to its taker it was checked as (§6.5,
- * `BodyFacts.coreOf`), an operator that calls a function (§10.2), indexing, which calls `index`, an
+ * `BodyFacts.coreOf`), an operator that calls a function (§10.2), indexing, which calls `op_index`, an
  * assignment, whose compound operator calls a function, and a member access reading a getter,
  * `x.g`, the call `g(x)` (§5.2). A function named as a value calls nothing where it stands
  * (`FunctionNaming`); a call of a function value resolves to none (`CheckedBody.valueCalls`), and a
@@ -292,7 +292,7 @@ export type ImplicitRole =
    */
   | 'onAwait'
   /**
-   * The `compare` an ordering calls, which no operator's function stands for: a comparison's, a
+   * The `op_compare` an ordering calls, which no operator's function stands for: a comparison's, a
    * range pattern's bound's, or an array pattern's length against its fixed count.
    */
   | 'compare'
@@ -302,9 +302,9 @@ export type ImplicitRole =
   | 'length'
   | 'item'
   | 'rest'
-  /** Writing an element of a place back, changed or whole, with `setIndex` (§10.2). */
+  /** Writing an element of a place back, changed or whole, with `op_setIndex` (§10.2). */
   | 'write'
   /** The `default()` a map literal of a type other than `Map` starts from (§3.3). */
   | 'default'
-  /** Assigning an entry of such a map literal with `setIndex`. */
+  /** Assigning an entry of such a map literal with `op_setIndex`. */
   | 'insert';

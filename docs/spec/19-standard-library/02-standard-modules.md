@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -41,6 +41,6 @@ struct Duration:
 struct Time:
     value: Int              # milliseconds since the Unix epoch
 
-fn add(left: Time, right: Duration) -> Time:     # Time + Duration
+fn op_add(left: Time, right: Duration) -> Time:     # Time + Duration
     Time{value: left.value + right.value}
 ```

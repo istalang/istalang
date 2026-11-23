@@ -1,7 +1,7 @@
 /**
- * A keyed member in the editor (§10.2): `d.city` read through an `index` keyed by a member parameter
+ * A keyed member in the editor (§10.2): `d.city` read through an `op_index` keyed by a member parameter
  * is offered and shown as the field it reads as, of its own key's type, while hover and going to
- * its definition reach the `index` its read calls.
+ * its definition reach the `op_index` its read calls.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -17,7 +17,7 @@ const scope = [
   '  size: Int',
   'struct Reads<S is struct>:',
   '  m: S',
-  'fn index<S is struct, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]:',
+  'fn op_index<S is struct, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]:',
   '  self.m[key]',
   '',
 ];
@@ -37,7 +37,7 @@ describe('a keyed member in the editor', () => {
   it('shows the index its read calls when hovered', () => {
     const at = programAt(...scope, 'fn read(d: Reads<Model>) -> Int: d.si‸ze');
     expect(hoverAt(at.program, at.module, at.offset)?.code).toEqual([
-      'fn index<S, K>(self: Reads<S>, key: K) -> S[K]',
+      'fn op_index<S, K>(self: Reads<S>, key: K) -> S[K]',
     ]);
   });
 
@@ -47,7 +47,7 @@ describe('a keyed member in the editor', () => {
     const read = named('main', 'size', 1);
     const declared = nameAt(program, read.module, spanOfUse(program, read).start)?.declarations;
     expect(declared?.map(({ at }) => placeOf(program, at))).toEqual([
-      placeOf(program, named('main', 'index')),
+      placeOf(program, named('main', 'op_index')),
     ]);
   });
 });

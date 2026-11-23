@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -19,8 +19,8 @@ tags: [language, spec]
 | `DataKind<K in Mark>` | nothing: derived, met by a type whose kind (§9.1) is among `K`'s marks, `"simple"` where its values hold no kind; `Sendable` implies `DataKind<"simple">`, and `DataKind<K1>` implies `DataKind<K2>` when `K1`'s marks are `K2`'s | an associated type's bound, which gives it its kind, `"simple"` where none is written (§9.2) |
 | `Disposable` | `dispose`, synchronous; only shared structs (§5.4) and extern types (§16) | values the runtime disposes when their last holder ends (§16) |
 | `Iterable<T, C = Self>` | `iterate`, returning a cursor, `fn() -> Step<T>` | `for x in c`, comprehensions and spreads |
-| `Indexable<K, V, C = Self>` | `index(self, key) -> V` | `x[k]` |
-| `IndexAssignable<K, V, C = Self>` | `setIndex(self: &C, key, value)` | `x[k] = v` |
+| `Indexable<K, V, C = Self>` | `op_index(self, key) -> V` | `x[k]` |
+| `IndexAssignable<K, V, C = Self>` | `op_setIndex(self: &C, key, value)` | `x[k] = v` |
 | `Convertible<From, T = Self>` | `fn Self.from(value: From) -> Self` | `T(x)` |
 | `Default` | `fn Self.default() -> Self` | map literals for other types (§3.3); what a `@JsonSkip` field reads back as (§17.4) |
 | `Stringable` | `toString(self) -> String` | `String(x)`; appending to a string with `+` (§10.2); map keys in JSON, and `json.encodeText` (§17.4) |

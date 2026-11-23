@@ -3,13 +3,13 @@
  * that no call written in the source stands for.
  *
  * - A `for`, a comprehension and a spread call `iterate`; writing an element and a map literal of
- *   another declared type call `setIndex` (and `default`); orderings (`<`, `<=`, `>`, `>=`, and
- *   struct field orderings in patterns) call `compare`; and `in` and `not in` call `includes`. A
+ *   another declared type call `op_setIndex` (and `default`); orderings (`<`, `<=`, `>`, `>=`, and
+ *   struct field orderings in patterns) call `op_compare`; and `in` and `not in` call `includes`. A
  *   program may define these for its own types, so they are found like a written call's function:
  *   in scope, through argument-dependent lookup, and among the requirements of type parameters
  *   (§8.2, §13.1).
  * - Constructs backed by prelude-owned helpers (array patterns' `length`, `_patternItem`,
- *   `_patternRest` and `compare`, and range patterns' `compare`) go through `preludeCall`: the
+ *   `_patternRest` and `op_compare`, and range patterns' `op_compare`) go through `preludeCall`: the
  *   prelude is a toolchain invariant, so a missing or inapplicable prelude helper is
  *   `unreachable`.
  * - Every implicit call chooses, instantiates, fits wrappable operands and records under one rule:
@@ -84,7 +84,7 @@ interface ImplicitOperand {
   readonly node: Expression | undefined;
 }
 
-/** An operator call (`compare` or `includes`) recorded as an implicit call at `node`. */
+/** An operator call (`op_compare` or `includes`) recorded as an implicit call at `node`. */
 interface ImplicitOperatorRequest {
   readonly node: NodeOf<string>;
   readonly span?: AnchoredSpan;
@@ -122,7 +122,7 @@ export function preludeCall(context: BodyContext, request: PreludeRequest): Type
 }
 
 /**
- * Makes an operator's `compare` or `includes` call and records it under `request.node`, fitting
+ * Makes an operator's `op_compare` or `includes` call and records it under `request.node`, fitting
  * any wrappable operand to its parameter.
  */
 export function implicitOperatorCall(

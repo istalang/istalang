@@ -19,7 +19,7 @@ function calledIn(flow: FlowFunction): readonly string[] {
 describe("a place's flow", () => {
   it('reads an element where entered, and anew where a part of it is written', () => {
     const flow = subjectFlow('let xs = [Point{x: 0, y: 0}]\nxs[0].x += 1');
-    const called = calledIn(flow).filter((name) => name === 'index' || name === 'setIndex');
-    expect(called).toEqual(['index', 'index', 'setIndex']);
+    const called = calledIn(flow).filter((name) => name === 'op_index' || name === 'op_setIndex');
+    expect(called).toEqual(['op_index', 'op_index', 'op_setIndex']);
   });
 });

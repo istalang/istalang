@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-21
+last_updated: 2026-11-23
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -17,14 +17,14 @@ tags: [reuse, language, modules, program, binder, names]
 - test a name against the naming conventions, its privacy, whether it is the unnamed `_`, whether a bare name binds in a pattern, whether it is cased as a type's (as an expression's `<…>` asks of its names), or whether a built-in type takes it → `followsConvention`, `Convention`, `isPrivate`, `isUnnamed`, `bindsInPattern`, `casedAsType`, `isBuiltInTypeName` (`src/foundation/language/naming.ts`)
 - spell a module-qualified declaration name `module.name` (`prelude.Future`) → `qualifiedName` (`src/foundation/language/well-known/index.ts`)
 - spell a checked declaration's module-qualified name, or a type's table key (its checker key with qualified names for numbers: what a Definition orders union variants by and names variants, instances and structural entries by, alike however the type was written and whatever else the program declares) → `qualifiedNameOf`, `declaredNameOf`, `tableKey` (`src/compiler/lowering/tables/names.ts`); an extern's or startable function's key, or a host extern's declared type, a lossy projection of types → `keyOf`, `declaredTypeOf` (`src/compiler/lowering/tables/extern-keys.ts`), the std's keys stored in `test/golden/extern-keys.txt`, held from 1.0 on (`extern-keys.test.ts`)
-- build an extern key (`prelude.add(Int, Float)`) from a signature, or a std module's natives' keys (its types, functions and statics, each by the module's name) → `externKey`, `nativeKeysOf`, `keyTypeText` (`src/definition/extern-key.ts`)
+- build an extern key (`prelude.op_add(Int, Int)`) from a signature, or a std module's natives' keys (its types, functions and statics, each by the module's name) → `externKey`, `nativeKeysOf`, `keyTypeText` (`src/definition/extern-key.ts`)
 - build type descriptors for a native's key → `namedKey`, `functionKey`, `parameterKey` (a primitive by its name) (`src/definition/extern-key.ts`)
 - mark a native key's parameter as `&` reference → `referenceKey` (`src/definition/extern-key.ts`)
 - look up a language-role module (`prelude`, `time`, `json`, `lifetimes`, `testing`), the `std:` scheme, or a well-known declaration (`wellKnown.holds`, `wellKnown.keeps` among them) → `languageModules`, `stdScheme`, `wellKnown` (`src/foundation/language/well-known/index.ts`)
 - look up well-known variant and field names (a union's layout, `Result`, a cursor's `Step`) → `unionLayout`, `resultVariants`, `stepVariants` (`src/foundation/language/well-known/variants.ts`); `Json` is a union, whose members json-values.ts finds by what each variant holds
 - look up well-known codec function names and helpers → `codecFunctions`, `derivedCodecs`, `codecHelpers`, `writeThrough` (`json.encode`, what lowering's write call is) (`src/foundation/language/well-known/codecs.ts`)
 - look up well-known testing function names, the test file suffix, or whether a path names a test module → `testingFunctions`, `testModuleSuffix`, `isTestModulePath` (`src/foundation/language/well-known/testing.ts`)
-- look up collection, template, pattern or await function names → `collectionFunctions`, `templateFunctions`, `arrayPatternFunctions`, `awaitFunction` (`src/foundation/language/well-known/implicit-calls.ts`); the prelude's `Resolver` → `wellKnown.resolver`
+- look up symbol-dispatched operator names or the functions used by iteration, templates, patterns and await → `operatorFunctions`, `iterateFunction`, `templateFunctions`, `arrayPatternFunctions`, `awaitFunction` (`src/foundation/language/well-known/implicit-calls.ts`); the prelude's `Resolver` → `wellKnown.resolver`
 - look up `dispose`, `from` or `main` function names, or `self`, the parameter making a function a method, or `Self`, the type meeting a trait → `disposeFunction`, `conversionFunction` (`src/foundation/language/well-known/implicit-calls.ts`), `entryFunction`, `receiverParameter`, `selfType` (`src/foundation/language/well-known/index.ts`)
 - look up `_inclusiveRange` or `panic` function names → `inclusiveRangeFunction`, `panicFunction` (`src/foundation/language/well-known/implicit-calls.ts`)
 - build a branded `ModuleId` from a `URL` → `moduleIdOf`, `ModuleId` (`src/compiler/program/program.ts`)
@@ -79,6 +79,7 @@ tags: [reuse, language, modules, program, binder, names]
 - ask what an identifier denotes, the body holding a node, a written type's type or a type's members (tools, by position) → `Checker.lookup` (`src/compiler/checker/surface/denotation.ts`)
 - list bare variant candidates, look up a top-level/prelude name, or list every one → `Bindings.candidatesOf`, `Bindings.topLevelNamed`, `Bindings.topLevelNames` (`src/compiler/binder/entities.ts`)
 - find the hidden variable an async function holds its own call in, which its name before a `.` reads (§16) → `Bindings.ownCallOf` (`src/compiler/binder/entities.ts`)
+- identify an entity’s naming convention, including a local function → `conventionOf` (`src/compiler/binder/entities.ts`)
 - check whether a `VariableEntity` is the own name of a local `fn` or named `Lambda` → `localFunctionOf` (`src/compiler/binder/entities.ts`)
 - tell an entity that is a type, as a name in a type must be, from the rest → `namesType`; one that is a trait, as a name after `is` or `any` must be → `namesTrait` (`src/compiler/binder/entities.ts`)
 - ask whether names may follow an entity and a dot (a namespace, or an enum's variants) → `qualifies`, `Qualifier`, and `isAlias` for an alias that may stand for one (`src/compiler/binder/entities.ts`); once linked, what an entity qualifies through, an alias of an enum the enum → `qualifierOf` (`src/compiler/binder/link/qualifiers.ts`)

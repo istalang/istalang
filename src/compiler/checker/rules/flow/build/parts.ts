@@ -6,7 +6,7 @@
  *   site makes in that role; any other step is a `read` of the part.
  * - A pattern's tests run in order, each failing one going on to what follows a failed match: a
  *   test of what its part holds by type branches on it (`TypeTest`); `==` is the built-in one, any
- *   other comparison the `compare` checking made, related as the test says. An `or` tries each
+ *   other comparison the `op_compare` checking made, related as the test says. An `or` tries each
  *   alternative, binding the names of the one that matches. What reaches the end matched, and the
  *   pattern's names are bound there, each a copy into its variable at its name.
  */
