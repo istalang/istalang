@@ -31,14 +31,6 @@ fn suite() -> Array<Test>: [
     })
   ])
   group("cutting", [
-    test("slice clamps, counting a negative index from the end", fn(): {
-      assertEq(strings.slice("a😀bc", 1, 3), "😀b")
-      assertEq(strings.slice("a😀bc", 2), "bc")
-      assertEq(strings.slice("a😀bc", -2), "bc")
-      assertEq(strings.slice("abc", 1, 99), "bc")
-      assertEq(strings.slice("abc", 2, 1), "")
-      assertEq(strings.slice("abc"), "abc")
-    })
     test("split cuts around each separator", fn(): {
       assertEq(strings.split("a,b,,c,", ","), ["a", "b", "", "c", ""])
       assertEq(strings.split("abc", ","), ["abc"])

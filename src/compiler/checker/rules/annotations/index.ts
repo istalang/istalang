@@ -136,7 +136,31 @@ export class Annotations implements AnnotationChecks {
   }
 
   suiteTitleOf(module: ModuleId, declaration: FunctionDeclaration): string | undefined {
-    return this.#textOf(this.of(module, declaration, functionPlace(declaration)), 'suite');
+    return this.#functionText(module, declaration, 'suite');
+  }
+
+  checkWarnedUses(module: ModuleId): void {
+    const { checker } = this.#seams;
+    for (const note of checker.entries.notesReached()) {
+      if (note.kind === 'annotatedUse' && note.module === module) {
+        const { declaration } = note;
+        const message = this.#functionText(checker.moduleOf(declaration), declaration, 'warn');
+        if (message !== undefined) {
+          checker.report(
+            module,
+            checkerDiagnostics.warnedFunction(note.span, declaration.name.text, message),
+          );
+        }
+      }
+    }
+  }
+
+  #functionText(
+    module: ModuleId,
+    declaration: FunctionDeclaration,
+    name: 'suite' | 'warn',
+  ): string | undefined {
+    return this.#textOf(this.of(module, declaration, functionPlace(declaration)), name);
   }
 
   /** The one string field of the annotation `name` among `annotations`, if it is there. */

@@ -693,7 +693,7 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
       case Read(weak):
         if _waiting(weak) is Future<T, "ista"> as future:
           if not full:
-            return _readersServed(slot, readers, [...kept, ...waiting.slice(index)])
+            return _readersServed(slot, readers, [...kept, ...waiting[index..]])
           # Not pushed in place: a future pushed into a local it may reach would make the cycle §16
           # forbids, which the analysis can't rule out.
           readers = [...readers, future]
@@ -701,20 +701,20 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
       case Take(weak):
         if _waiting(weak) is Future<T, "ista"> as future:
           if not full or readers.length() > 0:
-            return _readersServed(slot, readers, [...kept, ...waiting.slice(index)])
+            return _readersServed(slot, readers, [...kept, ...waiting[index..]])
           const value = slot->contents[0]
           slot->contents = []
-          slot->waiting = [...kept, ...waiting.slice(index + 1)]
+          slot->waiting = [...kept, ...waiting[index + 1..]]
           _settle(future, value)
           return true
         elif weak._held(): kept.push(operation)
       case Put(weak, offered):
         if _waiting(weak) is Future<Unit, "ista"> as future:
           if full:
-            return _readersServed(slot, readers, [...kept, ...waiting.slice(index)])
+            return _readersServed(slot, readers, [...kept, ...waiting[index..]])
           # A put still waiting keeps its offer.
           slot->contents = [offered._referent()->value]
-          slot->waiting = [...kept, ...waiting.slice(index + 1)]
+          slot->waiting = [...kept, ...waiting[index + 1..]]
           _settle(future, ())
           return true
         elif weak._held(): kept.push(operation)
@@ -830,6 +830,7 @@ fn pop<T>(self: &Array<T>) -> T?:
 @_Parametric
 extern fn _popLast<T>(self: &Array<T>) -> T
 
+@Warn{"write xs[a..b]"}
 @_Parametric
 extern fn slice<T>(self: Array<T>, start: Int = 0, end: Int? = none) -> Array<T>
 
@@ -853,6 +854,12 @@ fn indexOf<T>(self: Array<T>, item: T) -> Int:
 
 fn lastIndexOf<T>(self: Array<T>, item: T) -> Int:
   self.findLastIndex(fn each: each == item)
+
+fn unique<T>(self: Array<T>) -> Array<T>:
+  let seen: Map<T, Unit> = [:]
+  for item in self:
+    if item not in seen: seen[item] = ()
+  seen.keys()
 
 fn includes<T>(self: Array<T>, item: T) -> Bool:
   self.indexOf(item) >= 0
@@ -911,6 +918,10 @@ extern fn op_setIndex<K, V>(self: &Map<K, V>, key: K, value: V)
 
 @_Parametric
 extern fn Map.default<K, V>() -> Map<K, V>
+
+@Warn{"write m[k] = v"}
+fn set<K, V>(self: &Map<K, V>, k: K, v: V):
+  self[k] = v
 
 fn includes<K, V>(self: Map<K, V>, key: K) -> Bool: self.has(key) # as `has`, for `in`
 
@@ -1052,6 +1063,8 @@ extern fn _entryAt<K, V>(self: Map<K, V>, position: Int) -> (K, V)
 # default of an `Error`'s `trace`, which runs in an entry of its own (§5.2, §12).
 extern fn _trace() -> String
 
+fn toString(self: None) -> String: "none"
+
 fn toString(self: Bool) -> String:
   if self: "true" else: "false"
 
@@ -1129,6 +1142,9 @@ trait Comparable<T = Self>:
 trait Stringable { fn toString(self: Self) -> String }
 
 trait Parsable { fn Self.parse(text: String) -> Result<Self> }
+
+# Reports its message at every use of the annotated function (§5.5).
+struct Warn { message: String }
 
 # Names the suspension point of the statement it annotates, for tests and operators (§18).
 struct Waypoint { label: String }

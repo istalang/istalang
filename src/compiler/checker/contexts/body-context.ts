@@ -1,6 +1,6 @@
 /**
  * The context one function body is checked in, as interfaces, so per-construct modules depend on
- * these and never on each other or on the class implementing them (body-checker.ts).
+ * these and never on each other or on the class implementing them (body-checker/index.ts).
  *
  * - `BodyContext` checks one body: it records every expression's type and every call's target for
  *   lowering (CheckedBody), and asks program-wide questions of its `CheckerContext` (context.ts).
@@ -437,6 +437,8 @@ export interface CollectionRecord {
 
 /** The calls of function values (constructs/closures/value-calls.ts, §6.4). */
 export interface ValueCallRecord {
+  /** Remembers a named local function for its use diagnostics once value calls have settled. */
+  readonly readLocal: (name: Identifier, declaration: FunctionDeclaration) => void;
   /** Records that `node` calls a function value, its arguments not judged yet. */
   readonly record: (node: Call) => void;
   /** Records how `node`'s arguments fill the value's parameters, as judging them bound them. */

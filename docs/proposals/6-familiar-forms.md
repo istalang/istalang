@@ -37,7 +37,7 @@ Proposal 19 (narrowing) carries it: `x is not P`, a name read with the type a te
 
 ### 2. Two function annotations: `@AliasFor` and `@Warn`
 
-Two annotations the prelude declares, ordinary structs as every annotation is (§5.5), placed on function declarations in any module.
+The annotations are ordinary prelude structs placed on function declarations in any module (§5.5). `@Warn` and the std additions below are implemented. `@AliasFor` follows in the aliases phase.
 
 - **`@AliasFor{"name"}`** declares a function that is another name for a function of its module, its target:
   - **The declaration** is a header with no body: `@AliasFor{"some"} M fn any<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool`.
@@ -47,7 +47,7 @@ Two annotations the prelude declares, ordinary structs as every annotation is (�
   - **Overloads:** aliases of one name overload each other as functions do (§6.3).
   - **The formatter rewrites each use to the target's name**, `xs.any(f)` to `xs.some(f)`, so formatted code keeps one spelling. That needs the checked program, which knows what a name calls, and the formatter formats a tree and imports no checker. So `ista fmt` and the language server's formatting check the module and hand the formatter the renames as data; the formatter given a tree alone leaves names as written. On a syntactically valid module with checking errors, only resolved uses are eligible. The formatter already refuses a tree with syntax errors. Translate written argument labels by their bound parameter positions, preserving order and evaluation. For an alias with `predicate` targeting `test`, `xs.any(predicate: f)` becomes `xs.some(test: f)` only if the entire edited call resolves to the same target overload with the same argument bindings. A local shadow, an import alias or a competing overload can therefore keep the use as written.
   - **The language server** shows a use with a hint naming the target and offers the same rewrite as a quick fix. Hover and go-to-definition reach the target. Completion offers an alias only once its prefix is typed.
-- **`@Warn{"message"}`** marks a function whose every call, and every use as a value, is a warning carrying the message (one new warning code). `ista check` reports it and the language server shows it, as every checker diagnostic is. The function itself is ordinary: calling it does what its body does.
+- **`@Warn{"message"}`** marks a function whose every call, and every use as a value, is a warning carrying the message (5915). `ista check` reports it and the language server shows it, as every checker diagnostic is. The function itself is ordinary: calling it does what its body does.
 - **The std aliases**, from the names agents reached for (`docs/review/guessed-forms.md`), each with the language it comes from:
 
 | Type | Alias | Target | From |
@@ -171,9 +171,8 @@ Implemented in §5.1 for module constants and annotation fields.
 
 ### 15. A pattern never binds over a constant
 
-- A bare name in a `case` or `is` pattern, at any depth, that names a top-level constant visible there (its module's, an imported one, the prelude's) is a compile error: `case limit:` reads as a comparison in Rust, Swift and C#, and as a binding here (§11.3). The error names both ways: `case n if n == limit:` compares, another name binds.
-- Locals, parameters and functions aren't constants: a pattern binding over one stays a nested scope's shadowing (§7.1), as in Rust, Python and Scala. A field's shorthand (`Config{limit}`), a name after `as`, and the parameter, `for` and declaration patterns only bind, so they are untouched.
-- A qualified name still compares (`case limits.max:`).
+- Under §11.3, a bare name in a `case` or `is` pattern, at any depth, that names a top-level constant visible there (its module's, an imported one, the prelude's) is a compile error: `case limit:` reads as a comparison in Rust, Swift and C#, and as a binding here. One distinct visible constant gives 4025 even if two imports reach it. A spelling that ordinary lookup finds ambiguous gives 4022 if any candidate is a module constant. Qualify the intended constant to compare, use a guard such as `case n if n == limit:` for an unambiguous one, or bind a fresh name.
+- Locals, parameters and functions aren't constants: a pattern binding over one stays a nested scope's shadowing (§7.1), as in Rust, Python and Scala. A field's shorthand (`Config{limit}`), a name after `as`, and the parameter, `for` and declaration patterns only bind. A qualified name still compares (`case limits.max:`).
 
 ### 16. Decoding JSON fills defaults
 
@@ -234,7 +233,7 @@ Every value holding a disposable, a future included, has an owner the code names
 
 ### 22. `none` prints as `none`
 
-- `none.toString()` is `"none"`, following its Istalang source spelling as `true` and `false` do, so a `T?` is `Stringable` when `T` is: `${x}` with `x: Int?` gives the number or the text `none`, where it is error 5060 today. This changes a type as well as its printed value. Once `None` meets `Stringable`, P21’s inclusion rule collapses `any(Stringable) | None` to `any(Stringable)`. Optional operations must still recognize a boxed `none` (§10.4).
+Under §3.1 and §8.4, `none.toString()` is `"none"`, following its Istalang source spelling as `true` and `false` do, so a `T?` is `Stringable` when `T` is: `${x}` with `x: Int?` gives the number or the text `none`, where the baseline reported 5060. This changes a type as well as its printed value. Once `None` meets `Stringable`, P21’s inclusion rule collapses `any(Stringable) | None` to `any(Stringable)`. Optional operations must still recognize a boxed `none` (§10.4).
 
 ### 23. Regular expression literals
 
@@ -326,7 +325,7 @@ Every value holding a disposable, a future included, has an owner the code names
 | 13 | top-level `const s = Source.Git("u", "v1")` | error 5026 | an enum constant (implemented) |
 | 14 | `const t = """a ⏎ b"""` | error 2101 | a two-line String; formatting preserves its raw delimiter |
 | 14 | `fn help() -> String:` over an indented `"""Usage"""` alone | error 5001: the body gives Unit | unchanged: it is the docstring |
-| 15 | `case limit:` with a top-level `const limit` | binds a new `limit` | compile error naming the guard |
+| 15 | `case limit:` with a top-level `const limit` | binds a new `limit` | error 4025 naming the guard |
 | 16 | `json.parse<Config>("{}")`, `Config` with `retries: Int = 3` | fails: missing field | `Config{retries: 3}` |
 | 16 | `json.parse<C>("{}")`, `C` with `x: Int \| None` and no default | `Ok(C{x: none})` | unchanged |
 | 16 | `json.parse<C>("{}")` vs `json.parse<C>('{"x":null}')`, `x: Int? = 3` | both give `Ok(C{x: none})` | missing gives `3`, explicit null still gives `none` |
@@ -387,7 +386,6 @@ Every value holding a disposable, a future included, has an owner the code names
 - **§3.1, §19.2.** "`strings.format` remains", "where `trim` is imported" and "imported explicitly" become false under Rule 4.
 - **§4.5, §16.** `_` as a destructuring target discards (Rule 18).
 - **§6.4, §6.5, §10.2.** A struct value called as a function calls `op_call` (Rule 24), a row of the operator table; a deferred call's `g` may be such a value, its `op_call` taking the function.
-- **§3.1, §8.4, §19.3.** `none.toString()` is `"none"`; a `T?` is `Stringable` when `T` is.
 - **§6.3.** Overload choice takes an integer literal as an `Int` first.
 - **§19.3.**
   - The `Array<T>`, `String` and `Map<K, V>` method lists name their aliases, `Array`'s `unique()`, `Map`'s `set(k, v)` and `slice`'s warning.

@@ -26,7 +26,7 @@
  * - Uses no one type allows are an error at the latest, in the code's order, naming the first. A use
  *   whose bound disagrees with the earlier ones is noted rather than refused (`notingConflictingUses`,
  *   types/inference/binding.ts), so the variable settles to nothing and the use is the one named.
- * - What it settled to is written into the body's records once (body-checker.ts), so no fact keeps
+ * - What it settled to is written into the body's records once (body-checker/index.ts), so no fact keeps
  *   one of its variables.
  */
 
