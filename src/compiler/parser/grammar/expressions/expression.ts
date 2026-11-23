@@ -52,6 +52,7 @@ import {
   parseMisplacedReference,
   parseOpenRange,
   rangeParselet,
+  removedFloorDivision,
   unaryParselet,
 } from './operators.ts';
 import type { InfixParselet, PrefixParselet } from './parselet.ts';
@@ -147,6 +148,7 @@ const binaryParselets = Object.fromEntries(
 
 const infixParselets: Partial<Record<CursorKind, InfixParselet>> = {
   ...binaryParselets,
+  '//': removedFloorDivision,
   '[': indexParselet,
   '.': memberParselet,
   '?.': optionalParselet,

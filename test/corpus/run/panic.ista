@@ -3,7 +3,7 @@
 
 import * as runtime from 'runtime'
 
-fn ratio(a: Int, b: Int) -> Int: a // b
+fn ratio(a: Int, b: Int) -> Int: div(a, b)
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): ratio(1, 0)

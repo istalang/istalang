@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -18,7 +18,7 @@ An operator is sugar for a named function: `a + b` calls `op_add(a, b)`. On conc
 | `a - b` | `op_subtract` | `Subtractable` |
 | `a * b` | `op_multiply` | `Multipliable` |
 | `a / b` | `op_divide` | `Divisible` |
-| `a // b`, `a % b` | `floorDivide`, `op_remainder` | `FloorDivisible` |
+| `a % b` | `op_remainder` | `Remaindering` |
 | `-a` | `op_negate` | `Negatable` |
 | `a ** b` | `op_power` | `Powerable` |
 | `a & b`, `a \| b`, `a ^ b`, `~a` | `op_bitAnd`, `op_bitOr`, `op_bitXor`, `op_bitNot` | `Bitwise` |
@@ -63,7 +63,7 @@ fn op_multiply(left: Duration, factor: Int) -> Duration:
 - **Indexing.** `x[k]` calls `op_index(x, k)`, chosen as the method call `x.op_index(k)` is (§6.2), and `x[k] = v` calls `op_setIndex(&x, k, v)`, so assigning through an index needs a `let` binding. `x[k] += 1` is sugar for `x[k] = x[k] + 1`. An element is a place like a field (§7.3): `a[i].b = v`, `a[i][j] = v` and `&m[k]` read it with `op_index` and write it back with `op_setIndex`. `op_index` is the panicking form; a type can offer a separate safe `get(k)` that returns an optional, as `Array` and `Map` do. A `String` has no `op_setIndex`, so `s[i] = x` is a compile error. An element is read with `op_index` and written back with `op_setIndex` around the change made to it, and a map literal is built by `default` and `op_setIndex` before it has a value, so none of them may be `async`.
 - **Slicing** uses the ordinary `op_index` and `op_setIndex` overloads for a `Range`. An array slice is a copy, and a string slice counts Unicode code points. Negative positions count from the end. Resolve a written negative end first, include it for `..=`, then clamp the span to the sequence. Thus `xs[..-1]` leaves out the last item and `xs[0..=-1]` selects all items, including through a saved range. An open forward slice runs from 0 to the length. With a negative step, it runs from the last item to before the first, so `xs[.. by -1]` reverses the items. An explicit `-1` still names the last item. A range facing away from its end selects nothing. Assigning a unit-step slice splices at its clamped start and may change its length, including inserting at an empty span. Assigning any other step replaces exactly the selected positions in order and panics on a length mismatch.
 - **Equality is built in.** `==` and `!=` work on every type and can't be overloaded: values compare structurally, handles by identity (§7.2), floats as IEEE 754 does (a NaN equals nothing, itself included, so a value holding one is unequal to itself, and `0.0 == -0.0`), and a union's values by their members' types, then the values, as `any` values do (§8.3). This keeps `Map` keys consistent, a union's too. They take two values when either fits the other's type, so `s == name` compares a `Status` with a `String`, or two literals of one base, a constant comparison, so a field loop's key compares with any field's name (§11.2). Sides neither of which fits the other compare only where one is a literal or `none`: their types decide the test where they say, so `u == true` on an `Int | String` is always false, a condition decided by types (§11.1), and each instantiation runs it where they don't, as `t == 5` on a type parameter `T`; `i == s` on an `Int` and a `String` is an error.
-- **Floor division and remainder share a trait,** because they are defined together: `a == (a // b) * b + a % b` always holds. A type can thus offer exact division, floor division, or both.
+- **Integer quotients and remainders.** For `Int` and `Decimal`, `div(a, b)` truncates toward zero and `a % b` takes the dividend’s sign. `floorDiv(a, b)` rounds down and `mod(a, b)` takes the divisor’s sign. Both pairs satisfy `a == q * b + r` for a nonzero divisor. For example, `div(-7, 3) == -2` and `-7 % 3 == -1`, while `floorDiv(-7, 3) == -3` and `mod(-7, 3) == 2`. These functions resolve in the operands’ home modules (§13.1).
 - **Powers.** `**` groups to the right, `2 ** 3 ** 2` being `2 ** 9`, and binds tighter than a prefix operator on its right, so `2 ** -1` reads as written. A prefix operator directly on its left (`-x ** 2`) is a syntax error, since languages disagree on whether the sign applies first: write `(-x) ** 2` or `-(x ** 2)`. An `Int` to an `Int` power is an exact `Int`, which a negative exponent can't be, so it panics; any `Float` operand makes a `Float`. `Powerable<E = Self, T = Self>` lets the exponent have a type of its own, as a `Decimal`'s `Int` does.
 - **Bitwise operators** work on `Int` only, as on a two's complement of unbounded width, as in Python: `~x` is `-x - 1`, and `>>` rounds toward negative infinity, so `-9 >> 1` is `-5`. A negative shift count panics. A type of a program's own takes `&`, `|`, `^` and `~` through `Bitwise`, and the shifts through `Shiftable`, which a set of flags has no use for.
 - **Not overloadable:** `and`, `or` and `not` (they short-circuit, and a function call would evaluate both sides), `=`, `.`, `->`, prefix `*` and `&`. `await` and `select` aren't overloaded either: they wait on any awaitable, through its `onAwait` (§15.2, §19.1).

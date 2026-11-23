@@ -102,7 +102,6 @@ export const binaryOperators = {
   '-': { level: 'additive', meaning: call(operatorFunctions.subtract) },
   '*': { level: 'multiplicative', meaning: call(operatorFunctions.multiply) },
   '/': { level: 'multiplicative', meaning: call(operatorFunctions.divide) },
-  '//': { level: 'multiplicative', meaning: call('floorDivide') },
   '%': { level: 'multiplicative', meaning: call(operatorFunctions.remainder) },
   '**': {
     level: 'power',
@@ -183,7 +182,6 @@ const assignmentOperators = [
   '-=',
   '*=',
   '/=',
-  '//=',
   '%=',
   '**=',
   '&=',

@@ -34,13 +34,13 @@ describe('primitive operations', () => {
     );
   });
 
-  it('floor and take the divisor sign, so a == (a // b) * b + a % b', () => {
+  it('truncate and take the dividend sign, so div(a, b) * b + a % b == a', () => {
     fc.assert(
       fc.property(fc.bigInt(), nonZero, (dividend, divisor) => {
-        const quotient = computed('intFloorDivide', dividend, divisor) as bigint;
+        const quotient = computed('intDivide', dividend, divisor) as bigint;
         const rest = computed('intRemainder', dividend, divisor) as bigint;
         expect(quotient * divisor + rest).toBe(dividend);
-        expect(rest === 0n || rest < 0n === divisor < 0n).toBe(true);
+        expect(rest === 0n || rest < 0n === dividend < 0n).toBe(true);
         expect(rest < 0n ? -rest : rest).toBeLessThan(divisor < 0n ? -divisor : divisor);
       }),
     );
@@ -49,7 +49,7 @@ describe('primitive operations', () => {
   it('panic on integer division by zero', () => {
     fc.assert(
       fc.property(fc.bigInt(), (dividend) => {
-        for (const op of ['intFloorDivide', 'intRemainder'] as const) {
+        for (const op of ['intDivide', 'intRemainder'] as const) {
           expect(() => computed(op, dividend, 0n)).toThrow(new Panic('Division by zero.'));
         }
       }),

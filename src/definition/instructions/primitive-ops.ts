@@ -8,11 +8,10 @@
  * native. Mixed operands (`Int + Float`) are Istalang overloads over `Float.from`, so every
  * operation takes operands of one type.
  *
- * - `Int` is unbounded; `floorDivide` rounds toward negative infinity and `op_remainder` takes the
- *   divisor's sign, each panicking on a zero divisor; bitwise operations are on an unbounded two's
+ * - `Int` is unbounded; `div` truncates toward zero and `op_remainder` takes the
+ *   dividend's sign, each panicking on a zero divisor; bitwise operations are on an unbounded two's
  *   complement; a negative shift count or power exponent panics.
- * - `op_compare` gives a negative, zero or positive `Int`: `Float` NaN compares equal to NaN and below
- *   every number, `String` compares UTF-16 code units.
+ * - `op_compare` gives a negative, zero or positive `Int`: `Float` unordered comparisons return zero, `String` compares UTF-16 code units.
  * - `Int.from` truncates toward zero, panicking on NaN and the infinities.
  */
 
@@ -25,7 +24,7 @@ export const primitiveOp = z.enum([
   'intAdd',
   'intSubtract',
   'intMultiply',
-  'intFloorDivide',
+  'intDivide',
   'intRemainder',
   'intPower',
   'intNegate',
@@ -59,7 +58,7 @@ export const primitiveOfExtern: Readonly<Record<string, PrimitiveOp>> = {
   [math.of(operatorFunctions.add, 'Int', 'Int')]: 'intAdd',
   [math.of(operatorFunctions.subtract, 'Int', 'Int')]: 'intSubtract',
   [math.of(operatorFunctions.multiply, 'Int', 'Int')]: 'intMultiply',
-  [math.of('floorDivide', 'Int', 'Int')]: 'intFloorDivide',
+  [math.of('div', 'Int', 'Int')]: 'intDivide',
   [math.of(operatorFunctions.remainder, 'Int', 'Int')]: 'intRemainder',
   [math.of(operatorFunctions.power, 'Int', 'Int')]: 'intPower',
   [math.of(operatorFunctions.negate, 'Int')]: 'intNegate',

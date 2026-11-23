@@ -102,7 +102,7 @@ function namesFunctionAt(parser: Parser, ahead: number): boolean {
   return cursor.kindAt(ahead) === 'identifier' && cursor.kindAt(ahead + 1) !== ':';
 }
 
-function parseExpressionStatement(parser: Parser): Statement {
+function parseExpressionStatement(parser: Parser): Statement | Invalid {
   const { cursor } = parser;
   const first = parser.expression();
   const start = parser.startOf(first);
@@ -110,6 +110,11 @@ function parseExpressionStatement(parser: Parser): Statement {
     ? (parser.speculate(() => parseMoreTargets(parser, first)) ?? [first])
     : [first];
   const operator = cursor.kind;
+  if (operator === '//=') {
+    parser.report(parserDiagnostics.removedFloorDivision(cursor.advance().span, operator));
+    parser.value(start);
+    return { kind: 'Invalid', span: parser.spanFrom(start) };
+  }
   if (!isAssignmentOperator(operator)) {
     return { kind: 'ExpressionStatement', span: first.span, expression: first };
   }

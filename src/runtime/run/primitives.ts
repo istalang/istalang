@@ -1,7 +1,7 @@
 /**
- * The primitive operations compiled code can't write as one JavaScript operator
- * (codegen/primitives.ts): those that panic, and those whose rule differs from the operator's.
- * Every backend implements the same rules (definition/instructions/primitive-ops.ts).
+ * The guards and operations generated code uses where JavaScript differs from Istalang:
+ * arithmetic failures raise a language Panic, and float comparisons include an unordered case.
+ * The backend emits bigint division and remainder over a checked divisor (codegen/primitives.ts).
  */
 
 import { Panic } from '../natives.ts';
@@ -11,18 +11,6 @@ function nonZero(by: bigint): bigint {
     throw new Panic('Division by zero.');
   }
   return by;
-}
-
-/** `dividend` divided by `by`, rounded toward negative infinity; by zero panics (§12). */
-function floorDivide(dividend: bigint, by: bigint): bigint {
-  const quotient = dividend / nonZero(by);
-  const inexact = quotient * by !== dividend;
-  return inexact && dividend < 0n !== by < 0n ? quotient - 1n : quotient;
-}
-
-/** What floor division of `dividend` by `by` leaves, of the divisor's sign. */
-function remainder(dividend: bigint, by: bigint): bigint {
-  return dividend - floorDivide(dividend, by) * by;
 }
 
 function intPower(base: bigint, exponent: bigint): bigint {
@@ -67,10 +55,9 @@ function intFromFloat(value: number): bigint {
   return BigInt(Math.trunc(value));
 }
 
-/** The operations compiled code calls rather than writes inline (codegen/primitives.ts). */
+/** Helpers exposed to generated code as rt.primitives (codegen/emit.ts). */
 export const calledPrimitives = {
-  floorDivide,
-  remainder,
+  nonZero,
   intPower,
   shiftLeft,
   shiftRight,

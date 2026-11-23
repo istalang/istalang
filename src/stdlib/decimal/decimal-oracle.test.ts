@@ -19,6 +19,7 @@ const exact = Decimal.clone({
   toExpPos: 9e15,
 });
 
+const truncated = exact.clone({ modulo: Decimal.ROUND_DOWN });
 const quotient = exact.clone({ precision: 34 });
 
 /** Text in the language's grammar: a sign, digits with leading zeros, and maybe a fraction. */
@@ -97,8 +98,10 @@ function expressions({ left, right, places, mode, exponent }: Case): [string, st
   if (!b.isZero()) {
     each.push(
       [`String(${x} / ${y})`, written(new quotient(a).div(b))],
-      [`String(${x} // ${y})`, written(a.minus(a.mod(b)).div(b))],
-      [`String(${x} % ${y})`, written(a.mod(b))],
+      [`String(floorDiv(${x}, ${y}))`, written(a.minus(a.mod(b)).div(b))],
+      [`String(mod(${x}, ${y}))`, written(a.mod(b))],
+      [`String(div(${x}, ${y}))`, written(a.divToInt(b))],
+      [`String(${x} % ${y})`, written(new truncated(a).mod(b))],
     );
   }
   const raised = exponent >= 0 ? a.pow(exponent) : undefined;
@@ -132,6 +135,19 @@ describe('decimal arithmetic', () => {
       }),
       { numRuns: 4 },
     );
+  });
+
+  it('rounds ties with a negative divisor in every mode', async () => {
+    const ties = roundings.flatMap((mode) =>
+      [-7, -5, 5, 7].map((dividend) => ({ dividend, mode })),
+    );
+    const lines = ties.map(
+      ({ dividend, mode }) => `String(decimal.divide(${dividend}, d("-2"), 0, Rounding.${mode}))`,
+    );
+    const expected = ties.map(({ dividend, mode }) =>
+      written(new exact(dividend).div(-2).toDecimalPlaces(0, decimalJsRoundings[mode])),
+    );
+    expect(await istalang(lines)).toEqual(expected);
   });
 
   it('divides to places as a deep long division rounded once does', async () => {
