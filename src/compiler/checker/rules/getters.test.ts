@@ -368,8 +368,8 @@ describe('an index taking &self (§6.2, §10.2)', () => {
   it('is rejected by [] and keyed reads rather than failing in lowering', () => {
     const declarations = [
       'struct Box { v: Int }',
-      'fn index(self: &Box, i: Int) -> Int: self.v + i',
-      'fn index<K in "a">(self: &Box, k: K) -> Int: self.v',
+      'fn op_index(self: &Box, i: Int) -> Int: self.v + i',
+      'fn op_index<K in "a">(self: &Box, k: K) -> Int: self.v',
     ].join('\n');
     expect(reportedIn(declarations, 'let b = Box{v: 1}\n_ = b[0]').codes.length).toBeGreaterThan(0);
     expect(reportedIn(declarations, 'let b = Box{v: 1}\n_ = b.a').codes.length).toBeGreaterThan(0);
@@ -380,7 +380,7 @@ describe('a keyed read chooses as a method call (§8.1, §6.2, §10.2)', () => {
   it('gives its receiver type parameters exactly rather than widening a covariant receiver', () => {
     const declarations = [
       'struct Scope<gives T> { v: T }',
-      'fn index<T, K in "check" | "other">(self: Scope<T>, key: K) -> fn(T) -> Bool:',
+      'fn op_index<T, K in "check" | "other">(self: Scope<T>, key: K) -> fn(T) -> Bool:',
       '  fn(x: T) -> Bool: x == self.v',
     ].join('\n');
     expect(

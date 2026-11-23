@@ -30,7 +30,7 @@ import {
 import { parentOf } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { collectionFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
 import type { NamePlace } from '../../../language-service/navigation/declarations.ts';
 import {
@@ -47,7 +47,7 @@ import type { TestClient } from '../../server.test-kit.ts';
 import { namesOf, positionOf } from './navigation.test-kit.ts';
 
 /**
- * The names keyed reads spell (§10.2), by module: `d.city` denotes the `index` it calls alone, so
+ * The names keyed reads spell (§10.2), by module: `d.city` denotes the `op_index` it calls alone, so
  * renaming the field its key names leaves the read behind. TODO(F36): rename reaches keyed reads.
  */
 const keyedReadNames = new Set(
@@ -59,8 +59,8 @@ const keyedReadNames = new Set(
           const callsIndex = at?.declarations.some(
             ({ declared }) =>
               declared.kind === 'function' &&
-              declared.declaration.name.text === collectionFunctions.index &&
-              spelledName(name) !== collectionFunctions.index,
+              declared.declaration.name.text === operatorFunctions.index &&
+              spelledName(name) !== operatorFunctions.index,
           );
           return callsIndex === true ? [`${module} ${spelledName(name)}`] : [];
         }),

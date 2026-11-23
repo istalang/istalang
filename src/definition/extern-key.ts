@@ -1,7 +1,7 @@
 /**
  * The key that binds an extern function-table entry to its native (docs/arch/definition.md,
  * "Externs"): the declaring module's canonical name, the function's declared name, and its
- * declared parameter types, `prelude.add(Int, Float)`.
+ * declared parameter types, `prelude.op_add(Int, Int)`.
  *
  * - Keys are persisted inside Definitions and matched against host tables, so they are an
  *   identity, never a message. Their types are rendered here and nowhere else: every named type is

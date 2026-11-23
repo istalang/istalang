@@ -67,8 +67,8 @@ describe('import *', () => {
 
   it('meets the prelude as a named import does: a function joins, anything else is ambiguous', () => {
     const adds = {
-      main: "import * from 'lib'\nfn f() -> Bool: add(true, false)",
-      lib: 'fn add(a: Bool, b: Bool): a',
+      main: "import * from 'lib'\nfn f() -> Bool: op_add(true, false)",
+      lib: 'fn op_add(a: Bool, b: Bool): a',
     };
     expect(boundReport(adds)).toEqual(reportedNothing);
     const errors = {

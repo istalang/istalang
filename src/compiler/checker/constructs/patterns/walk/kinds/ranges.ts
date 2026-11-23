@@ -1,10 +1,11 @@
 /**
  * Range patterns (§11.3): a range compares its `Int` part with each bound it has, through the
- * `compare` made at that bound, and acts as a guard for exhaustiveness; an empty range is reported.
+ * `op_compare` made at that bound, and acts as a guard for exhaustiveness; an empty range is reported.
  */
 
+import { operatorFunctions } from '../../../../../../foundation/language/well-known/implicit-calls.ts';
 import { signedNumberOf } from '../../../../../syntax/expressions/literals/numbers.ts';
-import { binaryOperators, type Relation } from '../../../../../syntax/expressions/operators.ts';
+import type { Relation } from '../../../../../syntax/expressions/operators.ts';
 import type { LiteralPattern, RangePattern } from '../../../../../syntax/patterns.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
@@ -40,7 +41,7 @@ export function rangeLeaf(walk: Reporting, node: RangePattern, part: ValuePart):
     preludeCall(context, {
       node: bound,
       role: 'compare',
-      name: compareFunction,
+      name: operatorFunctions.compare,
       arguments: [intType, intType],
     });
   }
@@ -76,6 +77,3 @@ function intValueOf(bound: LiteralPattern): bigint | undefined {
   const number = signedNumberOf(bound.value);
   return number?.kind === 'IntegerLiteral' ? number.value : undefined;
 }
-
-/** The function every ordering calls (§10.2). */
-export const compareFunction = binaryOperators['<'].meaning.function;

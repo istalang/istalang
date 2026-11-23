@@ -34,6 +34,6 @@ ista async fn _main():
   spawn takesBox(Inbox.create<Int>())
   _ = spawn Job{box: Inbox.create<Int>()}.run()
 
-ista fn doubled<T is Addable & Sendable>(x: T): spawn add(x, x)
+ista fn doubled<T is Addable & Sendable>(x: T): spawn op_add(x, x)
 
 ista fn takesBox(box: Inbox<Int>): _ = box

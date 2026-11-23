@@ -27,7 +27,7 @@ fn over(x: String) -> Int: x.length()
 
 fn needDefault<T is Default>() -> T: T.default()
 fn needComparable<T is Comparable>(a: T, b: T) -> Int:
-  compare(a, b)
+  op_compare(a, b)
 
 fn needSendable<T is Sendable>(x: T): ()
 fn makeMustUse(x: Result<Int> | Int) -> Result<Int> | Int: x

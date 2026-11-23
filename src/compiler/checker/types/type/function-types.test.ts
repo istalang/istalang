@@ -148,18 +148,18 @@ ista async fn _main():
     ).toEqual(reportedOnce(checkerDiagnostics.accessorToAsync.code, 'xs[0]'));
   });
 
-  it('refuses a collection setIndex returning Future<Unit> even when declared with plain fn (§10.2, §6.4)', () => {
+  it('refuses a collection op_setIndex returning Future<Unit> even when declared with plain fn (§10.2, §6.4)', () => {
     expect(
       reported(`
 struct Bag { values: Map<String, Int> }
 
-fn index(self: Bag, key: String) -> Int:
+fn op_index(self: Bag, key: String) -> Int:
   self.values[key]
 
 ista async fn laterSet() -> Unit:
   ()
 
-ista fn setIndex(self: &Bag, key: String, value: Int) -> Future<Unit, "ista">:
+ista fn op_setIndex(self: &Bag, key: String, value: Int) -> Future<Unit, "ista">:
   _ = (self, key, value)
   laterSet()
 

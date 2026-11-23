@@ -47,3 +47,5 @@ extern ista fn result<T is Sendable>(self: Instance<T>) -> Future<Result<T>, "is
 ```
 
 The prelude also contains `type Optional<T> = T?`, whose static functions are every optional's (§4.6), `Result`, `Step` (§8.4), `Error`, the built-in traits (§8.4, including `Disposable`, `Stringable` and `Parsable`, which `Int`, `Float`, `Bool` and `String` satisfy), the `Waypoint` annotation (§18), `panic`, `ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>`, which starts a new instance running `f` (§17.1), and `M fn defer<M in Mark>(f: Fn<(), Unit, M>) -> Deferred<M>`, a shared struct whose `M fn dispose` calls `f` (§16).
+
+The prelude declares the primitive and collection operator overloads under their §10.2 names. An explicit call such as `op_add(1, 2)` selects the same declaration as `1 + 2`.

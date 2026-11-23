@@ -3,6 +3,11 @@
  * §8.4): a part of the checker's one catalog (index.ts).
  */
 
+import {
+  iterateFunction,
+  operatorFunctions,
+} from '../../../foundation/language/well-known/implicit-calls.ts';
+
 export const collectionTemplates = {
   emptyCollection: {
     code: 5300,
@@ -17,17 +22,17 @@ export const collectionTemplates = {
   notIterable: {
     code: 5302,
     message: (type: string) =>
-      `${type} isn't iterable: no 'iterate' takes it and returns a cursor, fn() -> Step<T> (§8.4).`,
+      `${type} isn't iterable: no '${iterateFunction}' takes it and returns a cursor, fn() -> Step<T> (§8.4).`,
   },
   notIndexAssignable: {
     code: 5303,
     message: (container: string, key: string) =>
-      `Elements of ${container} can't be written: no 'setIndex' takes ${container} with ${key} keys.`,
+      `Elements of ${container} can't be written: no '${operatorFunctions.setIndex}' takes ${container} with ${key} keys.`,
   },
   mapLiteralType: {
     code: 5304,
     message: (type: string) =>
-      `A map literal of type ${type} needs a static '${type}.default()' and a 'setIndex' that takes its entries.`,
+      `A map literal of type ${type} needs a static '${type}.default()' and an '${operatorFunctions.setIndex}' that takes its entries.`,
   },
   mapSpreadItems: {
     code: 5305,

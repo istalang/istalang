@@ -17,7 +17,7 @@ function codesOf(files: Readonly<Record<string, string>>): readonly number[] {
 }
 
 const money = 'struct Money { cents: Int }';
-const addMoney = 'fn add(left: Money, right: Money) -> Money: left';
+const addMoney = 'fn op_add(left: Money, right: Money) -> Money: left';
 const use = (imports: string, body: string) =>
   `${imports}\nimport * as runtime from 'runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
@@ -46,7 +46,7 @@ describe('operators on a type declared in another module', () => {
   it('find it once it is imported by name', () => {
     expect(
       codesOf({
-        main: use("import Money from 'lib'\nimport add from 'ops'", 'const b = a + a'),
+        main: use("import Money from 'lib'\nimport op_add from 'ops'", 'const b = a + a'),
         lib: money,
         ops: `import Money from 'lib'\n${addMoney}`,
       }),
@@ -65,7 +65,7 @@ describe('operators on a type declared in another module', () => {
       codesOf({
         main: text,
         box: 'struct Box<T> { v: T }',
-        lib: `import Box from 'box'\n${money}\nfn add(left: Box<Money>, right: Box<Money>) -> Box<Money>: left`,
+        lib: `import Box from 'box'\n${money}\nfn op_add(left: Box<Money>, right: Box<Money>) -> Box<Money>: left`,
       }),
     ).toEqual([reports.operatorTypes.code]);
   });

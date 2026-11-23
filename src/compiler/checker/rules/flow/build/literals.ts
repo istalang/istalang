@@ -8,7 +8,7 @@
  * - An array or `Map` is made of its items or entries, a spread copied whole among them as the
  *   collection whose items it holds; a spread through a cursor appends each item it runs over to
  *   what was made before it, which what follows it extends. A literal of another declared type
- *   starts from its type's `default()` and inserts each entry with `setIndex`.
+ *   starts from its type's `default()` and inserts each entry with `op_setIndex`.
  * - A comprehension runs as a loop, each pass's value appended to its result.
  */
 
@@ -193,7 +193,7 @@ function built(
   return into;
 }
 
-/** A collection of a declared type: its `default()`, each entry inserted with `setIndex`. */
+/** A collection of a declared type: its `default()`, each entry inserted with `op_setIndex`. */
 function declaredLiteral(
   builder: FlowBuilder,
   node: ArrayLiteral | MapLiteral,

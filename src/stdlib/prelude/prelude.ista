@@ -820,16 +820,16 @@ extern fn _popLast<T>(self: &Array<T>) -> T
 extern fn slice<T>(self: Array<T>, start: Int = 0, end: Int? = none) -> Array<T>
 
 @_Parametric
-extern fn index<T>(self: Array<T>, key: Int) -> T
+extern fn op_index<T>(self: Array<T>, key: Int) -> T
 
 @_Parametric
-extern fn index<T>(self: Array<T>, key: Range) -> Array<T>
+extern fn op_index<T>(self: Array<T>, key: Range) -> Array<T>
 
 @_Parametric
-extern fn setIndex<T>(self: &Array<T>, key: Int, value: T)
+extern fn op_setIndex<T>(self: &Array<T>, key: Int, value: T)
 
 @_Parametric
-extern fn setIndex<T>(self: &Array<T>, key: Range, value: Array<T>)
+extern fn op_setIndex<T>(self: &Array<T>, key: Range, value: Array<T>)
 
 @_Parametric
 extern fn Array.default<T>() -> Array<T>
@@ -890,10 +890,10 @@ extern fn has<K, V>(self: Map<K, V>, key: K) -> Bool
 extern fn delete<K, V>(self: &Map<K, V>, key: K) -> Bool
 
 @_Parametric
-extern fn index<K, V>(self: Map<K, V>, key: K) -> V
+extern fn op_index<K, V>(self: Map<K, V>, key: K) -> V
 
 @_Parametric
-extern fn setIndex<K, V>(self: &Map<K, V>, key: K, value: V)
+extern fn op_setIndex<K, V>(self: &Map<K, V>, key: K, value: V)
 
 @_Parametric
 extern fn Map.default<K, V>() -> Map<K, V>
@@ -915,8 +915,8 @@ fn at(self: String, index: Int) -> String?:
 # end (§10.2).
 extern fn _positionOf(index: Int, length: Int) -> Int
 extern fn includes(self: String, search: String) -> Bool
-extern fn index(self: String, key: Int) -> String
-extern fn index(self: String, key: Range) -> String
+extern fn op_index(self: String, key: Int) -> String
+extern fn op_index(self: String, key: Range) -> String
 
 # Methods taking a function (§19.3), with JavaScript's names. Each calls its function on the items in
 # order, a search only until it finds one.
@@ -961,7 +961,7 @@ M fn reduce<T, A, M in Mark>(self: Array<T>, f: Fn<(A, T), A, M>, initial: A) ->
 # Sorting is a merge sort, so it is stable: of two items the order puts level, the earlier stays
 # first.
 fn sort<T is Comparable>(self: &Array<T>):
-  self.sort(fn(left, right): compare(left, right))
+  self.sort(fn(left, right): op_compare(left, right))
 
 M fn sort<T, M in Mark>(self: &Array<T>, order: Fn<(T, T), Int, M>):
   self = _sorted(self, order)
@@ -1056,56 +1056,56 @@ extern fn _trace() -> String
 # declaring them here lets an operator resolve like any other call. Mixed operands are overloads,
 # as a program's own are, written over those: mixing int and float converts the int and gives a
 # float, and `/` always gives a float.
-extern fn add(left: Int, right: Int) -> Int
-extern fn add(left: Float, right: Float) -> Float
-fn add(left: Int, right: Float) -> Float: Float(left) + right
-fn add(left: Float, right: Int) -> Float: left + Float(right)
-extern fn add(left: String, right: String) -> String
-extern fn subtract(left: Int, right: Int) -> Int
-extern fn subtract(left: Float, right: Float) -> Float
-fn subtract(left: Int, right: Float) -> Float: Float(left) - right
-fn subtract(left: Float, right: Int) -> Float: left - Float(right)
-extern fn multiply(left: Int, right: Int) -> Int
-extern fn multiply(left: Float, right: Float) -> Float
-fn multiply(left: Int, right: Float) -> Float: Float(left) * right
-fn multiply(left: Float, right: Int) -> Float: left * Float(right)
-fn divide(left: Int, right: Int) -> Float:
+extern fn op_add(left: Int, right: Int) -> Int
+extern fn op_add(left: Float, right: Float) -> Float
+fn op_add(left: Int, right: Float) -> Float: Float(left) + right
+fn op_add(left: Float, right: Int) -> Float: left + Float(right)
+extern fn op_add(left: String, right: String) -> String
+extern fn op_subtract(left: Int, right: Int) -> Int
+extern fn op_subtract(left: Float, right: Float) -> Float
+fn op_subtract(left: Int, right: Float) -> Float: Float(left) - right
+fn op_subtract(left: Float, right: Int) -> Float: left - Float(right)
+extern fn op_multiply(left: Int, right: Int) -> Int
+extern fn op_multiply(left: Float, right: Float) -> Float
+fn op_multiply(left: Int, right: Float) -> Float: Float(left) * right
+fn op_multiply(left: Float, right: Int) -> Float: left * Float(right)
+fn op_divide(left: Int, right: Int) -> Float:
   Float(left) / Float(right)
 
-extern fn divide(left: Float, right: Float) -> Float
-fn divide(left: Int, right: Float) -> Float: Float(left) / right
-fn divide(left: Float, right: Int) -> Float: left / Float(right)
+extern fn op_divide(left: Float, right: Float) -> Float
+fn op_divide(left: Int, right: Float) -> Float: Float(left) / right
+fn op_divide(left: Float, right: Int) -> Float: left / Float(right)
 extern fn floorDivide(left: Int, right: Int) -> Int
-extern fn remainder(left: Int, right: Int) -> Int
+extern fn op_remainder(left: Int, right: Int) -> Int
 # An int to an int power stays an int, which a negative exponent can't; a float operand makes the
 # result a float.
-extern fn power(base: Int, exponent: Int) -> Int
-extern fn power(base: Float, exponent: Float) -> Float
-fn power(base: Int, exponent: Float) -> Float:
+extern fn op_power(base: Int, exponent: Int) -> Int
+extern fn op_power(base: Float, exponent: Float) -> Float
+fn op_power(base: Int, exponent: Float) -> Float:
   Float(base) ** exponent
 
-fn power(base: Float, exponent: Int) -> Float:
+fn op_power(base: Float, exponent: Int) -> Float:
   base ** Float(exponent)
 
 # The bitwise operators work on an int's two's complement of unbounded width, as Python's do, so
 # `~x` is `-x - 1` and `>>` rounds toward negative infinity; a negative shift count panics.
-extern fn bitAnd(left: Int, right: Int) -> Int
-extern fn bitOr(left: Int, right: Int) -> Int
-extern fn bitXor(left: Int, right: Int) -> Int
-extern fn bitNot(value: Int) -> Int
-extern fn shiftLeft(value: Int, count: Int) -> Int
-extern fn shiftRight(value: Int, count: Int) -> Int
-extern fn negate(value: Int) -> Int
-extern fn negate(value: Float) -> Float
-extern fn compare(left: Int, right: Int) -> Int
-extern fn compare(left: Float, right: Float) -> Int
-fn compare(left: Int, right: Float) -> Int:
-  compare(Float(left), right)
+extern fn op_bitAnd(left: Int, right: Int) -> Int
+extern fn op_bitOr(left: Int, right: Int) -> Int
+extern fn op_bitXor(left: Int, right: Int) -> Int
+extern fn op_bitNot(value: Int) -> Int
+extern fn op_shiftLeft(value: Int, count: Int) -> Int
+extern fn op_shiftRight(value: Int, count: Int) -> Int
+extern fn op_negate(value: Int) -> Int
+extern fn op_negate(value: Float) -> Float
+extern fn op_compare(left: Int, right: Int) -> Int
+extern fn op_compare(left: Float, right: Float) -> Int
+fn op_compare(left: Int, right: Float) -> Int:
+  op_compare(Float(left), right)
 
-fn compare(left: Float, right: Int) -> Int:
-  compare(left, Float(right))
+fn op_compare(left: Float, right: Int) -> Int:
+  op_compare(left, Float(right))
 
-extern fn compare(left: String, right: String) -> Int
+extern fn op_compare(left: String, right: String) -> Int
 
 # Conversions (§8.4): only the ones that can't fail are written T(x). `Int(x)` truncates toward
 # zero; a float that is no number (NaN, an infinity) has no int, which is a bug, so it panics.
@@ -1119,10 +1119,10 @@ fn String.from<T is Stringable>(value: T) -> String:
   value.toString()
 
 # Adding any Stringable value to a string, on either side, appends the text its `toString` writes.
-fn add<T is Stringable>(left: String, right: T) -> String:
+fn op_add<T is Stringable>(left: String, right: T) -> String:
   left + right.toString()
 
-fn add<T is Stringable>(left: T, right: String) -> String:
+fn op_add<T is Stringable>(left: T, right: String) -> String:
   left.toString() + right
 
 extern fn toString(self: Int) -> String
@@ -1177,49 +1177,49 @@ trait Iterable<T, C = Self>:
 trait Container<T, C = Self>:
   fn includes(self: C, item: T) -> Bool
 
-trait Indexable<K, V, C = Self> { fn index(self: C, key: K) -> V }
+trait Indexable<K, V, C = Self> { fn op_index(self: C, key: K) -> V }
 
 trait IndexAssignable<K, V, C = Self>:
-  fn setIndex(self: &C, key: K, value: V)
+  fn op_setIndex(self: &C, key: K, value: V)
 
 trait Convertible<From, T = Self>:
   fn Self.from(value: From) -> Self
 
 trait Default { fn Self.default() -> Self }
 
-trait Addable<T = Self> { fn add(left: T, right: T) -> T }
+trait Addable<T = Self> { fn op_add(left: T, right: T) -> T }
 
 trait Subtractable<T = Self>:
-  fn subtract(left: T, right: T) -> T
+  fn op_subtract(left: T, right: T) -> T
 
 trait Multipliable<T = Self>:
-  fn multiply(left: T, right: T) -> T
+  fn op_multiply(left: T, right: T) -> T
 
-trait Divisible<T = Self> { fn divide(left: T, right: T) -> T }
+trait Divisible<T = Self> { fn op_divide(left: T, right: T) -> T }
 
 trait FloorDivisible<T = Self>:
   fn floorDivide(left: T, right: T) -> T
-  fn remainder(left: T, right: T) -> T
+  fn op_remainder(left: T, right: T) -> T
 
-trait Negatable<T = Self> { fn negate(value: T) -> T }
+trait Negatable<T = Self> { fn op_negate(value: T) -> T }
 
 # The exponent may have a type of its own: a Decimal is `Powerable<Int>`.
 trait Powerable<E = Self, T = Self>:
-  fn power(base: T, exponent: E) -> T
+  fn op_power(base: T, exponent: E) -> T
 
 # Apart from shifts, which a set of flags has no use for.
 trait Bitwise<T = Self>:
-  fn bitAnd(left: T, right: T) -> T
-  fn bitOr(left: T, right: T) -> T
-  fn bitXor(left: T, right: T) -> T
-  fn bitNot(value: T) -> T
+  fn op_bitAnd(left: T, right: T) -> T
+  fn op_bitOr(left: T, right: T) -> T
+  fn op_bitXor(left: T, right: T) -> T
+  fn op_bitNot(value: T) -> T
 
 trait Shiftable<T = Self>:
-  fn shiftLeft(value: T, count: Int) -> T
-  fn shiftRight(value: T, count: Int) -> T
+  fn op_shiftLeft(value: T, count: Int) -> T
+  fn op_shiftRight(value: T, count: Int) -> T
 
 trait Comparable<T = Self>:
-  fn compare(left: T, right: T) -> Int
+  fn op_compare(left: T, right: T) -> Int
 
 trait Stringable { fn toString(self: Self) -> String }
 

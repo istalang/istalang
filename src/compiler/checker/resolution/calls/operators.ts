@@ -1,6 +1,6 @@
 /**
- * Operators as calls (§10.2): `a + b` calls `add(a, b)`. Which function an operator calls is its
- * entry's in syntax/expressions/operators.ts; the orderings and `in`, which call `compare` and
+ * Operators as calls (§10.2): `a + b` calls `op_add(a, b)`. Which function an operator calls is its
+ * entry's in syntax/expressions/operators.ts; the orderings and `in`, which call `op_compare` and
  * `includes`, are the language's implicit calls (resolution/applying/implicit.ts).
  *
  * An operator's function is found like any call's: by its name where the operator is written, the

@@ -319,8 +319,8 @@ describe('optional operators', () => {
 describe('comparison and membership resolution', () => {
   const ambiguous = [
     'struct P { x: Int }',
-    'fn compare<T>(a: P, b: T) -> Int: 0',
-    'fn compare<T>(a: T, b: P) -> Int: 0',
+    'fn op_compare<T>(a: P, b: T) -> Int: 0',
+    'fn op_compare<T>(a: T, b: P) -> Int: 0',
     'struct Holder { item: P }',
     'fn f(p: P, h: Holder) -> Bool:',
   ];
@@ -331,7 +331,7 @@ describe('comparison and membership resolution', () => {
     ['a pattern field ordering', '  h is Holder{item < p}', 'item < p'],
   ])('reports an ambiguous compare on %s', (_case, line, spanText) => {
     const { codes, spanTexts } = reported([...ambiguous, line].join('\n'));
-    // The two `compare`s clash where declared too, as any two a call fits alike do (§6.3).
+    // The two `op_compare`s clash where declared too, as any two a call fits alike do (§6.3).
     expect(codes.slice(0, 2)).toEqual([reports.overloadClash.code, reports.ambiguousCall.code]);
     expect(spanTexts[1]).toBe(spanText);
   });
@@ -339,7 +339,7 @@ describe('comparison and membership resolution', () => {
   const unmetConstraint = [
     'struct P { x: Int }',
     'struct Wrap<T> { inner: T }',
-    'fn compare<T is Comparable>(a: Wrap<T>, b: Wrap<T>) -> Int: compare(a.inner, b.inner)',
+    'fn op_compare<T is Comparable>(a: Wrap<T>, b: Wrap<T>) -> Int: op_compare(a.inner, b.inner)',
     'struct Holder { item: Wrap<P> }',
     'fn f(w: Wrap<P>, h: Holder) -> Bool:',
   ];

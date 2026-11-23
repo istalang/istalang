@@ -51,7 +51,7 @@ function shiftRight(value: bigint, count: bigint): bigint {
 // biome-ignore-end lint/suspicious/noBitwiseOperators: these are the language's shift operators.
 
 /**
- * A comparison's result as the int `compare` returns (§10.2). One int can't say "unordered", so a
+ * A comparison's result as the int `op_compare` returns (§10.2). One int can't say "unordered", so a
  * NaN compares as equal; `==` alone follows IEEE 754 and finds NaN equal to nothing.
  */
 function floatCompare(left: number, right: number): bigint {

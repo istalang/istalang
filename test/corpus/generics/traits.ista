@@ -14,7 +14,7 @@ struct Envelope<T is Sendable> { value: T }
 
 trait Monoid:
   fn Self.zero() -> Self
-  fn add(left: Self, right: Self) -> Self
+  fn op_add(left: Self, right: Self) -> Self
 
 trait Priced { cents: Int }
 
@@ -25,7 +25,7 @@ fn Int.zero() -> Int: 0
 
 fn Money.zero() -> Money: Money{cents: 0}
 
-fn add(left: Money, right: Money) -> Money:
+fn op_add(left: Money, right: Money) -> Money:
   Money{cents: left.cents + right.cents}
 
 fn pairWith<U>(self: Money, other: U) -> Pair<Money, U>:
