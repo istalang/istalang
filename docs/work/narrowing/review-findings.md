@@ -4,11 +4,13 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-23
 tags: [review, proposal-19, narrowing]
 ---
 
 # Narrowing — open review findings
+
+The [design open questions](design.md#open-questions) consolidate this review with the later compiler probes and plan review.
 
 Found by the 2026-11-20 review of proposal 6's split into proposals 6, 19 and 20 (raw report:
 `../familiar-forms/research-raw/second-review-split.md`). Each item says what was found and what the

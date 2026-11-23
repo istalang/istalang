@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-23
 tags: [proposal, language, patterns, flow, narrowing]
 ---
 
@@ -14,6 +14,8 @@ A name tested by `is` reads with the type the test leaves it, as in TypeScript, 
 Split out of proposal 6 (familiar forms) on 2026-11-20 with its decisions. The questions and their
 answers are in `docs/work/narrowing/decisions.md`, and the research in
 `docs/work/narrowing/research.md`. Section numbers refer to the spec (`docs/spec/`).
+
+The [WIP narrowing plan](../work/narrowing/plan.md) develops the earlier research. Its [design open questions](../work/narrowing/design.md#open-questions) record unresolved language behavior and release dependencies.
 
 ```ista
 fn label(x: Int?) -> String:
