@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-21
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -23,7 +23,7 @@ Every expression has a static type; a value whose type is known only when the pr
 | `T?` | Sugar for `T \| None`, which the prelude names `Optional<T>` (§19.1). The empty value is `none`. |
 | `Time`, `Duration` | Standard-library structs wrapping an `Int` of milliseconds (§19.2). |
 | `Array<T>`, `Map<K, V>` | Generic collections (§19.3). They are values and are copied like structs. |
-| `Range` | A span of integers written `a..b`, half-open (§19.3). |
+| `Range` | A span of integers with a step and an open, exclusive or inclusive `RangeEnd` (§19.3). |
 | `Slot<T>` | Handle to a slot shared by the concurrent executions of one instance: empty or full (§15.1). |
 | `Future<T, K>` | Something to wait on, of kind `K`, `"live"` or `"ista"` (§9.1, §15.2). |
 | `Instance<T>` | Handle to an instance `spawn` started, whose outcome is a `T` (§17.1). |

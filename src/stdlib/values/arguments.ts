@@ -9,7 +9,7 @@
  * one throws a TypeError rather than panicking.
  */
 
-import { optionalValueOf } from '../../definition/values/declared-values.ts';
+import { declaredVariant, optionalValueOf } from '../../definition/values/declared-values.ts';
 import { isComposite, type Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext } from '../../runtime/natives.ts';
@@ -62,16 +62,6 @@ export function arrayOf(elements: readonly Value[]): Value {
   return { kind: 'array', elements: [...elements] };
 }
 
-/** The declared name of the variant an enum argument holds. */
-function variantName(context: NativeContext, value: Value | undefined): string {
-  if (value === undefined || !isComposite(value) || value.kind !== 'variant') {
-    unreachable('Expected an enum.');
-  }
-  const declared = context.types[value.type];
-  const variant = declared?.kind === 'enum' ? declared.variants[value.variant] : undefined;
-  return variant?.name ?? unreachable(`Type ${value.type} has no variant ${value.variant}.`);
-}
-
 /** The `Int` inside an optional argument, such as a slice's `end`, or undefined for `none`. */
 export function optionalInt(
   context: Pick<NativeContext, 'types'>,
@@ -90,7 +80,7 @@ export function variantEntry<Entry>(
   value: Value | undefined,
   table: Readonly<Record<string, Entry>>,
 ): Entry {
-  const name = variantName(context, value);
+  const { name } = declaredVariant(context.types, value);
   const entry = Object.hasOwn(table, name) ? table[name] : undefined;
   return entry === undefined
     ? unreachable(`${context.name} has no entry for variant ${name}.`)

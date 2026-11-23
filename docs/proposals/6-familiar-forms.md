@@ -110,6 +110,8 @@ Two annotations the prelude declares, ordinary structs as every annotation is (�
 
 ### 7. Slices clamp, and a negative position counts from the end
 
+Implemented in §10.2 and §19.3. The behavior table retains its pre-P6 baseline.
+
 - `a[r]` with a range cuts the range to the bounds, as Python does: `xs[1..100]` is every item from position 1, and a range ending before it starts gives `[]`. `a[r] = ys` splices the clamped span. Strings alike.
 - **A negative bound counts from the end,** as in Python: `xs[-3..]` is the last three items, `xs[..-1]` all but the last. A bound still before the start after counting clamps to it.
 - **A single index counts from the end too:** `xs[-1]` is the last item, read or assigned, as `xs.at(-1)` already counts. Past either end it panics (§19.3), as today. Every form giving a position counts a negative one way.
@@ -117,12 +119,18 @@ Two annotations the prelude declares, ordinary structs as every annotation is (�
 - **An inclusive endpoint survives in the Range value.** The public `end: RangeEnd` replaces `end: Int?`. The prelude enum has `Open`, `Exclusive(value: Int)` and `Inclusive(value: Int)`. The stored `start: Int?` and `step: Int` keep their meanings. Its derived JSON uses §17.4’s enum tag, for example `"end":{"_type":"Inclusive","value":-1}`. Both range forms with constant operands can initialize a module constant. `0..=-1` stores an inclusive `-1`; `0..0` stores an exclusive `0`. On a nonempty array the first selects through the last item and the second selects nothing. Both rules apply through a variable, a call, or a round trip. Resolve a written negative bound relative to sequence length before applying inclusivity and clamping. An omitted stop in a backward slice still means before the first item; an explicit `-1` names the last. Equal sampled sequences need not be equal ranges (for example `0..=2` and `0..3`).
 - A stepped slice clamps too; assigning one still needs exactly as many items as it selects.
 
+**Migration.** Version 7 of the Definition envelope covers the changed Range/native contract. It also rejects v6 programs without ranges. Existing suspended instances need the compatible runtime for their pinned Definition; a rebuild and redeploy starts a new instance. Old range JSON can migrate a finite `end` to `Exclusive(value)` and null to `Open`. The stored half-open bound cannot recover the original inclusive spelling. The derived decoder expects the endpoint variant.
+
 ### 8. Rounding half away from zero by default
+
+Implemented in §19.2. The behavior table retains its pre-P6 baseline.
 
 - The default `Rounding` mode of `round` (`math` and `decimal`), `toFixed` and `decimal.divide` becomes `HalfAwayFromZero`, as C, C++, Rust, Swift and Go round: `round(2.5) == 3.0`, `round(-2.5) == -3.0`.
 - `Decimal`'s `/` still rounds its 34th significant digit half to even, as IEEE 754's decimal128 does: that is its precision, not a rounding a caller chooses.
 
 ### 9. An open-ended range iterates
+
+Implemented in §8.4 and §19.3. The behavior table retains its pre-P6 baseline.
 
 - `for i in 3..:` counts up without end, and `10.. by -1` down; `break` or `return` ends the loop. A zero step still panics on use. A range without a start still panics when iterated: it has no first item.
 - `[for i in 0..: …]` never ends, as any comprehension over an endless iterable.

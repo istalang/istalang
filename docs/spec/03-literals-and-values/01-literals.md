@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -30,7 +30,7 @@ const message = `
 - **Maps:** `["legal": 1, "cfo": 2]`, and `[:]` when empty. Keys are expressions.
 - **Spread:** `[...xs, 4]` and `[...m, "a": 2]` build a new array or map from an existing one plus more elements or entries. A spread takes anything iterable (§8.4) and spreads the items its cursor gives: an array its elements, a map its `(key, value)` entries, a string its characters, a range its ints. In a map literal the items must be `(key, value)` tuples. A literal is a map literal only when it has a `key: value` entry or is `[:]`, so `[...m]` is an array of `m`'s entries.
 - **Tuples:** `(1, "x")`, and `()` for `Unit`.
-- **Ranges:** `3..5` covers 3 and 4 (half-open), `3..=5` includes 5, and either end may be left out: `..5`, `3..`. `by` gives a step: `0..10 by 2`, `10..=0 by -1`.
+- **Ranges:** `3..5` covers 3 and 4 (half-open), `3..=5` includes 5, and either end may be left out: `..5`, `3..`. `by` gives a step: `0..10 by 2`, `10..=0 by -1`. A stored range retains its endpoint kind (§19.3).
 - **Structs and enum variants:** `Pair{first: 1, second: 2}`, and `UserId{"u-1"}` for a struct with a single field. A variant with fields is called, its fields given as arguments by position or by name, `Ok(42)` and `Rejected(by: "legal")`, and only so: braces after a variant's name, or a block below it, are a compile error naming the call (§5.3). A type without fields is just its name. `struct{value: 1}` is a struct literal whose type comes from context (§5.2).
 - **Indented values:** a struct, map or array written as an indented block of `key: value` or `- item` lines (§3.2).
 - **Lambdas:** `fn(x): x * 2` (§6.4).

@@ -2,17 +2,21 @@
  * The runtime as a host uses it (§17.3): give it the host binding (binding.ts), deploy a Definition, start what it may
  * start, and wake, inspect, retry and terminate the instances its code reaches.
  *
- * - A Definition arrives encoded, with the bytes the store keeps (definition/definition.ts);
- *   deploying emits its code once per hash and writes its bytes to the store once. One the store
- *   gives back is read and validated, coming from outside the toolchain. Each deploy holds the
- *   host's externs to the types the store recorded (§17.2, boundary/extern-signatures.ts).
+ * - A Definition arrives encoded with the bytes the store keeps (definition/definition.ts). Deploy
+ *   checks the envelope before caching a program. Each hash is emitted and stored once. Definitions
+ *   loaded from the store are fully validated. Deploy also checks the store's extern signatures
+ *   (§17.2, boundary/extern-signatures.ts).
  * - Instances are the world's (durable-world.ts): each committed to the store at every segment's
  *   end, so a runtime opened over the same store goes on where an earlier one committed (§14). One
  *   the world doesn't hold is read from the store with the Definition its snapshot names.
  * - What a host asks of one instance is instance-calls.ts's.
  */
 
-import { type EncodedDefinition, readDefinition } from '../../definition/definition.ts';
+import {
+  type EncodedDefinition,
+  readDefinition,
+  requireDefinitionEnvelope,
+} from '../../definition/definition.ts';
 import { memo } from '../../foundation/structures/memo.ts';
 import { recordExternSignatures } from '../boundary/extern-signatures.ts';
 import { Refusal } from '../refusal.ts';
@@ -46,6 +50,7 @@ export function createRuntime(binding: HostBinding): Runtime {
   };
   const world = new DurableWorld(binding, bind);
   const deploy = (encoded: EncodedDefinition): DeployedProgram => {
+    requireDefinitionEnvelope(encoded.bytes);
     const program = bound(encoded);
     recordExternSignatures(binding.store, program.definition);
     return deployed(world, program);

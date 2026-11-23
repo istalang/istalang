@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-11-17
+last_updated: 2026-11-23
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -17,7 +17,7 @@ How the run works: docs/arch/runtime.md.
 - encode/decode canonical JSON text, refuse text nesting too deeply before it is parsed → `encodeJson`, `decodeJson`, `NestingError` (`src/definition/formats/codec.ts`)
 - define a versioned JSON format `{ format, version, body }` with depth/zod validation → `defineFormat`, `Format`, `FormatError`; check an envelope's name and version → `requireEnvelope` (`src/definition/formats/format.ts`)
 - define a versioned binary format over a zod schema, avsc bytes with no zod run on a value; hash bytes → `defineBinaryFormat`, `contentHash`, `contentHashText` (`src/definition/formats/binary-format.ts`); a zod schema's values as Avro bytes and back, decoded as plain objects → `avroCodecOf` (`src/definition/formats/avro/index.ts`), a custom schema's Avro primitive → `avroForms` (`avro/forms.ts`)
-- carry a Definition with its bytes and hash: encode the toolchain's own once → `encodeDefinition`; bytes from a store or file, decoded and validated → `readDefinition`; validate in memory → `requireValid`; embed in a built module and read it back unvalidated → `embeddedText`, `embeddedDefinition`; types `EncodedDefinition`, `KeyedDefinition` (`src/definition/definition.ts`)
+- carry a Definition with its bytes and hash: encode the toolchain's own once → `encodeDefinition`; admit an in-memory artifact by its binary envelope before caching or storing it → `requireDefinitionEnvelope`; bytes from a store or file, decoded and validated → `readDefinition`; validate in memory → `requireValid`; embed in a built module and read it back unvalidated → `embeddedText`, `embeddedDefinition`; types `EncodedDefinition`, `KeyedDefinition` (`src/definition/definition.ts`)
 - bytes as base64 and back, in Node and a browser → `base64Of`, `bytesOfBase64` (`src/foundation/text/base64.ts`)
 - read or write an instance's snapshot → `snapshotFormat`, `Snapshot` (`src/runtime/snapshot/format.ts`); write one from a run → `snapshotOf`, `TooDeep` (`snapshot/write.ts`); read one back into a fresh run → `restore`, `rootInvocation` (`snapshot/restore.ts`)
 - a run of one instance: calls, starts, parks, the ready queue, settling futures, timers, host fillings, its random draws → `Run` (`src/runtime/run/run.ts`); what a snapshot keeps of it beside its objects → `Run.persisted`, `Run.restored`

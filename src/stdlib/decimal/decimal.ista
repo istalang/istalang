@@ -60,7 +60,7 @@ fn Decimal.parse(text: String) -> Result<Decimal>:
   Ok(_of(_int(text.slice(0, point) + fraction), fraction.length()))
 
 # Exactly `places` digits after the point: `-12.50`.
-fn toFixed(self: Decimal, places: Int, mode: Rounding = Rounding.HalfEven) -> String:
+fn toFixed(self: Decimal, places: Int, mode: Rounding = Rounding.HalfAwayFromZero) -> String:
   const units, scale = self.round(places, mode)._parts()
   const text = _written(units, scale)
   if places == scale: text
@@ -131,16 +131,26 @@ fn divide(
   left: Decimal
   right: Decimal
   places: Int
-  mode: Rounding = Rounding.HalfEven
+  mode: Rounding = Rounding.HalfAwayFromZero
 ) -> Decimal:
   const dividend, divisor = _ratio(left, right)
   _checkedPlaces(places)
   _of(_scaledQuotient(dividend, divisor, places, mode), places)
 
-fn divide(left: Decimal, right: Int, places: Int, mode: Rounding = Rounding.HalfEven) -> Decimal:
+fn divide(
+  left: Decimal
+  right: Int
+  places: Int
+  mode: Rounding = Rounding.HalfAwayFromZero
+) -> Decimal:
   divide(left, Decimal(right), places, mode)
 
-fn divide(left: Int, right: Decimal, places: Int, mode: Rounding = Rounding.HalfEven) -> Decimal:
+fn divide(
+  left: Int
+  right: Decimal
+  places: Int
+  mode: Rounding = Rounding.HalfAwayFromZero
+) -> Decimal:
   divide(Decimal(left), right, places, mode)
 
 # As on ints, `a == (a // b) * b + a % b`, and `%` takes the divisor's sign (§10.2).
@@ -177,7 +187,7 @@ fn abs(self: Decimal) -> Decimal:
   const units, scale = self._parts()
   _decimal(math.abs(units), scale)
 
-fn round(self: Decimal, places: Int = 0, mode: Rounding = Rounding.HalfEven) -> Decimal:
+fn round(self: Decimal, places: Int = 0, mode: Rounding = Rounding.HalfAwayFromZero) -> Decimal:
   _checkedPlaces(places)
   const units, scale = self._parts()
   if scale <= places: self

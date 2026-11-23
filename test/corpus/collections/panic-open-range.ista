@@ -1,5 +1,5 @@
-# panic: Iterating needs a range with both ends, not 3...
-# Only a range with both ends is iterable (§19.3); whether it has them is known when it runs.
+# panic: Iterating needs a range with a start, not ..3.
+# An open start has no first item for iteration (§19.3).
 
 import * as runtime from 'runtime'
 
@@ -8,5 +8,5 @@ live async fn main() -> Int:
 
 ista async fn _main() -> Int:
   let total = 0
-  for i in 3..: total += i
+  for i in ..3: total += i
   total

@@ -38,10 +38,11 @@ const uuid = {
 
 export const randomNatives = (keys: NativeKeys): Natives<NativeContext & WithRandom> => ({
   [keys.of('integer', rangeType)]: ([range], context) => {
-    const from = bounded(rangeOf(context, given(range)), 'random.integer');
+    const read = rangeOf(context, given(range));
+    const from = bounded(read, 'random.integer');
     const count = countOf(from);
     if (count === 0n) {
-      throw new Panic(`random.integer has nothing to draw from the empty range ${textOf(from)}.`);
+      throw new Panic(`random.integer has nothing to draw from the empty range ${textOf(read)}.`);
     }
     return from.start + from.step * uniformBelow(count, context.random.draw);
   },

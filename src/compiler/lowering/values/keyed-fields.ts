@@ -6,7 +6,8 @@
  * the program runs.
  *
  * - Reading puts each field's value, or the part of it a place reaches past the field, into the
- *   type the read gives: the union of the fields' types, or the one type of that part.
+ *   type the read gives. A field can itself hold a union whose tags must be converted into the
+ *   joined result, just as when assigning its value to that result type.
  * - Writing converts the value into each field's own type: the checker made sure it fits each
  *   (checker constructs/statements/assignments.ts), and how it converts is derived here from the
  *   types the instantiation made concrete, so a key the instantiation left one name converts by the
@@ -21,7 +22,6 @@ import type { Expression } from '../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
 import { fittedIn } from '../functions/fits/index.ts';
-import { heldIn } from './members/holdings.ts';
 import { onEachMember } from './members/index.ts';
 
 /** A field reached by a key: the struct type `on`, and the key's value. */
@@ -44,8 +44,7 @@ export function readKeyed(
   const dst = code.allocate(context.tables.types.reference(result));
   eachKeyedField(context, keyed, span, (field, position) => {
     const value = readAt(field, position);
-    const inside = () => value.register;
-    const held = heldIn(context, { member: value.type, inside }, result, span);
+    const held = fittedIn(context, value, result, span);
     code.emit({ kind: 'move', span, dst, src: code.take(held, span) });
   });
   return dst;

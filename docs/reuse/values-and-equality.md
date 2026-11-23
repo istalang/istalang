@@ -16,7 +16,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - make a handle to a heap object, or a value of an extern type holding its payload → `handleTo`, `externValue` (`src/definition/values/values.ts`)
 - read or replace a composite's children or depth, or get the maximum persisted value depth → `childValues`, `withChildValues`, `depthOf`, `maximumDepth`, `samePayload` (`src/definition/values/values.ts`)
 - rebuild a value with some of its parts replaced, at any depth, on a stack of its own → `replacingParts` (`src/definition/values/replacing.ts`)
-- read or build a struct `Value` by declared name → `fieldValueOf`, `structOf` (`src/definition/values/declared-values.ts`)
+- build a struct, read a struct or variant field by name, or read the selected variant → `structOf`, `fieldValueOf`, `declaredVariant` (`src/definition/values/declared-values.ts`)
 - look up a type argument or a named `TypeId` → `typeArgumentOf`, `namedType` (`src/definition/values/declared-values.ts`)
 - read primitive, optional `Int`, enum (by its variant's name, from a table) or extern native arguments, or build an array result → `given`, `int`, `float`, `text`, `optionalInt`, `variantEntry`, `externPayloadOf`, `textPayloadOf`, `arrayOf` (`src/stdlib/values/arguments.ts`)
 - read an optional by its declared variant → `optionalValueOf` (`src/definition/values/declared-values.ts`); an optional `Int` native argument → `optionalInt`, or map an enum argument by variant name → `variantEntry` (`src/stdlib/values/arguments.ts`)

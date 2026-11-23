@@ -61,22 +61,34 @@ export function structOf(
   return { kind: 'struct', type, fields: inDeclaredOrder(declared.fields, fields) };
 }
 
-/** Field `name` of struct value `candidate`, found by the name its type entry declares. */
+/** The variant a value actually holds, as its type declares it. */
+export function declaredVariant(types: readonly TypeDefinition[], value: Value | undefined) {
+  if (value === undefined || !isComposite(value) || value.kind !== 'variant') {
+    unreachable('Expected an enum.');
+  }
+  const declared = types[value.type];
+  const shape = declared?.kind === 'enum' ? declared.variants[value.variant] : undefined;
+  return shape ?? unreachable(`Type ${value.type} has no variant ${value.variant}.`);
+}
+
+/** Field `name` of a struct or variant value, read through its declared field order. */
 export function fieldValueOf(
   types: readonly TypeDefinition[],
-  candidate: Value | undefined,
+  value: Value | undefined,
   name: string,
 ): Value {
-  if (candidate === undefined || !isComposite(candidate) || candidate.kind !== 'struct') {
-    unreachable('Expected a struct.');
+  if (
+    value === undefined ||
+    !isComposite(value) ||
+    (value.kind !== 'struct' && value.kind !== 'variant')
+  ) {
+    unreachable('Expected a struct or enum variant.');
   }
-  const declared = types[candidate.type];
-  const position =
-    declared?.kind === 'struct' ? declared.fields.findIndex((each) => each.name === name) : -1;
-  const field = candidate.fields[position];
-  return field === undefined
-    ? unreachable(`Type ${candidate.type} has no field '${name}'.`)
-    : field;
+  const declared = types[value.type];
+  const structFields = declared?.kind === 'struct' ? declared.fields : [];
+  const fields = value.kind === 'variant' ? declaredVariant(types, value).fields : structFields;
+  const field = value.fields[fields.findIndex((each) => each.name === name)];
+  return field === undefined ? unreachable(`Type ${value.type} has no field '${name}'.`) : field;
 }
 
 /** Where enum entry `type` has variant `name`, with its declared fields. */
@@ -102,17 +114,5 @@ export function optionalValueOf(
   const { variant } = variantShape(types, optional.type, unionLayout.noneVariant);
   return optional.variant === variant
     ? undefined
-    : variantFieldOf(types, optional, unionLayout.valueField);
-}
-
-/** Field `name` of variant value `value`, found by the name its variant declares. */
-function variantFieldOf(
-  types: readonly TypeDefinition[],
-  value: Extract<Value, { readonly kind: 'variant' }>,
-  name: string,
-): Value {
-  const declared = types[value.type];
-  const shape = declared?.kind === 'enum' ? declared.variants[value.variant] : undefined;
-  const position = shape?.fields.findIndex((field) => field.name === name) ?? -1;
-  return value.fields[position] ?? unreachable(`Variant ${value.variant} has no field '${name}'.`);
+    : fieldValueOf(types, optional, unionLayout.valueField);
 }

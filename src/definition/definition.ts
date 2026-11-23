@@ -24,9 +24,12 @@ import { validationIssues } from './validation/index.ts';
 
 const name = 'istalang-definition';
 
-const version = 6;
+const version = 7;
 
 const definitionFormat = defineBinaryFormat(name, version, tables);
+
+/** Checks the ABI of an already encoded Definition while keeping its trusted in-memory body. */
+export const requireDefinitionEnvelope = definitionFormat.requireHeader;
 
 /** A Definition and the hash its bytes are keyed by. */
 export interface KeyedDefinition {

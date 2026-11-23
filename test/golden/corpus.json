@@ -11,12 +11,6 @@
   "collections/panic-open-range.ista": {
     "frame": "at collections/panic-open-range._main (collections/panic-open-range.ista:11:3)"
   },
-  "collections/panic-slice.ista": {
-    "frame": "at collections/panic-slice._main (collections/panic-slice.ista:11:3)"
-  },
-  "collections/panic-span-replace.ista": {
-    "frame": "at collections/panic-span-replace._main (collections/panic-span-replace.ista:11:3)"
-  },
   "collections/panic-stepped-replace.ista": {
     "frame": "at collections/panic-stepped-replace._main (collections/panic-stepped-replace.ista:11:3)"
   },

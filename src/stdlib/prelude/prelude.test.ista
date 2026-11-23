@@ -2,6 +2,7 @@
 # their steps, powers and bitwise operators, and the wait on a spawned instance's end (spec §19.1,
 # §10.2, §17.1); the rest of the prelude is the corpus's.
 
+import * as json from 'json'
 import assert, assertEq, expectPanic, group, Suite, Test, test from 'testing'
 
 struct Item { name: String, rank: Int }
@@ -135,13 +136,65 @@ fn zeroStep() -> Bool: 1 in 0..5 by 0
 
 fn openStart() -> Bool: 1 in ..5 by 2
 
-fn openEnd() -> Int:
+fn missingFirst() -> Int:
   let total = 0
-  for i in 3..: total += i
+  for i in ..3: total += i
   total
+
+const throughLast = 0..=-1
+const exclusiveZero = 0..0
+
+fn rangeField(range: Range, key: keyof(Range)) -> Range[keyof(Range)]:
+  range[key]
 
 @Suite{"prelude › ranges"}
 fn ranges() -> Array<Test>: [
+  test("retain the written endpoint through fields, equality, map keys and JSON", fn(): {
+    assert(rangeField(throughLast, "end") == RangeEnd.Inclusive(-1))
+    assert(rangeField(throughLast, "start") == 0)
+    assert(rangeField(.., "start") == none)
+    const copy =
+      for K in keyof(Range): [K]: throughLast[K]
+    assertEq(copy.end, RangeEnd.Inclusive(-1))
+    assertEq(
+      throughLast
+      Range{start: 0, end: RangeEnd.Inclusive(-1)}
+    )
+    assertEq(exclusiveZero.end, RangeEnd.Exclusive(0))
+    assert(throughLast != exclusiveZero and (0..=2) != (0..3))
+    const keys: Map<Range, Int> = [(0..=2): 1, (0..3): 2]
+    assertEq(keys.size(), 2)
+    assertEq(
+      json.stringify(throughLast)
+      "{\"end\":{\"_type\":\"Inclusive\",\"value\":-1},\"start\":0,\"step\":1}"
+    )
+    assertEq(json.parse<Range>(json.stringify(throughLast)), Ok(throughLast))
+    assert(json.parse<Range>("{\"end\":0,\"start\":0,\"step\":1}") is Err(_))
+    assert(json.parse<Range>("{\"end\":null,\"start\":0,\"step\":1}") is Err(_))
+  })
+  test("slice direct and saved ranges, counting positions in items or code points", fn(): {
+    let xs = [1, 2, 3]
+    assertEq(xs[throughLast], xs[0..=-1])
+    assertEq(xs[throughLast], xs)
+    assertEq(xs[exclusiveZero], [])
+    assertEq(xs[-1], 3)
+    xs[-1] = 4
+    assertEq(xs[..=0 by -1], [4, 2, 1])
+    assertEq(xs[..-1 by -1], [])
+    xs[99..1] = [5]
+    assertEq(xs, [1, 2, 4, 5])
+    xs[-1..=0 by -2] = [9, 8]
+    assertEq(xs, [1, 8, 4, 9])
+    assertEq("a🐝z"[-2], "🐝")
+    assertEq("a🐝z"[-99..=1], "a🐝")
+  })
+  test("break out of a forward range with no end", fn(): {
+    let visited: Array<Int> = []
+    for i in 3..:
+      visited.push(i)
+      if i == 5: break
+    assertEq(visited, [3, 4, 5])
+  })
   test("iterate every step from the start, before the end, either way", fn(): {
     assertEq([for i in 0..10 by 3: i], [0, 3, 6, 9])
     assertEq([for i in 10..=0 by -5: i], [10, 5, 0])
@@ -153,14 +206,14 @@ fn ranges() -> Array<Test>: [
     assert(1_000_000 in 2.. by 2 and -7 in ..0 and 0 in 5..=0 by -1)
   })
   test(
-    "panic on a step of 0, an open start stepping by more than 1, and iterating an open one"
+    "panic on a step of 0, an open start stepping by more than 1, and iterating without a start"
     async fn(): {
       assertEq(await expectPanic(zeroStep), "The range 0..5 by 0 has a step of 0.")
       assertEq(
         await expectPanic(openStart)
         "The range ..5 by 2 has no start for its step to count from."
       )
-      assertEq(await expectPanic(openEnd), "Iterating needs a range with both ends, not 3...")
+      assertEq(await expectPanic(missingFirst), "Iterating needs a range with a start, not ..3.")
     }
   )
 ]

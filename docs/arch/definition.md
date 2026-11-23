@@ -1,5 +1,5 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v6) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v7) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -24,7 +24,11 @@ Definition is plain objects, an absent optional field absent, as lowering builds
 imported through its types-only entry; a browser bundle shims the `buffer` and `util` it needs. Everything that
 carries one carries an `EncodedDefinition` (value, bytes, hash) or the text a built module embeds
 (hash and base64 bytes), both made and read by `definition.ts` alone, so a change of encoding stays
-there. The toolchain's own output is trusted: encoded once, never read back or validated again.
+there. The host checks the envelope before admitting an in-memory deployment and when loading a
+stored Definition. Every other version is refused before execution or changes to instance state.
+An instance stays pinned to its original hash and needs a compatible runtime to resume.
+
+The toolchain's own output is trusted: encoded once, never read back or validated again.
 
 ## Decisions
 
@@ -168,7 +172,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Array literal and spread (§3.1) | `array` with item and spread elements; a spread of an array is a spread element, which copies it, and any other spread the loop `for` runs over its operand, each item appended with `array` to what the elements before it built |
 | Map literal (§3.1) | `map` for a `Map`: a spread of a map is a spread entry, which copies its entries, and any other spread the loop `for` runs, each `(key, value)` item an entry added with `map` to what the entries before it built; for another `IndexAssignable`+`Default` type, a call to `default`, then an `op_setIndex` call per entry, and for a spread the loop `for` runs, with an `op_setIndex` call per item |
 | Tuple, `()` (§4.5) | `tuple`; `()` is the unit constant |
-| Range `a..b`, `a..=b`, open ends, `by` a step (§3.1, §19.3) | what its core is (checker/desugaring/ranges.ts): a literal of prelude `Range`, an open end `none` and its `step` 1 unless `by` gives one; `..=` a call of the prelude's `_inclusiveRange(start, end, step)`, which stores the end one past the written one in the step's direction |
+| Range `a..b`, `a..=b`, open ends, `by` a step (§3.1, §19.3) | A literal of the prelude’s `Range`, with its typed `RangeEnd` constructor. Operands are evaluated in written order. Constants use the same struct and variant forms. |
 | Struct literal: named, shorthand, positional, `struct{…}` (§5.2) | the fields evaluated as written; `struct` takes them by name into its type's layout. A literal leaving fields out instead `call`s its struct's entry with every field in declaration order, each left out `omitted`, which computes them in its prologue, each seeing the fields before it, then builds the struct, a shared struct's in a new cell |
 | Updated copy `T{...r, f: v}` (§5.2) | the spread value once, `structField` for each field not given, then `struct` |
 | Struct without fields, written bare (§5.2) | `struct` with no fields; a constant when it is one |

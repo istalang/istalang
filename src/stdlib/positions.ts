@@ -1,91 +1,90 @@
 /**
- * Positions in sequences, arrays and strings alike (§19.3, §10.2): what an index, a range, `at` and
- * `slice` select, and when indexing panics. One home, so arrays and strings can't disagree.
- *
- * - `xs[i]` needs `0 <= i < length`; anything else is a bug in the program, so it panics (§12).
- * - `at(i)` counts a negative index from the end, as JavaScript does, and gives none outside.
- * - A range's open start means 0 and its open end the length. Slicing with it needs
- *   `0 <= start <= end <= length`, and panics otherwise. A range stepping backward runs from the
- *   last position to before the first, so it needs `-1 <= end <= start < length` (ranges.ts).
- * - `slice(start, end)` clamps instead, a negative index counting from the end, as JavaScript does.
+ * Sequence positions (§10.2, §19.3) count from the end when negative. Indexing requires an
+ * item there. Slices clamp after resolving their bounds, using the direction's open limits;
+ * an omitted backward stop lies before index 0, distinct from an explicit -1.
  */
 
+import { rangeEndLayout } from '../foundation/language/well-known/variants.ts';
 import { Panic } from '../runtime/natives.ts';
-import { countOf, type RangeValue, textOf } from './ranges.ts';
+import { countOf, exclusiveStop, type RangeValue } from './ranges.ts';
 
-/** The position `key` names in a sequence of `length` of `what`, which must hold it. */
+/** The absolute position of a written index or bound. */
+function absolute(key: bigint, size: bigint): bigint {
+  return key < 0n ? size + key : key;
+}
+
+/** The position of a single item, or undefined outside either end. */
+export function atPosition(key: bigint, length: number): number | undefined {
+  const size = BigInt(length);
+  const position = absolute(key, size);
+  return position >= 0n && position < size ? Number(position) : undefined;
+}
+
+/** The position the index names, panicking with the original key if no item is there. */
 export function checkedIndex(key: bigint, length: number, what: string): number {
-  if (key < 0n || key >= BigInt(length)) {
+  const position = atPosition(key, length);
+  if (position === undefined) {
     throw new Panic(`Index ${key} is out of range for ${what} of length ${length}.`);
   }
-  return Number(key);
+  return position;
 }
 
-/** The position `at(key)` reads, counting a negative key from the end; undefined outside. */
-export function atPosition(key: bigint, length: number): number | undefined {
-  const position = key < 0n ? BigInt(length) + key : key;
-  return position >= 0n && position < BigInt(length) ? Number(position) : undefined;
-}
-
-/**
- * The span `slice(start, end)` selects in a sequence of `length`: clamped, a negative index
- * counting from the end.
- */
-export function sliceBounds(
-  length: number,
-  start: bigint,
-  end: bigint | undefined,
-): { readonly start: number; readonly end: number } {
-  const clamp = (index: bigint) => {
-    const shifted = index < 0n ? BigInt(length) + index : index;
-    if (shifted <= 0n) {
-      return 0;
+/** Bounded sequence coordinates, with an exclusive stop in the direction of travel. */
+function sliceLimits(range: RangeValue, length: number) {
+  const size = BigInt(length);
+  const forward = range.step > 0n;
+  const low = forward ? 0n : -1n;
+  const high = size + low;
+  const clamp = (value: bigint) => {
+    if (value < low) {
+      return low;
     }
-    return shifted >= BigInt(length) ? length : Number(shifted);
+    return value > high ? high : value;
   };
-  const from = clamp(start);
-  const to = end === undefined ? length : clamp(end);
-  return { start: from, end: Math.max(from, to) };
+  const resolve = (written: bigint) => absolute(written, size);
+  const openStart = forward ? low : high;
+  const openEnd = forward ? high : low;
+  const start = range.start === undefined ? openStart : clamp(resolve(range.start));
+  const stop = exclusiveStop(range, resolve);
+  const end = stop === undefined ? openEnd : clamp(stop);
+  return { start, end, step: range.step };
 }
 
-/**
- * The items `slice(start, end)` selects of `items`: clamped, a negative index counting from the
- * end.
- */
+/** An empty forward slice inserts at its clamped start. */
+function spanOf({ start, end }: { readonly start: bigint; readonly end: bigint }) {
+  return { kind: 'span' as const, start: Number(start), end: Number(end < start ? start : end) };
+}
+
+/** `slice(start, end)` uses a forward range with an exclusive or open end. */
+export function sliceBounds(length: number, start: bigint, end: bigint | undefined) {
+  const stop =
+    end === undefined
+      ? { kind: rangeEndLayout.open }
+      : { kind: rangeEndLayout.exclusive, value: end };
+  return spanOf(sliceLimits({ start, end: stop, step: 1n }, length));
+}
+
+/** The items `slice(start, end)` selects. */
 export function sliced<T>(items: readonly T[], start: bigint, end: bigint | undefined): T[] {
   const bounds = sliceBounds(items.length, start, end);
   return items.slice(bounds.start, bounds.end);
 }
 
-/** What a range selects in a sequence: a span between two positions, or every step-th position. */
 type Selection =
-  | { readonly kind: 'span'; readonly start: number; readonly end: number }
+  | ReturnType<typeof spanOf>
   | { readonly kind: 'stepped'; readonly positions: readonly number[] };
 
-/**
- * What `range` selects in a sequence of `length` of `what`, which must hold it: with a step of 1,
- * the span from its start to its end; with any other, every step-th position from its start. The
- * open ends default by the step's direction: from 0 to the length forward, from the last position
- * to before the first backward.
- */
-export function selectionOf(range: RangeValue, length: number, what: string): Selection {
-  const size = BigInt(length);
-  const forward = range.step > 0n;
-  const start = range.start ?? (forward ? 0n : size - 1n);
-  const end = range.end ?? (forward ? size : -1n);
-  const inside = forward
-    ? start >= 0n && start <= end && end <= size
-    : -1n <= end && end <= start && start < size;
-  if (!inside) {
-    const resolved = textOf({ start, end, step: range.step });
-    throw new Panic(`The range ${resolved} is out of range for ${what} of length ${length}.`);
+/** A contiguous slice can resize the sequence; a strided selection replaces individual items. */
+export function selectionOf(range: RangeValue, length: number): Selection {
+  const limits = sliceLimits(range, length);
+  if (limits.step === 1n) {
+    return spanOf(limits);
   }
-  if (range.step === 1n) {
-    return { kind: 'span', start: Number(start), end: Number(end) };
-  }
-  const count = Number(countOf({ start, end, step: range.step }));
-  const positions = Array.from({ length: count }, (_, index) => start + BigInt(index) * range.step);
-  return { kind: 'stepped', positions: positions.map(Number) };
+  const count = Number(countOf(limits));
+  const positions = Array.from({ length: count }, (_, i) =>
+    Number(limits.start + BigInt(i) * limits.step),
+  );
+  return { kind: 'stepped', positions };
 }
 
 /** The items of `items` that `selection` selects, in its order. */

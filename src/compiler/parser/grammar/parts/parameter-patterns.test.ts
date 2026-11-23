@@ -56,7 +56,7 @@ describe('parameter patterns in declared functions and lambdas (§5)', () => {
       'destructured parameter with a default value, and later default using its bindings',
       lines(
         'fn configure(Options{retries, region} = Options.default()) -> Int: retries',
-        'fn window(Range{start, end}, step: Int = end - start) -> Int: step',
+        'fn window(Span{start, end}, step: Int = end - start) -> Int: step',
       ),
     ],
     [

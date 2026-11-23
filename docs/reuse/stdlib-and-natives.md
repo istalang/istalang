@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-17
+last_updated: 2026-11-23
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -25,7 +25,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - hold Istalang numbers or roundings to decimal.js in a test, by `math.Rounding` mode → `decimalJsRoundings`, `roundings`, `Rounding` (`src/stdlib/math/rounding-oracle.test-kit.ts`)
 - validate or compute sequence indices, `at(i)`, or `slice(start, end)` → `checkedIndex`, `atPosition`, `sliceBounds`, `sliced` (`src/stdlib/positions.ts`)
 - select or replace sequence items by a prelude `Range` → `selectionOf`, `selected`, `splicesOf` (`src/stdlib/positions.ts`)
-- read a prelude `Range`, require both ends, count steps, or test membership → `rangeOf`, `bounded`, `countOf`, `reaches`, `textOf` (`src/stdlib/ranges.ts`)
+- read a prelude `Range`, require both ends, count steps, or test membership → `rangeOf`, `firstOf`, `exclusiveStop` (after resolving a sequence bound), `bounded`, `countOf`, `reaches`, `textOf` (`src/stdlib/ranges.ts`)
 - format or parse ISO 8601 `Time` and `Duration` texts → `String(t)`, `Time.parse`, `Duration.parse` (`src/stdlib/time/time.ista`); an independent oracle of them in a test → `timeText`, `readTime`, `durationText`, `readDuration` (`src/stdlib/time/iso-oracle.test-kit.ts`)
 - search and cut a string by UTF-16 offset, so a loop reads on from the last step instead of counting code points from the start → `_find`, `_between` (`src/stdlib/strings/strings.ista`, the module's own)
 - implement `Encodable`/`Decodable` in `.ista` for a `Stringable`/`Parsable` type → `json.encodeText`, `json.decodeText` (`src/stdlib/json/json.ista`)

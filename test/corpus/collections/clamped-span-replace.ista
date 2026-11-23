@@ -1,5 +1,5 @@
-# panic: The range 1..5 is out of range for an array of length 3.
-# Replacing a span outside the bounds panics (§10.2), as reading one does.
+# outcome: 2
+# Splicing clamps the span before inserting the replacement (§10.2).
 
 import * as runtime from 'runtime'
 
