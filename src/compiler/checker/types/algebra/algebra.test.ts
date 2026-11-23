@@ -155,7 +155,7 @@ describe('a meet and a difference (Rule 6)', () => {
     expect(typeText(both)).toBe('any(Conv<Int>) & any(Conv<String>)');
   });
 
-  it('meet, remove and sample integers by intervals', () => {
+  it('meet, remove and sample integer literals', () => {
     const code = named('Int - 0');
     expect(typeText(meetOf(code, named('0 | 1'), rules))).toBe('1');
     expect(isEmpty(meetOf(code, named('0'), rules), rules).kind).toBe('yes');

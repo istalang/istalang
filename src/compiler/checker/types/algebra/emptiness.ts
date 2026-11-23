@@ -18,9 +18,9 @@
  * - Recursion has one guard, this question's: a clause asked again inside itself is assumed empty,
  *   which, for types meaning their finite values, is exact. What is decided under an assumption
  *   still open isn't kept: only a whole question's answer is (questions.ts).
- * - The budget is the question's size, measured before it runs (measures.ts): past it,
- *   `budgetAnswer` (Rule 2), whatever order the search would walk its types in. A walk that still
- *   grows past every question within the budget stops at a far cap, answering `budgetAnswer` too.
+ * - Input size gates a question before search (measures.ts). Admitted types can still expand
+ *   past the descriptor limit (descriptors.ts), or their search can run out of reads or nesting
+ *   depth. Each limit can leave a question undecided with `budgetAnswer` (Rule 2).
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -43,14 +43,11 @@ import { literalType } from '../type/primitives.ts';
 import type { AlgebraRules, Question } from './algebra-rules.ts';
 import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
-import { baseNameOf, type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
+import { type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
 import { canonical, clauseKey } from './keys.ts';
 import { withinBudget } from './measures.ts';
 
-/**
- * How many clauses and atoms one question may read: a stop for a pathological walk only, far past
- * what any question within the budget (measures.ts) reads.
- */
+/** Read allowance shared by every branch, including repeated visits to the same types. */
 const mostRead = 2_000_000;
 
 /** How deep one question's parts may nest: a stop for a pathological walk only, as `mostRead`. */
@@ -281,7 +278,7 @@ class EmptinessQuestion implements Question {
         return functionEmpty(this, pos, neg);
       case 'primitive':
       case 'literal':
-        return basicEmpty(baseNameOf(pos[0]), pos, neg) ? yesAnswer : noAnswer;
+        return basicEmpty(pos, neg) ? yesAnswer : noAnswer;
       default:
         return unreachable(`A ${pos[0]?.kind ?? 'missing'} atom has no component.`);
     }

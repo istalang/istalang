@@ -1,8 +1,8 @@
 /**
  * The size of a question (proposal 21, Rule 2, design 3.5): how many distinct types its types are
- * built from, at any depth, and how deep they nest. It is measured before the question runs, from
- * its types alone, so whether a question is past its budget never depends on the order its search
- * walks them in, on a cache, or on which declaration a run happened to key first.
+ * built from, at any depth, and how deep they nest. This input check is independent of search
+ * order. After it admits a question, descriptor growth and the work of deciding its clauses
+ * have their own limits (descriptors.ts, emptiness.ts).
  *
  * - A recursive type is built from its graph's parts (../type/type-children.ts), which hold no
  *   recursive type, so the measure ends.
@@ -28,7 +28,7 @@ function depthOf(type: Type): number {
   );
 }
 
-/** Whether a question over `types` is within the budget (the banner). */
+/** Whether a question over `types` is within the input size limit. */
 export function withinBudget(types: readonly Type[]): boolean {
   if (types.some((type) => depthOf(type) > mostDepth)) {
     return false;

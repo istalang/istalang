@@ -1,166 +1,63 @@
 /**
- * The values of one primitive base a clause holds (proposal 21, Rule 1, design 3.4).
- *
- * - `Int`'s are a union of intervals, sorted and apart, an end left out where it is unbounded: a
- *   literal is one point, `Int` the whole line, and `Int - 0` two rays, so a range (B130) is one
- *   more interval and meets, differences and emptiness stay exact.
- * - Any other base's are finitely many values, or every value of it but finitely many: exact for
- *   `String` and `Bool` (whose two values a descriptor always lists), and for the bases with no
- *   literal types (`None`, `Unit`, `Float`), which are all of the base or nothing. A fractional
- *   literal type (proposal 6) would be an opaque atom below `Float`, never one of these (Rule 10).
+ * Each primitive clause is over one base, with at least one positive atom (descriptors.ts).
+ * Its only atoms are the whole base and individual literals, so a positive literal fixes its
+ * only possible value. Without one, the clause keeps the base less its excluded literals.
+ * Bool reaches a clause through its two literal descriptors. Float is inhabited but has no
+ * literal type a witness can name.
  */
 
-import type { LiteralValue, Type } from '../type/index.ts';
+import type { LiteralType, LiteralValue, Type } from '../type/index.ts';
 import { literalType, primitiveType } from '../type/primitives.ts';
 
-/** Integers from `low` to `high`, an end undefined where it is unbounded. */
-interface Interval {
-  readonly low?: bigint | undefined;
-  readonly high?: bigint | undefined;
-}
+/** Undefined for the empty set. A singleton keeps its atom until its witness is named. */
+type PrimitiveSet =
+  | LiteralType
+  | { readonly kind: 'cofinite'; readonly excluded: ReadonlySet<LiteralValue> }
+  | undefined;
 
-/** Intervals sorted and apart (the banner). */
-type Intervals = readonly Interval[];
-
-/** Finitely many values of a base, or every value of it but finitely many (`cofinite`). */
-interface ValueSet {
-  readonly cofinite: boolean;
-  readonly values: ReadonlySet<LiteralValue>;
-}
-
-const everyInteger: Intervals = [{}];
-
-/** The integers of a primitive or literal atom of base `Int`. */
-function intervalsOf(atom: Type): Intervals {
-  return atom.kind === 'literal' && typeof atom.value === 'bigint'
-    ? [{ low: atom.value, high: atom.value }]
-    : everyInteger;
-}
-
-/** The integers both hold, still sorted and apart. */
-function intervalsMet(first: Intervals, second: Intervals): Intervals {
-  const met: Interval[] = [];
-  for (const one of first) {
-    for (const other of second) {
-      const low = greater(one.low, other.low);
-      const high = lesser(one.high, other.high);
-      if (low === undefined || high === undefined || low <= high) {
-        met.push({ low, high });
+function valuesOf(pos: readonly Type[], neg: readonly Type[]): PrimitiveSet {
+  const excluded = new Set<LiteralValue>();
+  for (const atom of neg) {
+    if (atom.kind !== 'literal') {
+      return undefined;
+    }
+    excluded.add(atom.value);
+  }
+  let required: LiteralType | undefined;
+  for (const atom of pos) {
+    if (atom.kind === 'literal') {
+      if (excluded.has(atom.value) || (required !== undefined && atom.value !== required.value)) {
+        return undefined;
       }
+      required = atom;
     }
   }
-  return met;
+  return required ?? { kind: 'cofinite', excluded };
 }
 
-/** The integers `intervals` doesn't hold. */
-function intervalsComplement(intervals: Intervals): Intervals {
-  const gaps: Interval[] = [];
-  let low: bigint | undefined;
-  let bounded = false;
-  for (const interval of intervals) {
-    if (interval.low !== undefined) {
-      gaps.push({ low: bounded ? low : undefined, high: interval.low - 1n });
-    }
-    bounded = interval.high !== undefined;
-    low = interval.high === undefined ? undefined : interval.high + 1n;
-  }
-  if (bounded || intervals.length === 0) {
-    gaps.push({ low });
-  }
-  return gaps.filter(
-    (gap) => gap.low === undefined || gap.high === undefined || gap.low <= gap.high,
-  );
+/** Whether no value belongs to every positive atom and to none of the negative atoms. */
+export function basicEmpty(pos: readonly Type[], neg: readonly Type[]): boolean {
+  return valuesOf(pos, neg) === undefined;
 }
 
-/** The greater of two lower ends, undefined being below every integer. */
-function greater(first: bigint | undefined, second: bigint | undefined): bigint | undefined {
-  if (first === undefined || second === undefined) {
-    return first ?? second;
-  }
-  return first > second ? first : second;
-}
-
-/** The lesser of two upper ends, undefined being above every integer. */
-function lesser(first: bigint | undefined, second: bigint | undefined): bigint | undefined {
-  if (first === undefined || second === undefined) {
-    return first ?? second;
-  }
-  return first < second ? first : second;
-}
-
-/** The integers of every atom of `pos` and of no atom of `neg`. */
-function integersOf(pos: readonly Type[], neg: readonly Type[]): Intervals {
-  const met = pos.map(intervalsOf).reduce(intervalsMet, everyInteger);
-  return neg.map((atom) => intervalsComplement(intervalsOf(atom))).reduce(intervalsMet, met);
-}
-
-/** The values of a primitive or literal atom of a base other than `Int`. */
-function valuesOf(atom: Type): ValueSet {
-  return atom.kind === 'literal'
-    ? { cofinite: false, values: new Set([atom.value]) }
-    : { cofinite: true, values: new Set() };
-}
-
-function valuesMet(first: ValueSet, second: ValueSet): ValueSet {
-  if (first.cofinite && second.cofinite) {
-    return { cofinite: true, values: new Set([...first.values, ...second.values]) };
-  }
-  const [finite, other] = first.cofinite ? [second, first] : [first, second];
-  return {
-    cofinite: false,
-    values: new Set([...finite.values].filter((value) => holds(other, value))),
-  };
-}
-
-function holds(set: ValueSet, value: LiteralValue): boolean {
-  return set.values.has(value) !== set.cofinite;
-}
-
-/** The values of every atom of `pos` and of no atom of `neg`, of a base other than `Int`. */
-function valueSetOf(pos: readonly Type[], neg: readonly Type[]): ValueSet {
-  const met = pos.map(valuesOf).reduce(valuesMet);
-  return neg
-    .map(valuesOf)
-    .reduce(
-      (set, removed) => valuesMet(set, { cofinite: !removed.cofinite, values: removed.values }),
-      met,
-    );
-}
-
-/** Whether no value of the base `base` is of every atom of `pos` and of no atom of `neg`. */
-export function basicEmpty(base: string, pos: readonly Type[], neg: readonly Type[]): boolean {
-  if (base === 'Int') {
-    return integersOf(pos, neg).length === 0;
-  }
-  const set = valueSetOf(pos, neg);
-  return !set.cofinite && set.values.size === 0;
-}
-
-/**
- * A value of every atom of `pos` and of no atom of `neg`, all of the base `base`, as its one-value
- * type: the least non-negative integer, else the greatest; the least listed string or boolean,
- * else the first of `"", "a", "b", …` left; undefined for none, and for a base whose values no
- * literal type names.
- */
+/** A one-value type for a value the clause holds, when the language can name one. */
 export function basicSample(
   base: string,
   pos: readonly Type[],
   neg: readonly Type[],
 ): Type | undefined {
-  if (base === 'Int') {
-    const integer = integerSample(integersOf(pos, neg));
-    return integer === undefined ? undefined : literalType(integer);
+  const set = valuesOf(pos, neg);
+  if (set === undefined) {
+    return undefined;
   }
-  const set = valueSetOf(pos, neg);
-  if (!set.cofinite) {
-    const [least] = [...set.values].sort((first, second) =>
-      String(first) < String(second) ? -1 : 1,
-    );
-    return least === undefined ? undefined : literalType(least);
+  if (set.kind === 'literal') {
+    return literalType(set.value);
   }
   switch (base) {
+    case 'Int':
+      return literalType(firstAvailable(set.excluded, BigInt));
     case 'String':
-      return literalType(firstStringLeft(set));
+      return literalType(firstAvailable(set.excluded, stringNumbered));
     case 'None':
     case 'Unit':
       return primitiveType(base);
@@ -169,19 +66,17 @@ export function basicSample(
   }
 }
 
-/** The least non-negative integer `intervals` holds, else its greatest; undefined for none. */
-function integerSample(intervals: Intervals): bigint | undefined {
-  const reaching = intervals.find(({ high }) => high === undefined || high >= 0n);
-  return reaching === undefined ? intervals.at(-1)?.high : greater(reaching.low, 0n);
-}
-
-/** The first of `"", "a", …, "z", "aa", …` that `set` holds. */
-function firstStringLeft(set: ValueSet): string {
-  let index = 0;
-  while (!holds(set, stringNumbered(index))) {
-    index += 1;
+/** Finite exclusions always leave a value in the base's infinite witness sequence. */
+function firstAvailable(
+  excluded: ReadonlySet<LiteralValue>,
+  valueAt: (index: number) => LiteralValue,
+): LiteralValue {
+  for (let index = 0; ; index += 1) {
+    const value = valueAt(index);
+    if (!excluded.has(value)) {
+      return value;
+    }
   }
-  return stringNumbered(index);
 }
 
 const letters = 26;
