@@ -3,8 +3,8 @@ description: ?., ?->, ?? and !, and optional chains; read before changing option
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
-last_updated: 2026-11-21
+last_verified: 2026-11-23
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -16,9 +16,11 @@ tags: [language, spec]
 - `a ?? b` yields the value inside `a`, or `b` when `a` is `none`; `b` is evaluated only then. Where `b` has type `T`, so does the result, and where it has `T?`, the result is a `T?`, so `a ?? b ?? c` reads left to right. Otherwise the result is the join of `T` and `b`'s type (§4.2), the value inside `a` converting into it too: `x ?? "b"` is a `String` for `x: "a"?`, and an error where they have none.
 - `a!` yields the value inside `a`, and panics with "Force-unwrapped none." when `a` is `none` (§12). It is postfix, beside `?`, and unwraps a whole optional chain before it: `a?.b!` is `(a?.b)!`. Every use is warned about, since `??`, `is` or `match` handles the `none` it would panic on. `x!=y` scans as `x != y`, so an unwrapped operand of `==` needs a space or parentheses: `x! == y`.
 
+A difference over a boxed type keeps its presence test when its exclusions leave `None` in the type. For example, `any(Sendable) - Int` still admits `none`. Reading a present value also preserves the exclusion of `Int`. A type parameter whose instantiations can exclude `None` requires an explicit optional such as `T?`.
+
 All three work only on such types; using one on any other value is an error. A `?.` or `?->` starts an **optional chain**: the links after it, such as `.c`, `.0`, `[i]`, `.m()` and `->c` in `a?.b.c`, `a?.b.0`, `a?.b[i]`, `a?.b.m()` and `a?.b->c`, work on the value inside, and when a `?.` or `?->` meets `none` the whole chain is `none`. Each reaches inside the one optional before it, so an optional read further along needs its own: `a?.b?.c` when `b` is optional too. Parentheses end a chain, and so does a prefix `*`. The chain's value is converted into `T?` once, at its end, and `T??` is `T?` (§4.2), so results never nest. A value read through `?.` or `?->` is a copy (§7.2), not a place (§7.3), so a chain can't be assigned to, nor be the receiver of a method taking `&self`.
 
-`??` can't be mixed with `and` or `or` without parentheses, as in JavaScript. Neither operator is related to the postfix `?` on `Result`, which propagates errors (§12).
+`??` can't be mixed with `and` or `or` without parentheses, as in JavaScript. Postfix `a?` uses the same presence test as `??` and returns early on `none` (§12). `a?.b` starts a chain. Write `(a?).b` to propagate first and then read `b`.
 
 ```ista fragment
 const limit: Int = m.get("limit") ?? 50_000

@@ -6,9 +6,9 @@
  *   and every later branch when true. A branch is a scope its condition binds into, ended on both
  *   of its paths. `match` tests each case's pattern and guard in turn, a failing guard ending the
  *   case's scope.
- * - `and`, `or` and `??` run their right side only sometimes. `e?` tests `e` for `Ok`, going on
- *   with its value, else returning a new `Err` of the function's own `Result`, holding `e`'s
- *   error converted to the function's error type, as checking fits it (§12).
+ * - `and`, `or` and `??` run their right side only sometimes. Postfix `?` on an optional uses
+ *   the same presence branch as `??` and returns none on absence. On a Result it reads the Ok
+ *   payload or returns an Err of the enclosing result type, converting its payload (§12).
  * - A comparison its operands' types decide is that constant, its operands still run; any other is
  *   the built-in `==`, or what the `compare` or `includes` checking made gives, related or negated.
  * - `await` hands what it waits on to its `onAwait`, suspends, and gives what it settled with. A
@@ -20,8 +20,6 @@
  * A construct giving a value gives it through a temporary each path copies its value into.
  */
 
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
-import { resultVariants } from '../../../../../foundation/language/well-known/variants.ts';
 import { type Comparison, isComparison } from '../../../../syntax/expressions/comparisons.ts';
 import type {
   Await,
@@ -30,7 +28,6 @@ import type {
   If,
   Is,
   Match,
-  Propagate,
   Select,
   SelectCase,
   Unary,
@@ -41,14 +38,11 @@ import type { Block } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { unitForm } from '../../../surface/constant-form.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
-import type { Type } from '../../../types/type/index.ts';
 import { boolType } from '../../../types/type/primitives.ts';
-import { wellKnownArguments } from '../../../types/type/well-known.ts';
 import { presentOr } from './chains.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall, resolvedCall } from './implicit-calls.ts';
-import { bindTargets, matchPattern, payload, readAlong } from './parts.ts';
-import { madeVariant, variantTest } from './variants.ts';
+import { bindTargets, matchPattern } from './parts.ts';
 
 export function ifFlow(builder: FlowBuilder, node: If): ValueId {
   const given = { result: builder.temporaryOf(node), end: builder.newBlock() };
@@ -263,25 +257,6 @@ function compared(
     });
     builder.compute(result, node, { kind: 'order', relation: meaning.relation }, [comparison]);
   }
-}
-
-export function propagate(builder: FlowBuilder, node: Propagate): ValueId {
-  const operand = builder.expression(node.operand);
-  const { checker } = builder.inputs;
-  const argumentsOf = (type: Type | undefined) =>
-    (type && wellKnownArguments(checker, wellKnown.result, type)) ?? [];
-  const [, error] = argumentsOf(builder.valueOf(operand).type);
-  const test = variantTest(builder, operand, resultVariants.ok);
-  const [ok, failed] = builder.branch(test) as [BlockId, BlockId];
-  builder.resumeIn(failed);
-  const passed = readAlong(builder, operand, [payload(resultVariants.err, error)], node);
-  const [, returned] = argumentsOf(builder.result);
-  const converted = builder.fittedTo(node, passed, returned);
-  const err = { site: node, type: builder.result, name: resultVariants.err };
-  const value = madeVariant(builder, err, [converted]);
-  builder.end({ kind: 'return', value, site: node });
-  builder.resumeIn(ok);
-  return readAlong(builder, operand, [payload(resultVariants.ok, builder.body.typeOf(node))], node);
 }
 
 /** `a ?? b`: the value inside `a`, or else `b`'s value, evaluated only then. */

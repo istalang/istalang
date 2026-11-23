@@ -1,30 +1,51 @@
 /**
- * `e?` on a `Result` (§12): the `Ok` value, or an early return of the `Err` from the function,
- * whose result must hold the same error type (constructs/closures/returns.ts). An optional isn't
- * taken apart by `?`; `??` and `match` do that (§11.1).
+ * Postfix `?` chooses its exit from the operand's static type (§12). An optional whose union
+ * explicitly offers a Result has two possible exits; a boxed value uses ordinary presence.
+ * The return scope checks the exit against the enclosing function's declared or inferred result.
  */
 
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Propagate } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
+import type { PropagationExit } from '../../../surface/propagation.ts';
+import { unwrapped } from '../../../types/fitting/unwrapped.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Type } from '../../../types/type/index.ts';
+import { membersOf, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { wellKnownArguments } from '../../../types/type/well-known.ts';
+import { resultPartsOf } from '../../../types/type/well-known.ts';
 
 export function checkPropagate(context: BodyContext, node: Propagate): Type {
-  const type = context.expression(node.operand);
+  const type = context.settled(node.operand);
   const stopped = stoppedOperation(context, node, [{ node: node.operand, type }]);
   if (stopped !== undefined) {
     return stopped;
   }
-  const [value, error] = wellKnownArguments(context.checker, wellKnown.result, type) ?? [];
-  if (value === undefined || error === undefined) {
-    context.report(checkerDiagnostics.propagateNeedsResult(node.operand.span, typeText(type)));
+  const { checker } = context;
+  const result = resultPartsOf(checker, type);
+  if (result !== undefined) {
+    return propagated(context, node, result.ok, { kind: 'err', error: result.err });
+  }
+  const value = unwrapped(type, checker.typeRules);
+  if (value === undefined) {
+    context.report(checkerDiagnostics.needsOptional(node.operand.span, '?', typeText(type)));
     return errorType;
   }
-  context.returns.propagate(context, error, node.span);
+  if (membersOf(value).some((member) => resultPartsOf(checker, member) !== undefined)) {
+    context.report(checkerDiagnostics.ambiguousPropagation(node.operand.span, typeText(type)));
+    return errorType;
+  }
+  return propagated(context, node, value, { kind: 'none' });
+}
+
+/** Records both uses of the exit selected here: the function's return check and the node's flow. */
+function propagated(
+  context: BodyContext,
+  node: Propagate,
+  value: Type,
+  exit: PropagationExit,
+): Type {
+  context.decisions.recordPropagation(node, exit);
+  context.returns.propagate(context, exit, node.span);
   return value;
 }

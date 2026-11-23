@@ -14,8 +14,8 @@
  *   the rest is a normal form (`Int? - None` is `Int`), else stays one (`Int - 0`); nested ones
  *   flatten (Rule 6). One function per question, each pure: no constructor picks between a meet
  *   and a difference by a flag.
- * - The `None` helpers (`optionalOf`, `presentPart`, `mayBeNone`) are the only spellings of `None`
- *   questions, though the union, the difference and emptiness could each say them.
+ * - The `None` helpers own optional construction, the present part, possible absence and
+ *   guaranteed admission of none.
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
@@ -50,6 +50,11 @@ import { sampleIn } from './samples.ts';
 /** Whether `type` may hold `none`: `type & None` isn't empty. */
 export function mayBeNone(type: Type, rules: AlgebraRules): Answer {
   return negatedAnswer(areDisjoint(type, noneType, rules));
+}
+
+/** Whether `none` belongs to `type` in every instantiation, including a generic one. */
+export function admitsNone(type: Type, rules: AlgebraRules): Answer {
+  return isBelow(noneType, type, rules);
 }
 
 /**

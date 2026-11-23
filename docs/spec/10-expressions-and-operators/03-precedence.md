@@ -3,8 +3,8 @@ description: the operator precedence table and associativity; read before changi
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_verified: 2026-11-23
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -12,7 +12,7 @@ tags: [language, spec]
 
 | Precedence, tightest first | Operators |
 | --- | --- |
-| 1 | postfix: calls, indexing, `.`, `?.`, `->`, `?->`, the error-propagating `?`, the unwrapping `!` |
+| 1 | postfix: calls, indexing, `.`, `?.`, `->`, `?->`, the propagating `?`, the unwrapping `!` |
 | 2 | `**`, grouping to the right |
 | 3 | prefix: `await`, unary `-`, `~`, `*`, `&`, and a deferred call, `g f(…)` (§6.5) |
 | 4 | `*`, `/`, `//`, `%` |

@@ -20,6 +20,7 @@ import type {
   FieldLoopHeader,
   FieldsLiteral,
   MapLiteral,
+  Propagate,
 } from '../../syntax/expressions/index.ts';
 import type { Pattern, PatternPart } from '../../syntax/patterns.ts';
 import type {
@@ -59,6 +60,7 @@ import type {
   TargetBinding,
   TargetOwner,
 } from '../surface/checked-pattern.ts';
+import type { PropagationExit } from '../surface/propagation.ts';
 import type {
   Binding,
   FunctionNaming,
@@ -356,8 +358,8 @@ export interface Returns {
   readonly declared: Type | undefined;
   /** Checks a `return` and what it returns: its value, or `Unit` for a bare one. */
   readonly check: (context: BodyContext, node: Return) => void;
-  /** Notes a `?` at `span` that would return an `Err` of `error` (§12). */
-  readonly propagate: (context: BodyContext, error: Type, span: AnchoredSpan) => void;
+  /** Checks the selected early exit of a postfix `?` against the function’s result (§12). */
+  readonly propagate: (context: BodyContext, exit: PropagationExit, span: AnchoredSpan) => void;
 }
 
 /**
@@ -393,6 +395,7 @@ export interface CallRecord {
 
 /** What checking decides of which code of a body runs (rules/flow/flow-decisions.ts). */
 export interface DecisionRecord {
+  readonly recordPropagation: (node: Propagate, exit: PropagationExit) => void;
   /**
    * Records that `body`, a branch or a case, never runs: a condition decided by types rules it out
    * (constructs/expressions/operators/decided-conditions.ts), so it is neither checked nor lowered.

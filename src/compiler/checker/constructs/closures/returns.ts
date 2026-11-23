@@ -10,14 +10,11 @@
  *   what is known of it (`guide`), its `return`s too, each checked in the constraint scope the
  *   lambda stands in however deep in statements it sits, so what it gives joins the call's; while
  *   one is open there, they agree once the scope settles (../../rules/open-agreement.ts).
- * - `e?` returns an `Err` early (§12), so the function must produce a `Result` whose error type
- *   is the same type as `e`'s. Its `Ok` type is the function's own business, so a `?` doesn't
- *   decide the result: it is checked against the declared result at once, or against the agreed
- *   one at the end. Only a function returns, so a `return` or a `?` in any other value, such as
- *   a default or a constant's, is refused.
+ * - A postfix `?` returns an Err or none early (§12). Its operand determines that exit; the
+ *   function's ordinary returns and tail determine its result. Validate the exit once that result
+ *   is known. Defaults and constants have no enclosing return target.
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Return } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -32,16 +29,19 @@ import {
   settleProduced,
 } from '../../rules/agreement.ts';
 import { openAgreement } from '../../rules/open-agreement.ts';
+import { mappedExit, type PropagationExit } from '../../surface/propagation.ts';
+import { admitsNone } from '../../types/algebra/index.ts';
 import { misfitOf } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
-import { wellKnownArguments } from '../../types/type/well-known.ts';
+import { resultPartsOf } from '../../types/type/well-known.ts';
 
-/** A `?` in the body: the error type it would return, and where. */
+/** A `?` in the body: the early exit it would take, and where. */
 interface Propagation {
-  readonly error: Type;
+  readonly exit: PropagationExit;
   readonly span: AnchoredSpan;
 }
 
@@ -116,25 +116,28 @@ export class ReturnScope implements Returns {
     return guided.inScope(() => context.part(value, guided.guide));
   }
 
-  propagate(context: BodyContext, error: Type, span: AnchoredSpan): void {
-    if (!this.#isFunction) {
-      context.report(checkerDiagnostics.propagateOutsideFunction(span));
-    } else if (this.declared === undefined) {
-      this.#propagated.push({ error, span });
+  propagate(context: BodyContext, exit: PropagationExit, span: AnchoredSpan): void {
+    if (this.#isFunction) {
+      this.#propagated.push({ exit, span });
     } else {
-      checkPropagation(context, this.declared, { error, span });
+      context.report(checkerDiagnostics.propagateOutsideFunction(span));
     }
   }
 
   /** What the body produces, given its `tail`, once every `return` in it has been checked. */
   result(context: BodyContext, tail: Produced): Type {
-    if (this.declared !== undefined) {
-      return this.#settled(context, tail, this.declared);
+    const result =
+      this.declared === undefined
+        ? this.#inferred(context, tail)
+        : this.#settled(context, tail, this.declared);
+    for (const propagation of this.#propagated) {
+      checkSettledExit(context, result, propagation);
     }
-    const inferred = this.#inferred(context, tail);
-    // An inferred result is where a local's open type flows out of its function (Rule 3).
-    context.locals.escapes(inferred);
-    return inferred;
+    if (this.declared === undefined) {
+      // An inferred result is where a local's open type flows out of its function (Rule 3).
+      context.locals.escapes(result);
+    }
+    return result;
   }
 
   /** What a body declared to produce nothing in particular produces, `tail` its last producer. */
@@ -147,17 +150,9 @@ export class ReturnScope implements Returns {
       this.#guided !== undefined || produced.some(({ type }) => context.scopes.holds(type));
     if (isOpen) {
       const node = this.#guided?.node;
-      const open =
-        node === undefined || this.#returned.length === 0
-          ? tail.type
-          : (openAgreement(context, { node, produced, expected: undefined, mismatch }) ??
-            tail.type);
-      context.scopes.whenSolved((solved) => {
-        for (const propagation of this.#propagated) {
-          checkPropagation(context, solved(open), propagation);
-        }
-      });
-      return open;
+      return node === undefined || this.#returned.length === 0
+        ? tail.type
+        : (openAgreement(context, { node, produced, expected: undefined, mismatch }) ?? tail.type);
     }
     const { decided, disagreeing } = agreedType(produced, context.checker);
     if (decided === undefined) {
@@ -165,9 +160,6 @@ export class ReturnScope implements Returns {
     }
     for (const each of disagreeing) {
       settleProduced(context, each, { decided, expected: undefined, mismatch });
-    }
-    for (const propagation of this.#propagated) {
-      checkPropagation(context, decided, propagation);
     }
     return decided;
   }
@@ -229,19 +221,43 @@ function fitOfEach(
 }
 
 /**
- * Reports a `?` whose `Err`'s error doesn't convert into the error of the `result` produced
- * (§12).
+ * Call inference may settle before the body's captured locals do. A check waits for both
+ * the return type and the exit's payload so that it sees the types the body actually produces.
  */
-function checkPropagation(context: BodyContext, result: Type, { error, span }: Propagation): void {
+function checkSettledExit(context: BodyContext, result: Type, { exit, span }: Propagation): void {
+  context.scopes.whenSolved((solve) => {
+    const returned = solve(result);
+    const callSolved = mappedExit(exit, solve);
+    const types = callSolved.kind === 'err' ? [returned, callSolved.error] : [returned];
+    context.locals.settledFor(types, (local) =>
+      checkPropagation(context, local(returned), mappedExit(callSolved, local), span),
+    );
+  });
+}
+
+/** Validates the exit selected by the operand against the actual function result (§12). */
+function checkPropagation(
+  context: BodyContext,
+  result: Type,
+  exit: PropagationExit,
+  span: AnchoredSpan,
+): void {
   if (result.kind === 'error') {
     return;
   }
-  const [, returned] = wellKnownArguments(context.checker, wellKnown.result, result) ?? [];
-  if (returned === undefined) {
+  const { checker } = context;
+  if (exit.kind === 'none') {
+    if (!mustHold(admitsNone(result, checker.typeRules), budgetReadingOf(checker.typeRules))) {
+      context.report(checkerDiagnostics.propagateOutsideOptional(span, typeText(result)));
+    }
+    return;
+  }
+  const target = resultPartsOf(checker, result);
+  if (target === undefined) {
     context.report(checkerDiagnostics.propagateOutsideResult(span, typeText(result)));
-  } else if (context.checker.fitOf(error, returned) === undefined) {
+  } else if (checker.fitOf(exit.error, target.err) === undefined) {
     context.report(
-      checkerDiagnostics.propagateErrorType(span, typeText(returned), typeText(error)),
+      checkerDiagnostics.propagateErrorType(span, typeText(target.err), typeText(exit.error)),
     );
   }
 }
