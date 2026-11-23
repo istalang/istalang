@@ -6,12 +6,15 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
 import { differenceOf, isTestable, meetOf, meetOfAll, unionOf } from '../../algebra/index.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { typeText } from '../../text/type-text.ts';
-import type { Type } from '../../type/index.ts';
+import { membersOf, type Type } from '../../type/index.ts';
 import { intType, literalType, stringType, tupleType } from '../../type/primitives.ts';
+import { isKeyWithin } from '../struct-keys.ts';
 import { laidOutTupleOf } from './field-reads.ts';
 
 const { rules, types } = universe();
@@ -25,6 +28,23 @@ const fieldOf = (of: Type, field: string) => rules.fieldType(of, literalType(fie
 const itemsOf = (of: Type) => laidOutTupleOf(of, rules)?.elements.map(keyOf);
 
 describe("a value's fields through its parts", () => {
+  it("retains each open owner's exclusions when a meet contributes two key domains", () => {
+    const program = stdProgramOf({
+      'main.ista':
+        'fn both<S is struct { x: Int }, T is struct { y: String }>(s: S, t: T, v: S & T): ()',
+    });
+    const checker = checkedApart(program);
+    const [left, right, both] = parameterTypesOf(checker, program, 'both') as [Type, Type, Type];
+    const remaining = (owner: Type) => checker.typeRules.keysOf(owner, ['x', 'y']);
+    const domain = remaining(both);
+    expect(membersOf(domain).map(keyOf)).toEqual(
+      [left, right].map((owner) => keyOf(remaining(owner))),
+    );
+    expect(isKeyWithin(checker, remaining(left), domain)).toBe(true);
+    expect(isKeyWithin(checker, remaining(right), domain)).toBe(true);
+    expect(isKeyWithin(checker, remaining(left), remaining(right))).toBe(false);
+  });
+
   it("are a meet's parts' fields, met", () => {
     fc.assert(
       fc.property(type, type, name, (a, b, field) => {

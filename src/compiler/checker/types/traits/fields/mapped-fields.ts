@@ -1,0 +1,104 @@
+/**
+ * A mapped record (§5.2) has written entries and a family indexed by its key domain. These
+ * projections share the same partition for lookup, materialization and the field constraint.
+ * Key enumeration retains the original domain's order and alias. Enumerating a constraint
+ * reads each listed key through the checker's reduction, which can still await inference.
+ */
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { unionOf } from '../../algebra/index.ts';
+import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
+import { isOpaque, type MappedParts, type MappedType } from '../../type/computed-types.ts';
+import { inFieldOrder } from '../../type/field-order.ts';
+import { type FieldMember, keyParameter, shapeType, type Type } from '../../type/index.ts';
+import { errorType, isPrimitive } from '../../type/primitives.ts';
+import type { EntryRule, StructConstraintModel } from '../../type/struct-constraint-model.ts';
+import { keyedFieldType } from '../../type/type-rules.ts';
+import { isKeyWithin, keyName, partitionKeys, rowKeys, withoutKeys } from '../struct-keys.ts';
+
+/** Outer arguments and the selected key are substituted together, before resolving any index. */
+function fieldValue(
+  checker: CheckerContext,
+  of: MappedParts,
+  key: Type,
+  outer = noSubstitution,
+): Type {
+  return substitute(of.value, new Map([...outer, [of.parameter, key]]), checker.typeRules);
+}
+
+/** The written fields, then one field per literal in the mapping, evaluated in that order. */
+function* namedFields(
+  of: MappedParts,
+  keys: ReturnType<typeof partitionKeys>['named'],
+  valueAt: (key: Type) => Type,
+): Iterable<FieldMember> {
+  yield* of.named;
+  for (const { name, key } of keys) {
+    yield { name, type: valueAt(key) };
+  }
+}
+
+/** A record whose remaining keys are still symbolic, as read or required by a struct bound. */
+export function mappedFields(checker: CheckerContext, of: MappedType) {
+  const domain = partitionKeys(of.keys);
+  return {
+    keys: (without: readonly string[]) =>
+      rowKeys(
+        checker,
+        of.named.map((field) => field.name),
+        without,
+        withoutKeys(checker, of.keys, without),
+      ),
+    at: (key: Type) => {
+      const name = keyName(key);
+      const explicit =
+        name === undefined ? undefined : of.named.find((field) => field.name === name);
+      if (explicit !== undefined) {
+        return { fixed: true, type: explicit.type };
+      }
+      if (
+        (name === undefined && checker.fitting.memberUnionOf(key) === undefined) ||
+        !isKeyWithin(checker, key, of.keys)
+      ) {
+        return;
+      }
+      return {
+        fixed: domain.named.some((entry) => entry.name === name),
+        type: fieldValue(checker, of, key),
+      };
+    },
+    constraint: (rule: (value: Type) => EntryRule): StructConstraintModel => {
+      const fields = namedFields(of, domain.named, (key) =>
+        keyedFieldType(checker.typeRules, of, key),
+      );
+      const named = inFieldOrder(
+        Array.from(fields, ({ name, type }) => ({ name, rule: rule(type) })),
+      );
+      const rest = unionOf(domain.remaining, checker.typeRules);
+      if (isPrimitive(rest, 'Never')) {
+        return { named, others: undefined };
+      }
+      const value = fieldValue(checker, of, keyParameter(of.parameter, rest));
+      const varies = openKeysIn(value).includes(of.parameter) && !isOpaque(value);
+      return { named, others: varies ? undefined : rule(value) };
+    },
+  };
+}
+
+/** Close a mapped record as soon as each key names a field. */
+export function mappedTypeOf(
+  checker: CheckerContext,
+  parts: MappedParts,
+  outer: Substitution = noSubstitution,
+): Type {
+  const { named, remaining } = partitionKeys(parts.keys);
+  if (remaining.some((key) => key.kind === 'error')) {
+    return errorType;
+  }
+  if (remaining.length > 0) {
+    return { kind: 'mapped', ...parts, value: substitute(parts.value, outer, checker.typeRules) };
+  }
+  return shapeType(parts.origin, [
+    ...namedFields(parts, named, (key) => fieldValue(checker, parts, key, outer)),
+  ]);
+}

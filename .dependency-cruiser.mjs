@@ -198,6 +198,7 @@ const checkerSurface = [
   'types/type/index.ts',
   'types/type/primitives.ts',
   'types/type/alias-uses.ts',
+  'types/type/field-projections.ts',
   'types/type/computed-types.ts',
   'types/type/function-types.ts',
   // A function's kind (§9.1), which lowering's entries wait in.

@@ -9,7 +9,7 @@
  * others' entry holds for every field the constraint doesn't name. A concrete struct already active
  * on the search stack for the same struct constraint counts as meeting it (coinductive, §8.1). A
  * type known only per instantiation meets one when its own struct constraints imply it
- * (`entailed`). A meet meets one by the fields every instance fixes (`meetShortfall`).
+ * (`constraintShortfall`). A meet meets one by the fields every instance fixes (`fixedFieldTypeOf`).
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -20,11 +20,13 @@ import { constraintSetText, structConstraintText } from '../../../types/parts/st
 import { constraintOn } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { rulesImply } from '../../../types/traits/common-entry-rules.ts';
+import { FieldBounds } from '../../../types/traits/fields/field-bounds.ts';
 import { fixedFieldTypeOf } from '../../../types/traits/fields/field-reads.ts';
-import { structConstraintsOn } from '../../../types/traits/known-constraints.ts';
+import { recordRowOfPart } from '../../../types/traits/fields/field-types.ts';
+import { fieldBoundsOf } from '../../../types/traits/known-constraints.ts';
 import { isStructType } from '../../../types/traits/struct-keys.ts';
 import { isOpaque } from '../../../types/type/computed-types.ts';
-import type { Constraint, MeetType, Type } from '../../../types/type/index.ts';
+import type { Constraint, FieldMember, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/primitives.ts';
 import type {
   EntryRule,
@@ -61,7 +63,7 @@ export interface Meets {
  * field and what it doesn't meet, §8.1); undefined when it meets it. Traits an entry asks for are
  * met as `meets` says, with `(type, model)` active on the stack while its fields are checked. It is
  * judged on the type a value of it exactly is (`valueLayoutOf`), a difference as its left side; a
- * meet, which its parts only bound, by the fields every instance fixes (`meetShortfall`), since
+ * meet, which its parts only bound, by the fields every instance fixes (`fixedFieldTypeOf`), since
  * meeting the constraint lets a generic write the fields it names: `T & U`, both
  * `struct { a: Int }`, meets `struct { a: Int }`, and `T & { a: 1 }` doesn't.
  */
@@ -74,107 +76,87 @@ export function structShortfall(
   if (type.kind === 'error') {
     return undefined;
   }
+  const noStruct = () => `${typeText(type)} is no struct type`;
+  const known = (
+    owner: Type,
+    field: (name: string) => Type | undefined,
+    absent: (name: string) => string,
+    entries?: () => readonly FieldMember[],
+  ) =>
+    meets.enter(owner, model, () =>
+      checkEntries(model, {
+        field,
+        entries: entries && (() => entries().map((member) => [member.name, member.type] as const)),
+        check: (name, value, rule) =>
+          value === undefined
+            ? absent(name)
+            : ruleShortfall(checker, { name, type: value }, rule, meets),
+      }),
+    );
+  const missing = (name: string) => `${typeText(type)} has no field '${name}'`;
   const layout = valueLayoutOf(type);
   if (layout.kind === 'bounded') {
-    return meetShortfall(checker, { type, meet: layout.meet }, model, meets);
+    const { meet } = layout;
+    const holdsStruct = askLaidOut(
+      meet,
+      (part) => isStructType(part) || fieldBoundsOf(checker, part) !== undefined,
+      (parts) => parts.some(Boolean),
+    );
+    if (!holdsStruct) {
+      return noStruct();
+    }
+    if (model.others !== undefined) {
+      return `${typeText(type)}'s other fields aren't known to be ${ruleText(model.others)}`;
+    }
+    return known(
+      meet,
+      (name) => fixedFieldTypeOf(checker, meet, name),
+      (name) => `${missing(name)} every part names`,
+    );
   }
   const target = layout.type;
   if (isOpaque(target)) {
-    return opaqueShortfall(checker, { type, target }, model, meets);
+    const bounds = fieldBoundsOf(checker, target);
+    return bounds === undefined
+      ? noStruct()
+      : constraintShortfall(checker, bounds, model, meets)?.(type, target);
   }
-  if (!isStructType(target)) {
-    return `${typeText(type)} is no struct type`;
-  }
-  return meets.enter(target, model, () => fieldsShortfall(checker, { type, target }, model, meets));
+  const row = recordRowOfPart(checker, target);
+  return row?.kind === 'closed'
+    ? known(target, (name) => row.at(literalType(name))?.type, missing, row.entries)
+    : noStruct();
 }
 
-function fieldsShortfall(
-  checker: CheckerContext,
-  { type, target }: { readonly type: Type; readonly target: Type },
+interface RowChecks<Evidence, Failure> {
+  readonly field: (name: string) => Evidence | undefined;
+  readonly entries?: (() => Iterable<readonly [name: string, evidence: Evidence]>) | undefined;
+  readonly check: (
+    name: string,
+    evidence: Evidence | undefined,
+    rule: EntryRule,
+  ) => Failure | undefined;
+}
+
+/** Wildcards inspect each field occurrence, including duplicate names during error recovery. */
+function checkEntries<Evidence, Failure>(
   model: StructConstraintModel,
-  meets: Meets,
-): string | undefined {
-  const fields = checker.fieldsOf(target) ?? [];
-  const named = namedShortfall(
-    checker,
-    {
-      fieldType: (name) => fields.find((each) => each.name === name)?.type,
-      absent: (name) => `${typeText(type)} has no field '${name}'`,
-    },
-    model,
-    meets,
-  );
-  if (named !== undefined) {
-    return named;
-  }
-  const { others } = model;
-  if (others === undefined) {
-    return undefined;
-  }
-  const names = new Set(model.named.map((entry) => entry.name));
-  for (const field of fields.filter((each) => !names.has(each.name))) {
-    const shortfall = ruleShortfall(checker, field, others, meets);
-    if (shortfall !== undefined) {
-      return shortfall;
+  row: RowChecks<Evidence, Failure>,
+): Failure | undefined {
+  for (const { name, rule } of model.named) {
+    const why = row.check(name, row.field(name), rule);
+    if (why !== undefined) {
+      return why;
     }
   }
-  return undefined;
-}
-
-/**
- * What a meet lacks to meet `model`: a struct part or a struct constraint among its parts, and each
- * field `model` names fixed, every part naming it, with the type their meet gives
- * (`fixedFieldTypeOf`), the type an instance holds; a model constraining the other fields is
- * never met.
- */
-function meetShortfall(
-  checker: CheckerContext,
-  { type, meet }: { readonly type: Type; readonly meet: MeetType },
-  model: StructConstraintModel,
-  meets: Meets,
-): string | undefined {
-  // Only a model naming no field needs it: one naming a field asks every part to give it.
-  const holdsStruct = askLaidOut(
-    meet,
-    (part) => isStructType(part) || structConstraintsOn(checker, part).length > 0,
-    (answers) => answers.some(Boolean),
-  );
-  if (!holdsStruct) {
-    return `${typeText(type)} is no struct type`;
-  }
-  // Kept simple: a part whose constraints imply the entry would do, since a generic reaches no
-  // field its constraint leaves unnamed.
   if (model.others !== undefined) {
-    return `${typeText(type)}'s other fields aren't known to be ${ruleText(model.others)}`;
-  }
-  const fields: NamedFields = {
-    fieldType: (name) => fixedFieldTypeOf(checker, meet, name),
-    absent: (name) => `${typeText(type)} has no field '${name}' every part names`,
-  };
-  return meets.enter(meet, model, () => namedShortfall(checker, fields, model, meets));
-}
-
-/** A struct's named fields, for `namedShortfall`: each one's type, and how one absent is said. */
-interface NamedFields {
-  readonly fieldType: (name: string) => Type | undefined;
-  readonly absent: (name: string) => string;
-}
-
-/** Why `fields` don't meet the entries `model` names, as `structShortfall` says. */
-function namedShortfall(
-  checker: CheckerContext,
-  fields: NamedFields,
-  model: StructConstraintModel,
-  meets: Meets,
-): string | undefined {
-  for (const entry of model.named) {
-    const type = fields.fieldType(entry.name);
-    if (type === undefined) {
-      return fields.absent(entry.name);
-    }
-    const shortfall = ruleShortfall(checker, { name: entry.name, type }, entry.rule, meets);
-    if (shortfall !== undefined) {
-      return shortfall;
+    const required = new Set(model.named.map((entry) => entry.name));
+    for (const [name, evidence] of row.entries?.() ?? []) {
+      if (!required.has(name)) {
+        const why = row.check(name, evidence, model.others);
+        if (why !== undefined) {
+          return why;
+        }
+      }
     }
   }
   return undefined;
@@ -209,105 +191,36 @@ function ruleShortfall(
   return undefined;
 }
 
-/**
- * What a type known only per instantiation lacks to meet `model`, judged by what its own struct
- * constraints imply (`knownShortfall`).
- */
-function opaqueShortfall(
+/** Only a reported shortfall reads the field's type to describe it; nested entailment needs its verdict alone. */
+type ExplainShortfall = (subject: Type, target: Type) => string;
+
+function constraintShortfall(
   checker: CheckerContext,
-  { type, target }: { readonly type: Type; readonly target: Type },
+  row: FieldBounds,
   model: StructConstraintModel,
   meets: Meets,
-): string | undefined {
-  const known = knownFields(structConstraintsOn(checker, target));
-  if (known === undefined) {
-    return `${typeText(type)} is no struct type`;
-  }
-  const field = (name: string) =>
-    `field '${name}: ${typeText(keyedFieldType(checker.typeRules, target, literalType(name)))}'`;
-  return knownShortfall(checker, model, meets, {
-    known,
-    absent: (name) => `${typeText(type)} has no field '${name}'`,
+): ExplainShortfall | undefined {
+  const field = (name: string) => row.field(name)?.applicable;
+  const why = checkEntries<readonly EntryRule[], ExplainShortfall>(model, {
     field,
-    others: `${typeText(type)}'s other fields`,
+    entries: () => row.names.map((name) => [name, field(name) ?? []] as const),
+    check: (name, rules, rule) => {
+      if (rules === undefined) {
+        return (subject) => `${typeText(subject)} has no field '${name}'`;
+      }
+      if (entailed(checker, rules, rule, meets)) {
+        return;
+      }
+      return (_, target) => {
+        const value = keyedFieldType(checker.typeRules, target, literalType(name));
+        return `field '${name}: ${typeText(value)}' isn't known to be ${ruleText(rule)}`;
+      };
+    },
   });
-}
-
-/**
- * The fields a struct is known to have, for `knownShortfall`, and how it names what it finds: a
- * field `model` names that is absent, a field, the others.
- */
-interface DescribedFields {
-  readonly known: KnownFields;
-  readonly absent: (name: string) => string;
-  readonly field: (name: string) => string;
-  readonly others: string;
-}
-
-/**
- * What a struct the fields `known` describe lacks to meet `model`: each field `model` names must be
- * one `known` names, with rules implying its entry's; and, when `model` constrains its other
- * fields, every field `known` names beyond `model`'s, and every field it leaves to its others'
- * entries, must meet that rule.
- */
-function knownShortfall(
-  checker: CheckerContext,
-  model: StructConstraintModel,
-  meets: Meets,
-  { known, ...words }: DescribedFields,
-): string | undefined {
-  for (const entry of model.named) {
-    const rules = known.named.get(entry.name);
-    if (rules === undefined) {
-      return words.absent(entry.name);
-    }
-    if (!entailed(checker, rules, entry.rule, meets)) {
-      return `${words.field(entry.name)} isn't known to be ${ruleText(entry.rule)}`;
-    }
-  }
   const { others } = model;
-  if (others === undefined) {
-    return undefined;
-  }
-  const named = new Set(model.named.map((entry) => entry.name));
-  for (const [name, rules] of known.named) {
-    if (!(named.has(name) || entailed(checker, rules, others, meets))) {
-      return `${words.field(name)} isn't known to be ${ruleText(others)}`;
-    }
-  }
-  return entailed(checker, known.others, others, meets)
-    ? undefined
-    : `${words.others} aren't known to be ${ruleText(others)}`;
-}
-
-/**
- * What struct constraints, all met at once, say of a struct's fields: the rules each field one of
- * them names must meet, its entries' and the others' entries of those not naming it; and the rules
- * every field none of them names must meet, their others' entries, none for a field left open.
- */
-interface KnownFields {
-  readonly named: ReadonlyMap<string, readonly EntryRule[]>;
-  readonly others: readonly EntryRule[];
-}
-
-/**
- * What `models` say of a struct's fields; undefined for none, which says it is no struct at all.
- */
-function knownFields(models: readonly StructConstraintModel[]): KnownFields | undefined {
-  if (models.length === 0) {
-    return undefined;
-  }
-  const names = new Set(models.flatMap((model) => model.named.map((entry) => entry.name)));
-  const named = new Map(
-    [...names].map((name) => [
-      name,
-      models.flatMap((model) => {
-        const rule = model.named.find((entry) => entry.name === name)?.rule ?? model.others;
-        return rule === undefined ? [] : [rule];
-      }),
-    ]),
-  );
-  return { named, others: models.flatMap((model) => model.others ?? []) };
+  return why === undefined && others !== undefined && !entailed(checker, row.others, others, meets)
+    ? (subject) => `${typeText(subject)}'s other fields aren't known to be ${ruleText(others)}`
+    : why;
 }
 
 /** What an entry's rule asks, as a message says it. */
@@ -348,15 +261,9 @@ function structEntailed(
   needed: StructConstraintModel,
   meets: Meets,
 ): boolean {
-  const known = knownFields(given);
   return (
-    known !== undefined &&
-    knownShortfall(checker, needed, meets, {
-      known,
-      absent: (name) => name,
-      field: (name) => name,
-      others: '',
-    }) === undefined
+    given.length > 0 &&
+    constraintShortfall(checker, new FieldBounds(given), needed, meets) === undefined
   );
 }
 

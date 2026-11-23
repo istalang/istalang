@@ -8,6 +8,7 @@
  */
 
 import type { ModuleId } from '../../../program/program.ts';
+import { validFields } from '../../../syntax/declarations/field-defaults.ts';
 import type {
   DeclaredStruct,
   EnumDeclaration,
@@ -24,6 +25,16 @@ import { errorType } from '../type/primitives.ts';
 /** What declares a field: a struct, an enum through one of its variants, a shape or a trait. */
 export type FieldOwner = DeclaredStruct | EnumDeclaration | StructType | TraitDeclaration;
 
+/** All checked fields in source order, with variants traversed in declaration order. */
+export function declaredMembers(
+  checker: Pick<CheckerContext, 'declaredFieldsOf' | 'declaredVariantsOf'>,
+  owner: DeclaredStruct | EnumDeclaration,
+): readonly FieldMember[] {
+  return owner.kind === 'EnumDeclaration'
+    ? checker.declaredVariantsOf(owner).flatMap((variant) => variant.fields)
+    : checker.declaredFieldsOf(owner);
+}
+
 /** The field `node` of `module` that `owner` declares; undefined when it declares none so. */
 export function declaredFieldOf(
   checker: CheckerContext,
@@ -36,9 +47,8 @@ export function declaredFieldOf(
   switch (owner.kind) {
     case 'StructDeclaration':
     case 'SharedStructDeclaration':
-      return declaredBy(checker.declaredFieldsOf(owner));
     case 'EnumDeclaration':
-      return declaredBy(checker.declaredVariantsOf(owner).flatMap((variant) => variant.fields));
+      return declaredBy(declaredMembers(checker, owner));
     case 'StructType': {
       const type = checker.resolvedTypeOf(owner);
       return declaredBy(type === undefined ? undefined : checker.fieldsOf(type));
@@ -74,13 +84,6 @@ export function declaredFields(
   return validFields(fields).map((field, index) =>
     declaredField(checker, module, { field, index }, { defaults, resolve }),
   );
-}
-
-/** The fields among `fields` the parser made whole, in declaration order. */
-export function validFields<Written extends Field>(
-  fields: readonly (Written | Invalid)[],
-): readonly Written[] {
-  return fields.filter((field): field is Written => field.kind !== 'Invalid');
 }
 
 /** A field, and its position among its declaration's valid fields, its default's parameter's. */

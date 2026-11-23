@@ -42,6 +42,7 @@ import {
   type Substitution,
   substitute,
 } from '../checker/types/parts/substitution.ts';
+import { mapRowFields, withFieldType } from '../checker/types/type/field-projections.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -130,10 +131,7 @@ function concreteFieldsBy(
   const made = new WeakMap<readonly FieldMember[], readonly FieldMember[]>();
   return (fields) =>
     memo(made, fields, () =>
-      mappedItems(fields, (field) => {
-        const type = concrete(field.type);
-        return type === field.type ? field : { ...field, type };
-      }),
+      mappedItems(fields, (field) => withFieldType(field, concrete(field.type))),
     );
 }
 
@@ -157,24 +155,15 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
     concrete,
     fieldsOf: (type) => {
       const fields = checker.fieldsOf(type);
-      return fields === undefined ? undefined : concreteFields(fields);
+      return fields && concreteFields(fields);
     },
     variantsOf: (type) => {
       const variants = checker.variantsOf(type);
-      return variants === undefined
-        ? undefined
-        : mappedItems(variants, (variant) => {
-            const fields = concreteFields(variant.fields);
-            return fields === variant.fields ? variant : { ...variant, fields };
-          });
+      return variants && mappedItems(variants, (variant) => mapRowFields(variant, concreteFields));
     },
     sharedValueOf: (type) => {
       const value = checker.sharedValueOf(type);
-      if (value === undefined) {
-        return;
-      }
-      const fields = concreteFields(value.fields);
-      return fields === value.fields ? value : { ...value, fields };
+      return value && mapRowFields(value, concreteFields);
     },
     parametersOf: (declaration, substitution) =>
       mappedItems(checker.parametersOf(declaration), (parameter) => {

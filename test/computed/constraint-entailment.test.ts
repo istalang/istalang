@@ -37,6 +37,20 @@ function passing(given: string, needed: string): readonly number[] {
 const refused = [checkerDiagnostics.unmetStructConstraint.code];
 
 describe('a struct constraint implied by another', () => {
+  it('checks each extra field occurrence while recovering a declaration with duplicate names', () => {
+    const p = stdProgramOf({
+      'main.ista': [
+        'struct Duplicate { x: Int, x: String }',
+        'fn need<T is struct { [_]: Int }>(v: T): ()',
+        'fn use(value: Duplicate): need(value)',
+      ].join('\n'),
+    });
+    const errors = diagnosedAt(p, 'main.ista').diagnostics;
+    expect(
+      errors.find((error) => error.code === checkerDiagnostics.unmetStructConstraint.code)?.message,
+    ).toContain("Field 'x: String'");
+  });
+
   it.each([
     ['struct { a is Show, [_] is Show & Size }', 'struct { [_] is Show }'],
     ['struct { a: Int, [_] is Show }', 'struct { a is Show & Size, [_] is Show }'],

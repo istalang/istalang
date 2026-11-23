@@ -31,17 +31,8 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionOf } from '../algebra/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
-import { substitute } from '../parts/substitution.ts';
-import type { MappedParts } from '../type/computed-types.ts';
-import {
-  membersOf,
-  namesOneType,
-  type OpenKey,
-  type StructValueType,
-  shapeType,
-  type Type,
-} from '../type/index.ts';
-import { errorType, isPrimitive } from '../type/primitives.ts';
+import { membersOf, namesOneType, type StructValueType, type Type } from '../type/index.ts';
+import { errorType, isPrimitive, literalType } from '../type/primitives.ts';
 import { keysOwner } from '../written/key-types.ts';
 
 /**
@@ -59,6 +50,38 @@ export function isStructType(type: Type): type is StructValueType {
  */
 export function keyName(key: Type): string | undefined {
   return key.kind === 'literal' && typeof key.value === 'string' ? key.value : undefined;
+}
+
+/**
+ * The literal keys in visitation order and the symbolic domain left for a single generic pass.
+ * A meet may contribute opaque keys from several owners, each with its own exclusions.
+ */
+export function partitionKeys(keys: Type) {
+  const named: { readonly name: string; readonly key: Type }[] = [];
+  const remaining: Type[] = [];
+  for (const key of membersOf(keys)) {
+    const name = keyName(key);
+    if (name !== undefined) {
+      named.push({ name, key });
+    } else if (!isPrimitive(key, 'Never')) {
+      remaining.push(key);
+    }
+  }
+  return { named, remaining };
+}
+
+/** Keep the supplied order of named keys before the row's remaining domain. */
+export function rowKeys(
+  checker: CheckerContext,
+  names: readonly string[],
+  without: readonly string[],
+  remainder?: Type,
+): Type {
+  const keys: Type[] = names.filter((name) => !without.includes(name)).map(literalType);
+  if (remainder !== undefined) {
+    keys.push(remainder);
+  }
+  return unionOf(keys, checker.typeRules);
 }
 
 /**
@@ -132,6 +155,17 @@ export function namesMemberParameter(checker: CheckerContext, parameter: TypePar
 }
 
 /**
+ * The keys `key` may be, each one key: a union's members, a member parameter's union's, at any
+ * depth (§8.1); anything else, itself.
+ */
+export function keyMembers(checker: CheckerContext, key: Type): readonly Type[] {
+  return membersOf(key).flatMap((member) => {
+    const union = checker.fitting.memberUnionOf(member);
+    return union === undefined ? [member] : keyMembers(checker, union);
+  });
+}
+
+/**
  * Whether every key `key` may be is one of `keys`: a literal among them, other keys leaving out at
  * least what one of them does, a member parameter whose every member is, and `Never`, none.
  */
@@ -155,46 +189,6 @@ export function isKeyWithin(checker: CheckerContext, key: Type, keys: Type): boo
       (union !== undefined && isKeyWithin(checker, union, keys))
     );
   });
-}
-
-/**
- * The value a mapped struct type gives the field `key` names: its value, for that key, `outer`
- * replaced in it in the same pass.
- */
-export function mappedFieldType(
-  checker: CheckerContext,
-  of: MappedParts,
-  key: Type,
-  outer: ReadonlyMap<OpenKey, Type> = new Map(),
-): Type {
-  return substitute(of.value, new Map([...outer, [of.parameter, key]]), checker.typeRules);
-}
-
-/**
- * The mapped struct type `parts` builds (§5.2), its value read through `outer` too: once every key
- * is a String literal, the shape of its named fields and one per key, of its value for that key;
- * else the opaque mapped type. A key and what it keys into are replaced in one pass, so the field
- * a key names is never asked of a struct while the key still ranges over another's keys. Keys
- * that aren't names were reported where the type was written, so they leave the error type.
- */
-export function mappedTypeOf(
-  checker: CheckerContext,
-  parts: MappedParts,
-  outer: ReadonlyMap<OpenKey, Type> = new Map(),
-): Type {
-  const keys = membersOf(parts.keys);
-  if (keys.some((key) => key.kind === 'error')) {
-    return errorType;
-  }
-  if (!keys.every((key) => keyName(key) !== undefined || isPrimitive(key, 'Never'))) {
-    const value = substitute(parts.value, outer, checker.typeRules);
-    return { kind: 'mapped', ...parts, value };
-  }
-  const mapped = keys.flatMap((key) => {
-    const name = keyName(key);
-    return name === undefined ? [] : [{ name, type: mappedFieldType(checker, parts, key, outer) }];
-  });
-  return shapeType(parts.origin, [...parts.named, ...mapped]);
 }
 
 /**

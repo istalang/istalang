@@ -1,0 +1,44 @@
+/**
+ * Projections of checked declaration rows. Mapping a row retains its field order, origins, and
+ * identity when the projection leaves its fields alone. Public constructor parts omit fields
+ * behind a shared handle; a stored-value walk reads the shared shape explicitly.
+ */
+import type { Checker } from '../../check.ts';
+import type { FieldMember, NominalType, Type } from './index.ts';
+import type { NominalParts } from './type-rules.ts';
+
+/** A checked field with its interpreted type, carrying its declaration through substitution. */
+export function withFieldType(field: FieldMember, type: Type): FieldMember {
+  return field.type === type ? field : { ...field, type };
+}
+
+/** The same variant or shared shape, with all of its fields projected together. */
+export function mapRowFields<Row extends { readonly fields: readonly FieldMember[] }>(
+  row: Row,
+  map: (fields: readonly FieldMember[]) => readonly FieldMember[],
+): Row {
+  const fields = map(row.fields);
+  return fields === row.fields ? row : { ...row, fields };
+}
+
+/** The public constructor parts used by the algebra, each variant retaining its own row. */
+export function nominalPartsOf(
+  reader: Pick<Checker, 'fieldsOf' | 'variantsOf'>,
+  type: NominalType,
+): NominalParts {
+  const types = (fields: readonly FieldMember[]) => fields.map((field) => field.type);
+  switch (type.entity.declaration.kind) {
+    case 'ExternStructDeclaration':
+      return { kind: 'opaque' };
+    case 'EnumDeclaration':
+      return {
+        kind: 'variants',
+        variants: (reader.variantsOf(type) ?? []).map(({ name, fields }) => ({
+          name,
+          fields: types(fields),
+        })),
+      };
+    default:
+      return { kind: 'fields', fields: types(reader.fieldsOf(type) ?? []) };
+  }
+}
