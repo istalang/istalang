@@ -3,8 +3,8 @@ description: Result, ? propagation, Error traces, bugs versus expected failures,
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_verified: 2026-11-23
+last_updated: 2026-11-23
 tags: [language, spec]
 ---
 
@@ -35,7 +35,26 @@ match await pay(req):
         ...
 ```
 
-- **`?` propagates.** `expr?` on a `Result` yields the `Ok` value, or returns the `Err` from the enclosing function. That function must itself return a `Result` whose error type the error converts into (§4.2): in a function returning `Result<T, NotFound | Timeout>`, `?` takes a `Result<U, NotFound>`. With an inferred return type, each `?` acts as a `return` of an `Err`: what the function's other returns and its last expression agree on must be a `Result` whose error type that error converts into. A `?` outside any function, such as in a parameter's default, is an error. `?` doesn't take an optional apart; `??` and `match` do (§10.4).
+**Postfix propagation.** `expr?` evaluates `expr` once. Its static type selects the operation.
+
+- On a `Result`, it yields the `Ok` payload or returns the `Err` from the enclosing function or lambda. The function must return a `Result` whose error type the payload converts into (§4.2). For example, a function returning `Result<T, NotFound | Timeout>` can propagate a `Result<U, NotFound>`.
+- On an optional, it yields the present value (§10.4) or returns `none` from the enclosing function or lambda. Its result type must admit `None` in every instantiation. For `any(Sendable)`, a boxed `none` is absent and a boxed `Result` is present. A union with explicit `Result` and `None` alternatives requires `match`.
+- Ordinary returns and the tail determine an inferred result. Each `?` checks its early exit against that result. For example, `fn pass(x: Int?) -> Int?: x?` works. Omitting `-> Int?` would infer `Int` from the tail and reject the `none` exit. A plain lambda that forwards a future (§6.4) returns that future, so its body cannot propagate a bare `Err` or `none`. A `?` in a parameter default has no enclosing function to return from.
+
+To translate between an absent value and an error, handle the alternatives explicitly.
+
+```ista
+fn required(n: Int?) -> Result<Int, String>:
+    match n:
+        case none: Err("missing")
+        case value: Ok(value)
+
+fn maybe(r: Result<Int, String>) -> Int?:
+    match r:
+        case Err(_): none
+        case Ok(value): value
+```
+
 - **Traces.** An `Error` literal may leave out `trace`, whose default (§5.2) is the frames where the `Error` is built, innermost first, one line each: `at function (module:line:column)`. A `trace` written in the literal, or carried over by a spread as in `Error{...error, message: "retry failed"}`, is kept.
 - **Results must be used** (§16). A `Result` is also handled with `match` or `?`.
 - **Results are data.** A `Result` of sendable types is sendable, so a service can reply with one into a `replyTo` inbox.

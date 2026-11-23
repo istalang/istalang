@@ -17,7 +17,6 @@
  *   parameter, whose value is its caller's.
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { VariableEntity } from '../../../binder/entities.ts';
 import { localFunctionOf } from '../../../binder/entities.ts';
 import type { Drop } from '../../../syntax/statements/index.ts';
@@ -30,7 +29,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { isDisposable } from '../../types/traits/disposable.ts';
 import type { Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
-import { awaitedOf, wellKnownArguments } from '../../types/type/well-known.ts';
+import { awaitedOf, resultPartsOf } from '../../types/type/well-known.ts';
 
 /** How a must-use value is used, besides being kept or dropped. */
 type Use = 'await' | 'match' | 'propagate' | 'hold';
@@ -89,8 +88,7 @@ function undroppable(context: BodyContext, entity: VariableEntity): string | und
 function mustUseAs(context: BodyContext, type: Type): Use | undefined {
   const { checker } = context;
   const isFuture = (part: Type) => awaitedOf(checker, part) !== undefined;
-  const isResult = (part: Type) =>
-    wellKnownArguments(checker, wellKnown.result, part) !== undefined;
+  const isResult = (part: Type) => resultPartsOf(checker, part) !== undefined;
   const held = heldType(
     checker,
     type,

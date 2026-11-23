@@ -206,8 +206,8 @@ export class BodyChecker implements BodyContext {
    * The body checked from `roots`, each taking its parameters, after the rules over a whole body
    * ran on it: those over its calls, then those over its flow (rules/flow/).
    */
-  #finished(roots: readonly FlowRoot[], result: Type): CheckedBody {
-    this.#passes.settleRecords(settlingBy(this.locals.settle(), this.checker));
+  #finished(roots: readonly FlowRoot[], given: Type): CheckedBody {
+    const result = this.#passes.settleBody(settlingBy(this.locals.settle(), this.checker), given);
     this.variables.warnUnchanged(this);
     const calls = this.calls.entries();
     const named = [...calls, ...this.calls.valueEntries()];

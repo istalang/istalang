@@ -19,15 +19,20 @@ export const patternTemplates = {
     message: (name: string) =>
       `'${name}' names no variant, type or constant, so a pattern can't compare with it.`,
   },
-  propagateNeedsResult: {
-    code: 5403,
+  ambiguousPropagation: {
+    code: 5436,
     message: (found: string) =>
-      `'?' takes a Result apart, but this is ${found}; use '??' or 'match' for an optional.`,
+      `'?' could propagate none or an Err from ${found}; use 'match' to handle them.`,
+  },
+  propagateOutsideOptional: {
+    code: 5437,
+    message: (result: string) =>
+      `'?' would return none from a function returning ${result}; use 'match' to handle none.`,
   },
   propagateOutsideResult: {
     code: 5404,
     message: (result: string) =>
-      `'?' returns the Err from the function, so the function must return a Result, not ${result}.`,
+      `'?' returns the Err from the function, so it must return a Result, not ${result}; use 'match' to handle the Err.`,
   },
   propagateErrorType: {
     code: 5405,
@@ -36,7 +41,7 @@ export const patternTemplates = {
   },
   propagateOutsideFunction: {
     code: 5408,
-    message: () => "'?' returns the Err from a function, but this value isn't in one.",
+    message: () => "'?' returns early from a function, but this value isn't in one.",
   },
   returnOutsideFunction: {
     code: 5410,

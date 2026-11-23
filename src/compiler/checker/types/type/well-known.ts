@@ -13,6 +13,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { unfolded } from './computed-types.ts';
 import type { AwaitedType, Futures } from './function-types.ts';
 import type { NominalType, Type } from './index.ts';
 import { errorType } from './primitives.ts';
@@ -31,6 +32,15 @@ export function wellKnownArguments(
     return undefined;
   }
   return type.arguments;
+}
+
+/** The success and error payloads of a prelude `Result` (§12). */
+export function resultPartsOf(
+  checker: Pick<Checker, 'wellKnownType'>,
+  type: Type | undefined,
+): { readonly ok: Type; readonly err: Type } | undefined {
+  const [ok, err] = (type && wellKnownArguments(checker, wellKnown.result, unfolded(type))) ?? [];
+  return ok === undefined || err === undefined ? undefined : { ok, err };
 }
 
 /** The well-known `declaration` with `typeArguments`; the error type without its module. */

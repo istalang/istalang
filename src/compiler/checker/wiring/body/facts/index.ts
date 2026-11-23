@@ -13,6 +13,7 @@ import type { FieldLoopHeader } from '../../../../syntax/expressions/index.ts';
 import type { Pass } from '../../../contexts/passes.ts';
 import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
 import type { BodyFacts, CheckedBody, FieldPass } from '../../../surface/checked-body.ts';
+import { mappedExit } from '../../../surface/propagation.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import {
@@ -307,6 +308,13 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       (operation) =>
         units.decisions.stopsAt(operation, pass),
     instantiated: asChecked,
+  },
+  propagationOf: {
+    at:
+      ({ units }, pass) =>
+      (node) =>
+        units.decisions.propagationOf(node, pass),
+    instantiated: (read, by) => readThrough(read, (exit) => mappedExit(exit, by.concrete)),
   },
   decidedOf: {
     at:

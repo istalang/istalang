@@ -124,7 +124,7 @@ export class Passes {
 
   /**
    * A table of records by node, kept per pass; `settles` writes a record again once the types its
-   * body's locals' uses decide have settled, for a table whose records hold types (`settleRecords`).
+   * body's locals' uses decide have settled, for a table whose records hold types (`settleBody`).
    */
   table<Key, Value>(settles?: (value: Value, by: RecordSettling) => Value): PassTable<Key, Value> {
     const table = passTable<Key, Value>(this);
@@ -134,14 +134,15 @@ export class Passes {
     return table;
   }
 
-  /** Writes every record of every table again as `by` settles it, if any (record-settling.ts). */
-  settleRecords(by: RecordSettling | undefined): void {
+  /** Settles the pass tables and the body's shared result together, returning its final type. */
+  settleBody(by: RecordSettling | undefined, result: Type): Type {
     if (by === undefined) {
-      return;
+      return result;
     }
     for (const settle of this.#settling) {
       settle(by);
     }
+    return by.type(result);
   }
 
   /**
