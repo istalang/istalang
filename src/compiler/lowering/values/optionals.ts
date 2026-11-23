@@ -1,6 +1,6 @@
 /**
  * Optionals in lowered code (§4.2, §10.4): `T?` is the union `T | None` (members/index.ts), and this is the one
- * place that tests one for `none`, for `none` itself, `??`, optional chains and a range's left-out
+ * place that tests one for `none`, for `none` itself, `??`, optional propagation, optional chains and a range's left-out
  * end, as their flows branch (lowering/flow/exits.ts).
  *
  * - `none` is the `None` member of the optional expected, or `null`, the one value of `None`, where

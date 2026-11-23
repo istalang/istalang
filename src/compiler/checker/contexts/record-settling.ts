@@ -3,7 +3,7 @@
  * settled (proposal 21, Rule 3; wiring/body/open-locals.ts): each kind of record with the settled
  * types in place, as it was recorded otherwise, never laid out as an instantiation reads it. Each
  * table of records says which kind it holds as it is made (passes.ts `table`), and the body writes
- * every table again at once (`Passes.settleRecords`), so no fact keeps a variable once its body has
+ * every table again at once (`Passes.settleBody`), so no fact keeps a variable once its body has
  * settled.
  *
  * A constraint scope's own variables are written out otherwise, record by record as each scope

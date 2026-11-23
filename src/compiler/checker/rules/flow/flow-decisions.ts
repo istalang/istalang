@@ -5,21 +5,32 @@
  * always has. Lowering reads them, so nothing ruled out is lowered.
  */
 
-import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Expression, Propagate } from '../../../syntax/expressions/index.ts';
 import type { Assignment, Block } from '../../../syntax/statements/index.ts';
 import type { DecisionRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
+import { mappedExit, type PropagationExit } from '../../surface/propagation.ts';
 
 /** What checking one body decided of the code that runs in it. */
 export class FlowDecisions implements DecisionRecord {
   readonly #ruledOut: PassTable<Block, true>;
+  readonly #propagated: PassTable<Propagate, PropagationExit>;
   readonly #stops: PassTable<Expression | Assignment, readonly Expression[]>;
   readonly #decided: PassTable<Expression, boolean>;
 
   constructor(passes: Passes) {
     this.#ruledOut = passes.table();
     this.#stops = passes.table();
+    this.#propagated = passes.table((exit, by) => mappedExit(exit, by.type));
     this.#decided = passes.table();
+  }
+
+  recordPropagation(node: Propagate, exit: PropagationExit): void {
+    this.#propagated.set(node, exit);
+  }
+
+  propagationOf(node: Propagate, pass?: Pass): PropagationExit | undefined {
+    return this.#propagated.get(node, pass);
   }
 
   ruleOut(body: Block): void {

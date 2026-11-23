@@ -35,7 +35,6 @@ import {
   ifFlow,
   isFlow,
   matchFlow,
-  propagate,
   selectFlow,
   unaryFlow,
 } from './control.ts';
@@ -50,6 +49,7 @@ import {
 } from './literals.ts';
 import { memberValue } from './member-values.ts';
 import { partOfField } from './places.ts';
+import { propagateErr, propagateNone } from './propagation.ts';
 import { madeVariant } from './variants.ts';
 
 /** The constant `node` writes; unknown where checking found its type no duration's. */
@@ -215,7 +215,16 @@ export const expressionFlows: Handlers<FlowBuilder, CoreExpression, [], ValueId>
   MemberAccess: memberAccess,
   TupleElement: (builder, node) => readPart(builder, node, { kind: 'step', step: node.element }),
   Index: index,
-  Propagate: propagate,
+  Propagate: (builder, node) => {
+    const operand = builder.expression(node.operand);
+    const exit = builder.body.propagationOf(node);
+    if (exit === undefined) {
+      return unknown(builder, node, [operand]);
+    }
+    return exit.kind === 'err'
+      ? propagateErr(builder, node, operand, exit.error)
+      : propagateNone(builder, node, operand);
+  },
   Dereference: (builder, node) => {
     const handle = stepTarget(builder, node, node.operand);
     const into = builder.temporaryOf(node);
