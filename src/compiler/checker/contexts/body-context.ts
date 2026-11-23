@@ -12,7 +12,10 @@
  */
 
 import type { Entity, VariableEntity, VariantEntity } from '../../binder/entities.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type {
+  FunctionDeclaration,
+  SharedStructDeclaration,
+} from '../../syntax/declarations/index.ts';
 import type { Call } from '../../syntax/expressions/calls.ts';
 import type {
   ArrayLiteral,
@@ -53,7 +56,7 @@ import type {
   Sugar,
   ValueSite,
 } from '../surface/checked-body.ts';
-import type { FieldRead, FieldReading } from '../surface/checked-field.ts';
+import type { FieldRead, FieldReading, KeySource } from '../surface/checked-field.ts';
 import type {
   CheckedPattern,
   FieldsPattern,
@@ -177,12 +180,16 @@ export interface BodyContext extends CheckedModule {
    * Records the field `giver` gives: a name in a struct literal, a pattern or an assignment's
    * target, or a call pattern's argument by position (`FieldGiver`).
    */
-  readonly recordField: (giver: FieldGiver, field: FieldMember) => void;
+  readonly recordField: (
+    giver: FieldGiver,
+    field: FieldMember,
+    storage?: SharedStructDeclaration,
+  ) => void;
   /**
    * Records that `value`, when it is a String literal, is a key of the struct `owner` (§5.2 Key
    * types): where checking decides it, so tools read it as a name of that struct's field.
    */
-  readonly recordKey: (value: Expression, owner: Type | undefined) => void;
+  readonly recordKey: (value: Expression, source: KeySource | undefined) => void;
   /**
    * Records the literal the indented value `value` was checked as
    * (constructs/expressions/literals/indented-values.ts).

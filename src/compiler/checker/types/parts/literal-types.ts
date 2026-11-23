@@ -6,6 +6,7 @@
 
 import type { AlgebraRules } from '../algebra/algebra-rules.ts';
 import { unionOf } from '../algebra/index.ts';
+import { unfolded } from '../type/computed-types.ts';
 import { type LiteralValue, membersOf, type Type } from '../type/index.ts';
 import { baseOf, literalBase, literalType, singleElement } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -38,7 +39,7 @@ export function literalOrBase(
 
 /** The members of `type`, and of each one-element tuple's element, which a value tupled meets. */
 function reachedByTupling(type: Type): readonly Type[] {
-  return membersOf(type).flatMap((member) => {
+  return membersOf(unfolded(type)).flatMap((member) => {
     const element = singleElement(member);
     return element === undefined ? [member] : [member, ...membersOf(element)];
   });

@@ -26,6 +26,7 @@
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { optionalInner } from '../identity/identity.ts';
@@ -176,7 +177,7 @@ export function expectedNominal(
     context.report(checkerDiagnostics.cannotInfer(at, declaration.name.text, open.name.text));
     return errorType;
   }
-  return writtenNominal(context, at, entity, []);
+  return writtenNominal(context, at, entity, { types: [], nodes: [] });
 }
 
 /**
@@ -188,10 +189,10 @@ export function writtenNominal(
   context: Pick<CheckedModule, 'checker' | 'module'>,
   at: AnchoredSpan,
   entity: NominalEntity,
-  written: readonly Type[],
+  given: { types: readonly Type[]; nodes: readonly TypeNode[] | undefined },
 ): Type {
   const { checker, module } = context;
-  const list = { at, declaration: entity.declaration, types: written };
+  const list = { at, declaration: entity.declaration, ...given };
   const typeArguments = typeArgumentsFor({ checker, module }, list);
   if (typeArguments === undefined) {
     return errorType;

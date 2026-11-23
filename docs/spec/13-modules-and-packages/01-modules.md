@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -29,7 +29,7 @@ fn _normalize(id: String) -> String:     # private to this module
 - **Exports.** Every top-level declaration is exported, except names starting with `_`, which only a test module (§18) may also name, from the modules it imports. A module can forward another module's public declarations with `export a, b from 'path'`, `export a as b from 'path'`, or `export * from 'path'`. A list may combine a bare star with named items, including renamed ones. Parentheses allow a multiline list as in an import. A re-export adds names to the public interface only. Code in that module imports any forwarded name it needs in its own scope. Multiple paths to the same declaration expose it once. Distinct functions with one public name form an overload set (§6.3). Conflicting overloads or non-function declarations are errors. Private names stay private across re-exports, including those written in test modules.
 - **Imports.** `import a, b from 'path'` brings named exports into scope, its items on the import's line. In parentheses, `import (a, b) from 'path'`, they are a list (§2.1), which may span lines, with no `,` at a line's end. In either form an item is one of:
   - `name`, or `name as alias`, which binds the export `name` as `alias`; only the alias is in scope, so one export may be bound under several names;
-  - `* as m`, which binds the module as a namespace, used as `m.name`;
+  - `* as m`, which binds the module as a namespace, used as `m.name`. In a test module, `m._helper` may name a private declaration of the directly imported module (§18).
   - `*`, which binds every export under its own name, as if the import listed each. The names starting with `_` aren't exports, so it binds none of them, even in a test module.
 
   So `import (* as json, encode, decode) from 'json'` binds `json`, `encode` and `decode`. A name bound twice by imports that name it, or clashing with a local declaration, is a compile error. A name a `*` brings that something else gives too, another `*`, a declaration or import of the module, or the prelude, is an error only where it is used, as ambiguous: nothing shadows implicitly, and a module adding an export breaks no importer that doesn't use it. Two ways to the same export are one, and a function a `*` brings joins the prelude's overloads of its name, as one imported by name does.

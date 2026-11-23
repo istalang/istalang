@@ -18,11 +18,13 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import type { OpenKey, ParameterKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
+import { checkKeyArguments } from './key-types.ts';
 import { reportWritten, type Written } from './written.ts';
 
 /**
@@ -32,6 +34,7 @@ interface ArgumentList {
   readonly at: AnchoredSpan;
   readonly declaration: GenericDeclaration;
   readonly types: readonly Type[];
+  readonly nodes?: readonly TypeNode[] | undefined;
   readonly self?: Type;
 }
 
@@ -41,7 +44,7 @@ interface ArgumentList {
  */
 export function typeArgumentsFor(
   where: Written,
-  { at, declaration, types: written, self }: ArgumentList,
+  { at, declaration, types: written, nodes, self }: ArgumentList,
 ): readonly Type[] | undefined {
   const { checker } = where;
   const parameters = typeParametersOf(declaration.typeParameters);
@@ -58,12 +61,21 @@ export function typeArgumentsFor(
   if (self !== undefined && declaration.kind === 'TraitDeclaration') {
     substitution.set(declaration, self);
   }
-  return parameters.map((parameter, index) => {
+  const args = parameters.map((parameter, index) => {
     const argument =
       written[index] ?? defaultArgument(checker, declaration, parameter, substitution);
     substitution.set(parameter, argument);
     return argument;
   });
+  if (nodes?.length) {
+    checkKeyArguments(
+      { ...where, report: (d) => reportWritten(where, d) },
+      declaration,
+      nodes,
+      args,
+    );
+  }
+  return args;
 }
 
 /**

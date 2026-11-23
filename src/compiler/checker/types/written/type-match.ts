@@ -20,11 +20,17 @@ import type {
 } from '../../../syntax/declarations/index.ts';
 import { parentOf, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import type { TypeCase } from '../../../syntax/types/index.ts';
-import { type Substitution, substitute } from '../parts/substitution.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import {
+  noSubstitution,
+  type Substitution,
+  substitute,
+  substitutionFor,
+} from '../parts/substitution.ts';
 import { mapChildren } from '../parts/type-parts.ts';
-import type { RecursiveLabel } from '../type/alias-uses.ts';
+import type { DeclaredAliasUse, RecursiveLabel } from '../type/alias-uses.ts';
 import type { MatchType } from '../type/computed-types.ts';
-import { type NominalEntity, nominalType, type Type } from '../type/index.ts';
+import { type NominalEntity, type NominalType, nominalType, type Type } from '../type/index.ts';
 import type { ConstraintSet, StructConstraintModel } from '../type/struct-constraint-model.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
@@ -116,6 +122,20 @@ export function labelOf(use: MatchType): RecursiveLabel | undefined {
   return owner === undefined
     ? undefined
     : { kind: 'associated', of: nominalType(owner, typeArguments), name: declaration.name.text };
+}
+
+/** Reads an alias at its written arguments. A bare generic alias keeps its own parameters open. */
+export function aliasAtArguments(
+  checker: Pick<CheckerContext, 'aliasedType' | 'typeRules'>,
+  declaration: AliasDeclaration,
+  use: DeclaredAliasUse | NominalType,
+  body = checker.aliasedType(declaration),
+): Type {
+  const parameters =
+    use.kind === 'alias' ? use.declaration.typeParameters : use.entity.declaration.typeParameters;
+  const substitution =
+    use.arguments.length === 0 ? noSubstitution : substitutionFor(parameters, use.arguments);
+  return aliasInstance(declaration, body, substitution, checker.typeRules);
 }
 
 /**

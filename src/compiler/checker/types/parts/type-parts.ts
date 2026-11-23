@@ -16,7 +16,7 @@ import { differenceOf, meetOfAll, unionOf } from '../algebra/index.ts';
 import { mapRecursive } from '../algebra/recursion.ts';
 import { coreUnionOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
-import { aliasedAs } from '../type/alias-uses.ts';
+import { mappedAsWritten } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
 import {
   type ComputedType,
@@ -235,15 +235,17 @@ export function errorIn(type: Type): ErrorType | undefined {
 }
 
 /**
- * `type` with each type it is built from, one level down, replaced by what `map` gives; `type`
- * itself when `map` changes none and it is no computed type (the banner). The alias `type` was
- * written through comes along: a caller changing what it wrote drops it (../type/index.ts). A union
- * is built again by the program's `rules` (../algebra/index.ts `unionOf`), so its members may merge into
- * fewer, or into one.
+ * Rebuilds the value from its mapped children and maps its spelling alongside them. Substitution
+ * supplies a spelling map because a member operand also names its instantiated bound.
  */
-export function mapChildren(type: Type, map: (child: Type) => Type, rules: TypeRules): Type {
-  const rebuilt = rebuiltBy(type, map, rules);
-  return rebuilt === undefined ? mapParts(type as Exclude<Type, Rebuilt>, map) : rebuilt;
+export function mapChildren(
+  type: Type,
+  map: (child: Type) => Type,
+  rules: TypeRules,
+  mapSpelling = map,
+): Type {
+  const built = rebuiltBy(type, map, rules) ?? mapParts(type as Exclude<Type, Rebuilt>, map);
+  return mappedAsWritten(type, built, mapSpelling);
 }
 
 /**
@@ -254,32 +256,26 @@ export function mapChildren(type: Type, map: (child: Type) => Type, rules: TypeR
 type Rebuilt = UnionType | MeetType | DifferenceType | RecursiveType | ComputedType;
 
 /**
- * `type` rebuilt by `rules` from its parts as `map` gives them, written through its alias, when
+ * The value rebuilt by `rules` from its parts as `map` gives them, when
  * building it takes the rules: a union, whose members may merge, a recursive type, whose graph
  * closes again (identity/recursive-types.ts), or a computed type, which may reduce
  * (../type/type-rules.ts); undefined for any other type.
  */
 function rebuiltBy(type: Type, map: (child: Type) => Type, rules: TypeRules): Type | undefined {
-  const rebuilt = (): Type | undefined => {
-    switch (type.kind) {
-      case 'union': {
-        const members = mappedItems(type.members, map);
-        return members === type.members ? type : unionOf(members, rules);
-      }
-      case 'meet':
-        return meetOfAll(type.parts.map(map), rules);
-      case 'difference':
-        return differenceOf(map(type.of), map(type.minus), rules);
-      case 'recursive':
-        return mapRecursive(type, map, rules);
-      default:
-        return isComputed(type) ? reducedComputed(type, map, rules) : undefined;
+  switch (type.kind) {
+    case 'union': {
+      const members = mappedItems(type.members, map);
+      return members === type.members ? type : unionOf(members, rules);
     }
-  };
-  const built = rebuilt();
-  return built === undefined || built === type || type.alias === undefined
-    ? built
-    : aliasedAs(built, type.alias);
+    case 'meet':
+      return meetOfAll(type.parts.map(map), rules);
+    case 'difference':
+      return differenceOf(map(type.of), map(type.minus), rules);
+    case 'recursive':
+      return mapRecursive(type, map, rules);
+    default:
+      return isComputed(type) ? reducedComputed(type, map, rules) : undefined;
+  }
 }
 
 /**

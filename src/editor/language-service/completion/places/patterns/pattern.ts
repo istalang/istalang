@@ -21,6 +21,7 @@
 
 import type { Entity } from '../../../../../compiler/binder/entities.ts';
 import type { Checker } from '../../../../../compiler/checker/check.ts';
+import { nameableField } from '../../../../../compiler/checker/surface/checked-field.ts';
 import { argumentsReach } from '../../../../../compiler/checker/surface/struct-items.ts';
 import type { FieldMember, Type } from '../../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../../compiler/checker/types/type/index.ts';
@@ -138,7 +139,7 @@ function fieldLabels(
   );
   return {
     names: fields.flatMap((field, index): Candidate[] =>
-      given.has(index)
+      given.has(index) || !nameableField(cursor.checker, cursor.module, field)
         ? []
         : [{ name: `${field.name}:`, subject: { kind: 'fieldArgument', field } }],
     ),

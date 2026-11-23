@@ -71,7 +71,7 @@ describe('reading an instance back', () => {
     await expect(test.runtime.wake('p/1')).rejects.toThrow(FormatError);
   });
 
-  it.each([6, 7, 8])(
+  it.each([6, 7, 8, 9])(
     'refuses a v%i Definition before running or changing a waiting instance',
     async (version) => {
       // The version check runs before the host interprets any instruction or admits the bytes.

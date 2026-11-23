@@ -1,17 +1,15 @@
 /**
- * How a type was written where it isn't spelled as itself (§5.2, §4.6): through an alias, an
- * associated type or a struct's keys. An alias names no type of its own: a type written through one
- * carries it (type/index.ts `WrittenThrough`) only so its text can read as written
- * (`Entries<Int>`), which messages and hovers show. An associated type on a known type is such an
- * alias too (`Field<Int>.Data`), whose spelling also keeps inference from looking through it
- * (§8.1); on a type not known yet, it is a type of its own, opaque (`AssociatedOfType`). Exact
- * relations and type keys look through it. Only substitution keeps it, substituting its arguments
- * too (`mapAliasUse`), since that rewrites the alias's own parameters alike; any other change of a
- * type leaves a type the alias didn't write, so widening, the one other, drops it.
+ * A spelling accompanies the value type an expression denotes. A declared alias, an associated
+ * type and keyof have names tools can show. Written operators keep their operands when reduction
+ * can erase the names a literal denotes. Their text uses the reduced type's ordinary precedence.
+ * Folding and display use named spellings. Exact relations and layout read the value alone.
  */
 
 import { mappedItems } from '../../../../foundation/structures/equality.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
+import type {
+  SharedStructDeclaration,
+  TypeAliasDeclaration,
+} from '../../../syntax/declarations/index.ts';
 import type { Type } from './index.ts';
 
 /** The alias a type was written through, with the arguments it was given there (§4.6). */
@@ -35,16 +33,29 @@ export interface AssociatedUse {
  * The keys of the struct `of` a union of String literals was written as, `keyof(Settings)` (§5.2
  * Key types): the same type as the union, whose literals name `of`'s fields, which tools read.
  */
-interface KeysUse {
-  readonly kind: 'keys';
+export interface KeysUse {
+  readonly kind: 'keyof';
+  /** Lexical access for this spelling only. Type identity, layout and cached type queries never read it. */
+  readonly storage?: SharedStructDeclaration | undefined;
   readonly of: Type;
 }
 
 /**
- * How a type was written where it isn't spelled as itself: through an alias, an associated type or
- * a struct's keys.
+ * Source operands retained when reduction can merge literal spellings. For `K in U`, the operand
+ * is the instantiated bound U; the value type remains the actual argument inferred for K.
  */
-export type AliasUse = DeclaredAliasUse | AssociatedUse | KeysUse;
+export interface OperatorUse {
+  readonly kind: 'operator';
+  readonly operator: '|' | '&' | '-' | 'in';
+  readonly operands: readonly Type[];
+}
+
+export type AliasUse = DeclaredAliasUse | AssociatedUse | KeysUse | OperatorUse;
+
+/** Operators carry context for written keys. Only named spellings provide a display or fold label. */
+export function namedSpelling(type: Type) {
+  return type.alias?.kind === 'operator' ? undefined : type.alias;
+}
 
 /**
  * How a recursive type's node reads (§4.6): the alias it was written through, or, for a recursive
@@ -52,9 +63,26 @@ export type AliasUse = DeclaredAliasUse | AssociatedUse | KeysUse;
  */
 export type RecursiveLabel = DeclaredAliasUse | AssociatedUse;
 
-/** `type` as written through `alias`; the error type stays itself, as a diagnostic explained it. */
-export function aliasedAs<Aliased extends Type>(type: Aliased, alias: AliasUse): Aliased {
-  return type.kind === 'error' ? type : { ...type, alias };
+/** Retains a supplied spelling when the value is rebuilt. An error keeps the diagnostic's type. */
+export function aliasedAs<Aliased extends Type>(
+  type: Aliased,
+  alias: AliasUse | undefined,
+): Aliased {
+  return alias === undefined || type.alias === alias || type.kind === 'error'
+    ? type
+    : { ...type, alias };
+}
+
+/** Rebuilds the spelling with the same inputs as the value, retaining identity when both stay equal. */
+export function mappedAsWritten<Result extends Type>(
+  original: Type,
+  value: Result,
+  map: (part: Type) => Type,
+): Result {
+  if (original.alias === undefined) {
+    return value;
+  }
+  return aliasedAs(value, mapAliasUse(original.alias, map));
 }
 
 /**
@@ -62,6 +90,10 @@ export function aliasedAs<Aliased extends Type>(type: Aliased, alias: AliasUse):
  */
 export function mapAliasUse<Use extends AliasUse>(use: Use, map: (type: Type) => Type): Use;
 export function mapAliasUse(use: AliasUse, map: (type: Type) => Type): AliasUse {
+  if (use.kind === 'operator') {
+    const operands = mappedItems(use.operands, map);
+    return operands === use.operands ? use : { ...use, operands };
+  }
   if (use.kind === 'alias') {
     const given = mappedItems(use.arguments, map);
     return given === use.arguments ? use : { ...use, arguments: given };

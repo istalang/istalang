@@ -29,7 +29,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Entity, VariantEntity } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type { Expression, FieldLoopHeader } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { Block, Statement, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -77,16 +76,14 @@ import { statementPlace } from '../../surface/checked-annotation.ts';
 import {
   type CheckedBody,
   type CoreExpression,
-  type FieldGiver,
   isSugar,
   type ValueSite,
 } from '../../surface/checked-body.ts';
 import { type Admits, collectionTarget } from '../../types/fitting/expected.ts';
 import { type Fit, isExact } from '../../types/fitting/fit/index.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts';
+import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType, unitType } from '../../types/type/primitives.ts';
-import { keysOwner } from '../../types/written/key-types.ts';
 import { type BodyKind, ownScopeOf } from './body-kinds.ts';
 import { BodyLocals, type Here } from './body-locals.ts';
 import { bodyRecords } from './body-records.ts';
@@ -95,6 +92,7 @@ import { checkedAt } from './facts/index.ts';
 import { settlingBy } from './facts/record-settling.ts';
 import { unitsRecorded } from './facts/recorded-body.ts';
 import { reportedFit } from './reported-fits.ts';
+import { writtenFieldNames } from './written-field-names.ts';
 import { WrittenTypes } from './written-types.ts';
 
 export class BodyChecker implements BodyContext {
@@ -122,6 +120,8 @@ export class BodyChecker implements BodyContext {
   readonly fieldReads = new FieldReads(this.#passes);
   readonly labels = new LabelTargets();
   readonly #records = bodyRecords(this.#passes);
+  readonly recordField: BodyContext['recordField'];
+  readonly recordKey: BodyContext['recordKey'];
   readonly writtenTypes = new WrittenTypes(this.#passes);
   readonly recordWritten = (node: Expression, type: Type) => this.writtenTypes.record(node, type);
   readonly inPass = (type: Type): Type => this.#passes.bound(type, this.checker.typeRules);
@@ -134,6 +134,10 @@ export class BodyChecker implements BodyContext {
   constructor(checker: CheckerContext, module: ModuleId, kind: BodyKind) {
     this.checker = checker;
     this.module = module;
+    ({ recordField: this.recordField, recordKey: this.recordKey } = writtenFieldNames(
+      this,
+      this.#records,
+    ));
     const here = (): Here => {
       const { frames } = this.functions;
       const words = this.sugars.here();
@@ -263,7 +267,7 @@ export class BodyChecker implements BodyContext {
       const check = (known: Type | undefined) => this.#checkedAs(node, known, admits);
       return this.#record(node, postponed(this, node, { admits, expected, check }));
     }
-    return this.#checkedAs(node, expected, admits);
+    return this.#checkedAs(node, given, admits);
   }
 
   /**
@@ -274,7 +278,7 @@ export class BodyChecker implements BodyContext {
     if (expected !== undefined) {
       this.#expected(node, expected);
       if (node.kind === 'StringLiteral') {
-        this.recordKey(node, keysOwner(this.checker.fitting, expected));
+        this.recordKey(node, expected);
       }
     }
     const guide = memberBuilt(this, node, expected, admits);
@@ -409,17 +413,6 @@ export class BodyChecker implements BodyContext {
     return {
       inEach: (run) => inEach((pass, index) => this.scopes.suspended(() => run(pass, index))),
     };
-  }
-
-  recordField(giver: FieldGiver, field: FieldMember): void {
-    this.#records.givenFields.set(giver, field);
-  }
-
-  recordKey(value: Expression, owner: Type | undefined): void {
-    const literal = unparenthesized(value);
-    if (owner !== undefined && literal.kind === 'StringLiteral') {
-      this.#records.keyOwners.set(literal, owner);
-    }
   }
 
   recordVariant(name: Identifier, variant: VariantEntity): void {

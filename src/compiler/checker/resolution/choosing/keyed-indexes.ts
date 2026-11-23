@@ -12,6 +12,7 @@
  * A probe: it chooses nothing and reports nothing, so asking leaves no trace.
  */
 
+import { isPrivate } from '../../../../foundation/language/naming.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
@@ -52,12 +53,19 @@ export function candidatesOf(keyed: readonly KeyedIndex[]): readonly Candidate[]
 
 /** Whether `keyed` takes `name` as a key. */
 export function servesName(checker: CheckerContext, keyed: KeyedIndex, name: string): boolean {
-  return isKeyWithin(checker, literalType(name), keyed.keys);
+  return dotKey(name) && isKeyWithin(checker, literalType(name), keyed.keys);
+}
+
+/** Dot syntax spells only public keys, including when the index is in the same module. */
+function dotKey(name: string): boolean {
+  return !isPrivate(name);
 }
 
 /** The names `keyed` takes, those its receiver's opaque keys may hold aside. */
 export function keyNamesOf(keyed: KeyedIndex): readonly string[] {
-  return membersOf(keyed.keys).flatMap((member) => keyName(member) ?? []);
+  return membersOf(keyed.keys)
+    .flatMap((member) => keyName(member) ?? [])
+    .filter(dotKey);
 }
 
 /** What `keyed` gives read by the key `name`, each key its own instantiation (§8.1). */

@@ -16,13 +16,12 @@
  *   expansion), as BodyChecker composes a body's units.
  * - Items checked by their module are its top-level items and a trait's members; type parameters
  *   resolve their constraints in the module declaring them (program-inputs.ts).
- * - A checker made with the checker of an earlier snapshot takes over its entries wherever what
- *   they read answers alike (foundation/structures/entries/). It reads its Program and Bindings
- *   only through inputs recorded in the entry computing now (program-inputs.ts), so nothing it
- *   answers rests on a read no entry recorded.
+ * - Entries survive an edit when all their recorded inputs agree. Read Program and Bindings
+ *   through program-inputs.ts so each entry records what its answer depends on.
  */
 
 import { type Diagnostic, isError } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { isPrivate } from '../../../../foundation/language/naming.ts';
 import { Entries } from '../../../../foundation/structures/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { bindProgram } from '../../../binder/bind.ts';
@@ -86,6 +85,7 @@ import type {
 } from '../../types/type/struct-constraint-model.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
+import { literalKey } from '../../types/written/literal-key.ts';
 import type { StaticOwner } from '../../types/written/named-types.ts';
 import type { TypeMatchQueries } from '../../types/written/type-match.ts';
 import { BodyChecker } from '../body/body-checker.ts';
@@ -131,6 +131,10 @@ export class ProgramChecker implements CheckerContext {
   readonly moduleOf = (declaration: Declaration | VariableDeclaration | TypeParameter): ModuleId =>
     this.bindings.declarationModuleOf(declaration) ??
     unreachable(`No module holds the ${declaration.kind} at ${declaration.span.from}.`);
+  readonly literalKey: CheckerContext['literalKey'] = (module, source, name) =>
+    literalKey(this, module, source, name);
+  readonly canNameField: CheckerContext['canNameField'] = (module, owner, name) =>
+    !isPrivate(name) || owner === undefined || this.inputs.mayNamePrivate(module, owner);
   readonly isStd: (module: ModuleId | undefined) => boolean;
   readonly blockOf: CheckerContext['blockOf'] = (m, d) => this.inputs.bodyOf(m, d);
   readonly #resolvedTypes: ResolvedTypes;

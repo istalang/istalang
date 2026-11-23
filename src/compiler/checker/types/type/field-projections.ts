@@ -4,7 +4,7 @@
  * behind a shared handle; a stored-value walk reads the shared shape explicitly.
  */
 import type { Checker } from '../../check.ts';
-import type { FieldMember, NominalType, Type } from './index.ts';
+import type { AnonymousStructType, FieldMember, NominalType, Type } from './index.ts';
 import type { NominalParts } from './type-rules.ts';
 
 /** A checked field with its interpreted type, carrying its declaration through substitution. */
@@ -42,3 +42,9 @@ export function nominalPartsOf(
       return { kind: 'fields', fields: types(reader.fieldsOf(type) ?? []) };
   }
 }
+
+/** Select fields of a nominal constructor before projecting its value shape (§5.2). */
+export type StructuralProjection = (
+  found: Type,
+  include?: (field: FieldMember) => boolean,
+) => AnonymousStructType | undefined;

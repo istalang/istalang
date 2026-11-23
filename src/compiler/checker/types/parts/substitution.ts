@@ -17,7 +17,7 @@
 import { type TypeParameters, typeParametersOf } from '../../../syntax/declarations/index.ts';
 import { anyOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { aliasedAs, mapAliasUse } from '../type/alias-uses.ts';
+import { aliasedAs, mappedAsWritten } from '../type/alias-uses.ts';
 import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-types.ts';
 import type {
   AnyType,
@@ -64,10 +64,10 @@ export function substitute(type: Type, substitution: Substitution, rules: TypeRu
     return rules.associatedType(substitute(type.alias.of, substitution, rules), type.alias.name);
   }
   if (type.kind === 'parameter' || type.kind === 'variable') {
-    const replaced =
-      substitution.get(type.kind === 'parameter' ? type.declaration : type.variable) ??
-      mapChildren(type, (child) => substitute(child, substitution, rules), rules);
-    return asWritten(type, replaced, substitution, rules);
+    const replaced = substitution.get(type.kind === 'parameter' ? type.declaration : type.variable);
+    if (replaced !== undefined) {
+      return asWritten(type, replaced, substitution, rules);
+    }
   }
   if (type.kind === 'any') {
     return substituteAny(type, substitution, rules);
@@ -75,11 +75,11 @@ export function substitute(type: Type, substitution: Substitution, rules: TypeRu
   if (type.kind === 'mapped') {
     return asWritten(type, substituteMapped(type, substitution, rules), substitution, rules);
   }
-  return asWritten(
+  return mapChildren(
     type,
-    mapChildren(type, (child) => substitute(child, substitution, rules), rules),
-    substitution,
+    (child) => substitute(child, substitution, rules),
     rules,
+    (part) => substituteSpelling(part, substitution, rules),
   );
 }
 
@@ -150,12 +150,26 @@ function asWritten<Substituted extends Type>(
   substitution: Substitution,
   rules: TypeRules,
 ): Substituted {
-  const { alias } = type;
-  if (alias === undefined) {
-    return substituted;
+  return mappedAsWritten(type, substituted, (part) =>
+    substituteSpelling(part, substitution, rules),
+  );
+}
+
+/** A member operand still names its instantiated bound after inference replaces it with a literal. */
+function substituteSpelling(part: Type, substitution: Substitution, rules: TypeRules): Type {
+  const actual = substitute(part, substitution, rules);
+  const bound = part.alias === undefined ? rules.memberUnionOf(part) : undefined;
+  if (bound === undefined) {
+    return actual;
   }
-  const given = mapAliasUse(alias, (each) => substitute(each, substitution, rules));
-  return substituted === type && given === alias ? substituted : aliasedAs(substituted, given);
+  const range = substitute(bound, substitution, rules);
+  return actual === part && range === bound
+    ? actual
+    : aliasedAs(actual, {
+        kind: 'operator',
+        operator: 'in',
+        operands: [range],
+      });
 }
 
 /** `constraint` with `substitution` applied to its trait's arguments. */

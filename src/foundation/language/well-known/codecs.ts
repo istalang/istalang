@@ -25,6 +25,7 @@ export const codecHelpers = {
   decodeHandle: '_decodeHandle',
   fields: '_fields',
   field: '_field',
+  hasField: '_hasField',
   optionalField: '_optionalField',
   fieldPath: '_fieldPath',
   tag: '_tag',

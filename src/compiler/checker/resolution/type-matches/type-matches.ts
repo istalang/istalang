@@ -43,7 +43,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
 import { type StructType, unparenthesizedType } from '../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { unionOf } from '../../types/algebra/index.ts';
 import { recursiveOf } from '../../types/algebra/recursion.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
@@ -54,6 +53,7 @@ import { budgetAnswer, mustHold, type NotYet, pendingAnswer } from '../../types/
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
+import { writtenUnion } from '../../types/written/literal-key.ts';
 import {
   type CaseForm,
   type CasePatternForm,
@@ -322,7 +322,7 @@ export class TypeMatchReductions {
           : each.type,
       );
     }
-    return unionOf(reduced, checker.typeRules);
+    return writtenUnion(reduced, checker.typeRules);
   }
 
   /** The type the first case matching `member` gives, or why there is none (the banner). */
