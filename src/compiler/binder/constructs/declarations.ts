@@ -222,6 +222,7 @@ const declarationHandlers: Handlers<LocalBinder, Declaration, [Scope], void> = {
   EnumDeclaration: bindEnum,
   TraitDeclaration: bindTrait,
   ImportDeclaration: holdsNoNames,
+  ExportDeclaration: holdsNoNames,
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 

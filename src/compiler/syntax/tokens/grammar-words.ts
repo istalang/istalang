@@ -49,6 +49,7 @@ const functionStarts = [
  */
 export const declarationWords = [
   'import',
+  'export',
   'struct',
   'enum',
   'trait',

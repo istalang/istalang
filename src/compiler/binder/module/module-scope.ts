@@ -18,16 +18,16 @@
  */
 
 import { isPrivate } from '../../../foundation/language/naming.ts';
+import { isPrimitiveName } from '../../../foundation/language/primitives.ts';
 import type { ModuleId } from '../../program/program.ts';
 import {
-  boundName,
   type Declaration,
   declaredFunctions,
   type EnumDeclaration,
   type FunctionDeclaration,
-  type ImportDeclaration,
   type Module,
 } from '../../syntax/declarations/index.ts';
+import { boundName, type ImportDeclaration } from '../../syntax/declarations/module-directives.ts';
 import { targetNames } from '../../syntax/patterns.ts';
 import { type Identifier, isMissingName } from '../../syntax/tree/node.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
@@ -111,6 +111,8 @@ class TopLevelDefiner {
 
   defineItem(item: Declaration): void {
     switch (item.kind) {
+      case 'ExportDeclaration':
+        return;
       case 'ImportDeclaration':
         this.#defineImport(item);
         return;
@@ -164,7 +166,9 @@ class TopLevelDefiner {
   #define(name: Identifier, entity: LocalEntity, origin: Origin): boolean {
     const clash = clashRule(this.topLevel.get(name.text)?.origin, origin);
     const rules =
-      entity.kind === 'import' ? { clash } : { convention: conventionOf(entity), clash };
+      entity.kind === 'import' || (entity.kind === 'type' && isPrimitiveName(name.text))
+        ? { clash }
+        : { convention: conventionOf(entity), clash };
     const defined = this.#binder.declare(this.scope, name, entity, rules);
     if (defined) {
       this.topLevel.set(name.text, { name, entity, origin });
@@ -220,7 +224,9 @@ function functionSets(id: ModuleId, module: Module): ReadonlyMap<string, Functio
     (declared) => declared.name.text,
   );
   return new Map(
-    [...sets].map(([name, overloads]) => [name, functionsEntity(id, name, overloads)] as const),
+    [...sets].map(
+      ([name, overloads]) => [name, functionsEntity({ module: id, name }, overloads)] as const,
+    ),
   );
 }
 

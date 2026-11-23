@@ -4,6 +4,7 @@
  * missing, or one its default gives. The literal is completed with them in index.ts.
  */
 
+import { directFunction } from '../../../../../binder/function-names.ts';
 import type {
   DeclaredStruct,
   FunctionDeclaration,
@@ -266,7 +267,7 @@ export function defaultCalls(
   if (defaults === undefined || !fields.some((_, index) => isLeftOut(index))) {
     return [];
   }
-  const candidates = [{ declaration: defaults }];
+  const candidates = [directFunction(defaults)];
   const chosen = callWithTypes(context.checker, candidates, typeArguments);
   const passed = fields.flatMap((_, index) => (isLeftOut(index) ? [] : [index]));
   const binding: Binding = fields.map((_, index) =>

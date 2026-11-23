@@ -17,7 +17,6 @@ import {
   preludeProgramOf,
 } from './bind.test-kit.ts';
 import { bindProgram } from './bind.ts';
-import type { Entity } from './entities.ts';
 import { bindModule } from './module/bind-module.ts';
 
 const lib = 'struct Shape { radius: Int }\nfn helper(): 1\nenum Color { Red, Green }';
@@ -222,7 +221,7 @@ describe('what a name denotes', () => {
     entityOfName(preludeProgramOf({ main: source, lib }), 'main', name, use)?.kind;
 
   it.each([
-    ['a primitive type', 'fn f(x: Int): x', 'Int', 'primitive'],
+    ['a primitive type', 'fn f(x: Int): x', 'Int', 'type'],
     ['a prelude type', 'fn f(r: Result<Int>): r', 'Result', 'type'],
     ['Self in a trait', 'trait Zero:\n  fn Self.zero() -> Self', 'Self', 'self'],
     ['a namespace', "import * as m from 'lib'\nfn f(): m.helper()", 'm', 'namespace'],
@@ -260,8 +259,6 @@ describe('what a name denotes', () => {
     const program = preludeProgramOf({ main, books: book });
     const inBooks = entityOfName(program, 'books', 'read', 0);
     const throughNamespace = entityOfName(program, 'main', 'read', 0);
-    const overloads = (entity: Entity | undefined) =>
-      entity?.kind === 'functions' ? bindProgram(program).overloadsOf(entity) : [];
     expect(throughNamespace).toBe(inBooks);
     const imported = preludeProgramOf({ main: "import read from 'books'", books: book });
     expect(bindProgram(imported).diagnosticsOf(idOf('main'))).toEqual([]);
@@ -269,7 +266,7 @@ describe('what a name denotes', () => {
       entityOfName(imported, 'books', 'read', 0),
     );
     expect(bindProgram(program).exportsOf(idOf('books')).get('read')).toBe(inBooks);
-    expect(overloads(inBooks)).toHaveLength(2);
+    expect(bindProgram(program).functionsNamed(idOf('books'), 'read')).toHaveLength(2);
   });
 
   it('keeps every entity of an unchanged module across snapshots', () => {

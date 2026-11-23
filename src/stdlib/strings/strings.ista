@@ -1,9 +1,9 @@
 # The strings module (spec §19.2): String methods, with JavaScript's names.
 #
 # Every position and length counts code points, as a string's own indexing does (§19.3), so none
-# splits a code point. They are called as `strings.trim(s)`, or as `s.trim()` where `trim` is
-# imported, the way any module's functions on a primitive are (§13.1). `includes` is the prelude's,
-# since `in` calls it (§10.2).
+# splits a code point. String's home supplies these methods to calls on String arguments (§13.1).
+
+extern struct String
 
 extern fn indexOf(self: String, search: String, from: Int = 0) -> Int
 
@@ -82,13 +82,13 @@ extern fn toLowerCase(self: String) -> String
 # template is the program's own text, so a placeholder without a value, or a brace that is neither,
 # is a bug in it and panics (§12). `{}` counts on from the last `{}` alone, so writing `{n}`
 # between them doesn't move it; values no placeholder takes are left out.
-fn format(template: String, ...values: Array<String>) -> String:
+fn format(self: String, ...values: Array<String>) -> String:
   let written = ""
   let next = 0
   # A brace read and not yet written, with the digits read after an opening one.
   let brace = ""
   let digits = ""
-  for character in template:
+  for character in self:
     if brace == "{" and character == "{" and digits == "":
       written += "{"
       brace = ""
@@ -100,21 +100,21 @@ fn format(template: String, ...values: Array<String>) -> String:
       if digits == "": next += 1
       if position >= values.length():
         const given = ": it was given " + values.length() + "."
-        panic("The template '" + template + "' has no value for placeholder " + position + given)
+        panic("The template '" + self + "' has no value for placeholder " + position + given)
       written += values[position]
       brace = ""
       digits = ""
     elif brace == "}" and character == "}":
       written += "}"
       brace = ""
-    elif brace != "": _strayBrace(template, brace)
+    elif brace != "": _strayBrace(self, brace)
     elif character == "{" or character == "}": brace = character
     else: written += character
-  if brace != "": _strayBrace(template, brace)
+  if brace != "": _strayBrace(self, brace)
   written
 
-extern fn graphemes(s: String) -> Array<String>
-extern fn utf16Length(s: String) -> Int
+extern fn graphemes(self: String) -> Array<String>
+extern fn utf16Length(self: String) -> Int
 
 # Searching and cutting by UTF-16 offset, which every function above keeps to a string's own text so
 # each step reads on from the last, never counting code points from the start: where `search` is
@@ -147,3 +147,43 @@ fn _strayBrace(template: String, brace: String) -> Never:
       brace +
       "' writes one."
   )
+
+extern fn length(self: String) -> Int
+fn at(self: String, index: Int) -> String?:
+  const found = self.slice(
+    index
+    if index == -1: none else: index + 1
+  )
+  if found == "": none else: found
+
+extern fn includes(self: String, search: String) -> Bool
+extern fn op_index(self: String, key: Int) -> String
+extern fn op_index(self: String, key: Range) -> String
+# A string's cursor steps over its code points by where each starts in its UTF-16 text, so reading
+# the next one never counts from the start.
+fn iterate(self: String) -> fn() -> Step<String>:
+  let offset = 0
+  fn next() -> Step<String>:
+    const character, after = self._characterAt(offset)
+    if character == "": return Done
+    offset = after
+    Next(character)
+
+  next
+
+# The code point starting at UTF-16 `offset` in a string, and the offset after it; `""` at the end.
+extern fn _characterAt(self: String, offset: Int) -> (String, Int)
+extern fn op_add(left: String, right: String) -> String
+extern fn op_compare(left: String, right: String) -> Int
+fn String.from<T is Stringable>(value: T) -> String:
+  value.toString()
+
+# Adding any Stringable value to a string, on either side, appends the text its `toString` writes.
+fn op_add<T is Stringable>(left: String, right: T) -> String:
+  left + right.toString()
+
+fn op_add<T is Stringable>(left: T, right: String) -> String:
+  left.toString() + right
+
+fn toString(self: String) -> String: self
+fn String.parse(text: String) -> Result<String>: Ok(text)

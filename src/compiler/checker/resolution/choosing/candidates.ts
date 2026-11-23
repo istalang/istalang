@@ -3,7 +3,7 @@
  *
  * - the functions its name denotes where it is written, the prelude's joined (the binder's set);
  * - argument-dependent lookup: the exported functions of that name in the modules declaring the
- *   arguments' own types, not their type arguments' (a primitive's is the prelude);
+ *   arguments' own types, not their type arguments' (including primitive homes);
  * - the functions the constraints on a type parameter require, for every type parameter the
  *   arguments mention, so generic code calls `op_add(x, y)` on `T is Addable` like any other; and so
  *   for every `any` type they mention, whose value's own type decides the function (§8.3);
@@ -23,7 +23,7 @@
  * or beside the trait, never among what the
  * use site sees, so a type meets a trait with the same functions in every module that uses it: the
  * coherence Rust's orphan rule gives. A module declaring a trait declares its functions for types
- * whose modules can't, such as primitives, and no caller has to import them.
+ * whose modules the trait author cannot change, and no caller has to import them.
  *
  * A listing asks for every name at once (`receiverCandidates`, `staticCandidatesThrough`): each
  * source gives what a lookup wants (`Wanted`), one name's functions or every one, so what a listing
@@ -33,6 +33,8 @@
  * `x.f` (§5.2, §6.2): `receiverMembers` tells them apart once, for reading, calling and listing.
  */
 
+import type { NamedFunction } from '../../../binder/bindings.ts';
+import { directFunction, uniqueFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type {
   FunctionDeclaration,
@@ -46,32 +48,23 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
 import type { Requirement } from '../../types/traits/constraints.ts';
 import { requirementsOn } from '../../types/traits/known-requirements.ts';
-import { type ComputedType, isComputed } from '../../types/type/computed-types.ts';
+import type { ComputedType } from '../../types/type/computed-types.ts';
 import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
-import { type StaticOwner, staticOwnerOf } from '../../types/written/named-types.ts';
 import { traitCallsOn } from '../conformance/union-traits.ts';
+import {
+  argumentDependent,
+  declaringModule,
+  exportedFunctions,
+  modulesSeenFrom,
+  type StaticTarget,
+  staticTargetOf,
+  type Wanted,
+} from './argument-homes.ts';
 
 /** A function a call may mean; a requirement is one a constraint provides. */
-export interface Candidate {
-  readonly declaration: FunctionDeclaration;
+export interface Candidate extends NamedFunction {
   readonly requirement?: Requirement;
 }
-
-/**
- * What a static call is made through: a declared type, a primitive or a shape, with the module
- * declaring it, which a shape has none of; or a type known only per instantiation, a type
- * parameter or a type computed from one (`R.Data`, §5.2), through its constraints.
- */
-type StaticTarget =
-  | {
-      readonly kind: 'owner';
-      readonly owner: StaticOwner;
-      readonly module: ModuleId | undefined;
-    }
-  | { readonly kind: 'constrained'; readonly on: TypeParameter | ComputedType };
-
-/** Which functions a lookup wants: those of one name, as a call's, or every one, as a listing's. */
-type Wanted = { readonly kind: 'named'; readonly name: string } | { readonly kind: 'every' };
 
 const everyFunction: Wanted = { kind: 'every' };
 
@@ -123,12 +116,12 @@ function seenAtTopLevel(
   checker: CheckerContext,
   module: ModuleId,
   wanted: Wanted,
-): readonly FunctionDeclaration[] {
+): readonly NamedFunction[] {
   return wanted.kind === 'named'
-    ? namedInModule(checker, module, wanted.name)
+    ? checker.bindings.functionsNamed(module, wanted.name)
     : checker.bindings
         .topLevelNames(module)
-        .flatMap((name) => namedInModule(checker, module, name));
+        .flatMap((name) => checker.bindings.functionsNamed(module, name));
 }
 
 /**
@@ -171,7 +164,7 @@ export function visibleTraits(
 /** The candidates of a call of `name`: `named` in scope, then those its arguments bring. */
 export function callCandidates(
   checker: CheckerContext,
-  named: readonly FunctionDeclaration[],
+  named: readonly NamedFunction[],
   name: string,
   argumentTypes: readonly (Type | undefined)[],
 ): readonly Candidate[] {
@@ -181,16 +174,13 @@ export function callCandidates(
 /** The candidates `wanted`: `inScope`, then those the arguments bring. */
 function candidatesWith(
   checker: CheckerContext,
-  inScope: readonly FunctionDeclaration[],
+  inScope: readonly NamedFunction[],
   wanted: Wanted,
   argumentTypes: readonly (Type | undefined)[],
 ): readonly Candidate[] {
   const given = argumentTypes.filter((type) => type !== undefined);
-  const declarations = new Set([...inScope, ...argumentDependent(checker, wanted, given)]);
-  return [
-    ...[...declarations].map((declaration) => ({ declaration })),
-    ...requirementCandidates(checker, wanted, given),
-  ];
+  const functions = uniqueFunctions([...inScope, ...argumentDependent(checker, wanted, given)]);
+  return [...functions, ...requirementCandidates(checker, wanted, given)];
 }
 
 /**
@@ -225,16 +215,6 @@ export function receiverMembers(candidates: readonly Candidate[]): ReceiverMembe
   };
 }
 
-/** The functions a top-level name denotes in `module`, the prelude's joined (§10.2, §13.1). */
-export function namedInModule(
-  checker: CheckerContext,
-  module: ModuleId,
-  name: string,
-): readonly FunctionDeclaration[] {
-  const entity = checker.bindings.topLevelNamed(module, name);
-  return entity?.kind === 'functions' ? checker.bindings.overloadsOf(entity) : [];
-}
-
 /** The candidates of a static call of `name` through `target`, seen from `module`. */
 export function staticCandidates(
   checker: CheckerContext,
@@ -244,16 +224,6 @@ export function staticCandidates(
 ): readonly Candidate[] {
   const modules = modulesSeenFrom(checker, module);
   return staticCandidatesIn(checker, modules, target, { kind: 'named', name });
-}
-
-/** The modules whose declarations `module` sees: its own, those it imports, and the prelude. */
-function modulesSeenFrom(
-  checker: Pick<CheckerContext, 'inputs'>,
-  module: ModuleId,
-): readonly ModuleId[] {
-  const { inputs } = checker;
-  const prelude = inputs.role('prelude');
-  return [module, ...inputs.importedBy(module), ...(prelude === undefined ? [] : [prelude])];
 }
 
 /**
@@ -336,7 +306,7 @@ function staticCandidatesIn(
   }
   return staticFunctionsAmong(checker, modules, target)
     .filter((declaration) => named(declaration.name.text))
-    .map((declaration) => ({ declaration }));
+    .map(directFunction);
 }
 
 /** The static functions on `target`'s type declared in its own module or one of `modules`. */
@@ -349,41 +319,6 @@ function staticFunctionsAmong(
   return [...new Set([...modules, ...declaring])].flatMap((each) =>
     checker.staticFunctionsIn(each, target.owner),
   );
-}
-
-/** The functions `wanted` the modules declaring `argumentTypes` export (§13.1). */
-function argumentDependent(
-  checker: CheckerContext,
-  wanted: Wanted,
-  argumentTypes: readonly Type[],
-): readonly FunctionDeclaration[] {
-  return argumentTypes.flatMap((argument) => {
-    const module = declaringModule(checker, argument);
-    return module === undefined ? [] : exportedFunctions(checker, module, wanted);
-  });
-}
-
-/** The functions `wanted` that `module` exports. */
-function exportedFunctions(
-  checker: CheckerContext,
-  module: ModuleId,
-  wanted: Wanted,
-): readonly FunctionDeclaration[] {
-  const { bindings } = checker;
-  const exports = bindings.exportsOf(module);
-  const entities = wanted.kind === 'named' ? [exports.get(wanted.name)] : [...exports.values()];
-  return entities.flatMap((entity) =>
-    entity?.kind === 'functions' ? bindings.overloadsOf(entity) : [],
-  );
-}
-
-/**
- * The module declaring `type`: a nominal type's own, a primitive's the prelude; none for others,
- * a shape among them (§13.1).
- */
-function declaringModule(checker: CheckerContext, type: Type): ModuleId | undefined {
-  const target = staticTargetOf(checker, type);
-  return target?.kind === 'owner' ? target.module : undefined;
 }
 
 /** What brings the functions its constraints require as candidates (§8.2). */
@@ -412,8 +347,8 @@ function requirementCandidates(
 }
 
 /** The candidate a constraint's `requirement` provides. */
-function requirementCandidate(requirement: Requirement): Candidate {
-  return { declaration: requirement.declaration, requirement };
+export function requirementCandidate(requirement: Requirement): Candidate {
+  return { ...directFunction(requirement.declaration), requirement };
 }
 
 /**
@@ -440,28 +375,4 @@ function requirementsMentioned(
   return [...parameters, ...anyTypes.values(), ...madeKnown.values()].flatMap((holder) =>
     requirementsOn(checker, holder),
   );
-}
-
-/** What static calls through `type` look at; undefined for a type with no static functions. */
-export function staticTargetOf(checker: CheckerContext, type: Type): StaticTarget | undefined {
-  if (type.kind === 'parameter') {
-    return type.declaration.kind === 'TypeParameter'
-      ? { kind: 'constrained', on: type.declaration }
-      : undefined;
-  }
-  if (isComputed(type)) {
-    return { kind: 'constrained', on: type };
-  }
-  const owner = staticOwnerOf(type);
-  if (owner === undefined) {
-    return undefined;
-  }
-  if (type.kind === 'nominal') {
-    return { kind: 'owner', owner, module: checker.moduleOf(type.entity.declaration) };
-  }
-  if (type.kind === 'primitive') {
-    const prelude = checker.inputs.role('prelude');
-    return prelude === undefined ? undefined : { kind: 'owner', owner, module: prelude };
-  }
-  return { kind: 'owner', owner, module: undefined };
 }

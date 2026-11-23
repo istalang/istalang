@@ -119,6 +119,7 @@ export const punctuators = [
 
 /** Words that are keywords only where the grammar expects them (§2.2). */
 const contextualWords = [
+  'export',
   'type',
   'from',
   'sendable',

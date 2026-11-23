@@ -1,8 +1,8 @@
 # The prelude: what every module sees without importing it (spec §19.1, §8.4, §12, §13.1).
 #
 # Built-in types the runtime implements are extern declarations, the same mechanism programs use
-# (§17.2). Primitive types (Int, Float, Bool, String, Unit, Never) are part of the language, not
-# declared here. Functions and methods each type offers arrive with the features that use them.
+# (§17.2). Primitive declarations keep their language representation (§4.1). The prelude
+# exports the numeric and string names from their home modules (§13.1).
 #
 # `Holds` and `Keeps` say what the runtime's handles hold and its natives keep, which no code shows
 # (§5.5): a handle holds its type arguments, and a native keeps nothing but through `&`, unless
@@ -10,6 +10,21 @@
 
 import resultOfEnding from 'endings'
 import Holds, Keeps from 'lifetimes'
+import Float, Int from 'math'
+import String from 'strings'
+
+export at, includes, iterate, length, op_add, op_compare, op_index, String, toString from 'strings'
+export (
+  Float, floorDivide, Int, op_add, op_bitAnd, op_bitNot, op_bitOr
+  op_bitXor, op_compare, op_divide, op_multiply, op_negate
+  op_power, op_remainder, op_shiftLeft, op_shiftRight, op_subtract
+  toString
+) from 'math'
+
+extern struct Bool
+extern struct None
+extern struct Unit
+extern struct Never
 
 # An array's items and a map's values are covariant (§8.1): an `Array<Int>` is an `Array<Int?>`,
 # rebuilt where its layout changes. A map's keys are invariant: widening them would rehash each.
@@ -906,17 +921,9 @@ fn values<K, V>(self: Map<K, V>) -> Array<V>: [for _, value in self: value]
 
 fn entries<K, V>(self: Map<K, V>) -> Array<(K, V)>: [for entry in self: entry]
 
-extern fn length(self: String) -> Int
-fn at(self: String, index: Int) -> String?:
-  const position = _positionOf(index, self.length())
-  if position == -1: none else: self[position]
-
 # Where `index` falls in a sequence of `length`, counting from the end when negative; -1 past either
 # end (§10.2).
 extern fn _positionOf(index: Int, length: Int) -> Int
-extern fn includes(self: String, search: String) -> Bool
-extern fn op_index(self: String, key: Int) -> String
-extern fn op_index(self: String, key: Range) -> String
 
 # Methods taking a function (§19.3), with JavaScript's names. Each calls its function on the items in
 # order, a search only until it finds one.
@@ -1028,18 +1035,6 @@ fn iterate(self: Range) -> fn() -> Step<Int>:
 extern fn _first(self: Range) -> Int
 extern fn _boundedSteps(self: Range) -> (Int, Int)
 
-# A string's cursor steps over its code points by where each starts in its UTF-16 text, so reading
-# the next one never counts from the start.
-fn iterate(self: String) -> fn() -> Step<String>:
-  let offset = 0
-  fn next() -> Step<String>:
-    const character, after = self._characterAt(offset)
-    if character == "": return Done
-    offset = after
-    Next(character)
-
-  next
-
 # The cursor reads the item at each position; an open count keeps advancing.
 fn _cursor<T>(count: Int?, item: fn(Int) -> T) -> fn() -> Step<T>:
   let position = 0
@@ -1054,103 +1049,12 @@ fn _cursor<T>(count: Int?, item: fn(Int) -> T) -> fn() -> Step<T>:
 @_Parametric
 extern fn _entryAt<K, V>(self: Map<K, V>, position: Int) -> (K, V)
 
-# The code point starting at UTF-16 `offset` in a string, and the offset after it; `""` at the end.
-extern fn _characterAt(self: String, offset: Int) -> (String, Int)
-
 # Where the running frames are, innermost first, from the code that called for the value: the
 # default of an `Error`'s `trace`, which runs in an entry of its own (§5.2, §12).
 extern fn _trace() -> String
 
-# Operators on primitives (§10.2). The runtime implements those on two operands of one type, and
-# declaring them here lets an operator resolve like any other call. Mixed operands are overloads,
-# as a program's own are, written over those: mixing int and float converts the int and gives a
-# float, and `/` always gives a float.
-extern fn op_add(left: Int, right: Int) -> Int
-extern fn op_add(left: Float, right: Float) -> Float
-fn op_add(left: Int, right: Float) -> Float: Float(left) + right
-fn op_add(left: Float, right: Int) -> Float: left + Float(right)
-extern fn op_add(left: String, right: String) -> String
-extern fn op_subtract(left: Int, right: Int) -> Int
-extern fn op_subtract(left: Float, right: Float) -> Float
-fn op_subtract(left: Int, right: Float) -> Float: Float(left) - right
-fn op_subtract(left: Float, right: Int) -> Float: left - Float(right)
-extern fn op_multiply(left: Int, right: Int) -> Int
-extern fn op_multiply(left: Float, right: Float) -> Float
-fn op_multiply(left: Int, right: Float) -> Float: Float(left) * right
-fn op_multiply(left: Float, right: Int) -> Float: left * Float(right)
-fn op_divide(left: Int, right: Int) -> Float:
-  Float(left) / Float(right)
-
-extern fn op_divide(left: Float, right: Float) -> Float
-fn op_divide(left: Int, right: Float) -> Float: Float(left) / right
-fn op_divide(left: Float, right: Int) -> Float: left / Float(right)
-extern fn floorDivide(left: Int, right: Int) -> Int
-extern fn op_remainder(left: Int, right: Int) -> Int
-# An int to an int power stays an int, which a negative exponent can't; a float operand makes the
-# result a float.
-extern fn op_power(base: Int, exponent: Int) -> Int
-extern fn op_power(base: Float, exponent: Float) -> Float
-fn op_power(base: Int, exponent: Float) -> Float:
-  Float(base) ** exponent
-
-fn op_power(base: Float, exponent: Int) -> Float:
-  base ** Float(exponent)
-
-# The bitwise operators work on an int's two's complement of unbounded width, as Python's do, so
-# `~x` is `-x - 1` and `>>` rounds toward negative infinity; a negative shift count panics.
-extern fn op_bitAnd(left: Int, right: Int) -> Int
-extern fn op_bitOr(left: Int, right: Int) -> Int
-extern fn op_bitXor(left: Int, right: Int) -> Int
-extern fn op_bitNot(value: Int) -> Int
-extern fn op_shiftLeft(value: Int, count: Int) -> Int
-extern fn op_shiftRight(value: Int, count: Int) -> Int
-extern fn op_negate(value: Int) -> Int
-extern fn op_negate(value: Float) -> Float
-extern fn op_compare(left: Int, right: Int) -> Int
-extern fn op_compare(left: Float, right: Float) -> Int
-fn op_compare(left: Int, right: Float) -> Int:
-  op_compare(Float(left), right)
-
-fn op_compare(left: Float, right: Int) -> Int:
-  op_compare(left, Float(right))
-
-extern fn op_compare(left: String, right: String) -> Int
-
-# Conversions (§8.4): only the ones that can't fail are written T(x). `Int(x)` truncates toward
-# zero; a float that is no number (NaN, an infinity) has no int, which is a bug, so it panics.
-# `String(x)` is `toString`, the one place a type says how it is written; a whole float keeps its
-# `.0`, so `1.0` never reads as the int `1`. `parse` reads back what `toString` writes, and fails
-# with a Result, since text from outside may be anything.
-extern fn Float.from(value: Int) -> Float
-extern fn Int.from(value: Float) -> Int
-
-fn String.from<T is Stringable>(value: T) -> String:
-  value.toString()
-
-# Adding any Stringable value to a string, on either side, appends the text its `toString` writes.
-fn op_add<T is Stringable>(left: String, right: T) -> String:
-  left + right.toString()
-
-fn op_add<T is Stringable>(left: T, right: String) -> String:
-  left.toString() + right
-
-extern fn toString(self: Int) -> String
-extern fn toString(self: Float) -> String
-
 fn toString(self: Bool) -> String:
   if self: "true" else: "false"
-
-fn toString(self: String) -> String: self
-
-fn Int.parse(text: String) -> Result<Int>:
-  _parsed(Int._read(text), text, "an Int")
-
-fn Float.parse(text: String) -> Result<Float>:
-  _parsed(Float._read(text), text, "a Float")
-
-# What `text` reads as, as `toString` writes it: one value, or none.
-extern fn Int._read(text: String) -> Array<Int>
-extern fn Float._read(text: String) -> Array<Float>
 
 fn Bool.parse(text: String) -> Result<Bool>:
   if text == "true": Ok(true)
@@ -1163,13 +1067,6 @@ fn Error.unparsed(text: String, what: String) -> Error:
     message: "'" + text + "' is not " + what + "."
     code: "parse"
   }
-
-# The one value `read` holds, else the error of `text` not reading as `what`.
-fn _parsed<T>(read: Array<T>, text: String, what: String) -> Result<T>:
-  if read.length() == 1: Ok(read[0])
-  else: Err(Error.unparsed(text, what))
-
-fn String.parse(text: String) -> Result<String>: Ok(text)
 
 trait Sendable
 
@@ -1186,7 +1083,8 @@ trait Iterable<T, C = Self>:
 trait Container<T, C = Self>:
   fn includes(self: C, item: T) -> Bool
 
-trait Indexable<K, V, C = Self> { fn op_index(self: C, key: K) -> V }
+trait Indexable<K, V, C = Self>:
+  fn op_index(self: C, key: K) -> V
 
 trait IndexAssignable<K, V, C = Self>:
   fn op_setIndex(self: &C, key: K, value: V)

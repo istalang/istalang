@@ -27,7 +27,7 @@ import type { VariableEntity } from '../entities.ts';
 import { type Declared, declaredBy } from './declared.ts';
 import { LocalBinder, type LocalResult, type Walk } from './local-binder.ts';
 import { defineModuleScope, type ModuleScope } from './module-scope.ts';
-import { type LocalEntity, universe } from './scope.ts';
+import { type LocalEntity, Scope } from './scope.ts';
 
 const walk: Walk = {
   expression: bindExpression,
@@ -67,7 +67,7 @@ function isTransient(entity: LocalEntity): entity is VariableEntity {
 export function bindModule(tree: SyntaxTree, module: ModuleId): ModuleBindings {
   const bindings = memo(bound, tree, () => {
     const binder = new LocalBinder(walk, tree, module);
-    const { scope, ...moduleScope } = defineModuleScope(binder, tree.root, universe());
+    const { scope, ...moduleScope } = defineModuleScope(binder, tree.root, Scope.root());
     const topLevel = scope.snapshot();
     binder.eachItem(tree.root.items, scope, (item) => bindDeclaration(binder, item, scope));
     const result = { ...moduleScope, ...binder.result(topLevel) };

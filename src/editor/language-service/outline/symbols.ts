@@ -8,13 +8,16 @@
  * shows nothing: an outline entry needs a name to be read by.
  */
 
-import {
-  boundName,
-  type Declaration,
-  type DeclaredField,
-  type Variant,
+import type {
+  Declaration,
+  DeclaredField,
+  Variant,
 } from '../../../compiler/syntax/declarations/index.ts';
 import { isMethod } from '../../../compiler/syntax/declarations/methods.ts';
+import {
+  boundName,
+  type ModuleDirective,
+} from '../../../compiler/syntax/declarations/module-directives.ts';
 import { targetNames } from '../../../compiler/syntax/patterns.ts';
 import { extentIn, type SyntaxNode, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import {
@@ -99,24 +102,27 @@ const struct = (
   },
 ) => symbol(declaration.name, 'struct', declaration, fieldSymbols(declaration.fields ?? []));
 
+function moduleDirectiveSymbols(declaration: ModuleDirective): OutlineSymbol[] {
+  const { path } = declaration;
+  const names = declaration.items.flatMap((imported) => {
+    switch (imported.kind) {
+      case 'ImportedName':
+        return symbol(boundName(imported), 'imported', imported);
+      case 'ImportedNamespace':
+        return symbol(imported.alias, 'namespace', imported);
+      default:
+        return [];
+    }
+  });
+  return path.kind === 'StringLiteral' && path.value !== ''
+    ? [{ name: path.value, kind: 'module', node: declaration, nameNode: path, children: names }]
+    : names;
+}
+
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 const symbolsOfDeclaration: SymbolsOf = {
-  ImportDeclaration: (declaration) => {
-    const { path } = declaration;
-    const names = declaration.items.flatMap((imported) => {
-      switch (imported.kind) {
-        case 'ImportedName':
-          return symbol(boundName(imported), 'imported', imported);
-        case 'ImportedNamespace':
-          return symbol(imported.alias, 'namespace', imported);
-        default:
-          return [];
-      }
-    });
-    return path.kind === 'StringLiteral' && path.value !== ''
-      ? [{ name: path.value, kind: 'module', node: declaration, nameNode: path, children: names }]
-      : names;
-  },
+  ImportDeclaration: moduleDirectiveSymbols,
+  ExportDeclaration: moduleDirectiveSymbols,
   StructDeclaration: struct,
   SharedStructDeclaration: struct,
   ExternStructDeclaration: struct,

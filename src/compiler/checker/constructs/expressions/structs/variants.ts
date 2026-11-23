@@ -18,6 +18,7 @@
 
 import { staticName } from '../../../../../foundation/language/static-names.ts';
 import type { VariantNaming, VariantsEntity } from '../../../../binder/entities.ts';
+import { directFunction } from '../../../../binder/function-names.ts';
 import {
   declaredFunctionName,
   fieldsFunctionOf,
@@ -192,7 +193,7 @@ export function checkVariantCall(
       site: call.node,
       recorded: call.node,
       name: declaredFunctionName(constructs),
-      candidates: [{ declaration: constructs }],
+      candidates: [directFunction(constructs)],
       arguments: call.written,
       typeArguments: call.typeArguments,
       expected: call.expected,

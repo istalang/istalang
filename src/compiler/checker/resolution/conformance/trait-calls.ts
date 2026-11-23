@@ -10,6 +10,7 @@
  * they are: one rule (`reachedThrough`), before choosing or after.
  */
 
+import { directFunction } from '../../../binder/function-names.ts';
 import type { FunctionDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
@@ -46,7 +47,7 @@ export function metThroughTraits(
       return reached === undefined ? [] : [candidate];
     }
     const declared = candidates.some(({ declaration }) => declaration === reached);
-    return declared ? [] : [{ declaration: reached }];
+    return declared ? [] : [directFunction(reached)];
   });
 }
 
@@ -125,7 +126,10 @@ export function closedThroughMembers(
   );
   return {
     kind: 'members',
-    candidate: { declaration, requirement: { declaration, origin: closed, substitution } },
+    candidate: {
+      ...directFunction(declaration),
+      requirement: { declaration, origin: closed, substitution },
+    },
     instantiation: {
       typeArguments: instantiation.typeArguments.slice(0, own),
       substitution: instantiation.substitution,

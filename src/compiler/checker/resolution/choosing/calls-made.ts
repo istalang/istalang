@@ -16,10 +16,11 @@ export function callMade(
   application: Pick<Application, 'candidate' | 'binding'>,
   instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>,
 ): ResolvedCall {
-  const { declaration, requirement } = application.candidate;
+  const { declaration, requirement, origins } = application.candidate;
   if (requirement !== undefined) {
     return {
       kind: 'requirement',
+      origins,
       function: declaration,
       requirement: requirement.origin,
       substitution: requirement.substitution,
@@ -30,6 +31,7 @@ export function callMade(
   }
   return {
     kind: 'function',
+    origins,
     function: declaration,
     typeArguments: instantiation.typeArguments,
     witnesses: instantiation.witnesses,

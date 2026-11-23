@@ -49,7 +49,7 @@ import {
 import { errorType, expectsError } from '../type/primitives.ts';
 import { typeOfEntity } from './entity-types.ts';
 
-export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity'>;
+export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity' | 'bindings'>;
 
 /** The entity a nominal type's declaration declares, which its types are made of. */
 export function nominalEntityOf(

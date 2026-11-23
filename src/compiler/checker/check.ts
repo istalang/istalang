@@ -15,7 +15,8 @@ import type {
 } from '../../foundation/language/well-known/index.ts';
 import { memo } from '../../foundation/structures/memo.ts';
 import type { Span } from '../../foundation/text/span.ts';
-import type { Bindings, Entity } from '../binder/entities.ts';
+import type { Bindings } from '../binder/bindings.ts';
+import type { Entity } from '../binder/entities.ts';
 import type { ModuleId, Program } from '../program/program.ts';
 import type {
   AliasDeclaration,

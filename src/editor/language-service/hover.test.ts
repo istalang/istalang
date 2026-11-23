@@ -296,7 +296,7 @@ describe('hover', () => {
     expect(hover('fn f(x: "a" | 1 | true) -> Int:', '  const y‸ = x', '  0')?.code).toEqual([
       '(variable) y: "a" | 1 | true',
     ]);
-    expect(hover('fn f(x: ‸None) -> Int: 0')?.code).toEqual(['(type) None']);
+    expect(hover('fn f(x: ‸None) -> Int: 0')?.code).toEqual(['extern struct None']);
     expect(hover('fn f() -> Int?: ‸none')?.code).toEqual(['None']);
     const cases = ['fn f(x: Int | String | None) -> Int:', '  match x:', '    case None: 0'];
     expect(hover(...cases, '    case ‸s: 1')?.code).toEqual(['(variable) s: Int | String']);

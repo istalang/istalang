@@ -41,6 +41,7 @@ import {
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { directFunction } from '../../../binder/function-names.ts';
 import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
@@ -315,9 +316,7 @@ export class JsonForms implements JsonCodecs {
     typeArguments: readonly Type[],
   ): FunctionCall | undefined {
     const { checker } = this.#seams;
-    const candidates = checker
-      .languageFunctions('json', name)
-      .map((declaration) => ({ declaration }));
+    const candidates = checker.languageFunctions('json', name).map(directFunction);
     return callWithTypes(checker, candidates, typeArguments, site);
   }
 }

@@ -10,43 +10,25 @@
  *   error, except for a function, declared or imported, which joins the prelude's overloads of its
  *   name, as a module's `fn op_add(left: Time, right: Duration)` joins the prelude's `op_add(Int, Float)`
  *   (§10.2).
- * - A name still free after the prelude may be a variant that only the expected type identifies,
- *   if some enum of the program has a variant by that name. A called name may name functions only
- *   argument-dependent lookup finds (§13.1), so it denotes a function set with no overloads of its
- *   own, and the checker reports it when lookup finds none. Anything else is reported with the
- *   reason its scopes noted, or as undeclared.
- * - A qualified name walks through modules and enums part by part, an alias of an enum as the enum
- *   (qualifiers.ts), and stops at the first part that is neither: what follows is a member, the
- *   checker's to resolve. In an expression, a part
- *   an enum lacks may be a static function (`Color.default()`), so only a pattern or type reports
- *   it as a missing variant.
+ * - Free names may denote expected variants or calls deferred to type checking. Qualified names
+ *   resolve through namespaces and enums before a member needs its receiver type.
  *
- * Linking makes no entities but the empty function sets of names left to argument-dependent
- * lookup, and those once per module's items: it maps names to the ones binding made, so their
- * identities hold across snapshots. What depends on the whole program (a function set joined with
- * the prelude's, a bare name's candidate variants) is answered per query and memoized on the
- * Program.
- *
- * Imported names are never re-exported, so resolving one module's imports needs only the others'
- * own declarations, and linking needs no fixpoint even when imports form cycles. Every module's
- * imports and top level are linked before any module's free names, since a free name may resolve
- * to what an import brought in; the Linker runs both passes as it is made, in that order.
+ * Public names are linked first, including re-exports (re-exports.ts). Each module then links
+ * its top level and finally its free names, which may refer to imports from any module.
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import { type ModuleId, type Program, programModule } from '../../program/program.ts';
-import type {
-  EnumDeclaration,
-  FunctionDeclaration,
-  ImportDeclaration,
-} from '../../syntax/declarations/index.ts';
+import type { EnumDeclaration } from '../../syntax/declarations/index.ts';
+import type { ImportDeclaration } from '../../syntax/declarations/module-directives.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import { diagnosticIn } from '../../syntax/tree/positions.ts';
+import type { Bindings, BoundName, NamedFunction } from '../bindings.ts';
+import { declaredName } from '../bindings.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {
-  type Bindings,
   type Entity,
   type FunctionsEntity,
   type NamespaceEntity,
@@ -65,41 +47,44 @@ import {
   moduleOfDeclarationNode,
   moduleOfItemNode,
 } from './declaring.ts';
-import { exportedTo, type LinkedModules } from './exported.ts';
-import { type ModuleLinks, resolvedImport } from './module-links.ts';
+import { importedName, type LinkedModules } from './exported.ts';
+import { localBinding, type ModuleLinks, resolvedImport } from './module-links.ts';
+import { primitiveDeclarations } from './primitive-homes.ts';
 import { type AliasLookup, qualifierOf } from './qualifiers.ts';
-import {
-  beyondTopLevel,
-  linkStarImports,
-  refuseAmbiguousUses,
-  unambiguous,
-} from './star-imports.ts';
-import { checkTestImports, meetPrelude } from './top-level-rules.ts';
+import { linkExports } from './re-exports.ts';
+import { beyondTopLevel, outerBinding, refuseAmbiguousUses, unambiguous } from './star-imports.ts';
+import { linkTopLevel, scopeFunctions } from './top-level.ts';
+import { intrinsicNames } from './top-level-rules.ts';
 import { unseenFunction } from './unseen-functions.ts';
 
 /** Every module's own bindings (`locals`), linked across `program`. */
 export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindings>): Bindings {
   const linker = new Linker(program, locals);
   return {
-    entityOf: (module, name) => linker.entityOf(module, name),
-    exportsOf: (module) => linker.local(module)?.exports ?? new Map(),
+    entityOf: (module, name) => linker.boundNameOf(module, name)?.entity,
+    primitiveNamed: linker.primitiveNamed,
+    exportsOf: linker.exportsOf,
+    publicationsOf: linker.publicationsOf,
     moduleOf: (entity) => linker.moduleOf(entity),
     isTopLevel: (entity) => linker.isTopLevel(entity),
     itemModuleOf: (node) => linker.itemModuleOf(node),
     declarationModuleOf: (node) => linker.declarationModuleOf(node),
     visibleAt: (module, offset) => linker.visibleAt(module, offset),
-    overloadsOf: (functions) => linker.overloadsOf(functions),
+    functionsNamed: (module, name) => linker.functionsNamed(module, name),
     candidatesOf: ({ name }) => linker.variantsNamed(name),
     ownCallOf: (module, node) => linker.local(module)?.ownCalls.get(node),
     topLevelNamed: (module, name) => linker.topLevelNamed(module, name),
     topLevelNames: (module) => linker.topLevelNames(module),
     transientsOf: (module) => linker.transientsOf(module),
-    aliasOf: (module, name) => linker.aliasOf(module, name),
+    originsOf: (module, name) => linker.boundNameOf(module, name)?.bindings ?? [],
     diagnosticsOf: (module) => linker.diagnosticsOf(module),
   };
 }
 
 class Linker {
+  readonly primitiveNamed: Bindings['primitiveNamed'];
+  readonly exportsOf: Bindings['exportsOf'];
+  readonly publicationsOf: Bindings['publicationsOf'];
   readonly #program: Program;
   readonly #locals: ReadonlyMap<ModuleId, ModuleBindings>;
   readonly #modules: LinkedModules;
@@ -108,19 +93,23 @@ class Linker {
   readonly #unseen = new Set<FunctionsEntity>();
   readonly #variantsByName = new Map<string, VariantEntity[]>();
   readonly #variantsOfEnum = new Map<EnumDeclaration, ReadonlyMap<string, VariantEntity>>();
-  readonly #overloads = new Map<FunctionsEntity, readonly FunctionDeclaration[]>();
+  readonly #overloads = new Map<ModuleId, Map<string, readonly NamedFunction[]>>();
   readonly #beyond = new Map<ModuleId, ReadonlyMap<string, readonly Entity[]>>();
   readonly #beyondOne = new Map<ModuleId, ReadonlyMap<string, Entity>>();
 
   constructor(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindings>) {
     this.#program = program;
     this.#locals = locals;
-    this.#modules = { program, locals };
+    this.primitiveNamed = primitiveDeclarations(program, locals);
+    const published = linkExports(program, locals);
+    this.exportsOf = published.exportsOf;
+    this.publicationsOf = published.publicationsOf;
+    this.#modules = { program, locals, ...published, primitiveNamed: this.primitiveNamed };
     for (const local of this.#locals.values()) {
       this.#indexVariants(local);
     }
-    for (const id of program.modules.keys()) {
-      this.#linkTopLevel(id);
+    for (const [id, local] of locals) {
+      this.#links.set(id, linkTopLevel(this.#modules, local, this.#preludeFor(id)));
     }
     for (const id of program.modules.keys()) {
       this.#linkNames(id);
@@ -131,11 +120,13 @@ class Linker {
     return this.#locals.get(module);
   }
 
-  entityOf(module: ModuleId, name: Identifier): Entity | undefined {
+  /** An identifier has one resolution and spelling, including when ambiguity refuses both. */
+  boundNameOf(module: ModuleId, name: Identifier): BoundName | undefined {
     const links = this.#links.get(module);
-    return links === undefined || links.refused.has(name)
-      ? undefined
-      : (links.resolved.get(name) ?? resolvedImport(links, links.local.entities.get(name)));
+    if (links === undefined || links.refused.has(name)) {
+      return undefined;
+    }
+    return links.resolved.get(name) ?? localBinding(links, links.local.entities.get(name), name);
   }
 
   /** What `name` denotes at the top level of `module`: its own name or import, else beyond it. */
@@ -173,14 +164,6 @@ class Linker {
 
   moduleOf(entity: Entity): ModuleId | undefined {
     return moduleDeclaring(this.#locals, entity, this.#unseen);
-  }
-
-  aliasOf(module: ModuleId, name: Identifier): Identifier | undefined {
-    const local = this.#locals.get(module)?.entities.get(name);
-    if (local?.kind !== 'import' || local.imported.name === name) {
-      return undefined;
-    }
-    return local.imported.alias;
   }
 
   itemModuleOf(node: NodeOf<string>): ModuleId | undefined {
@@ -232,50 +215,18 @@ class Linker {
     return this.#variantsByName.get(name) ?? [];
   }
 
-  /** A module's function set with the prelude's overloads of its name, once per Program. */
-  overloadsOf(functions: FunctionsEntity): readonly FunctionDeclaration[] {
-    return memo(this.#overloads, functions, () => {
-      const module = this.moduleOf(functions);
-      const prelude = module === undefined ? undefined : this.#preludeFor(module);
-      const joined = prelude?.exports.get(functions.name);
-      return joined?.kind === 'functions'
-        ? [...functions.overloads, ...joined.overloads]
-        : functions.overloads;
-    });
-  }
-
-  /** Resolves a module's imports and checks its top-level names against the prelude. */
-  #linkTopLevel(id: ModuleId): void {
-    const local = this.#locals.get(id);
-    if (local === undefined) {
-      return;
-    }
-    const starred = linkStarImports(local, {
-      loadedBy: (declaration) => this.#loadedBy(id, declaration),
-      exportsOf: (module) => this.#locals.get(module)?.exports,
-    });
-    const links: ModuleLinks = {
-      module: id,
-      local,
-      resolved: new Map(),
-      imports: new Map(),
-      starred,
-      refused: new Set(),
-      diagnostics: [],
-    };
-    this.#links.set(id, links);
-    for (const placeholder of local.imports) {
-      const module = this.#loadedBy(id, placeholder.declaration);
-      const entity =
-        module === undefined
-          ? undefined
-          : exportedTo(this.#modules, links, module, placeholder.imported.name);
-      if (entity !== undefined) {
-        links.imports.set(placeholder, entity);
-      }
-    }
-    meetPrelude(links, this.#preludeFor(id));
-    checkTestImports(this.#program, id, links);
+  /** Lexical function overloads are joined under the spelling visible to the calling module. */
+  functionsNamed(module: ModuleId, name: string): readonly NamedFunction[] {
+    return memo(
+      memo(this.#overloads, module, () => new Map()),
+      name,
+      () => {
+        const links = this.#links.get(module);
+        return links === undefined
+          ? []
+          : scopeFunctions(this.#modules, links, name, this.topLevelNamed(module, name));
+      },
+    );
   }
 
   /** Resolves a module's free names, then the later parts of its qualified names. */
@@ -306,9 +257,12 @@ class Linker {
   }
 
   /** The prelude's bindings as module `id` sees them: every module but the prelude itself. */
-  #preludeFor(id: ModuleId): ModuleBindings | undefined {
+  #preludeFor(id: ModuleId): ReadonlyMap<string, Entity> | undefined {
     const { prelude } = this.#program.roles;
-    return prelude === undefined || prelude === id ? undefined : this.#locals.get(prelude);
+    if (prelude === undefined) {
+      return intrinsicNames;
+    }
+    return prelude === id ? undefined : this.exportsOf(prelude);
   }
 
   #resolveFree(id: ModuleId, links: ModuleLinks, { name, role, miss, variants }: FreeName): void {
@@ -323,7 +277,12 @@ class Linker {
       (isVariant ? variants : undefined) ??
       (role === 'callee' && miss === undefined ? this.#unseenFunction(id, name.text) : undefined);
     if (entity !== undefined) {
-      links.resolved.set(name, entity);
+      links.resolved.set(
+        name,
+        beyond === undefined
+          ? declaredName(entity)
+          : outerBinding(this.#modules, links, name.text, entity),
+      );
       return;
     }
     links.diagnostics.push(unresolvedName(name, role === 'assignment', miss));
@@ -333,7 +292,7 @@ class Linker {
    * A name before a `.` that names imported or prelude functions: none of them can enclose it (§16).
    */
   #refuseFunctionHead(id: ModuleId, links: ModuleLinks, head: Identifier): void {
-    const entity = this.entityOf(id, head);
+    const entity = this.boundNameOf(id, head)?.entity;
     if (entity?.kind === 'functions') {
       links.diagnostics.push(noOwnCall(head, undefined));
       links.refused.add(head);
@@ -350,7 +309,7 @@ class Linker {
     const inExpression = role === 'expression';
     const [head, ...rest] = parts;
     let qualifier = head;
-    let current = this.entityOf(id, head);
+    let current = this.boundNameOf(id, head)?.entity;
     for (const part of rest) {
       const next = current === undefined ? undefined : this.#member(current, part, role, links);
       if (next === undefined) {
@@ -370,7 +329,7 @@ class Linker {
       }
       links.resolved.set(part, next);
       qualifier = part;
-      current = next;
+      current = next.entity;
     }
   }
 
@@ -380,14 +339,14 @@ class Linker {
     part: Identifier,
     role: QualifiedPath['role'],
     links: ModuleLinks,
-  ): Entity | undefined {
+  ): BoundName | undefined {
     const qualifier = this.#qualifierOf(current);
     if (qualifier === undefined) {
       return;
     }
     if (qualifier.kind === 'namespace') {
       const module = this.#importedBy(qualifier);
-      return module === undefined ? undefined : exportedTo(this.#modules, links, module, part);
+      return module === undefined ? undefined : importedName(this.#modules, links, module, part);
     }
     const variant = this.#variantsOfEnum.get(qualifier.declaration)?.get(part.text);
     const associated = role === 'type' && declaresAssociated(qualifier.declaration, part);
@@ -395,7 +354,7 @@ class Linker {
       const enumName = qualifier.declaration.name.text;
       links.diagnostics.push(binderDiagnostics.missingVariant(part.span, enumName, part.text));
     }
-    return variant;
+    return variant === undefined ? undefined : declaredName(variant);
   }
 
   /** What `entity` qualifies a name's next part through, an alias the enum it stands for. */
@@ -408,7 +367,7 @@ class Linker {
     topLevelNamed: (module, name) => this.topLevelNamed(module, name),
     exportOf: (namespace, name) => {
       const module = this.#importedBy(namespace);
-      return module === undefined ? undefined : this.#locals.get(module)?.exports.get(name);
+      return module === undefined ? undefined : this.exportsOf(module).get(name);
     },
   };
 
@@ -420,7 +379,7 @@ class Linker {
 
   /** The module `declaration`, an import of module `importer`, loaded. */
   #loadedBy(importer: ModuleId, declaration: ImportDeclaration): ModuleId | undefined {
-    return this.#program.modules.get(importer)?.imports.get(declaration);
+    return this.#program.modules.get(importer)?.directiveTargets.get(declaration);
   }
 }
 

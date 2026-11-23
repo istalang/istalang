@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeJson } from '../../../../definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { directFunction } from '../../../binder/function-names.ts';
 import { compiledEncoded, diagnosedAt } from '../../../compile.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { checkedApart, reported } from '../../check.test-kit.ts';
@@ -285,7 +286,7 @@ describe('declared witness constraints and typed calls', () => {
     const checker = checkedApart(program);
     const entity = checker.bindings.exportsOf(idOf('main.ista')).get('pick');
     const overloads = entity?.kind === 'functions' ? entity.overloads : [];
-    const candidates = overloads.map((declaration) => ({ declaration }));
+    const candidates = overloads.map(directFunction);
     const chosen = callWithTypes(checker, candidates, [intType, stringType]);
     expect(chosen?.function).toBe(overloads[1]);
   });

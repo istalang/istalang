@@ -31,7 +31,10 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
 import { parse } from '../parser/parse.ts';
 import { scan } from '../scanner/scan.ts';
-import type { ImportDeclaration } from '../syntax/declarations/index.ts';
+import {
+  isModuleDirective,
+  type ModuleDirective,
+} from '../syntax/declarations/module-directives.ts';
 import type { StringLiteral } from '../syntax/expressions/literals/literals.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { type AnchoredSpan, diagnosticIn } from '../syntax/tree/positions.ts';
@@ -50,6 +53,12 @@ export function moduleIdOf(url: URL): ModuleId {
 /** The id of the std module `name` (§19.2), `std:<name>`. */
 export function stdModuleIdOf(name: string): ModuleId {
   return moduleIdOf(new URL(`${stdScheme}:${name}`));
+}
+
+/** The name carried by a shipped module's id, or undefined for any other module. */
+export function stdNameOf(id: ModuleId): string | undefined {
+  const prefix = `${stdScheme}:`;
+  return id.startsWith(prefix) ? id.slice(prefix.length) : undefined;
 }
 
 /** A module a loader found, not yet read. */
@@ -84,8 +93,8 @@ export interface ProgramModule {
   /** Whether the module is a test module (`LocatedModule.isTest`). */
   readonly isTest: boolean;
   readonly tree: SyntaxTree;
-  /** The module each import names, for every import that names exactly one. */
-  readonly imports: ReadonlyMap<ImportDeclaration, ModuleId>;
+  /** The target of each import or re-export that resolves to one module. */
+  readonly directiveTargets: ReadonlyMap<ModuleDirective, ModuleId>;
   /** Problems loading this module's imports; the tree carries the syntax diagnostics. */
   readonly diagnostics: readonly Diagnostic[];
 }
@@ -149,8 +158,8 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
       const source = createSourceText(label, read());
       const before = previous?.modules.get(id)?.tree;
       const tree = reusableTree(before, source) ?? parse(source, scan(source), before);
-      const { imports, diagnostics, found } = resolveImports(tree, id, options.loaders);
-      modules.set(id, { id, name, isStd, isTest, tree, imports, diagnostics });
+      const { directiveTargets, diagnostics, found } = resolveImports(tree, id, options.loaders);
+      modules.set(id, { id, name, isStd, isTest, tree, directiveTargets, diagnostics });
       queue.push(...found);
     }
   }
@@ -166,7 +175,7 @@ function reusableTree(tree: SyntaxTree | undefined, source: SourceText): SyntaxT
   return unchanged ? tree : undefined;
 }
 
-interface ResolvedImports extends Pick<ProgramModule, 'imports' | 'diagnostics'> {
+interface ResolvedImports extends Pick<ProgramModule, 'directiveTargets' | 'diagnostics'> {
   /** The modules the imports named, to load next. */
   readonly found: readonly LocatedModule[];
 }
@@ -176,21 +185,21 @@ function resolveImports(
   importer: ModuleId,
   loaders: readonly ModuleLoader[],
 ): ResolvedImports {
-  const imports = new Map<ImportDeclaration, ModuleId>();
+  const directiveTargets = new Map<ModuleDirective, ModuleId>();
   const diagnostics: Diagnostic[] = [];
   const found: LocatedModule[] = [];
   for (const item of tree.root.items) {
-    if (item.kind === 'ImportDeclaration' && item.path.kind === 'StringLiteral') {
+    if (isModuleDirective(item) && item.path.kind === 'StringLiteral') {
       const located = locateImport(item.path, importer, loaders);
       if ('code' in located) {
         diagnostics.push(diagnosticIn(tree, located));
       } else {
-        imports.set(item, located.id);
+        directiveTargets.set(item, located.id);
         found.push(located);
       }
     }
   }
-  return { imports, diagnostics, found };
+  return { directiveTargets, diagnostics, found };
 }
 
 /** The one module a path names, or the diagnostic explaining why it names none or several. */
