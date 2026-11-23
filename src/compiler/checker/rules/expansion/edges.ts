@@ -16,7 +16,7 @@
  */
 
 import { edgesReachedFrom } from '../../../../foundation/structures/reachable.ts';
-import { stronglyConnected } from '../../../../foundation/structures/strongly-connected.ts';
+import { cyclicEdges } from '../../../../foundation/structures/strongly-connected.ts';
 import {
   type TypeParameter,
   type TypeParameters,
@@ -86,12 +86,7 @@ function cyclicEdgesFrom<Node, Edge extends ArgumentEdge>(
   edgesOf: (node: Node) => readonly Edge[],
   targetOf: (edge: Edge) => Node | undefined,
 ) {
-  const edges = edgesReachedFrom(roots, edgesOf, targetOf);
-  const componentOf = stronglyConnected(edges);
-  return {
-    cyclic: edges.filter((edge) => componentOf(edge.from) === componentOf(edge.to)),
-    componentOf,
-  };
+  return cyclicEdges(edgesReachedFrom(roots, edgesOf, targetOf));
 }
 
 /** Whether `argument` is the parameter `from` itself, rather than a type built around it. */

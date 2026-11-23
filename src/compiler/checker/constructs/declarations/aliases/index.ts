@@ -107,13 +107,12 @@ export class Aliases implements TypeMatchQueries {
   #aliasedType(alias: AliasDeclaration): Type {
     const body: AliasBody = alias.type;
     if (alias.kind === 'TypeAliasDeclaration') {
-      switch (this.#recursions.recursionOf(alias)) {
-        case 'recursive':
-          return this.#recursiveBodies.closed(alias);
-        case 'irregular':
-          return errorType;
-        default:
-          break;
+      const recursion = this.#recursions.recursionOf(alias);
+      if (recursion.kind === 'recursive') {
+        return this.#recursiveBodies.closed(alias);
+      }
+      if (recursion.kind === 'irregular') {
+        return errorType;
       }
     }
     if (body.kind !== 'TypeMatch') {
