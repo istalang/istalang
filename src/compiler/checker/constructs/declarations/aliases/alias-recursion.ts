@@ -28,6 +28,8 @@
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
+import { nodesReachedFrom } from '../../../../../foundation/structures/reachable.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/program.ts';
 import {
   type TypeAliasDeclaration,
@@ -40,14 +42,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { isMatchAlias } from '../../../types/type/computed-types.ts';
 import { namedPathOf } from '../../../types/written/named-paths.ts';
-
-/** A reference in an alias's body to an alias that may take part in recursion. */
-interface AliasReference {
-  readonly node: NamedType;
-  readonly target: TypeAliasDeclaration;
-  readonly guarded: boolean;
-  readonly blocking: boolean;
-}
+import { type AliasReference, componentThrough } from './alias-cycles.ts';
 
 /** How a type stands where it is written: guarded or not, and whether it must be known first. */
 interface Standing {
@@ -64,11 +59,17 @@ interface TypeChild extends Standing {
   readonly child: TypeNode;
 }
 
-/**
- * What an alias's body makes of it: nothing recursive, a recursive alias, one reaching itself
- * unguarded (a cycle), or a recursive one that isn't regular.
- */
-type AliasRecursion = 'none' | 'recursive' | 'cycle' | 'irregular';
+/** A regular recursive alias retains only the declaration naming its component. */
+type AliasRecursion =
+  | { readonly kind: 'none' | 'cycle' | 'irregular' }
+  | { readonly kind: 'recursive'; readonly representative: TypeAliasDeclaration };
+
+/** The group closing and an incremental reader both distinguish exactly these verdicts. */
+function sameRecursion(a: AliasRecursion, b: AliasRecursion): boolean {
+  return a.kind === 'recursive'
+    ? b.kind === 'recursive' && a.representative === b.representative
+    : a.kind === b.kind;
+}
 
 export class AliasRecursions {
   readonly #checker: CheckerContext;
@@ -87,6 +88,7 @@ export class AliasRecursions {
     this.#recursions = checker.entries.table({
       name: 'alias recursion',
       compute: (alias) => this.#recursionOf(alias),
+      equal: sameRecursion,
     });
     this.#parameterStandings = checker.entries.table({
       name: 'alias parameter standings',
@@ -99,24 +101,23 @@ export class AliasRecursions {
   }
 
   /**
-   * The aliases closing together with the recursive `alias` (the banner): `alias` first, then each
-   * other recursive alias it reaches that reaches it, in the order its references reach them.
+   * The regular recursive members of this component, rooted in written depth-first order.
+   * Reading every reached alias also contributes its irregularity diagnostics in that order.
    */
   groupOf(alias: TypeAliasDeclaration): readonly TypeAliasDeclaration[] {
-    const reached: TypeAliasDeclaration[] = [];
-    const seen = new Set<TypeAliasDeclaration>([alias]);
-    const pending = [...this.#references.get(alias)].reverse().map(({ target }) => target);
-    for (let each = pending.pop(); each !== undefined; each = pending.pop()) {
-      if (!seen.has(each)) {
-        seen.add(each);
-        reached.push(each);
-        pending.push(...[...this.#references.get(each)].reverse().map(({ target }) => target));
-      }
+    const component = this.recursionOf(alias);
+    if (component.kind !== 'recursive') {
+      return unreachable('Only a recursive alias closes a group of bodies.');
     }
-    const others = reached.filter(
-      (each) => this.recursionOf(each) === 'recursive' && this.#reaches(each, alias),
+    const reached = nodesReachedFrom([alias], (from) =>
+      this.#references
+        .get(from)
+        .map(({ to }) => to)
+        .reverse(),
     );
-    return [alias, ...others];
+    return [...reached].filter(
+      (each) => each === alias || sameRecursion(this.recursionOf(each), component),
+    );
   }
 
   /** Whether `node` writes a reference to one of `aliases`, at any depth, in `module`. */
@@ -142,65 +143,40 @@ export class AliasRecursions {
 
   /** What `alias`'s body makes of it (the banner); an irregular one is reported once. */
   recursionOf(alias: TypeAliasDeclaration): AliasRecursion {
-    return isMatchAlias(alias) ? 'none' : this.#recursions.get(alias);
+    return isMatchAlias(alias) ? { kind: 'none' } : this.#recursions.get(alias);
   }
 
   #recursionOf(alias: TypeAliasDeclaration): AliasRecursion {
-    const reached = this.#reachedAgain(alias);
-    if (reached !== 'guarded') {
-      return reached;
+    const component = componentThrough(alias, this.#references.get);
+    if (component.kind !== 'guarded') {
+      return component;
     }
-    const irregular = this.#irregularReference(alias);
+    const irregular = this.#irregularReference(alias, component.edges);
     if (irregular === undefined) {
-      return 'recursive';
+      // The least declaration identity names this group whichever alias the query started from.
+      const { identityOf } = this.#checker.typeKeys;
+      const representative = component.edges.reduce(
+        (least, { from }) => (identityOf(from) < identityOf(least) ? from : least),
+        alias,
+      );
+      return { kind: 'recursive', representative };
     }
     const named = irregular.path.at(-1)?.text ?? alias.name.text;
     this.#checker.report(
       this.#moduleOf(alias),
       checkerDiagnostics.irregularAlias(alias.name.span, alias.name.text, named),
     );
-    return 'irregular';
-  }
-
-  /**
-   * How chains of references from `alias`'s body reach it again (the banner): never, only through
-   * a guard and no blocking reference, or otherwise, a cycle.
-   */
-  #reachedAgain(alias: TypeAliasDeclaration): 'none' | 'guarded' | 'cycle' {
-    let reached: 'none' | 'guarded' = 'none';
-    // Each alias is reached at most once per way of reaching it: guarded or not, blocked or not.
-    const seen = new Set<string>();
-    const pending = this.#references.get(alias).map(({ target, guarded, blocking }) => ({
-      target,
-      guarded,
-      blocked: blocking,
-    }));
-    for (let step = pending.pop(); step !== undefined; step = pending.pop()) {
-      const way = `${this.#checker.typeKeys.identityOf(step.target)}/${step.guarded}/${step.blocked}`;
-      if (step.target === alias && (!step.guarded || step.blocked)) {
-        return 'cycle';
-      }
-      if (step.target === alias) {
-        reached = 'guarded';
-      } else if (!seen.has(way)) {
-        seen.add(way);
-        for (const { target, guarded, blocking } of this.#references.get(step.target)) {
-          pending.push({
-            target,
-            guarded: step.guarded || guarded,
-            blocked: step.blocked || blocking,
-          });
-        }
-      }
-    }
-    return reached;
+    return { kind: 'irregular' };
   }
 
   /**
    * The first reference in `alias`'s body to an alias of its cycle that doesn't pass `alias`'s own
    * type parameters, in order; undefined when every one does.
    */
-  #irregularReference(alias: TypeAliasDeclaration): NamedType | undefined {
+  #irregularReference(
+    alias: TypeAliasDeclaration,
+    edges: readonly AliasReference[],
+  ): NamedType | undefined {
     const module = this.#moduleOf(alias);
     const { bindings } = this.#checker;
     const passesOwn = ({ typeArguments }: NamedType): boolean =>
@@ -209,33 +185,15 @@ export class AliasRecursions {
         if (argument.kind !== 'NamedType') {
           return false;
         }
-        const { entity, members } = namedPathOf(bindings, module, argument);
+        const { entity, members: path } = namedPathOf(bindings, module, argument);
         return (
-          members.length === 0 &&
+          path.length === 0 &&
           argument.typeArguments.length === 0 &&
           entity?.kind === 'type' &&
           entity.declaration === alias.typeParameters[index]
         );
       });
-    return this.#references
-      .get(alias)
-      .find(({ node, target }) => this.#reaches(target, alias) && !passesOwn(node))?.node;
-  }
-
-  /** Whether a chain of references from `from`'s body reaches `to`, or `from` is `to`. */
-  #reaches(from: TypeAliasDeclaration, to: TypeAliasDeclaration): boolean {
-    const seen = new Set<TypeAliasDeclaration>();
-    const pending = [from];
-    for (let alias = pending.pop(); alias !== undefined; alias = pending.pop()) {
-      if (alias === to) {
-        return true;
-      }
-      if (!seen.has(alias)) {
-        seen.add(alias);
-        pending.push(...this.#references.get(alias).map(({ target }) => target));
-      }
-    }
-    return false;
+    return edges.find(({ from, node }) => from === alias && !passesOwn(node))?.node;
   }
 
   /** The references to aliases taking part in recursion that `alias`'s body makes. */
@@ -253,7 +211,8 @@ export class AliasRecursions {
         ? [
             {
               node,
-              target: entity.declaration,
+              from: alias,
+              to: entity.declaration,
               guarded: standing.guards,
               // `A.Data` needs `A` known first.
               blocking: standing.blocks || members.length > 0,

@@ -23,6 +23,7 @@ import { type FieldMember, keyParameter, type Type } from '../../../../types/typ
 import { errorType, literalType } from '../../../../types/type/primitives.ts';
 import { keyedFieldType, type TypeRules } from '../../../../types/type/type-rules.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
+import type { HeadName } from '../covers.ts';
 import { structFieldStep, structParts, takenApart, type ValuePart } from '../parts.ts';
 import type { Refusing } from '../refusals.ts';
 import { byHead, type KindTake, shapedTake } from '../takes.ts';
@@ -115,7 +116,12 @@ function restType(rules: TypeRules, of: Type, named: readonly string[], rest: Re
  * A struct pattern: a struct value's, which always matches, taken apart as `takenApart` says; one
  * naming a variant never reaches it (`refusedBraces`).
  */
-export function takeStruct(walk: Refusing, node: StructPattern, whole: ValuePart): KindTake {
+export function takeStruct(
+  walk: Refusing,
+  node: StructPattern,
+  whole: ValuePart,
+  name: HeadName | undefined,
+): KindTake {
   const part = takenApart(whole);
   const items = node.fields.flatMap((item) =>
     item.kind === 'Invalid' ? [] : [{ name: item.field, span: item.span, target: item }],
@@ -123,7 +129,7 @@ export function takeStruct(walk: Refusing, node: StructPattern, whole: ValuePart
   const take =
     node.type === undefined && isStructNotKnown(walk.context, part.type)
       ? takeFieldsByName(walk, items, part)
-      : takeStructFields(walk, items, namedFields(walk, node, part), part);
+      : takeStructFields(walk, items, namedFields(walk, node, part, name), part);
   const rest = restBinding(walk.context.checker.typeRules, node, part);
   if (rest !== undefined) {
     walk.bindings.push(rest);
@@ -136,8 +142,9 @@ function namedFields(
   walk: Refusing,
   node: StructPattern,
   part: ValuePart,
+  name: HeadName | undefined,
 ): readonly FieldMember[] | undefined {
-  const fields = structParts(walk, node.type, part.type, node.span);
+  const fields = structParts(walk, name, part.type, node.span);
   if (fields !== undefined) {
     walk.context.patterns.recordFields(node, fields);
   }

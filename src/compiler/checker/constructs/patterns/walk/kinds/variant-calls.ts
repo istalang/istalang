@@ -7,7 +7,7 @@
  * read what it gives.
  *
  * - Only a variant is taken apart as a call: one naming anything else is reported before anything
- *   else is asked of it, in a target too, and then takes anything (`calledVariant`, walk/index.ts).
+ *   else is asked of it, in a target too, and then takes anything (`refusedCall`, walk/refusals.ts).
  * - One with nothing in its parentheses is warned of where it says no more than its name, a variant
  *   without fields, or less than it seems to, one whose fields all have defaults or are a rest,
  *   which `V(...)` matches whatever they hold.
@@ -26,7 +26,7 @@
 
 import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
-import type { VariantNaming } from '../../../../../binder/entities.ts';
+import type { Entity, VariantNaming } from '../../../../../binder/entities.ts';
 import { hasDefault, isRestField } from '../../../../../syntax/declarations/index.ts';
 import type {
   NamedPatternArgument,
@@ -38,7 +38,6 @@ import type {
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../../syntax/types/index.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import {
   type BindingFailure,
@@ -57,13 +56,11 @@ import { errorType } from '../../../../types/type/primitives.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import { ownTypeOf, type ValuePart } from '../parts.ts';
 import { byHead, type KindTake, type Take, takenWhole } from '../takes.ts';
-import { constructed, type Reporting } from '../taking.ts';
+import { constructed } from '../taking.ts';
 import type { ArrayItems } from './arrays.ts';
 import { type ItemTaking, takeArray } from './arrays.ts';
 import type { VariantPart } from './named-variants.ts';
 import { namedVariant } from './named-variants.ts';
-
-/** A call pattern's argument that binds to a field: any but a last `...`. */
 
 /**
  * A struct pattern naming a variant, `case Rejected{by}`, which only its call pattern takes apart.
@@ -78,14 +75,13 @@ interface VariantBraced {
 
 /** `node` when it is a struct pattern naming a variant (§11.3); undefined for any other. */
 export function variantBraced(
-  context: Pick<BodyContext, 'entityOf'>,
+  named: Entity | undefined,
   node: Pattern | PatternPart,
 ): VariantBraced | undefined {
   if (node.kind !== 'StructPattern' || node.type === undefined) {
     return undefined;
   }
   const head = lastName(node.type.path);
-  const named = context.entityOf(head);
   return named?.kind === 'variant' || named?.kind === 'variants'
     ? { node, type: node.type, named, name: head.text }
     : undefined;
@@ -134,25 +130,6 @@ function declaresVariant(type: Type, { named, name }: VariantBraced): boolean {
       );
 }
 
-/**
- * The variant `node` names; undefined after reporting that it names something else, or for a name
- * naming nothing, which binding reported.
- */
-export function calledVariant(
-  walk: Reporting,
-  node: VariantCallPattern,
-): VariantNaming | undefined {
-  const name = lastName(node.callee.path);
-  const naming = walk.context.entityOf(name);
-  if (naming?.kind === 'variant' || naming?.kind === 'variants') {
-    return naming;
-  }
-  if (naming !== undefined) {
-    walk.report(checkerDiagnostics.notVariantCalled(node.callee.span, name.text));
-  }
-  return undefined;
-}
-
 /** A call pattern as its arguments bind: the pattern, what binds, and the fields as slots. */
 interface BoundCall {
   readonly node: VariantCallPattern;
@@ -170,8 +147,8 @@ export function takeVariantCall(
   walk: ItemTaking,
   node: VariantCallPattern,
   part: ValuePart,
+  naming: Entity | undefined,
 ): KindTake {
-  const naming = walk.context.entityOf(lastName(node.callee.path));
   if (naming?.kind !== 'variant' && naming?.kind !== 'variants') {
     return unreachable('A call pattern naming no variant is refused before it is taken.');
   }

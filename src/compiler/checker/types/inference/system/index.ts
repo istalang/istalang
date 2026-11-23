@@ -32,7 +32,6 @@ import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { VariableBinding } from '../binding.ts';
 import { BoundStore } from '../bounds.ts';
-import { equalTypes } from '../equal.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
 import { MatchNotes } from '../notes.ts';
 import { type Settling, type SettlingOf, type SettlingView, settleAll } from '../settle.ts';
@@ -60,7 +59,7 @@ import {
   fixVariable,
   guidedThrough,
 } from './fixing.ts';
-import { boundRulesOf, conversionRulesOf, type SystemOperations } from './rules.ts';
+import { boundRulesOf, conversionRulesOf, equalityOf, type SystemOperations } from './rules.ts';
 import { Solution } from './solution.ts';
 import { settlesOn } from './uses.ts';
 import { VariableTable } from './variable-table.ts';
@@ -74,14 +73,12 @@ interface Starting {
 export class ConstraintSystem {
   /** The variables, their calls, the types given and how they stand (variable-table.ts). */
   readonly #variables = new VariableTable();
-  readonly #fitting: Fitting;
   readonly #store: BoundStore;
   readonly #binding: VariableBinding;
   /** What every variable settled to, once the system is solved (`solve`). */
   #solution: Solution | undefined;
   readonly #notes: MatchNotes;
-  /** The pairs of recursive types being related as they unfold (§4.6). */
-  readonly #unfolding = new UnfoldingPairs();
+  readonly #equal: SystemOperations['equal'];
   #matching: Matching = { kind: 'argument', by: undefined, written: undefined };
   readonly #rules: ConversionRules;
   readonly #fixed = new RevisionMemo<OpenKey, Type | undefined>();
@@ -94,8 +91,7 @@ export class ConstraintSystem {
 
   /** A system holding no variables yet, but those of `copying`, as they are bound. */
   constructor(fitting: Fitting, { copying, notesConflictingUses = false }: Starting = {}) {
-    this.#fitting = fitting;
-    this.reading = this.#readingOf();
+    this.reading = this.#readingOf(fitting);
     this.#view = settlingViewOf(this.reading, this.#variables.atTop);
     this.#fixing = {
       reading: this.reading,
@@ -108,7 +104,7 @@ export class ConstraintSystem {
     };
     const ops: SystemOperations = {
       fitting,
-      unfolding: this.#unfolding,
+      unfolding: new UnfoldingPairs(),
       isUnknown: (key) => this.#variables.has(key),
       isOpen: (type) => this.mentionsVariable(type),
       binding: () => this.#binding,
@@ -122,6 +118,7 @@ export class ConstraintSystem {
       held: (answer) => this.#notes.held(answer, budgetReadingOf(fitting)),
       freshLiteralsOf: (variable) => freshLiteralsIn(this.#store.of(variable)),
     };
+    this.#equal = equalityOf(ops);
     this.#store = new BoundStore(boundRulesOf(ops));
     this.#notes = new MatchNotes((undo) => this.#store.logged(undo));
     this.#binding = new VariableBinding({
@@ -168,8 +165,12 @@ export class ConstraintSystem {
   match(declared: Type, given: Type, matching: Matching): boolean {
     return this.#as(matching, () => {
       this.#meetError(declared, given);
-      if (isPrimitive(given, 'Never') && declared.kind === 'variable') {
-        this.#noteNeverAt(declared);
+      if (
+        isPrimitive(given, 'Never') &&
+        declared.kind === 'variable' &&
+        this.#variables.has(declared.variable)
+      ) {
+        this.#notes.metNever(declared.variable);
       }
       return this.#notes.made(() => this.#constrain(given, declared));
     });
@@ -319,9 +320,9 @@ export class ConstraintSystem {
   }
 
   /** What reading the variables needs of this system, each read as the system then stands. */
-  #readingOf(): SystemReading {
+  #readingOf(fitting: Fitting): SystemReading {
     return {
-      fitting: this.#fitting,
+      fitting,
       isVariable: (key) => this.#variables.has(key),
       callOf: (variable) => this.#variables.callOf(variable),
       givenOf: (variable) => this.#variables.given.get(variable),
@@ -370,27 +371,6 @@ export class ConstraintSystem {
   /** Whether a value of `found` fits `expected`, bounding the variables either mentions. */
   #constrain(found: Type, expected: Type): boolean {
     return this.#atomic(() => matchConversion(found, expected, this.#rules) !== undefined);
-  }
-
-  /** Whether `declared` and `given` are the very same type, a variable either holds equal. */
-  #equal(declared: Type, given: Type): boolean {
-    return this.#notes.held(
-      equalTypes(declared, given, {
-        fitting: this.#fitting,
-        unfolding: this.#unfolding,
-        isUnknown: (key) => this.#variables.has(key),
-        bind: (parameter, type) => this.#binding.equal(parameter, type),
-        meetError: (inDeclared) => this.#meetError(inDeclared, errorType),
-      }),
-      budgetReadingOf(this.#fitting),
-    );
-  }
-
-  /** Notes `Never` given as `type`, when it is a variable. */
-  #noteNeverAt(type: Type): void {
-    if (type.kind === 'variable' && this.#variables.has(type.variable)) {
-      this.#notes.metNever(type.variable);
-    }
   }
 
   /** Notes the variables `declared` mentions when `given` is the error type. */

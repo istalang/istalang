@@ -22,12 +22,11 @@
  */
 
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
-import { constructorsTaken, type Taken } from '../../../types/algebra/constructors-of.ts';
 import { meetOf, unionOf } from '../../../types/algebra/index.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { anyShape, eitherOf, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
-import { memberShape, takenShape } from '../exhaustiveness/shapes.ts';
+import { memberShape, selectedShape } from '../exhaustiveness/shapes.ts';
 import { ownTypeOf, type ValuePart } from './parts.ts';
 
 /** What a pattern takes of its part (the banner). */
@@ -113,7 +112,7 @@ export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape {
   }
   switch (take.kind) {
     case 'typed':
-      return take.type === own ? anyShape : typedRow(constructorsTaken(own, take.type, rules));
+      return take.type === own ? anyShape : (selectedShape(rules, own, take.type) ?? guardShape);
     case 'shaped':
       return take.shape;
     case 'selected':
@@ -125,14 +124,6 @@ export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape {
       return unhandled;
     }
   }
-}
-
-/**
- * The row of a typed take, what the algebra says it `taken`: a guard where it says none (the
- * banner).
- */
-function typedRow(taken: Taken): Shape {
-  return taken.kind === 'none' ? guardShape : takenShape(taken);
 }
 
 /**

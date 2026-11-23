@@ -209,6 +209,25 @@ describe('a checker made after an earlier one', () => {
       after: '# the alias, declared again\ntype Id = Int\n',
     },
     {
+      name: 'mutually recursive aliases whose return path gains a guard',
+      main: "import A from 'lib'\nfn f(x: A): ()\n",
+      before: 'type A = Int | B\ntype B = A\n',
+      after: 'type A = Int | B\ntype B = Array<A>\n',
+    },
+    {
+      name: 'a blocking edge edited into a mutually recursive group',
+      main: "import A from 'lib'\nfn f(x: A): ()\n",
+      before: 'type A = Array<B>\ntype B = { next: A }\n',
+      after: 'type A = Array<B>\ntype B = { next: keyof(A) }\n',
+    },
+    {
+      name: 'a component discovered from another alias whose return edge changes in a third module',
+      main: "import A, B from 'parts'\nfn f(a: A, b: B): ()\n",
+      before: "import A from 'parts'\ntype Return = A\n",
+      after: "import A from 'parts'\ntype Return = keyof(A)\n",
+      beside: { parts: "import Return from 'lib'\ntype A = Array<B>\ntype B = Return\n" },
+    },
+    {
       name: 'uses of a type match whose recursion an edit of a third module takes away',
       main: [
         "import Tree from 'tree'",

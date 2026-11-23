@@ -10,6 +10,9 @@
  * settles (`Scopes.recorded`), since a scope settles while the body is still being checked and what
  * reads a record after it must see it solved. The open locals settle once, after every record is
  * written, so their tables are written again whole, here.
+ *
+ * The recording context owns the type-bearing fact slots. An instantiated view interprets the same
+ * slots with concrete readers and supplies its own handling of fit steps.
  */
 
 import type {
@@ -23,8 +26,8 @@ import type { CheckedPattern, TargetBinding } from '../surface/checked-pattern.t
 import type { ResolvedCall } from '../surface/resolved-call.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';
 
-export interface RecordSettling {
-  readonly type: (type: Type) => Type;
+/** The type-bearing record families interpreted by settling and instantiation. */
+export interface FactSlots {
   readonly field: (field: FieldMember) => FieldMember;
   readonly target: (binding: TargetBinding) => TargetBinding;
   readonly assigned: (part: AssignedPart) => AssignedPart;
@@ -33,5 +36,9 @@ export interface RecordSettling {
   readonly iteration: (form: IterationForm) => IterationForm;
   readonly chain: (link: ChainLink) => ChainLink;
   readonly fieldRead: (read: FieldRead) => FieldRead;
+}
+
+export interface RecordSettling extends FactSlots {
+  readonly type: (type: Type) => Type;
   readonly call: (call: ResolvedCall) => ResolvedCall;
 }

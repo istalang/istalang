@@ -4,7 +4,7 @@
  * Literals, `None`, the types patterns name, a type parameter among them, `any(…)`, and tuples,
  * unions and optionals of these cover the type they write, where a test tells its values apart (the
  * algebra's `isTestable`). A name selecting members does so by the pattern's own rule
- * (pattern-types.ts `namedSelection`): a generic type named bare covers the left side's instances
+ * (named-selection.ts `namedSelection`): a generic type named bare covers the left side's instances
  * of it (`(Box<Int> | Int) - Box` is `Int`), none of an `any` type's values, whose own type it
  * can't name, nor a type parameter's, which an instantiation may make one; a type with its type
  * arguments, the member of the left side's union it names (`(Box<Int> | Box<String>) - Box<Int>`).
@@ -23,7 +23,8 @@ import { outerLayoutOf, unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
 import { neverType, tupleElements, tupleType } from '../type/primitives.ts';
 import { namedPathOf } from './named-paths.ts';
-import { kindMembers, namedSelection, patternTypeOf, selectionRefused } from './pattern-types.ts';
+import { namedSelection, selectionRefused } from './named-selection.ts';
+import { kindMembers, patternName } from './pattern-types.ts';
 import type { Written } from './written.ts';
 
 /** Where a type right of `-` is written: the written place, and how a type written there reads. */
@@ -116,7 +117,8 @@ function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
   if (entity === undefined) {
     return covered(covering.resolve(node));
   }
-  const named = patternTypeOf(checker, entity);
+  const resolved = patternName(checker, entity);
+  const named = resolved.type;
   const given =
     node.typeArguments.length === 0 ? undefined : node.typeArguments.map(covering.resolve);
   if (members.length > 0 || named.kind === 'none' || (named.kind !== 'generic' && !given)) {
@@ -124,7 +126,7 @@ function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
       ? tested(covering, node, of)
       : refused(covering, node, of);
   }
-  const selection = namedSelection(checker, entity, given, of);
+  const selection = namedSelection(checker, resolved, of).withArguments(given);
   if (selection === undefined) {
     return covered(covering.resolve(node));
   }

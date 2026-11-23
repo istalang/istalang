@@ -13,7 +13,11 @@ import { typeText } from '../text/type-text.ts';
 import { type Answer, mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { neverType, tupleType } from '../type/primitives.ts';
-import { constructorsOf, constructorsTaken, type Taken } from './constructors-of.ts';
+import {
+  type ConstructorProjection,
+  constructorsOf,
+  constructorsTaken,
+} from './constructors-of.ts';
 import { differenceOf, isTestable, isTestedNow, meetOf, unionOf } from './index.ts';
 import { NaiveTwin } from './naive.test-kit.ts';
 import { areDisjoint, equivalent, isBelow, isEmpty } from './questions.ts';
@@ -168,35 +172,15 @@ describe('a normal form', () => {
 });
 
 describe('what a type takes of a part', () => {
-  /** What `taken` takes of `part`, as the type of those values. */
-  const asType = (part: Type, taken: Taken): Type => {
-    switch (taken.kind) {
-      case 'none':
-        return neverType;
-      case 'all':
-        return part;
-      case 'members':
-        return unionOf(
-          taken.members.map(({ member, taken: inside }) =>
-            meetOf(part, asType(member, inside), rules),
-          ),
-          rules,
-        );
-      case 'rows': {
-        const split = constructorsOf(part, rules);
-        const items = split.kind === 'tuple' ? split.items : [];
-        const rowType = (row: readonly Taken[]) =>
-          tupleType(row.map((each, at) => asType(items[at] ?? neverType, each)));
-        return unionOf(
-          taken.rows.map((row) => meetOf(part, rowType(row), rules)),
-          rules,
-        );
-      }
-      default: {
-        const unhandled: never = taken;
-        return unhandled;
-      }
-    }
+  const asType: ConstructorProjection<Type> = {
+    whole: (part) => part,
+    member: (_type, inside) => inside,
+    tuple: tupleType,
+    alternatives: (part, choices) =>
+      unionOf(
+        choices.map((choice) => meetOf(part, choice, rules)),
+        rules,
+      ),
   };
   // A part of one member split into its members, an open part or a tuple's, which a type a test
   // tells apart takes by them; a struct's or an enum's split takes it only whole.
@@ -209,7 +193,7 @@ describe('what a type takes of a part', () => {
     const twin = new NaiveTwin(rules);
     fc.assert(
       fc.property(fc.constantFrom(...parts), testable, (part, taking) => {
-        const taken = asType(part, constructorsTaken(part, taking, rules));
+        const taken = constructorsTaken(part, taking, rules, asType) ?? neverType;
         const held = meetOf(part, taking, rules);
         const exact = isTestedNow(taking);
         expect(

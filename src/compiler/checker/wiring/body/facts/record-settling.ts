@@ -10,15 +10,7 @@ import type { RecordSettling } from '../../../contexts/record-settling.ts';
 import type { InstantiationReads } from '../../../surface/checked-body.ts';
 import type { ResolvedCall } from '../../../surface/resolved-call.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
-import {
-  instantiatedFunction,
-  instantiatedPart,
-  instantiatedPattern,
-  instantiatedRead,
-  instantiatedTarget,
-  type Substituted,
-  substitutedThen,
-} from './instantiation.ts';
+import { type FactSubstitution, factSubstitution, mapFactSlots } from './fact-substitution.ts';
 
 /**
  * How a body's records are written again once what its locals' uses decide has settled to
@@ -32,25 +24,16 @@ export function settlingBy(
   if (settled.size === 0) {
     return undefined;
   }
-  const substituted = substitutedThen(settled, checker, (laid) => laid);
-  const { type } = substituted;
+  const substituted = factSubstitution(settled, checker.typeRules, (type) => type);
   return {
-    type,
-    field: (field) => ({ ...field, type: type(field.type) }),
-    target: (binding) => instantiatedTarget(binding, substituted),
-    // An assignment records its conversions once its types have settled (assignments.ts).
-    assigned: (part) => instantiatedPart(part, substituted, (step) => [step]),
-    function: (checked) => instantiatedFunction(checked, substituted),
-    pattern: (checked) => instantiatedPattern(checked, substituted),
-    iteration: (form) => ({ ...form, item: type(form.item) }),
-    chain: (link) => ({ base: type(link.base), carried: type(link.carried) }),
-    fieldRead: (read) => instantiatedRead(checker, read, type, substituted),
+    type: substituted.type,
+    ...mapFactSlots(checker, substituted, substituted.type, (step) => [step]),
     call: (call) => settledCall(call, substituted),
   };
 }
 
 /** `call` with its types, and its witnesses' calls', as `substituted` makes them. */
-function settledCall(call: ResolvedCall, substituted: Substituted): ResolvedCall {
+function settledCall(call: ResolvedCall, substituted: FactSubstitution): ResolvedCall {
   const typeArguments = call.typeArguments.map(substituted.type);
   const witnesses = new Map(
     [...call.witnesses].map(([parameter, met]) => [

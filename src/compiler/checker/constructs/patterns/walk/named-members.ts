@@ -5,20 +5,15 @@
  * pattern, reporting what selects several members where it must select one.
  */
 
-import type { NamePattern } from '../../../../syntax/patterns.ts';
-import { lastName } from '../../../../syntax/tree/node.ts';
-import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Type, UnionType } from '../../../types/type/index.ts';
+import type { UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/primitives.ts';
-import {
-  membersNamed,
-  namedSelection,
-  selectionRefused,
-  variantOwners,
-} from '../../../types/written/pattern-types.ts';
+import { namedSelection, selectionRefused } from '../../../types/written/named-selection.ts';
+import type { MemberCoverage } from '../../../types/written/pattern-types.ts';
+import { variantOwners } from '../../../types/written/pattern-types.ts';
+import type { HeadName } from './covers.ts';
 import type { Reporting } from './taking.ts';
 
 /**
@@ -30,25 +25,28 @@ import type { Reporting } from './taking.ts';
  */
 export function namedMembers(
   walk: Reporting,
-  written: WrittenName,
+  head: HeadName | undefined,
   union: UnionType,
-): readonly Type[] | undefined {
+): MemberCoverage | undefined {
   const { context } = walk;
-  const name = lastName(written.path);
-  const entity = context.entityOf(name);
-  if (entity === undefined) {
+  if (head?.binding === undefined) {
     return undefined;
   }
+  const { binding: resolved, written, identifier: name } = head;
+  const { entity } = resolved;
   const { members } = union;
   if (entity.kind === 'variable') {
     const type = context.checker.constantNamed(context.module, name)?.type;
-    return type === undefined
-      ? []
-      : members.filter((member) => sameNormalForm(member, baseOf(type)));
+    return {
+      members:
+        type === undefined ? [] : members.filter((member) => sameNormalForm(member, baseOf(type))),
+      undecided: [],
+    };
   }
-  const named = membersNamed(context.checker, entity, members);
+  const selecting = namedSelection(context.checker, resolved, union);
+  const named = selecting.candidates();
   const owners = entity.kind === 'type' ? variantOwners(context.checker, members, name.text) : [];
-  if (named.length === 0 && owners.length > 0) {
+  if (named.members.length === 0 && owners.length > 0) {
     const texts = owners.map(typeText);
     const qualified = `qualify it, as in '${texts[0]}.${name.text}'`;
     walk.report(checkerDiagnostics.severalMembers(written.span, typeText(union), texts, qualified));
@@ -58,18 +56,11 @@ export function namedMembers(
     written.typeArguments.length === 0
       ? undefined
       : written.typeArguments.map((argument) => context.resolveType(argument));
-  const selection = namedSelection(context.checker, entity, given, union);
+  const selection = selecting.withArguments(given);
   if (selection === undefined || selection.kind === 'members') {
-    return selection?.members;
+    return selection;
   }
   const at = { span: written.span, name: name.text, given: given?.length ?? 0 };
   walk.report(selectionRefused(selection, at));
   return undefined;
-}
-
-/** A name a pattern writes, with the type arguments written after it. */
-interface WrittenName {
-  readonly path: NamePattern['path'];
-  readonly typeArguments: readonly TypeNode[];
-  readonly span: NamePattern['span'];
 }

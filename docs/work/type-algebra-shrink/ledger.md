@@ -40,9 +40,32 @@ At `ce74b76a`, the core proposal covers **3,573** physical source lines across s
 
 No line from the original **402** has been added to the revised total. Primitive sets and the constructor bridge already correspond to F1/F3. The larger proposals subsume or overlap portions of F2, F4, F7, F9, F10, F11 and F12. Other original findings, including requirement-origin and answer-policy cleanup, remain useful stand-alone candidates. Their possible savings are uncredited here. The direct remaining-member query is also uncredited. In a 20,000-fixture comparison it preserved coverage and reduced signature reads from 227,900 to 33,522. It changes incremental read dependencies and still requires cold, warm and edited-program parity.
 
-## Phase 5 measurement
+## Measured phase results
+
+Each phase is measured against its own parent using the production TypeScript filter in verification.md. The forecast above remains the original comparison point.
+
+| Phase | Commit | Added | Deleted | Net removed | Forecast |
+|---|---|---:|---:|---:|---:|
+| 1. Primitive domains | `be32bab22` | 57 | 165 | 108 | 110 |
+| 2. Record rows | `69f19fee1` | 726 | 777 | 51 | 267 |
+| 3. Patterns | `f80768bf1` | 1,043 | 1,069 | 26 | 234 |
+| 4. Recursive types | `f42d937fb` | 223 | 293 | 70 | 78 |
+| 5. Matching and inference | `c5d5f7ae7` | 605 | 656 | 51 | 153 |
+| 6. Instantiation and conversion | `b203a47fc` | 782 | 885 | 103 | 160 |
+
+The six phase commits removed 409 lines. Sharing exact-match rule construction during integration saved another 11. The full diff against `ce74b76a` adds 3,458 production lines and deletes 3,878, reducing production TypeScript from 132,420 to **132,000 lines**. The **420-line reduction** is below the forecast of 654–1,344. Rows retained distinct field origins and ordering. Patterns retained source-specific diagnostics and eager witness construction. Both cost more than forecast.
+
+### Recursive type performance
+
+At 320 aliases, retained heap on a linked chain of recursive groups measured 4,788 KiB against 4,750 KiB on the baseline. Median classifier CPU rose from 89 to 138 ms on a ring and from 108 to 139 ms on a wide mutual group. A full source check on a 45-alias cycle improved from 47 to 34 ms with the same 217 MiB peak. The per-root component traversal trades repeated work on large cycles for bounded retained state and correct incremental dependency tracking.
+
+### Matching and inference
 
 Against phase parent `be32bab22`, matching and inference reduced production TypeScript from 132,312 to 132,261 physical lines, with 605 additions and 656 deletions (51 removed, 153 forecast). The role-carrying pairing accounts for both fixed slots and pack suffixes. The two projections of function slots share their order with type traversal. Preserving rejected reference and witness diagnostics requires collecting partial bindings within the candidate. Trait candidate search and consumer-specific interpretations of each position also remain. Phase 6 can consume the ordered pairs of concrete functions and their variance after it refits the selected conversion.
+
+### Instantiation and conversion
+
+Against `7a8304746`, the conversion and instantiation work removes 103 net production TypeScript lines (782 added, 885 removed), taking the tree from 132,210 to 132,107. The working forecast was 160. Lowering retains recursive entries and layout decisions. Constant forms select one active member and can refuse a runtime-only conversion. Generic lifetime analysis retains unknown witness obligations. Settling and instantiation share the typed fact slots and choose their own treatment of expression types, field reads and refitted steps.
 
 ## Counted ranges
 

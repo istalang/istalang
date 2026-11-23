@@ -21,10 +21,11 @@ import { isPrimitive } from '../../../types/type/primitives.ts';
 import { analyzedCases } from '../exhaustiveness/outside-values.ts';
 import {
   anyShape,
-  coveringOf,
+  eitherOf,
   guardShape,
   isNothing,
-  reachingOf,
+  nothingShape,
+  type Shape,
 } from '../exhaustiveness/shape-forms.ts';
 import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
 
@@ -114,13 +115,37 @@ function probeOf(take: Take, sample: Type, own: Type): Take | undefined {
   }
 }
 
+/** The independent row used to ask the checker about the two extremes of a guard. */
+function withGuards(row: Shape, guard: Shape): Shape {
+  const replace = (child: Shape) => withGuards(child, guard);
+  switch (row.kind) {
+    case 'any':
+      return row;
+    case 'guard':
+      return guard;
+    case 'or':
+      return eitherOf(row.alternatives.map(replace));
+    case 'constructor': {
+      const parts = row.arguments.map(replace);
+      return parts.some(isNothing) ? nothingShape : { ...row, arguments: parts };
+    }
+    case 'array': {
+      const prefix = row.prefix.map(replace);
+      const suffix = row.suffix.map(replace);
+      return [...prefix, ...suffix].some(isNothing) ? nothingShape : { ...row, prefix, suffix };
+    }
+    default:
+      return row;
+  }
+}
+
 /**
  * Whether what a case taking `take` of a value of `part` covers holds a value of `surely`: it
  * covers nothing only where it surely matches nothing.
  */
 function coversSurely(part: Type, take: Take, surely: Type): boolean {
   const row = rowOf(rules, part, take);
-  if (isNothing(coveringOf(row))) {
+  if (isNothing(withGuards(row, nothingShape))) {
     return mustHold(isEmpty(surely, rules), 'fails');
   }
   const sample = sampleOf(surely, rules);
@@ -135,12 +160,9 @@ function coversSurely(part: Type, take: Take, surely: Type): boolean {
 /** Whether every value a case taking `take` of a value of `part` covers may reach it. */
 function reachesCovered(part: Type, take: Take): boolean {
   const row = rowOf(rules, part, take);
-  const covers = coveringOf(row);
-  if (isNothing(covers)) {
-    return true;
-  }
-  const cases = [reachingOf(row), covers].map((shape) => ({ shape, guarded: false }));
-  return analyzedCases(checker, part, cases).unreachable.includes(1);
+  const covers = withGuards(row, nothingShape);
+  const cases = [withGuards(row, anyShape), covers].map((shape) => ({ shape, guarded: false }));
+  return isNothing(covers) || analyzedCases(checker, part, cases).unreachable.includes(1);
 }
 
 describe('a take', () => {

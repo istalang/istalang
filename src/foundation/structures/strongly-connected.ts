@@ -23,6 +23,15 @@ export function stronglyConnected<Node>(
   return (node) => components.of(node);
 }
 
+/** The edges whose endpoints share a component, retaining their labels and input order. */
+export function cyclicEdges<Edge extends GraphEdge<unknown>>(edges: readonly Edge[]) {
+  const componentOf = stronglyConnected<Edge['from'] | Edge['to']>(edges);
+  return {
+    componentOf,
+    cyclic: edges.filter(({ from, to }) => componentOf(from) === componentOf(to)),
+  };
+}
+
 class Components<Node> {
   readonly #successors = new Map<Node, Node[]>();
   readonly #order = new Map<Node, number>();

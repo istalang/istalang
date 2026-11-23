@@ -69,8 +69,8 @@ import { pairedConstraint } from '../../type/paired-parts.ts';
 import { baseOf, isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { fitsAsIs, isValueOf, standsAsIs } from '../as-is.ts';
+import { splitProducts } from '../conversion-parts.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
-import { splitProducts } from '../part-pairs.ts';
 import { entersAny } from './any-entry.ts';
 import { type Conversion, madeValueOf } from './conversion.ts';
 import { type Advise, adviseTupleLiterals } from './literal-advice.ts';
@@ -269,7 +269,7 @@ function ownConversion(found: Type, expected: Type, rules: Matching): Fit | unde
 
 /**
  * A product whose part is a union, put into the union `expected` as each of its products does,
- * split by the member that part holds (../part-pairs.ts): `(Int, String | Bool)` fits
+ * split by the member that part holds (../conversion-parts.ts): `(Int, String | Bool)` fits
  * `(Int, String) | (Int, Bool)`; undefined where one of them doesn't fit.
  */
 function splitFit(found: Type, expected: UnionType, rules: Matching): Fit | undefined {

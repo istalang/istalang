@@ -25,7 +25,7 @@ import { singleElement, tupleType } from '../../type/primitives.ts';
  * the instantiation made them. A value whose layout only an instantiation decides, of a meet or a
  * difference over a type not known yet (`layoutDecided`), converts as each instantiation's two
  * types fit (`undecided`): the body as checked can't tell how, only that it may. A product whose
- * part is a union goes into the union `to` as each of its products does (`split`, ../part-pairs.ts),
+ * part is a union goes into the union `to` as each of its products does (`split`, ../conversion-parts.ts),
  * told apart by the member that part holds.
  */
 export type Conversion =
