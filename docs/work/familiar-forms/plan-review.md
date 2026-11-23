@@ -1,14 +1,16 @@
 ---
 description: the independent plan review of proposal 6 (familiar forms), finding by finding — what it found, an example, what was decided, and the one choice still open; read before approving or changing the plan
 owner: tech-lead
-status: active
+status: archived
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-23
 tags: [plan, review, proposal-6, familiar-forms]
 ---
 
 # Familiar forms — plan review
+
+Historical review of the 2026-11-20 plan. Use the [post-P21 revalidation](revalidation.md) and [current batch plan](plan.md) for implementation.
 
 An independent reviewer read the plan, the decisions, the research and the code. It asked for
 changes, with 12 findings. Each one below says what it found and what was decided. Its full text is

@@ -37,8 +37,8 @@ tags: [tracker]
 | Proposal 21, type algebra: one engine for type questions (`docs/proposals/done/21-type-algebra.md`, `docs/work/done/type-algebra/`) | Integrated on local `main` (merge review approved and QA passed). Open follow-ups from that review include Q98, B139’s type match, B142, B143, B145, B147, B148, B152, B154, B156 and B159. |
 | Type-algebra shrink ([plan](type-algebra-shrink/plan.md), [actual line counts](type-algebra-shrink/ledger.md#measured-phase-results)) | Integrated on local `main` at `b0b5024d0`. Six phases removed 420 net production lines. |
 | M8 Packages | planned |
-| Proposal 6, familiar forms (`docs/work/familiar-forms/plan.md`) | planned (plan in review); starts after proposal 21 |
-| Proposal 19, narrowing ([plan](narrowing/plan.md), [design and open questions](narrowing/design.md#open-questions)) | WIP. Release scope, optional propagation ownership and compatibility decisions await finalization. |
+| Proposal 6, familiar forms ([plan](familiar-forms/plan.md)) | In progress. The approved plan starts with operator names and optional propagation for P19. |
+| Proposal 19, narrowing ([plan](narrowing/plan.md), [design and open questions](narrowing/design.md#open-questions)) | WIP. Release scope and compatibility decisions await finalization. P6 supplies optional propagation; P19 owns redundancy warnings. |
 | Proposal 12, variadic tuples ([plan](variadic-tuples/plan.md), [design and open questions](variadic-tuples/design.md#open-questions)) | WIP. Independent plan for products, rests, brackets and pattern refinement. |
 | Proposal 20, trailing lambdas (`docs/proposals/20-trailing-lambdas.md`, `docs/work/trailing-lambdas/`) | not planned: split out of proposal 6 |
 
