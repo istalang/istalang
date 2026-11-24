@@ -13,6 +13,7 @@
 
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { isStdModule, type ModuleId, type Program } from '../../../compiler/program/program.ts';
+import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/index.ts';
 import {
   ancestorsOf,
   nodesUnder,
@@ -39,11 +40,22 @@ interface Reference extends NamePlace {
 /** Where a declaring name stands, as one key: its module, then its offset. */
 type PlaceKey = `${ModuleId} ${number}`;
 
-const indexes = new WeakMap<Program, ReadonlyMap<PlaceKey, readonly NamePlace[]>>();
+interface ReferenceIndex {
+  readonly uses: ReadonlyMap<PlaceKey, readonly NamePlace[]>;
+  readonly linkedFunctions: ReadonlySet<FunctionDeclaration>;
+}
+const indexes = new WeakMap<Program, ReferenceIndex>();
+
+/** Alias declarations and their targets, identified during the usual reference walk. */
+export function participatesInAlias(program: Program, fn: FunctionDeclaration): boolean {
+  return memo(indexes, program, () => indexOf(program)).linkedFunctions.has(fn);
+}
 
 /** Every name of `program` denoting what `declaring` declares, `declaring` among them. */
 export function namesDenoting(program: Program, declaring: NamePlace): readonly NamePlace[] {
-  return memo(indexes, program, () => indexOf(program)).get(placeKeyOf(program, declaring)) ?? [];
+  return (
+    memo(indexes, program, () => indexOf(program)).uses.get(placeKeyOf(program, declaring)) ?? []
+  );
 }
 
 function placeKeyOf(program: Program, use: NamePlace): PlaceKey {
@@ -68,26 +80,35 @@ export function referencesAt(
   );
 }
 
-function indexOf(program: Program): ReadonlyMap<PlaceKey, readonly NamePlace[]> {
+function indexOf(program: Program): ReferenceIndex {
+  const linkedFunctions = new Set<FunctionDeclaration>();
   const checker = checkProgram(program);
   const denoting = [...program.modules].flatMap(([module, { tree }]) =>
-    nodesUnder(tree, tree.root).flatMap((name) =>
-      isName(program, module, tree, name)
+    nodesUnder(tree, tree.root).flatMap((name) => {
+      if (name.kind === 'FunctionDeclaration' && name.annotations !== undefined) {
+        const target = checker.functionAliasOf(name);
+        if (target !== undefined) {
+          linkedFunctions.add(name);
+          linkedFunctions.add(target);
+        }
+      }
+      return isName(program, module, tree, name)
         ? actedOnBy(checker, module, name).map(({ at }) => ({
             declaring: placeKeyOf(program, at),
             module,
             name,
           }))
-        : [],
-    ),
+        : [];
+    }),
   );
   const byDeclaring = Map.groupBy(denoting, ({ declaring }) => declaring);
-  return new Map(
-    [...byDeclaring].map(([declaring, uses]) => [
+  const uses = new Map<PlaceKey, readonly NamePlace[]>(
+    [...byDeclaring].map(([declaring, locations]) => [
       declaring,
-      uses.map(({ module, name }) => ({ module, name })),
+      locations.map(({ module, name }) => ({ module, name })),
     ]),
   );
+  return { uses, linkedFunctions };
 }
 
 /**

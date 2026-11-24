@@ -75,6 +75,11 @@ export function programInputs(
       name: 'tree of',
       read: (module: ModuleId) => programModule(program, module).tree,
     }),
+    hasImplementation: entries.input({
+      name: 'function implementation presence',
+      read: (module: ModuleId, declaration: FunctionDeclaration) =>
+        declaration.isExtern || programModule(program, module).tree.bodies.has(declaration),
+    }),
     bodyOf: entries.input({
       name: 'body of',
       read: (module: ModuleId, declaration: FunctionDeclaration) =>
@@ -119,6 +124,8 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
       read: bindings.publicationsOf,
       equal: samePublications,
     }),
+    namespaceModule: entries.input({ name: 'namespace module', read: bindings.namespaceModule }),
+    namespaceMember: entries.input({ name: 'namespace member', read: bindings.namespaceMember }),
     exportsOf: entries.input({ name: 'exports of', read: bindings.exportsOf, equal: sameNames }),
     moduleOf: entries.input({ name: 'module of entity', read: bindings.moduleOf }),
     isTopLevel: entries.input({ name: 'is top level', read: bindings.isTopLevel }),

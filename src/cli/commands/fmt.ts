@@ -8,7 +8,7 @@
  * write. Every named file is found before any is written, so a typo in the command line changes
  * nothing. The files load as one program, as `check` loads them, since respelling a bare `any`
  * needs its names resolved (§8.3): the bound program hands the formatter each one's grouping
- * (compiler/compile `anyGroupingsOf`), and one whose names don't resolve stays as written.
+ * (compiler/compile `formattingOf`), and one whose names don't resolve stays as written.
  *
  * Exit codes: 0 when every file is formatted (with `--check`, already was), 1 when a file has
  * syntax errors or `--check` found one to change, and 2 when a named file can't be read.
@@ -16,9 +16,9 @@
 
 import { writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { anyGroupingsOf } from '../../compiler/compile.ts';
+import { formattingOf } from '../../compiler/compile.ts';
 import { programModule } from '../../compiler/program/program.ts';
-import { formatModule } from '../../formatter/format.ts';
+import { formatCheckedModule } from '../../formatter/format.ts';
 import { moduleIdOfFile } from '../../project/file-loader.ts';
 import { findProjectSources, loadProject } from '../../project/project.ts';
 import {
@@ -60,7 +60,7 @@ function fmt(files: readonly string[], check: boolean, environment: CliEnvironme
       path,
       tree,
       original: tree.source.text,
-      text: formatModule(tree, anyGroupingsOf(program, id)),
+      text: formatCheckedModule(tree, () => formattingOf(program, id)),
     };
   });
   const refused = results.filter(({ text }) => text === undefined);

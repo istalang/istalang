@@ -59,7 +59,14 @@ const layers = {
     'compiler/checker',
     'definition',
   ],
+  'compiler/alias-rewrites': [
+    'foundation/text',
+    'compiler/checker',
+    'compiler/program',
+    'compiler/syntax',
+  ],
   'compiler/compile': [
+    'compiler/alias-rewrites',
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',
@@ -82,6 +89,7 @@ const layers = {
     'compiler/binder',
     'compiler/checker',
     'compiler/compile',
+    'compiler/alias-rewrites',
     'formatter',
   ],
   'editor/lsp': [

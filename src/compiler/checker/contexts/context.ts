@@ -13,7 +13,10 @@
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import type { LanguageModule } from '../../../foundation/language/well-known/index.ts';
+import type {
+  LanguageModule,
+  WellKnownDeclaration,
+} from '../../../foundation/language/well-known/index.ts';
 import type { Entries } from '../../../foundation/structures/entries/index.ts';
 import type { VariantEntity } from '../../binder/entities.ts';
 import type { ModuleId } from '../../program/program.ts';
@@ -21,6 +24,7 @@ import type {
   Declaration,
   DeclaredStruct,
   EnumDeclaration,
+  ExternStructDeclaration,
   Field,
   FunctionDeclaration,
   GenericDeclaration,
@@ -28,12 +32,13 @@ import type {
   TypeAliasDeclaration,
   TypeParameter,
 } from '../../syntax/declarations/index.ts';
+import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker, VariantMember } from '../check.ts';
-import type { AnnotationQueries } from '../surface/checked-annotation.ts';
+import type { AnnotationQueries, CheckedAnnotation } from '../surface/checked-annotation.ts';
 import type { JsonCodecs } from '../surface/json-form.ts';
 import type { ResolvedCall } from '../surface/resolved-call.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
@@ -114,6 +119,8 @@ export interface ProgramInputs {
   readonly treeOf: (module: ModuleId) => SyntaxTree;
   /** The body of `declaration`, a function of `module`, read apart from the rest of its tree. */
   readonly bodyOf: (module: ModuleId, declaration: FunctionDeclaration) => Block | undefined;
+  /** Whether the declaration supplies code or an extern, independent of its body contents and metadata. */
+  readonly hasImplementation: (module: ModuleId, declaration: FunctionDeclaration) => boolean;
   /**
    * The nodes holding `node` of `module`, from `node` out to its top-level item; none outside
    * every item. An edit leaving that item alike keeps each, so they answer alike.
@@ -305,6 +312,13 @@ export interface RootGoals {
 
 /** What declarations ask of annotations beyond later phases' queries (rules/annotations.ts). */
 export interface AnnotationChecks extends AnnotationQueries {
+  readonly namedOn: (
+    declaration: FunctionDeclaration | ExternStructDeclaration,
+    known: WellKnownDeclaration,
+  ) => CheckedAnnotation | undefined;
+  readonly aliasOf: (
+    declaration: FunctionDeclaration,
+  ) => { readonly name: string; readonly node: Annotation; readonly warned: boolean } | undefined;
   /** Reports @Warn after the module's uses are settled and the annotations themselves are checked. */
   readonly checkWarnedUses: (module: ModuleId) => void;
   /**

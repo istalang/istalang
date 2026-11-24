@@ -4,6 +4,7 @@
  * apart from the body model because the call model grows with every calling convention.
  */
 
+import { memo } from '../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NameOrigin } from '../../binder/bindings.ts';
 import type { FunctionDeclaration, TypeParameter } from '../../syntax/declarations/index.ts';
@@ -30,6 +31,11 @@ import type { AnyType, Constraint, Type } from '../types/type/index.ts';
  */
 export type ResolvedCall = FunctionCall | RequirementCall;
 
+/** The declaration that supplies the argument labels at a written use. */
+export function writtenFunctionOf(call: ResolvedCall): FunctionDeclaration {
+  return (call.kind === 'function' && call.alias) || call.function;
+}
+
 /** What every resolved call may carry about how it was written. */
 interface WrittenAs {
   readonly origins: readonly NameOrigin[];
@@ -44,6 +50,8 @@ interface WrittenAs {
 
 export interface FunctionCall extends WrittenAs {
   readonly kind: 'function';
+  /** The declared alias selected at this use, whose labels belong to the written call. */
+  readonly alias?: FunctionDeclaration;
   readonly function: FunctionDeclaration;
   readonly typeArguments: readonly Type[];
   readonly witnesses: Witnesses;
@@ -122,19 +130,28 @@ export function argumentsOf(items: readonly RestItem[]): readonly number[] {
   return items.flatMap((item) => (item.kind === 'passed' ? [item.index] : argumentsOf(item.items)));
 }
 
+const parametersByArgument = new WeakMap<Binding, ReadonlyMap<number, number>>();
+
 /** By argument number, the parameter `binding` passes it to, a rest parameter's items included. */
 export function parameterOfArgument(binding: Binding): ReadonlyMap<number, number> {
-  const parameters = new Map<number, number>();
-  for (const [parameter, source] of binding.entries()) {
-    if (source.kind === 'argument') {
-      parameters.set(source.index, parameter);
-    } else if (source.kind === 'rest') {
-      for (const index of argumentsOf(source.items)) {
-        parameters.set(index, parameter);
+  return memo(parametersByArgument, binding, () => {
+    const parameters = new Map<number, number>();
+    for (const [parameter, source] of binding.entries()) {
+      if (source.kind === 'argument') {
+        parameters.set(source.index, parameter);
+      } else if (source.kind === 'rest') {
+        for (const index of argumentsOf(source.items)) {
+          parameters.set(index, parameter);
+        }
       }
     }
-  }
-  return parameters;
+    return parameters;
+  });
+}
+
+/** Which parameter receives this argument as numbered inside the written parentheses. */
+export function parameterOfWrittenArgument(call: ResolvedCall, index: number): number | undefined {
+  return parameterOfArgument(call.binding).get(index + (call.receiver === undefined ? 0 : 1));
 }
 
 /** Whether `binding` passes every parameter the argument of its own number, so no default runs. */

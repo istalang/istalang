@@ -19,6 +19,7 @@ import { Workspace } from '../language-service/workspace.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
 import { moduleIdOfUri } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
+import { aliasFixes } from './providers/alias-fixes.ts';
 import { completion } from './providers/completion.ts';
 import { formatting } from './providers/formatting.ts';
 import { hover } from './providers/hover.ts';
@@ -38,6 +39,7 @@ const providers: readonly Provider[] = [
   foldingRanges,
   semanticTokens,
   formatting,
+  aliasFixes,
   stdSource,
   definition,
   references,

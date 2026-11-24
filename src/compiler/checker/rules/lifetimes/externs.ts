@@ -26,7 +26,6 @@ import type { CheckedAnnotation } from '../../surface/checked-annotation.ts';
 import { substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import { tupleElements } from '../../types/type/primitives.ts';
-import { annotationNamed } from '../annotations/named.ts';
 
 type Reader = Pick<
   CheckerContext,
@@ -48,7 +47,7 @@ export function externHeldOf(checker: Reader, type: NominalType): readonly Type[
   if (declaration.kind !== 'ExternStructDeclaration') {
     return type.arguments;
   }
-  const holds = annotationNamed(checker, declaration, wellKnown.holds)?.type.arguments[0];
+  const holds = checker.annotations.namedOn(declaration, wellKnown.holds)?.type.arguments[0];
   if (holds === undefined) {
     return type.arguments;
   }
@@ -64,7 +63,7 @@ export function externHeldOf(checker: Reader, type: NominalType): readonly Type[
  * every other.
  */
 export function keepsOf(checker: Reader, declaration: FunctionDeclaration): readonly Kept[] {
-  const keeps = annotationNamed(checker, declaration, wellKnown.keeps);
+  const keeps = checker.annotations.namedOn(declaration, wellKnown.keeps);
   if (keeps === undefined) {
     const parameters = checker.parametersOf(declaration);
     const others = (position: number) =>
@@ -87,7 +86,7 @@ export function keepsOf(checker: Reader, declaration: FunctionDeclaration): read
  * constants.
  */
 export function checkKeeps(checker: Reader, declaration: FunctionDeclaration): void {
-  const keeps = annotationNamed(checker, declaration, wellKnown.keeps);
+  const keeps = checker.annotations.namedOn(declaration, wellKnown.keeps);
   if (keeps === undefined) {
     return;
   }
@@ -114,7 +113,7 @@ export function summarizedByDeclaration(
   declaration: FunctionDeclaration,
 ): boolean {
   return (
-    declaration.isExtern || annotationNamed(checker, declaration, wellKnown.keeps) !== undefined
+    declaration.isExtern || checker.annotations.namedOn(declaration, wellKnown.keeps) !== undefined
   );
 }
 

@@ -328,6 +328,7 @@ import helper from './helper'                     # relative to this file
   - `'time'`, `'math'`, `'decimal'`, `'crypto'`, `'random'`, `'log'`, `'runtime'`, `'collections'` (`WeakMap`), `'futures'`, `'rpc'`, `'fanout'`, `'testing'`
 - **`Json`** is the recursive union `None | Bool | Int | Float | String | Array<Json> | Map<String, Json>`: write JSON of any depth as plain values (`const j: Json = ["a": 1, "b": [true, none]]`, or as an indented value), and take it apart with type patterns (`case Map<String, Json> as fields`, `case Int as n`). `[]` against it is the array, `[:]` the map.
 - **JSON codecs:** Derived automatically for structs, shapes, enums (tagged by `"type"`), tuples, literal types, and **unions of literals** (`"a" | "b"`). General non-literal unions (other than `T?`) do not derive `Encodable`/`Decodable`. Generic code calling `json.parse<T>` or `json.stringify` must constrain `T is Decodable` / `T is Encodable`.
+- **Function aliases (§5.5).** `xs.any(predicate: f)` formats as `xs.some(test: f)` when `some` is the unique target for that receiver. `futures.some(fs)` similarly formats as `futures.any(fs)`. An overloaded target name is an error at the alias declaration. If a competing overload is visible at a use, formatting keeps its spelling and an explicit rewrite reports the conflict. Go-to-definition opens the target.
 - **CLI:** `ista check`, `ista fmt`, `ista run <entry> [--store <dir>] [--host <js>]` (running again on the same store resumes its work), `ista test`.
 
 ### 2.12 Testing (§18)

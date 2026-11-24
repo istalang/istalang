@@ -1,0 +1,116 @@
+/** A protocol fix applies the checked call's name and labels together, exactly as document formatting does. */
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { expect, it } from 'vitest';
+import {
+  CodeActionRequest,
+  DiagnosticSeverity,
+  DocumentFormattingRequest,
+  RenameRequest,
+} from 'vscode-languageserver/node';
+import { tempProject } from '../../../project/project.test-kit.ts';
+import { connectedClient } from '../server.test-kit.ts';
+
+it('publishes an alias hint and returns the complete formatter rewrite as a quick fix', async () => {
+  const root = tempProject({ 'main.ista': '' });
+  const uri = pathToFileURL(join(root, 'main.ista')).href;
+  const client = await connectedClient(root);
+  const text = 'fn f(xs: Array<Int>): xs.any(predicate: fn n: n == 2)\n';
+  const publishing = client.nextDiagnostics(uri);
+  await client.open(uri, text);
+  const hints = await publishing;
+  const range = (word: string) => {
+    const character = text.indexOf(word);
+    return { start: { line: 0, character }, end: { line: 0, character: character + word.length } };
+  };
+  expect(hints).toEqual([
+    expect.objectContaining({
+      severity: DiagnosticSeverity.Hint,
+      range: range('any'),
+      message: "'any' is an alias for 'some'.",
+    }),
+  ]);
+  const actions = await client.connection.sendRequest(CodeActionRequest.type, {
+    textDocument: { uri },
+    range: range('any'),
+    context: { diagnostics: [...hints], only: ['quickfix'] },
+  });
+  expect(actions).toEqual([
+    expect.objectContaining({
+      kind: 'quickfix',
+      edit: {
+        changes: {
+          [uri]: [
+            { range: range('any'), newText: 'some' },
+            { range: range('predicate'), newText: 'test' },
+          ],
+        },
+      },
+    }),
+  ]);
+  const formatting = await client.connection.sendRequest(DocumentFormattingRequest.type, {
+    textDocument: { uri },
+    options: { tabSize: 2, insertSpaces: true },
+  });
+  expect(formatting?.[0]?.newText).toBe(text.replace('any(predicate:', 'some(test:'));
+});
+
+it('explains a competing overload in the requested quick fix and returns zero edits', async () => {
+  const root = tempProject({
+    'main.ista': '',
+    'types.ista': 'struct X\nfn real(self: X, key: 1) -> Int: 2',
+    'lib.ista': `import X from './types'\nfn real(self: X, key: Int) -> Int: key\n@AliasFor{"real"} fn old(self: X, needle: Int) -> Int`,
+  });
+  const uri = pathToFileURL(join(root, 'main.ista')).href;
+  const client = await connectedClient(root);
+  const response = client.nextDiagnostics(uri);
+  await client.open(
+    uri,
+    "import X from './types'\nimport old, real from './lib'\nfn f(x:X) -> Int: x.old(needle: 1)",
+  );
+  const [hint] = await response;
+  expect(hint?.message).toBe("'old' is an alias for 'real'.");
+  if (!hint) {
+    throw new Error('Missing alias hint');
+  }
+  const actions = await client.connection.sendRequest(CodeActionRequest.type, {
+    textDocument: { uri },
+    range: hint.range,
+    context: { diagnostics: [hint] },
+  });
+  expect(actions).toEqual([
+    {
+      kind: 'quickfix',
+      title: "Use 'real' for 'old'",
+      disabled: { reason: expect.stringContaining('overload') },
+    },
+  ]);
+});
+
+it('renames an ordinary declaration, import and call through textDocument/rename alongside an alias', async () => {
+  const root = tempProject({ 'main.ista': '', 'lib.ista': 'fn plain() -> Int: 1' });
+  const uri = pathToFileURL(join(root, 'main.ista')).href;
+  const library = pathToFileURL(join(root, 'lib.ista')).href;
+  const client = await connectedClient(root);
+  const receive = client.nextDiagnostics(uri);
+  await client.open(
+    uri,
+    'import plain from \'./lib\'\nfn target(n: Int) -> Int: n\n@AliasFor{"target"} fn old(n: Int) -> Int\nfn f() -> Int: old(plain())',
+  );
+  await receive;
+  const rename = (line: number, character: number, newName: string) =>
+    client.connection.sendRequest(RenameRequest.type, {
+      textDocument: { uri },
+      position: { line, character },
+      newName,
+    });
+  const result = await rename(0, 8, 'renamed');
+  const edits = (document: string) =>
+    result?.changes?.[document]?.map((edit) => [edit.range.start.line, edit.newText]);
+  expect(edits(library)).toEqual([[0, 'renamed']]);
+  expect(edits(uri)).toEqual([
+    [0, 'renamed'],
+    [3, 'renamed'],
+  ]);
+  await expect(rename(1, 4, 'another')).rejects.toThrow('AliasFor');
+});

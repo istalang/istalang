@@ -18,6 +18,7 @@ import { statementPlace } from '../../surface/checked-annotation.ts';
 import type { Type } from '../../types/type/index.ts';
 import { neverType, unitType } from '../../types/type/primitives.ts';
 import { checkLocalFunction } from '../closures/lambdas.ts';
+import { checkFunctionHeader } from '../declarations/functions/function-aliases.ts';
 import { checkAssignment } from './assignments.ts';
 import {
   checkFieldLoop,
@@ -51,7 +52,10 @@ export const statementHandlers: Handlers<
   Break: checkLoopExit,
   Continue: checkLoopExit,
   While: checkWhile,
-  FunctionDeclaration: checkLocalFunction,
+  FunctionDeclaration: (context, node) => {
+    checkFunctionHeader(context.checker, context.module, node, 'local');
+    return checkLocalFunction(context, node);
+  },
   For: checkFor,
   FieldLoop: checkFieldLoop,
   LabelledBlock: checkLabelledBlock,

@@ -20,11 +20,11 @@
  */
 
 import { type Checker, checkProgram } from '../../compiler/checker/check.ts';
-import { anyGroupingsOf, diagnoseModule, type ModuleDiagnostics } from '../../compiler/compile.ts';
+import { diagnoseModule, formattingOf, type ModuleDiagnostics } from '../../compiler/compile.ts';
 import { parse, scan } from '../../compiler/parser/parse.ts';
 import type { ModuleId, Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
-import type { AnyGroupings } from '../../compiler/syntax/types/index.ts';
+import { formatCheckedModule, formatModule } from '../../formatter/format.ts';
 import { memo } from '../../foundation/structures/memo.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 
@@ -103,12 +103,15 @@ export class Workspace {
     });
   }
 
-  /**
-   * How each bare `any` of `module`'s tree (`treeOf`) groups its names, where they resolved: none
-   * for a document the program doesn't hold, whose names nothing resolves.
-   */
-  anyGroupingsOf(module: ModuleId): AnyGroupings {
-    return this.#loaded().modules.has(module) ? anyGroupingsOf(this.program, module) : new Map();
+  /** The canonical text of the open document, using checked spellings for a loaded module. */
+  formattedText(module: ModuleId): string | undefined {
+    const tree = this.treeOf(module);
+    if (tree === undefined) {
+      return undefined;
+    }
+    return this.program.modules.has(module)
+      ? formatCheckedModule(tree, () => formattingOf(this.program, module))
+      : formatModule(tree);
   }
 
   /** What every phase reports in `module`; undefined for a document the program doesn't hold. */

@@ -22,7 +22,6 @@ import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import { type ModuleId, type Program, programModule } from '../../program/program.ts';
 import type { EnumDeclaration } from '../../syntax/declarations/index.ts';
-import type { ImportDeclaration } from '../../syntax/declarations/module-directives.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import { diagnosticIn } from '../../syntax/tree/positions.ts';
 import type { Bindings, BoundName, NamedFunction } from '../bindings.ts';
@@ -47,7 +46,7 @@ import {
   moduleOfDeclarationNode,
   moduleOfItemNode,
 } from './declaring.ts';
-import { importedName, type LinkedModules } from './exported.ts';
+import { importedName, type LinkedModules, nameFrom } from './exported.ts';
 import { localBinding, type ModuleLinks, resolvedImport } from './module-links.ts';
 import { primitiveDeclarations } from './primitive-homes.ts';
 import { type AliasLookup, qualifierOf } from './qualifiers.ts';
@@ -69,6 +68,8 @@ export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindi
   return {
     entityOf: (module, name) => linker.boundNameOf(module, name)?.entity,
     primitiveNamed: linker.primitiveNamed,
+    namespaceModule: (ns) => linker.namespaceModule(ns),
+    namespaceMember: (reader, ns, name) => linker.namespaceMember(reader, ns, name),
     exportsOf: linker.exportsOf,
     publicationsOf: linker.publicationsOf,
     moduleOf: (entity) => linker.moduleOf(entity),
@@ -352,7 +353,7 @@ class Linker {
       return;
     }
     if (qualifier.kind === 'namespace') {
-      const module = this.#importedBy(qualifier);
+      const module = this.namespaceModule(qualifier);
       return module === undefined ? undefined : importedName(this.#modules, links, module, part);
     }
     const variant = this.#variantsOfEnum.get(qualifier.declaration)?.get(part.text);
@@ -373,20 +374,22 @@ class Linker {
     moduleOf: (entity) => this.moduleOf(entity),
     topLevelNamed: (module, name) => this.topLevelNamed(module, name),
     exportOf: (namespace, name) => {
-      const module = this.#importedBy(namespace);
+      const module = this.namespaceModule(namespace);
       return module === undefined ? undefined : this.exportsOf(module).get(name);
     },
   };
 
   /** The module a namespace's import loaded. */
-  #importedBy(namespace: NamespaceEntity): ModuleId | undefined {
+  namespaceModule(namespace: NamespaceEntity): ModuleId | undefined {
     const importer = this.moduleOf(namespace);
-    return importer === undefined ? undefined : this.#loadedBy(importer, namespace.declaration);
+    return (
+      importer && this.#program.modules.get(importer)?.directiveTargets.get(namespace.declaration)
+    );
   }
 
-  /** The module `declaration`, an import of module `importer`, loaded. */
-  #loadedBy(importer: ModuleId, declaration: ImportDeclaration): ModuleId | undefined {
-    return this.#program.modules.get(importer)?.directiveTargets.get(declaration);
+  namespaceMember(reader: ModuleId, namespace: NamespaceEntity, name: string): Entity | undefined {
+    const source = this.namespaceModule(namespace);
+    return source && nameFrom(this.#modules, source, { text: name }, reader)?.entity;
   }
 }
 
