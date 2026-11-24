@@ -173,7 +173,7 @@ test("parses", setup) { check(it.parse()) }      # `it` is what setup gives
 | `xs.map { it * 2 }` | error | the doubled items |
 | `xs.map double(it)` | error | the items through `double` |
 | `xs.reduce(0) fn(acc, x): acc + x` | error | the sum |
-| `xs.reduce { … }` | error | error: `reduce`'s callback takes two; write `fn(…)` |
+| `xs.reduce(0) { it * 2 }` | error | error: `reduce`'s callback takes two, so the block has no `it`; write `fn(…)` |
 | `let it = 5` then `xs.map { it * 2 }` | error | error: `it` would hide the variable |
 | `xss.map { it.map { it * 2 } }` | error | error at the inner `it` |
 | `if ready { go() }` | error 5012: `ready` is not a struct | error: a condition ends with `:` |
