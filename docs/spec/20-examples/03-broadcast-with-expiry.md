@@ -23,7 +23,7 @@ extern fn announcements(user: String) -> Queue<Announcement>   # Queue as declar
 ista async fn announce(text: String, users: Array<String>, visibleFor: time.Duration):
     const hold = holder()
     for user in users:
-        hold announcements(user).sendRevertible(Announcement{text: text})
+        hold { announcements(user).sendRevertible(Announcement{text: text}) }
     await time.delay(visibleFor)
     # function ends: every unread copy is retracted
 ```

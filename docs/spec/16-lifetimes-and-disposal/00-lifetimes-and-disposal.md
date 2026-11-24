@@ -100,18 +100,18 @@ ista async fn worker(jobs: Inbox<Job>):
 - **Lexical.** `worker.disposing()` always refers to the enclosing call of `worker`, also from a nested local function, so nested functions are never ambiguous. It is a compile error outside an `async fn` of that name, in a parameter's default, which runs before the body starts (§6.1), and for `main`, which nothing holds.
 - **Calls nothing can dispose.** An instance's root call, such as a started function, and a call that has already returned are never disposed, so their `disposing()` never resolves. The call a spawned instance awaits for its outcome (§17.1) is disposed only when the instance is terminated, so its `disposing()` cleanup runs then; when it returns, the instance finishes and disposes its outcome if that is disposable, as it does one its root returns.
 
-**Cleanup and concurrent work.** The prelude re-exports `holder`, `start` and `onExit` from `lifetimes` (§19.2). `const hold = holder()` creates a shareable owner. `hold job()` calls the job now and keeps its result through the holder’s callable-struct operator (§6.2). `hold start(job)` starts a zero-argument async function and keeps its future. Each holder’s uses infer its mark (§7.1). Capturing or returning the holder extends its life. Releasing its last reference releases its contents, and simultaneous disposals follow reverse creation order.
+**Cleanup and concurrent work.** The prelude re-exports `holder`, `start` and `onExit` from `lifetimes` (§19.2). `const hold = holder()` creates a shareable owner. `hold job()` gives the holder the call as a trailing lambda (§6.5), which it makes at once, keeping its result through the holder’s callable-struct operator (§6.2). `hold start(job)` starts a zero-argument async function and keeps its future, as `hold start { … }` does a block. Each holder’s uses infer its mark (§7.1). Capturing or returning the holder extends its life. Releasing its last reference releases its contents, and simultaneous disposals follow reverse creation order.
 
-`onExit f(x)` computes its arguments now (§6.5) and returns a disposable `Deferred` whose release calls `f`. Store it in a local or register it with a holder, as in `hold onExit f(x)`. The callback must give Unit and cannot await. It runs on normal exit or disposal at an await. A panic skips cleanup (§12). Pass a lambda to read a captured variable when cleanup actually runs.
+`onExit { … }`, or `onExit f(x)`, returns a disposable `Deferred` whose release calls its trailing lambda (§6.5), which reads a captured variable when cleanup actually runs; a `const` declared before it keeps a value as it is now. Store it in a local or register it with a holder, as in `hold onExit f(x)`. The callback must give Unit and cannot await. It runs on normal exit or disposal at an await. A panic skips cleanup (§12).
 
 ```ista
 ista async fn reserveAndShip(item: Item):
     const reservation = reserve(item)
     let shipped = false
-    const cleanup = onExit(fn(): {
+    const cleanup = onExit {
         if not shipped:
             release(reservation)
-    })
+    }
     await ship(item)
     shipped = true
 ```
