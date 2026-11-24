@@ -13,7 +13,7 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { FitStep } from '../../surface/checked-body.ts';
+import type { FitStep } from '../../surface/checked-fit.ts';
 import { type ConstantForm, formSemantics, numericForm } from '../../surface/constant-form.ts';
 import {
   type ConversionParts,

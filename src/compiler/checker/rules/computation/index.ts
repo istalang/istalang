@@ -15,11 +15,11 @@ import type { TypeApplication } from '../../../syntax/expressions/calls.ts';
 import type {
   ArrayLiteral,
   Expression,
-  Lambda,
   MapLiteral,
   MemberAccess,
   Spread,
 } from '../../../syntax/expressions/index.ts';
+import type { Lambda } from '../../../syntax/expressions/lambdas.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';

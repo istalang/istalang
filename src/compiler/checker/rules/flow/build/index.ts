@@ -29,16 +29,13 @@ import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
-import {
-  type CheckedBody,
-  type FlowChecker,
-  isSugar,
-  type NestedFunction,
-} from '../../../surface/checked-body.ts';
+import { type CheckedBody, type FlowChecker, isSugar } from '../../../surface/checked-body.ts';
+import type { NestedFunction } from '../../../surface/checked-function.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
 import { closeChain, openChain } from './chains.ts';
 import { coreFlow, expressionFlows, unitAt } from './expressions.ts';
-import { type Constructs, FlowBuilder, type FlowInputs } from './flow-builder.ts';
+import { FlowBuilder } from './flow-builder.ts';
+import type { Constructs, FlowInputs } from './flow-inputs.ts';
 import { bindParameters } from './parts.ts';
 import { statementFlows } from './statements.ts';
 

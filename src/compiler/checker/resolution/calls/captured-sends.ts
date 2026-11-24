@@ -14,7 +14,7 @@ import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import { tailExpressionOf } from '../../../syntax/statements/readings.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { NestedFunction } from '../../surface/checked-body.ts';
+import type { NestedFunction } from '../../surface/checked-function.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isCapturableBy } from '../../types/traits/sendability.ts';
 import { functionType, modifiersOf } from '../../types/type/function-types.ts';

@@ -70,12 +70,8 @@ import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
 import { freshPartOf } from '../../../rules/placeholders.ts';
 import { statementPlace } from '../../../surface/checked-annotation.ts';
-import {
-  type CheckedBody,
-  type CoreExpression,
-  isSugar,
-  type ValueSite,
-} from '../../../surface/checked-body.ts';
+import { type CheckedBody, type CoreExpression, isSugar } from '../../../surface/checked-body.ts';
+import type { ValueSite } from '../../../surface/checked-fit.ts';
 import { type Admits, collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
@@ -149,7 +145,10 @@ export class BodyChecker implements BodyContext {
       decidesItems: (expected) => collectionTarget(checker, expected) !== undefined,
       here,
     });
-    const returns = new ReturnScope(kind.declaredResult, kind.kind === 'function');
+    const returns = new ReturnScope(
+      kind.declaredResult,
+      kind.kind === 'function' ? 'function' : 'value',
+    );
     const root = rootScope(ownScopeOf(this.checker, kind), returns);
     this.functions = new FunctionScopes(root, this.#passes);
     this.roots = new BodyRoots(this, returns, (roots, type) => this.#finished(roots, type));

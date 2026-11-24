@@ -2,12 +2,12 @@
  * A body as checked (§2–§11), the model check.ts names (`Checker.bodyOf`, `defaultsOf`,
  * `constantBodyOf`): every fact its check recorded of its nodes (`BodyFacts`), so lowering reads
  * exactly what was checked and never re-derives a type, and the records those facts answer with:
- * the functions nested in it and their parameters, where a literal's fields get their values, the
- * parts an assignment writes, an optional chain's links, iterations and labels. body/ records and
- * answers it, per pass of the field loops it holds (passes.ts).
+ * where a literal's fields get their values, an optional chain's links, iterations and labels (its
+ * nested functions are in checked-function.ts, its conversions in checked-fit.ts). body/ records
+ * and answers it, per pass of the field loops it holds (passes.ts).
  */
 
-import type { VariableEntity, VariantEntity } from '../../binder/entities.ts';
+import type { VariantEntity } from '../../binder/entities.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { CallingNode } from '../../syntax/expressions/calls.ts';
 import type {
@@ -16,14 +16,13 @@ import type {
   Expression,
   FieldLoopHeader,
   FieldsLiteral,
-  Lambda,
   MapLiteral,
   Propagate,
   Spread,
   StructComprehension,
 } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
-import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { Pattern, PatternArgument, PatternPart } from '../../syntax/patterns.ts';
 import type {
   Assignment,
@@ -32,24 +31,23 @@ import type {
   Continue,
   For,
   Loop,
-  Return,
 } from '../../syntax/statements/index.ts';
 import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import type { Checker, SignatureParameter } from '../check.ts';
+import type { Checker } from '../check.ts';
 import type { FieldPassType, PassRecords } from '../contexts/passes.ts';
-import type { Fit } from '../types/fitting/fit/index.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
-import type { FieldMember, FunctionType, Type } from '../types/type/index.ts';
+import type { FieldMember, Type } from '../types/type/index.ts';
 import type { TypeRules } from '../types/type/type-rules.ts';
 import type { FieldRead, FieldReading } from './checked-field.ts';
+import type { AssignedPart, FitStep, ValueSite } from './checked-fit.ts';
+import type { CheckedFunction, NestedFunction } from './checked-function.ts';
 import type {
   CheckedPattern,
   FieldsPattern,
   TargetBinding,
   TargetOwner,
-  TargetStep,
 } from './checked-pattern.ts';
 import type { JoinedBody } from './denotation.ts';
 import type { FlowFunction } from './flow-ir.ts';
@@ -113,29 +111,6 @@ export function childrenRunning(
 }
 
 /**
- * A lambda or local function as checked (§6.4): its type, what its body gives, its parameters as
- * checked, in order, a rest one a pack's (§8.1), and what it captures in the order first used.
- * Lowering makes it a function-table entry of its own.
- */
-export interface CheckedFunction {
-  readonly type: FunctionType;
-  /** What its body gives: its type's result, or the value of the future an async one's call gives. */
-  readonly result: Type;
-  readonly parameters: readonly SignatureParameter[];
-  readonly captures: readonly Capture[];
-}
-
-/** A function nested in a body: a lambda, or a local `fn` (a `const` bound to one, §6.4). */
-export type NestedFunction = Lambda | FunctionDeclaration;
-
-/** A variable a closure captures, with its type, at where the function first uses it (§6.4). */
-export interface Capture {
-  readonly entity: VariableEntity;
-  readonly type: Type;
-  readonly site: Identifier;
-}
-
-/**
  * Where a struct literal's field, named `field`, gets its value (§5.2): an expression of the
  * literal, the field of that name in its leading spread's value, or its default, which `call`,
  * of the function the fields read as, computes from the fields before it as it starts
@@ -161,59 +136,6 @@ export type FieldSource =
 export interface ChainLink {
   readonly base: Type;
   readonly carried: Type;
-}
-
-/**
- * How a value a flow copies converts (§4.1, §8.2, §6.4): as checked, or, where a key that may name
- * several fields reads the place written (§10.2), into whichever field the key names, each
- * conversion derived from the field types the instantiation makes concrete. A key of several names
- * in a generic body may name one field once instantiated, which then takes the value as that one
- * field's conversion says.
- */
-export interface KeyedFieldFit {
-  readonly kind: 'intoKeyedField';
-  readonly numeric: NumericSource | undefined;
-}
-
-export type WrittenFit = Fit | KeyedFieldFit;
-
-/** The field selected by a dynamic key supplies its concrete destination at the write. */
-export function isKeyedFit(fit: WrittenFit | readonly FitStep[] | undefined): fit is KeyedFieldFit {
-  return fit !== undefined && 'kind' in fit;
-}
-
-/**
- * One conversion: a value of `from` made a value of `to` as `fit` says (§4.2, §8.2, §6.4), each type
- * as the view reading the body makes it. A body records one where its check fits a value; an
- * instantiation fits its own two types again, keeping the member of a union the generic check chose
- * (wiring/body/facts/instantiated-fits.ts), which may take two.
- */
-export interface FitStep {
-  readonly from: Type;
-  readonly to: Type;
-  readonly fit: Fit;
-}
-
-/** A named assignment target, the path to its part of the value, and how the part fits the place. */
-export interface AssignedPart {
-  readonly target: Expression;
-  readonly path: readonly TargetStep[];
-  readonly type: Type;
-  readonly fits: readonly FitStep[] | KeyedFieldFit;
-}
-
-/**
- * A node giving a value where one is expected (§4.2): an expression, the `Unit` a bare `return`, or
- * a block with no tail expression, gives, or an array literal's spread, each of whose items fits
- * alike.
- */
-export type ValueSite = Expression | Return | Block | Spread;
-
-/** A written producer, rather than an implicit block, spread or bare return. */
-export function isValueExpression(site: ValueSite | undefined): site is Expression {
-  return (
-    site !== undefined && site.kind !== 'Return' && site.kind !== 'Block' && site.kind !== 'Spread'
-  );
 }
 
 /** What gives a field: its name, or a call pattern's argument by position (§11.3). */

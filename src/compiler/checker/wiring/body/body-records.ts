@@ -10,7 +10,8 @@ import type { Expression, FieldLoopHeader } from '../../../syntax/expressions/in
 import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { FieldPassType, Pass, Passes } from '../../contexts/passes.ts';
-import type { FieldGiver, FitStep, ValueSite } from '../../surface/checked-body.ts';
+import type { FieldGiver } from '../../surface/checked-body.ts';
+import type { FitStep, ValueSite } from '../../surface/checked-fit.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 
 /** A field loop's pass as checked: its key and value, and the pass its records are kept in. */

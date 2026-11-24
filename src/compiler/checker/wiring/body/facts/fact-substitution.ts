@@ -5,14 +5,11 @@
  */
 
 import type { FactSlots } from '../../../contexts/record-settling.ts';
-import type {
-  AssignedPart,
-  CheckedFunction,
-  FitStep,
-  InstantiationReads,
-} from '../../../surface/checked-body.ts';
-import { isKeyedFit } from '../../../surface/checked-body.ts';
+import type { InstantiationReads } from '../../../surface/checked-body.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
+import type { AssignedPart, FitStep } from '../../../surface/checked-fit.ts';
+import { isKeyedFit } from '../../../surface/checked-fit.ts';
+import type { CheckedFunction } from '../../../surface/checked-function.ts';
 import type {
   CheckedPattern,
   PartStep,

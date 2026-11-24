@@ -17,7 +17,7 @@ import { checkDiscarded, checkDrop } from '../../rules/disposal/must-use.ts';
 import { statementPlace } from '../../surface/checked-annotation.ts';
 import type { Type } from '../../types/type/index.ts';
 import { neverType, unitType } from '../../types/type/primitives.ts';
-import { checkLocalFunction } from '../closures/lambdas.ts';
+import { checkLocalFunction } from '../closures/nested-functions.ts';
 import { checkFunctionHeader } from '../declarations/functions/function-aliases.ts';
 import { checkAssignment } from './assignments.ts';
 import { checkFieldLoop, checkFor, checkLoopExit, checkWhile } from './loops.ts';

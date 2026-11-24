@@ -23,7 +23,11 @@
  *   collects into it too. Which arguments a pack takes is choosing's to judge (choice.ts).
  */
 
-import { type Binding, parameterOfArgument } from '../../surface/resolved-call.ts';
+import {
+  type Binding,
+  type PartialBinding,
+  parameterOfArgument,
+} from '../../surface/resolved-call.ts';
 import { type RestSlot, takesNothing } from '../../types/type/function-types.ts';
 import type { ParameterSlot, Type } from '../../types/type/index.ts';
 
@@ -88,6 +92,31 @@ export function positionalCounts(slots: readonly BoundSlot[]): {
 
 /** The binding of `callArguments` to `slots` as a call passes them, or why they don't fit. */
 export const bindArguments: Binder = (slots, callArguments) => {
+  const bound = boundSoFar(slots, callArguments);
+  return isBinding(bound.sources)
+    ? filled(slots, bound.sources, bound.unpositioned)
+    : bound.sources;
+};
+
+/**
+ * The parameters the arguments of a call still being written fill so far, bound as `bindArguments`
+ * binds them, a parameter no argument gives yet left unfilled; or why the written ones don't fit.
+ */
+export function bindWrittenSoFar(
+  slots: readonly BoundSlot[],
+  callArguments: readonly BoundArgument[],
+): PartialBinding | BindingFailure {
+  return boundSoFar(slots, callArguments).sources;
+}
+
+/**
+ * The parameters `callArguments` fill, before the unfilled ones take their defaults; and whether a
+ * count of positional arguments says nothing of what is missing (`unpositioned`).
+ */
+function boundSoFar(
+  slots: readonly BoundSlot[],
+  callArguments: readonly BoundArgument[],
+): { readonly sources: Sources | BindingFailure; readonly unpositioned: boolean } {
   const numbered = callArguments.map((argument, index) => ({ argument, index }));
   const deferred = numbered.filter(({ argument }) => argument.isDeferred === true);
   const positional = numbered.filter(
@@ -96,18 +125,18 @@ export const bindArguments: Binder = (slots, callArguments) => {
   const named = numbered.flatMap(({ argument, index }) =>
     argument.name === undefined ? [] : [{ name: argument.name, index }],
   );
-  const byPosition = bindByPosition(slots, positional);
-  if (!isBinding(byPosition)) {
-    return byPosition;
-  }
-  const byName = bindByName(slots, byPosition, named);
-  const byCall = isBinding(byName) ? bindDeferred(slots, byName, deferred) : byName;
   // Past a spread, a name or a deferred call's function, a count of positional arguments says
   // nothing of what is missing.
   const spreads = positional.some(({ argument }) => argument.isSpread === true);
   const unpositioned = named.length > 0 || spreads || deferred.length > 0;
-  return isBinding(byCall) ? filled(slots, byCall, unpositioned) : byCall;
-};
+  const byPosition = bindByPosition(slots, positional);
+  if (!isBinding(byPosition)) {
+    return { sources: byPosition, unpositioned };
+  }
+  const byName = bindByName(slots, byPosition, named);
+  const sources = isBinding(byName) ? bindDeferred(slots, byName, deferred) : byName;
+  return { sources, unpositioned };
+}
 
 /**
  * The binding of a function value's arguments, all by position, an array's rest parameter one
@@ -128,8 +157,8 @@ export const bindValue: Binder = (slots, callArguments) => {
       );
 };
 
-/** A source not yet found for a parameter. */
-type Sources = readonly (Binding[number] | undefined)[];
+/** The parameters' sources found so far, a parameter none fills yet unfilled. */
+type Sources = PartialBinding;
 
 /**
  * The parameters `positional` fill: the fixed ones in order until the arguments run past them or
@@ -262,7 +291,7 @@ export interface ArgumentSlot extends ParameterSlot {
  */
 export function argumentSlotsOf(
   slots: readonly (ArgumentSlot & { readonly rest?: RestSlot | undefined })[],
-  binding: Binding,
+  binding: PartialBinding,
 ): ReadonlyMap<number, ArgumentSlot> {
   const slotOfArgument = new Map<number, ArgumentSlot>();
   for (const [argument, parameter] of parameterOfArgument(binding)) {

@@ -19,7 +19,7 @@ import type { Substitution } from '../checker/types/parts/substitution.ts';
 import type { Type } from '../checker/types/type/index.ts';
 import type { ModuleId } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
-import type { Lambda } from '../syntax/expressions/index.ts';
+import type { Lambda } from '../syntax/expressions/lambdas.ts';
 import type { NodeOf } from '../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../syntax/tree/positions.ts';
 import type { ClosedCall } from './calls/closed-calls.ts';

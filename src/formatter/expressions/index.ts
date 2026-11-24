@@ -13,8 +13,8 @@ import type {
   Binary,
   Expression,
   ExpressionPart,
-  Lambda,
 } from '../../compiler/syntax/expressions/index.ts';
+import type { Lambda } from '../../compiler/syntax/expressions/lambdas.ts';
 import { modifiersText } from '../../compiler/syntax/tokens/modifiers.ts';
 import { childrenOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { asCompact } from '../layout/compact.ts';

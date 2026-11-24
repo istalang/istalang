@@ -10,8 +10,9 @@
 import type { CheckerContext } from '../../contexts/context.ts';
 import { fitOf } from '../../types/fitting/fit/index.ts';
 import type { Type } from '../../types/type/index.ts';
-import { type Given, type Taken, takenBy, unsettledMisfit } from './applicability.ts';
+import { type Given, type Taken, takenBy } from './applicability.ts';
 import type { Takes } from './call-arguments.ts';
+import { unsettledMisfit } from './tie-breaking.ts';
 
 /** A candidate taking the call, ranked by how it takes it and what it declares. */
 export interface Ranked extends Taken {

@@ -27,7 +27,8 @@ import {
   type FunctionDeclaration,
   typeParametersOf,
 } from '../../../../syntax/declarations/index.ts';
-import type { Expression, Parameter } from '../../../../syntax/expressions/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { Parameter } from '../../../../syntax/expressions/parameters.ts';
 import {
   parameterSite,
   patternNamedType,

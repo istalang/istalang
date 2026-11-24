@@ -25,7 +25,7 @@ import type {
   FunctionDeclaration,
   TypeParameter,
 } from '../syntax/declarations/index.ts';
-import type { Parameter } from '../syntax/expressions/index.ts';
+import type { Parameter } from '../syntax/expressions/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import type { FieldDeclaration } from '../syntax/types/index.ts';

@@ -11,7 +11,8 @@
 import { memo } from '../../../../../foundation/structures/memo.ts';
 import type { FactSlots } from '../../../contexts/record-settling.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';
-import type { FieldPass, FitStep, InstantiationReads } from '../../../surface/checked-body.ts';
+import type { FieldPass, InstantiationReads } from '../../../surface/checked-body.ts';
+import type { FitStep } from '../../../surface/checked-fit.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { keyName } from '../../../types/traits/struct-keys.ts';

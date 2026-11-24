@@ -1,6 +1,6 @@
 /**
- * How a parameter reads as written (§6.1): what a diagnostic about it points at, and the type its
- * pattern names. A parameter binds a name, a pattern, or both (expressions/index.ts); the checker,
+ * Parameter nodes (§6.1) and how one reads as written: what a diagnostic about it points at, and
+ * the type its pattern names. A parameter binds a name, a pattern, or both; the checker,
  * the binder and the tools all read those two through here, so a pattern parameter has one reading.
  *
  * A pattern names its parameter's type when it is a struct pattern written with its type,
@@ -10,9 +10,9 @@
  */
 
 import { type Pattern, type StructPattern, targetNames } from '../patterns.ts';
-import type { Identifier, Invalid } from '../tree/node.ts';
-import { type NamedType, unparenthesizedType } from '../types/index.ts';
-import type { Expression, Parameter } from './index.ts';
+import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
+import { type NamedType, type TypeNode, unparenthesizedType } from '../types/index.ts';
+import type { Expression } from './index.ts';
 
 /** What a diagnostic about `parameter` points at: its name, or else the pattern it is instead. */
 export function parameterSite(parameter: Parameter): Identifier | Pattern {
@@ -64,3 +64,22 @@ export function typingPattern(parameter: Parameter): StructPattern | undefined {
 export function writtenByReference(node: Parameter): boolean {
   return node.type !== undefined && unparenthesizedType(node.type).kind === 'ReferenceType';
 }
+
+interface ParameterParts extends NodeOf<'Parameter'> {
+  /** `...name`, collecting the remaining arguments. */
+  readonly isRest: boolean;
+  readonly type: TypeNode | undefined;
+  readonly defaultValue: Expression | undefined;
+}
+
+/**
+ * What a parameter binds (§6.1): a name, the whole argument's, and a pattern that takes the
+ * argument apart when the body is entered. A plain parameter is a name alone; `Point{x, y} as p`
+ * is both, the `as` name being the parameter's; `Point{x, y}` is a pattern alone, which no named
+ * argument reaches. A bare name is never a pattern, so a name has one home.
+ */
+export type ParameterBinding =
+  | { readonly name: Identifier; readonly pattern: Pattern | undefined }
+  | { readonly name: undefined; readonly pattern: Pattern };
+
+export type Parameter = ParameterParts & ParameterBinding;

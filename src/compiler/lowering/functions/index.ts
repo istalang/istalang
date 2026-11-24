@@ -41,7 +41,7 @@ import type {
   ContextConstantDeclaration,
   FunctionDeclaration,
 } from '../../syntax/declarations/index.ts';
-import type { Lambda } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

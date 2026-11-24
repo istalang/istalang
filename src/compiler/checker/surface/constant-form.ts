@@ -9,7 +9,7 @@ import { decimalKey, sameDecimal } from '../../../foundation/language/decimal.ts
 import { type MapOf, ValueSemantics } from '../../../foundation/language/values.ts';
 import { sameEntries, sameItems } from '../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../program/program.ts';
-import type { Lambda } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Literal } from '../../syntax/expressions/literals/literals.ts';
 import { defaultFloat } from '../../syntax/expressions/literals/numbers.ts';
 import type { Annotation } from '../../syntax/items.ts';

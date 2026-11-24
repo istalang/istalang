@@ -177,6 +177,8 @@ const checkerLayers = [
 const checkerSurface = [
   'check.ts',
   'surface/checked-body.ts',
+  'surface/checked-fit.ts',
+  'surface/checked-function.ts',
   'surface/resolved-call.ts',
   'surface/witness-closing.ts',
   'surface/checked-pattern.ts',

@@ -8,7 +8,8 @@
  * pattern is refused or taken apart alike wherever it binds.
  */
 
-import type { Comprehension, FieldHeader, Parameter } from '../../../syntax/expressions/index.ts';
+import type { Comprehension, FieldHeader } from '../../../syntax/expressions/index.ts';
+import type { Parameter } from '../../../syntax/expressions/parameters.ts';
 import { typingPattern } from '../../../syntax/expressions/parameters.ts';
 import type { For, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { declaredTargets } from '../../../syntax/statements/targets.ts';

@@ -21,12 +21,13 @@
 import type { TypeParameter } from '../declarations/index.ts';
 import type { Pattern } from '../patterns.ts';
 import type { Block } from '../statements/index.ts';
-import type { FunctionQualifiers } from '../tokens/modifiers.ts';
 import type { Identifier, Invalid, Missing, NodeOf } from '../tree/node.ts';
-import type { NamedType, TypeNode } from '../types/index.ts';
+import type { NamedType } from '../types/index.ts';
 import type { Call, DeferredCall, NamedArgument, Reference, TypeApplication } from './calls.ts';
+import type { Lambda } from './lambdas.ts';
 import type { Literal, RegexLiteral, StringLiteral } from './literals/literals.ts';
 import type { BinaryOperator, ChainingOperator, UnaryOperator } from './operators.ts';
+import type { Parameter } from './parameters.ts';
 
 /** `...xs` inside an array, map, call or struct literal. */
 export interface Spread extends NodeOf<'Spread'> {
@@ -184,34 +185,6 @@ interface IndentedValueOf<Type extends NamedType | undefined> extends NodeOf<'In
 export type IndentedValue =
   | (IndentedValueOf<NamedType> & { readonly isNew: boolean })
   | (IndentedValueOf<undefined> & { readonly isNew: false });
-
-interface ParameterParts extends NodeOf<'Parameter'> {
-  /** `...name`, collecting the remaining arguments. */
-  readonly isRest: boolean;
-  readonly type: TypeNode | undefined;
-  readonly defaultValue: Expression | undefined;
-}
-
-/**
- * What a parameter binds (§6.1): a name, the whole argument's, and a pattern that takes the
- * argument apart when the body is entered. A plain parameter is a name alone; `Point{x, y} as p`
- * is both, the `as` name being the parameter's; `Point{x, y}` is a pattern alone, which no named
- * argument reaches. A bare name is never a pattern, so a name has one home.
- */
-export type ParameterBinding =
-  | { readonly name: Identifier; readonly pattern: Pattern | undefined }
-  | { readonly name: undefined; readonly pattern: Pattern };
-
-export type Parameter = ParameterParts & ParameterBinding;
-
-/** `fn(x): x * 2`, `async fn(msg): …`, and `fn f(n): …`, whose name is visible only inside. */
-export interface Lambda extends NodeOf<'Lambda'> {
-  readonly qualifiers: FunctionQualifiers;
-  readonly name: Identifier | undefined;
-  readonly parameters: readonly (Parameter | Invalid)[];
-  readonly returnType: TypeNode | undefined;
-  readonly body: Expression;
-}
 
 /**
  * `t.0`: an element of a tuple, by its position (§4.5). `t.0.1` is two of them, though the

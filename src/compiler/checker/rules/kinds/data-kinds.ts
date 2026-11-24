@@ -50,12 +50,9 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { functionName, hasHead } from '../../resolution/applying/call-kinds.ts';
-import {
-  type CheckedBody,
-  childrenRunning,
-  type NestedFunction,
-  type ValueSite,
-} from '../../surface/checked-body.ts';
+import { type CheckedBody, childrenRunning } from '../../surface/checked-body.ts';
+import type { ValueSite } from '../../surface/checked-fit.ts';
+import type { NestedFunction } from '../../surface/checked-function.ts';
 import {
   callsMadeWith,
   instantiatingTypesOf,

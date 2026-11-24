@@ -10,7 +10,7 @@
  * `...` collects arguments into one value no pattern is written for.
  */
 
-import type { Parameter, ParameterBinding } from '../../../syntax/expressions/index.ts';
+import type { Parameter, ParameterBinding } from '../../../syntax/expressions/parameters.ts';
 import type { Pattern } from '../../../syntax/patterns.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { CursorKind } from '../../cursor/index.ts';

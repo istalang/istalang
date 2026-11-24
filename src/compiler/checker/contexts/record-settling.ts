@@ -15,13 +15,10 @@
  * slots with concrete readers and supplies its own handling of fit steps.
  */
 
-import type {
-  AssignedPart,
-  ChainLink,
-  CheckedFunction,
-  IterationForm,
-} from '../surface/checked-body.ts';
+import type { ChainLink, IterationForm } from '../surface/checked-body.ts';
 import type { FieldRead } from '../surface/checked-field.ts';
+import type { AssignedPart } from '../surface/checked-fit.ts';
+import type { CheckedFunction } from '../surface/checked-function.ts';
 import type { CheckedPattern, TargetBinding } from '../surface/checked-pattern.ts';
 import type { ResolvedCall } from '../surface/resolved-call.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';

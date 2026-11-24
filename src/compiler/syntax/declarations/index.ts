@@ -20,7 +20,8 @@
  * as an Invalid node, so a tree never holds a top-level statement.
  */
 
-import type { Expression, Parameter } from '../expressions/index.ts';
+import type { Expression } from '../expressions/index.ts';
+import type { Parameter } from '../expressions/parameters.ts';
 import type { Annotatable } from '../items.ts';
 import type { Block, VariableDeclaration } from '../statements/index.ts';
 import type { VarianceMarker } from '../tokens/grammar-words.ts';

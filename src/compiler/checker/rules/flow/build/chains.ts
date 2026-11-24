@@ -16,7 +16,8 @@ import { chainStepOf, isOptionalStep } from '../../../../syntax/expressions/chai
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unitForm } from '../../../surface/constant-form.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
-import type { FlowBuilder, OpenChain } from './flow-builder.ts';
+import type { FlowBuilder } from './flow-builder.ts';
+import type { OpenChain } from './flow-inputs.ts';
 
 /** The chain open around a node, and the one the node itself opens, if it opens one. */
 interface ChainFrame {

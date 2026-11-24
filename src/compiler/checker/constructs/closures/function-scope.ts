@@ -9,7 +9,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts'
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext, CapturedUse, FunctionFrame } from '../../contexts/body-context.ts';
-import type { Capture, NestedFunction } from '../../surface/checked-body.ts';
+import type { Capture, NestedFunction } from '../../surface/checked-function.ts';
 import type { Type } from '../../types/type/index.ts';
 import { EnclosingScopes } from './enclosing-scopes.ts';
 import type { ReturnScope } from './returns.ts';

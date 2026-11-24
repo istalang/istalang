@@ -45,7 +45,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { AssignedPart } from '../../surface/checked-body.ts';
+import type { AssignedPart } from '../../surface/checked-fit.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from '../../types/traits/fields/writes.ts';
 import { keyMembers } from '../../types/traits/struct-keys.ts';

@@ -27,7 +27,8 @@
  */
 
 import type { Call, CallArgument, DeferredCall } from '../../syntax/expressions/calls.ts';
-import type { Expression, Lambda, MemberAccess } from '../../syntax/expressions/index.ts';
+import type { Expression, MemberAccess } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import { signedNumberOf } from '../../syntax/expressions/literals/numbers.ts';
 import { constantTextOf } from '../../syntax/expressions/literals/templates.ts';
 import {
@@ -47,7 +48,7 @@ import {
   readsThroughNamespace,
   valuedMember,
 } from '../constructs/expressions/access/member-access.ts';
-import { calleeRead } from '../constructs/expressions/calls.ts';
+import { calleeRead } from '../constructs/expressions/callee-reads.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import { synthesized } from '../contexts/synthesized.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
