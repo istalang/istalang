@@ -65,7 +65,7 @@ ista async fn _main():                                         # the one entry p
 ista async fn purchase(req: PurchaseRequest) -> String:
     const deadline = time.delay(5d)                      # a timer, running from now
     const verdict = await select:                        # whichever comes first
-        case runtime.delegate verdicts(req.id).receive() as v: v
+        case runtime.delegate { verdicts(req.id).receive() } as v: v
         case deadline: return "expired"
     if not verdict.ok:
         return "rejected by " + verdict.role
@@ -130,7 +130,7 @@ enum Decision:
 - **Optionals (`T?`):** `T | None`. Match with `case None:` then `case v:` (which narrows `v` to `T`), chain with `user?.name`, `a?->b`, `f?.(x)`, `xs?.[i]`, or fallback with `name ?? "anon"`.
 - **Result & Error:** `Result<T, E = Error>` has variants `Ok(value: T)` and `Err(error: E)`. `Error` requires **both** `message: String` and `code: String` (`trace: String = _trace()` is defaulted): `Err(Error{message: "unanswered", code: "unanswered"})`.
 - **Collection methods (exact set):**
-  - `Array<T>`: `length()`, `push(x)`, `pop()`, `at(i)`, `xs[start..end]` (calling `slice` warns), `indexOf(x)`, `lastIndexOf(x)`, `includes(x)`, `unique()` (first equal item wins), `reverse()`, `flat()`, `join(sep)`, `map(f)`, `filter(f)`, `flatMap(f)`, `find(f)`, `findLast(f)`, `findIndex(f)`, `findLastIndex(f)`, `some(f)`, `every(f)`, `reduce(f, init)`, `sort()`, `sort(order)` (JS names: use `.some`, not Python's `.any`; no `.forEach`, `.concat`, or `.splice`).
+  - `Array<T>`: `length()`, `push(x)`, `pop()`, `at(i)`, `xs[start..end]` (calling `slice` warns), `indexOf(x)`, `lastIndexOf(x)`, `includes(x)`, `unique()` (first equal item wins), `reverse()`, `flat()`, `join(sep)`, `map(f)`, `filter(f)`, `flatMap(f)`, `find(f)`, `findLast(f)`, `findIndex(f)`, `findLastIndex(f)`, `some(f)`, `every(f)`, `reduce(init, f)`, `sort()`, `sort(order)` (JS names: use `.some`, not Python's `.any`; no `.forEach`, `.concat`, or `.splice`).
   - `Map<K, V>`: write entries with `m[k] = v`; `m.set(k, v)` performs the write and warns to use the subscript, read with `m[k]` (panics if absent) or `m.get(k)` (`V?`), plus `size()`, `has(k)`, `includes(k)`, `delete(k)`, `keys()`, `values()`, `entries()`, `Map.groupBy(items, keyFn)`.
 
 **Shared structs** give mutable identity in instance memory: built with `new`, read and written with `->`, dereferenced as a whole copy with `*`:
@@ -173,6 +173,7 @@ ista async fn fetch(id: String) -> User: …     # may await; inside it, return 
   ```
 
 - **Lambdas & closures.** `fn(x): x * 2`, `fn x: x > 0`, `async fn(x): await f(x)`; multi-statement bodies use a block `fn(m): { log(m); save(m) }`. Captured `const`s are copied; captured `let`s share a mutable cell.
+- **Trailing lambdas (§6.5).** A lambda after a call, on its line, fills the function's last parameter, which must be function-typed: `retry(5) { save(order)? }`, `xs.map { it * 2 }` (`it` is a single parameter), `xs.reduce(0) fn(acc, x): acc + x`. `retry save(order)` is short for `retry { save(order) }`: one call, all of it later. Inside braces, `return` is an error and `?` returns from the lambda.
 - **Async declarations vs. async function types.** A declared `ista async fn` writes `-> R`, the value its body returns; its call gives `Future<R, "ista">`, and its type is `ista async fn(A) -> R`, another spelling of `ista fn(A) -> Future<R, "ista">`. An unmarked `async fn` or `async fn` type is an error: a future names its kind. A plain `fn(A) -> R` converts where `ista async fn(A) -> R` is expected. A lambda infers its mark from its expected type or its body; a local `fn` writes its own.
 - **Conversions.** Infallible conversions use `T(x)` (`Float(3)`, `Int(3.7)`, `String(42)` for any `Stringable`), backed by `fn T.from(v)`. Fallible parsing uses `T.parse(s) -> Result<T>`.
 
@@ -284,7 +285,7 @@ const both = (await a, await b)
 
 - **Slots & Inboxes:** `Slot.create<T>()` offers `put(v)`, `take()` and `read()`. `Inbox.create<T>()` (from `'inbox'`) offers `send(m)`, `sendRevertible(m)` (retracted if unread when its `Revertible<T>` holder is disposed), `receive()` and `pending()`.
 - **Library concurrency:** `'futures'` (`first`, `all`, `allSettled`, `race`, `any`, `quorum`, `timeout`, `retry`), `'rpc'`, `'fanout'`.
-- **`spawn f(args)`**, a deferred call of the prelude's `spawn` (§6.5), computes `args` now and starts a new instance making the call `f(args)`, async or plain, returning `Instance<R>` (`await inst.result()` waits for its `Result<R>`). What it computes now must be `Sendable`. `spawn(g)` starts a sendable function value `g` itself.
+- **`spawn f(args)`**, the prelude's `spawn` given a trailing lambda (§6.5), starts a new instance making the call `f(args)`, async or plain, returning `Instance<R>` (`await inst.result()` waits for its `Result<R>`). What the lambda captures is copied into it, so it must be `Sendable`: a captured `let` is put in a `const` first. `spawn(g)` starts a sendable function value `g` itself.
 
 ### 2.10 Lifetimes and disposal (§16)
 
@@ -302,7 +303,7 @@ hold onExit log("exited")   # run when the holder releases this cleanup
 ista async fn approve(req: Req, roles: Array<String>) -> String:
     const hold = holder()
     for role in roles:
-        hold reviewQueue(role).sendRevertible(req) # kept until approve returns
+        hold { reviewQueue(role).sendRevertible(req) }   # kept until approve returns
     …
     # when approve returns by any path, every unread review request is retracted
 ```
@@ -377,4 +378,5 @@ Only `*.test.ista` files may import `'testing'` (`Suite`, `Test`, `test`, `group
 - **Reference rules:** `&` stands only before a call argument (`&x`). Passing two element/shared-field references in one call (`f(&xs[i], &xs[j])`, `f(&u->a, &w->b)`) or passing `&xs[i]` / `&u->a` to an async function is a compile error (copy into a local `let`, pass `&local`, and assign back).
 - **Loop lifetimes.** A variable declared in a loop releases its holdings at the end of the iteration. A holder declared outside the loop keeps them across iterations.
 - **Boundaries:** Handles and plain `fn` values are not `Sendable` and cannot cross `spawn` or `extern`. A `sendable fn` (all captures sendable) is what `spawn` takes, but has no JSON form and cannot cross `extern` or `json`.
-- **Cleanup timing.** `const cleanup = onExit f(x)` evaluates `x` when registering the cleanup. `onExit(fn(): f(x))` reads the captured variable when cleanup runs.
+- **Cleanup timing.** `const cleanup = onExit f(x)` reads `x` when cleanup runs, as `onExit { f(x) }` does; a `const` declared before it keeps a value as it is when registering.
+- **Trailing lambdas.** A deferred call is one call: `retry f(g())` and `retry load(id).process()` are errors, written `retry { … }`. `if ready {` is an error, since a condition ends with `:`. A block binding `it` while another `it` is reachable is an error: write `fn(x): …`.

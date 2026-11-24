@@ -94,6 +94,8 @@ K async fn retry<K in Persistence, T>(f: Fn<(), Future<T, K>, K>) -> T: ...   # 
 
 fn(x): x * 2    fn x: x > 0    fn(msg): { log(msg); save(msg) }   # lambdas
 const fact = fn f(n: Int) -> Int: { ... }             # named lambda: f calls itself
+xs.map { it * 2 }    retry(5) { save(order)? }    retry(5) save(order)   # trailing lambdas
+xs.reduce(0) fn(acc, x): acc + x                       # a trailing lambda declaring its parameters
 g(&value)    Float(3)    a[1..3]    m["a"] = 2         # reference, conversion, slice, index
 
 trait Addable<T = Self>:
@@ -169,8 +171,9 @@ select:                            # non-blocking
 
 const s = Slot.create<Int>()       # await s.put(1), s.take(), s.read()
 box.send(m)    _ = box.sendRevertible(m)    await box.receive()
-spawn purchase(req)                # a new, independent instance; req computed now
+spawn purchase(req)                # a new, independent instance; req read there
 const cleanup = onExit log("exited")            # runs when this block ends, however it ends
+hold onExit { if not shipped: release(item) }   # a trailing lambda: shipped read at release
 worker.disposing()                 # inside async fn worker: graceful-disposal signal
 await runtime.commit()             # commit without waiting
 await runtime.delegate charge(id)  # live work, run after the commit, again until its result commits

@@ -15,7 +15,7 @@ tags: [language, spec]
 ```ista
 ista async fn collectSignature(sigs: &Array<Signature>, signer: String):
     _ = signQueue(signer).sendRevertible(SignRequest{signer: signer})
-    sigs.push(await runtime.delegate signatures(signer).receive())
+    sigs.push(await runtime.delegate { signatures(signer).receive() })
 
 ista async fn signContract(contract: Contract) -> Array<Signature>:
     let sigs: Array<Signature> = []

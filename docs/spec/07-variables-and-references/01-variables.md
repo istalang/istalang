@@ -30,7 +30,7 @@ Variables are block scoped: a variable is visible only inside the block that dec
 ```ista statements
 const hold = holder()
 for role in roles:
-    hold reviewQueue(role).sendRevertible(request)
+    hold { reviewQueue(role).sendRevertible(request) }
 ```
 
 **Transient variables.** `transient let` declares a variable the outermost call of its function makes and every call nested in it shares, directly or through other functions: a memo table, a depth counter, the reader a nested read reports to, kept neither global nor threaded through parameters.

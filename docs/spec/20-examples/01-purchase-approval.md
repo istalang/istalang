@@ -125,8 +125,10 @@ fn charge(req: PurchaseRequest) -> ChargeResult:
 ista async fn approve(req: PurchaseRequest, roles: Array<String>, cancel: Future<Cancel, "ista">) -> String:
     const hold = holder()
     for role in roles:
-        hold reviewQueue(role).sendRevertible(
-                ReviewRequest{purchaseId: req.id, item: req.item, amount: req.amount})
+        hold {
+            reviewQueue(role).sendRevertible(
+                    ReviewRequest{purchaseId: req.id, item: req.item, amount: req.amount})
+        }
 
     const deadline: Future<Unit, "ista"> = time.delay(5d)
     let reminder: Future<Unit, "ista"> = time.delay(1d)
@@ -145,8 +147,10 @@ ista async fn approve(req: PurchaseRequest, roles: Array<String>, cancel: Future
             case reminder:
                 for role in roles:
                     if not answered.has(role):
-                        hold notifications(role).sendRevertible(
-                                Notice{text: "Purchase " + req.id + " awaits your review"})
+                        hold {
+                            notifications(role).sendRevertible(
+                                    Notice{text: "Purchase " + req.id + " awaits your review"})
+                        }
                 reminder = time.delay(1d)
     "approved"
 ```

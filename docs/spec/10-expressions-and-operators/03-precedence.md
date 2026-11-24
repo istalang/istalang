@@ -14,7 +14,7 @@ tags: [language, spec]
 | --- | --- |
 | 1 | postfix: calls, indexing, `.`, `?.`, `->`, `?->`, the propagating `?`, the unwrapping `!` |
 | 2 | `**`, grouping to the right |
-| 3 | prefix: `await`, unary `-`, `~`, `*`, `&`, and a deferred call, `g f(…)` (§6.5) |
+| 3 | prefix: `await`, unary `-`, `~`, `*`, `&`, and a deferred call, the short form of a trailing lambda, `g f(…)` (§6.5) |
 | 4 | `*`, `/`, `%` |
 | 5 | `+`, `-` |
 | 6 | `<<`, `>>` |
