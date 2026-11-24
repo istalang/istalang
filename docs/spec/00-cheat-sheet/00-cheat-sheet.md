@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -18,11 +18,11 @@ The whole language at a glance; each line is explained in the sections below.
 const limit: Int = 50_000          # immutable, deeply
 let count = 0                      # mutable; type inferred
 let a, b = (1, "x")                # tuple destructuring
-_ = startSomething()               # unnamed variable: held until the block ends
-hold _ = startJob()                # held until the function ends, even inside a loop
-hold let pending = 0               # name block scoped, holdings function scoped
-transient let depth = 0            # one per outermost call, shared by the calls nested in it
-drop audit.record(event)           # discard a must-use value right away
+const pending = startSomething()   # held to the end of this block
+const hold = holder()
+hold startJob()                    # kept until the last reference to hold is released
+drop pending                       # release this variable early
+_ = audit.record(event)            # acknowledge an ignored, disposable-free Result
 const u = new Shared{value: user}  # a shared struct: a handle to its fields
 u->value.name = "x"                # read or write behind it with -> and *
 const api = Service:               # an indented value: a Service, laid out as its fields are
@@ -169,7 +169,7 @@ select:                            # non-blocking
 const s = Slot.create<Int>()       # await s.put(1), s.take(), s.read()
 box.send(m)    _ = box.sendRevertible(m)    await box.receive()
 spawn purchase(req)                # a new, independent instance; req computed now
-_ = defer log("exited")            # runs when this block ends, however it ends
+const cleanup = onExit log("exited")            # runs when this block ends, however it ends
 worker.disposing()                 # inside async fn worker: graceful-disposal signal
 await runtime.commit()             # commit without waiting
 await runtime.delegate charge(id)  # live work, run after the commit, again until its result commits

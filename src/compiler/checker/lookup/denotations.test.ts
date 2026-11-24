@@ -99,6 +99,17 @@ describe('what an identifier denotes', () => {
     expect(members?.statics.map(({ name }) => name.text)).toEqual(['zero', 'from']);
   });
 
+  it('resolves the written callable variable and its named argument independently', () => {
+    const subject = checkedMain(
+      'struct Box { value: Int }\nfn op_call(self: Box, n: Int) -> Int: self.value + n\nfn invoke(b: Box) -> Int: b(n: 5)',
+    );
+    expect(subject.checker.diagnosticsOf(subject.module)).toEqual([]);
+    const names = (word: string, nth: number) =>
+      described(subject.checker.lookup.denotationsOf(subject.module, subject.named(word, nth)));
+    expect(names('b', 1)).toEqual(['variable b: Box']);
+    expect(names('n', 2)).toEqual(['variable n: Int']);
+  });
+
   it("lists a tuple's elements by position as its fields", () => {
     const members = checker.lookup.accessibleMembersOf(module, tupleType([intType, stringType]));
     expect(members.fields.map(({ name, type }) => `${name}: ${typeText(type)}`)).toEqual([
@@ -114,15 +125,6 @@ describe('what an identifier denotes', () => {
     expect(tagged.checker.diagnosticsOf(tagged.module)).toEqual([]);
     const call = tagged.checker.lookup.denotationsOf(tagged.module, tagged.named('query', 1));
     expect(described(call)).toEqual(['function query: -']);
-  });
-
-  it('answers a hold naming its own function with that function', () => {
-    const held = checkedMain(
-      'ista async fn work(n: Int):\n  for i in 0..n:\n    hold(work) _ = 1\nfn main(): 0\n',
-    );
-    expect(held.checker.diagnosticsOf(held.module)).toEqual([]);
-    const label = held.checker.lookup.denotationsOf(held.module, held.named('work', 1));
-    expect(described(label)).toEqual(['function work: -']);
   });
 
   it('lists what the constraints on a type parameter require', () => {
@@ -171,9 +173,9 @@ fn f(p: Pair):
   for k, v in ...p:
     const x = Opt.Some(value: v)
     const y: Opt<Int> = Opt.Empty()
-    drop k
-    drop x
-    drop y
+    _ = k
+    _ = x
+    _ = y
 `,
     );
     const atLoop = (name: string, nth: number) =>
@@ -230,7 +232,7 @@ struct Keyed<S is struct, K in keyof(S)>
 @Tag<Int>
 fn main() -> Tag<Int>:
   const keyed = Keyed<Settings, "region">
-  drop keyed
+  _ = keyed
   Tag<Int>
 `,
   );

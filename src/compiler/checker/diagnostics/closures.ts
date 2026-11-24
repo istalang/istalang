@@ -38,7 +38,8 @@ export const closureTemplates = {
   },
   notFunction: {
     code: 5506,
-    message: (found: string) => `A ${found} can't be called: it isn't a function.`,
+    message: (found: string) =>
+      `A ${found} can't be called: its type must be a function or a struct with an applicable 'op_call'.`,
   },
   functionValueMisfit: {
     code: 5507,

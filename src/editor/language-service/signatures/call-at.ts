@@ -15,13 +15,17 @@
 
 import type { SignatureParameter } from '../../../compiler/checker/check.ts';
 import type { JoinedBody } from '../../../compiler/checker/surface/denotation.ts';
-import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/index.ts';
-import { isMethod } from '../../../compiler/syntax/declarations/methods.ts';
+import {
+  type CallCandidate,
+  parameterOfArgument,
+  type ResolvedCall,
+} from '../../../compiler/checker/surface/resolved-call.ts';
 import type { Call, CallingNode } from '../../../compiler/syntax/expressions/calls.ts';
-import { calledName, makerOf } from '../../../compiler/syntax/expressions/readings.ts';
+import { makerOf } from '../../../compiler/syntax/expressions/readings.ts';
 import type { Token } from '../../../compiler/syntax/tokens/index.ts';
 import { nodesAt, parentOf, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { distinctItems } from '../../../foundation/structures/equality.ts';
 import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
 import { lineStartAt } from '../../../foundation/text/line-map.ts';
 import type { CheckedModule } from '../reading/checked-module.ts';
@@ -62,14 +66,14 @@ export function callAt(
  * The functions a call of a function may call: those it resolved to, one or in a field loop each
  * pass's, then those it chose among.
  */
-export function calleesOf(body: JoinedBody, maker: CallingNode): readonly FunctionDeclaration[] {
-  return [
-    ...new Set([
-      ...body.callsAt(maker).map((resolved) => resolved.function),
-      ...body.candidatesAt(maker),
-    ]),
-  ];
+export function calleesOf(body: JoinedBody, maker: CallingNode): readonly Callee[] {
+  return distinctItems<Callee>(
+    [...body.callsAt(maker), ...body.candidatesAt(maker)],
+    (first, second) => first.function === second.function,
+  );
 }
+
+export type Callee = ResolvedCall | CallCandidate;
 
 /**
  * The parameter the argument at `offset` gives, of the first function its call resolved to, else of
@@ -84,10 +88,11 @@ export function argumentParameterAt(
     return undefined;
   }
   const [callee] = calleesOf(at.body, at.maker);
-  const slot = callee && writtenParameter(callee, at.call, at.argument);
-  const node = slot === undefined ? undefined : callee?.parameters[slot];
+  const slot = callee && writtenParameter(callee, at, at.argument);
+  const node = slot === undefined ? undefined : callee?.function.parameters[slot];
   return (
-    callee && checked.checker.parametersOf(callee).find((parameter) => parameter.node === node)
+    callee &&
+    checked.checker.parametersOf(callee.function).find((parameter) => parameter.node === node)
   );
 }
 
@@ -96,12 +101,15 @@ export function argumentParameterAt(
  * the one at its position, past `self` when the call is written as a method's, else a rest
  * parameter collecting it.
  */
-export function writtenParameter(
-  declaration: FunctionDeclaration,
-  call: Call,
-  argument: number,
-): number | undefined {
-  const { parameters } = declaration;
+export function writtenParameter(callee: Callee, at: CallAt, argument: number): number | undefined {
+  const { call } = at;
+  const offset = Number(callee.receiver !== undefined);
+  const bound =
+    'binding' in callee ? parameterOfArgument(callee.binding).get(argument + offset) : undefined;
+  if (bound !== undefined) {
+    return bound;
+  }
+  const { parameters } = callee.function;
   const written = call.arguments[argument];
   if (written?.kind === 'NamedArgument') {
     const named = parameters.findIndex(
@@ -109,19 +117,12 @@ export function writtenParameter(
     );
     return named === -1 ? undefined : named;
   }
-  const position = argument + receiversOf(declaration, call);
+  const position = argument + offset;
   const last = parameters.at(-1);
   if (position < parameters.length) {
     return position;
   }
   return last?.kind === 'Parameter' && last.isRest ? parameters.length - 1 : undefined;
-}
-
-/**
- * The parameters `call` gives before its arguments: a method's `self`, when written before a dot.
- */
-function receiversOf(declaration: FunctionDeclaration, call: Call): 0 | 1 {
-  return calledName(call).kind === 'MemberAccess' && isMethod(declaration) ? 1 : 0;
 }
 
 function callAround(tree: SyntaxTree, offset: number): Call | undefined {

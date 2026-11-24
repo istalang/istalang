@@ -50,14 +50,14 @@ const kindOf: Record<Handled, Mark> = {
 
 /** How a function writes a value it handles, in its body. */
 const written: Record<Handled, string> = {
-  liveFuture: '  _ = liveOne()',
-  istaFuture: '  _ = istaOne()',
-  socket: '  _ = socketOf()',
-  slot: '  _ = Slot.create<Int>()',
-  socketOptional: '  const _: Socket? = none',
-  slotOptional: '  const _: Slot<Int>? = none',
-  socketTupleConversion: '  const _: (Int, Socket?) = unitPair()',
-  slotTupleConversion: '  const _: (Int, Slot<Int>?) = unitPair()',
+  liveFuture: '  const owned = liveOne()',
+  istaFuture: '  const owned = istaOne()',
+  socket: '  const owned = socketOf()',
+  slot: '  const owned = Slot.create<Int>()',
+  socketOptional: '  const owned: Socket? = none',
+  slotOptional: '  const owned: Slot<Int>? = none',
+  socketTupleConversion: '  const owned: (Int, Socket?) = unitPair()',
+  slotTupleConversion: '  const owned: (Int, Slot<Int>?) = unitPair()',
   liveDefault: '  _ = createAndDrop<LiveResource>()',
   istaDefault: '  _ = createAndDrop<IstaResource>()',
   number: '  _ = 1 + 2',
@@ -95,7 +95,7 @@ function sourceOf(program: readonly Generated[]): string {
     'fn createAndDrop<T is Default>() -> Int: { const x = T.default(); 0 }',
     ...program.flatMap(({ mark, handles, calls }, index) => [
       `${head[mark]} f${index}():`,
-      ...handles.map((value) => written[value]),
+      ...handles.map((value) => `  { ${written[value].trim()}; () }`),
       ...calls.map((callee) => `  f${callee}()`),
       '  ()',
     ]),

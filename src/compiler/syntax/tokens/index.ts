@@ -130,7 +130,6 @@ const contextualWords = [
   'gives',
   'takes',
   'new',
-  'hold',
   'transient',
   'get',
   'by',

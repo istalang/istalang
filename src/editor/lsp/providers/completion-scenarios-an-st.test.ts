@@ -157,16 +157,8 @@ const scenarios: readonly Scenario[] = [
   {
     id: 'ST-07',
     place: 'declaredName',
-    title: 'Declaring names after let, const, for, hold',
-    src: [
-      '  let ‸',
-      '  const ‸',
-      '  let a, ‸',
-      '  for ‸',
-      '  for i, ‸',
-      '  hold let ‸',
-      '  hold const ‸',
-    ],
+    title: 'Declaring names after let, const and for',
+    src: ['  let ‸', '  const ‸', '  let a, ‸', '  for ‸', '  for i, ‸'],
     expect: { lacks: ['xs', 'plus', 'Pair', 'if', 'true', 'let', 'while'] },
   },
   {
@@ -216,13 +208,6 @@ const scenarios: readonly Scenario[] = [
       '  outer: for i in xs:\n    for j in xs:\n      break ‸',
       '  outer: for i in xs:\n    continue ‸',
     ],
-    expect: { exact: ['outer'] },
-  },
-  {
-    id: 'ST-12',
-    place: 'grammar',
-    title: 'hold( label',
-    src: ['  outer: for i in xs:\n    hold(‸'],
     expect: { exact: ['outer'] },
   },
   {

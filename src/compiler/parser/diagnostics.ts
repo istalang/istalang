@@ -342,7 +342,6 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   },
   misplacedLabel: {
     code: 2130,
-    message: () =>
-      "A label stands only before 'for', 'while', or a block indented on the lines after it (§11.1).",
+    message: () => "A label stands only before 'for' or 'while' (§11.1).",
   },
 });

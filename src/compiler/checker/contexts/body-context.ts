@@ -31,8 +31,6 @@ import type {
   Block,
   Break,
   Continue,
-  Hold,
-  LabelledScope,
   Loop,
   Return,
   Statement,
@@ -66,6 +64,7 @@ import type {
 import type { PropagationExit } from '../surface/propagation.ts';
 import type {
   Binding,
+  CallCandidate,
   FunctionNaming,
   ImplicitRole,
   ResolvedCall,
@@ -224,7 +223,7 @@ export interface BodyContext extends CheckedModule {
   readonly functions: Functions;
   /** The innermost function's result. */
   readonly returns: Returns;
-  /** The innermost function's loops and labelled blocks. */
+  /** The innermost function's loops. */
   readonly enclosing: Enclosing;
   readonly implicit: ImplicitRecord;
   readonly collections: CollectionRecord;
@@ -233,7 +232,7 @@ export interface BodyContext extends CheckedModule {
   readonly patterns: PatternRecord;
   readonly chains: Chains;
   readonly fieldReads: FieldReadRecord;
-  /** What this body's exits and holds name, recorded as it is checked. */
+  /** The loop each exit names, recorded as it is checked. */
   readonly labels: LabelRecord;
 }
 
@@ -370,18 +369,16 @@ export interface Returns {
 }
 
 /**
- * The loops and labelled blocks around what one function checks
+ * The loops around what one function checks
  * (constructs/closures/enclosing-scopes.ts).
  */
 export interface Enclosing {
   /** Runs `check` inside the body of `scope`. */
-  readonly inside: <Result>(scope: LabelledScope, check: () => Result) => Result;
+  readonly inside: <Result>(scope: Loop, check: () => Result) => Result;
   /** The innermost loop around: what a `break` or `continue` with no label leaves. */
   readonly innermostLoop: Loop | undefined;
   /** The innermost scope around labelled `name`. */
-  readonly labelled: (name: Identifier) => LabelledScope | undefined;
-  /** Whether `name` is the function's own, which `hold(name)` also names. */
-  readonly isOwnName: (name: Identifier) => boolean;
+  readonly labelled: (name: Identifier) => Loop | undefined;
 }
 
 /** The calls a body makes (resolution/calls/call-records.ts). */
@@ -394,10 +391,7 @@ export interface CallRecord {
   /** The function `naming` names as a value; undefined where it names none. */
   readonly valueOf: (naming: FunctionNaming) => ResolvedCall | undefined;
   /** Records the functions the call at `site` chooses among (resolution/calls/resolve/index.ts). */
-  readonly recordCandidates: (
-    site: ResolvedSite,
-    candidates: readonly FunctionDeclaration[],
-  ) => void;
+  readonly recordCandidates: (site: ResolvedSite, candidates: readonly CallCandidate[]) => void;
 }
 
 /** What checking decides of which code of a body runs (rules/flow/flow-decisions.ts). */
@@ -485,10 +479,9 @@ export interface Chains {
   readonly continues: (node: Expression) => boolean;
 }
 
-/** What each exit and hold names, recorded as constructs/statements/loops.ts resolves it. */
+/** The loop each exit names, recorded as constructs/statements/loops.ts resolves it. */
 export interface LabelRecord extends LabelResolution {
-  readonly recordExit: (exit: Break | Continue, target: LabelledScope) => void;
-  readonly recordHold: (hold: Hold, target: LabelledScope) => void;
-  /** Whether some exit or hold names `scope` by its label. */
-  readonly isNamed: (scope: LabelledScope) => boolean;
+  readonly recordExit: (exit: Break | Continue, target: Loop) => void;
+  /** Whether some exit names `scope` by its label. */
+  readonly isNamed: (scope: Loop) => boolean;
 }

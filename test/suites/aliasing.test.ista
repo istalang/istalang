@@ -20,7 +20,7 @@ ista async fn jsonBetweenWrites() -> String:
   o.left.items.push(2)
   const second = json.stringify(o)
   o.left.tags["b"] = 2
-  drop o.left.tags.delete("a")
+  _ = o.left.tags.delete("a")
   const third = json.stringify(o)
   const kept = o
   o.right.items.push(3)
@@ -70,7 +70,7 @@ ista async fn blockValueAfterDefer() -> Array<Int>:
   let xs = [10, 20]
   xs.push(30)
   const before = {
-    _ = defer(fn(): { xs.push(999); xs[0] = 888 })
+    const cleanup = onExit(fn(): { xs.push(999); xs[0] = 888 })
     xs
   }
   [...before, ...xs]
@@ -212,7 +212,7 @@ fn readsPastMockedNatives() -> (Int, Int, Int):
   const held = new Shared<Res>{value: new Res{id: 1, log}}
   const pairs = new Shared<Pair>{value: Pair{a: 1, b: 2}}
   let captured = Pair{a: 10, b: 20}
-  hold _ = mock(time.now, fn() -> Time: {
+  const nowMock = mock(time.now, fn() -> Time: {
     held->value = new Res{id: 2, log}
     pairs->value.a = 99
     captured.a = 99
@@ -248,7 +248,7 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await spawnCopies(), [10, 20, 30, 10, 20, 30, 999, 20, 30, 400])
   )
   test(
-    "a block expression value stays as computed when a defer changes the outer variable at block exit"
+    "a block expression value stays as computed when an onExit callback changes the outer variable at block exit"
     async fn(): assertEq(await blockValueAfterDefer(), [10, 20, 30, 888, 20, 30, 999])
   )
   test(

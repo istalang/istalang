@@ -25,7 +25,7 @@ const runsInInstance: Need = ({ body }) => body !== 'none';
 
 const waits: Need = ({ body }) => body === 'async';
 
-const inLoop: Need = ({ scopes }) => scopes.some(({ kind }) => kind !== 'LabelledBlock');
+const inLoop: Need = ({ scopes }) => scopes.length > 0;
 
 const leadsBody: Need = (surroundings) => surroundings.leadsBody;
 

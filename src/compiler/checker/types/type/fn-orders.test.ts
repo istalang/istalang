@@ -73,17 +73,17 @@ describe('a mark or sendability variable, bounded by its order', () => {
     expect(
       reported(`
 fn logged1<M in Mark, S in Sendability>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
-struct Holder<M in Mark, S in Sendability> { f: Fn<(), Int, M, S> }
+struct Envelope<M in Mark, S in Sendability> { f: Fn<(), Int, M, S> }
 fn inc(x: Int) -> Int: x + 1
 live fn ping(x: Int) -> Int: x
 ista fn main():
   const kept = logged1(inc)
   const checkKept: Fn<(Int,), Int, "simple", "sendable"> = kept
-  const deferred = defer(fn(): ())
+  const deferred = onExit(fn(): ())
   const checkDeferred: Deferred<"simple"> = deferred
-  const h = Holder{f: fn() -> Int: 1}
-  const checkH: Holder<"simple", "sendable"> = h
-  _ = (checkKept, checkDeferred, checkH, logged1(ping))
+  const h = Envelope{f: fn() -> Int: 1}
+  const checkH: Envelope<"simple", "sendable"> = h
+  const checked = (checkKept, checkDeferred, checkH, logged1(ping))
 `),
     ).toEqual(reportedNothing);
   });
@@ -183,6 +183,37 @@ fn main(takesPlain: Fn<(Fn<(), Int, "simple", "plain">,), Int>):
 });
 
 describe("a callee's mark, bounded by its caller's", () => {
+  it.each(['holder', 'make'])(
+    'infers the same invariant result mark for %s in annotations and arguments',
+    (factory) => {
+      const prefix = 'M fn make<M in Mark>() -> Holder<M>: holder<M>()';
+      const source = `${prefix}
+ista fn take(value: Holder<"ista">): ()
+ista fn returned() -> Holder<"ista">: ${factory}()
+ista fn local():
+  const kept: Holder<"ista"> = ${factory}()
+  take(kept)
+  take(${factory}())`;
+      expect(reported(source)).toEqual(reportedNothing);
+      expect(
+        reported(`${prefix}\nista fn bad() -> Holder<"ista">: ${factory}<"simple">()`).codes,
+      ).toEqual([checkerDiagnostics.typeMismatch.code]);
+    },
+  );
+
+  it('honors an invariant mark destination that can accept a simple callback', () => {
+    const source = `M fn wrap<M in Mark>(source: Fn<(), Unit, M>) -> Holder<M>: holder<M>()
+fn noop(): ()
+ista fn widened() -> Holder<"ista">: wrap(noop)`;
+    expect(reported(source)).toEqual(reportedNothing);
+  });
+
+  it('keeps a mark fixed by an invariant argument when the result annotation disagrees', () => {
+    const source = `M fn reuse<M in Mark>(h: Holder<M>) -> Holder<M>: h
+ista fn bad(h: Holder<"simple">) -> Holder<"ista">: reuse(h)`;
+    expect(reported(source).codes).toEqual([checkerDiagnostics.typeMismatch.code]);
+  });
+
   it('solves an undecided mark to the least at or below the caller, a caller K to K', () => {
     expect(
       reported(`

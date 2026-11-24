@@ -5,9 +5,7 @@
  * each maybe after a label, `outer: for …`, which `break outer` and `continue outer` name. All
  * are statements of type unit, so they are not expressions.
  *
- * A label also stands before an indented block, `batch:` at the end of its line, which only
- * `hold(batch)` names (§7.1). The line break tells it from anything else a name and `:` start.
- * A name and `:` before anything else is a label in the wrong place: nothing else at the start of
+ * A name and `:` before anything else is a misplaced label: nothing else at the start of
  * a statement reads so. It is reported, and the statement after it parsed as if it weren't there.
  */
 
@@ -33,7 +31,7 @@ export function atLabel(parser: Parser): boolean {
 }
 
 /**
- * `outer: for …`, `outer: while …` or `batch:` and a block, starting at the label; a label before
+ * A labelled loop, starting at the label. A label before
  * anything else is reported, and `statement` parses what follows it.
  */
 export function parseLabelled(
@@ -44,8 +42,9 @@ export function parseLabelled(
   const start = parser.startOf(label);
   const labelled = parser.cursor.kindAt(1);
   if (labelled === 'lineBreak') {
-    const body = parseHeaderBody(parser, start);
-    return { kind: 'LabelledBlock', span: parser.spanFrom(start), label, body };
+    parser.report(parserDiagnostics.misplacedLabel(parser.textSpanOf(label.span)));
+    parseHeaderBody(parser, start);
+    return { kind: 'Invalid', span: parser.spanFrom(start) };
   }
   parser.expect(':');
   if (labelled === 'for') {

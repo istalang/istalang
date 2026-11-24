@@ -131,7 +131,7 @@ describe('reading a getter (§5.2)', () => {
       'const someAdder: Adder? = a',
       'const noneAdder: Adder? = none',
       '{',
-      '  _ = defer a.record(10)',
+      '  const cleanup = onExit a.record(10)',
       '}',
       '[a.add(3), someAdder?.add(4) ?? -1, noneAdder?.add(4) ?? -1, log->sum]',
     ].join('\n');
@@ -356,9 +356,9 @@ describe('a getter obeys the data rule (proposal 8)', () => {
       codes: [checkerDiagnostics.unmarkedCalls.code],
       spanTexts: ['P{n: 1}.now'],
     });
-    expect(reportedIn(declarations, 'drop P{n: 1}.slot')).toEqual({
-      codes: [checkerDiagnostics.unmarkedCalls.code, checkerDiagnostics.unmarkedHolds.code],
-      spanTexts: ['P{n: 1}.slot', 'P{n: 1}.slot'],
+    expect(reportedIn(declarations, 'const owned = P{n: 1}.slot')).toEqual({
+      codes: [checkerDiagnostics.unmarkedHolds.code, checkerDiagnostics.unmarkedCalls.code],
+      spanTexts: ['owned', 'P{n: 1}.slot'],
     });
     expect(await mainGives('Int', 'P{n: 4}.now', declarations)).toBe(5);
   });

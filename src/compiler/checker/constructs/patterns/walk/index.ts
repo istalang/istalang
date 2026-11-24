@@ -9,7 +9,7 @@
  *   as an assignment's target is (taking.ts). What could fail to match (a literal, a comparison,
  *   a referring name, a variant, an array's length, a range) is checked by its own kind (kinds/)
  *   in a `match` case or `is`, and refused in a target, which must always match (refusals.ts).
- * - A target's `_` holds its part (§4.5, §16): a binding with no name. A case's binds nothing.
+ * - A wildcard binds nothing. A variable declaration checks whether the part it discards needs an owner (§16).
  * - A bare name binds when the binder made it a variable, as it does for every bare name of a
  *   target and for a camelCase one in a case (§11.3); otherwise it refers.
  * - Tests come out in the order lowering runs them: a variant is tested before its fields are read.
@@ -32,6 +32,7 @@
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { isUnnamed } from '../../../../../foundation/language/naming.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type {
@@ -46,6 +47,7 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { checkExplicitDiscard } from '../../../rules/disposal/must-use.ts';
 import {
   cantMatch,
   neverTest,
@@ -136,7 +138,7 @@ export function walkTargets(
 ): readonly TargetBinding[] {
   const walk = newWalk(context, false, at);
   takeTargets(walk, targets, { type, path: [] }, spanOf(targets));
-  return [...walk.bindings, ...walk.unnamed].map(({ path, ...binding }) => ({
+  return walk.bindings.map(({ path, ...binding }) => ({
     ...binding,
     path: path.map((step) =>
       typeof step === 'number' || step.kind === 'field' || step.kind === 'fieldRest'
@@ -171,8 +173,14 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
     refutable,
     found: [],
     bindings: [],
+    bind: (target, part) => {
+      if (target.kind === 'Identifier' && !isUnnamed(target.text)) {
+        walk.bindings.push({ name: target, ...part });
+      } else if (at.site.kind === 'VariableDeclaration') {
+        checkExplicitDiscard(context, target, part.type);
+      }
+    },
     refused: false,
-    unnamed: [],
     report: (diagnostic) => {
       walk.refused ||= isError(diagnostic);
       context.report(diagnostic);
@@ -198,13 +206,13 @@ function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart
       return takeAlternatives(walk, node, part);
     case 'AsPattern': {
       const matched = takeMatched(walk, node.pattern, part);
-      walk.bindings.push({ name: node.name, ...matched.part });
+      walk.bind(node.name, matched.part);
       return matched;
     }
     case 'NamePattern':
       if (binds(walk, node, name?.binding)) {
         const [binding] = node.path;
-        walk.bindings.push({ name: binding, ...part });
+        walk.bind(binding, part);
         return { take: takenWhole(part), part, anything: true };
       }
       break;

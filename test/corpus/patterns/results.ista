@@ -3,7 +3,7 @@
 # A function that can fail returns a Result (§12): `?` passes on its `Ok` value, or returns its
 # `Err` from the enclosing function, whose Result holds the same error type. An `Error` built
 # without `trace` gets the frames where it was built; one that is given or spread keeps its own. A
-# Result must be used: matched, kept, passed on with `?`, or dropped.
+# Result must be used: matched, kept, passed on with `?`, or explicitly ignored.
 
 fn parse(text: String) -> Result<Int>:
   if text == "three":
@@ -31,8 +31,7 @@ fn copied() -> Error:
 import * as runtime from 'runtime'
 live async fn main() -> String: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> String:
-  drop parse("four")
-  _ = parse("five")
+  _ = parse("four")
   const error = copied()
   (shown(doubled("three")) + "|" + shown(doubled("four")) + "|" + String(doubled("x") is Err(...))
     + "|" + String(traced(parse("x"))) + "|" + error.trace + " " + error.message)

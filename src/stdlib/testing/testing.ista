@@ -296,15 +296,17 @@ ista fn advance(self: FakeClock, by: Duration):
 # A setup installing a `FakeClock` starting at 0 as `time.now` and `time.at` (§18).
 ista async fn withClock(body: ista async fn(FakeClock) -> Unit):
   const clock = FakeClock{start: Time{value: 0}}
-  hold _ = mock(time.now, clock.now)
-  hold _ = mock(time.at, clock.at)
+  const nowMock = mock(time.now, clock.now)
+  const atMock = mock(time.at, clock.at)
   await body(clock)
 
 # Passes every deadline the clock has reached, earliest first, and lets go of them.
 ista fn _passDue(clock: _Clock):
   const (due, later) = _splitDue(clock->deadlines, clock->time->value)
   clock->deadlines = later
-  for each in due: drop each.passed.put(())
+  for each in due:
+    const signal = each.passed.put(())
+    drop signal
 
 # `deadlines` split at `time`: those due by then, and the later ones, each in their order.
 ista fn _splitDue(deadlines: Array<_Deadline>, time: Time) -> (Array<_Deadline>, Array<_Deadline>):

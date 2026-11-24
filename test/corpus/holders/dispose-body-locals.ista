@@ -18,7 +18,6 @@ fn dispose(self: Outer) -> Unit:
   const log = self->log
   const taken = self->box->value
   self->box->value = none
-  _ = taken
   log->value.push("outer body")
 
 live async fn main() -> String:

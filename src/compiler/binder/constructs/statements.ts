@@ -56,7 +56,6 @@ const statementHandlers: Handlers<LocalBinder, Statement, [Scope], void> = {
     underFields(binder, node, scope, (variables) => bindBlock(binder, node.body, variables)),
   While: (binder, node, scope) =>
     underCondition(binder, node, scope, (flow) => bindBlock(binder, node.body, flow)),
-  LabelledBlock: (binder, node, scope) => bindBlock(binder, node.body, scope),
   Drop: (binder, node, scope) => binder.walk.expression(binder, node.value, scope),
 };
 
@@ -76,7 +75,6 @@ const declaredNames: Handlers<undefined, Statement, [], readonly Identifier[]> =
   For: declaresNothing,
   FieldLoop: declaresNothing,
   While: declaresNothing,
-  LabelledBlock: declaresNothing,
   Drop: declaresNothing,
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.

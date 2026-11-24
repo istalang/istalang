@@ -35,7 +35,6 @@ const bodyOpeners: ReadonlySet<SyntaxNode['kind']> = new Set([
   'For',
   'FieldLoop',
   'While',
-  'LabelledBlock',
   'FunctionDeclaration',
 ]);
 
@@ -108,11 +107,6 @@ function hugsItsBrackets(printer: Printer, statement: SyntaxNode): boolean {
     !hasComments(printer, statement) &&
     !hasComments(printer, statement.expression)
   );
-}
-
-/** `block` indented under its header's `:`, as a labelled block's must be (§10.1). */
-export function indentedBlock(printer: Printer, block: Block): builders.Doc {
-  return [printer.dangling(block), indent([hardline, printer.print(block)])];
 }
 
 /** An indented body of `items`, `doc` first, after a header's `:` the caller prints. */

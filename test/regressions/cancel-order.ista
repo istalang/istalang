@@ -41,8 +41,8 @@ live async fn main() -> String:
     value: []
   const kept: Shared<Array<Resolver<Int, "live">>> = new Shared:
     value: []
-  _ = waiting(events, gate)
-  _ = resolving(gate, kept)
+  const waiter = waiting(events, gate)
+  const producer = resolving(gate, kept)
   const cold = Cold{value: 4}
   const keep = Keep{events, kept}
   const won = await select:

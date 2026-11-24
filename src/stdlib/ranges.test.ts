@@ -95,7 +95,7 @@ it('restores range cursors and a host-returned inclusive range in a fresh runtim
       '    if n == -1: break',
       '  saved == throughLast and items[saved] == [4, 2, 0, 3, 1, -1]',
       'live async fn main() -> Unit: await runtime.run(runtime.id()) launch()',
-      'ista fn launch(): drop spawn child()',
+      'ista fn launch(): _ = spawn child()',
     ].join('\n'),
   );
   const seen: unknown[] = [];

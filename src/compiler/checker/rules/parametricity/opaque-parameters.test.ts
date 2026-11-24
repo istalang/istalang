@@ -52,7 +52,7 @@ describe('a type parameter whose type tells', () => {
       'inside a declared type a union lays out',
       'struct Maybe<T>:\n  value: T?\nfn f<T>(x: Maybe<T>) -> Maybe<T>: x',
     ],
-    ['given to a callee whose type tells', 'fn g<T>(x: T) -> T?: x\nfn f<T>(x: T): drop g(x)'],
+    ['given to a callee whose type tells', 'fn g<T>(x: T) -> T?: x\nfn f<T>(x: T): _ = g(x)'],
 
     ['taken by an extern a host implements', 'extern fn f<T>(x: T) -> T'],
     [
@@ -76,7 +76,7 @@ describe('a function a test mocks', () => {
       '@Suite{"keep"}',
       'fn suite() -> Array<Test>: [',
       '  test("mocked", fn(): {',
-      '    hold _ = mock(keep<Int>, fn(x: Int) -> Int: x)',
+      '    const mockKeep = mock(keep<Int>, fn(x: Int) -> Int: x)',
       '  })',
       ']',
     ].join('\n');

@@ -6,7 +6,7 @@ import * as runtime from 'runtime'
 
 ista async fn fill(s: Slot<Int>):
   await runtime.commit()
-  _ = s.put(42)
+  const offer = s.put(42)
 
 live async fn main() -> Int:
   await runtime.run(runtime.id()) _main()

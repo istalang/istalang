@@ -19,7 +19,7 @@ import {
   strayBodies,
 } from '../../../../syntax/tree/tree.test-kit.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
-import { dumpClean, lines, reported } from '../../../parse.test-kit.ts';
+import { lines, reported } from '../../../parse.test-kit.ts';
 import { parse, scan } from '../../../parse.ts';
 
 function parseModuleText(text: string): SyntaxTree {
@@ -58,14 +58,14 @@ describe('indented value openings (§1)', () => {
       ),
     ],
     [
-      'let, hold let and hold _ inside a function',
+      'let, const and a discarded value inside a function',
       lines(
         'fn f():',
         '  let a: Config =',
         '    retries: 3',
-        '  hold let b = Config:',
+        '  const b = Config:',
         '    retries: 5',
-        '  hold _ = Config:',
+        '  _ = Config:',
         '    retries: 1',
       ),
     ],
@@ -303,9 +303,9 @@ describe('one parse whatever the expected type (§1, note 11)', () => {
 });
 
 describe('nowhere else and parser refusals (§1)', () => {
-  it('keeps a body line "Config:" with a block below as a LabelledBlock, not an indented value', () => {
+  it('refuses a body line "Config:" followed by an indented block', () => {
     const text = lines('fn f():', '  Config:', '    const x = 1');
-    expect(dumpClean('module', text)).toContain('(LabelledBlock Config');
+    expect(reported('module', text).codes).toContain(2130);
   });
 
   it('keeps headers (if, while, for, match, case, select) as statement bodies', () => {

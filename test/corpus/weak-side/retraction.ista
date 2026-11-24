@@ -1,5 +1,5 @@
 # outcome: "sale | after: durable, then nothing | alone: nothing | b: later"
-# Revertible sends (§15.3, as §20.3 uses them): `announce` keeps each holder with `hold _`, so when it
+# Revertible sends (§15.3, as §20.3 uses them): `announce` keeps each receipt in a function-local holder. When it
 # returns every unread copy is retracted, whether it waited in the backlog (`a`, behind a durable
 # message) or already in the inbox's slot (`alone`). A copy received in time (`b`) is final, and
 # retracting it leaves `b` taking later messages as before.
@@ -9,7 +9,8 @@ import * as time from 'time'
 import Inbox from 'inbox'
 
 ista async fn announce(boxes: Array<Inbox<String>>, text: String, visibleFor: time.Duration):
-  for box in boxes: hold _ = box.sendRevertible(text)
+  const hold = holder()
+  for box in boxes: hold box.sendRevertible(text)
   await time.delay(visibleFor)
 
 ista fn next(box: Inbox<String>) -> String:

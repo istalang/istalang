@@ -1,7 +1,6 @@
 # The lifetimes module's Holder (spec §19.2, §16): what it keeps lives as long as it does, and is
 # released with it, last first, a disposable disposed and a future cancelled.
 
-import holder from 'lifetimes'
 import assertEq, Suite, Test, test from 'testing'
 
 type Events = Shared<Array<String>>
@@ -11,16 +10,16 @@ fn events() -> Events: new Shared<Array<String>>{value: []}
 # Keeps two deferred records in a holder that ends with this call.
 fn keepTwo(log: Events):
   const hold = holder()
-  hold.it defer(fn(): log->value.push("first released"))
-  hold.it defer(fn(): log->value.push("second released"))
+  hold onExit(fn(): log->value.push("first released"))
+  hold onExit(fn(): log->value.push("second released"))
   log->value.push("kept")
 
 # Keeps values of several types in one holder.
 fn keepAnything(log: Events):
   const hold = holder()
-  hold.it(fn(): 42)
-  hold.it(fn(): Result.Ok<Int, String>(1))
-  hold.it defer(fn(): log->value.push("released"))
+  hold(fn(): 42)
+  hold(fn(): Result.Ok<Int, String>(1))
+  hold onExit(fn(): log->value.push("released"))
 
 # Waits on a slot nothing fills, recording its cancellation.
 ista async fn watched(log: Events, never: Slot<Unit>):
@@ -30,9 +29,21 @@ ista async fn watched(log: Events, never: Slot<Unit>):
 
 # Keeps a running call in a holder that ends with this call.
 ista fn keepRunning(log: Events, never: Slot<Unit>):
-  const hold = holder<"ista">()
-  hold.it watched(log, never)
+  const hold = holder()
+  hold watched(log, never)
   log->value.push("started")
+
+# The future is hidden behind the returned closure or holder, but each still owns it at runtime.
+ista fn retainedWork(log: Events, never: Slot<Unit>) -> ista fn():
+  const future = watched(log, never)
+  ista fn retain(): const retained = future
+  retain
+
+ista fn runningHolder(log: Events, never: Slot<Unit>) -> Holder<"ista">:
+  const hold = holder()
+  const job = ista async fn(): await watched(log, never)
+  hold start(job)
+  hold
 
 @Suite{"lifetimes › Holder"}
 fn suite() -> Array<Test>: [
@@ -50,5 +61,27 @@ fn suite() -> Array<Test>: [
     const log = events()
     keepRunning(log, Slot.create<Unit>())
     assertEq(log->value, ["started", "cancelled"])
+  })
+  test("releases shared contents on last reference in reverse creation order", fn(): {
+    const log = events()
+    const hold = holder()
+    const alias = hold
+    const first = onExit(fn(): log->value.push("first"))
+    const second = onExit(fn(): log->value.push("second"))
+    hold(fn(): second)
+    hold(fn(): first)
+    drop first
+    drop second
+    drop hold
+    assertEq(log->value, [])
+    drop alias
+    assertEq(log->value, ["second", "first"])
+  })
+  test("discarding an opaque last owner cancels its captured future", async fn(): {
+    const log = events()
+    const never = Slot.create<Unit>()
+    _ = retainedWork(log, never)
+    _ = runningHolder(log, never)
+    assertEq(log->value, ["cancelled", "cancelled"])
   })
 ]

@@ -183,7 +183,7 @@ describe('type declarations', () => {
 
   it('reads `shared` as a name where no `struct` follows it', () => {
     expect(dumpClean('module', 'const shared = 1')).toBe(
-      moduleOf('(VariableDeclaration _ [(NamePattern [shared] [])] _ 1)'),
+      moduleOf('(VariableDeclaration [(NamePattern [shared] [])] _ 1)'),
     );
   });
 });
@@ -216,10 +216,7 @@ describe('externs and functions', () => {
       'fn Duration.zero() -> Duration: Duration{value: 0}',
       `(FunctionDeclaration Duration zero [] [] ${named('Duration')} ${bodyOf(`(StructLiteral ${named('Duration')} [(FieldInitializer value 0)])`)})`,
     ],
-    [
-      'const limit: Int = 50_000',
-      `(VariableDeclaration _ [(NamePattern [limit] [])] ${int} 50000)`,
-    ],
+    ['const limit: Int = 50_000', `(VariableDeclaration [(NamePattern [limit] [])] ${int} 50000)`],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('module', text)).toBe(moduleOf(tree));
   });
@@ -228,7 +225,6 @@ describe('externs and functions', () => {
     ['extern fn f(): 1', externWithBody, '1'],
     ['fn f', expected, ''],
     ['let x = 1', topLevelStatement, 'let x = 1'],
-    ['hold let x = 1', topLevelStatement, 'hold let x = 1'],
     ['live fn(x): x', topLevelStatement, 'live fn(x): x'],
     ['M fn(x): x', topLevelStatement, 'M'],
     ['M fn x: x', topLevelStatement, 'M'],

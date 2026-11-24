@@ -36,4 +36,4 @@ ista async fn _main():
 
 ista fn doubled<T is Addable & Sendable>(x: T): spawn op_add(x, x)
 
-ista fn takesBox(box: Inbox<Int>): _ = box
+ista fn takesBox(box: Inbox<Int>): ()

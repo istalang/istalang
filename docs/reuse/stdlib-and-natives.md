@@ -32,6 +32,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - search and cut a string by UTF-16 offset, so a loop reads on from the last step instead of counting code points from the start → `_find`, `_between` (`src/stdlib/strings/strings.ista`, the module's own)
 - implement `Encodable`/`Decodable` in `.ista` for a `Stringable`/`Parsable` type → `json.encodeText`, `json.decodeText` (`src/stdlib/json/json.ista`)
 - write a part of a value as JSON inside a codec → `json.encode(part)`, never `part.toJson()`, so a host gets the same object for a part kept (`src/stdlib/json/json.ista`)
+- keep values through an explicit owner, register cleanup, or start an async job (§16) → `holder`, `onExit`, `start` in `src/stdlib/lifetimes/lifetimes.ista`, re-exported by the prelude
 - wrap a disposable host resource as a `Revertible<T>` in `.ista` → `Revertible.holding` (`src/stdlib/inbox/inbox.ista`)
 - validate a regex from the compiler or `Regex.parse` → `regexProblem` shares the native engine/cache in `src/stdlib/regex/compile.ts`; toolchain roots pass `stdEnvironment()` (`src/stdlib/stdlib-loader.ts`) to `buildProgram`
 - compose project loaders with configured std sources → `stdEnvironment(projectLoaders, sources)` in `src/stdlib/stdlib-loader.ts`; when adding an in-memory project loader separately, use its `projectImports` rule so shipped imports and re-exports resolve within the std library

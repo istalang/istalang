@@ -3,7 +3,7 @@
  * and the tokens before it where the parser can't tell.
  *
  * - Off a line's start, the tokens before the cursor decide first: after a modifier, only its
- *   follower may come (`async fn`, `hold let`); after a `for`'s or a comprehension's target, its
+ *   follower may come (`async fn`, `transient let`); after a `for`'s or a comprehension's target, its
  *   `in`; after an operand, what goes on after one, once a space parts them, and nothing right
  *   against it (`plus(1)‸`), where a word would be glued to the operand. The parser cut off
  *   whatever it could not finish there (a header before its `:`, a guard, a template's `${…}`, a
@@ -19,7 +19,7 @@
  */
 
 import { moduleItemWords } from '../../../../../compiler/syntax/items.ts';
-import type { LabelledScope } from '../../../../../compiler/syntax/statements/index.ts';
+import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
 import {
   followers,
   infixWords,
@@ -90,7 +90,7 @@ export function grammarPositionAt(cursor: Cursor, { parsed }: GrammarPlace): Gra
   if (item !== undefined && startsLine) {
     return statement(parsed, item.block, item.node, surroundings);
   }
-  return heldIn(parsed, parent, node, surroundings);
+  return heldIn(parsed, parent, surroundings);
 }
 
 /**
@@ -141,19 +141,12 @@ function iteratesOver(parent: SyntaxNode, node: SyntaxNode): boolean {
 }
 
 /** What a name held as `node` by `parent` may be, where it starts no item. */
-function heldIn(
-  parsed: Parse,
-  parent: SyntaxNode,
-  node: SyntaxNode,
-  surroundings: Surroundings,
-): GrammarPosition {
+function heldIn(parsed: Parse, parent: SyntaxNode, surroundings: Surroundings): GrammarPosition {
   const operand: GrammarPosition = { kind: 'operand', surroundings };
   switch (parent.kind) {
     case 'Break':
     case 'Continue':
-      return labels(surroundings.scopes.filter(({ kind }) => kind !== 'LabelledBlock'));
-    case 'Call':
-      return holds(parent, node) ? labels(surroundings.scopes) : operand;
+      return labels(surroundings.scopes);
     case 'Reference':
       return passesArgument(parsed, parent) ? { kind: 'referenced' } : operand;
     default:
@@ -167,17 +160,11 @@ function passesArgument({ chain }: Parse, reference: SyntaxNode): boolean {
   return holder?.kind === 'Call' || holder?.kind === 'NamedArgument';
 }
 
-/** `hold(‸`: the label of a scope to hold until (§7.1); the parser reads it as a call. */
-function holds(call: Extract<SyntaxNode, { readonly kind: 'Call' }>, node: SyntaxNode): boolean {
-  const { callee } = call;
-  return callee.kind === 'Identifier' && callee.text === 'hold' && callee !== node;
-}
-
 function words(admitted: readonly Word[]): GrammarPosition {
   return { kind: 'words', words: admitted };
 }
 
-function labels(scopes: readonly LabelledScope[]): GrammarPosition {
+function labels(scopes: readonly Loop[]): GrammarPosition {
   return {
     kind: 'labels',
     labels: scopes.flatMap(({ label }) => (label === undefined ? [] : [label])),
@@ -229,7 +216,7 @@ function modifierBefore(
   if (before === undefined) {
     return undefined;
   }
-  const word = heldLabelOf(tree, before) ?? before;
+  const word = before;
   const text = tree.source.text.slice(word.span.start, word.span.end);
   return isModifier(text) && standsAsModifier[text](tree, word) ? { text, word } : undefined;
 }
@@ -250,7 +237,6 @@ const standsAsModifier: Readonly<Record<Modifier, (tree: SyntaxTree, word: Token
   ista: (tree, word) => startsHead(tree, word),
   async: () => true,
   shared: (tree, word) => startsItemOf('Module', tree, word),
-  hold: (tree, word) => startsItemOf('Block', tree, word),
   transient: (tree, word) => startsItemOf('Block', tree, word),
   sendable: (tree, word) => readAsType(tree, word),
   inert: (tree, word) => readAsType(tree, word),
@@ -292,21 +278,6 @@ function takesAlone(tree: SyntaxTree, word: Token): boolean {
 
 function readAsType(tree: SyntaxTree, word: Token): boolean {
   return nodesAt(tree, word.span.start).some(({ kind }) => kind === 'NamedType');
-}
-
-/** The `hold` of `hold(label)` when `closing` is its `)`, which `let` or `const` follows. */
-function heldLabelOf(tree: SyntaxTree, closing: Token): Token | undefined {
-  if (closing.kind !== ')') {
-    return undefined;
-  }
-  const call = nodesAt(tree, closing.span.start).find(
-    (node) => node.kind === 'Call' && extentIn(tree, node).end === closing.span.end,
-  );
-  if (call?.kind !== 'Call' || call.callee.kind !== 'Identifier' || call.callee.text !== 'hold') {
-    return undefined;
-  }
-  const { start } = extentIn(tree, call.callee);
-  return codeTokensOf(tree).find(({ span }) => span.start === start);
 }
 
 /**

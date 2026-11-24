@@ -321,14 +321,14 @@ describe('comparison and membership resolution', () => {
     'struct P { x: Int }',
     'fn op_compare<T>(a: P, b: T) -> Int: 0',
     'fn op_compare<T>(a: T, b: P) -> Int: 0',
-    'struct Holder { item: P }',
-    'fn f(p: P, h: Holder) -> Bool:',
+    'struct Envelope { item: P }',
+    'fn f(p: P, h: Envelope) -> Bool:',
   ];
 
   it.each([
     ['a binary comparison', '  p < p', 'p < p'],
     ['a chained comparison link', '  p < p < p', 'p < p'],
-    ['a pattern field ordering', '  h is Holder{item < p}', 'item < p'],
+    ['a pattern field ordering', '  h is Envelope{item < p}', 'item < p'],
   ])('reports an ambiguous compare on %s', (_case, line, spanText) => {
     const { codes, spanTexts } = reported([...ambiguous, line].join('\n'));
     // The two `op_compare`s clash where declared too, as any two a call fits alike do (§6.3).
@@ -340,14 +340,14 @@ describe('comparison and membership resolution', () => {
     'struct P { x: Int }',
     'struct Wrap<T> { inner: T }',
     'fn op_compare<T is Comparable>(a: Wrap<T>, b: Wrap<T>) -> Int: op_compare(a.inner, b.inner)',
-    'struct Holder { item: Wrap<P> }',
-    'fn f(w: Wrap<P>, h: Holder) -> Bool:',
+    'struct Envelope { item: Wrap<P> }',
+    'fn f(w: Wrap<P>, h: Envelope) -> Bool:',
   ];
 
   it.each([
     ['a binary comparison', '  w < w', 'w < w'],
     ['a chained comparison link', '  w < w < w', 'w < w'],
-    ['a pattern field ordering', '  h is Holder{item < w}', 'item < w'],
+    ['a pattern field ordering', '  h is Envelope{item < w}', 'item < w'],
   ])('reports an unmet constraint on %s', (_case, line, spanText) => {
     const { codes, spanTexts } = reported([...unmetConstraint, line].join('\n'));
     expect(codes[0]).toBe(reports.notConforming.code);

@@ -24,7 +24,7 @@ struct _Link<M>:
 ista fn create<M>() -> Bus<M>: new Bus<M>{}
 
 ista fn send<M>(self: Bus<M>, message: M):
-  drop _publish(self, message)
+  _ = _publish(self, message)
 
 # Sends `message`, retracted from every subscriber that hasn't read it when the holder is released.
 ista fn sendRevertible<M>(self: Bus<M>, message: M) -> Revertible<M>:
@@ -45,7 +45,8 @@ ista fn dispose<M>(self: Bus<M>): ()
 ista fn _publish<M>(bus: Bus<M>, message: M) -> Shared<Bool>:
   const retracted = new Shared<Bool>{value: false}
   const next = Slot.create<_Link<M>>()
-  drop bus->_end.put(_Link{message, retracted, next})
+  const offer = bus->_end.put(_Link{message, retracted, next})
+  drop offer
   bus->_end = next
   retracted
 

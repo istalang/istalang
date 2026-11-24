@@ -9,13 +9,13 @@ struct Marker
 
 struct Box<T>
 
-enum Holder { Empty, Full(marker: Marker) }
+enum Marked { Empty, Full(marker: Marker) }
 
 fn plain(m: Marker) -> String:
   match m:
     case Marker: "marker"
 
-fn nested(slot: Holder) -> String:
+fn nested(slot: Marked) -> String:
   match slot:
     case Full(Marker): "full"
     case Empty: "empty"

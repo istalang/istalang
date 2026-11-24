@@ -77,7 +77,7 @@ function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined
       return (
         field && {
           fixed: true,
-          type: field.named.find((rule) => rule.kind === 'type')?.type ?? {
+          type: field.exactType ?? {
             kind: 'field',
             of,
             key,

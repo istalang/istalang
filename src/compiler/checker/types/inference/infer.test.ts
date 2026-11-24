@@ -134,7 +134,7 @@ describe('never where a value must have its type exactly', () => {
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       '  const empty: Array<Never> = []',
       '  const failing = fail',
-      `  drop ${call}`,
+      `  const value = ${call}`,
     ].join('\n');
     expect(reportedErrors(main)).toEqual([]);
   });
@@ -215,7 +215,7 @@ describe('a parameter the error type met', () => {
       'fn first<T>(xs: Array<T>) -> T: xs[0]',
       'fn same<T>(a: T, b: T) -> T: a',
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      `  drop ${call}`,
+      `  const value = ${call}`,
     ].join('\n');
     expect(reportedErrors(main)).toEqual(
       Array.from({ length: undeclared }, () => binderDiagnostics.undeclared.code),
@@ -267,7 +267,7 @@ describe("a generic function's own call inside its body", () => {
     expect(
       reportedErrors(`${declaration}\nimport * as runtime from 'runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
-ista async fn _main():\n  drop 1`),
+ista async fn _main():\n  _ = 1`),
     ).toEqual([]);
   });
 });

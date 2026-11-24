@@ -1,10 +1,13 @@
-# error: 5025 at 24:3
-# error: 5025 at 29:3
-# error: 5025 at 30:3
+# error: 5025 at 27:3
+# error: 5025 at 32:3
+# error: 5025 at 33:3
+# error: 5025 at 37:3
+# error: 5025 at 38:10
 # A value holding a future, a Result or a disposable must be used, at any depth (§16): a declared
 # struct holds its fields and an enum its variants' fields, as a tuple holds its elements, and a
 # value of a type parameter constrained to be Disposable is disposable. A recursive type holding
-# none of them may be discarded.
+# none of them may be discarded. An explicit discard, including one in a destructuring,
+# still needs an owner for every disposable.
 
 import * as runtime from 'runtime'
 
@@ -29,3 +32,8 @@ ista async fn _main():
   Pending{job: work()}
   outcome()
   chain()
+
+ista fn discardedParts():
+  _ = Pending{job: work()}
+  const (_, answer) = (work(), 1)
+  _ = answer

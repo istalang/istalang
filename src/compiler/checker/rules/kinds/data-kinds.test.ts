@@ -234,10 +234,12 @@ describe('the data rule beside layouts, passes and instantiations', () => {
   });
 
   it("infers a lambda's mark from every value its body handles, a struct holding a kind among them", () => {
-    const holder = [socket, 'struct Holder { s: Socket }'];
-    expect(codesOf(...holder, 'fn main():', '  const f = fn(h: Holder): 1', '  _ = f')).toEqual([]);
+    const holder = [socket, 'struct Envelope { s: Socket }'];
+    expect(codesOf(...holder, 'fn main():', '  const f = fn(h: Envelope): 1', '  _ = f')).toEqual(
+      [],
+    );
     expect(
-      codesOf(...holder, 'live fn main(h: Holder):', '  const f = fn(): h', '  _ = f'),
+      codesOf(...holder, 'live fn main(h: Envelope):', '  const f = fn(): h', '  _ = f'),
     ).toEqual([]);
     expect(
       codesOf(socket, 'live fn outer(s: Socket):', '  const f = fn(): live fn(): s', '  _ = f'),
@@ -299,10 +301,10 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     expect(
       codesOf(
         socket,
-        'struct Holder { s: Socket }',
+        'struct Envelope { s: Socket }',
         'fn touch<T>(x: T): ()',
         'fn asIsta(f: ista fn() -> Unit) -> ista fn() -> Unit: f',
-        'live fn makeIsta(h: Holder) -> ista fn() -> Unit: asIsta touch(h)',
+        'live fn makeIsta(h: Envelope) -> ista fn() -> Unit: asIsta touch(h)',
       ),
     ).not.toEqual([]);
   });

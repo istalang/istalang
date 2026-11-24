@@ -1,8 +1,8 @@
 /**
  * The named and remaining fields established by several struct bounds (§8.1). A name must occur
  * in a bound to establish its presence. Once established, each bound contributes its rule for
- * that name, including a wildcard on a different bound. Indexing a literal reads the entries
- * actually naming it; conformance additionally needs the wildcard evidence.
+ * that name, including a wildcard on a different bound. An explicit exact type remains the
+ * projection in a contradictory row with no possible instance.
  */
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Type } from '../../type/index.ts';
@@ -29,7 +29,7 @@ export class FieldBounds {
   rulesAt(checker: CheckerContext, key: Type): readonly EntryRule[] {
     const name = keyName(key);
     if (name !== undefined) {
-      return this.field(name)?.named ?? [];
+      return this.field(name)?.applicable ?? [];
     }
     if (key.kind === 'keys') {
       return this.others;
@@ -45,7 +45,7 @@ export class FieldBounds {
     );
   }
 
-  /** The rules establishing the name, and every applicable rule in original bound order. */
+  /** The exact type of an established field, if any, and every constraint applying to it. */
   field(name: string) {
     const named: EntryRule[] = [];
     const applicable: EntryRule[] = [];
@@ -58,6 +58,12 @@ export class FieldBounds {
         applicable.push(model.others);
       }
     }
-    return named.length === 0 ? undefined : { named, applicable };
+    return named.length === 0
+      ? undefined
+      : { exactType: exactType(named) ?? exactType(applicable), applicable };
   }
+}
+
+function exactType(rules: readonly EntryRule[]): Type | undefined {
+  return rules.find((rule) => rule.kind === 'type')?.type;
 }

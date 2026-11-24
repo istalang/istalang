@@ -280,7 +280,7 @@ src/
                                                                  (places.ts), each exit and branch test (exits.ts), and the blocks' order with each field
                                                                  loop's passes run once per field (layout.ts); the one place a body's `await`s and
                                                                  `select`s are lowered (flow-waits.ts); which reads hold what they read (held-reads.ts),
-                                                                 how each value is used (uses.ts), the arrays `hold`s keep into (hold-lists.ts), and how a
+                                                                 how each value is used (uses.ts), and how a
                                                                  root gives its value (flow-end.ts)
     compile.ts          pipeline coordinator and public compiler API
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,
@@ -408,6 +408,8 @@ Sugar is split by whether it has typing consequences:
 Each phase returns its diagnostics as values; there is no global sink. Codes are unique, with one catalog per phase.
 
 A committed call or function-value use can name a declaration with `@Warn` (§5.5). Body checking notes the declaration and use site after calls are bound. A local function read as a bare callee is a use at that bound call; another read takes it as a value. Once its declarations have been checked, the module resolves the annotation and emits its message. Identical diagnostics across field passes report once. This also permits a callback inside an annotation to reference its owner. Probes contribute no warning.
+
+A synchronous call’s lifetime summary can distinguish a producer from its result (`checker/rules/lifetimes/producer.ts`). The reach analysis follows the invocation result through the original control flow. When every returning path invokes the producer once and preceding effects permit it, a caller with a known closure supplies that result from the closure’s capture slots. Other calls use the ordinary summary. A summary records caller-visible storage that may be overwritten, including writes that add no reach edge. Overwriting a variable or captured cell invalidates facts about its previous callable or future. This lets a holder accumulate results that share a child while preserving the check for a result that reaches the holder itself.
 
 ## Seams and composition
 

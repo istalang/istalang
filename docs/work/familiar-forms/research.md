@@ -3,8 +3,8 @@ description: implementation contracts and regression cases for each P6 batch on 
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_verified: 2026-11-24
+last_updated: 2026-11-24
 tags: [proposal-6, research, familiar-forms]
 ---
 
@@ -56,8 +56,9 @@ Use the existing public `Bindings.exportsOf` query. Consolidate direct binder re
 
 ## Rules 2, 6, 15 and 22 · Calls, patterns and library operations
 
-- P21 already passes semantic data from `compiler/compile.ts` (`anyGroupingsOf`) through the CLI and workspace into `formatModule`. Extend that handoff with checked alias-use edits. Match result, receiver, asyncness, marks, parameter modes, generics/bounds and rest shape. Check against the original target declaration and reject cycles or a missing/ambiguous target. Rebind labels by position. Verify target overload, parameter bindings and evaluation order for the *whole* edited use. Suppress a rewrite that would change them, including after an import rename or shadowing; keep navigation to the resolved target. Cover values, defaults, named calls with reordered labels, syntax errors vs independent type errors, CLI/LSP parity, quick fixes and idempotence.
-- Exercise both alias directions at their public calls: array `any/all` and future `some/every`. Check the future aliases against their canonical operations for success and failure, and verify that formatting `futures.some(fs)` and `futures.every(fs)` preserves the module qualifier.
+- A bodyless `@AliasFor{"name"}` header names one declaration in its module. Check that the target is unique before comparing its signature. Missing or overloaded targets give a declaration error. On an unambiguous method or namespace-qualified call, formatting and the quick fix can replace the name and translate named argument labels by their bound parameter positions. Preserve the qualifier, argument order and expressions. Bare calls and function values keep their spelling. When overloads compete at the use site, formatting keeps the written call. An explicit request to rewrite it reports the conflict and makes no edits.
+- Check ordinary function renaming through the existing LSP `textDocument/rename` provider. A developer renaming a function across modules should get edits for its declaration and references. Use the existing reference index for any directly written alias targets that participate in that operation. Keep alias canonicalization in the formatter and quick fix.
+- Exercise array `any/all` and future `some/every` through their public calls. Check future success, failure and the returned future’s cancellation behavior. Verify that formatting `futures.some(fs)` and `futures.every(fs)` preserves the module qualifier.
 - Record `@Warn` on committed uses only, including function values and calls through aliases. One call emits one warning. Test `unique` using language equality, map writes through a mutable place, and array and string slice warnings. Reconcile the std’s own calls. Rule 15 covers bare names in testing patterns, with control cases for qualified constants, shorthand fields, `as` bindings and declaration patterns. Rule 22 exercises both interpolation and String concatenation for present/absent values, plus a union with a non-Stringable member. Adding `None.toString` also makes `any(Stringable) | None` collapse under P21. Exercise a boxed None with interpolation and postfix propagation after Rules 11 and 22 integrate.
 - Test signed quotient/remainder identities for all divisor signs, truncating versus flooring, mixed Decimal/Int arguments and panics at zero. Audit sign-sensitive uses in `decimal.ista` and `time.ista`. The operator diagnostic belongs to the parser; the lexical batch owns token boundaries.
 

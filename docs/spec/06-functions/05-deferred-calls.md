@@ -1,10 +1,10 @@
 ---
-description: the deferred-call form g f(args): what runs now, what g takes, what is captured; read before changing deferred calls, spawn or defer syntax
+description: the deferred-call form g f(args): what runs now, what g takes, what is captured; read before changing deferred calls, callable structs or deferred-call syntax
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -18,7 +18,7 @@ retry(times: 5) fetchUser(id)          # g's own arguments in parentheses
 pool.submit encode(file)               # a method takes it, its receiver as self
 retry load(id).process()               # load(id) runs now, process() later
 spawn purchase(req)                    # req now, purchase(req) in a new instance (§17.1)
-_ = defer log(x)                       # x now, log(x) as the block ends (§16)
+const cleanup = onExit log(x)          # x now, log(x) as the block ends (§16)
 ```
 
 - **Shape.** A name, or a path of names joined by `.`, maybe called with arguments of its own, then on its line a call. Parsing reads it from the text alone, so it never depends on what a name means; a range's `by` stays the range's.
@@ -29,4 +29,4 @@ _ = defer log(x)                       # x now, log(x) as the block ends (§16)
 - **Nesting** reads from the right: `a b c(x)` is `a(fn(): b(fn(): c(x)))`, with `x` computed once, now.
 - **The bracket form passes a value:** `retry(makeAttempt(x))` calls `makeAttempt` now and passes the function it gives.
 - **A missing comma.** `[a b(c)]` reads as a deferred call. Where `a` is a value and no function, the error points at the comma likely missing after it.
-- **No call needs a keyword.** `spawn` and `defer` are functions called this way (§16, §17.1), as is any function taking a call to run later.
+- **No call needs a keyword.** `spawn` and `onExit` are functions called this way (§16, §17.1), as is any function taking a call to run later. A callable struct’s selected `op_call` can receive the deferred call the same way (§6.2).

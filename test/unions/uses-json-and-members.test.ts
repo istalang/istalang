@@ -219,8 +219,8 @@ describe('JSON codecs for `T | None`, `T??`, and literal unions (§6, §17.4)', 
     expect(
       await runMain(
         'String',
-        'const n: None = none\n  `${json.stringify(n)}|${json.stringify(Holder{n: none})}`',
-        ["import * as json from 'json'", 'struct Holder { n: None }'],
+        'const n: None = none\n  `${json.stringify(n)}|${json.stringify(Wrapper{n: none})}`',
+        ["import * as json from 'json'", 'struct Wrapper { n: None }'],
       ),
     ).toBe('null|{"n":null}');
   });

@@ -3,7 +3,7 @@
 # error: 5014 at 16:24
 # An `Error`'s `trace` defaults to the frames where it is built (§5.2, §12), which compile time
 # can't compute: a top-level constant can't be an Error built that way. Its other fields are
-# required. `drop` discards a value; dropping a variable releases it (§16).
+# required.
 
 import * as runtime from 'runtime'
 
@@ -18,4 +18,4 @@ fn uncoded() -> Error: Error{message: "m"}
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const kept = note()
-  drop kept
+  _ = kept

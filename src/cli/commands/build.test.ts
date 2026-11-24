@@ -86,7 +86,7 @@ describe('ista build', () => {
   it("opens the host's store, kept in memory", async () => {
     const root = project({
       'main.ista':
-        "import * as runtime from 'runtime'\nimport Runtime from 'runtime'\nlive async fn main() -> Int:\n  _ = await Runtime.open(runtime.hostStore())\n  2\n",
+        "import * as runtime from 'runtime'\nimport Runtime from 'runtime'\nlive async fn main() -> Int:\n  const rt = await Runtime.open(runtime.hostStore())\n  2\n",
     });
     const out = output();
     expect((await ista(root, 'build', 'main.ista', '--out', out)).code).toBe(0);

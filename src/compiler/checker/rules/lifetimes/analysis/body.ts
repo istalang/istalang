@@ -28,14 +28,18 @@ import type { Type } from '../../../types/type/index.ts';
 import { cycleRelevance } from '../escaping.ts';
 import type { Violation } from '../finding.ts';
 import { type Input, type InputPair, inputKey } from '../input.ts';
+import type { CallSummary } from '../producer.ts';
 import type { NodeId } from '../reach-state.ts';
 import type { Conversion, GivenValue, Requirement, Summary, TypedCycle } from '../summary.ts';
+import type { At } from './bindings.ts';
 import { cycleOf } from './cycles.ts';
 import type { FlowState } from './flow-state.ts';
 import { apart, candidatesIn } from './inputs.ts';
 import type { Nodes, TypeFacts } from './nodes.ts';
+import { endPathsFrom, endPathsThrough } from './paths.ts';
 import type { ReachPairs } from './reach-pairs.ts';
 import { runUnseen, type UnseenCall } from './unseen.ts';
+import { changeValue } from './value-change.ts';
 
 /** What an analysis reads beyond its body: types, and what the functions it calls do. */
 export interface AnalysisContext {
@@ -45,7 +49,7 @@ export interface AnalysisContext {
     readonly pairs: ReachPairs;
   };
   /** What `call`'s function does; undefined where that is code nobody can see. */
-  readonly calleeSummary: (call: FunctionCall) => Summary | undefined;
+  readonly calleeSummary: (call: FunctionCall) => CallSummary | undefined;
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
   /** `type`, written in `call`'s function, as `call` instantiates it. */
   readonly substitute: (type: Type, call: FunctionCall) => Type;
@@ -99,16 +103,23 @@ export class BodyAnalysis {
   readonly always = new Map<string, TypedCycle>();
   readonly leaks = new Map<string, Input>();
   readonly calls = new Map<string, Input>();
+  readonly reassigns = new Map<string, Input>();
   /** What it puts into an `any` whose witnesses only its instantiation names. */
   readonly conversions = new Map<string, Conversion>();
   /** Analyses a nested function, its closure made at `site`, its findings joining this one's. */
-  readonly analyzeNested: (flow: FlowFunction, site: NodeOf<string>) => NestedResult;
+  readonly analyzeNested: (
+    flow: FlowFunction,
+    site: NodeOf<string>,
+    signature: Type | undefined,
+  ) => NestedResult;
   /** Whether its callers are seen, so it may rely on what they are required to see to. */
   readonly separates: boolean;
   /** The inputs code it runs unseen may reach. */
   readonly access = new Map<string, Input>();
   #recording = false;
   unseen = false;
+  invocationOrdered = false;
+  observesHeap = false;
 
   constructor(
     nodes: Nodes,
@@ -145,71 +156,15 @@ export class BodyAnalysis {
     return found?.kind === 'temporary' ? undefined : value;
   }
 
-  /** `variable` takes `from`'s value, ending the paths from what it held. */
-  assign(state: FlowState, variable: ValueId, from: ValueId): void {
-    this.endPathsFrom(state, variable);
-    if (state.reach.isLive(from)) {
-      state.reach.copy(variable, from);
-      this.carryPaths(state, variable, from);
-    } else {
-      state.reach.fresh(variable);
-    }
-  }
-
-  /** `into`, a copy of `from`, has the parts read of it read of `into` too: one value. */
-  carryPaths(state: FlowState, into: NodeId, from: NodeId): void {
-    for (const path of this.nodes.pathsFrom(from).filter((each) => state.reach.isLive(each))) {
-      const read = this.nodes.pathOf(path);
-      if (read !== undefined) {
-        const carried = this.nodes.path(into, read.part, read.kind, read.type);
-        state.reach.copy(carried, path);
-        this.carryPaths(state, carried, path);
-      }
-    }
-  }
-
   /** `value` ends, and the paths from it. */
   release(state: FlowState, value: ValueId): void {
-    this.endPathsFrom(state, value);
+    endPathsFrom(this.nodes, state, value);
+    if (this.nodes.isCell(value)) {
+      endPathsFrom(this.nodes, state, this.nodes.cell(value));
+    }
     state.reach.kill(value);
     state.callees.delete(value);
     state.gives.delete(value);
-  }
-
-  /** Ends the paths read from `root`, and from those. */
-  endPathsFrom(state: FlowState, root: NodeId): void {
-    for (const path of this.nodes.pathsFrom(root)) {
-      if (state.reach.isLive(path)) {
-        this.endPath(state, path);
-      }
-    }
-    for (const [value, named] of state.canon) {
-      if (named === root) {
-        state.canon.delete(value);
-      }
-    }
-  }
-
-  endPath(state: FlowState, path: NodeId): void {
-    this.endPathsFrom(state, path);
-    state.reach.kill(path);
-  }
-
-  /**
-   * Ends the paths read through the cell `holder`'s write lands in: through a handle that may be
-   * it, or, where the holder is known only as reached from a node (`exact` false), one that node
-   * may reach. A path through any other cell names what it did.
-   */
-  endPathsThrough(state: FlowState, { node: holder, exact }: Written): void {
-    const written = (root: NodeId) =>
-      state.reach.aliases(root, holder) || (!exact && state.reach.reaches(holder, root));
-    const through = this.nodes.allPaths().filter((path) => {
-      const read = this.nodes.pathOf(path);
-      return read?.kind === 'through' && state.reach.isLive(path) && written(read.root);
-    });
-    for (const path of through.filter((each) => state.reach.isLive(each))) {
-      this.endPath(state, path);
-    }
   }
 
   /**
@@ -263,7 +218,7 @@ export class BodyAnalysis {
    */
   link(state: FlowState, holder: Written, value: NodeId, inside: boolean): void {
     state.reach.link(holder.node, value, { exact: holder.exact, inside });
-    this.endPathsThrough(state, holder);
+    endPathsThrough(this.nodes, state, holder);
   }
 
   /**
@@ -326,14 +281,19 @@ export class BodyAnalysis {
    * calls as it was, which its caller may know (design.md §5.4); noted as called.
    */
   calledInput(state: FlowState, callee: NodeId): Input | undefined {
+    const known = state.callees.get(callee);
     const named = this.canonOf(state, callee);
-    const slot = this.nodes.inputs.find(
-      (each) => each.value === named && each.input.kind !== 'cell' && each.input.kind !== 'global',
-    );
-    if (slot !== undefined && this.recording) {
-      this.calls.set(inputKey(slot.input), slot.input);
+    const input: Input | undefined =
+      known?.kind === 'parameter'
+        ? { kind: 'parameter', index: known.index }
+        : this.nodes.inputs.find(
+            (slot) =>
+              slot.value === named && (slot.input.kind === 'capture' || slot.input.kind === 'self'),
+          )?.input;
+    if (input !== undefined && this.recording) {
+      this.calls.set(inputKey(input), input);
     }
-    return slot?.input;
+    return input;
   }
 
   /** The node an input is known by: as given, or a reference parameter's own, its caller's place. */
@@ -428,8 +388,8 @@ export class BodyAnalysis {
  * After `value` is written into a place `holder`'s own cell holds, the variable `place` naming that
  * place's value holds it too: a captured `let` is its cell's value and a variable at once.
  */
-export function placeHolds(state: FlowState, holder: Written, place: NodeId, value: NodeId): void {
+export function placeHolds(at: At, holder: Written, place: NodeId, value: NodeId): void {
   if (place !== holder.node && holder.exact) {
-    state.reach.contain(place, value);
+    changeValue(at, place, { kind: 'mutation', from: value });
   }
 }

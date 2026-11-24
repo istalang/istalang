@@ -231,11 +231,10 @@ describe('completion asks what encloses a position', () => {
       ['fn f():', '  outer: for i in [1]:', '    const g = fn(): { break ‸ }', '  1'],
       [],
     ],
-    ['a labelled block, to hold', ['fn f():', '  batch:', '    hold(‸', '  1'], ['batch']],
     [
-      'a labelled block, to break',
-      ['fn f():', '  batch:', '    while true:', '      break ‸', '  1'],
-      [],
+      'a labelled loop across an inner block',
+      ['fn f():', '  outer: while true:', '    if true:', '      break ‸', '  1'],
+      ['outer'],
     ],
   ])('labels through %s', (_title, lines, labels) => {
     expect(names(...lines)).toEqual(labels);
@@ -293,10 +292,6 @@ describe('completion offers the words that go on after what is written', () => {
   });
 
   it.each([
-    ['`hold` starting a line', ['fn f():', '  hold ‸', '  1'], ['let', 'const']],
-    ['`hold` after a `;`', ['fn f():', '  const a = 1; hold ‸', '  1'], ['let', 'const']],
-    ['`hold` in a block', ['fn f():', '  const a = { hold ‸ }', '  1'], ['let', 'const']],
-    ['`hold` and its label', ['fn f():', '  batch:', '    hold(batch) ‸', '  1'], ['let', 'const']],
     ['`not` after an operand', ['fn f(n: Int):', '  let x = n not ‸', '  1'], ['in']],
     ['`sendable` in a type', ['type F = sendable ‸'], ['fn', 'live', 'ista', 'async']],
     ["`sendable` in a parameter's type", ['fn f(cb: sendable ‸'], ['fn', 'live', 'ista', 'async']],

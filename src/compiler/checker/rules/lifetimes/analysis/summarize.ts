@@ -59,7 +59,9 @@ export function summarize(
     callReach: isAsync ? callReachOf(slots, ends.seen) : [],
     leaks: [...analysis.leaks.values()],
     unseen: analysis.unseen,
+    observesHeap: analysis.observesHeap,
     calls: [...analysis.calls.values()],
+    reassigns: [...analysis.reassigns.values()],
     access: [...analysis.access.values()],
     conversions: [...analysis.conversions.values()],
   });

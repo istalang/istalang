@@ -182,9 +182,9 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
     ].join('\n');
     const body = [
       'const log = new Shared{value: ""}',
-      'const wrapped = wrap(defer(fn(): note(log, "w")))',
-      'const merged = merge<Deferred<"simple">>(defer(fn(): note(log, "m")))',
-      'const box = boxed<Deferred<"simple">>(Box{v: defer(fn(): note(log, "b"))})',
+      'const wrapped = wrap(onExit(fn(): note(log, "w")))',
+      'const merged = merge<Deferred<"simple">>(onExit(fn(): note(log, "m")))',
+      'const box = boxed<Deferred<"simple">>(Box{v: onExit(fn(): note(log, "b"))})',
       'note(log, "1")',
       'drop wrapped',
       'note(log, "2")',

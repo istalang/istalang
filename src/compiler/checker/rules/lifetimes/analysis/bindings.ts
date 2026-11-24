@@ -17,6 +17,7 @@ import { argumentsOf, type FunctionCall } from '../../../surface/resolved-call.t
 import { type Input, inputKey } from '../input.ts';
 import type { NodeId } from '../reach-state.ts';
 import type { BodyAnalysis } from './body.ts';
+import { capturedBindings } from './captures.ts';
 import { type FlowState, type MadeClosure, materialize } from './flow-state.ts';
 import { type Owner, placeTarget } from './places.ts';
 
@@ -37,19 +38,22 @@ export type Bindings = ReadonlyMap<string, Bound>;
 
 const unbound: Bound = { nodes: [], owner: undefined };
 
-/** The inputs a call of a function binds by its arguments, from `call`'s binding of `args`. */
+/** Binds the arguments by parameter, naming value operands as `valueNode` says, canonically by default. */
 export function functionBindings(
   at: At,
   call: Pick<FunctionCall, 'binding' | 'function'>,
   args: readonly Argument[],
+  valueNode?: (value: NodeId) => NodeId,
 ): Bindings {
   const bindings = new Map<string, Bound>();
   call.binding.forEach((source, index) => {
     const input: Input = { kind: 'parameter', index };
     if (source.kind === 'argument') {
-      bindings.set(inputKey(input), argumentBound(at, args[source.index]));
+      bindings.set(inputKey(input), argumentBound(at, args[source.index], valueNode));
     } else if (source.kind === 'rest') {
-      const items = argumentsOf(source.items).map((each) => argumentBound(at, args[each]));
+      const items = argumentsOf(source.items).map((each) =>
+        argumentBound(at, args[each], valueNode),
+      );
       bindings.set(inputKey(input), {
         nodes: items.flatMap(({ nodes }) => nodes),
         owner: undefined,
@@ -64,18 +68,11 @@ export function closureBindings(
   at: At,
   closure: MadeClosure,
   callee: NodeId,
-  args: readonly Argument[],
+  args: readonly Argument[] = [],
 ): Bindings {
-  const { nodes } = at.analysis;
-  const bindings = new Map<string, Bound>();
+  const bindings = capturedBindings(at, closure, callee);
   args.forEach((argument, index) => {
     bindings.set(inputKey({ kind: 'parameter', index }), argumentBound(at, argument));
-  });
-  closure.parts.forEach((part, index) => {
-    bindings.set(inputKey({ kind: 'capture', index }), nodesBound(at.state, [part]));
-    if (nodes.isCell(part)) {
-      bindings.set(inputKey({ kind: 'cell', index }), nodesBound(at.state, [nodes.cell(part)]));
-    }
   });
   bindings.set(inputKey({ kind: 'self' }), nodesBound(at.state, [callee]));
   return bindings;
@@ -89,7 +86,7 @@ export function boundIn(at: At, bindings: Bindings, input: Input): Bound {
   if (input.kind === 'path') {
     const { nodes, state } = { nodes: at.analysis.nodes, state: at.state };
     const parts = boundIn(at, bindings, input.of).nodes.flatMap((root) => {
-      const node = nodes.path(root, input.part, input.read, input.type);
+      const node = nodes.path(root, input.part, input.type);
       return state.reach.isLive(node) || materialize(nodes, state, node) ? [node] : [];
     });
     return { nodes: parts, owner: undefined };
@@ -97,12 +94,19 @@ export function boundIn(at: At, bindings: Bindings, input: Input): Bound {
   return bindings.get(inputKey(input)) ?? globalBound(at, input);
 }
 
-function argumentBound(at: At, argument: Argument | undefined): Bound {
+function argumentBound(
+  at: At,
+  argument: Argument | undefined,
+  valueNode?: (value: NodeId) => NodeId,
+): Bound {
   if (argument === undefined) {
     return unbound;
   }
   if (argument.kind === 'value') {
-    const named = at.analysis.canonOf(at.state, argument.value) ?? argument.value;
+    const named =
+      valueNode?.(argument.value) ??
+      at.analysis.canonOf(at.state, argument.value) ??
+      argument.value;
     return nodesBound(at.state, [named]);
   }
   const target = placeTarget(at.analysis, at.state, argument.place);
@@ -118,8 +122,7 @@ function globalBound(at: At, input: Input): Bound {
   if (input.kind !== 'global' && input.kind !== 'watched') {
     return unbound;
   }
-  const slot =
-    input.kind === 'global' ? nodes.globalInput(input.entity, input.type) : nodes.watchedInput();
+  const slot = nodes.namedInput(input);
   if (!at.state.reach.isLive(slot.node)) {
     at.state.reach.fresh(slot.node);
     at.state.reach.markEscaped(slot.node);

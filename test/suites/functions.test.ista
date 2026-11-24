@@ -80,7 +80,7 @@ fn onlyElse() -> Int:
 ista async fn hello() -> Int: 1
 
 ista async fn mockedHello() -> (Result<Int?>, Result<Int?>):
-  hold _ = mock(hello, async fn() -> Int: 2)
+  const helloMock = mock(hello, async fn() -> Int: 2)
   (await spawn<Int?>(hello).result(), await runtime.isolate<Int?>(hello))
 
 ista async fn step() -> Int:
@@ -116,8 +116,8 @@ ista async fn widenedDisposal() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}
   const widened: ista async fn(Shared<Array<String>>) -> Int? = worker
   if true:
-    _ = defer(fn(): log->value.push("earlier defer"))
-    _ = widened(log)
+    const cleanup = onExit(fn(): log->value.push("earlier defer"))
+    const running = widened(log)
   log->value
 
 ista async fn later(value: Int) -> Int:
@@ -143,7 +143,8 @@ ista async fn widenedSharedFuture() -> (Int?, Int):
 ista async fn droppedWhileStored() -> Int:
   const stored = new Stored{future: later(9)}
   const widened: ista fn(Stored) -> Future<Int?, "ista"> = storedFuture
-  drop widened(stored)
+  const converted = widened(stored)
+  drop converted
   await stored->future
 
 ista fn watched(log: Shared<Array<Int>>) -> Future<Int, "ista">:
@@ -175,7 +176,8 @@ ista async fn widenedWeaklyWatchedFuture() -> (Int?, Int):
   else: (none, 0)
 
 ista fn greetingDefault() -> Int:
-  drop greeting(2)
+  const call = greeting(2)
+  drop call
   10
 
 ista async fn greeting(x: Int = greetingDefault()) -> Int: x + 1
@@ -229,7 +231,7 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await widenedWaitingAt(), ["step-1"])
   )
   test(
-    "an async function widened is disposed as its own call, before an earlier defer"
+    "an async function widened is disposed as its own call, before an earlier onExit callback"
     async fn(): assertEq(await widenedDisposal(), ["worker disposing", "earlier defer"])
   )
   test(

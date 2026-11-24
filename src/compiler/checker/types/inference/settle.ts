@@ -226,13 +226,11 @@ export function settleOne(
     : related;
   const qualifier = view.qualifierOf(parameter);
   const least = qualifier?.order.settlesLeast === true ? qualifier : undefined;
-  // An equality the expected type advises is rule 2's to choose, as an upper bound. A mark takes the
-  // least its bounds allow instead (proposal 8, Rule 3): what consumes it only bounds it.
+  // An invariant result position fixes the mark the destination can hold. A covariant position
+  // only bounds it above, so the mark still settles to the least allowed (§8.1, §9.2).
   const decide = (of: VariableBounds) =>
     (of.equal === undefined || isAdvice(of.equal) ? undefined : of.equal.type) ??
-    (view.isAtTop(parameter) || least !== undefined
-      ? undefined
-      : expectedChoice(parameter, of, view, settling)) ??
+    (view.isAtTop(parameter) ? undefined : expectedChoice(parameter, of, view, settling)) ??
     lowerJoin(parameter, of, view) ??
     (least === undefined
       ? upperChoice(of, view)
@@ -328,8 +326,8 @@ function expectedChoice(
   view: SettlingView,
   settling: Settling,
 ): Type | undefined {
-  // An invariant position gives the expected type as an equality, which chooses as an upper bound.
-  const given = bounds.equal === undefined ? bounds.upper : [bounds.equal, ...bounds.upper];
+  const upper = view.qualifierOf(parameter)?.order.settlesLeast === true ? [] : bounds.upper;
+  const given = bounds.equal === undefined ? upper : [bounds.equal, ...upper];
   const call = view.callOf(parameter);
   return given
     .filter((bound) => fromConsumer(bound, call))

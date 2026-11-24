@@ -20,14 +20,14 @@ it('constructs a recursive enum selected by an associated match in branches and 
   expect(
     codesOf(
       'type R = Result<Int, Array<R>>',
-      'struct Holder<T>:',
+      'struct Selector<T>:',
       '  value: T',
       '  type Output = match T:',
       '    case Int: R',
       '    case _: Bool',
       'fn id<T>(x: T) -> T: x',
-      'fn nested() -> Holder<Int>.Output: id(Ok(9))',
-      'fn branch(flag: Bool, x: R) -> Holder<Int>.Output: if flag: Ok(x?) else: Err([x])',
+      'fn nested() -> Selector<Int>.Output: id(Ok(9))',
+      'fn branch(flag: Bool, x: R) -> Selector<Int>.Output: if flag: Ok(x?) else: Err([x])',
     ),
   ).toEqual([]);
 });

@@ -338,7 +338,7 @@ function functionsOf(program: Program): readonly FunctionDeclaration[] {
 describe("an imported function's name before a '.'", () => {
   it('denotes no call, since only a function of the module can enclose one', () => {
     const files = {
-      main: "import helper from 'lib'\nista async fn f():\n  drop helper.disposing()",
+      main: "import helper from 'lib'\nista async fn f():\n  _ = helper.disposing()",
       lib,
     };
     expect(boundReport(files)).toEqual(reportedOnce(4016, 'helper'));

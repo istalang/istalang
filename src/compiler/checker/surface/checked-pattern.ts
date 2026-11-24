@@ -18,7 +18,6 @@ import type {
   LiteralPattern,
   StructPattern,
   VariantCallPattern,
-  WildcardPattern,
 } from '../../syntax/patterns.ts';
 import type { For, VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
@@ -109,11 +108,10 @@ export type ArrayStep =
     };
 
 /**
- * A name a target binds, or a `_` in it, a variable with no name that holds its part all the same
- * (§4.5, §16): its part's type, and the steps to it from the whole value.
+ * A name that owns part of a destructured value (§4.5, §16), with the steps to reach its part.
  */
 export interface TargetBinding {
-  readonly name: Identifier | WildcardPattern;
+  readonly name: Identifier;
   readonly type: Type;
   /** Tuple element positions and struct steps from the whole value, outermost first. */
   readonly path: readonly TargetStep[];

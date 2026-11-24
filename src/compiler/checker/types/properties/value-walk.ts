@@ -14,7 +14,8 @@
  *   walk itself visits each part, its path ending every cycle.
  * - Questions differ only in how a declared type, an unreduced type `match` and a function hold
  *   parts, so those are the view's: what a value keeps (`heldView`), what code handling it may come
- *   to hold (`handledView`, the data kind's), and what its layout reads (`laidOutView`).
+ *   to hold (`handledView`, the data kind's), and what its layout reads (`laidOutView`). A search
+ *   for known storage also visits the named fields that an opaque record's bounds guarantee.
  * - A type reached again on its own path is not walked into again (coinductive): it says only
  *   what the fold says of a type reached again, nothing more for most, the
  *   type itself for a fold looking for it (a struct holding itself, a handle a cell points back
@@ -34,13 +35,14 @@ import { typeParametersOf } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
-import { type MatchType, unfolded } from '../type/computed-types.ts';
+import { isOpaque, type MatchType, unfolded } from '../type/computed-types.ts';
 import { nominalPartsOf } from '../type/field-projections.ts';
-import type { FunctionType, NominalType, Type } from '../type/index.ts';
+import { type FunctionType, membersOf, type NominalType, type Type } from '../type/index.ts';
 import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 
-/** How a question reads the parts a declared type, a type `match` and a function hold. */
+/** Each view selects which type information establishes a held part for its question. */
 export interface ValueView {
+  readonly boundedFields?: (type: Type) => readonly Type[];
   readonly nominal: (type: NominalType) => readonly Type[];
   readonly match: (type: MatchType) => readonly Type[];
   readonly function: (type: FunctionType) => readonly Type[];
@@ -185,7 +187,10 @@ const partsByKind: Handlers<ValueView, Type, [], readonly Type[]> = {
 
 /** What a value of `type` holds one level down, as `view` reads it (the banner). */
 export function heldPartsOf(view: ValueView, type: Type): readonly Type[] {
-  return handlerOf(partsByKind, type)(view, type);
+  const parts = handlerOf(partsByKind, type)(view, type);
+  return view.boundedFields !== undefined && isOpaque(type)
+    ? [...parts, ...view.boundedFields(type)]
+    : parts;
 }
 
 /**
@@ -285,13 +290,22 @@ class ValueWalk<A> {
   }
 }
 
-/** The first type a value of `type` keeps, itself first, that `picks` picks; undefined if none. */
+/** The first known stored part matching `picks`, including `type` itself and fields its bounds guarantee. */
 export function heldType(
-  reader: HeldReader,
+  reader: HeldReader & Pick<CheckerContext, 'typeRules'>,
   type: Type,
   picks: (part: Type) => boolean,
 ): Type | undefined {
-  return foldValue<Type | undefined>(heldView(reader), type, {
+  const rules = reader.typeRules;
+  const view: ValueView = {
+    ...heldView(reader),
+    // A literal row key establishes a stored field. Other keys and trait getters promise no storage.
+    boundedFields: (part) =>
+      membersOf(rules.keysOf(part, [])).flatMap((key) =>
+        key.kind === 'literal' ? (rules.fieldType(part, key) ?? []) : [],
+      ),
+  };
+  return foldValue<Type | undefined>(view, type, {
     again: () => undefined,
     own: (part) => (picks(part) ? part : undefined),
     join: (first, second) => first ?? second,

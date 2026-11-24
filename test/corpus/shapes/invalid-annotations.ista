@@ -15,5 +15,5 @@ fn f(p: { id: Int @Note{"x"} }) -> Int: p.id
 
 struct Wrapper { data: { value: Int @JsonName{"v"} } }
 
-struct Holder:
-  data: { value: Int @Holder{data: struct{value: 1}} }
+struct Payload:
+  data: { value: Int @Payload{data: struct{value: 1}} }

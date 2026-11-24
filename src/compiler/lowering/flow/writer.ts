@@ -40,7 +40,6 @@ import { exitWriters } from './exits.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
 import { FlowWaits } from './flow-waits.ts';
 import { heldReads, readFactsOf } from './held-reads.ts';
-import { HoldLists } from './hold-lists.ts';
 import { type FlowLayout, layoutOf } from './layout.ts';
 import { operationWriters } from './operations.ts';
 import { type FlowUses, usesOf } from './uses.ts';
@@ -81,10 +80,8 @@ export class FlowWriter {
   readonly #labels = new Map<BlockId, Label>();
   /** How many registers the entry had where each block written so far began. */
   readonly #started = new Map<BlockId, number>();
-  /** Where what each held variable holds is kept until (§16). */
   readonly #uses: FlowUses;
   readonly waits: FlowWaits;
-  readonly holdLists = new HoldLists();
   /** The reads that hold their value (held-reads.ts), decided before the flow is written. */
   #held: ReadonlySet<ValueId> = new Set();
   /** The writes of a variable living in a cell that make its cell (variables.ts). */
@@ -119,9 +116,6 @@ export class FlowWriter {
     const first = code.registerCount;
     const { order } = this.#layout;
     this.#held = heldReads(this.flow, readFactsOf(this));
-    for (const [value, until] of this.#uses.kept) {
-      this.holdLists.listOf(this.context, until, this.typeOf(value), this.flow.root.span);
-    }
     for (const [position, block] of order.entries()) {
       this.#block = block;
       this.#next = order[position + 1];
@@ -131,8 +125,7 @@ export class FlowWriter {
     }
     code.place(this.#after);
     if (this.end.kind !== 'return') {
-      const kept = this.holdLists.keptUntil('function');
-      givenInline(code, this.end, { first, kept }, this.flow.root.span);
+      givenInline(code, this.end, first, this.flow.root.span);
     }
     const last = this.flow.blocks[order.at(-1) ?? 0]?.exit;
     if (this.end.kind === 'return' && last?.kind === 'stop') {
@@ -303,13 +296,9 @@ export class FlowWriter {
     code.emit({ kind: 'move', span, dst: register, src: taken });
   }
 
-  /** The registers `values` end: each one's and its extras, a held one's lists where it ends. */
+  /** The registers `values` end: each one's register and its extras. */
   registersEnding(values: readonly ValueId[]): readonly Register[] {
     const registers = values.flatMap((value) => {
-      const until = this.#uses.kept.get(value);
-      if (until !== undefined) {
-        return until === 'function' ? [] : this.holdLists.keptUntil(until);
-      }
       if (this.#aliases.has(value)) {
         return [];
       }
@@ -317,18 +306,6 @@ export class FlowWriter {
       return known === undefined ? [] : [known, ...(this.#extras.get(value) ?? [])];
     });
     return [...new Set(registers)];
-  }
-
-  /**
-   * Lets go of `registers`, if there are any; a list of what `hold`s keep, let go of where its
-   * scope ends, is made anew, empty, for the scope's next run.
-   */
-  release(registers: readonly Register[], span: AnchoredSpan): void {
-    const { code } = this.context;
-    code.letGo(registers, span);
-    for (const list of registers.filter((register) => this.holdLists.has(register))) {
-      code.emit({ kind: 'array', span, dst: list, elements: [] });
-    }
   }
 
   // Blocks.
@@ -349,9 +326,7 @@ export class FlowWriter {
       const { code, variables } = this.context;
       const turns = code.registersSince(started);
       code.letGo(
-        turns.filter(
-          (register) => !(variables.isVariable(register) || this.holdLists.has(register)),
-        ),
+        turns.filter((register) => !variables.isVariable(register)),
         span,
       );
     }

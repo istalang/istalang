@@ -1,5 +1,5 @@
 # error: 5101 at 9:18
-# error: 5101 at 18:14
+# error: 5101 at 18:24
 # error: 5001 at 19:18
 # An Instance<T> is what spawn gives (§17.1): its result() copies the outcome out, so T must be
 # sendable, and as a handle it never crosses to the host.
@@ -15,5 +15,5 @@ fn twice(n: Int) -> Int: n * 2
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const s = spawn slot()
-  drop await s.result()
+  const result = await s.result()
   const n: Int = spawn twice(1)

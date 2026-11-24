@@ -21,6 +21,9 @@ import type { BodyAnalysis } from './body.ts';
 import type { FlowState } from './flow-state.ts';
 import { apart, candidatesIn } from './inputs.ts';
 
+import { endPath } from './paths.ts';
+import { cellMayChange } from './value-change.ts';
+
 /** A call of code nobody sees: what it was given, and whether nobody can know that code. */
 export interface UnseenCall {
   readonly given: readonly NodeId[];
@@ -42,7 +45,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
   for (const path of analysis.nodes.allPaths()) {
     const read = analysis.nodes.pathOf(path);
     if (read?.kind === 'through' && state.reach.isLive(path) && reached.has(read.root)) {
-      analysis.endPath(state, path);
+      endPath(analysis.nodes, state, path);
     }
   }
   if (call !== undefined) {
@@ -53,6 +56,11 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
     state,
     [...reached].filter((node) => state.reach.isLive(node)),
   );
+  for (const node of reached) {
+    if (analysis.nodes.isCellNode(node) && state.reach.isLive(node)) {
+      cellMayChange({ analysis, state }, node);
+    }
+  }
 }
 
 /** What code given `given` may reach: those, the globals, what was leaked, and what they reach. */

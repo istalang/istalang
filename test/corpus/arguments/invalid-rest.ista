@@ -1,10 +1,10 @@
 # error: 5115 at 10:13
 # error: 5116 at 12:17
 # error: 5117 at 14:17
-# error: 5121 at 22:18
-# error: 5122 at 23:14
-# error: 5001 at 24:16
-# error: 5001 at 25:16
+# error: 5121 at 22:16
+# error: 5122 at 23:12
+# error: 5001 at 24:14
+# error: 5001 at 25:14
 # A rest parameter is the last, an Array<T> with no default; a spread fills only a rest parameter,
 # and a function value takes none (§6.1).
 fn first(...xs: Array<Int>, y: Int) -> Int: y
@@ -19,7 +19,7 @@ fn sum(...xs: Array<Int>) -> Int: xs.length()
 
 fn main():
   const g = fixed
-  drop (fixed(...[1]))
-  drop (g(...[1]))
-  drop (sum(...["a"]))
-  drop (sum(1, "b"))
+  _ = fixed(...[1])
+  _ = g(...[1])
+  _ = sum(...["a"])
+  _ = sum(1, "b")

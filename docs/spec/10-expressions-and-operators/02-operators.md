@@ -24,6 +24,7 @@ An operator is sugar for a named function: `a + b` calls `op_add(a, b)`. On conc
 | `a & b`, `a \| b`, `a ^ b`, `~a` | `op_bitAnd`, `op_bitOr`, `op_bitXor`, `op_bitNot` | `Bitwise` |
 | `a << n`, `a >> n` | `op_shiftLeft`, `op_shiftRight` | `Shiftable` |
 | `<`, `<=`, `>`, `>=` | `op_compare` | `Comparable` |
+| `x(args)` on a struct value (§6.2) | `op_call` | |
 | `x[k]` | `op_index` | `Indexable` |
 | `x.k`, where `x`'s type has no member `k` | `op_index(x, "k")`, through a keyed `op_index` | |
 | `x[k] = v` | `op_setIndex` | `IndexAssignable` |

@@ -1,7 +1,7 @@
 /**
  * The checker's diagnostics of concurrency, codes 5600–5699 (§6.4, §15.2, §15.4): `select`, sendable
  * function types, and deferred calls (5640–5649), which give a function making a call later, as
- * `spawn` and `defer` take one (§16, §17.1). A part of the checker's one catalog (index.ts).
+ * `spawn` and `onExit` take one (§16, §17.1). A part of the checker's one catalog (index.ts).
  */
 
 export const concurrencyTemplates = {

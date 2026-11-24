@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -24,7 +24,7 @@ const next: Verdict = await box.receive()
 - **Capacity.** An inbox is unbounded, so `send` never waits; it returns `Unit`.
 - **A receive is a wait on a slot.** `receive()` returns the future of a `take`, not of an async call, so a receive that loses a `select` and is released consumes nothing.
 - **Durable messages** live until they are received, or until the inbox is disposed.
-- **Revertible messages** last as long as the `Revertible<T>` holder that `sendRevertible` returns: kept in `_`, it lasts until the sending block ends, with `hold _` until the sending function ends, and stored elsewhere, as long as it is held there. When the holder is released while the message is still unread, the message is retracted. The holder doesn't keep the inbox alive.
+- **Revertible messages** last as long as the `Revertible<T>` holder that `sendRevertible` returns: a named local keeps it through its block, and a holder or another stored reference can keep it longer (§16). When the holder is released while the message is still unread, the message is retracted. The holder doesn't keep the inbox alive.
 - **Receiving a revertible message** makes it final, so once received, it can't be retracted. A retracted message is removed, and everything else keeps its order.
 - **`Revertible<T>`** is written in the language too: `shared struct Revertible<T> { retract: ista fn() -> Unit }`, made disposable by the `inbox` module's `dispose`, which calls its `retract`. Whatever queue makes a holder supplies its own retraction, so an inbox, a fan-out and a queue the host provides all hand out the same type. A host's revertible send is a disposable host type (§17.2), and `Revertible.holding(sent)` makes a holder whose retraction lets go of it, which disposes it and so tells the host (§20.1).
 

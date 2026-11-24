@@ -24,18 +24,15 @@ const { expected, invalidAssignmentTarget, compoundDestructuring, declarationInB
 
 describe('variables', () => {
   it.each([
-    ['let count = 0', '(VariableDeclaration _ isMutable [(NamePattern [count] [])] _ 0)'],
-    [
-      'const limit: Int = 50_000',
-      `(VariableDeclaration _ [(NamePattern [limit] [])] ${int} 50000)`,
-    ],
+    ['let count = 0', '(VariableDeclaration isMutable [(NamePattern [count] [])] _ 0)'],
+    ['const limit: Int = 50_000', `(VariableDeclaration [(NamePattern [limit] [])] ${int} 50000)`],
     [
       'let a, b = (1, "x")',
-      '(VariableDeclaration _ isMutable [(NamePattern [a] []) (NamePattern [b] [])] _ (Tuple [1 "x"]))',
+      '(VariableDeclaration isMutable [(NamePattern [a] []) (NamePattern [b] [])] _ (Tuple [1 "x"]))',
     ],
     [
       'let xs: Array<Int>= []',
-      `(VariableDeclaration _ isMutable [(NamePattern [xs] [])] (NamedType [Array] [${int}]) (ArrayLiteral []))`,
+      `(VariableDeclaration isMutable [(NamePattern [xs] [])] (NamedType [Array] [${int}]) (ArrayLiteral []))`,
     ],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('statement', text)).toBe(tree);
@@ -50,19 +47,19 @@ describe('destructuring declarations (§4.5)', () => {
   it.each([
     [
       'let (a, b), c = t',
-      '(VariableDeclaration _ isMutable [(TuplePattern [(NamePattern [a] []) (NamePattern [b] [])]) (NamePattern [c] [])] _ t)',
+      '(VariableDeclaration isMutable [(TuplePattern [(NamePattern [a] []) (NamePattern [b] [])]) (NamePattern [c] [])] _ t)',
     ],
     [
       'const Pair{first, second as s} = p',
-      '(VariableDeclaration _ [(StructPattern (NamedType [Pair] []) [(BindFieldPattern first _) (BindFieldPattern second s)] _)] _ p)',
+      '(VariableDeclaration [(StructPattern (NamedType [Pair] []) [(BindFieldPattern first _) (BindFieldPattern second s)] _)] _ p)',
     ],
     [
       'const struct{first is (x, _)} = p',
-      '(VariableDeclaration _ [(StructPattern _ [(NestedFieldPattern first (TuplePattern [(NamePattern [x] []) (WildcardPattern)]))] _)] _ p)',
+      '(VariableDeclaration [(StructPattern _ [(NestedFieldPattern first (TuplePattern [(NamePattern [x] []) (WildcardPattern)]))] _)] _ p)',
     ],
     [
       'const _, max = pair',
-      '(VariableDeclaration _ [(WildcardPattern) (NamePattern [max] [])] _ pair)',
+      '(VariableDeclaration [(WildcardPattern) (NamePattern [max] [])] _ pair)',
     ],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('statement', text)).toBe(tree);
@@ -181,24 +178,17 @@ describe('declarations only the top level allows', () => {
   });
 });
 
-describe('labels, `hold` and compound assignments', () => {
+describe('loop labels and compound assignments', () => {
   it.each([
     [
       'outer: for x in xs: break outer',
       '(For outer [(NamePattern [x] [])] xs (Block [(Break outer)]))',
     ],
     ['outer: while c: continue outer', '(While outer c (Block [(Continue outer)]))'],
-    ['hold let x = 1', '(VariableDeclaration (Hold _) isMutable [(NamePattern [x] [])] _ 1)'],
-    ['hold _ = x', '(VariableDeclaration (Hold _) [(WildcardPattern)] _ x)'],
-    ['hold(outer) const y = 2', '(VariableDeclaration (Hold outer) [(NamePattern [y] [])] _ 2)'],
-    [
-      'batch:\n  hold(batch) _ = x',
-      '(LabelledBlock batch (Block [(VariableDeclaration (Hold batch) [(WildcardPattern)] _ x)]))',
-    ],
     ['hold(x)', '(ExpressionStatement (Call hold [x]))'],
     [
       'transient let memo: Map<Int, Int> = [:]',
-      '(VariableDeclaration _ isTransient isMutable [(NamePattern [memo] [])] (NamedType [Map] [(NamedType [Int] []) (NamedType [Int] [])]) (MapLiteral []))',
+      '(VariableDeclaration isTransient isMutable [(NamePattern [memo] [])] (NamedType [Map] [(NamedType [Int] []) (NamedType [Int] [])]) (MapLiteral []))',
     ],
     ['transient = 1', '(Assignment [transient] = 1)'],
     ['transient(x)', '(ExpressionStatement (Call transient [x]))'],
@@ -220,6 +210,15 @@ describe('labels, `hold` and compound assignments', () => {
   it('parses what follows a misplaced label as the statement', () => {
     expect(dumpOf(parseAs('statement', 'outer: x = 1'))).toBe('(Assignment [x] = 1)');
   });
+
+  it.each(['hold let x = 1', 'hold _ = x', 'hold(outer) const x = 1', 'batch:\n  f()'])(
+    'refuses the removed scope syntax %s',
+    (text) => {
+      expect(
+        reported('module', `fn f():\n  ${text.replaceAll('\n', '\n  ')}`).codes.length,
+      ).toBeGreaterThan(0);
+    },
+  );
 
   it('no longer reads `fn let`, the older spelling of `hold let`', () => {
     expect(reported('statement', 'fn let x = 1').codes).not.toEqual([]);

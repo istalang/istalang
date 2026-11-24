@@ -173,7 +173,7 @@ ista fn delegate<R is Encodable & Decodable>(
 # test that serves no job, sees the instance wait on one (§18). Its release withdraws the job, which
 # leaves nothing to withdraw once its result has committed.
 ista async fn _decoded<R is Decodable>(number: Int, result: Slot<Json>) -> R:
-  _ = defer _release(number)
+  const cleanup = onExit _release(number)
   @Waypoint{"job"}
   const answer = await result.take()
   match json.decode<R>(answer):
@@ -203,7 +203,8 @@ ista const _jobs = new _Jobs{}
 # Makes the caller the loop serving the instance's jobs; its number.
 ista fn _takeOver() -> Int:
   const jobs = _jobs
-  drop jobs->takenOver.put(())
+  const signal = jobs->takenOver.put(())
+  drop signal
   jobs->takenOver = Slot.create<Unit>()
   jobs->server += 1
   for job in jobs->taken.values(): jobs->queue.send(Run(job))
@@ -233,13 +234,14 @@ ista async fn _nextWork(server: Int) -> _Work?:
 # told to let go of it, so it never runs again.
 ista fn _release(number: Int):
   const jobs = _jobs
-  drop jobs->unanswered.delete(number)
+  _ = jobs->unanswered.delete(number)
   if jobs->taken.delete(number): jobs->queue.send(Release(number))
 
 # Answers job `number` with `result`, unless it was answered or withdrawn already.
 ista fn _reply(number: Int, result: Json):
   if _jobs->unanswered.get(number) is Slot as answer:
-    drop answer.put(result)
+    const reply = answer.put(result)
+    drop reply
     _release(number)
 
 # Serves the jobs of every instance `host` drives, each with a loop of its own.
@@ -259,9 +261,9 @@ live async fn _serveInstance(host: _Runtime, key: String):
       match work:
         case Run(job):
           running[job.number] = _runJob(host, key, job)
-        case Release(number): drop running.delete(number)
+        case Release(number): _ = running.delete(number)
 
 # Runs `job` and replies with its result, which has its loop let go of it.
 live async fn _runJob(host: _Runtime, key: String, job: _Job):
   const result = await job.run()
-  drop await _jobCall(host, key) _reply(job.number, result)
+  _ = await _jobCall(host, key) _reply(job.number, result)

@@ -250,22 +250,27 @@ function arityOf(slots: readonly BoundSlot[]): BindingFailure {
   return { kind: 'arity', ...positionalCounts(slots) };
 }
 
+/** A bound argument inherits the formal's passing mode and receiver inference. */
+export interface ArgumentSlot extends ParameterSlot {
+  readonly isReceiver: boolean;
+}
+
 /**
  * By argument number, the slot `binding` passes each argument to; a pack's arguments have none of
  * their own, since together they fill it (packs.ts). Choosing computes it once per candidate that
  * binds (applicability.ts `Taken`).
  */
 export function argumentSlotsOf(
-  slots: readonly (ParameterSlot & { readonly rest?: RestSlot | undefined })[],
+  slots: readonly (ArgumentSlot & { readonly rest?: RestSlot | undefined })[],
   binding: Binding,
-): ReadonlyMap<number, ParameterSlot> {
-  const slotOfArgument = new Map<number, ParameterSlot>();
+): ReadonlyMap<number, ArgumentSlot> {
+  const slotOfArgument = new Map<number, ArgumentSlot>();
   for (const [argument, parameter] of parameterOfArgument(binding)) {
     const slot = slots[parameter];
     if (slot !== undefined && binding[parameter]?.kind !== 'rest') {
       slotOfArgument.set(argument, slot);
     } else if (slot?.rest?.kind === 'array') {
-      slotOfArgument.set(argument, { type: slot.rest.item, reference: false });
+      slotOfArgument.set(argument, { type: slot.rest.item, reference: false, isReceiver: false });
     }
   }
   return slotOfArgument;

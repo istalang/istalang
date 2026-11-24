@@ -22,8 +22,7 @@ import type { CallingNode } from '../../../syntax/expressions/calls.ts';
 import type { MemberAccess, TemplateLiteral } from '../../../syntax/expressions/index.ts';
 import { literalNaming } from '../../../syntax/expressions/literals/built-types.ts';
 import { callOfCallee, makerOf } from '../../../syntax/expressions/readings.ts';
-import type { Hold } from '../../../syntax/statements/index.ts';
-import { ancestorsOf, nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import { ancestorsOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import { type Identifier, lastName } from '../../../syntax/tree/node.ts';
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -78,8 +77,7 @@ type NameHolder = Extract<
       | 'FieldDeclaration'
       | 'NamedType'
       | 'MemberType'
-      | 'FunctionDeclaration'
-      | 'Hold';
+      | 'FunctionDeclaration';
   }
 >;
 
@@ -131,7 +129,6 @@ const chosenIn: Handlers<NameSite, NameHolder, [], readonly Denotation[] | undef
     site.name === node.name && site.body === undefined
       ? [functionDenotation(node, undefined)]
       : undefined,
-  Hold: (site, node) => (site.name === node.label ? heldFunction(site, node) : undefined),
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
@@ -220,6 +217,10 @@ function associatedNamed(checker: CheckerContext, type: Type | undefined): reado
  */
 function calleeDenotations(site: NameSite, call: CallingNode): readonly Denotation[] {
   const entity = site.checker.bindings.entityOf(site.module, site.name);
+  // A callable variable names the value. Its implicit op_call has no written function name.
+  if (entity?.kind === 'variable') {
+    return named(site);
+  }
   if (entity?.kind === 'variant' || entity?.kind === 'variants') {
     return (
       calledAt(site, call, undefined) ?? madeTypes(site, call).flatMap((made) => named(site, made))
@@ -231,19 +232,6 @@ function calleeDenotations(site: NameSite, call: CallingNode): readonly Denotati
     return bound;
   }
   return bound.some(({ declared }) => declared.kind === 'type') ? [...bound, ...called] : called;
-}
-
-/**
- * The function a `hold` holds until it ends, naming it (§16): checking records the scope a label
- * names, so a label it recorded none for names the function holding the `hold`, when so named.
- */
-function heldFunction(site: NameSite, hold: Hold): readonly Denotation[] {
-  const { checker, module, name, holders, body } = site;
-  if (body?.labels.heldUntil(hold) !== undefined) {
-    return [];
-  }
-  const own = holders.find(nestsFunction);
-  return own?.name?.text === name.text ? denotationsOf(checker, module, own.name) : [];
 }
 
 /**

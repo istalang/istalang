@@ -22,13 +22,13 @@ ista fn peek(s: Slot<Int>) -> Int:
 
 ista async fn fill(s0: Slot<Int>, s1: Slot<Int>):
   await runtime.commit()
-  _ = s0.put(10)
-  _ = s1.put(20)
+  const firstPut = s0.put(10)
+  const secondPut = s1.put(20)
 
 ista async fn firstTakesNothing() -> (Int, Int, Int):
   const s0 = Slot.create<Int>()
   const s1 = Slot.create<Int>()
-  _ = fill(s0, s1)
+  const filling = fill(s0, s1)
   const won = await select:
     case futures.first([s0.take()]) as pair: pair.1
     case s1.take() as v: v
@@ -37,10 +37,10 @@ ista async fn firstTakesNothing() -> (Int, Int, Int):
 
 ista async fn firstResolvedEarlier() -> (Int, Int):
   const full = Slot.create<Int>()
-  _ = full.put(1)
+  const firstPut = full.put(1)
   const s = Slot.create<Int>()
   const (position, _) = await futures.first([full.read(), s.take()])
-  _ = s.put(3)
+  const nextPut = s.put(3)
   (position, peek(s))
 
 ista async fn selectNoWaitTake() -> (Int, Int, Int):
@@ -49,9 +49,9 @@ ista async fn selectNoWaitTake() -> (Int, Int, Int):
   const polled = select:
     case held as v: v
     else: -1
-  _ = s.put(7)
+  const firstPut = s.put(7)
   const late = s.take()
-  _ = s.put(8)
+  const secondPut = s.put(8)
   (polled, await held, await late)
 
 ista async fn passedOverTake() -> (Int, Int, Int):
@@ -60,14 +60,14 @@ ista async fn passedOverTake() -> (Int, Int, Int):
   const got = await select:
     case pending as v: v
     case runtime.commit(): 0
-  _ = s.put(5)
+  const offer = s.put(5)
   const left = peek(s)
   (got, left, await pending)
 
 ista async fn fillLosingSlotKeeps(a: Slot<Int>, b: Slot<Int>):
   await runtime.commit()
-  _ = a.put(1)
-  _ = b.put(2)
+  const firstPut = a.put(1)
+  const secondPut = b.put(2)
 
 ista async fn losingSlotKeeps() -> Int:
   const a = Slot.create<Int>()
@@ -87,7 +87,7 @@ ista fn onAwait(self: ColdTake, done: Resolver<Int, "ista">):
 
 ista async fn fillLosingColdTake(s: Slot<Int>):
   await runtime.commit()
-  _ = s.put(42)
+  const offer = s.put(42)
 
 ista async fn losingColdTake() -> Int:
   const s = Slot.create<Int>()
@@ -143,14 +143,14 @@ ista async fn loserRevertibleAtResume() -> (Array<String>, Array<String>):
   const log = Inbox.create<String>()
   const w = workerLoserRevertibleAtResume(a, log)
   await runtime.commit()
-  _ = a.put(1)
+  const firstPut = a.put(1)
   const decided = log.pending()
   _ = await w
   (decided, log.pending())
 
 ista async fn fillFirstCaseReads(s: Slot<Int>):
   await runtime.commit()
-  _ = s.put(5)
+  const offer = s.put(5)
 
 ista async fn readsInQueueOrder() -> Int:
   const s = Slot.create<Int>()
@@ -208,7 +208,7 @@ ista async fn widenedTakeLosing() -> (Int, Int?, Int):
   await select:
     case pending: ()
     case time.delay(1ms): ()
-  _ = s.put(5)
+  const offer = s.put(5)
   const left = peek(s)
   (left, await pending, peek(s))
 

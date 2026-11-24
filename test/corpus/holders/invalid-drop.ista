@@ -1,44 +1,56 @@
-# error: 5704 at 21:8
-# error: 5704 at 26:22
-# error: 5704 at 32:23
-# error: 5705 at 36:26
-# error: 5705 at 38:35
-# error: 5705 at 40:16
-# error: 5025 at 43:3
-# error: 5001 at 44:19
+# error: 5704 at 26:8
+# error: 5704 at 31:22
+# error: 5704 at 37:23
+# error: 5705 at 41:26
+# error: 5705 at 43:35
+# error: 5705 at 45:16
+# error: 5025 at 48:3
+# error: 5001 at 49:32
+# error: 5705 at 53:8
+# error: 5713 at 56:8
 # `drop x` releases `x`, which no path may use afterwards (§16), unless a `let` is assigned again
 # first: in a later statement, after a branch that dropped it, or in a loop's next pass. Only what
 # the function holds itself can be dropped: not a capture, a reference parameter or a top-level
-# constant. A disposable must be used, and `defer` takes a function of nothing returning unit.
+# constant. A drop needs an owned variable that may hold a disposable. A disposable must be used,
+# and `onExit` takes a function of nothing returning unit.
 
-const limit = 3
+shared struct Lease { size: Int }
+fn dispose(self: Lease): ()
+const limit: Lease? = none
 
-fn size(text: String) -> Int: text.length()
+fn size(lease: Lease) -> Int: lease->size
 
 fn later() -> Int:
-  const text = "a"
-  drop text
-  size(text)
+  const lease = new Lease{size: 1}
+  drop lease
+  size(lease)
 
 fn branch(flag: Bool) -> Int:
-  let text = "a"
-  if flag: drop text
-  const first = size(text)
-  text = "b"
-  first + size(text)
+  let lease = new Lease{size: 1}
+  if flag: drop lease
+  const first = size(lease)
+  lease = new Lease{size: 2}
+  first + size(lease)
 
 fn loop():
-  const text = "a"
-  for _ in 0..2: drop text
+  const lease = new Lease{size: 1}
+  for _ in 0..2: drop lease
 
 fn captured():
-  const text = "a"
-  const f = fn(): { drop text; () }
+  const lease = new Lease{size: 1}
+  const f = fn(): { drop lease; () }
 
-fn reference(text: &String): drop text
+fn reference(lease: &Lease): drop lease
 
 fn top(): drop limit
 
 ista fn unused():
   Slot.create<Int>()
-  _ = defer(fn(): 1)
+  const cleanup = onExit(fn(): 1)
+
+fn inert():
+  const count = 1
+  drop count
+
+ista fn temporary():
+  drop Slot.create<Int>()

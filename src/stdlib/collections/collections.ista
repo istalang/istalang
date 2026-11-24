@@ -53,4 +53,4 @@ ista async fn _deleteOnDisposal<K is Disposable, V>(
 ) -> Unit:
   await key.disposed()
   if store.deref() is _Store as entries:
-    drop entries->entries.delete(key)
+    _ = entries->entries.delete(key)

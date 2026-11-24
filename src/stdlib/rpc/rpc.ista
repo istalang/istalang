@@ -38,12 +38,13 @@ ista async fn onMessage<P, R>(self: Method<P, R>, handler: ista async fn(P) -> R
     const call = await self->_calls.receive()
     const reply = await handler(call.message)
     if call.reply->slot is Slot as slot:
-      drop slot.put(Ok(reply))
+      const answer = slot.put(Ok(reply))
+      drop answer
       call.reply->slot = none
 
 ista fn dispose<R>(self: _Reply<R>):
   if self->slot is Slot as slot:
-    drop slot.put(
+    const answer = slot.put(
       Err(
         Error{
           message: "The call was let go without a reply."
@@ -51,6 +52,7 @@ ista fn dispose<R>(self: _Reply<R>):
         }
       )
     )
+    drop answer
 
 # The reply arriving in `slot`, waited for while holding `sent`, the call's revertible send.
 ista async fn _replyTo<P, R>(sent: Revertible<_Call<P, R>>, slot: Slot<Result<R>>) -> Result<R>:

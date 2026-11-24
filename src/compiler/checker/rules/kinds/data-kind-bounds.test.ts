@@ -60,10 +60,10 @@ describe('an associated type of a type not known yet', () => {
       socket,
       'struct Inner { j: Socket }',
       'trait HasInner { type Data is struct { j: Socket } }',
-      'struct Holder { type Data = Inner }',
+      'struct Envelope { type Data = Inner }',
       'fn need<T is HasInner>() -> Int: 0',
     ];
-    expect(codesOf(...source, 'live fn main() -> Int: need<Holder>()')).toEqual([]);
+    expect(codesOf(...source, 'live fn main() -> Int: need<Envelope>()')).toEqual([]);
   });
 
   it('holds the fields a struct constraint bounding it leaves unnamed to its kinds', () => {

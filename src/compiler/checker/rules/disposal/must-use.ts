@@ -1,20 +1,8 @@
 /**
- * Values that must be used (§6.1, §12, §16): a value whose loss would go unnoticed can't be
- * left as a bare expression. It is awaited or matched, kept in a variable (`_` included) or
- * dropped.
- *
- * - A future must be used because its unawaited call would run on unseen, a `Result` because
- *   ignoring it ignores a failure, and any other disposable because it would be disposed at once.
- *   Any of them makes a value holding it must-use too, at any depth
- *   (types/properties/value-walk.ts): a `Result?` that `?.` gives, a tuple or a struct with a
- *   future in it. A value of a type parameter is disposable when its constraints require a
- *   `dispose` (rules/disposal/disposal.ts).
- * - A statement's value is discarded unless it is its block's value, and a block run for its
- *   effects, like a loop's body, discards even its last.
- * - `drop e` discards `e` on purpose (§16), whatever it is. `drop x` on a variable also releases
- *   the variable, which then can't be used (rules/disposal/dropped.ts); only a variable this
- *   function holds itself can be: neither a capture, which belongs to the closure, nor a reference
- *   parameter, whose value is its caller's.
+ * A bare expression must handle a Result or a value statically known to hold a disposable (§16).
+ * A wildcard explicitly acknowledges an ignored failure. An owned variable may be dropped early
+ * whenever its type could reach a disposable, including through a closure or an unconstrained T.
+ * The flow rule in dropped.ts checks every path after that release.
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
@@ -31,35 +19,73 @@ import type { Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
 import { awaitedOf, resultPartsOf } from '../../types/type/well-known.ts';
 
-/** How a must-use value is used, besides being kept or dropped. */
-type Use = 'await' | 'match' | 'propagate' | 'hold';
-
-/** What the message advises for each use, besides keeping or dropping the value. */
-const advice: Readonly<Record<Use, string | undefined>> = {
-  await: 'await it',
-  match: 'match it',
-  propagate: "match it, pass its Err on with '?'",
-  hold: undefined,
-};
-
 /** Reports the statement `node` when the value it discards, of `type`, must be used. */
 export function checkDiscarded(context: BodyContext, node: NodeOf<string>, type: Type): void {
-  const use = mustUseAs(context, type);
-  if (use !== undefined) {
-    context.report(checkerDiagnostics.unusedValue(node.span, typeText(type), advice[use]));
-  }
+  checkUnused(context, node, type, (part) => resultPartsOf(context.checker, part) !== undefined);
 }
 
-/** `drop e`: checks `e`, whose value is discarded on purpose; a variable must be droppable. */
+/** A wildcard acknowledges an ignored Result while still requiring ownership of any known disposable. */
+export function checkExplicitDiscard(context: BodyContext, node: NodeOf<string>, type: Type): void {
+  checkUnused(context, node, type, () => false);
+}
+
+function checkUnused(
+  context: BodyContext,
+  node: NodeOf<string>,
+  given: Type,
+  requiresHandling: (part: Type) => boolean,
+): void {
+  context.locals.settledFor([given], (solved) => {
+    const type = solved(given);
+    const { checker } = context;
+    const needsOwner = (part: Type) =>
+      awaitedOf(checker, part) !== undefined || isDisposable(checker, part);
+    const held = heldType(checker, type, (part) => requiresHandling(part) || needsOwner(part));
+    if (held === undefined) {
+      return;
+    }
+    const mayDiscard = requiresHandling(held) && heldType(checker, type, needsOwner) === undefined;
+    const use = advice(context, type, held);
+    context.report(checkerDiagnostics.unusedValue(node.span, typeText(type), use, mayDiscard));
+  });
+}
+
+/** Advice applies to the whole expression: a wrapper must be taken apart before its future or Result. */
+function advice({ checker }: BodyContext, type: Type, held: Type): string | undefined {
+  if (awaitedOf(checker, held) !== undefined) {
+    return type === held ? 'await it' : 'match it';
+  }
+  if (resultPartsOf(checker, held) !== undefined) {
+    return type === held ? "match it, pass its Err on with '?'" : 'match it';
+  }
+  return undefined;
+}
+
+/** Early release (§16) requires an owned variable whose type may reach a disposable. */
 export function checkDrop(context: BodyContext, node: Drop): Type {
   const name = droppedName(node);
   const entity = name === undefined ? undefined : context.entityOf(name);
-  context.expression(node.value);
+  const type = context.expression(node.value);
   if (name !== undefined && entity?.kind === 'variable') {
     const reason = undroppable(context, entity);
-    if (reason !== undefined) {
+    if (reason === undefined) {
+      context.locals.settledFor([type], (solved) => {
+        const owned = solved(type);
+        if (owned.kind !== 'error' && !context.checker.reachesDisposable(owned)) {
+          context.report(
+            checkerDiagnostics.notDroppable(
+              name.span,
+              name.text,
+              `its type ${typeText(owned)} cannot hold a disposable`,
+            ),
+          );
+        }
+      });
+    } else {
       context.report(checkerDiagnostics.notDroppable(name.span, name.text, reason));
     }
+  } else if (type.kind !== 'error') {
+    context.report(checkerDiagnostics.dropNeedsVariable(node.value.span));
   }
   return unitType;
 }
@@ -82,27 +108,4 @@ function undroppable(context: BodyContext, entity: VariableEntity): string | und
     return 'it is transient, so the calls it is nested in share it';
   }
   return undefined;
-}
-
-/** How a value of `type` must be used; undefined when it may be lost. */
-function mustUseAs(context: BodyContext, type: Type): Use | undefined {
-  const { checker } = context;
-  const isFuture = (part: Type) => awaitedOf(checker, part) !== undefined;
-  const isResult = (part: Type) => resultPartsOf(checker, part) !== undefined;
-  const held = heldType(
-    checker,
-    type,
-    (part) => isFuture(part) || isResult(part) || isDisposable(checker, part),
-  );
-  if (held === undefined) {
-    return undefined;
-  }
-  if (!(isFuture(held) || isResult(held))) {
-    return 'hold';
-  }
-  if (held !== type) {
-    // `await` and `?` take only the value itself, not a holder such as a `Result?` or a tuple.
-    return 'match';
-  }
-  return isFuture(held) ? 'await' : 'propagate';
 }

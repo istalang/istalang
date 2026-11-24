@@ -1,7 +1,6 @@
 /**
  * Where a body's flow releases its values (§7.1, §16), as lowering releases them: a block's
- * variables at its end and where an exit leaves it, a `hold(name)`'s kept there and released once,
- * where the scope it names ends, however it ends; a statement's temporaries at its end, a
+ * variables at its end and where an exit leaves it, a statement's temporaries at its end, a
  * condition's on each of its paths.
  */
 
@@ -62,84 +61,8 @@ describe("a body's flow", () => {
     expect(releasesOf(flow, 't')).toEqual(['end', 'end', 'end']);
   });
 
-  it("releases a `hold(name)`'s variable once, where the block it names ends", () => {
-    const flow = subjectFlow(
-      [
-        'outer:',
-        '  for i in 0..3:',
-        '    hold(outer) const h = "a"',
-        '    if c:',
-        '      break',
-      ].join('\n'),
-    );
-    expect(releasesOf(flow, 'h')).toEqual(['end']);
-  });
-
-  it("keeps a `hold(name)`'s variable over the passes of the loop it names, `continue` too", () => {
-    const flow = subjectFlow(
-      [
-        'outer: for i in 0..3:',
-        '  for j in 0..3:',
-        '    hold(outer) const h = "a"',
-        '    if c:',
-        '      break outer',
-        '    if n > 1:',
-        '      continue outer',
-      ].join('\n'),
-    );
-    expect(releasesOf(flow, 'h')).toEqual(['end']);
-  });
-
-  it('releases what a `hold(name)` keeps where an exit built before the `hold` leaves its scope', () => {
-    const flow = subjectFlow(
-      [
-        'outer: for i in 0..3:',
-        '  inner: for j in 0..3:',
-        '    if c:',
-        '      break outer',
-        '    hold(inner) const h = "a"',
-      ].join('\n'),
-    );
-    expect(releasesOf(flow, 'h')).toEqual(['end', 'end']);
-  });
-
-  it('releases what a `hold(name)` keeps before the scopes around it an exit leaves too', () => {
-    const flow = subjectFlow(
-      [
-        'outer: for i in 0..3:',
-        '  const x = "b"',
-        '  inner: for j in 0..3:',
-        '    if c:',
-        '      break outer',
-        '    hold(inner) const h = "a"',
-      ].join('\n'),
-    );
-    const named = (values: readonly ValueId[]) =>
-      values.flatMap((value) => {
-        const found = flow.values[value];
-        return found?.kind === 'variable' ? [found.entity.name.text] : [];
-      });
-    const inOrder = flow.blocks.map(({ operations }) =>
-      operations.flatMap((operation) =>
-        operation.op === 'release' ? named(operation.values) : [],
-      ),
-    );
-    const hFirst = inOrder.filter((names) => names.includes('h') && names.includes('x'));
-    // Where the inner loop ends, and where the `break` leaves both.
-    expect(hFirst.map((names) => names.indexOf('h') < names.indexOf('x'))).toEqual([true, true]);
-  });
-
-  it("keeps what a `hold(name)` keeps where its variable's block ends", () => {
-    const flow = subjectFlow(['outer:', '  if c:', '    hold(outer) const h = "a"'].join('\n'));
-    const kept = operationsOf(flow, 'keep');
-    expect(kept.map(({ values }) => values.map((value) => flow.values[value]?.kind))).toEqual([
-      ['variable'],
-    ]);
-    expect(kept[0]?.until).toMatchObject({ kind: 'LabelledBlock' });
-  });
-
   it('releases a dropped variable by its `drop`, and its function block by its return', () => {
-    expect(releasesOf(subjectFlow('const t = "a"\ndrop t'), 't')).toEqual(['drop']);
+    expect(releasesOf(subjectFlow('const t: fn() = fn(): ()\ndrop t'), 't')).toEqual(['drop']);
   });
 
   it("holds each `select` case's temporaries in the case, which the scope around releases", () => {

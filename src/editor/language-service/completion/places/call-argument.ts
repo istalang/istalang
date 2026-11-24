@@ -17,11 +17,11 @@ import type { Checker, SignatureParameter } from '../../../../compiler/checker/c
 import { nameableField } from '../../../../compiler/checker/surface/checked-field.ts';
 import { constructorField } from '../../../../compiler/checker/surface/named-variants.ts';
 import type { ModuleId } from '../../../../compiler/program/program.ts';
-import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/index.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/methods.ts';
 import {
   argumentParameterAt,
   type CallAt,
+  type Callee,
   callAt,
   calleesOf,
   writtenParameter,
@@ -65,7 +65,7 @@ function argumentNames(
   checker: Checker,
   module: ModuleId,
   at: CallAt,
-  callees: readonly FunctionDeclaration[],
+  callees: readonly Callee[],
 ): readonly Candidate[] {
   const named = new Map<string, Candidate>();
   for (const parameter of callees.flatMap((callee) => ungiven(checker, module, at, callee))) {
@@ -82,24 +82,25 @@ function argumentNames(
 function ungiven(
   checker: Checker,
   module: ModuleId,
-  { call, argument }: CallAt,
-  callee: FunctionDeclaration,
+  at: CallAt,
+  callee: Callee,
 ): readonly SignatureParameter[] {
+  const { call, argument } = at;
+  const declaration = callee.function;
   const given = new Set(
     call.arguments.flatMap((written, index) =>
-      index === argument || written.kind === 'Missing'
-        ? []
-        : [writtenParameter(callee, call, index)],
+      index === argument || written.kind === 'Missing' ? [] : [writtenParameter(callee, at, index)],
     ),
   );
-  const receiver = isMethod(callee) ? callee.parameters[0] : undefined;
+  const receiver =
+    isMethod(declaration) || callee.receiver !== undefined ? declaration.parameters[0] : undefined;
   return checker
-    .parametersOf(callee)
+    .parametersOf(declaration)
     .filter(
       ({ node }) =>
         node !== receiver &&
-        !given.has(callee.parameters.indexOf(node)) &&
+        !given.has(declaration.parameters.indexOf(node)) &&
         (node.name === undefined ||
-          nameableField(checker, module, constructorField(checker, callee, node.name.text))),
+          nameableField(checker, module, constructorField(checker, declaration, node.name.text))),
     );
 }

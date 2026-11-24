@@ -344,3 +344,16 @@ describe('equivalence property: parameter pattern vs body destructuring (§5, no
     );
   });
 });
+
+it.each(['value is _', 'value as _', 'count, ..._'])(
+  'checks the type discarded by %s in a declaration and ignores it in a parameter',
+  (fields) => {
+    const box =
+      'shared struct Lease {}\nfn dispose(self: Lease): ()\nstruct Box { count: Int, value: Lease }';
+    expect(reported(`${box}\nfn take(b: Box): { const Box{${fields}} = b; () }`)).toMatchObject({
+      codes: [5025],
+      spanTexts: ['_'],
+    });
+    expect(reported(`${box}\nfn take(Box{${fields}}): ()`).codes).toEqual([]);
+  },
+);

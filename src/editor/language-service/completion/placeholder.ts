@@ -334,8 +334,7 @@ function fieldRole(
 }
 
 /**
- * A call's argument written as the placeholder alone. `hold(name)` reads as a call until the
- * `let`, `const` or `_` after it: its label is no argument. A name the parser could make no
+ * A call's argument written as the placeholder alone. A name the parser could make no
  * argument of, after another with no comma between, goes on after that one: the grammar's.
  */
 function argumentRole(
@@ -345,8 +344,7 @@ function argumentRole(
   if (child?.kind === 'Invalid' || !call.arguments.some((argument) => argument === child)) {
     return undefined;
   }
-  const { callee } = call;
-  return callee.kind === 'Identifier' && callee.text === 'hold' ? 'grammar' : 'callArgument';
+  return 'callArgument';
 }
 
 /**

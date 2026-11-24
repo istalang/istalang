@@ -116,10 +116,8 @@ const rolesOf: RolesOf = {
   For: labelled,
   FieldLoop: labelled,
   While: labelled,
-  LabelledBlock: labelled,
   Break: labelled,
   Continue: labelled,
-  Hold: labelled,
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
