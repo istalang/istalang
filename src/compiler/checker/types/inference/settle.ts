@@ -22,6 +22,7 @@
  * read with what is settled; those mentioning each other are settled in the order declared.
  */
 
+import type { TypedProducer } from '../fitting/producer.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
@@ -29,6 +30,7 @@ import type { OpenKey, Type } from '../type/index.ts';
 import type { QualifierParameter } from '../type/mark-orders.ts';
 import { errorType } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { aggregateGuides } from './aggregate-agreement.ts';
 import { closedBounds, withRelatives } from './settled-bounds.ts';
 import {
   type Bound,
@@ -45,6 +47,8 @@ import type { CallVariables } from './variables.ts';
 
 /** What settling asks of the program for a parameter. */
 export interface Settling {
+  /** How this construct takes the join of its producers before checking what consumes it. */
+  readonly widenJoin?: ((key: OpenKey, joined: Type) => Type) | undefined;
   /** Whether `type` may stand for `parameter`: its constraints met (§8.1). */
   readonly admits: (parameter: OpenKey, type: Type) => boolean;
   /** `parameter`'s default, with what is settled so far, if it has one. */
@@ -63,13 +67,15 @@ export const settlesFreely: Settling = { admits: () => true, defaultOf: () => un
 
 /** What settling reads of an inference. */
 export interface SettlingView {
+  /** The type a fixed aggregate part already supplies, through its variable bounds. */
+  readonly tentative: (type: Type) => Type | undefined;
   readonly rules: TypeRules;
   readonly boundsOf: (parameter: OpenKey) => VariableBounds;
   /** Whether `parameter` stands at the top of the result: the result itself, or a member of it. */
   readonly isAtTop: (parameter: OpenKey) => boolean;
   /** The call `parameter` is one of the variables of, which its bounds are read against. */
   readonly callOf: (parameter: OpenKey) => CallVariables | undefined;
-  readonly fits: (found: Type, expected: Type) => boolean;
+  readonly fits: (producer: TypedProducer, expected: Type) => boolean;
   /**
    * What a variable standing for a mark or a sendability qualifies by: the order its bounds fit by
    * instead (types/type/mark-orders.ts), which `join` joins them by too, and whether it may be the
@@ -100,6 +106,7 @@ export function settleAll(
   view: SettlingView,
   settling: Settling,
 ): Map<OpenKey, Type> {
+  const guides = aggregateGuides(parameters, view);
   const settled = new Map<OpenKey, Type>();
   const inSystem = new Set(parameters);
   const mentionsOthers = (type: Type) => openKeysIn(type).some((other) => inSystem.has(other));
@@ -119,7 +126,7 @@ export function settleAll(
     const taken = given.get(parameter);
     const type =
       taken === undefined
-        ? settleOne(parameter, closing, view, settling)
+        ? settleOne(parameter, closing, view, { ...settling, numericGuide: guides.get(parameter) })
         : substitute(taken, closing, view.rules);
     closing.set(parameter, type ?? errorType);
     if (type !== undefined) {
@@ -211,8 +218,9 @@ export function settleOne(
   parameter: OpenKey,
   settled: Substitution,
   general: SettlingView,
-  settling: Settling,
+  settling: Settling & { readonly numericGuide?: Type | undefined },
 ): Type | undefined {
+  const guide = settling.numericGuide;
   const view = viewFor(parameter, general);
   const related = withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
     settled,
@@ -233,7 +241,10 @@ export function settleOne(
     (view.isAtTop(parameter) || least !== undefined
       ? undefined
       : expectedChoice(parameter, of, view, settling)) ??
-    lowerJoin(parameter, of, view) ??
+    (guide !== undefined && agreesWith(guide, of, view) && settling.admits(parameter, guide)
+      ? guide
+      : undefined) ??
+    lowerJoin(parameter, of, view, settling) ??
     (least === undefined
       ? upperChoice(of, view)
       : leastAllowed(of, least, view, (type) => settling.admits(parameter, type)));
@@ -267,8 +278,8 @@ function settledBelow(
   }));
   const joined = lower.length === 0 ? undefined : view.join(parameter, lower, bounds.upper);
   return joined !== undefined &&
-    bounds.lower.every(({ type }) => view.fits(type, joined)) &&
-    bounds.upper.every(({ type }) => view.fits(joined, type))
+    bounds.lower.every((bound) => view.fits(bound, joined)) &&
+    bounds.upper.every(({ type }) => view.fits({ type: joined }, type))
     ? joined
     : undefined;
 }
@@ -295,7 +306,7 @@ function viewFor(parameter: OpenKey, view: SettlingView): SettlingView {
   const order = view.qualifierOf(parameter)?.order;
   return order === undefined
     ? view
-    : { ...view, fits: (found, expected) => order.below(found, expected, sameNormalForm) };
+    : { ...view, fits: (found, expected) => order.below(found.type, expected, sameNormalForm) };
 }
 
 /**
@@ -344,12 +355,15 @@ function lowerJoin(
   parameter: OpenKey,
   { lower, upper }: VariableBounds,
   view: SettlingView,
+  settling: Settling,
 ): Type | undefined {
   if (lower.length === 0) {
     return undefined;
   }
-  const joined = view.join(parameter, lower, upper);
-  return joined !== undefined && upper.every((bound) => view.fits(joined, bound.type))
+  const found = view.join(parameter, lower, upper);
+  const joined =
+    found === undefined ? undefined : (settling.widenJoin?.(parameter, found) ?? found);
+  return joined !== undefined && upper.every((bound) => view.fits({ type: joined }, bound.type))
     ? joined
     : undefined;
 }
@@ -368,9 +382,8 @@ function agreesWith(
   return (
     lower.every(
       (bound) =>
-        view.fits(bound.type, candidate) ||
-        (isShape(bound) && view.takesShape(candidate, bound.type)),
-    ) && upper.every((bound) => view.fits(candidate, bound.type))
+        view.fits(bound, candidate) || (isShape(bound) && view.takesShape(candidate, bound.type)),
+    ) && upper.every((bound) => view.fits({ type: candidate }, bound.type))
   );
 }
 

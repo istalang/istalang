@@ -23,8 +23,10 @@ import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../../resolution/applying/implicit.ts';
 import { equalityOf } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
+import { equalityFit } from '../../../../surface/equality-fit.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import { isPrimitive, noneType } from '../../../../types/type/primitives.ts';
 import { nameNodeOf } from '../../../../types/written/named-types.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
@@ -47,7 +49,7 @@ export function literal(walk: Reporting, node: LiteralPattern, part: ValuePart):
     return { tests: [], take: byHead(() => anyShape) };
   }
   const test = matchValue(walk, part, value, node.span);
-  return { tests: [test], take: byHead(() => valueShape(context, value)) };
+  return { tests: [test], take: byHead(() => valueShape(context, value, part.type)) };
 }
 
 /** A literal or qualified constant pattern compares the checked value at its fitted type (§11.3). */
@@ -118,10 +120,12 @@ export function comparison(
       checkerDiagnostics.operatorTypes(item.span, operator, [typeText(part.type), typeText(type)]),
     );
   }
-  const counts = !negated && context.checker.fitOf(type, part.type) !== undefined;
+  const source = context.checker.producerOf(context.module, value, type).numeric;
+  const counts =
+    !negated && context.checker.fitValue({ type, numeric: source }, part.type) !== undefined;
   return {
     tests: [equalTest(part, value, negated)],
-    take: shapedTake(counts ? valueShape(context, value) : guardShape),
+    take: shapedTake(counts ? valueShape(context, value, part.type) : guardShape),
   };
 }
 
@@ -131,14 +135,20 @@ export function comparison(
  * type takes of a part keys it (types/algebra/constructors-of.ts) (§11.3). Any other value acts as
  * a guard.
  */
-function valueShape(context: BodyContext, value: Expression): Shape {
+function valueShape(context: BodyContext, value: Expression, subject: Type): Shape {
   if (value.kind === 'NoneLiteral') {
     return memberShape(noneType, anyShape);
   }
   const named = nameNodeOf(value);
   const entity = named === undefined ? undefined : context.entityOf(named);
   const isVariant = entity?.kind === 'variant' || entity?.kind === 'variants';
-  return named !== undefined && isVariant ? nullaryShape(named.text) : literalShape(value);
+  if (named !== undefined && isVariant) {
+    return nullaryShape(named.text);
+  }
+  const producer = context.checker.producerOf(context.module, value, context.typeOf(value));
+  const fit = equalityFit(context.checker, { type: subject }, producer);
+  const conversion = fit?.side === 'right' ? fit.fit.conversion : undefined;
+  return literalShape(value, conversion?.kind === 'numeric' ? conversion.value : undefined);
 }
 
 function equalTest(part: ValuePart, value: Expression, negated: boolean): PatternTest {

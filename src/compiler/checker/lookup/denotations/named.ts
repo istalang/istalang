@@ -16,6 +16,7 @@ import { declarationOrigins, namedFunctions } from '../../../binder/function-nam
 import type { ModuleId } from '../../../program/program.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import { type FunctionDeclaration, typeParametersOf } from '../../../syntax/declarations/index.ts';
+import { exactDecimalText } from '../../../syntax/expressions/literals/numbers.ts';
 import { parentOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { declaredOutsideBodies } from '../../constructs/expressions/access/names.ts';
@@ -54,14 +55,22 @@ function fromEntity(site: NameSite, entity: Entity, type: Type | undefined): rea
   const bindings = checker.bindings.originsOf(module, name);
   const origins = bindings.map((binding) => binding.spelling);
   switch (entity.kind) {
-    case 'variable':
+    case 'variable': {
+      const actual = type ?? declaredVariableType(site, entity);
+      const number = actual && checker.producerOf(module, name, actual).numeric;
       return [
         {
-          declared: { kind: 'variable', entity },
+          declared: {
+            kind: 'variable',
+            entity,
+            exactFraction:
+              number?.kind === 'fraction' ? exactDecimalText(number.spelling) : undefined,
+          },
           origins,
-          type: type ?? declaredVariableType(site, entity),
+          type: actual,
         },
       ];
+    }
     case 'functions':
       return (
         namedValueAt(site, name, type) ??

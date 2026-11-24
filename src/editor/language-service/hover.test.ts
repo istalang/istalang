@@ -15,6 +15,19 @@ function hover(...lines: readonly string[]) {
 }
 
 describe('hover', () => {
+  it('shows the source decimal retained by an inferred constant alias', () => {
+    expect(
+      hover('const price = 1.00000000000000001', 'const alias = price', 'fn f() -> Float: ali‸as')
+        ?.code,
+    ).toEqual(['(variable) alias: Float = 1.00000000000000001']);
+  });
+
+  it('shows an exact exponent-form constant in ordinary decimal notation', () => {
+    expect(hover('const price = 1_2.5e-1', 'fn f() -> Float: pri‸ce')?.code).toEqual([
+      '(variable) price: Float = 1.25',
+    ]);
+  });
+
   it("shows a variable's type, at its uses and where it is declared", () => {
     expect(hover('fn f() -> Int:', '  let co‸unt = 1', '  count')?.code).toEqual([
       '(variable) count: Int',
@@ -84,7 +97,7 @@ describe('hover', () => {
   it("shows a construct's type on its own keywords, braces and text", () => {
     expect(hover('fn f(c: Bool) -> Int: i‸f c: 1 else: 2')?.code).toEqual(['Int']);
     expect(hover('fn f(c: Bool) -> Int: if c: 1 el‸se: 2')?.code).toEqual(['Int']);
-    expect(hover('fn f() -> Int: ‸{ const a = 1; a }')?.code).toEqual(['Int']);
+    expect(hover('fn f() -> Int: ‸{ const a = 1; a }')?.code).toEqual(['1']);
     expect(hover('fn f() -> String: "he‸llo"')?.code).toEqual(['String']);
   });
 

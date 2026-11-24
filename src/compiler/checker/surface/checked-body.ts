@@ -23,6 +23,7 @@ import type {
   StructComprehension,
 } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
+import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { Pattern, PatternArgument, PatternPart } from '../../syntax/patterns.ts';
 import type {
   Assignment,
@@ -169,7 +170,17 @@ export interface ChainLink {
  * in a generic body may name one field once instantiated, which then takes the value as that one
  * field's conversion says.
  */
-export type WrittenFit = Fit | 'intoKeyedField';
+export interface KeyedFieldFit {
+  readonly kind: 'intoKeyedField';
+  readonly numeric: NumericSource | undefined;
+}
+
+export type WrittenFit = Fit | KeyedFieldFit;
+
+/** The field selected by a dynamic key supplies its concrete destination at the write. */
+export function isKeyedFit(fit: WrittenFit | readonly FitStep[] | undefined): fit is KeyedFieldFit {
+  return fit !== undefined && 'kind' in fit;
+}
 
 /**
  * One conversion: a value of `from` made a value of `to` as `fit` says (§4.2, §8.2, §6.4), each type
@@ -195,7 +206,7 @@ export type AssignedPart =
       readonly target: Expression;
       readonly path: readonly TargetStep[];
       readonly type: Type;
-      readonly fits: readonly FitStep[] | 'intoKeyedField';
+      readonly fits: readonly FitStep[] | KeyedFieldFit;
     }
   | {
       readonly kind: 'unnamed';
@@ -210,6 +221,13 @@ export type AssignedPart =
  * alike.
  */
 export type ValueSite = Expression | Return | Block | Spread;
+
+/** A written producer, rather than an implicit block, spread or bare return. */
+export function isValueExpression(site: ValueSite | undefined): site is Expression {
+  return (
+    site !== undefined && site.kind !== 'Return' && site.kind !== 'Block' && site.kind !== 'Spread'
+  );
+}
 
 /** What gives a field: its name, or a call pattern's argument by position (§11.3). */
 export type FieldGiver = Identifier | PatternArgument;

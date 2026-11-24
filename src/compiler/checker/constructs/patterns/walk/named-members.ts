@@ -8,8 +8,9 @@
 import type { NamePattern } from '../../../../syntax/patterns.ts';
 import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { equalityFit } from '../../../surface/equality-fit.ts';
+import { comparisonOf } from '../../../surface/equality-fit.ts';
 import { areDisjoint } from '../../../types/algebra/questions.ts';
+import { numericDiagnostic } from '../../../types/fitting/numeric/diagnostics.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { mustHold } from '../../../types/type/answers.ts';
@@ -47,13 +48,20 @@ function constantMembers(
   walk: Reporting,
   name: HeadName,
   union: UnionType,
-): MemberCoverage | undefined {
+): MemberCoverage | 'refused' | undefined {
   const { checker, module } = walk.context;
   const constant = checker.constantNamed(module, name.identifier);
   if (constant === undefined) {
     return { members: [], undecided: [] };
   }
-  const match = equalityFit(checker, union, constant.type);
+  const input = checker.producerOf(module, name.identifier, constant.type);
+  const match = comparisonOf(checker, { type: union }, input);
+  if (match !== undefined && 'problem' in match) {
+    walk.report(
+      numericDiagnostic(match.problem, name.identifier.span, match.producer.type, match.target),
+    );
+    return 'refused';
+  }
   // An open union can admit the constant once its parameters are instantiated.
   if (
     match === undefined &&

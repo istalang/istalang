@@ -135,9 +135,10 @@ function tokenValue(token: Token): unknown {
         token.texts.map(({ value }) => value),
         token.values.map(({ tokens }) => tokens.map(tokenValue)),
       ];
+    case 'float':
+      return [token.kind, token.spelling];
     case 'integer':
     case 'duration':
-    case 'float':
     case 'string':
     case 'rawString':
     case 'regex':

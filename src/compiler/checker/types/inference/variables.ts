@@ -60,7 +60,7 @@ function variableAt(parameter: ParameterKey, node: NodeOf<string> | undefined): 
  * checks once it knows what is expected of it.
  */
 export function isPlaceholder(type: Type | undefined): type is VariableType {
-  return type?.kind === 'variable' && type.variable.origin.of === 'expression';
+  return type?.kind === 'variable' && type.variable.origin.of !== 'parameter';
 }
 
 /**
@@ -68,7 +68,7 @@ export function isPlaceholder(type: Type | undefined): type is VariableType {
  * shown, as an argument no type of its own is known for does.
  */
 export function mentionsOnlyPlaceholders(type: Type): boolean {
-  return openKeysIn(type).every((key) => key.kind !== 'Variable' || key.origin.of === 'expression');
+  return openKeysIn(type).every((key) => key.kind !== 'Variable' || key.origin.of !== 'parameter');
 }
 
 /** Whether `type` mentions a variable, of any system. */
@@ -202,6 +202,7 @@ export class CallVariables {
     const inferredOf = (variable: OpenKey) => this.parameterOf(variable) ?? variable;
     return {
       admits: (variable, type) => settling.admits(inferredOf(variable), this.restored(type)),
+      widenJoin: settling.widenJoin,
       defaultOf: (variable, settled) => {
         const restored = new Map<OpenKey, Type>();
         for (const [each, type] of settled) {

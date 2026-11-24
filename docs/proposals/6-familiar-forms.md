@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [proposal, language, patterns, annotations, stdlib, literals, lifetimes]
 ---
 
@@ -67,6 +67,8 @@ Two annotations the prelude declares, ordinary structs as every annotation is (�
   - **`slice(start, end)`** on an `Array<T>` and a `String` stays, now the same as `a[start..end]` (Rule 7), and carries `@Warn{"write xs[a..b]"}`, as `set` does: `xs[a..b]` is syntax, no function to name.
 
 ### 3. Numbers built in context
+
+Implemented in §3.4 and §4.3.
 
 - An integer expression whose static type fixes one integer can supply that number wherever a Float or Decimal is expected. A literal, a constant alias, a parameter typed `2`, and a call returning `2` follow one rule. Evaluate the expression once, preserving effects, panics and exits. Build the known number in the destination representation. A general `Int` requires an explicit conversion. An integer that changes value when rounded to Float is an error, including overflow.
 - A fractional **constant** retains the digits of its source until a use supplies the numeric context. This applies to a signed fractional literal and an inferred `const` initialized by one or by another such constant, including an imported constant. `1e3`, `1_2.5e-1` and `12.50` use §3.1’s existing grammar. In a Decimal context the exact decimals are 1000, 1.25 and 12.5. Otherwise the default is the nearest Float (including the sign of `-0.0`). A Float annotation, an inferred mutable binding, an inferred function result or storage in an inferred tuple or collection materializes the value. Copying or matching that Float cannot recover its source digits. Editor information for an exact constant shows its exact value and its default Float type.
@@ -215,6 +217,8 @@ Every value holding a disposable, a future included, has an owner the code names
 - **Functions a word or the runtime calls keep their names,** as code calls them by name too: `includes`, `iterate`, `from`, `toString`, `onAwait`, `dispose`.
 
 ### 20. Constants, widening and decided branches
+
+Implemented in §4.3, with branch and pattern reachability following §§11.1–3.
 
 - An inferred `const` initialized with a String, Int or Bool literal keeps its singleton type. `const status = "draft"` can be returned as `"draft" | "sent"`. An annotation fixes the declared type, so `const n: Int = 5` is an Int. A fractional constant follows Rule 3.
 - Apply §4.3’s existing widening by variance at an unannotated mutable binding, an inferred collection item, an inferred generic argument, and when multiple results agree. A fresh inferred tuple of numeric values and an inferred function or lambda result materialize fractional constants as Float unless an expected type selects Decimal. An explicitly requested singleton or constrained expected type is preserved.

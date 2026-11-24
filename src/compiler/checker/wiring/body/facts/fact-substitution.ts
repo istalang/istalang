@@ -3,6 +3,7 @@
  * written recursive root, while an expression slot can require the unfolded value. Field reads,
  * conversion steps, member sets and narrowed bindings require their own semantic projection.
  */
+
 import type { FactSlots } from '../../../contexts/record-settling.ts';
 import type {
   AssignedPart,
@@ -10,6 +11,7 @@ import type {
   FitStep,
   InstantiationReads,
 } from '../../../surface/checked-body.ts';
+import { isKeyedFit } from '../../../surface/checked-body.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
 import type {
   CheckedPattern,
@@ -94,7 +96,7 @@ function mappedPart(
 ): AssignedPart {
   const path = mappedTargetPath(part.path, substituted);
   const type = substituted.type(part.type);
-  return part.kind === 'unnamed' || part.fits === 'intoKeyedField'
+  return part.kind === 'unnamed' || isKeyedFit(part.fits)
     ? { ...part, path, type }
     : { ...part, path, type, fits: part.fits.flatMap(fits) };
 }

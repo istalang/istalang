@@ -21,6 +21,7 @@
  */
 
 import { RevisionMemo } from '../../../../../foundation/structures/revision-memo.ts';
+import type { NumericSource } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Admits } from '../../fitting/expected.ts';
 import { type ConversionRules, type Fitting, matchConversion } from '../../fitting/fit/index.ts';
 import { joiningOf } from '../../fitting/join.ts';
@@ -172,7 +173,7 @@ export class ConstraintSystem {
       ) {
         this.#notes.metNever(declared.variable);
       }
-      return this.#notes.made(() => this.#constrain(given, declared));
+      return this.#notes.made(() => this.#constrain(given, declared, matching.numeric));
     });
   }
 
@@ -286,11 +287,14 @@ export class ConstraintSystem {
   /**
    * Hands `base`, the system this one began as a copy of, what it learned of `base`'s variables and
    * of those of its own it leaves `open` (Rule 3), which `base` then holds open: their bounds and
-   * relations, the types given them and the notes made, each with what this system solved in place;
+   * relations, the types given them and the notes made, mapped as solved unless the variables stay open in both systems;
    * the rest stays its own. Bounds are added as `base` adds any, so what it learned meanwhile stays.
    */
-  handBack(base: ConstraintSystem, open: ReadonlySet<OpenKey>): void {
-    const asSolved = (type: Type) => this.solved(type);
+  handBack(
+    base: ConstraintSystem,
+    open: ReadonlySet<OpenKey>,
+    asSolved = (type: Type) => this.solved(type),
+  ): void {
     const held = this.#variables.handBack(base.#variables, open, asSolved);
     for (const variable of held) {
       this.#store.handTo(base.#store, variable, held, asSolved);
@@ -369,8 +373,10 @@ export class ConstraintSystem {
   }
 
   /** Whether a value of `found` fits `expected`, bounding the variables either mentions. */
-  #constrain(found: Type, expected: Type): boolean {
-    return this.#atomic(() => matchConversion(found, expected, this.#rules) !== undefined);
+  #constrain(found: Type, expected: Type, numeric?: NumericSource): boolean {
+    return this.#atomic(
+      () => matchConversion({ type: found, numeric }, expected, this.#rules) !== undefined,
+    );
   }
 
   /** Notes the variables `declared` mentions when `given` is the error type. */

@@ -92,7 +92,7 @@ function gettersOf(
 ): readonly ReadMember[] {
   return uniqueFunctions(candidates).map((candidate) => {
     const result = checker.resultOf(candidate.declaration);
-    const taken = selfInference(checker, candidate, type);
+    const taken = selfInference(checker, candidate, { type });
     const read =
       taken === undefined
         ? result

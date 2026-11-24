@@ -360,7 +360,7 @@ export function parameterText(type: TypeParameterType): string {
  */
 function variableText({ variable, within }: VariableType): string {
   const { origin } = variable;
-  return origin.of === 'expression' ? '_' : keyedText(origin.standing, within, variable);
+  return origin.of === 'parameter' ? keyedText(origin.standing, within, variable) : '_';
 }
 
 /**

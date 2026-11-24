@@ -29,7 +29,9 @@
  *   that fails leaves no bound behind, nor a note matching made beside them (`logged`).
  */
 
+import { sameNumberSource } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Admits } from '../fitting/expected.ts';
+import type { TypedProducer } from '../fitting/producer.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import type { QualifierOrder } from '../type/mark-orders.ts';
@@ -48,7 +50,7 @@ import {
 /** What checking bounds against each other needs. */
 export interface BoundRules {
   /** Whether a value of `found` fits where `expected` is. */
-  readonly fits: (found: Type, expected: Type) => boolean;
+  readonly fits: (producer: TypedProducer, expected: Type) => boolean;
   /**
    * The order a variable standing for a mark or a sendability is of, by which its bounds agree
    * instead of by fitting (types/type/mark-orders.ts).
@@ -272,6 +274,7 @@ export class BoundStore {
     return (
       first.advice === second.advice &&
       first.by === second.by &&
+      sameNumberSource(first.numeric, second.numeric) &&
       this.#rules.same(first.type, second.type)
     );
   }
@@ -321,7 +324,7 @@ export class BoundStore {
       if (order !== undefined) {
         return order.below(below.type, above.type, same);
       }
-      return fits(below.type, above.type) || (isShape(below) && takesShape(above.type, below.type));
+      return fits(below, above.type) || (isShape(below) && takesShape(above.type, below.type));
     }
     const relating = relatingOf(below, above);
     return this.#deeper(

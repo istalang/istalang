@@ -13,6 +13,7 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import type { FitStep } from '../../../surface/checked-body.ts';
+import { numericType } from '../../../surface/constant-form.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -28,6 +29,12 @@ export function instantiatedFits(
 ): readonly FitStep[] {
   const found = concrete(from);
   const expected = concrete(to);
+  if (fit.conversion.kind === 'numeric') {
+    const made = numericType(fit.conversion.value);
+    const built = { from: found, to: made, fit: { conversion: fit.conversion } };
+    const into = stepInto(made, expected, fitOf);
+    return isExact(into.fit) ? [built] : [built, into];
+  }
   const member = fit.into?.member;
   const reached = member === undefined ? found : concrete(member);
   const steps = member === undefined ? [] : [stepInto(found, reached, fitOf)];

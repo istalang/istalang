@@ -88,7 +88,7 @@ export function writePlace(
     const { within, keyed, path } = location;
     writeKeyed(
       writer.context,
-      { keyed, value: writer.typed(source), site: place.site },
+      { keyed, value: { ...writer.typed(source.from), numeric: source.numeric }, site: place.site },
       (_, position, converted) =>
         writeAt(
           writer,
@@ -100,7 +100,7 @@ export function writePlace(
   } else {
     const converted = fittedIn(
       writer.context,
-      writer.typed(source),
+      { ...writer.typed(source.from), numeric: source.numeric },
       writer.typeOf(value),
       place.site.span,
     );

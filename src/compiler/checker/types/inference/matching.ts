@@ -4,10 +4,22 @@
  * say where each bound it gives comes from (binding.ts, variable-bounds.ts `BoundRole`).
  */
 
+import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { LiteralType } from '../type/index.ts';
+import type { Inference } from './infer.ts';
 import type { BoundRole } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
+
+/** Where an inference stands: its call's site, and the system it infers in. */
+export interface InferenceSite {
+  /** The call's own site, which its variables stand at (variables.ts). */
+  readonly site?: NodeOf<string> | undefined;
+  /** A scope's inference, whose system this one's copies, so probing leaves it as it is (`commitTo`). */
+  readonly copying?: Inference | undefined;
+  /** Whether a use a body's local refuses is noted rather than failing (system/index.ts). */
+  readonly notesConflictingUses?: boolean | undefined;
+}
 
 /** What a match is: an argument's, the expected type's, or a method's receiver's. */
 export type MatchKind = 'argument' | 'expected' | 'receiver';
@@ -21,6 +33,7 @@ export interface Matching {
   readonly kind: MatchKind;
   readonly by: CallVariables | undefined;
   readonly written: Written | undefined;
+  readonly numeric?: NumericSource | undefined;
   /** The use written in the code the match is for, which the bounds it gives record (`Bound`). */
   readonly site?: NodeOf<string> | undefined;
 }

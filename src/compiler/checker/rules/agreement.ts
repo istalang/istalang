@@ -12,9 +12,8 @@
  *
  * Producers holding literal types inside join as their parts' variance widens them (Rule 11):
  * `(k, 1)` and `(k2, 2)` for keys `"a"` and `"b"` join to `(String, Int)`. A part no conversion
- * reaches, an invariant one, never joins so; a literal of items is built as its items are, though
- * (§3.3), so a later producer is expected to have what those before it agree on with what it holds
- * widened as a value built from literals, which reaches invariant parts too.
+ * reaches, an invariant one, keeps its representation. The open scope can still guide the parts
+ * of fresh aggregates collectively before it settles the item variables (§3.3).
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
@@ -29,7 +28,10 @@ import type { ValueSite } from '../surface/checked-body.ts';
 import { optionalOf } from '../types/algebra/index.ts';
 import { type Fit, isExact } from '../types/fitting/fit/index.ts';
 import { besideNone, holdsEach, type Joining, joinOf } from '../types/fitting/join.ts';
-import { heldWidened, widened } from '../types/parts/widening.ts';
+import { numericTarget } from '../types/fitting/numeric/index.ts';
+import type { TypedProducer } from '../types/fitting/producer.ts';
+import { numericEvidence } from '../types/fitting/producer.ts';
+import { widened } from '../types/parts/widening.ts';
 import type { Type } from '../types/type/index.ts';
 import { isPrimitive } from '../types/type/primitives.ts';
 
@@ -38,8 +40,7 @@ import { isPrimitive } from '../types/type/primitives.ts';
  * `return`, a block with no tail expression or an array literal's spread; none for a map literal
  * spread's keys and values, given together, which the literal settles itself once both agree.
  */
-export interface Produced {
-  readonly type: Type;
+export interface Produced extends TypedProducer {
   readonly span: AnchoredSpan;
   readonly site: ValueSite | undefined;
   /** Whether the producer is a literal of items, which converts as its items do (§3.3). */
@@ -47,18 +48,25 @@ export interface Produced {
 }
 
 /** What the expression `node`, checked, produced: `type`. */
-export function producedBy(node: Expression, type: Type): Produced {
-  return { type, span: node.span, site: node, isLiteral: isItemsLiteral(node) };
+export function producedBy(context: BodyContext, node: Expression, type: Type): Produced {
+  return {
+    ...context.checker.producerOf(context.module, node, type),
+    span: node.span,
+    site: node,
+    isLiteral: isItemsLiteral(node),
+  };
 }
 
 /**
  * A block body's tail: its last expression's value, a producer as any other's (`producedBy`), or
  * the unit the block gives, reported at its last statement.
  */
-export function blockTail(body: Block, type: Type): Produced {
+export function blockTail(context: BodyContext, body: Block, type: Type): Produced {
   const tail = tailExpressionOf(body);
   const { span } = tailNodeOf(body);
-  return tail === undefined ? { type, span, site: body } : { ...producedBy(tail, type), span };
+  return tail === undefined
+    ? { type, span, site: body }
+    : { ...producedBy(context, tail, type), span };
 }
 
 interface Agreement {
@@ -78,11 +86,10 @@ export function agreedType(
   checker: Joining,
   expected?: Type,
 ): Agreement {
-  const types = produced.map(({ type }) => type);
   const decided =
     expected === undefined
       ? joinedAgreement(produced, checker)
-      : expectedAgreement(expected, types, checker);
+      : expectedAgreement(expected, produced, checker);
   return {
     decided,
     disagreeing:
@@ -95,7 +102,11 @@ export function agreedType(
  * widening as an expected type when that does, else `expected`, against which the others are
  * reported.
  */
-function expectedAgreement(expected: Type, types: readonly Type[], checker: Joining): Type {
+function expectedAgreement(
+  expected: Type,
+  types: readonly TypedProducer[],
+  checker: Joining,
+): Type {
   const wide = widened(expected, 'expected', checker.typeRules);
   return holdsEach(expected, types, checker) || !holdsEach(wide, types, checker) ? expected : wide;
 }
@@ -107,21 +118,42 @@ function expectedAgreement(expected: Type, types: readonly Type[], checker: Join
  */
 function joinedAgreement(produced: readonly Produced[], checker: Joining): Type | undefined {
   const valued = produced.filter(({ type }) => !isPrimitive(type, 'Never'));
-  const types = valued.map(({ type }) => type);
-  return joinOf(types, checker) ?? firstPresent(types, checker);
+  const joined = joinOf(valued, checker);
+  return joined === undefined
+    ? diagnosticTarget(valued, checker)
+    : inferredResult(joined, valued, checker);
 }
 
-/**
- * What the first of `types` that may not be `none` holds beside it, made optional when some may
- * be; undefined when none holds anything beside it.
- */
-function firstPresent(types: readonly Type[], checker: Joining): Type | undefined {
+/** Multiple result producers widen covariant refinements, with stored tags and invariant parts intact. */
+export function inferredResult(type: Type, produced: readonly Produced[], checker: Joining): Type {
+  return produced.filter((each) => !isPrimitive(each.type, 'Never')).length > 1
+    ? widened(type, 'inferred', checker.typeRules)
+    : type;
+}
+
+/** Whether an exact number has a construction here, including one whose value is out of range. */
+function hasNumericTarget(input: TypedProducer, target: Type, checker: Joining): boolean {
+  const source = numericEvidence(input, checker.fitting);
+  return source !== undefined && numericTarget(source, target, checker.fitting) !== undefined;
+}
+
+/** The common numeric destination, if only a representability failure prevented a join.
+ * Otherwise diagnose against the first present producer, optional when necessary. */
+function diagnosticTarget(types: readonly TypedProducer[], checker: Joining): Type | undefined {
   const { typeRules } = checker;
-  const {
-    present: [first],
-    withNone,
-  } = besideNone(types, typeRules);
-  return first !== undefined && withNone ? optionalOf(first, typeRules) : first;
+  const { present, withNone } = besideNone(types, typeRules);
+  // An unrepresentable constant is diagnosed at its use in the only representation offered.
+  const numeric = present.find(
+    ({ type }) =>
+      (isPrimitive(type, 'Float') ||
+        (type.kind === 'nominal' && checker.fitting.isDecimal(type))) &&
+      present.every(
+        (input) =>
+          checker.fitValue(input, type) !== undefined || hasNumericTarget(input, type, checker),
+      ),
+  );
+  const first = numeric ?? present[0];
+  return first !== undefined && withNone ? optionalOf(first.type, typeRules) : first?.type;
 }
 
 /**
@@ -187,7 +219,13 @@ export function settleProduced(context: BodyContext, produced: Produced, agreed:
   if (produced.site === undefined || agrees(context.checker, produced.type, decided)) {
     return;
   }
-  if (expected === undefined && context.checker.fitOf(produced.type, decided) === undefined) {
+  if (
+    expected === undefined &&
+    !context.locals.holdsOpen(produced.type) &&
+    !context.locals.holdsOpen(decided) &&
+    context.checker.fitValue(produced, decided) === undefined &&
+    !hasNumericTarget(produced, decided, context.checker)
+  ) {
     context.report(mismatch(produced.span, decided, produced.type));
   } else {
     fitProduced(context, produced, decided);
@@ -201,21 +239,6 @@ export function fitProduced(context: BodyContext, produced: Produced, expected: 
     unreachable('A producer with no node of its own is settled by the construct giving it.');
   }
   context.fit(type, expected, site, span);
-}
-
-/**
- * What `produced` agree on so far, which a later producer is expected to have (§5.2), with the
- * literal types inside it widened (the banner). A `none` decides nothing of what the others are.
- */
-export function decidedSoFar(
-  context: BodyContext,
-  produced: readonly Produced[],
-): Type | undefined {
-  const deciding = produced.filter(({ type }) => !isPrimitive(type, 'None'));
-  const { decided } = agreedType(deciding, context.checker);
-  return decided === undefined
-    ? undefined
-    : heldWidened(decided, 'built', context.checker.typeRules);
 }
 
 /** Whether a fit was found, and converts nothing. */

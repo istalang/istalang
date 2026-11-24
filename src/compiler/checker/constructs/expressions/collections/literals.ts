@@ -17,7 +17,7 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { ArrayLiteral, MapLiteral, Spread } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { decidedSoFar, type Produced } from '../../../rules/agreement.ts';
+import type { Produced } from '../../../rules/agreement.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact, misfitOf } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -86,9 +86,8 @@ function entriesOf(
   const spreads: SpreadPairs[] = [];
   for (const entry of node.entries) {
     if (entry.kind === 'MapEntry') {
-      keys.push(producedValue(context, entry.key, expectedKey ?? decidedSoFar(context, keys)));
-      const expectedEntryValue = expectedValue ?? decidedSoFar(context, values);
-      values.push(producedValue(context, entry.value, expectedEntryValue));
+      keys.push(producedValue(context, entry.key, expectedKey));
+      values.push(producedValue(context, entry.value, expectedValue));
     } else if (entry.kind === 'Spread') {
       const pairs = spreadPairs(context, entry, map?.type);
       spreads.push(pairs);
@@ -141,7 +140,7 @@ export function settleMapSpread(
     const decided = agreed[misfit];
     context.report(
       agreed.isExpected
-        ? misfitOf(checker.fitting, span, found, decided)
+        ? misfitOf(checker.fitting, span, { type: found }, decided)
         : checkerDiagnostics.itemTypes(span, misfit, typeText(decided), typeText(found)),
     );
     return;
@@ -188,25 +187,17 @@ export function checkArrayLiteral(
   return arrayOf(context.checker, agreedElement(context, node.elements, produced, expectedItem));
 }
 
-/**
- * What each of an array literal's `elements` produces, in order, each expected to be an
- * `expectedItem`, or else to have what those before it agree on.
- */
+/** Each item is checked once, with the declared item type if one was supplied. */
 function elementsProduced(
   context: BodyContext,
   elements: ArrayLiteral['elements'],
   expectedItem: Type | undefined,
 ): readonly Produced[] {
-  const produced: Produced[] = [];
-  for (const element of elements) {
-    const itemExpected = expectedItem ?? decidedSoFar(context, produced);
-    produced.push(
-      element.kind === 'Spread'
-        ? spreadItems(context, element, itemExpected)
-        : producedValue(context, element, itemExpected),
-    );
-  }
-  return produced;
+  return elements.map((element) =>
+    element.kind === 'Spread'
+      ? spreadItems(context, element, expectedItem)
+      : producedValue(context, element, expectedItem),
+  );
 }
 
 /**

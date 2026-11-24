@@ -4,10 +4,8 @@
  * (`return`, `break`, `continue`, `panic`) has type `Never`, which fits any.
  *
  * The branches agree on a type as every producer of one value does (agreement.ts): the expected
- * type decides when there is one, else the first branch with a value. Without an expected type,
- * that first branch's type is what later branches are expected to have. Branches are added one at
- * a time, so a construct checks what comes before each body (a condition, a pattern) in source
- * order.
+ * type guides each tail. Without one, all live tails contribute to the same join. A construct
+ * checks each condition or pattern before its branch body in source order.
  * Passed to a call that decides their type (§8.1), they take what their tails agree on.
  */
 
@@ -16,12 +14,7 @@ import type { Block } from '../../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import {
-  blockTail,
-  decidedSoFar,
-  type Produced,
-  settleAgreement,
-} from '../../../rules/agreement.ts';
+import { blockTail, type Produced, settleAgreement } from '../../../rules/agreement.ts';
 import { openAgreement } from '../../../rules/open-agreement.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -45,15 +38,10 @@ export class Branches {
     return this.#produced;
   }
 
-  /**
-   * Checks a branch's body, expecting what the branches so far agree on, outside a constraint
-   * scope, which settles what they agree on (../../../rules/open-agreement.ts).
-   */
+  /** Checks conditions and branch bodies in order, leaving their joint result open. */
   add(body: Block): void {
     const context = this.#context;
-    const expected =
-      this.#expected ?? (context.scopes.isOpen ? undefined : decidedSoFar(context, this.#produced));
-    this.#produced.push(blockTail(body, context.block(body, expected)));
+    this.#produced.push(blockTail(context, body, context.block(body, this.#expected)));
   }
 
   /**

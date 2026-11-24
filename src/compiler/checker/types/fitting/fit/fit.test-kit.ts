@@ -13,6 +13,8 @@ import type { Fitting } from './index.ts';
 /** Fitting in a program declaring nothing beside the std modules, none of whose types it reads. */
 export const fittingApart: Fitting = {
   ...noProgramRules,
+  isDecimal: () => false,
+  decimalConstant: () => ({ kind: 'outOfRange' }),
   ...futuresOf(checkedApart(stdProgramOf({ 'main.ista': '' }))),
   metInstantiation: () => ({ kind: 'none' }),
   proposedInstantiations: () => [],

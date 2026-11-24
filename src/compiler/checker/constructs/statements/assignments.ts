@@ -32,11 +32,6 @@ import {
 } from '../../../syntax/expressions/operators.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { Assignment } from '../../../syntax/statements/index.ts';
-import {
-  type Destructuring,
-  destructuringOf,
-  isUnnamedTarget,
-} from '../../../syntax/statements/targets.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -51,11 +46,14 @@ import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
 import type { AssignedPart } from '../../surface/checked-body.ts';
 import type { FieldStep } from '../../surface/checked-pattern.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
+import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { Type } from '../../types/type/index.ts';
-import { errorType, tupleType } from '../../types/type/primitives.ts';
+import { errorType } from '../../types/type/primitives.ts';
 import type { ValuePart } from '../patterns/walk/parts.ts';
 import { type Take, takenWhole } from '../patterns/walk/takes.ts';
 import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking.ts';
+
+import { assignmentDestinations, type PreparedTarget } from './assignment-destinations.ts';
 
 /** How a place's part of an assigned value converts to fit it. */
 type AssignedFits = Extract<AssignedPart, { readonly kind: 'place' }>['fits'];
@@ -69,71 +67,15 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
     checkCompound(context, node, only, node.operator);
     return;
   }
-  const targets = node.targets.map((target) => prepareTarget(context, target));
-  const [first] = targets;
-  const expected =
-    targets.length === 1 && first !== undefined ? expectedOf(first) : tupleExpected(targets);
-  const whole = { type: context.expression(node.value, expected), path: [] };
+  const { targets, type } = assignmentDestinations(context, node, (target) => {
+    const place = assignedPlace(context, target);
+    return { type: place, keyedFields: severalKeyedFields(context, target) };
+  });
+  const whole = { type, path: [] };
   const assigning = assigningIn(context, node);
   takeTargets(assigning, targets, whole, node.span);
   checkDistinctPlaces(context, assigning.parts);
   recordWritten(context, node, assigning.parts);
-}
-
-/**
- * A target with its place checked: a place of its type, `_`, or a destructuring of such targets.
- * The targets are prepared in source order before the value is checked, which they may guide, and
- * taking the value apart then walks them, not the syntax again.
- */
-type PreparedTarget =
-  | { readonly kind: 'place'; readonly node: Expression; readonly type: Type }
-  | { readonly kind: 'unnamed'; readonly node: Expression }
-  | { readonly kind: 'destructuring'; readonly destructuring: Destructuring<PreparedTarget> };
-
-function prepareTarget(context: BodyContext, target: Expression): PreparedTarget {
-  const destructuring = destructuringOf(target);
-  if (destructuring?.kind === 'tuple') {
-    const elements = destructuring.elements.map((element) => prepareTarget(context, element));
-    return { kind: 'destructuring', destructuring: { ...destructuring, elements } };
-  }
-  if (destructuring?.kind === 'struct') {
-    const items = destructuring.items.map((item) => ({
-      ...item,
-      target: prepareTarget(context, item.target),
-    }));
-    return { kind: 'destructuring', destructuring: { ...destructuring, items } };
-  }
-  const bare = unparenthesized(target);
-  return isUnnamedTarget(bare)
-    ? { kind: 'unnamed', node: bare }
-    : { kind: 'place', node: bare, type: assignedPlace(context, bare) };
-}
-
-/**
- * The type `target` expects of the value it takes, which guides checking it; undefined when any
- * part gives none, as `_` or a struct target.
- */
-function expectedOf(target: PreparedTarget): Type | undefined {
-  switch (target.kind) {
-    case 'place':
-      return target.type.kind === 'error' ? undefined : target.type;
-    case 'unnamed':
-      return undefined;
-    case 'destructuring':
-      return target.destructuring.kind === 'tuple'
-        ? tupleExpected(target.destructuring.elements)
-        : undefined;
-    default: {
-      const unhandled: never = target;
-      return unhandled;
-    }
-  }
-}
-
-function tupleExpected(elements: readonly PreparedTarget[]): Type | undefined {
-  const types = elements.map(expectedOf);
-  const known = types.filter((type): type is Type => type !== undefined);
-  return known.length === elements.length ? tupleType(known) : undefined;
 }
 
 /** `x op= v`: one place, read and written. */
@@ -156,13 +98,26 @@ function checkCompound(
       operands,
     });
   const at = node.value.span;
-  recordWritten(context, node, [{ kind: 'place', target, path: [], type: result, place, at }]);
+  recordWritten(context, node, [
+    {
+      kind: 'place',
+      target,
+      path: [],
+      type: result,
+      place,
+      at,
+      keyedFields: severalKeyedFields(context, target),
+      source: undefined,
+    },
+  ]);
 }
 
 /**
  * A value of `type` written to `place`, the type of `target`, as an assignment reports it at `at`.
  */
 interface Written {
+  readonly source: Expression | undefined;
+  readonly keyedFields: readonly Type[] | undefined;
   readonly type: Type;
   readonly place: Type;
   readonly at: AnchoredSpan;
@@ -207,9 +162,15 @@ function fittedPart(
   if (part.kind === 'unnamed') {
     return { ...part, type: solved(part.type) };
   }
-  const { at, place, ...written } = part;
+  const { at, place, keyedFields, source, ...written } = part;
   const type = solved(part.type);
-  const fits = writtenFits(context, part.target, { type, place: solved(place), at });
+  const producer = context.checker.producerOf(context.module, source, type);
+  const fits = writtenFits(context, part.target, {
+    producer,
+    place: solved(place),
+    at,
+    keyedFields: keyedFields?.map(solved),
+  });
   return { ...written, type, fits };
 }
 
@@ -221,17 +182,21 @@ function fittedPart(
 function writtenFits(
   context: BodyContext,
   target: Expression,
-  { type, place, at }: Written,
+  {
+    producer,
+    place,
+    at,
+    keyedFields,
+  }: Omit<Written, 'type' | 'source'> & { readonly producer: TypedProducer },
 ): AssignedFits {
-  const fields = severalKeyedFields(context, target);
-  if (fields === undefined) {
-    const fit = context.fitWritten(type, place, target, at);
-    return isExact(fit) ? [] : [{ from: type, to: place, fit }];
+  if (keyedFields === undefined) {
+    const step = context.fitWritten(producer, place, target, at);
+    return isExact(step.fit) ? [] : [step];
   }
-  for (const field of fields) {
-    context.fitWritten(type, field, target, at);
+  for (const field of keyedFields) {
+    context.fitWritten(producer, field, target, at);
   }
-  return 'intoKeyedField';
+  return { kind: 'intoKeyedField', numeric: producer.numeric };
 }
 
 /**
@@ -289,6 +254,8 @@ function assignPart(
         path: part.path,
         type: part.type,
         place: target.type,
+        keyedFields: target.keyedFields,
+        source: target.source,
         at,
       });
       return takenWhole(part);

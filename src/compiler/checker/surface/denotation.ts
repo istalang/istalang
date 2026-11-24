@@ -46,7 +46,11 @@ type TypeNaming = Extract<Entity, { readonly kind: 'type' | 'primitive' | 'self'
  * function among them), a field or a variant; a function, a type or a namespace.
  */
 type Declared =
-  | { readonly kind: 'variable'; readonly entity: VariableEntity }
+  | {
+      readonly kind: 'variable';
+      readonly entity: VariableEntity;
+      readonly exactFraction?: string | undefined;
+    }
   | { readonly kind: 'field'; readonly field: FieldMember }
   | { readonly kind: 'variant'; readonly entity: VariantEntity }
   | { readonly kind: 'function'; readonly declaration: FunctionDeclaration }
