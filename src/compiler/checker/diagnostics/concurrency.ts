@@ -57,7 +57,7 @@ export const concurrencyTemplates = {
   sharedLetSent: {
     code: 5647,
     message: (sendability: string, name: string) =>
-      `The function taken here is ${sendability}, so it can't share the 'let' '${name}': put its value in a 'const' first (§6.4, §17.1).`,
+      `The function taken here is ${sendability}, so it can't share the 'let' '${name}': put its value in a 'const' first (§7.4).`,
   },
   unmarkedCalls: {
     code: 5606,
