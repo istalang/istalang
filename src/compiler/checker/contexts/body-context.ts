@@ -46,6 +46,7 @@ import type {
   CoreExpression,
   FieldGiver,
   FieldSource,
+  FitStep,
   Iteration,
   IterationForm,
   LabelResolution,
@@ -69,7 +70,7 @@ import type {
   ResolvedSite,
 } from '../surface/resolved-call.ts';
 import type { Admits } from '../types/fitting/expected.ts';
-import type { Fit } from '../types/fitting/fit/index.ts';
+import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { FieldMember, FunctionType, Type } from '../types/type/index.ts';
 import type { CheckedModule } from './context.ts';
 import type { Locals } from './locals.ts';
@@ -139,7 +140,12 @@ export interface BodyContext extends CheckedModule {
    * Reports at `at` when `found`, written to a place of `expected` by an assignment, doesn't fit
    * it; how the value is converted to fit (§4.1, §6.4), which the assignment records on its part.
    */
-  readonly fitWritten: (found: Type, expected: Type, target: Expression, at: AnchoredSpan) => Fit;
+  readonly fitWritten: (
+    producer: TypedProducer,
+    expected: Type,
+    target: Expression,
+    at: AnchoredSpan,
+  ) => FitStep;
   /** Checks a block in its own scope; its type is that of its last expression (§10.1). */
   readonly block: (node: Block, expected?: Type) => Type;
   /** Checks a block run only for its effects, such as a loop's body, discarding every value. */
@@ -262,10 +268,7 @@ export interface Variables {
   readonly recordAssigned: (assignment: Assignment, parts: readonly AssignedPart[]) => void;
 }
 
-/**
- * Where each struct literal's fields get values
- * (constructs/expressions/structs/literal-fields/index.ts).
- */
+/** Where each struct literal's fields get their values. */
 export interface LiteralSources {
   readonly record: (literal: FieldsLiteral, sources: readonly FieldSource[]) => void;
   /** Records the fields `literal` builds, typed by the type arguments found for it. */

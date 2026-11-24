@@ -8,8 +8,16 @@
 import type { Expression } from '../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
+import { isExact } from '../types/fitting/fit/index.ts';
+import { numericEvidence } from '../types/fitting/producer.ts';
 import { Inference } from '../types/inference/infer.ts';
-import { type Type, variableOf, variableType } from '../types/type/index.ts';
+import {
+  type FieldExpectations,
+  type Type,
+  type Variable,
+  variableOf,
+  variableType,
+} from '../types/type/index.ts';
 import { writtenLiteral } from '../types/written/written-literals.ts';
 
 /**
@@ -22,9 +30,25 @@ export function placeholderOf(
   context: BodyContext,
   node: Expression,
 ): { readonly inference: Inference; readonly type: Type } {
-  const placeholder = variableOf({ of: 'expression', node });
+  return openPlaceholder(context, { of: 'expression', node });
+}
+
+/** A contextual unknown whose partial field destinations survive generic argument inference. */
+export function shapePlaceholder(
+  context: BodyContext,
+  node: Expression,
+  fields: FieldExpectations,
+): Type {
+  return openPlaceholder(context, { of: 'fields', node, fields }).type;
+}
+
+function openPlaceholder(
+  context: BodyContext,
+  origin: Extract<Variable['origin'], { readonly node: Expression }>,
+) {
+  const placeholder = variableOf(origin);
   const inference = new Inference([placeholder], context.checker.fitting, undefined, {
-    site: node,
+    site: origin.node,
   });
   context.scopes.commit(inference);
   const declared = variableType(placeholder);
@@ -32,32 +56,34 @@ export function placeholderOf(
   return { inference, type: inference.open(declared) };
 }
 
-/**
- * `node`, when it is a literal written where the current scope still infers what is expected of
- * it, as an element of a tuple or a branch's value (i2-scope.md §2): a variable bounded below by its
- * literal type, fresh, and above by what is `expected` of it, so it settles to that literal type
- * where what it goes into holds one, else to its base (§4.3); undefined for anything else. One
- * negated or in parentheses is checked as ever too, so lowering finds what it holds.
- */
-export function freshLiteralOf(
+/** A checked literal or known number in an open part keeps its producer evidence.
+ * Record its construction, including any union tag, after the scope chooses the destination. */
+export function freshPartOf(
   context: BodyContext,
   node: Expression,
+  given: Type,
   expected: Type | undefined,
 ): Type | undefined {
-  const literal = writtenLiteral(unparenthesized(node));
-  const { scopes } = context;
-  if (
-    literal === undefined ||
-    !scopes.isOpen ||
-    (expected !== undefined && !scopes.holds(expected))
-  ) {
+  const { checker, scopes } = context;
+  if (!scopes.isOpen || (expected !== undefined && !scopes.holds(expected))) {
     return undefined;
   }
-  if (node.kind === 'Unary' || node.kind === 'Parenthesized') {
-    context.settled(node);
+  const literal = writtenLiteral(unparenthesized(node));
+  const numeric = numericEvidence(checker.producerOf(context.module, node, given), checker.fitting);
+  if (literal === undefined && numeric === undefined) {
+    return undefined;
   }
+
   const { inference, type } = placeholderOf(context, node);
-  inference.matchLiteral(type, literal);
+  inference.matchArgument(type, { type: given, numeric, literal });
+  scopes.whenSolved((solve) => {
+    const decided = solve(type);
+    const actual = literal ?? given;
+    const fit = checker.fitValue({ type: actual, numeric }, decided);
+    if (fit !== undefined && !isExact(fit)) {
+      context.fit(actual, decided, node);
+    }
+  });
   if (expected !== undefined) {
     inference.match(expected, type);
   }

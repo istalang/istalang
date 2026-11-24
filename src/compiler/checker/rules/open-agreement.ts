@@ -16,7 +16,7 @@ import type { BodyContext } from '../contexts/body-context.ts';
 import type { Joining } from '../types/fitting/join.ts';
 import { type Substitution, substitute } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';
-import { agreedType, type Produced, settleAgreement } from './agreement.ts';
+import { agreedType, inferredResult, type Produced, settleAgreement } from './agreement.ts';
 import { placeholderOf } from './placeholders.ts';
 
 /** Producers agreeing on one value's type: whose value, what they are expected to be, and how
@@ -65,7 +65,7 @@ export function openAgreement(
   }
   const { inference, type } = placeholderOf(context, node);
   for (const each of produced) {
-    inference.match(type, each.type);
+    inference.matchArgument(type, each);
   }
   if (expected !== undefined) {
     inference.match(expected, type);
@@ -82,6 +82,7 @@ export function openAgreement(
   };
   const settling = {
     admits: () => true,
+    widenJoin: (_key: unknown, joined: Type) => inferredResult(joined, produced, context.checker),
     defaultOf: (_key: unknown, settled: Substitution) => agreeing(settled),
   };
   return scopes.join({ node: undefined, inference, type, settling, complete });

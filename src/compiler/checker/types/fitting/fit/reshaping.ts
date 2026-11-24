@@ -15,6 +15,7 @@ export function reshapes(fit: Fit): boolean {
 }
 
 const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
+  'numeric',
   'async',
   'tupled',
   'untupled',

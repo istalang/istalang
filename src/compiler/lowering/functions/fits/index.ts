@@ -17,6 +17,7 @@ import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { MemberConversion } from '../../../checker/check.ts';
+import { numericForm, numericType } from '../../../checker/surface/constant-form.ts';
 import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
@@ -29,6 +30,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, FunctionContext, Lowering, TypedValue } from '../../context.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
+import { constantValue, emitConstant } from '../../tables/constants.ts';
 import { type ConversionEntry, conversionName } from '../../tables/instances.ts';
 import { tableKey } from '../../tables/names.ts';
 import { parameterTypeOf } from '../../tables/parameter-types.ts';
@@ -76,6 +78,11 @@ function convertedValue(
   switch (conversion.kind) {
     case 'none':
       return typed;
+    case 'numeric': {
+      const type = numericType(conversion.value);
+      const value = constantValue(context.tables, numericForm(conversion.value));
+      return { type, register: emitConstant(context, value, type, span) };
+    }
     case 'any': {
       const { to } = conversion;
       const value = convertedIntoAny(
@@ -200,7 +207,10 @@ export function fittedIn(
   to: Type,
   span: AnchoredSpan,
 ): Register {
-  return appliedFit(code, typed, fitBetween(code, typed.type, to), span);
+  const fit =
+    code.checker.fitValue(typed, to) ??
+    unreachable(`A part converted into ${tableKey(code.checker, to)} fits it.`);
+  return appliedFit(code, typed, fit, span);
 }
 
 /** How a value is rebuilt inside a conversion's entry, each part fitted as the checker fits it. */

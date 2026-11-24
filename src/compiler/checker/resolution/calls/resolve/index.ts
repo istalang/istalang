@@ -32,12 +32,17 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedSite } from '../../../surface/resolved-call.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
-import type { LiteralType, Type } from '../../../types/type/index.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { type CallApplication, chooseCall, completeCall } from '../../applying/applied-call.ts';
+import {
+  type CallApplication,
+  type CallChoice,
+  chooseCall,
+  completeCall,
+} from '../../applying/applied-call.ts';
 import { withSolvedTypes } from '../../applying/argument-fit.ts';
 import { judgedCall } from '../../applying/call-kinds.ts';
-import type { CallArgument, Passing } from '../../choosing/call-arguments.ts';
+import type { CallArgument } from '../../choosing/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
 import { type Instantiation, settlingAt } from '../../conformance/conformance.ts';
@@ -53,15 +58,9 @@ import { expectWrittenArguments } from './written-expectations.ts';
  * iterated as they are (§6.1). The function a call gives after its arguments (`Call.given`, §6.5)
  * is one the binding places itself.
  */
-export interface WrittenArgument {
+export interface WrittenArgument extends Omit<CallArgument, 'name' | 'exact'> {
   readonly node: Expression;
-  readonly passing: Passing;
-  readonly type: Type | undefined;
-  readonly literal?: LiteralType | undefined;
   readonly name?: Identifier | undefined;
-  readonly isSpread?: boolean | undefined;
-  /** Whether it is the function the call gives after its arguments (§6.5, choosing/binding.ts). */
-  readonly isDeferred?: boolean | undefined;
 }
 
 /** A call to resolve, as written. */
@@ -100,28 +99,34 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
   const scope = context.scopes.root;
   // An argument the scope still infers into is reported once it settles; a placeholder alone, which
   // reads as `_`, at once, as an argument the call decides always was.
-  const openArguments = request.arguments.some(
-    ({ type }) =>
-      type !== undefined && context.scopes.holds(type) && !mentionsOnlyPlaceholders(type),
+  const openArguments = request.arguments.flatMap(({ type }) =>
+    type !== undefined && context.scopes.holds(type) && !mentionsOnlyPlaceholders(type)
+      ? [type]
+      : [],
   );
   const meetsScope =
     request.arguments.some(({ type }) => context.scopes.holds(type)) ||
     context.scopes.holds(request.expected);
   // A candidate meets the scope's variables only through what it is given or expected to give;
   // where neither holds one, its system starts empty, and committing it adds its own.
-  const { applying, chosen } = chosenCall(context, request, {
+  const { applying, choice } = chosenCall(context, request, {
     scope: meetsScope ? scope : undefined,
-    openArguments,
+    openArguments: openArguments.length > 0,
   });
-  if (chosen === undefined) {
-    if (openArguments) {
+  if (choice.kind !== 'chosen') {
+    const knownTie =
+      choice.kind === 'several' &&
+      openArguments.every((type) => scope?.numericLeaves(type).known === true);
+    if (openArguments.length > 0 && !knownTie) {
       reportUnmade(context, request);
     } else {
+      choice.report();
       context.scopes.abandon(request.arguments.map(({ type }) => type));
       expectWrittenArguments(context, applying);
     }
     return errorType;
   }
+  const { application: chosen } = choice;
   const settling = settlingAt(bodySite(context, site), chosen.signature);
   return context.scopes.join({
     node: request.recorded,
@@ -145,15 +150,15 @@ function chosenCall(
     scope,
     openArguments,
   }: { readonly scope: Inference | undefined; readonly openArguments: boolean },
-): { readonly applying: CallApplication; readonly chosen: Application | undefined } {
+): { readonly applying: CallApplication; readonly choice: CallChoice } {
   const applying = applicationOf(context, request, scope);
-  const chosen = chooseCall(context, applying, { reports: !openArguments });
+  const choice = chooseCall(context, applying);
   const types = request.arguments.map(({ type }) => type);
-  if (chosen !== undefined || !openArguments || !context.scopes.fixDefaults(types)) {
-    return { applying, chosen };
+  if (choice.kind === 'chosen' || !openArguments || !context.scopes.fixDefaults(types)) {
+    return { applying, choice };
   }
   const retried = applicationOf(context, request, context.scopes.root);
-  return { applying: retried, chosen: chooseCall(context, retried, { reports: false }) };
+  return { applying: retried, choice: chooseCall(context, retried) };
 }
 
 /** How `request` is applied, its candidates' systems copies of `scope`'s, if one is open. */
@@ -197,10 +202,12 @@ function reportUnmade(context: BodyContext, request: CallRequest): void {
   context.scopes.whenSolved((solved) => {
     const settled = { ...request, arguments: withSolvedTypes(request.arguments, solved) };
     const applying = applicationOf(context, settled, undefined);
-    if (chooseCall(context, applying) === undefined) {
-      expectWrittenArguments(context, applying);
-    } else {
+    const choice = chooseCall(context, applying);
+    if (choice.kind === 'chosen') {
       context.report(checkerDiagnostics.undecidedCall(request.site.span, request.name));
+    } else {
+      choice.report();
+      expectWrittenArguments(context, applying);
     }
   });
 }
@@ -237,25 +244,11 @@ function completeResolved(
   return applied.result;
 }
 
-/** A written argument as choosing sees it. */
-export function callArgumentOf(argument: WrittenArgument): CallArgument {
-  const { type, literal, passing, name, isSpread, isDeferred } = argument;
-  return {
-    type,
-    literal,
-    passing,
-    name: name?.text,
-    isSpread,
-    isDeferred,
-    exact: isSpread === true,
-  };
-}
-
-/** A written argument as applying sees it: as choosing does, at its node. */
+/** A written argument as choosing and applying see it, retaining its producer and source site. */
 export function appliedArgumentOf(
   argument: WrittenArgument,
 ): CallArgument & { readonly node: Expression } {
-  return { ...callArgumentOf(argument), node: argument.node };
+  return { ...argument, name: argument.name?.text, exact: argument.isSpread === true };
 }
 
 /** A chosen function, instantiated, at the site calling it. */

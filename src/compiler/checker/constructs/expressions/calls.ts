@@ -49,7 +49,7 @@ import {
   callTypeArguments,
   writtenArgumentsOf,
 } from '../../../syntax/expressions/readings.ts';
-import { type Identifier, isMissingName, type NodeOf } from '../../../syntax/tree/node.ts';
+import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -57,13 +57,9 @@ import { insideOptional } from '../../resolution/calls/inside-optional.ts';
 import { resolveCall, type WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation, stops } from '../../resolution/calls/stopped-operations.ts';
 import { staticTargetOf } from '../../resolution/choosing/argument-homes.ts';
-import {
-  type Candidate,
-  callableThrough,
-  staticCandidates,
-} from '../../resolution/choosing/candidates.ts';
+import { callableThrough, staticCandidates } from '../../resolution/choosing/candidates.ts';
 import { candidatesOf } from '../../resolution/choosing/keyed-indexes.ts';
-import { methodsNamed, type NamedMembers } from '../../resolution/choosing/member-meaning.ts';
+import type { NamedMembers } from '../../resolution/choosing/member-meaning.ts';
 import { namedCandidates } from '../../resolution/choosing/named-candidates.ts';
 import { type CalledRead, readGetter, readKeyed } from '../../rules/getters.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
@@ -82,7 +78,7 @@ import {
   valuedMember,
 } from './access/member-access.ts';
 import { writtenArgument } from './call-arguments.ts';
-import { readReceiver, receiverArgument } from './method-receivers.ts';
+import { methodsFor, readReceiver, receiverArgument } from './method-receivers.ts';
 import { checkVariantCall } from './structs/variants.ts';
 
 /**
@@ -297,8 +293,8 @@ function callMethod(
   }
   const name = callee.member.text;
   const written = [receiverArgument(context, receiver, given), ...call.written];
-  const lookup = { name, receiverType, written: call.written, site: call.node };
-  const { methods, receiving } = methodsFor(context, lookup);
+  const input = { type: receiverType, numeric: written[0]?.numeric };
+  const { methods, receiving } = methodsFor(context, name, input, call);
   const candidates = callableThrough(checker, callee, methods);
   const insideReceiver = () => insideOptional(receiver.span, receiving, '.');
   if (candidates.length === 0) {
@@ -406,38 +402,4 @@ function resolve(
     expected: call.expected,
     form: 'call',
   });
-}
-
-/**
- * The methods named `name` a receiver of `receiverType` and the other arguments `written` find
- * (§13.1), which a member's meaning leaves aside, with the receiver's type as they were looked up
- * by: where none is, a receiver whose type a local's uses still decide has it settled first, as a
- * choice made now at `site` (proposal 21, Rule 2), so a report names what it settled to.
- */
-function methodsFor(
-  context: BodyContext,
-  {
-    name,
-    receiverType,
-    written,
-    site,
-  }: {
-    readonly name: string;
-    readonly receiverType: Type;
-    readonly written: readonly { readonly type: Type | undefined }[];
-    readonly site: NodeOf<string>;
-  },
-): { readonly methods: readonly Candidate[]; readonly receiving: Type } {
-  const others = written.map(({ type }) => type);
-  const named = (receiving: Type) => {
-    const { met, unmet } = methodsNamed(context.checker, context.module, name, [
-      receiving,
-      ...others,
-    ]);
-    return { methods: [...met, ...unmet], receiving };
-  };
-  const found = named(receiverType);
-  return found.methods.length === 0 && context.locals.holdsOpen(receiverType)
-    ? named(context.locals.settledNow(receiverType, site))
-    : found;
 }

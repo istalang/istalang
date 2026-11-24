@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -26,7 +26,7 @@ const message = `
     `
 # "Dear Ada,\n  your order 42 has shipped."
 ```
-- **Numbers:** `42`, `1_000_000`, `0x1F` and `0b1010` for `Int`; `3.14`, `1e9`, `2E6` and `2.5e-3` for `Float`. A `_` stands only between digits, radix prefixes are lowercase, and there are no octal literals. A float has digits on both sides of its `.`, so `2.toString()` calls a method on the `Int` `2`, and `0..10` is a range.
+- **Numbers:** `42`, `1_000_000`, `0x1F` and `0b1010` for `Int`; `3.14`, `1e9`, `2E6` and `2.5e-3` for fractional constants, which default to `Float` and can be constructed as `Decimal` (§3.4). A `_` stands only between digits, radix prefixes are lowercase, and there are no octal literals. A float has digits on both sides of its `.`, so `2.toString()` calls a method on the `Int` `2`, and `0..10` is a range.
 - **`true`, `false` and `none`.**
 - **Arrays:** `[1, 2, 3]`, and `[]` when empty.
 - **Maps:** `["legal": 1, "cfo": 2]`, and `[:]` when empty. Keys are expressions.

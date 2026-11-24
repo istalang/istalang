@@ -11,11 +11,12 @@ import type { Type } from '../type/index.ts';
 import { intType, literalType, neverType, noneType, stringType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { fittingApart } from './fit/fit.test-kit.ts';
-import { fitOf } from './fit/index.ts';
+import { fitOf, matchConversion } from './fit/index.ts';
 import { type Joining, joinOf } from './join.ts';
 
 /** Joining in a program declaring nothing. */
 const joining: Joining = {
+  fitValue: (producer, expected) => matchConversion(producer, expected, fittingApart),
   fitOf: (found, expected) => fitOf(found, expected, fittingApart),
   typeRules: noProgramRules,
   fitting: fittingApart,
@@ -24,7 +25,10 @@ const joining: Joining = {
 const optionalInt = optionalOf(intType, noProgramRules);
 
 function joined(...types: readonly Type[]): Type | undefined {
-  return joinOf(types, joining);
+  return joinOf(
+    types.map((type) => ({ type })),
+    joining,
+  );
 }
 
 describe('joinOf', () => {

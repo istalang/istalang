@@ -22,5 +22,5 @@ export function writtenLiteral(node: Expression): LiteralType | undefined {
     return literalType(node.value);
   }
   const number = signedNumberOf(node);
-  return number?.kind === 'IntegerLiteral' ? literalType(number.value) : undefined;
+  return number?.kind === 'integer' ? literalType(number.value) : undefined;
 }

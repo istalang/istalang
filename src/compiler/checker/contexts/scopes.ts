@@ -119,6 +119,8 @@ export interface Scopes {
    * optional chain is checked: the type it gives, settled.
    */
   readonly isolated: (check: () => Type) => Type;
+  /** Reuses the current constraint scope or opens one to settle this value. */
+  readonly inOpenScope: (check: () => Type) => Type;
   /**
    * Runs `work` once the current scope is solved, with the scope's types as solved, before its
    * members complete, as a call no candidate takes reports then; with none open, at once.

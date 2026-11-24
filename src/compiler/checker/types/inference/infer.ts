@@ -38,11 +38,13 @@
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
+import type { TypedProducer } from '../fitting/producer.ts';
 import { literalTypeWhileInferring } from '../parts/literal-types.ts';
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
-import type { Matching, MatchKind, Written } from './matching.ts';
+import type { InferenceSite, Matching, MatchKind, Written } from './matching.ts';
+import { numericLeaves } from './numeric-preferences.ts';
 import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settle.ts';
 import { ConstraintSystem } from './system/index.ts';
 import { usesOf } from './system/uses.ts';
@@ -57,16 +59,6 @@ import {
 } from './system-reading.ts';
 import type { BoundUse } from './variable-bounds.ts';
 import { CallVariables } from './variables.ts';
-
-/** Where an inference stands: its call's site, and the system it infers in. */
-interface InferenceSite {
-  /** The call's own site, which its variables stand at (variables.ts). */
-  readonly site?: NodeOf<string> | undefined;
-  /** A scope's inference, whose system this one's copies, so probing leaves it as it is (`commitTo`). */
-  readonly copying?: Inference | undefined;
-  /** Whether a use a body's local refuses is noted rather than failing (system/index.ts). */
-  readonly notesConflictingUses?: boolean | undefined;
-}
 
 /** One equality contributing evidence to the current candidate's argument checks. */
 export type ExactMatch = (declared: Type, given: Type) => boolean;
@@ -122,15 +114,14 @@ export class Inference {
     return this.#system.match(this.open(declared), given, this.#matching(undefined, site));
   }
 
-  /**
-   * Matches a written literal where `declared` is taken: its literal type where a literal of its
-   * base is expected; else as its base, so it goes where its base goes; a variable given it bound
-   * by its literal type, fresh, for settling to widen (§4.3).
-   */
-  matchLiteral(declared: Type, literal: LiteralType): boolean {
-    const typed = this.literalType(literal.value, declared);
-    const given = this.#matching({ kind: 'literal', literal });
-    return this.#system.match(this.open(declared), typed, given);
+  /** Written literals and exact numbers keep their producer evidence on a candidate's lower bounds. */
+  matchArgument(
+    declared: Type,
+    { type, literal, numeric }: TypedProducer & { readonly literal?: LiteralType | undefined },
+  ): boolean {
+    const given = literal === undefined ? type : this.literalType(literal.value, declared);
+    const match = this.#matching(literal === undefined ? undefined : { kind: 'literal', literal });
+    return this.#system.match(this.open(declared), given, { ...match, numeric });
   }
 
   /**
@@ -298,10 +289,10 @@ export class Inference {
 
   /**
    * Hands `base`, whose system this one's began as a copy of (`copying`), what it learned of
-   * `base`'s variables and of its own `open` ones, once solved (`ConstraintSystem.handBack`).
+   * its variables and the `open` ones, as solved by default or as `mapped` supplies them.
    */
-  handBackTo(base: Inference, open: ReadonlySet<OpenKey>): void {
-    this.#system.handBack(base.#system, open);
+  handBackTo(base: Inference, open: ReadonlySet<OpenKey>, mapped?: (type: Type) => Type): void {
+    this.#system.handBack(base.#system, open, mapped);
   }
 
   /** The uses that bound `variable`, a refused one among them: what a report of it names. */
@@ -347,6 +338,11 @@ export class Inference {
   /** `type`, open, with what the system's variables' bounds tell so far (system-reading.ts). */
   tentativeIn(type: Type): Type | undefined {
     return tentativeIn(type, this.#system.reading);
+  }
+
+  /** The numeric leaves a candidate would build away from their base before it is chosen. */
+  numericLeaves(type: Type) {
+    return numericLeaves(type, this.#system.reading);
   }
 
   /** What is expected so far of `type`, open, when it is one of the system's variables. */

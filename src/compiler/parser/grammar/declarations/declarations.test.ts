@@ -144,7 +144,7 @@ describe('type declarations', () => {
     ],
     [
       'enum Shape { Circle(r: Float = 1.0) }',
-      `(EnumDeclaration Shape [] [(Variant Circle [${declaredField('r', named('Float'), '1')}])] [])`,
+      `(EnumDeclaration Shape [] [(Variant Circle [${declaredField('r', named('Float'), '1.0')}])] [])`,
     ],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('module', text)).toBe(moduleOf(tree));

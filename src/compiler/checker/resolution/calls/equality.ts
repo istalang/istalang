@@ -21,11 +21,15 @@
  *   which a side that doesn't produce a value has.
  */
 
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import type { ModuleId } from '../../../program/program.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { equalityFit } from '../../surface/equality-fit.ts';
+import { comparisonOf } from '../../surface/equality-fit.ts';
 import { areDisjoint, equivalent, holdsOneValue } from '../../types/algebra/questions.ts';
+import { numericDiagnostic } from '../../types/fitting/numeric/diagnostics.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -47,6 +51,8 @@ export interface EqualitySide {
 
 /** What fitting the sides of `==` reads where a body is checked, and how it records a fit. */
 interface SidesFitting {
+  readonly report: (diagnostic: Diagnostic<AnchoredSpan>) => void;
+  readonly module: ModuleId;
   readonly checker: CheckerContext;
   readonly fit: (found: Type, expected: Type, site: Expression) => void;
 }
@@ -165,9 +171,20 @@ function fitEqualSides(
   if (comparable(left.type, right.type) || comparableAsMembers(context, left.type, right.type)) {
     return 'kept';
   }
-  const match = equalityFit(context.checker, left.type, right.type);
+  const given = (operand: EqualitySide) =>
+    context.checker.producerOf(context.module, operand.node, operand.type);
+  const match = comparisonOf(context.checker, given(left), given(right));
   if (match === undefined) {
     return undefined;
+  }
+  if ('problem' in match) {
+    const site = (match.side === 'right' ? right.node : left.node) ?? right.node ?? left.node;
+    if (site !== undefined) {
+      context.report(
+        numericDiagnostic(match.problem, site.span, match.producer.type, match.target),
+      );
+    }
+    return 'converted';
   }
   const [side, other] = match.side === 'left' ? [left, right] : [right, left];
   if (side.node !== undefined) {

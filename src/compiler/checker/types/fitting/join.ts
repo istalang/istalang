@@ -25,59 +25,60 @@ import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive, singleElement } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { type Fitting, fitOf } from './fit/index.ts';
+import { type Fitting, fitOf, matchConversion } from './fit/index.ts';
+import type { TypedProducer } from './producer.ts';
 import { heldBesideNone } from './unwrapped.ts';
 
 /** What joining asks of the program: how a type fits another, and how types are built. */
-export type Joining = Pick<CheckerContext, 'fitOf' | 'typeRules' | 'fitting'>;
+export type Joining = Pick<CheckerContext, 'fitOf' | 'fitValue' | 'typeRules' | 'fitting'>;
 
 /** How joining reads `fitting`: what fits by it, and the rules it holds. */
 export function joiningOf(fitting: Fitting): Joining {
   return {
     fitOf: (found, expected) => fitOf(found, expected, fitting),
+    fitValue: (producer, expected) => matchConversion(producer, expected, fitting),
     typeRules: fitting,
     fitting,
   };
 }
 
-/** The type `types` join to (the banner); undefined when they have none. */
-export function joinOf(types: readonly Type[], joining: Joining): Type | undefined {
-  const valued = distinctForms(types.filter((type) => !isPrimitive(type, 'Never')));
-  return valued.length === 0
-    ? undefined
-    : (presentJoin(valued, joining) ?? optionalJoin(valued, joining));
+/** The type all inputs join to, retaining their numeric evidence until a destination is chosen. */
+export function joinOf(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
+  const valued = inputs.filter(({ type }) => !isPrimitive(type, 'Never'));
+  return presentJoin(valued, joining) ?? optionalJoin(valued, joining);
 }
 
-/** Whether a value of each of `types` fits `holder`. */
-export function holdsEach(holder: Type, types: readonly Type[], joining: Joining): boolean {
-  return types.every((type) => fitOf(type, holder, joining.fitting) !== undefined);
+/** Whether every producer can supply a value of `holder`. */
+export function holdsEach(
+  holder: Type,
+  inputs: readonly TypedProducer[],
+  joining: Joining,
+): boolean {
+  return inputs.every(
+    ({ type, numeric }) => joining.fitValue({ type, numeric }, holder) !== undefined,
+  );
 }
 
-/**
- * The least wrapped of `types` holding them all, else of their widenings holding them all;
- * undefined when none does.
- */
-function presentJoin(types: readonly Type[], joining: Joining): Type | undefined {
-  const widenings = distinctForms(types.map((type) => widened(type, 'joined', joining.typeRules)));
-  return leastWrappedHolder(types, joining) ?? leastWrappedHolder(widenings, joining);
+function presentJoin(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
+  return (
+    leastWrappedHolder(inputs, joining) ??
+    leastWrappedHolder(
+      inputs.map((input) => ({ ...input, type: widened(input.type, 'joined', joining.typeRules) })),
+      joining,
+    )
+  );
 }
 
-/**
- * The first of `types` holding them all, of those the least wrapped in one-element tuples (the
- * banner).
- */
-function leastWrappedHolder(types: readonly Type[], joining: Joining): Type | undefined {
-  const holders = types.filter((candidate) => holdsEach(candidate, types, joining));
+/** Candidate types may coincide while their producers differ in whether or how they convert. */
+function leastWrappedHolder(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
+  const candidates = distinctItems(
+    inputs.map(({ type }) => type),
+    sameNormalForm,
+    typeKeys.typeKey,
+  );
+  const holders = candidates.filter((candidate) => holdsEach(candidate, inputs, joining));
   const least = Math.min(...holders.map(wrapping));
   return holders.find((holder) => wrapping(holder) === least);
-}
-
-/**
- * `types`, the first of each normal form, as it is spelled: a type holds what another of its form
- * holds, so a long literal of items of one type asks one question, not one per pair of items.
- */
-function distinctForms(types: readonly Type[]): readonly Type[] {
-  return distinctItems(types, sameNormalForm, typeKeys.typeKey);
 }
 
 /** How many one-element tuples `type` is wrapped in. */
@@ -90,19 +91,22 @@ function wrapping(type: Type): number {
  * The optional of what `types` hold beside `none` join to, when some of them may be `none`;
  * undefined when none may be, or what they hold has no join.
  */
-function optionalJoin(types: readonly Type[], joining: Joining): Type | undefined {
-  const { present, withNone } = besideNone(types, joining.typeRules);
+function optionalJoin(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
+  const { present, withNone } = besideNone(inputs, joining.typeRules);
   const base = withNone ? presentJoin(present, joining) : undefined;
   return base === undefined ? undefined : optionalOf(base, joining.typeRules);
 }
 
-/** What each of `types` holds beside `none`, and whether any of them may be `none`. */
-export function besideNone(
-  types: readonly Type[],
-  rules: TypeRules,
-): { readonly present: readonly Type[]; readonly withNone: boolean } {
-  return {
-    present: types.flatMap((type) => heldBesideNone(type, rules) ?? []),
-    withNone: types.some((type) => heldBesideNone(type, rules) !== type),
-  };
+/** Each producer's non-None part, and whether any producer may be None. */
+export function besideNone(inputs: readonly TypedProducer[], rules: TypeRules) {
+  const present: TypedProducer[] = [];
+  let withNone = false;
+  for (const input of inputs) {
+    const part = heldBesideNone(input.type, rules);
+    withNone ||= part !== input.type;
+    if (part !== undefined) {
+      present.push(part === input.type ? input : { type: part });
+    }
+  }
+  return { present, withNone };
 }

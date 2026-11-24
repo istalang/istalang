@@ -4,13 +4,13 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
 # 4.1 Built-in types and conversions
 
-Every expression has a static type; a value whose type is known only when the program runs has a trait's, `any(T)` (§8.3). A type is a set of values, and a type is below another when every value of it is a value of the other. A value fits wherever a type it is a value of is expected, as it is: a literal type's value, or a union of literals', where their base is (§4.3), a member's where a union holding it is (§4.2), and a value whose type meets a trait where an `any` type of it is (§8.3). Names belong to the type as written, not to its set: `Bool` is `true | false`, and `Status` and `"draft" | "sent"` are one set spelled two ways. Beyond that there are no implicit conversions, with three exceptions, each building a value a test tells apart from the one converted: a nominal struct's value is converted into its equal shape wherever that shape is expected (§5.2), a function fits where one of its parameters giving a future of its result is expected (§6.4), and a one-element tuple and its element each fit where the other is expected (§4.5). Operators convert nothing: mixed operand types work through overloads, `"Total: " + count` among them (§10.2).
+Every expression has a static type; a value whose type is known only when the program runs has a trait's, `any(T)` (§8.3). A type is a set of values, and a type is below another when every value of it is a value of the other. A value fits wherever a type it is a value of is expected, as it is: a literal type's value, or a union of literals', where their base is (§4.3), a member's where a union holding it is (§4.2), and a value whose type meets a trait where an `any` type of it is (§8.3). Names belong to the type as written, not to its set: `Bool` is `true | false`, and `Status` and `"draft" | "sent"` are one set spelled two ways. Numeric constants can be constructed in a destination representation (§3.4). The other implicit conversions that build values are a nominal struct's value is converted into its equal shape wherever that shape is expected (§5.2), a function fits where one of its parameters giving a future of its result is expected (§6.4), and a one-element tuple and its element each fit where the other is expected (§4.5). Operators use the same numeric construction for their arguments. Mixed operand types work through overloads, `"Total: " + count` among them (§10.2).
 
 | Type | Meaning |
 | --- | --- |

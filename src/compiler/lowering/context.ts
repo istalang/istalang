@@ -14,6 +14,7 @@ import type { Persistence } from '../../foundation/language/well-known/index.ts'
 import type { CheckedBody } from '../checker/surface/checked-body.ts';
 import type { ResolvedCall } from '../checker/surface/resolved-call.ts';
 import type { Fit } from '../checker/types/fitting/fit/index.ts';
+import type { TypedProducer } from '../checker/types/fitting/producer.ts';
 import type { Substitution } from '../checker/types/parts/substitution.ts';
 import type { Type } from '../checker/types/type/index.ts';
 import type { ModuleId } from '../program/program.ts';
@@ -39,7 +40,7 @@ export type CodeContext = Pick<
 >;
 
 /** A value in a register, with its type, of the kind `Of` narrows it to. */
-export interface TypedValue<Of extends Type = Type> {
+export interface TypedValue<Of extends Type = Type> extends TypedProducer {
   readonly register: Register;
   readonly type: Of;
 }

@@ -70,11 +70,18 @@ type BlockUse =
  * statement's value is discarded, and so is the last one's when the block runs for its effects.
  */
 export function checkBlock(context: BodyContext, block: Block, use: BlockUse): Type {
+  const resume =
+    use.kind === 'value' && block.statements.length > 1 && context.scopes.isOpen
+      ? context.scopes.here()
+      : undefined;
   let type: Type = unitType;
   block.statements.forEach((statement, index) => {
     const isValue = use.kind === 'value' && index === block.statements.length - 1;
-    type = isValue ? checkTail(context, statement, use.expected) : context.statement(statement);
-    if (!isValue) {
+    if (isValue) {
+      const tail = () => checkTail(context, statement, use.expected);
+      type = resume === undefined ? tail() : resume(tail);
+    } else {
+      type = context.statement(statement);
       checkDiscarded(context, statement, type);
     }
   });

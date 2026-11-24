@@ -19,6 +19,7 @@
  * and reports ask the first, inference the second, at every conversion into an `any` type.
  */
 
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { withEmptied } from '../../../../foundation/structures/stack.ts';
@@ -102,16 +103,10 @@ interface ProgramTypeRules {
   readonly fitting: Fitting;
 }
 
-/** What the program's rules read of its declarations: struct layouts. */
-interface TypeRuleSeams {
-  /** A nominal struct's shape, which its layouts know. */
-  readonly layouts: { readonly nominalShapeOf: (type: Type) => AnonymousStructType | undefined };
-}
-
 /** The rules of `checker`'s program, its answers kept in its entries. */
 export function programTypeRules(
   checker: CheckerContext,
-  { layouts }: TypeRuleSeams,
+  layouts: { readonly nominalShapeOf: (type: Type) => AnonymousStructType | undefined },
 ): ProgramTypeRules {
   const reductions = new TypeMatchReductions(checker);
   // The associated types being expanded: what is under way, the only state.
@@ -158,12 +153,23 @@ export function programTypeRules(
   };
   algebraTables(typeRules, (options) => checker.entries.table(options));
   const fitting: Fitting = {
+    ...numericRules(checker),
     ...typeRules,
     ...instantiationsIn(checker),
     shapeOf: (type) => layouts.nominalShapeOf(type),
     ...futures,
   };
   return { typeRules, fitting };
+}
+
+function numericRules(checker: CheckerContext): Pick<Fitting, 'isDecimal' | 'decimalConstant'> {
+  return {
+    isDecimal: (type) =>
+      type.entity.declaration.kind === 'ExternStructDeclaration' &&
+      type.entity === checker.wellKnownEntity(wellKnown.decimal),
+    decimalConstant: (coefficient, exponent) =>
+      checker.inputs.stdLiterals().decimalConstant(coefficient, exponent),
+  };
 }
 
 /**

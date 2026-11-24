@@ -41,6 +41,7 @@ describe('loadProject', () => {
       'std:testing',
       'std:math',
       'std:strings',
+      'std:decimal',
     ]);
     expect(textOf(program, 'time')).toBe('fn now(): 1');
     expect(textOf(program, 'prelude')).not.toBe('');
@@ -76,6 +77,7 @@ describe('loadProject', () => {
       testing: 'std:testing',
       math: 'std:math',
       strings: 'std:strings',
+      decimal: 'std:decimal',
     });
     const shipped = [...program.modules.values()].map((module) => [module.name, module.isStd]);
     expect(shipped).toEqual([
@@ -88,6 +90,7 @@ describe('loadProject', () => {
       ['testing', true],
       ['math', true],
       ['strings', true],
+      ['decimal', true],
       ['endings', true],
       ['inbox', true],
     ]);

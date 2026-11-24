@@ -80,6 +80,11 @@ export class OpenLocals {
     return new Inference([], this.#fitting, undefined, { copying: this.#root });
   }
 
+  /** A construct spanning statements sees the body's new local variables and their uses still open. */
+  shareWith(scope: Inference): void {
+    this.#root.handBackTo(scope, this.held(), (type) => type);
+  }
+
   /** The variables held open. */
   held(): ReadonlySet<OpenKey> {
     return new Set(this.#settlings.keys());

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -33,6 +33,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - implement `Encodable`/`Decodable` in `.ista` for a `Stringable`/`Parsable` type → `json.encodeText`, `json.decodeText` (`src/stdlib/json/json.ista`)
 - write a part of a value as JSON inside a codec → `json.encode(part)`, never `part.toJson()`, so a host gets the same object for a part kept (`src/stdlib/json/json.ista`)
 - wrap a disposable host resource as a `Revertible<T>` in `.ista` → `Revertible.holding` (`src/stdlib/inbox/inbox.ista`)
+- construct a Decimal from a coefficient and base-ten exponent → `decimalParts` in `src/stdlib/decimal/parts.ts`; the compile-time `decimalConstant` operation uses the same normalization with a capacity check. `decimalPayload` in `src/foundation/language/decimal.ts` spells its extern payload.
 - validate a regex from the compiler or `Regex.parse` → `regexProblem` shares the native engine/cache in `src/stdlib/regex/compile.ts`; toolchain roots pass `stdEnvironment()` (`src/stdlib/stdlib-loader.ts`) to `buildProgram`
 - compose project loaders with configured std sources → `stdEnvironment(projectLoaders, sources)` in `src/stdlib/stdlib-loader.ts`; when adding an in-memory project loader separately, use its `projectImports` rule so shipped imports and re-exports resolve within the std library
 - declare `.ista` test suites, cases, groups or setups → `@Suite`, `test`, `group`, `skip`, `only`, `setups` (`src/stdlib/testing/testing.ista`)

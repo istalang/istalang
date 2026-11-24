@@ -104,7 +104,7 @@ function scanDecimal(text: string, start: number, diagnostics: Diagnostic[]): Sc
   }
   if (unit === undefined) {
     const token = isFloat
-      ? ({ kind: 'float', value: Number(numberText) } as const)
+      ? ({ kind: 'float', spelling: numberText } as const)
       : ({ kind: 'integer', value: BigInt(numberText) } as const);
     return { end: suffixEnd, token };
   }

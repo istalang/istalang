@@ -168,7 +168,9 @@ function hoisted(building: Building, call: Call): (given: Expression | undefined
     const looked = chained
       ? (unwrapped(receiver, context.checker.typeRules) ?? receiver)
       : receiver;
-    const members = membersNamed(context.checker, context.module, access.member.text, looked);
+    const members = membersNamed(context.checker, context.module, access.member.text, {
+      type: looked,
+    });
     const clash = callClash(access.member, looked, members);
     if (valuedMember(members) !== undefined && clash === undefined) {
       callee = constant(building, call.callee);

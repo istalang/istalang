@@ -56,7 +56,7 @@ describe('what an identifier denotes', () => {
     described(checker.lookup.denotationsOf(module, named(name, nth)));
 
   it('answers a shorthand with its field and its variable', () => {
-    expect(at('first', 4)).toEqual(['field first: Int', 'variable first: Int']);
+    expect(at('first', 4)).toEqual(['field first: Int', 'variable first: 1']);
     expect(at('first', 5)).toEqual(['field first: Int', 'variable first: Int']);
   });
 

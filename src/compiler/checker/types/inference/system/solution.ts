@@ -31,6 +31,7 @@ export class Solution {
     const own = [...variables].filter((variable) => !open.has(variable));
     const settled = settleAll(own, given, view, {
       admits: (variable, type) => settlingOf(variable).admits(variable, type),
+      widenJoin: (variable, type) => settlingOf(variable).widenJoin?.(variable, type) ?? type,
       defaultOf: (variable, found) => settlingOf(variable).defaultOf(variable, found),
     });
     for (const variable of open) {

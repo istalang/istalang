@@ -9,7 +9,6 @@ import type { Handlers } from '../../../../foundation/structures/kind-table.ts';
 import type { Reference } from '../../../syntax/expressions/calls.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
-import { literalOrBase } from '../../types/parts/literal-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, floatType } from '../../types/type/primitives.ts';
 import { checkAppliedFunction } from '../closures/function-values.ts';
@@ -26,6 +25,7 @@ import { checkIf } from './control/control.ts';
 import { checkIs, checkMatch } from './control/match.ts';
 import { checkPropagate } from './control/propagate.ts';
 import { checkSelect } from './control/select.ts';
+import { literalAt } from './literals/literal-types.ts';
 import { checkDurationLiteral } from './literals/literals.ts';
 import { checkTuple, checkTupleElement } from './literals/tuples.ts';
 import { checkBinary, checkUnary } from './operators/operators.ts';
@@ -47,13 +47,10 @@ const misplacedReference = (context: BodyContext, node: Reference): Type => {
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const expressionHandlers: Handlers<BodyContext, CoreExpression, [Type | undefined], Type> = {
   Identifier: checkName,
-  IntegerLiteral: (context, node, expected) =>
-    literalOrBase(node.value, expected, context.checker.fitting),
+  IntegerLiteral: (context, node, expected) => literalAt(context, node, node.value, expected),
   FloatLiteral: () => floatType,
-  StringLiteral: (context, node, expected) =>
-    literalOrBase(node.value, expected, context.checker.fitting),
-  BooleanLiteral: (context, node, expected) =>
-    literalOrBase(node.value, expected, context.checker.fitting),
+  StringLiteral: (context, node, expected) => literalAt(context, node, node.value, expected),
+  BooleanLiteral: (context, node, expected) => literalAt(context, node, node.value, expected),
   Parenthesized: (context, node, expected) => context.expression(node.expression, expected),
   Binary: checkBinary,
   Unary: checkUnary,

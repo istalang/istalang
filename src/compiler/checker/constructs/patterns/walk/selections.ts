@@ -59,6 +59,10 @@ export function selectionOf(
   const { context } = walk;
   const own = ownTypeOf(part);
   const cover = head.at(own);
+  if (cover?.problem !== undefined) {
+    walk.report(cover.problem);
+    return 'refused';
+  }
   // An `any(…)` whose traits don't resolve was reported where they are written.
   if (node.kind === 'AnyPattern' && cover === undefined) {
     return 'refused';

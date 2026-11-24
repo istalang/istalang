@@ -52,6 +52,7 @@ import type { ArgumentGoals } from '../conformance/root-goals.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
 import {
   type Given,
+  preferringNumericBases,
   reshapesArguments,
   type Taken,
   takenBy,
@@ -295,19 +296,23 @@ function chosenAmong(
   const reasons = outcomes.filter((outcome): outcome is Inapplicability => !isApplication(outcome));
   // Each rank only breaks a tie the ranks before it leave, so one left over is never ranked
   // further.
+  const preferringMatches =
+    (predicate: (application: Application) => boolean) => (choices: Application[]) => {
+      const kept = choices.filter(predicate);
+      return kept.length > 0 ? kept : choices;
+    };
   const preferred = [
-    meetsBoundsBy(preferring),
-    ({ candidate }: Application) => membersRequirementOf(candidate) === undefined,
-    ({ signature }: Application) => signature.typeParameters.length === 0,
-    ({ signature }: Application) => !signature.parameters.some((slot) => slot.rest !== undefined),
-    (application: Application) => !reshapesArguments(checker, application, given.callArguments),
-  ].reduce((chosen, isPreferred) => {
-    if (chosen.length <= 1) {
-      return chosen;
-    }
-    const kept = chosen.filter(isPreferred);
-    return kept.length > 0 ? kept : chosen;
-  }, applications);
+    preferringMatches(meetsBoundsBy(preferring)),
+    (choices: Application[]) => preferringNumericBases(checker, choices, given.callArguments),
+    preferringMatches(({ candidate }) => membersRequirementOf(candidate) === undefined),
+    preferringMatches(({ signature }) => signature.typeParameters.length === 0),
+    preferringMatches(
+      ({ signature }) => !signature.parameters.some((slot) => slot.rest !== undefined),
+    ),
+    preferringMatches(
+      (application) => !reshapesArguments(checker, application, given.callArguments),
+    ),
+  ].reduce((choices, rank) => (choices.length <= 1 ? choices : rank(choices)), applications);
   const kept = mostSpecific(preferred, { checker, given, meetsBounds: meetsBoundsBy(ranking) });
   const [only] = kept;
   if (kept.length === 1 && only !== undefined) {

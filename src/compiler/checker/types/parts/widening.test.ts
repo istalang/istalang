@@ -11,7 +11,7 @@ import type { Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
 import { intType, literalType, tupleType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
-import { heldWidened, type WideningOrigin, widened } from './widening.ts';
+import { type WideningOrigin, widened } from './widening.ts';
 
 const rules = noProgramRules;
 const tag = unionOf([literalType('a'), literalType('b')], rules);
@@ -79,12 +79,5 @@ describe('widened', () => {
   it('leaves a type with nothing to widen as it is spelled', () => {
     const pair = tupleType([intType, intType]);
     expect(widened(pair, 'built', rules)).toBe(pair);
-  });
-});
-
-describe('heldWidened', () => {
-  it('widens what a type holds, the whole as written', () => {
-    expect(heldWidened(literalType('a'), 'built', rules)).toEqual(literalType('a'));
-    expect(typeText(heldWidened(tupleType([literalType('a')]), 'built', rules))).toBe('(String,)');
   });
 });

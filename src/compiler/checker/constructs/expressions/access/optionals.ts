@@ -29,6 +29,7 @@ import { stoppedOperation } from '../../../resolution/calls/stopped-operations.t
 import type { ChainLink } from '../../../surface/checked-body.ts';
 import { optionalOf } from '../../../types/algebra/index.ts';
 import { type Joining, joinOf } from '../../../types/fitting/join.ts';
+import { numericEvidence, type TypedProducer } from '../../../types/fitting/producer.ts';
 import { unwrapped } from '../../../types/fitting/unwrapped.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -134,14 +135,38 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
     );
   }
   const right = context.expression(node.right, expected ?? inner);
+  const producer = checker.producerOf(context.module, node.right, right);
   const decided =
-    checker.fitOf(right, inner) === undefined ? beside(inner, whole, right, checker) : inner;
+    numericResult(checker, { type: inner }, producer, expected) ??
+    (checker.fitValue(producer, inner) === undefined
+      ? beside(inner, whole, producer, checker)
+      : inner);
   context.fit(right, decided, node.right);
-  if (decided !== inner && decided !== whole) {
-    // Joined: the value inside `a` converts too, as `a` converted to the join's optional.
-    context.fit(whole, optionalOf(decided, checker.typeRules), node.left);
-  }
+  context.fit(inner, decided, node.left);
   return decided;
+}
+
+/** A numeric destination can construct either result while the optional still branches. */
+function numericResult(
+  checker: Joining,
+  present: TypedProducer,
+  fallback: TypedProducer,
+  expected: Type | undefined,
+): Type | undefined {
+  if (
+    expected === undefined ||
+    (numericEvidence(present, checker.fitting) === undefined &&
+      numericEvidence(fallback, checker.fitting) === undefined)
+  ) {
+    return undefined;
+  }
+  const left = checker.fitValue(present, expected);
+  const right = checker.fitValue(fallback, expected);
+  return left !== undefined &&
+    right !== undefined &&
+    (left.conversion.kind === 'numeric' || right.conversion.kind === 'numeric')
+    ? expected
+    : undefined;
 }
 
 /**
@@ -149,11 +174,11 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
  * optional `whole` where that holds it, else what the two sides join to (§4.2, Rule 5), `"a"` and
  * `"b"` to `String`; `inner` where they join to nothing, which reports `b`.
  */
-function beside(inner: Type, whole: Type, right: Type, checker: Joining): Type {
-  if (checker.fitOf(right, whole) !== undefined) {
+function beside(inner: Type, whole: Type, right: TypedProducer, checker: Joining): Type {
+  if (checker.fitValue(right, whole) !== undefined) {
     return whole;
   }
-  return joinOf([inner, right], checker) ?? inner;
+  return joinOf([{ type: inner }, right], checker) ?? inner;
 }
 
 /** Reports that `operand`, of `type`, is no optional for `operator` to work on; the error type. */

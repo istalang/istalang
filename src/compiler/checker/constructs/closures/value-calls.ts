@@ -30,11 +30,7 @@ import { checkCallKind } from '../../resolution/applying/call-kinds.ts';
 import { insideOptional } from '../../resolution/calls/inside-optional.ts';
 import { checkReferencedPlaces } from '../../resolution/calls/places.ts';
 import { explain } from '../../resolution/calls/resolve/explanations.ts';
-import {
-  appliedArgumentOf,
-  callArgumentOf,
-  type WrittenArgument,
-} from '../../resolution/calls/resolve/index.ts';
+import { appliedArgumentOf, type WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
 import { type Taken, takenBy } from '../../resolution/choosing/applicability.ts';
 import { bindArguments } from '../../resolution/choosing/binding.ts';
@@ -215,7 +211,7 @@ function takenFor(
   scope?: Inference,
 ): Taken | Inapplicability {
   return takenBy(context.checker, call.takes, {
-    callArguments: given.map(callArgumentOf),
+    callArguments: given.map(appliedArgumentOf),
     written: call.typeArguments,
     binder: bindArguments,
     scope,

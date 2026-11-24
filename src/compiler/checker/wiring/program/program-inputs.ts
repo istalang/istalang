@@ -43,6 +43,7 @@ export function programInputs(
   bindings: Bindings,
 ): ProgramInputs {
   return {
+    stdLiterals: entries.input({ name: 'std literal operations', read: () => program.stdLiterals }),
     itemsOf: entries.input({
       name: 'items of',
       read: (module: ModuleId) => programModule(program, module).tree.root.items,

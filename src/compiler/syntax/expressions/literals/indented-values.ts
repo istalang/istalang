@@ -12,6 +12,7 @@
  */
 
 import type {
+  Expression,
   IndentedEntry,
   IndentedItem,
   IndentedValue,
@@ -19,6 +20,7 @@ import type {
   Spread,
   StructLiteral,
 } from '../index.ts';
+import { isItemsLiteral, unparenthesized } from '../readings.ts';
 
 /** What an indented value builds. */
 export type LiteralForm = 'struct' | 'map' | 'array';
@@ -51,7 +53,7 @@ export function entriesLeftOut(value: IndentedValue): readonly IndentedEntry[] {
 type StructItem = Extract<IndentedEntry, StructLiteral['items'][number]>;
 
 /** Whether a struct holds `entry`: a name, a shorthand, a spread or a struct comprehension. */
-export function isStructItem(entry: IndentedEntry): entry is StructItem {
+function isStructItem(entry: IndentedEntry): entry is StructItem {
   return (
     entry.kind === 'FieldInitializer' ||
     entry.kind === 'Spread' ||
@@ -75,3 +77,22 @@ const holdsOf: Record<LiteralForm, (entry: IndentedEntry) => boolean> = {
   map: isMapItem,
   array: isArrayItem,
 };
+
+/** The struct entries an indented literal contributes after §3.2 selects its form. */
+export function structItemsOf(node: IndentedValue): StructLiteral['items'] {
+  return node.entries.filter(isStructItem);
+}
+
+/** The fields of a fresh anonymous value in either §3.2 spelling, including in parentheses. */
+export function freshStructItems(expression: Expression): StructLiteral['items'] | undefined {
+  const node = unparenthesized(expression);
+  if (!isItemsLiteral(node)) {
+    return undefined;
+  }
+  if (node.kind === 'StructLiteral') {
+    return node.items;
+  }
+  return node.kind === 'IndentedValue' && formOf(node) === 'struct'
+    ? structItemsOf(node)
+    : undefined;
+}

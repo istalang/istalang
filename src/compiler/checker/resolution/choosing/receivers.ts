@@ -11,6 +11,7 @@
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import { isMethod } from '../../../syntax/declarations/methods.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import type { Type } from '../../types/type/index.ts';
 import { foundMeetBounds } from '../conformance/parameter-bounds.ts';
@@ -25,7 +26,7 @@ import { signatureOf } from './choice.ts';
  * meet their constraints.
  */
 export function takesAsSelf(checker: CheckerContext, candidate: Candidate, type: Type): boolean {
-  return selfTaking(checker, candidate, type) === 'met';
+  return selfTaking(checker, candidate, { type }) === 'met';
 }
 
 /**
@@ -36,9 +37,9 @@ export function takesAsSelf(checker: CheckerContext, candidate: Candidate, type:
 export function selfTaking(
   checker: CheckerContext,
   candidate: Candidate,
-  type: Type,
+  receiver: TypedProducer,
 ): 'met' | 'unmet' | undefined {
-  const taken = selfInference(checker, candidate, type);
+  const taken = selfInference(checker, candidate, receiver);
   if (taken === undefined) {
     return undefined;
   }
@@ -54,7 +55,7 @@ export function metSelfInference(
   candidate: Candidate,
   type: Type,
 ): Inference | undefined {
-  const taken = selfInference(checker, candidate, type);
+  const taken = selfInference(checker, candidate, { type });
   return taken !== undefined && foundMeetBounds(checker, taken.typeParameters, taken.inference)
     ? taken.inference
     : undefined;
@@ -67,7 +68,7 @@ export function metSelfInference(
 export function selfInference(
   checker: CheckerContext,
   candidate: Candidate,
-  type: Type,
+  receiver: TypedProducer,
 ):
   | { readonly typeParameters: readonly TypeParameter[]; readonly inference: Inference }
   | undefined {
@@ -84,7 +85,7 @@ export function selfInference(
     checker,
     { typeParameters, parameters: parameters.slice(0, 1) },
     {
-      callArguments: [{ type, passing: 'receiver' }],
+      callArguments: [{ ...receiver, passing: 'receiver' }],
       written: undefined,
       binder: bindArguments,
     },

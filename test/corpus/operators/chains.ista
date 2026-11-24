@@ -20,7 +20,7 @@ ista async fn _main() -> (Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Int):
 
   const rising = 1 < 2 <= 2
   const falling = 3 > 2 > 2
-  const three = 3
+  const three: Int = 3
   const mixed = 1 < three == three != 4
   const stopped = 5 < counted(1) < counted(9)
   const member = 0 < 2 in [2, 3]

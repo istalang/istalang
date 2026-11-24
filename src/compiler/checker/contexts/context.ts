@@ -17,6 +17,7 @@ import type { LanguageModule } from '../../../foundation/language/well-known/ind
 import type { Entries } from '../../../foundation/structures/entries/index.ts';
 import type { VariantEntity } from '../../binder/entities.ts';
 import type { ModuleId } from '../../program/program.ts';
+import type { StdLiterals } from '../../program/std-literals.ts';
 import type {
   Declaration,
   DeclaredStruct,
@@ -34,9 +35,11 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker, VariantMember } from '../check.ts';
 import type { AnnotationQueries } from '../surface/checked-annotation.ts';
+import type { ValueSite } from '../surface/checked-body.ts';
 import type { JsonCodecs } from '../surface/json-form.ts';
 import type { ResolvedCall } from '../surface/resolved-call.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
+import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Constraint, FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type {
@@ -95,6 +98,7 @@ export interface ConstraintNote {
  * through these alone, never through `program`.
  */
 export interface ProgramInputs {
+  readonly stdLiterals: () => StdLiterals;
   /** `module`'s top-level items, as its tree holds them. */
   readonly itemsOf: (module: ModuleId) => SyntaxTree['root']['items'];
   /** The modules `module`'s imports name. */
@@ -150,6 +154,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly entries: Entries<CheckerNote>;
   /** What checking reads of its program; `bindings` records its answers alike. */
   readonly inputs: ProgramInputs;
+  readonly producerOf: (module: ModuleId, site: ValueSite | undefined, type: Type) => TypedProducer;
   /**
    * Checks the top-level item `item` of `module` whole, once: what its module's check reads of
    * it, and what a lookup reads before it reads what checking decided inside the item.
@@ -205,6 +210,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * §6.4).
    */
   readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
+  readonly fitValue: (producer: TypedProducer, expected: Type) => Fit | undefined;
   /** The trait constraints after `is` on a type parameter, resolved where it is declared (§8.1). */
   readonly constraintsOf: (parameter: TypeParameter) => readonly Constraint[];
   /**
