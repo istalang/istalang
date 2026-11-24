@@ -10,9 +10,6 @@
  * Letting go empties each register; letting go of an empty one does nothing. What lost its last
  * holder is disposed then, values losing it together newest first.
  *
- * `hold let`, `hold const` and `hold _` keep their values until a scope around them ends (§7.1),
- * even from a loop body: each is copied into an array of its own type, a variable of that scope
- * let go of where the scope ends.
  */
 
 import { z } from 'zod';

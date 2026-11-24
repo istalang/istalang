@@ -1,0 +1,147 @@
+/**
+ * A closure owns a slot for each value or cell it captured. Its creation operands may be reused
+ * or released, so direct calls and higher-order calls both bind the slots on the callable value.
+ * A mutable slot retains the cell and reads its contents at invocation.
+ */
+
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { FlowFunction, Operation } from '../../../surface/flow-ir.ts';
+import { escapingCycles } from '../escaping.ts';
+import { inputKey } from '../input.ts';
+import type { NodeId } from '../reach-state.ts';
+import type { Conversion } from '../summary.ts';
+import type { At, Bound } from './bindings.ts';
+import { type MadeClosure, materialize } from './flow-state.ts';
+import type { Nodes } from './nodes.ts';
+import { endPathsFrom, endPathsThrough } from './paths.ts';
+import { changeValue } from './value-change.ts';
+
+function slotsOf(nodes: Nodes, closure: MadeClosure, root: NodeId) {
+  return closure.parts.map((part, index) => {
+    const cell = nodes.isCell(part);
+    const held = cell ? nodes.cell(part) : part;
+    const slot = nodes.path(
+      root,
+      { kind: 'capture', closure: closure.value, index, source: held },
+      nodes.typeOf(held),
+    );
+    return { part, index, slot, held, cell };
+  });
+}
+
+export function captureClosure(
+  { analysis, state }: At,
+  { into, parts, site }: Extract<Operation, { op: 'make' }>,
+  flow: FlowFunction,
+): readonly Conversion[] {
+  const found = analysis.analyzeNested(flow, site, analysis.nodes.typeOf(into));
+  const closure: MadeClosure = {
+    kind: 'closure',
+    value: into,
+    flow,
+    summary: found.summary,
+    parts,
+    isAsync: found.isAsync,
+  };
+  endPathsFrom(analysis.nodes, state, into);
+  const relevant = analysis.nodes.isRelevant(into);
+  if (relevant) {
+    state.reach.fresh(into);
+  }
+  state.callees.set(into, closure);
+  for (const captured of slotsOf(analysis.nodes, closure, into)) {
+    retainSlot({ analysis, state }, into, captured);
+  }
+  const cycles = escapingCycles(analysis.context.facts, found.summary, (input) =>
+    found.inputTypes.get(inputKey(input)),
+  );
+  for (const cycle of cycles) {
+    analysis.violate('closure', site, cycle, undefined);
+  }
+  return analysis.recording ? found.summary.conversions : [];
+}
+
+/** Keeps the captured handle and its indexed identity even after the original operand ends. */
+function retainSlot(
+  { analysis, state }: At,
+  into: NodeId,
+  { part, held, cell, slot }: ReturnType<typeof slotsOf>[number],
+): void {
+  if (cell && !state.reach.isLive(held) && analysis.nodes.isRelevant(held)) {
+    state.reach.fresh(held);
+  }
+  if (!state.reach.isLive(held)) {
+    return;
+  }
+  state.reach.copy(slot, held);
+  if (cell) {
+    state.canon.set(slot, held);
+    const type = analysis.nodes.typeOf(part);
+    const content = analysis.nodes.path(held, { kind: 'behind' }, type);
+    if (state.reach.isLive(content)) {
+      const saved = analysis.nodes.path(slot, { kind: 'behind' }, type);
+      state.reach.copy(saved, content);
+    }
+  }
+  if (analysis.nodes.isRelevant(into)) {
+    state.reach.hold(into, slot);
+  }
+  analysis.leak(state, held);
+}
+
+export function capturedBindings(
+  { analysis, state }: At,
+  closure: MadeClosure,
+  callee: NodeId,
+): Map<string, Bound> {
+  const bindings = new Map<string, Bound>();
+  const slots = slotsOf(analysis.nodes, closure, callee);
+  for (const { part, index, cell, slot } of slots.filter((each) => state.reach.isLive(each.slot))) {
+    let value = slot;
+    if (cell) {
+      bindings.set(inputKey({ kind: 'cell', index }), { nodes: [slot], owner: undefined });
+      value = analysis.nodes.path(slot, { kind: 'behind' }, analysis.nodes.typeOf(part));
+      if (!state.reach.isLive(value)) {
+        materialize(analysis.nodes, state, value);
+      }
+    }
+    bindings.set(inputKey({ kind: 'capture', index }), { nodes: [value], owner: undefined });
+  }
+  return bindings;
+}
+
+/** An assignment replaces the entire cell known to be the current lexical instance. */
+export function writeCell(
+  { analysis, state }: At,
+  into: NodeId,
+  from: NodeId,
+  site: NodeOf<string>,
+): void {
+  const { nodes } = analysis;
+  if (!nodes.isCell(into)) {
+    return;
+  }
+  const placeType = nodes.typeOf(into);
+  const cell = nodes.cell(into);
+  const type = nodes.typeOf(cell);
+  if (type === undefined) {
+    return;
+  }
+
+  if (!(state.reach.isLive(into) || state.reach.isLive(cell))) {
+    state.reach.fresh(cell);
+  }
+  if (state.reach.isLive(from)) {
+    analysis.write(state, { node: cell, exact: true, type }, from, site);
+  } else {
+    endPathsThrough(nodes, state, { node: cell, exact: true });
+  }
+  const owners = [
+    cell,
+    ...[...state.canon].flatMap(([slot, named]) => (named === cell ? [slot] : [])),
+  ];
+  for (const owner of owners) {
+    const content = nodes.path(owner, { kind: 'behind' }, placeType);
+    changeValue({ analysis, state }, content, { kind: 'copy', from });
+  }
+}

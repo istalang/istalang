@@ -88,7 +88,7 @@ fn note(n: Int) -> Int: n
 
 ista async fn watch(box: Queue<Int>, stop: Future<Unit, "ista">) -> Int:
   let seen = 0
-  _ = defer(fn(): note(seen))
+  const cleanup = onExit(fn(): note(seen))
   while seen < limit:
     const got = await select:
       case box.receive() as message: message
@@ -100,12 +100,12 @@ fn uses() -> Entries<Int>:
   const zero = Money.zero()
   const money = zero + Money{cents: approvalLimit}
   const shape: Shape = lib.circle()
-  drop helper(shape)
+  _ = helper(shape)
   const verdict: Verdict = Expired
   const first = 1
   const short = Pair{first, second: "y", meta: struct{tag: "u"}}
   const optional: Int? = none
   _ = chargeCard("id", limit)
-  drop [money, zero]
-  drop [verdict, describe(verdict)]
+  _ = [money, zero]
+  _ = [verdict, describe(verdict)]
   [(short.second, optional ?? first)]

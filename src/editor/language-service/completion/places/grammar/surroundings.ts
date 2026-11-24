@@ -10,7 +10,7 @@
  */
 
 import { isDefaultOf } from '../../../../../compiler/syntax/declarations/index.ts';
-import type { LabelledScope } from '../../../../../compiler/syntax/statements/index.ts';
+import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../../../compiler/syntax/statements/readings.ts';
 import { awaits } from '../../../../../compiler/syntax/tokens/modifiers.ts';
 import {
@@ -25,8 +25,8 @@ export interface Surroundings {
    * none, a top-level constant's value.
    */
   readonly body: 'none' | 'sync' | 'async';
-  /** The loops and labelled blocks holding the position in that body, innermost first. */
-  readonly scopes: readonly LabelledScope[];
+  /** The loops holding the position in that body, innermost first. */
+  readonly scopes: readonly Loop[];
   /** Whether the statement holding the position leads its function's body, as a transient does. */
   readonly leadsBody: boolean;
 }
@@ -37,7 +37,7 @@ export function surroundingsOf(tree: SyntaxTree, chain: readonly SyntaxNode[]): 
   const statement = block === -1 ? undefined : chain[block + 1];
   const leadsBody =
     statement !== undefined && leadsFunctionBody(chain.slice(0, block + 2).toReversed());
-  const scopes: LabelledScope[] = [];
+  const scopes: Loop[] = [];
   for (let index = chain.length - 2; index >= 0; index -= 1) {
     const node = chain[index];
     const child = chain[index + 1];
@@ -64,7 +64,6 @@ export function surroundingsOf(tree: SyntaxTree, chain: readonly SyntaxNode[]): 
       case 'For':
       case 'FieldLoop':
       case 'While':
-      case 'LabelledBlock':
         if (node.body === child) {
           scopes.push(node);
         }

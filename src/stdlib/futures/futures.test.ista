@@ -63,7 +63,7 @@ fn firstSuite() -> Array<Test>: [
       const s = Slot.create<Int>()
       const r0 = s.read()
       const r1 = s.read()
-      _ = later(s, 7)
+      const filling = later(s, 7)
       const got = await select:
         case futures.first([r0]) as pair: pair.1
         case r1: -1
@@ -76,7 +76,7 @@ fn firstSuite() -> Array<Test>: [
     _ = await select:
       case passedOver: 0
       case runtime.commit(): -1
-    _ = s.put(42)
+    const offer = s.put(42)
     const blocking = await select:
       case runtime.commit(): 1
       case futures.first([runtime.commit()]): 2
@@ -227,6 +227,11 @@ fn quorumSuite() -> Array<Test>: [
   })
 ]
 
+# A put that can be served now delivers its value. Release the offer before the test proceeds.
+ista fn offer<T>(slot: Slot<T>, value: T):
+  const pending = slot.put(value)
+  drop pending
+
 # Each combinator's takes wait in their slot's queue from the call on, ahead of a take made after
 # it, between the arrivals it waits for as before the first: `late` gets only what comes once the
 # combinator returned.
@@ -235,10 +240,10 @@ ista async fn allKeepingItsPlace() -> (Result<Array<Int>, String>, Outcome):
   const all = futures.all([s.take(), s.take()])
   const late = s.take()
   await runtime.commit()
-  drop s.put(Ok(1))
-  drop s.put(Ok(2))
+  offer(s, Ok(1))
+  offer(s, Ok(2))
   const got = await all
-  drop s.put(Ok(3))
+  offer(s, Ok(3))
   (got, await late)
 
 ista async fn anyKeepingItsPlace() -> (Result<Int, Array<String>>, Outcome):
@@ -246,10 +251,10 @@ ista async fn anyKeepingItsPlace() -> (Result<Int, Array<String>>, Outcome):
   const either = futures.any([s.take(), s.take()])
   const late = s.take()
   await runtime.commit()
-  drop s.put(Err("a"))
-  drop s.put(Ok(2))
+  offer(s, Err("a"))
+  offer(s, Ok(2))
   const got = await either
-  drop s.put(Ok(3))
+  offer(s, Ok(3))
   (got, await late)
 
 ista async fn quorumKeepingItsPlace() -> (Result<Array<Int>, Array<String>>, Outcome):
@@ -257,10 +262,10 @@ ista async fn quorumKeepingItsPlace() -> (Result<Array<Int>, Array<String>>, Out
   const two = futures.quorum(2, [s.take(), s.take(), s.take()])
   const late = s.take()
   await runtime.commit()
-  drop s.put(Ok(1))
-  drop s.put(Ok(2))
+  offer(s, Ok(1))
+  offer(s, Ok(2))
   const got = await two
-  drop s.put(Ok(3))
+  offer(s, Ok(3))
   (got, await late)
 
 # A take that lost a select is passed over until awaited again (§15.4): `allSettled` awaits it from
@@ -274,10 +279,10 @@ ista async fn allSettledAwaitingFromTheCall() -> (Array<Int>, Int):
   const settled = futures.allSettled([a.take(), fromS])
   const late = s.take()
   await runtime.commit()
-  drop s.put(10)
-  drop a.put(5)
+  offer(s, 10)
+  offer(a, 5)
   const got = await settled
-  drop s.put(11)
+  offer(s, 11)
   (got, await late)
 
 @Suite{"futures › watching from the call on"}
@@ -319,7 +324,7 @@ ista fn timeoutSuite() -> Array<Test>: [
     const value = Slot.create<Int>()
     const limited = futures.timeout(value.read(), 5s)
     await runtime.commit()
-    drop value.put(1)
+    offer(value, 1)
     clock.advance(5s)
     assertEq(await limited, 1)
   })
@@ -328,7 +333,7 @@ ista fn timeoutSuite() -> Array<Test>: [
     const limited = futures.timeout(value.read(), 5s)
     await runtime.commit()
     clock.advance(5s)
-    drop value.put(1)
+    offer(value, 1)
     assertEq(await limited, none)
   })
 ]

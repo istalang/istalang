@@ -13,10 +13,6 @@
  */
 
 import type { Checker } from '../../../compiler/checker/check.ts';
-import {
-  parameterOfArgument,
-  type ResolvedCall,
-} from '../../../compiler/checker/surface/resolved-call.ts';
 import { unwrapped } from '../../../compiler/checker/types/fitting/unwrapped.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
 import type { ModuleId, Program } from '../../../compiler/program/program.ts';
@@ -76,31 +72,18 @@ function slotOf({ parameters, pack }: FunctionType, argument: number): number | 
   return pack === undefined ? undefined : parameters.length;
 }
 
-function functionCallHelp(
-  checker: Checker,
-  { call, maker, body, argument }: CallAt,
-): SignatureHelp | undefined {
+function functionCallHelp(checker: Checker, at: CallAt): SignatureHelp | undefined {
+  const { maker, body, argument } = at;
   const calls = body.callsAt(maker);
   const functions = calleesOf(body, maker);
   if (functions.length === 0) {
     return undefined;
   }
   return {
-    signatures: functions.map((declaration) => {
-      const resolved = calls.find((each) => each.function === declaration);
-      return {
-        ...signatureOf(checker, declaration),
-        activeParameter:
-          (resolved && boundParameter(resolved, argument)) ??
-          writtenParameter(declaration, call, argument),
-      };
-    }),
+    signatures: functions.map((callee) => ({
+      ...signatureOf(checker, callee.function),
+      activeParameter: writtenParameter(callee, at, argument),
+    })),
     active: calls.length > 1 ? undefined : 0,
   };
-}
-
-/** The parameter a resolved call passes its written `argument` to. */
-function boundParameter(resolved: ResolvedCall, argument: number): number | undefined {
-  const passed = argument + (resolved.receiver === undefined ? 0 : 1);
-  return parameterOfArgument(resolved.binding).get(passed);
 }

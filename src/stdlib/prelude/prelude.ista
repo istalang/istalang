@@ -13,6 +13,7 @@ import Holds, Keeps from 'lifetimes'
 import Float, Int from 'math'
 import String from 'strings'
 
+export Deferred, Holder, holder, onExit, start from 'lifetimes'
 export at, includes, iterate, length, op_add, op_compare, op_index, String, toString from 'strings'
 export (
   Float, Int, op_add, op_bitAnd, op_bitNot, op_bitOr, op_bitXor
@@ -61,10 +62,10 @@ trait Awaitable<T>:
 K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   const resolution = done->resolution
   # Never called: what holds it holds the future.
-  K fn holding(): _ = self
+  K fn holding(): const retained = self
   if _registered(_decidedBy(resolution)) is _Call as waiting:
     _awaiting(waiting, holding)
-  if _settled(self): drop _decides(done, _valueOf(self))
+  if _settled(self): _ = _decides(done, _valueOf(self))
   else: _awaitedBy(_registeredOn(self, done))
 
 # Registers `done` on `future`, dropping those registered before it that can't decide any more;
@@ -79,7 +80,7 @@ K fn _registeredOn<T, K in Persistence>(
   # Pushed before pruning: what pruning reads back through weak references, the analysis of
   # lifetimes takes to reach anything of its type, `done` among them (§16).
   waiters->resolvers.push(done)
-  drop _pruned(waiters, waiters->resolvers.length() - 1)
+  _ = _pruned(waiters, waiters->resolvers.length() - 1)
   waiters
 
 # What waits on a pending future (`_waitersMade`): the resolvers registered on it, in order, those
@@ -102,7 +103,7 @@ K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
   K fn arrived(value: T):
     const resolvers = waiters->resolvers
     _emptied(waiters)
-    for resolver in resolvers: drop _decides(resolver, value)
+    for resolver in resolvers: _ = _decides(resolver, value)
 
   K fn disposed():
     const resolvers = waiters->resolvers
@@ -183,13 +184,14 @@ K fn _converted<T, U, K in Persistence>(future: Future<T, K>, convert: fn(T) -> 
       if _givenUp(waited): Idle else: MayDecide
     else: Withdrawn
 
-  drop _registeredOn(
+  const registered = _registeredOn(
     future
     new Resolver<T, K>{
       decide: arrived
       resolution: new _Resolution<K>{decides: Follows(standing)}
     }
   )
+  drop registered
   K fn awaited(): _awaitedNow(future)
   _whenAwaited(follower, awaited)
   follower
@@ -296,7 +298,7 @@ K fn _decidedBy<K in Persistence>(resolution: _Resolution<K>) -> _Resolution<K>:
 K fn resolve<T, K in Persistence>(self: Resolver<T, K>, value: T):
   if _wasResolved(self->resolution->state):
     panic("A resolver was resolved twice.")
-  drop _decides(self, value)
+  _ = _decides(self, value)
 
 @Keeps{[:]}
 K fn tryResolve<T, K in Persistence>(self: Resolver<T, K>, value: T) -> Bool:
@@ -577,6 +579,7 @@ extern struct Fn<Args, Result, Kind in Mark = "simple", Send in Sendability = "p
 
 # What `spawn` gives (§17.1): a handle to the new instance, compared by identity, which holds nothing.
 # `result()` resolves with its first end: `Ok` of its outcome, or `Err` of its panic.
+@Holds<()>
 extern sendable struct Instance<T>
 ista async fn result<T is Sendable>(self: Instance<T>) -> Result<T>:
   resultOfEnding(await self._ended())
@@ -638,7 +641,7 @@ ista fn dispose<T>(self: _Offer<T>): ()
 
 # What keeps `offer` while its put waits; never called.
 ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, "ista">:
-  ista fn kept(): _ = offer
+  ista fn kept(): const retained = offer
   kept
 
 # Empties the slot once it is full, giving its value.
@@ -769,17 +772,6 @@ extern shared struct _Cell<T>
 extern K fn dispose<T, K in Persistence>(self: Future<T, K>)
 
 ista fn dispose<T>(self: Slot<T>): self->contents = []
-
-# What `defer` gives (§16): a disposable whose release calls `run`, so `_ = defer log(x)` computes
-# `x` now and logs when the block ends, and `hold _ = defer log(x)` when the function does. Its
-# function is of the mark of the code deferring it (§9.1), which its release runs in, so ista code
-# defers an ista call and simple code a simple one.
-shared struct Deferred<M in Mark> { run: Fn<(), Unit, M> }
-
-M fn defer<M in Mark>(f: Fn<(), Unit, M>) -> Deferred<M>:
-  new Deferred<M>{run: f}
-
-M fn dispose<M in Mark>(self: Deferred<M>): self->run()
 
 # `T?` is `T | None` (§4.2); this alias names it, so the statics declared on it are `T?`'s (§4.6).
 type Optional<T> = T?

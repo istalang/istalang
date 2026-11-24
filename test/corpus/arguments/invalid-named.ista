@@ -1,9 +1,9 @@
-# error: 5118 at 17:14
-# error: 5119 at 18:14
-# error: 5120 at 19:9
-# error: 5119 at 20:17
-# error: 5118 at 21:15
-# error: 5122 at 22:14
+# error: 5118 at 17:12
+# error: 5119 at 18:12
+# error: 5120 at 19:7
+# error: 5119 at 20:15
+# error: 5118 at 21:13
+# error: 5122 at 22:12
 # A named argument must name a parameter, once, and every parameter without a default must be
 # given; a method's self is given before the dot, and a function value takes no names (§6.1).
 fn f(a: Int, b: Int = 2) -> Int: a + b
@@ -14,9 +14,9 @@ fn total(self: S, extra: Int = 0) -> Int: self.n + extra
 
 fn main():
   const g = f
-  drop (f(1, c: 3))
-  drop (f(1, a: 3))
-  drop (f(b: 3))
-  drop (f(a: 1, a: 2))
-  drop (total(self: S{n: 1}))
-  drop (g(a: 1, b: 2))
+  _ = f(1, c: 3)
+  _ = f(1, a: 3)
+  _ = f(b: 3)
+  _ = f(a: 1, a: 2)
+  _ = total(self: S{n: 1})
+  _ = g(a: 1, b: 2)

@@ -224,14 +224,14 @@ fn mocks() -> Array<Test>: [
 ista fn clocks() -> Array<Test>: [
   test("stands still at its start until advanced", fn(): {
     const clock = FakeClock{start: Time{value: 7}}
-    hold _ = mock(time.now, clock.now)
+    const nowMock = mock(time.now, clock.now)
     assertEq(time.now(), Time{value: 7})
     clock.advance(Duration{value: 3})
     assertEq(time.now(), Time{value: 10})
   })
   test("replaces a target its mock names", fn(): {
     const clock = FakeClock{start: Time{value: 5}}
-    hold _ = mock(replacement: clock.now, target: time.now)
+    const nowMock = mock(replacement: clock.now, target: time.now)
     assertEq(time.now(), Time{value: 5})
   })
   test(
@@ -249,7 +249,7 @@ ista fn clocks() -> Array<Test>: [
   )
   test("fills deadlines earliest first, ties in the order they were set", async fn(): {
     const clock = FakeClock{start: Time{value: 0}}
-    hold _ = mock(time.at, clock.at)
+    const atMock = mock(time.at, clock.at)
     const records = mock(record, fn(name: String): ())
     const late = spawn waitsThenRecords("late", 2)
     await late.idle()
@@ -277,7 +277,7 @@ ista fn clocks() -> Array<Test>: [
   )
   test("resolves a deadline already reached at once", async fn(): {
     const clock = FakeClock{start: Time{value: 5}}
-    hold _ = mock(time.at, clock.at)
+    const atMock = mock(time.at, clock.at)
     await time.at(Time{value: 5})
     await time.at(Time{value: 1})
   })
@@ -300,9 +300,9 @@ ista fn clocks() -> Array<Test>: [
 fn queues() -> Array<Test>: [
   test("opens one queue per key, with an inbox behind each", async fn(): {
     const fake = FakeQueue<Queue<Int>, Int>{make: handle}
-    hold _ = mock(queueOf, fake.open)
-    hold _ = mock(send, fake.send)
-    hold _ = mock(receive, fake.receive)
+    const queueOfMock = mock(queueOf, fake.open)
+    const sendMock = mock(send, fake.send)
+    const receiveMock = mock(receive, fake.receive)
     assert(queueOf("in") == queueOf("in") and queueOf("in") != queueOf("out"))
     const started = spawn relays("in")
     await started.idle()

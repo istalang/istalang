@@ -47,7 +47,7 @@ export function giveResult(
     ),
     reachesItself: value.reachesItself,
   });
-  giveValue(at, into, bind(summary.result));
+  giveValue(at, into, immediateResult(at, summary.result, bound));
   for (const node of places) {
     relate(at, into, { node, relation: 'reaches' });
   }
@@ -62,8 +62,53 @@ export function giveResult(
   }
   const { gives } = summary;
   if (gives.relations.length > 0 || gives.reachesItself) {
-    state.gives.set(into, bind(gives));
+    const settled = bind(gives);
+    const relations = settled.relations.map((given) => {
+      // A closure can end before its future settles. Let the future name the captured operand
+      // itself; the node records a settlement dependency, independently of what the future holds.
+      if (analysis.nodes.pathOf(given.node) === undefined) {
+        return given;
+      }
+      const slot = analysis.nodes.path(
+        into,
+        { kind: 'settlement', source: given.node },
+        analysis.nodes.typeOf(given.node),
+      );
+      state.reach.copy(slot, given.node);
+      return { ...given, node: slot };
+    });
+    state.gives.set(into, { ...settled, relations });
   }
+}
+
+/** The immediate result can read an exact captured cell as it stands after the call's effects. */
+function immediateResult(
+  { analysis, state }: At,
+  value: GivenValue,
+  bound: (input: Input) => Bound,
+): Settled {
+  // A captured cell has a single current value. A return reached through that cell may be
+  // anything in or below its current contents, even while earlier values remain weakly related.
+  const relations = value.relations.flatMap(({ input, relation }): readonly Given[] =>
+    bound(input).nodes.flatMap((node): readonly Given[] => {
+      const content =
+        input.kind === 'cell' && relation === 'reachedBy'
+          ? analysis.nodes
+              .pathsFrom(node)
+              .find(
+                (path) =>
+                  analysis.nodes.pathOf(path)?.part.kind === 'behind' && state.reach.isLive(path),
+              )
+          : undefined;
+      return content === undefined
+        ? [{ node, relation }]
+        : [
+            { node: content, relation: 'aliases' },
+            { node: content, relation: 'reachedBy' },
+          ];
+    }),
+  );
+  return { reachesItself: value.reachesItself, relations };
 }
 
 /**

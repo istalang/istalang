@@ -11,7 +11,7 @@ extern fn dispose(self: Lease)
 
 ista async fn finishWithRun() -> Int:
   const lease = makeLease()
-  const r = Resolver.of(fn(l: Lease): { _ = l; () })
+  const r = Resolver.of(fn(_: Lease): ())
   r.resolve(lease)
   0
 
@@ -20,7 +20,7 @@ live async fn main() -> Int:
 
 ista async fn _main() -> Int:
   const lease = makeLease()
-  const r = Resolver.of(fn(l: Lease): { _ = l; () })
+  const r = Resolver.of(fn(_: Lease): ())
   r.resolve(lease)
   await runtime.commit()
   panic("boom")

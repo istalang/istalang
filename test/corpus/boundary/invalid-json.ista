@@ -1,7 +1,7 @@
 # error: 5101 at 24:7
 # error: 5101 at 25:7
 # error: 5101 at 27:7
-# error: 5101 at 29:8
+# error: 5101 at 29:7
 # error: 5101 at 31:25
 # error: 5101 at 32:9
 # json writes and reads only what is Encodable, or Decodable (§17.4): not a function, not a map whose
@@ -26,7 +26,7 @@ fn uses():
   const event: Event = Typed("t")
   _ = json.stringify(event)
   _ = json.stringify(Label{text: "ok"})
-  drop json.parse<Label>("\"ok\"")
+  _ = json.parse<Label>("\"ok\"")
 
 live async fn main() -> fn() -> Int:
   await runtime.run(runtime.id()) _main()

@@ -83,7 +83,7 @@ refused at load, never midway through an instance. It refuses:
 
 Lowering places every hold and let-go (`functions/code-writer.ts`: `take` moves a single-use
 register and copies a pinned or borrowed one; a temporary several paths give gets one owned
-register; a back edge lets go of the loop's temporaries; a hold list is made anew per scope run).
+register; a back edge lets go of the loop's temporaries).
 A `return` states what it lets go of (`releasing`), its exit's let-gos one batch, which a call
 stopping as it is disposed lets go of its value with. A backend only acts on them, by lifetime class (docs/arch/codegen.md); the run counts counted
 values and disposes what loses its last holder in rounds, newest first (docs/arch/runtime.md).
@@ -196,11 +196,10 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | `ista const` (§7.1) | an accessor entry of its own, called by every read: `contextConstant` gives the instance's value, keyed by the constant's qualified name, and jumps past the initializer once it was made; else the initializer's value, made the instance's with `makeContextConstant` |
 | `transient let` (§7.1) | its cell register, filled by `transient`, which shares a nested-in call's cell and jumps past the initializer; else the initializer, whose write makes the cell (Frames) |
 | Block end, `break`, `continue` (§7.1, §11.1) | `letGo` of the block's registers, then `jump` where needed; a labelled `break` or `continue` ends every block up to the loop it names |
-| Labelled loop or block (§7.1, §10.1) | the loop or block, inside a block holding its list when some `hold(name)` names it |
+| Labelled loop (§11.1) | a loop with the target blocks of its labelled exits |
 | Statement end, a header's end (§16) | `letGo` of the temporaries it left; a header's on every path out of it, before the body |
-| `hold let`, `hold const`, `hold _`, `hold(name) …` (§7.1) | `append` into the hold scope's array, let go of at the scope's end (the function's, at its return) |
-| `_ = e` (§16) | an unnamed register, released at the block's end |
-| `drop x`, `drop e` (§16) | `letGo` of `x`; for an expression, its temporaries at the statement's end |
+| `_ = e` (§16) | evaluate the expression, then release its temporaries at statement end |
+| `drop x` (§16) | `letGo` of the owned variable’s register |
 | Destructuring `a, b = t`, `const Pair{first} = p`, at any depth (§4.5) | the value once, then `tupleItem`, `structField` or `variantField` reads along each target's path, and a `move` or `store` per target |
 | Tuple element `t.0`, `t.0 = v` (§4.5) | `tupleItem` by position; `store` with a `tuple` step |
 | Generic functions and types (§8.1) | one entry or type per instantiation |
@@ -240,7 +239,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Slots and their operations (§15.1) | library code: `Slot<T>` is the prelude's Istalang, over futures and resolvers |
 | Inbox, `futures`, `rpc`, `fanout` (§19.2, §15.3) | library code over slots and resolvers: an `Inbox<T>` is a shared struct of one slot, each message a `put` queued on it, and `receive` is the slot's `take`; `futures.first` is a struct whose `onAwait` registers a `Resolver.at` of its resolver on each future, and has no extern |
 | Deferred call `g f(args)` (§6.5) | what the checker checked it as (checker/desugaring/deferred-calls.ts): a call of the taker `g`, given, where the checker's binding numbers it, a closure built in a block of constants holding what the call computes now, in order (the callee's value or receiver, then the arguments, a nested deferred call's parts among them); the closure is a lambda's, making the call from those constants, so a default it leaves out is computed when it runs |
-| `_ = defer f(x)` (§16) | a deferred call (§6.5) of the prelude's `defer`, giving a `Deferred<M>`, a shared struct of the function, of its mark `M`, whose declared `dispose` calls it; `_` keeps it in an unnamed register of the block |
+| `hold onExit f(x)` (§16) | ordinary calls of `lifetimes.onExit` and `lifetimes.op_call` with §6.5 closures. Release of the resulting `Deferred` calls its declared disposer. |
 | `WeakRef`, `deref()`, `disposed()` (§16) | calls to prelude externs (`stdlib/prelude/weak-natives.ts`) |
 | `worker.disposing()` (§16) | `currentCall` at the function's entry, into a hidden variable a nested function captures like any other, which the function's own name reads before a `.`; `disposing` is then an ordinary prelude method on that `_Call` handle |
 | `sendRevertible`, `Revertible<T>` (§15.3) | library code: a `Revertible<T>` is a shared struct of its retraction, an `ista fn() -> Unit`, which its declared `dispose` calls; an inbox retracts through a weak reference to itself, a host queue by disposing the host's revertible send it holds (`Revertible.holding`), which tells its host |

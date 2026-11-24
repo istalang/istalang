@@ -95,14 +95,8 @@ export class FlowBuilder {
   readonly scopes = new Scopes({
     emit: (operation) => this.emit(operation),
     end: (exit) => this.end(exit),
-    prepend: (block, operation) => this.#open(block).operations.unshift(operation),
     made: () => this.#values.length,
     temporariesSince: (first) => this.#temporariesSince(first),
-    goOn: () => {
-      const block = this.newBlock();
-      this.continueIn(block);
-      return block;
-    },
   });
   readonly #values: FlowValue[] = [];
   readonly #blocks: OpenBlock[] = [];

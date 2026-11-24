@@ -4,10 +4,10 @@
 # error: 5080 at 26:25
 # error: 5086 at 32:59
 # error: 5084 at 35:11
-# error: 5083 at 38:19
-# error: 5084 at 39:22
-# error: 5085 at 40:8
-# error: 5086 at 41:19
+# error: 5083 at 38:18
+# error: 5084 at 39:21
+# error: 5085 at 40:7
+# error: 5086 at 41:18
 # error: 5500 at 42:24
 # error: 5105 at 45:4
 # error: 5105 at 48:4
@@ -35,10 +35,10 @@ fn mixed<...A>(f: fn(...A) -> Int, ...args: A) -> Int:
   call(f, 1, ...args)
 
 fn main():
-  drop call(plus, args: (1, 2))
-  drop call(plus, ...[1, 2])
-  drop call<Int, Int>(plus, 1)
-  drop call(plus, 1, "two")
+  _ = call(plus, args: (1, 2))
+  _ = call(plus, ...[1, 2])
+  _ = call<Int, Int>(plus, 1)
+  _ = call(plus, 1, "two")
   const lambda = fn(...xs: Array<Int>): xs
 
 fn spread<...A>(...xs: A): ()

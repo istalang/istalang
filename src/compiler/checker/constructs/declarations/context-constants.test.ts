@@ -85,7 +85,5 @@ describe('a context constant', () => {
   it('names no function its initializer is in: a label may take its name, a hold may not', () => {
     const labelled = 'ista const x: Int = {\n  x: for i in 0..2:\n    break x\n  1\n}';
     expect(reported(labelled)).toEqual({ codes: [], spanTexts: [] });
-    const held = 'ista const x: Int = {\n  for i in 0..2:\n    hold(x) _ = 1\n  1\n}';
-    expect(reported(held)).toEqual({ codes: [reports.unknownHoldScope.code], spanTexts: ['x'] });
   });
 });

@@ -1,13 +1,6 @@
 /**
- * Loops and labels (§7.1, §11.1): `while`, `for`, field loops, the `break` and `continue` that leave
- * their bodies, blocks labelled for `hold`, and the names labels give. A loop or labelled block is
- * a statement of type `Unit`; its body runs for its effects, so the body's value is discarded. What
- * a `for` runs over, and how, is the rule of iteration (constructs/loops/iteration.ts).
- *
- * Each `break`, `continue` and `hold(name)` is resolved here, once, and recorded (`LabelTargets`).
- * A label names one scope of its function: it may not repeat a label around it, nor the function's
- * own name, which `hold(name)` names too, so a name never means two things. A label nothing names
- * is a warning, found when its scope ends.
+ * A loop label names one enclosing loop in the current function (§11.1). Checking records its
+ * target once for break and continue; a label unused when its loop ends gets a warning.
  */
 
 import type {
@@ -15,9 +8,7 @@ import type {
   Continue,
   FieldLoop,
   For,
-  Hold,
-  LabelledBlock,
-  LabelledScope,
+  Loop,
   While,
 } from '../../../syntax/statements/index.ts';
 import type { BodyContext, LabelRecord } from '../../contexts/body-context.ts';
@@ -39,11 +30,6 @@ export function checkFor(context: BodyContext, node: For): Type {
   return unitType;
 }
 
-export function checkLabelledBlock(context: BodyContext, node: LabelledBlock): Type {
-  checkScope(context, node);
-  return unitType;
-}
-
 /** `break` or `continue`: `Never`, leaving the innermost loop or the one its label names. */
 export function checkLoopExit(context: BodyContext, node: Break | Continue): Type {
   const keyword = node.kind === 'Break' ? 'break' : 'continue';
@@ -59,24 +45,8 @@ export function checkLoopExit(context: BodyContext, node: Break | Continue): Typ
     }
   } else if (target === undefined) {
     context.report(checkerDiagnostics.unknownLoopLabel(label.span, keyword, label.text));
-  } else if (target.kind === 'LabelledBlock') {
-    context.report(checkerDiagnostics.blockLabel(label.span, keyword, label.text));
   }
   return neverType;
-}
-
-/** `hold(name)`: names a loop or block around it, or the function itself. */
-export function checkHoldScope(context: BodyContext, hold: Hold): void {
-  const { label } = hold;
-  if (label === undefined || context.enclosing.isOwnName(label)) {
-    return;
-  }
-  const target = context.enclosing.labelled(label);
-  if (target === undefined) {
-    context.report(checkerDiagnostics.unknownHoldScope(label.span, label.text));
-  } else {
-    context.labels.recordHold(hold, target);
-  }
 }
 
 /**
@@ -98,16 +68,12 @@ export function checkFieldLoop(context: BodyContext, node: FieldLoop): Type {
  */
 function checkScope(
   context: BodyContext,
-  scope: LabelledScope,
+  scope: Loop,
   checkBody = () => context.effectBlock(scope.body),
 ): void {
   const { label } = scope;
-  if (label !== undefined) {
-    if (context.enclosing.labelled(label) !== undefined) {
-      context.report(checkerDiagnostics.repeatedLabel(label.span, label.text));
-    } else if (context.enclosing.isOwnName(label)) {
-      context.report(checkerDiagnostics.ownNameLabel(label.span, label.text));
-    }
+  if (label !== undefined && context.enclosing.labelled(label) !== undefined) {
+    context.report(checkerDiagnostics.repeatedLabel(label.span, label.text));
   }
   context.enclosing.inside(scope, checkBody);
   if (label !== undefined && !context.labels.isNamed(scope)) {
@@ -116,41 +82,25 @@ function checkScope(
 }
 
 /**
- * The exits and holds of one body, recorded as they are resolved here; the flow model and
+ * The loop exits of one body, recorded as they are resolved here; the flow model and
  * lowering read them by node, so no other walk finds a label again.
  */
 export class LabelTargets implements LabelRecord {
-  readonly #exits = new Map<Break | Continue, LabelledScope>();
-  readonly #holds = new Map<Hold, LabelledScope>();
-  readonly #named = new Set<LabelledScope>();
-  readonly #holdScopes = new Set<LabelledScope>();
+  readonly #exits = new Map<Break | Continue, Loop>();
+  readonly #named = new Set<Loop>();
 
-  recordExit(exit: Break | Continue, target: LabelledScope): void {
+  recordExit(exit: Break | Continue, target: Loop): void {
     this.#exits.set(exit, target);
     if (exit.label !== undefined) {
       this.#named.add(target);
     }
   }
 
-  recordHold(hold: Hold, target: LabelledScope): void {
-    this.#holds.set(hold, target);
-    this.#named.add(target);
-    this.#holdScopes.add(target);
-  }
-
-  isNamed(scope: LabelledScope): boolean {
+  isNamed(scope: Loop): boolean {
     return this.#named.has(scope);
   }
 
-  exitOf(exit: Break | Continue): LabelledScope | undefined {
+  exitOf(exit: Break | Continue): Loop | undefined {
     return this.#exits.get(exit);
-  }
-
-  heldUntil(hold: Hold): LabelledScope | undefined {
-    return this.#holds.get(hold);
-  }
-
-  isHoldScope(scope: LabelledScope): boolean {
-    return this.#holdScopes.has(scope);
   }
 }

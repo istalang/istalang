@@ -16,7 +16,7 @@ trait Later<T> { ista async fn later(self: Self) -> T }
 
 struct Counter { n: Int, size: Int }
 struct OptionalSink { k: Int }
-struct Holder<T> { source: any(Source<T>) }
+struct Provider<T> { source: any(Source<T>) }
 
 fn next(self: Counter) -> Int: self.n
 ista async fn later(self: Counter) -> Int: self.n + 1
@@ -35,9 +35,9 @@ ista async fn _main():
     case _: 0
   const sink: any(Sink<Int>) = OptionalSink{k: 1}
   const sized: any(Sized<Int?>) = Counter{n: 0, size: 7}
-  const holder: Holder<Int> = Holder:
+  const provider: Provider<Int> = Provider:
     source: Counter{n: 8, size: 0}
-  const widened: Holder<Int?> = holder
+  const widened: Provider<Int?> = provider
   const sources: Array<any(Source<Int>)> = [
     Counter{n: 9, size: 0}
   ]

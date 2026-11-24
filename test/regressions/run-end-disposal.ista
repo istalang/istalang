@@ -15,8 +15,8 @@ live async fn sleeper(lease: Lease):
   log.info("woke " + lease->name)
 
 live async fn main() -> Int:
-  _ = sleeper(new Lease{name: "sleeper's"})
-  hold _ = sleeper(new Lease{name: "held sleeper's"})
+  const sleeping = sleeper(new Lease{name: "sleeper's"})
+  const heldSleeper = sleeper(new Lease{name: "held sleeper's"})
   const called = Resolver.of(fn(lease: Lease): log.info("called with " + lease->name))
   called.resolve(new Lease{name: "callback's"})
   log.info("returning")

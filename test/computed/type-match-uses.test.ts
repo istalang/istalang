@@ -205,9 +205,9 @@ describe('a type `match` a field default reaches', () => {
     expect(
       codesOf(
         ...helper,
-        'struct Holder<D>:',
+        'struct Wrapper<D>:',
         '  x: Int = helper<D>()',
-        'fn g() -> Int: Holder<Int>{}.x',
+        'fn g() -> Int: Wrapper<Int>{}.x',
       ),
     ).toEqual([5170]);
     expect(

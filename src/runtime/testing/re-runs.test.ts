@@ -39,7 +39,7 @@ ista async fn waitsTwice():
 
 ista async fn arrival():
   const clock = FakeClock{start: Time{value: 0}}
-  hold _ = mock(time.at, clock.at)
+  const mockAt = mock(time.at, clock.at)
   const recorded = mock(seen, ignored)
   const waiting = testing.spawnCrashingEveryAwait(waitsTwice)
   await waiting.idle()
@@ -90,7 +90,7 @@ ista async fn watches():
 
 ista async fn arrival():
   const clock = FakeClock{start: Time{value: 0}}
-  hold _ = mock(time.at, clock.at)
+  const mockAt = mock(time.at, clock.at)
   const recorded = mock(seen, ignored)
   assertEq(await testing.spawnCrashingEveryAwait(watches).result(), Ok(()))
   assertEq(calls(recorded), [("idle",), ("idle",)])

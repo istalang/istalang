@@ -1,5 +1,5 @@
 # outcome: "iter 0, iter 1, iter 2, while, d-early, r=5, stopped 1, v=3, stopped 7, timer, after select"
-# Every way out of a block releases what it holds (§7.1, §16): `break` and `return` run the defers
+# Every way out of a block releases what it holds (§7.1, §16): `break` and `return` run the cleanups
 # of each block they leave, innermost first, and a variable an async call held when `return` left
 # its block is released there, before the caller sees the result. A select's loser is disposed
 # before the winner's body runs.
@@ -11,16 +11,16 @@ fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]
 
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
-  _ = defer(fn(): note(log, "stopped " + String(id)))
+  const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
   await time.delay(1h)
 
 ista fn early(log: Shared<Array<String>>, n: Int) -> Int:
-  _ = defer(fn(): note(log, "d-early"))
+  const cleanup = onExit(fn(): note(log, "d-early"))
   for i in 0..5:
-    _ = defer(fn(): note(log, "iter " + String(i)))
+    const cleanup = onExit(fn(): note(log, "iter " + String(i)))
     if i == n: break
   while true:
-    _ = defer(fn(): note(log, "while"))
+    const cleanup = onExit(fn(): note(log, "while"))
     if n > 0: return 5
   0
 

@@ -38,7 +38,7 @@ describe("a local's open type arguments", () => {
     ],
     [
       "a holder's mark is the least its uses allow",
-      "import holder from 'lifetimes'\nista fn work() -> Int: 1\nista fn f():\n  const hold = holder()\n  hold.it work()",
+      "import holder from 'lifetimes'\nista fn work() -> Int: 1\nista fn f():\n  const hold = holder()\n  hold work()",
     ],
   ])('are decided by their uses: %s', (_case, text) => {
     expect(reported(text).codes).toEqual([]);

@@ -155,7 +155,7 @@ describe('a value given to a host again', () => {
       'show(map)',
       'map["c"] = [3]',
       'show(map)',
-      'drop map.delete("c")',
+      '_ = map.delete("c")',
       'show(map)',
     ]);
     expect(second).not.toBe(first);

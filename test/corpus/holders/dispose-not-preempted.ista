@@ -11,9 +11,8 @@ fn dispose(self: Lease):
   self->log->value.push("start " + self->name)
   self->log->value.push("end " + self->name)
 
-ista async fn holder(l: Lease):
+ista async fn keepLease(l: Lease):
   await time.delay(1h)
-  _ = l
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
@@ -23,6 +22,6 @@ ista async fn _main() -> String:
   if true:
     const l0 = new Lease{name: "0", log}
     const l1 = new Lease{name: "1", log}
-    const h = holder(l0)
+    const h = keepLease(l0)
     drop l0
   log->value.join(", ")

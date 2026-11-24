@@ -37,9 +37,9 @@ describe('an associated type of a generic type (§1)', () => {
   it('instantiated is the type written with the argument in place', () => {
     fc.assert(
       fc.property(argument, body, (given, shape) => {
-        const declarations = ['struct Holder<T>:', `  type Data = ${shape.written('T')}`];
+        const declarations = ['struct Wrapper<T>:', `  type Data = ${shape.written('T')}`];
         const written = shape.written(`(${given.type})`);
-        expect(compareWrittenTypes(`Holder<${given.type}>.Data`, written, declarations)).toEqual(
+        expect(compareWrittenTypes(`Wrapper<${given.type}>.Data`, written, declarations)).toEqual(
           sameComputedType,
         );
       }),
@@ -54,9 +54,9 @@ describe('an associated type of a generic type (§1)', () => {
       fc.asyncProperty(argument, body, async (given, shape) => {
         const written = shape.written(`(${given.type})`);
         const declarations = [
-          'struct Holder<T>:',
+          'struct Wrapper<T>:',
           `  type Data = ${shape.written('T')}`,
-          'fn echo<T>(data: Holder<T>.Data) -> Holder<T>.Data: data',
+          'fn echo<T>(data: Wrapper<T>.Data) -> Wrapper<T>.Data: data',
           `fn direct(data: ${written}) -> ${written}: data`,
         ];
         const run = [

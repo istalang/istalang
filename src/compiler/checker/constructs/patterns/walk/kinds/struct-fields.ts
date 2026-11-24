@@ -18,7 +18,6 @@ import type { Identifier } from '../../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { declaredFieldAtKey } from '../../../../surface/checked-field.ts';
-import type { PartBinding } from '../../../../surface/checked-pattern.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
 import { errorType, literalType } from '../../../../types/type/primitives.ts';
@@ -83,27 +82,6 @@ function fieldTypeNamed(taking: Reporting, part: ValuePart, name: Identifier): T
 }
 
 /**
- * What `pattern`'s rest binds of `part`, a struct of which its items name some fields: the struct
- * of the others (`restType`), built anew from them by name. No rest, or `..._`, binds nothing.
- */
-function restBinding(
-  rules: TypeRules,
-  pattern: StructPattern,
-  part: ValuePart,
-): PartBinding | undefined {
-  const { rest } = pattern;
-  if (rest === undefined || rest.target.kind !== 'Identifier') {
-    return undefined;
-  }
-  const named = pattern.fields.flatMap((item) =>
-    item.kind === 'Invalid' ? [] : [item.field.text],
-  );
-  const type = restType(rules, part.type, named, rest);
-  const path = [...part.path, { kind: 'fieldRest', from: part.type, to: type } as const];
-  return { name: rest.target, type, path };
-}
-
-/**
  * The struct of the fields of `of` but those `named` names, written at `rest`: the mapped type of
  * its keys left, each to its field's type (§11.3); the error type when `of` is no struct, which
  * was reported where the pattern took it apart.
@@ -135,9 +113,18 @@ export function takeStruct(
     node.type === undefined && isStructNotKnown(walk.context, part.type)
       ? takeFieldsByName(walk, items, part)
       : takeStructFields(walk, items, namedFields(walk, node, part, name), part);
-  const rest = restBinding(walk.context.checker.typeRules, node, part);
+  const { rest } = node;
   if (rest !== undefined) {
-    walk.bindings.push(rest);
+    const type = restType(
+      walk.context.checker.typeRules,
+      part.type,
+      items.map((item) => item.name.text),
+      rest,
+    );
+    walk.bind(rest.target, {
+      type,
+      path: [...part.path, { kind: 'fieldRest', from: part.type, to: type }],
+    });
   }
   return take;
 }

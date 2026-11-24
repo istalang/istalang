@@ -1,18 +1,10 @@
 /**
- * What a flow releases where (§7.1, §16): a scope's variables where it ends and on every path
- * leaving it early, what a `hold` keeps kept there first and released where the scope it names
- * ends, however it ends, `break` and `continue` going where the scope they name says; and a
- * construct's temporaries where it says, each once (`claim`): a statement's at its end, a header's
- * on each path out of it. An exit leaves the constructs it is inside without ending them, so it
- * releases what they computed so far and nothing released yet, with each scope it leaves.
- *
- * - A scope is a block, a loop's pass, a case or a guarded body, whose header (a condition, a
- *   pattern) binds into it; the variables `hold`s keep until a labelled scope ends are a scope of
- *   their own (`holder`), outside its passes, so its `continue` leaves them alone.
- * - A variable is declared once per scope, however many paths bind it (an `or` pattern's).
+ * A scope releases the locals it owns on normal or early exit (§7.1, §16). A statement owns
+ * its temporaries and a loop its header; an early exit releases unclaimed temporaries and
+ * the locals in each scope it leaves, innermost first.
  */
 
-import type { LabelledScope } from '../../../../syntax/statements/index.ts';
+import type { Loop } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { BlockId, Exit, Operation, ValueId } from '../../../surface/flow-ir.ts';
 
@@ -20,36 +12,24 @@ import type { BlockId, Exit, Operation, ValueId } from '../../../surface/flow-ir
 interface Releasing {
   readonly emit: (operation: Operation) => void;
   readonly end: (exit: Exit) => void;
-  /** Puts `operation` first in `block`, which nothing has been built in yet. */
-  readonly prepend: (block: BlockId, operation: Operation) => void;
-  /** Goes on in a new block, jumping to it from the current one; the block. */
-  readonly goOn: () => BlockId;
   /** How many values the flow has made so far. */
   readonly made: () => number;
   /** The temporaries made since value `first`. */
   readonly temporariesSince: (first: number) => readonly ValueId[];
 }
 
-/** Where what a `hold` keeps lasts until: a labelled scope's end, or the function's (§16). */
-type HeldUntil = LabelledScope | 'function';
-
 interface Scope {
   readonly node: SyntaxNode;
   /** How many values the flow had made where it opened. */
   readonly made: number;
-  readonly holder?: LabelledScope;
-  /** A holder's: the blocks exits leaving it go through, where what it holds is released. */
-  readonly leaving?: BlockId[];
   readonly variables: ValueId[];
-  /** Its variables `hold`s keep longer, each kept where the scope ends, before it releases them. */
-  readonly kept: { readonly value: ValueId; readonly until: HeldUntil }[];
 }
 
 /** Where an exit naming `scope` goes: past its end, or, for a loop, to its next pass. */
 interface ExitTarget {
-  readonly scope: LabelledScope;
+  readonly scope: Loop;
   readonly breakTo: BlockId;
-  readonly continueTo: BlockId | undefined;
+  readonly continueTo: BlockId;
   /** How many scopes were open outside it, which its exits never release. */
   readonly depth: number;
 }
@@ -67,10 +47,10 @@ export class Scopes {
 
   /** Runs `build` in a scope of `node`'s, ending it where `build` ends. */
   inScope<Result>(node: SyntaxNode, build: () => Result): Result {
-    this.#scopes.push({ node, made: this.#flow.made(), variables: [], kept: [] });
+    this.#scopes.push({ node, made: this.#flow.made(), variables: [] });
     const result = build();
     const scope = this.#scopes.pop() as Scope;
-    this.#end(scope, scope.node);
+    this.release(scope.variables, scope.node);
     return result;
   }
 
@@ -81,70 +61,35 @@ export class Scopes {
   leave(site: SyntaxNode, also: readonly ValueId[] = []): void {
     const scope = this.#scopes.at(-1);
     if (scope !== undefined) {
-      this.#end(scope, site, also);
+      this.release([...scope.variables, ...also], site);
     }
   }
 
-  /**
-   * `variable`, declared in the innermost scope, or held until `until` ends (§16): kept where the
-   * innermost scope ends, released where `until` does, or by the function's return.
-   */
-  declare(variable: ValueId, until?: HeldUntil): void {
+  /** A name bound through several paths still occupies one variable in its block. */
+  declare(variable: ValueId): void {
     this.#owned.add(variable);
-    const innermost = this.#scopes.at(-1);
-    if (until !== undefined) {
-      innermost?.kept.push({ value: variable, until });
-    }
-    if (until === 'function') {
-      return;
-    }
-    const scope =
-      until === undefined ? innermost : this.#scopes.findLast((each) => each.holder === until);
+    const scope = this.#scopes.at(-1);
     if (scope !== undefined && !scope.variables.includes(variable)) {
       scope.variables.push(variable);
     }
   }
 
-  /**
-   * Runs `build` with `scope`'s exits going to `breakTo` and `continueTo`; what `hold`s keep until
-   * it ends is released where it is left: at `breakTo`, which nothing has been built in yet.
-   */
+  /** The loop's exits leave every block opened within it. */
   withExits<Result>(
-    scope: LabelledScope,
+    scope: Loop,
     breakTo: BlockId,
-    continueTo: BlockId | undefined,
+    continueTo: BlockId,
     build: () => Result,
   ): Result {
     const depth = this.#scopes.length;
-    const leaving: BlockId[] = [];
-    this.#scopes.push({
-      node: scope,
-      made: this.#flow.made(),
-      holder: scope,
-      leaving,
-      variables: [],
-      kept: [],
-    });
     this.#exits.push({ scope, breakTo, continueTo, depth });
     const result = build();
     this.#exits.pop();
-    const held = this.#scopes.pop() as Scope;
-    if (held.variables.length > 0) {
-      for (const block of [breakTo, ...leaving]) {
-        this.#flow.prepend(block, released(held.variables, scope));
-      }
-    }
     return result;
   }
 
-  /**
-   * An exit from `scope`: ends every scope inside it that it leaves, then goes past it, where what
-   * `hold`s keep until it ends is released, or to its next pass, which keeps them. Each scope it
-   * leaves ends innermost first, after the temporaries computed in it and released by nothing yet;
-   * what a labelled scope inside it holds, which a `hold` built after the exit may add to, is
-   * released in a block of its own the exit goes on in, once that scope is built (`withExits`).
-   */
-  exit(scope: LabelledScope | undefined, kind: 'break' | 'continue', site: SyntaxNode): void {
+  /** Release every scope left by this jump, then continue at its loop target. */
+  exit(scope: Loop | undefined, kind: 'break' | 'continue', site: SyntaxNode): void {
     const target = this.#exits.findLast((each) => each.scope === scope);
     const to = kind === 'break' ? target?.breakTo : target?.continueTo;
     if (target === undefined || to === undefined) {
@@ -160,11 +105,7 @@ export class Scopes {
         ended.add(value);
       }
       this.release(pending, site);
-      if (left.leaving === undefined) {
-        this.#end(left, site);
-      } else if (left.holder !== scope) {
-        left.leaving.push(this.#flow.goOn());
-      }
+      this.release(left.variables, site);
     }
     this.#flow.end({ kind: 'goto', to });
   }
@@ -186,14 +127,6 @@ export class Scopes {
     if (values.length > 0) {
       this.#flow.emit(released(values, site));
     }
-  }
-
-  /** `scope` ended at `site`: what its `hold`s keep is kept, then its variables are released. */
-  #end(scope: Scope, site: SyntaxNode, also: readonly ValueId[] = []): void {
-    for (const [until, kept] of Map.groupBy(scope.kept, (each) => each.until)) {
-      this.#flow.emit({ op: 'keep', site, values: kept.map(({ value }) => value), until });
-    }
-    this.release([...scope.variables, ...also], site);
   }
 }
 

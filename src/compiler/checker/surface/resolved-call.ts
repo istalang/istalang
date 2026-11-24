@@ -30,11 +30,15 @@ import type { AnyType, Constraint, Type } from '../types/type/index.ts';
  */
 export type ResolvedCall = FunctionCall | RequirementCall;
 
+/** Candidates preserve the implicit receiver even when the call has too few arguments to resolve. */
+export interface CallCandidate {
+  readonly function: FunctionDeclaration;
+  readonly receiver?: Expression | undefined;
+}
+
 /** What every resolved call may carry about how it was written. */
-interface WrittenAs {
+interface WrittenAs extends CallCandidate {
   readonly origins: readonly NameOrigin[];
-  /** A method call's receiver (`x` in `x.f()`), passed as the call's first argument (§6.2). */
-  readonly receiver?: Expression;
   /**
    * Which argument each parameter takes; a requirement's, its required function's parameters
    * (§8.2), which a witness's binding then maps onto its own.
@@ -44,7 +48,6 @@ interface WrittenAs {
 
 export interface FunctionCall extends WrittenAs {
   readonly kind: 'function';
-  readonly function: FunctionDeclaration;
   readonly typeArguments: readonly Type[];
   readonly witnesses: Witnesses;
 }
@@ -144,8 +147,6 @@ export function passesAll(binding: Binding): boolean {
 
 export interface RequirementCall extends WrittenAs {
   readonly kind: 'requirement';
-  /** The trait's function required. */
-  readonly function: FunctionDeclaration;
   readonly requirement: RequirementOrigin;
   /**
    * What the trait's `Self` and type parameters stand for where it is called (§8.2), which its

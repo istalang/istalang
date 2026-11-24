@@ -22,7 +22,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { FlowFunction } from '../../surface/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
 import type { AnalysisContext } from './analysis/body.ts';
-import { type Analysis, analyze } from './analysis/index.ts';
+import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
 import { joinedSummaries } from './composition.ts';
 import { cycleRelevance, escapingCycles } from './escaping.ts';
 import type { FindingDeclaration, Violation } from './finding.ts';
@@ -98,9 +98,7 @@ export function defaultsFound(
   }
   const parameters = checker.parametersOf(declaration);
   const found = flows.map(({ index, flow }) => {
-    const references = new Set(
-      flow.parameters.filter((_, at) => parameters[at]?.reference === true),
-    );
+    const references = referenceParameters(flow, parameters);
     return {
       index,
       analysis: analyze(context, flow, { isAsync: false, references, recursive }),

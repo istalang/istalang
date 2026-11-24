@@ -4,7 +4,7 @@ import * as runtime from 'runtime'
 import * as time from 'time'
 import Inbox, Revertible from 'inbox'
 
-struct Holder { box: Inbox<Int>, me: Int }
+struct BoxEntry { box: Inbox<Int>, me: Int }
 
 ista async fn watcher(log: Inbox<String>, name: String, w: WeakRef<Inbox<Int>>):
   await w.disposed()
@@ -15,18 +15,18 @@ live async fn main() -> Array<String>:
 
 ista async fn _main() -> Array<String>:
   const log = Inbox.create<String>()
-  let hs: Array<Holder> = []
+  let hs: Array<BoxEntry> = []
   let w1: WeakRef<Inbox<Int>>? = none
   let wd: Future<Unit, "ista">? = none
   if true:
     const a = Inbox.create<Int>()
-    hs.push(Holder{box: a, me: 1})
+    hs.push(BoxEntry{box: a, me: 1})
     const wa = WeakRef(a)
     wd = watcher(log, "a", wa)
     w1 = wa
     const b = Inbox.create<Int>()
     const r1 = b.sendRevertible(5)
-    _ = watcher(log, "b", WeakRef(b))
+    const watching = watcher(log, "b", WeakRef(b))
     log.send("end of block")
   await time.delay(5ms)
   log.send("after block")

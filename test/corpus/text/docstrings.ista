@@ -36,6 +36,6 @@ ista async fn _main():
   """Runs the program."""
   const shape: Shape = Dot
   const point = Point{x: 1, y: 2}
-  drop(shape)
-  drop(Empty{x: 1})
+  _ = shape
+  _ = Empty{x: 1}
   if point.name() == "1,2": "documented" else: "not"

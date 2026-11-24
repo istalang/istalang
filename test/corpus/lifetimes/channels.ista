@@ -16,7 +16,7 @@ ista async fn server(requests: Inbox<Ask>):
 
 ista async fn asked(n: Int) -> Int:
   const requests = Inbox.create<Ask>()
-  hold _ = server(requests)
+  const serving = server(requests)
   const reply = Inbox.create<Int>()
   requests.send(Ask{n, reply})
   await reply.receive()
@@ -35,8 +35,8 @@ ista fn register(registry: Registry) -> Future<Unit, "ista">:
 
 ista async fn registered() -> Int:
   const registry = new Registry{}
-  hold _ = register(registry)
-  hold _ = register(registry)
+  const firstWorker = register(registry)
+  const secondWorker = register(registry)
   registry->workers.length()
 
 ista async fn leaves(depth: Int) -> Int:

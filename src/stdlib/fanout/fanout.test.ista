@@ -19,11 +19,11 @@ ista async fn retractingTheSecond() -> (Array<Int>, Array<Int>):
   const bus = fanout.create<Int>()
   const gate = Slot.create<Unit>()
   const (slow, quick) = (Inbox.create<Int>(), Inbox.create<Int>())
-  hold _ = bus.subscribe(async fn(n: Int): {
+  const slowSubscription = bus.subscribe(async fn(n: Int): {
     await gate.take()
     slow.send(n)
   })
-  hold _ = bus.subscribe(fn(n: Int): quick.send(n))
+  const quickSubscription = bus.subscribe(fn(n: Int): quick.send(n))
   bus.send(1)
   const held = bus.sendRevertible(2)
   bus.send(3)
@@ -38,8 +38,8 @@ fn fanoutSuite() -> Array<Test>: [
   test("delivers each message to every subscriber, in the order they were sent", async fn(): {
     const bus = fanout.create<Int>()
     const (a, b) = (Inbox.create<Int>(), Inbox.create<Int>())
-    hold _ = bus.subscribe(fn(n: Int): a.send(n))
-    hold _ = bus.subscribe(fn(n: Int): b.send(n))
+    const firstSubscription = bus.subscribe(fn(n: Int): a.send(n))
+    const secondSubscription = bus.subscribe(fn(n: Int): b.send(n))
     bus.send(1)
     bus.send(2)
     assertEq((await received(a, 2), await received(b, 2)), ([1, 2], [1, 2]))
@@ -48,7 +48,7 @@ fn fanoutSuite() -> Array<Test>: [
     const bus = fanout.create<Int>()
     const seen = Inbox.create<Int>()
     bus.send(1)
-    hold _ = bus.subscribe(fn(n: Int): seen.send(n))
+    const subscription = bus.subscribe(fn(n: Int): seen.send(n))
     bus.send(2)
     assertEq(await received(seen, 1), [2])
     await runtime.commit()
@@ -58,7 +58,7 @@ fn fanoutSuite() -> Array<Test>: [
     const bus = fanout.create<Int>()
     const gate = Slot.create<Unit>()
     const seen = Inbox.create<Int>()
-    hold _ = bus.subscribe(async fn(n: Int): {
+    const subscription = bus.subscribe(async fn(n: Int): {
       await gate.take()
       seen.send(n)
     })

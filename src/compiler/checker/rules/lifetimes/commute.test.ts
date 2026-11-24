@@ -111,15 +111,15 @@ describe('static lifetimes and instantiation', () => {
       return [
         "import * as runtime from 'runtime'",
         ...declarations,
-        'shared struct Holder<T> { lease: Lease, item: T? = none }',
+        'shared struct Envelope<T> { lease: Lease, item: T? = none }',
         'shared struct Wrapper<T> { lease: Lease, copy: T? = none }',
-        `ista async fn putAfter${generic ? '<T>' : ''}(a: Holder<Wrapper<${param}>>, w: Wrapper<${param}>):`,
+        `ista async fn putAfter${generic ? '<T>' : ''}(a: Envelope<Wrapper<${param}>>, w: Wrapper<${param}>):`,
         '  await runtime.commit()',
         '  a->item = w',
         'ista fn subject():',
-        '  const a = new Holder<Wrapper<Int>>{lease: new Lease{n: 1}}',
+        '  const a = new Envelope<Wrapper<Int>>{lease: new Lease{n: 1}}',
         '  const w = new Wrapper<Int>{lease: new Lease{n: 2}, copy: 42}',
-        '  hold _ = putAfter(a, w)',
+        '  const pending = putAfter(a, w)',
       ].join('\n');
     };
     const verdict = verdicts(build);

@@ -283,7 +283,7 @@ describe('ista run --host', () => {
       'main.ista': [
         'extern live async fn later(name: String) -> String',
         "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
-        '  _ = runtime.delegate later("fail")',
+        '  const failing = runtime.delegate later("fail")',
         '  await runtime.delegate later("ok")',
         '',
       ].join('\n'),

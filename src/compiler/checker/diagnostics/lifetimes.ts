@@ -2,7 +2,7 @@
  * The checker's diagnostics of lifetimes (§7.1, §11.1, §16), a part of the checker's one catalog
  * (index.ts):
  *
- * - holders and disposal, codes 5700–5799, the labels `hold`, `break` and `continue` name included,
+ * - holders and disposal, codes 5700–5799, including labels named by `break` and `continue`,
  *   and the std's annotations of what its externs hold and keep (5750–5759, §5.5);
  * - the cycles static lifetimes rejects, codes 5720–5739 (§16), apart so tests that run them can
  *   tell them from the rest;
@@ -49,29 +49,19 @@ export const lifetimeTemplates = {
     message: (keyword: string, name: string) =>
       `No loop around this '${keyword}' is labelled '${name}'.`,
   },
-  blockLabel: {
-    code: 5707,
-    message: (keyword: string, name: string) =>
-      `'${name}' labels a block, which only 'hold' names; '${keyword}' names a loop.`,
-  },
-  unknownHoldScope: {
-    code: 5708,
-    message: (name: string) =>
-      `No loop or block around this 'hold' is labelled '${name}', and it isn't this function's name.`,
-  },
   repeatedLabel: {
     code: 5709,
-    message: (name: string) => `'${name}' already labels a loop or block around this one.`,
-  },
-  ownNameLabel: {
-    code: 5710,
-    message: (name: string) =>
-      `'${name}' is this function's own name, which 'hold(${name})' names, so it can't label a loop or block.`,
+    message: (name: string) => `'${name}' already labels a loop around this one.`,
   },
   unusedLabel: {
     code: 5711,
     severity: 'warning',
     message: (name: string) => `Nothing names the label '${name}'; remove it.`,
+  },
+  dropNeedsVariable: {
+    code: 5713,
+    message: () =>
+      "'drop' takes an owned variable. Keep the value in a variable to release it, or use '_ =' to discard an ordinary result (§16).",
   },
   holdsOutsideStd: {
     code: 5750,

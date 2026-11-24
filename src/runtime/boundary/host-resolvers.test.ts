@@ -26,7 +26,7 @@ function liveProgram(): EncodedDefinition {
       'live async fn fetched() -> Int:',
       '  1 + await fetch("a")',
       'live async fn ignored() -> Int:',
-      '  _ = fetch("a")',
+      '  const pending = fetch("a")',
       '  42',
       'live async fn raced() -> Int:',
       '  await select:',

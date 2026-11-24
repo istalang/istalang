@@ -87,6 +87,7 @@ function mappedSummary(
     callReach: inputs(summary.callReach),
     leaks: inputs(summary.leaks),
     calls: inputs(summary.calls),
+    reassigns: inputs(summary.reassigns),
     access: inputs(summary.access),
     conversions: summary.conversions.flatMap(({ to, member }) => {
       const into = substitute(to);
@@ -148,7 +149,9 @@ export function joinedSummaries(summaries: readonly Summary[]): Summary {
     callReach: all((summary) => summary.callReach),
     leaks: all((summary) => summary.leaks),
     unseen: summaries.some((summary) => summary.unseen),
+    observesHeap: summaries.some((summary) => summary.observesHeap),
     calls: all((summary) => summary.calls),
+    reassigns: all((summary) => summary.reassigns),
     access: all((summary) => summary.access),
     conversions: all((summary) => summary.conversions),
   });

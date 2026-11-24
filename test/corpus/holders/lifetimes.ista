@@ -1,10 +1,10 @@
 # outcome: "started 0, stopped 0, started 1, stopped 1, loop done, stopped 10, overwritten, stopped 20, dropped, stopped 30, temporary, stopped 11, subscribed, stopped 60, unsubscribed, kept until return, stopped 41, stopped 40, returned"
 # What a block's variables hold is released when the block ends (§7.1, §16), so each pass of a
-# loop releases its own: an async call held by `_` in a loop body is disposed at the end of its
-# pass, stopped at the await it waits at, and its defers run. Overwriting a variable releases the
-# old value, `drop x` releases `x` at once, and a temporary ends with its statement. Setting a
-# `Shared` holding the only handle to `none` releases it, as §16 stops a subscription. A `hold _`
-# holding lasts until its function returns, across its awaits, and is disposed newest first then.
+# loop releases its own: an async call held by a local in a loop body is disposed at the end of its
+# pass, stopped at the await it waits at, and its cleanup runs. Overwriting a variable releases the
+# old value, `drop x` releases `x` at once, including a call started only to be cancelled. Setting a
+# `Shared` holding the only handle to `none` releases it, as §16 stops a subscription. A function-local
+# holder lasts until its function returns, across its awaits, and is disposed newest first then.
 
 import * as runtime from 'runtime'
 import * as time from 'time'
@@ -13,13 +13,13 @@ fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]
 
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
-  _ = defer(fn(): note(log, "stopped " + String(id)))
+  const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
   await time.delay(1h)
   note(log, "woke " + String(id))
 
 ista async fn passes(log: Shared<Array<String>>):
   for i in 0..2:
-    _ = sleeper(i, log)
+    const sleeping = sleeper(i, log)
     note(log, "started " + String(i))
   note(log, "loop done")
 
@@ -30,7 +30,8 @@ ista async fn released(log: Shared<Array<String>>):
   const dropped = sleeper(20, log)
   drop dropped
   note(log, "dropped")
-  drop sleeper(30, log)
+  const temporary = sleeper(30, log)
+  drop temporary
   note(log, "temporary")
   drop held
 
@@ -42,7 +43,8 @@ ista async fn shared(log: Shared<Array<String>>):
   note(log, "unsubscribed")
 
 ista async fn kept(log: Shared<Array<String>>):
-  for i in 0..2: hold _ = sleeper(40 + i, log)
+  const hold = holder()
+  for i in 0..2: hold sleeper(40 + i, log)
   await time.delay(1ms)
   note(log, "kept until return")
 

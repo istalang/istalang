@@ -5,7 +5,7 @@
 import * as log from 'log'
 
 live async fn inner() -> Int:
-  _ = defer(fn(): log.info("inner's defer ran"))
+  const cleanup = onExit(fn(): log.info("inner's defer ran"))
   panic("inner boom")
 
 live async fn main() -> Int:

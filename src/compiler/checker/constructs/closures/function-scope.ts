@@ -1,8 +1,7 @@
 /**
  * One function being checked within a body (§6.4): the body's own, or a lambda or local `fn`
- * nested in it, with what is the function's own while checking it: its result, its loops and
- * labelled blocks, whether it may `await`, the kind of code it is (proposal 8, Rule 2), and what
- * it captures (functions.ts): the variables it uses from around it.
+ * nested in it. Each tracks its own result, loops, permission to await, code mark (proposal 8,
+ * Rule 2), and use of variables from enclosing scopes (functions.ts).
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
@@ -55,7 +54,7 @@ export class FunctionScope implements FunctionFrame {
     this.isAsync = own.isAsync;
     this.codeKind = own.codeKind;
     this.returns = own.returns;
-    this.enclosing = new EnclosingScopes(checked?.name);
+    this.enclosing = new EnclosingScopes();
   }
 
   get captures(): ReadonlyMap<Identifier, CapturedUse> {

@@ -3,8 +3,8 @@ description: P6 batch dependencies and acceptance after P21. Read before approvi
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_verified: 2026-11-24
+last_updated: 2026-11-24
 tags: [plan, proposal-6, familiar-forms]
 ---
 
@@ -26,12 +26,16 @@ P21 and the type-algebra refactor are on main at `b0b5024d0`. The [proposal](../
 | Integer operations · 6 | Home modules | Migrate the primitive keys once. Both quotient/remainder laws hold for both divisor signs, Decimal included. Removing `//` gives its migration diagnostic. |
 | Warnings and library calls · 2 (`@Warn`), 15, 22 | Home modules | Warn once for a selected declaration. `unique`, mutable map `set`, slice warnings, pattern shadowing and optional interpolation have executable examples. |
 | Fields and JSON defaults · 16, 17 | Rename | Only naming a nominal private field is restricted. Missing, null, skipped and ill-typed JSON fields take their specified paths in structs and variants, including through persisted Definitions. |
-| Lifetimes and callable structs · 18, 24 | Home modules | `holder()` infers its mark, `hold job()` keeps the future, and release, cycles and discard follow §16. Migrate each removed form at its original ownership scope. |
-| Aliases · 2 (`@AliasFor`) | Home modules | Checked aliases resolve to a single overload, including `futures.some → any` and `futures.every → all`. CLI, editor and quick fix rewrite the complete call, including labels, only when its bindings survive. |
+| Lifetimes and callable structs · 18, 24 | Home modules | `holder()` infers its mark from later uses or a declared destination. An expected `Holder<"ista">` works in a local, return or call argument (§8.1). `hold job()` keeps the future, and release, cycles and discard follow §16. Migrate each removed form at its original ownership scope. |
+| Function aliases · 2 (`@AliasFor`) | Home modules | A user module and the standard library can declare an alias for one uniquely named target. Array `any/all` call `some/every`. Qualified `futures.some/every` call `futures.any/all`. An overloaded target gives a declaration error. Format unambiguous method and namespace-qualified calls with their target name and corresponding labels. The IDE’s Rename command continues to rename ordinary functions and their references. |
 
-Each batch updates its proposal rows, affected spec chapters and reuse/architecture entries. Run `npm run verify` before every commit. Use cold QA for behavior batches. For the rename, run the red/green collision test, the parser’s `operators.test.ts`, the runtime’s `primitives.test.ts` and the operator corpus.
+For each added compiler or editor mechanism, name the familiar source example or existing behavior that fails without it. Prefer an existing language or stdlib operation that passes that test. Report production changes separately from tests and source migrations. Each batch updates its proposal rows, affected spec chapters and reuse/architecture entries. Run `npm run verify` before every commit. For the operator rename, run the red/green collision test, the parser’s `operators.test.ts`, the runtime’s `primitives.test.ts` and the operator corpus.
 
-Each implementer starts two independent reviewers in parallel with `hcom claude --agent reviewer` and `hcom codex --hcom-system-prompt "$(agenti reviewer)"`. Give each the same phase diff and acceptance criteria. Their first priority is code quality, especially DRY, cohesion, encapsulation of complexity and one consistent way to represent or implement each rule. Send both original reviewers the disposition of every reported issue and the revised diff after fixes, including fixes prompted by QA. Both must clear the same final diff. Record both identities and verdicts in the phase report.
+Each phase lead assigns exactly three independent reviewers to the same frozen tree. One Codex reviewer examines code quality exclusively, and one Claude reviewer independently examines code quality. Both look for duplicated rules, inconsistent representations, weak cohesion and complexity that leaks into callers. A second Claude reviewer owns correctness and cold QA, exercising the proposal’s acceptance cases through public entry points. Launch Claude reviewers with `hcom claude --agent reviewer` and the Codex reviewer with `hcom codex --hcom-system-prompt "$(agenti reviewer)"`.
+
+Return each fix to the reviewer who raised the finding. Once Codex approves a tree, hold its review while the two Claude reviewers work through their findings. When both Claudes approve the same tree, compare its hash with the last Codex-approved hash. A matching hash completes review. If it changed, ask the same Codex reviewer for one consolidated re-review with the two hashes, the cumulative diff and the disposition of each finding. Apply the same ordering to further fixes and integration changes. All three approvals must cover the final tree.
+
+Record the three names, roles, verdicts and approved tree hash in the phase report. The phase lead closes finished helpers after handoff, keeps the reviewers reachable through integration, then closes those sessions and removes clean, merged phase worktrees. Identify each owned session and worktree explicitly before cleanup.
 
 Use independent worktrees for parallel batches. The lead integrates shared std declarations, updates `Holder` and `Deferred` fields when both owners have landed, and runs cross-batch cases against the integrated feature.
 

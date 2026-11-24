@@ -33,7 +33,7 @@ import type {
 import type { Expression, ExpressionPart, Lambda } from '../expressions/index.ts';
 import type { Annotation } from '../items.ts';
 import type { Pattern, PatternPart } from '../patterns.ts';
-import type { Block, Statement, StatementPart } from '../statements/index.ts';
+import type { Block, Statement } from '../statements/index.ts';
 import type { Comment, RegexToken } from '../tokens/index.ts';
 import type { TypeNode, TypePart } from '../types/index.ts';
 import type { Identifier, Invalid, Missing } from './node.ts';
@@ -50,7 +50,6 @@ export type SyntaxNode =
   | Pattern
   | PatternPart
   | Statement
-  | StatementPart
   | Block
   | Declaration
   | DeclarationPart

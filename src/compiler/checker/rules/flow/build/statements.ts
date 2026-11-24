@@ -1,19 +1,7 @@
 /**
- * What each kind of statement adds to a flow (index.ts), in a table exhaustive by kind. A
- * statement's annotations never run.
- *
- * - A declaration runs its initializer, then binds its targets; a `hold`'s variables end with the
- *   scope it names (§16). A `_` among them keeps its part as a variable with no name would, until
- *   its scope or `hold` ends. A local `fn` is a closure made
- *   where it is declared. A transient (§7.1) runs its initializer only where no call it is nested
- *   in shares it, releasing the initializer's temporaries there.
- * - An assignment runs its value, then, for each part of it, enters its place and writes it there,
- *   left to right (§4.5), converted as checking fitted it; a `_` keeps its part until its block
- *   ends.
- *   A compound one reads its place first and writes what its operator's call gives.
- * - `drop x` uses `x`, then releases it; `drop e` leaves `e`'s value to its statement's end.
- * - A loop's pass is a scope of its own, its header's bindings in it; `break` goes past the loop
- *   and `continue` to its top, a labelled block's `break` past it.
+ * Declarations bind names into lexical scopes. An assignment evaluates its value once, then
+ * writes each named place in order. Wildcards discard the corresponding part. An early drop
+ * releases the named variable, and a loop exit releases the nested scopes it leaves (§16).
  */
 
 import type { Handlers } from '../../../../../foundation/structures/kind-table.ts';
@@ -33,11 +21,8 @@ import { closureOf, unitAt } from './expressions.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { resolvedCall } from './implicit-calls.ts';
 import { fieldLoop, targetsLoop } from './loops.ts';
-import { bindTargets, keep, type Lifetime, readAlong } from './parts.ts';
+import { bindTargets, readAlong } from './parts.ts';
 import { enterAssigned } from './places.ts';
-
-/** A part of an assigned value written to a place. */
-type PlacePart = Extract<AssignedPart, { readonly kind: 'place' }>;
 
 function declaration(builder: FlowBuilder, node: VariableDeclaration): void {
   const variable = node.isTransient ? transientVariable(builder, node) : undefined;
@@ -46,18 +31,14 @@ function declaration(builder: FlowBuilder, node: VariableDeclaration): void {
     return;
   }
   const value = builder.expression(node.initializer);
-  const lifetime: Lifetime =
-    node.hold === undefined ? undefined : (builder.body.labels.heldUntil(node.hold) ?? 'function');
-  bindTargets(builder, node, value, lifetime);
+  bindTargets(builder, node, value);
 }
 
 /** The variable a transient declares, its one name's; undefined where checking found none. */
 function transientVariable(builder: FlowBuilder, node: VariableDeclaration): ValueId | undefined {
   const [binding, ...rest] = builder.body.targetsOf(node);
   const entity =
-    binding === undefined || rest.length > 0 || binding.name.kind !== 'Identifier'
-      ? undefined
-      : builder.entityOf(binding.name);
+    binding === undefined || rest.length > 0 ? undefined : builder.entityOf(binding.name);
   return entity === undefined ? undefined : builder.variable(entity);
 }
 
@@ -66,7 +47,7 @@ function transient(builder: FlowBuilder, node: VariableDeclaration, variable: Va
   const [shared, unmade] = builder.branch({ kind: 'transient', variable }) as [BlockId, BlockId];
   builder.resumeIn(unmade);
   const { temporaries } = builder.temporariesIn(() =>
-    bindTargets(builder, node, builder.expression(node.initializer), undefined),
+    bindTargets(builder, node, builder.expression(node.initializer)),
   );
   builder.scopes.release(builder.scopes.claim(temporaries), node);
   builder.continueIn(shared);
@@ -83,19 +64,15 @@ function assignment(builder: FlowBuilder, node: Assignment): void {
   }
   const parts = builder.body.assignedOf(node);
   const [only] = parts;
-  if (node.operator !== '=' && only?.kind === 'place') {
+  if (node.operator !== '=' && only !== undefined) {
     compound(builder, node, only);
     return;
   }
   const value = builder.expression(node.value);
   for (const part of parts) {
-    if (part.kind === 'unnamed') {
-      keep(builder, part.target, readAlong(builder, value, part.path, part.target), undefined);
-    } else {
-      const place = enterAssigned(builder, part.target);
-      const given = readAlong(builder, value, part.path, part.target);
-      place.write(fitted(builder, part, given));
-    }
+    const place = enterAssigned(builder, part.target);
+    const given = readAlong(builder, value, part.path, part.target);
+    place.write(fitted(builder, part, given));
   }
 }
 
@@ -103,7 +80,7 @@ function assignment(builder: FlowBuilder, node: Assignment): void {
  * `x op= v` at its one place: read before `v` is computed, the operator's function called on the
  * two, its result written back as checking fitted it.
  */
-function compound(builder: FlowBuilder, node: Assignment, only: PlacePart): void {
+function compound(builder: FlowBuilder, node: Assignment, only: AssignedPart): void {
   const place = enterAssigned(builder, only.target);
   const current = place.read();
   const value = builder.expression(node.value);
@@ -118,7 +95,7 @@ function compound(builder: FlowBuilder, node: Assignment, only: PlacePart): void
  * field a key naming several gives, of the type of the place the key names, which is what the
  * fits are read against; a target inside a destructuring pattern has no type of its own.
  */
-function fitted(builder: FlowBuilder, part: PlacePart, value: ValueId): ValueId {
+function fitted(builder: FlowBuilder, part: AssignedPart, value: ValueId): ValueId {
   return part.fits === 'intoKeyedField'
     ? builder.copied(part.target, value, {
         to: builder.body.typeOf(part.target),
@@ -147,7 +124,7 @@ function whileLoop(builder: FlowBuilder, node: While): void {
   builder.resumeIn(exit);
 }
 
-/** A body run for what it does, a loop's or a labelled block's: every statement, in its scope. */
+/** A body run for what it does, a loop's: every statement, in its scope. */
 function effectBlock(builder: FlowBuilder, node: Block): void {
   builder.scopes.inScope(node, () => {
     for (const statement of node.statements) {
@@ -185,11 +162,6 @@ export const statementFlows: Handlers<FlowBuilder, Statement, [], void> = {
       effectBlock(builder, node.body);
     }),
   While: whileLoop,
-  LabelledBlock: (builder, node) => {
-    const end = builder.newBlock();
-    builder.scopes.withExits(node, end, undefined, () => effectBlock(builder, node.body));
-    builder.continueIn(end);
-  },
   Drop: (builder, node) => {
     const value = builder.expression(node.value);
     const name = droppedName(node);

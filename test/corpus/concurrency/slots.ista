@@ -19,7 +19,7 @@ ista async fn _main() -> String:
   await s.put(2)
   const second = await taking
   const readTwice = String(await early) + String(await later)
-  _ = s.put(3)
+  const offer = s.put(3)
   const waitingPut = s.put(4)
   const third = await s.take()
   await waitingPut

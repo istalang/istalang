@@ -12,8 +12,8 @@
  *   globals it names, and what a watching handle may give (`watched`), are inputs from where it
  *   first names them on. A transient's cell is the global it is (§7.1), which every call of the
  *   function nested in another shares, as all code naming a global does.
- * - **Nodes it makes:** a watched value as a call gives it (`watchedValue`), and what a default a
- *   call leaves out gives, each a value of the call alone.
+ * - **Nodes it makes:** a watched value as a call gives it (`watchedValue`), and argument values a
+ *   call computes itself (a default or a producer result).
  * - **Paths** are the parts reads name from a variable, interned by root and part, so reading
  *   `self->slot` twice names one value until a write may change it (design.md §5.2).
  * - **Last uses:** a temporary used only in the block computing it ends after its last use there,
@@ -29,15 +29,15 @@ import type { Relevance } from '../../../contexts/context.ts';
 import {
   type FlowFunction,
   type Operation,
-  type Part,
   transientsOf,
   type ValueId,
   valuesReadBy,
 } from '../../../surface/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { Input } from '../input.ts';
+import { type Input, type InvocationResult, sameInput } from '../input.ts';
 import type { NodeId } from '../reach-state.ts';
 import { anyReach, type HandleReach } from '../type-reach.ts';
+import { type NodePart, type PathNode, readKindOf } from './paths.ts';
 
 /** What the analysis reads of types: relevance, the handles a value may hold, a cell's type. */
 export interface TypeFacts {
@@ -58,21 +58,6 @@ export interface InputSlot {
   readonly type: Type | undefined;
 }
 
-/** How a read reaches its part: through a handle's cell (or a future's value), or inside a value. */
-type ReadKind = 'through' | 'part';
-
-export function readKindOf(part: Part): ReadKind {
-  return part.kind === 'behind' || part.kind === 'given' ? 'through' : 'part';
-}
-
-/** A path node: the part `part` of what `root` holds. */
-interface PathNode {
-  readonly root: NodeId;
-  readonly part: Part;
-  readonly kind: ReadKind;
-  readonly type: Type;
-}
-
 export class Nodes {
   readonly flow: FlowFunction;
   /**
@@ -90,6 +75,8 @@ export class Nodes {
   #made = 0;
   readonly #madeTypes = new Map<NodeId, Type | undefined>();
   readonly #defaults = new Map<Operation, Map<number, NodeId>>();
+  readonly #invokedAt = new Map<Operation, NodeId>();
+  readonly invocation: InvocationResult | undefined;
   #watchedValue: NodeId | undefined;
   readonly #steps = new Map<object, number>();
   readonly #globals: InputSlot[] = [];
@@ -101,7 +88,13 @@ export class Nodes {
   readonly #lastUses: ReadonlyMap<Operation, readonly ValueId[]>;
   readonly #assigned: ReadonlySet<ValueId>;
 
-  constructor(flow: FlowFunction, facts: TypeFacts, inputParts: boolean) {
+  constructor(
+    flow: FlowFunction,
+    facts: TypeFacts,
+    inputParts: boolean,
+    invocation?: InvocationResult,
+  ) {
+    this.invocation = invocation;
     this.flow = flow;
     this.inputParts = inputParts;
     this.#facts = facts;
@@ -130,21 +123,13 @@ export class Nodes {
     return this.#inputs;
   }
 
-  /** The input naming the global `entity`: the function's own, or one its callees name. */
-  globalInput(entity: VariableEntity, type: Type): InputSlot {
-    const known = this.#inputs.find(
-      (slot) => slot.input.kind === 'global' && slot.input.entity === entity,
-    );
-    return known ?? this.#namedInput({ kind: 'global', entity, type }, type);
-  }
-
-  /** The input standing for what any handle watching values may give: one per function. */
-  watchedInput(): InputSlot {
-    const known = this.#inputs.find((slot) => slot.input.kind === 'watched');
-    return known ?? this.#namedInput({ kind: 'watched' }, undefined);
-  }
-
-  #namedInput(input: Input, type: Type | undefined): InputSlot {
+  /** An input named while running: a global, a watched value, or a callback result. */
+  namedInput(input: Extract<Input, { kind: 'global' | 'watched' | 'invocation' }>): InputSlot {
+    const found = this.#inputs.find((slot) => sameInput(slot.input, input));
+    if (found !== undefined) {
+      return found;
+    }
+    const type = input.kind === 'watched' ? undefined : input.type;
     const named: InputSlot = { input, node: -1 - this.#globals.length, value: -1, type };
     this.#globals.push(named);
     this.#inputs.push(named);
@@ -165,18 +150,19 @@ export class Nodes {
     return this.#watchedValue;
   }
 
-  /** The node for what the default of the parameter at `index` gives, where `call` leaves it out. */
-  defaultOf(call: Operation, index: number, type: Type | undefined): NodeId {
-    const known = this.#defaults.get(call) ?? new Map<number, NodeId>();
-    this.#defaults.set(call, known);
-    const node = known.get(index) ?? this.#allocate(type);
-    known.set(index, node);
-    return node;
+  /** The callback's actual result, temporary for this direct call. */
+  invokedAt(call: Operation, type: Type): NodeId {
+    return memo(this.#invokedAt, call, () => this.#allocate(type));
   }
 
-  /** The nodes the defaults calls left out gave, which end with their calls. */
+  /** A default's value at the call that left its parameter out. */
+  defaultOf(call: Operation, index: number, type: Type | undefined): NodeId {
+    const defaults = memo(this.#defaults, call, () => new Map<number, NodeId>());
+    return memo(defaults, index, () => this.#allocate(type));
+  }
+
   defaults(): readonly NodeId[] {
-    return [...this.#defaults.values()].flatMap((byIndex) => [...byIndex.values()]);
+    return [...this.#defaults.values()].flatMap((defaults) => [...defaults.values()]);
   }
 
   #allocate(type: Type | undefined): NodeId {
@@ -195,13 +181,21 @@ export class Nodes {
     return this.flow.parameters.includes(value) && !this.#assigned.has(value);
   }
 
-  /** Whether `node` is a captured `let`'s cell. */
+  /** The lexical variable using this particular cell node (a saved copy does not name a variable). */
+  variableInCell(node: NodeId): ValueId | undefined {
+    return node >= this.#size && node < 2 * this.#size ? node - this.#size : undefined;
+  }
+
+  /** Whether the node stands for a compiler-owned cell, including a saved capture or settlement. */
   isCellNode(node: NodeId): boolean {
-    return node >= this.#size && node < 2 * this.#size;
+    const part = this.pathOf(node)?.part;
+    return part?.kind === 'capture' || part?.kind === 'settlement'
+      ? this.isCellNode(part.source)
+      : this.variableInCell(node) !== undefined;
   }
 
   /** The node of the part `part` of `root`'s value, read as `kind`, of type `type`. */
-  path(root: NodeId, part: Part, kind: ReadKind, type: Type): NodeId {
+  path(root: NodeId, part: NodePart, type: Type | undefined): NodeId {
     const key = `${root}/${this.partKey(part)}`;
     const known = this.#paths.get(key);
     if (known !== undefined) {
@@ -209,7 +203,7 @@ export class Nodes {
     }
     const node = this.#allocate(type);
     this.#paths.set(key, node);
-    this.#pathNodes.set(node, { root, part, kind, type });
+    this.#pathNodes.set(node, { root, part, kind: readKindOf(part), type });
     const siblings = this.#pathsByRoot.get(root) ?? [];
     this.#pathsByRoot.set(root, [...siblings, node]);
     return node;
@@ -221,7 +215,13 @@ export class Nodes {
    * part by its kind, and a step of its own kind (a union's member, an array pattern's) by itself.
    * A field a trait requires is no part a path names: its read is a call (operations.ts).
    */
-  partKey(part: Part): string {
+  partKey(part: NodePart): string {
+    if (part.kind === 'settlement') {
+      return `settlement:${part.source}`;
+    }
+    if (part.kind === 'capture') {
+      return `capture:${part.closure}:${part.index}`;
+    }
     if (part.kind !== 'step') {
       return part.kind;
     }

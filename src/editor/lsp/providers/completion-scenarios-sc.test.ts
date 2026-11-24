@@ -231,8 +231,8 @@ const scenarios: readonly Scenario[] = [
   {
     id: 'SC-21',
     place: 'grammar',
-    title: 'hold let',
-    src: ['  hold let pending = 0\n  ‸'],
+    title: 'named holder',
+    src: ['  const pending = holder()\n  ‸'],
     expect: { has: ['pending'] },
   },
   {

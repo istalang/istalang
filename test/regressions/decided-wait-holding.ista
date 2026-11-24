@@ -1,5 +1,5 @@
 # outcome: 1
-# A decided wait's value is held by the case that took it (§16): kept with `_` it lives until that
+# A decided wait's value is held by the case that took it (§16): bound as `m` it lives until that
 # case's block ends, and is disposed then.
 
 import * as runtime from 'runtime'
@@ -29,10 +29,9 @@ ista async fn _main() -> Int:
   const log = new Log{disposed: 0}
   const box = new Box{done: none}
   const wb = WaitBox{box: box}
-  _ = giver(box, log)
+  const giving = giver(box, log)
   let inside = -1
   await select:
     case wb as m:
       inside = log->disposed
-      _ = m
   inside * 10 + log->disposed

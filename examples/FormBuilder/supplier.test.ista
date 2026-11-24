@@ -173,7 +173,7 @@ fn add(self: Form<SupplierModel>, key: String):
 # ── the features ──
 
 ista async fn firstView():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   const shown = keys(form)
   for key in ["n1", "n2", "n13", "n22", "n23", "n42", "n57"]:
@@ -191,7 +191,7 @@ ista async fn firstView():
     case _: assertEq("step", "missing")
 
 ista async fn hiddenField():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   form.enter("n13", "1000")
   assertEq(form.model.fields.company.seen().capital, 1000.0)
@@ -200,7 +200,7 @@ ista async fn hiddenField():
   assertEq(form.model.fields.company.seen().capital, none)
 
 ista async fn mountParams():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   form.enter("n17", "\"de\"")
   assertEq(shows(form, "n18/n1"), true)
@@ -210,7 +210,7 @@ ista async fn mountParams():
   assertEq(errors(form, "n18/n4"), ["Invalid format"])
 
 ista async fn sourceDefault():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   assertEq(value(form, "n21"), "0")
   form.enter("n7", "\"bad\"")
@@ -223,7 +223,7 @@ ista async fn sourceDefault():
   assertEq(value(form, "n21"), "7000")
 
 ista async fn computedBound():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   form.enter("n14", "60")
   assertEq(value(form, "n60"), "40")
@@ -236,7 +236,7 @@ ista async fn computedBound():
   assertEq(errors(form, "n14"), [])
 
 ista async fn localValue():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   form.enter("n8", "\"a@b.de\"")
   form.enter("n9", "\"a@b.com\"")
@@ -262,7 +262,7 @@ ista async fn search():
   assertEq(sources.users.calls().includes(("Be",)), true)
 
 ista async fn defaultRows():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   assertEq(value(form, "n25@p1"), "\"p1\"")
   assertEq(value(form, "n26@p2"), "\"Gadget\"")
@@ -278,7 +278,7 @@ ista async fn defaultRows():
     case _: assertEq("prices", "missing")
 
 ista async fn catalogRows():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   form.add("n30")
   assertEq(rowKeys(form, "n30"), ["r1"])
@@ -336,7 +336,7 @@ fn scopedReads():
   assertEq(data.company.name, none)
 
 ista async fn recursiveDef():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   form.add("n38")
   form.add("n39@r1/n3")
@@ -344,7 +344,7 @@ ista async fn recursiveDef():
   assertEq(form.model.fields.categories.seen()[0].children[0].name, "Bolts")
 
 ista async fn computedRows():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   assertEq(rowKeys(form, "n40"), [])
   form.enter("n7", "\"DE123456\"")
@@ -353,7 +353,7 @@ ista async fn computedRows():
   assertEq(value(form, "n41@c2"), "\"\"")
 
 ista async fn outsideTag():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   assertEq(shows(form, "n48"), false)
   form.enter("n43", "\"wire\"")
@@ -362,7 +362,7 @@ ista async fn outsideTag():
   assertEq(form.model.fields.payment.seen().value.wire?.deposit.amount, 100.0)
 
 ista async fn defaultCase():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   match at(form, "n52"):
     case Variant(active: active, ...):
@@ -371,7 +371,7 @@ ista async fn defaultCase():
   assertEq(shows(form, "n53"), true)
 
 ista async fn dynamicRef():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   assertEq(shows(form, "n56"), false)
   form.enter(
@@ -389,14 +389,14 @@ ista async fn dynamicRef():
   assertEq(form.model.fields.extra.seen(), `{"answer":"yes"}`)
 
 ista async fn errorsLayout():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   assertEq(errors(form, "n64"), [])
   form.apply(FormEvent.Submit)
   assertEq(errors(form, "n64"), ["Mark one contact as primary"])
 
 ista async fn validValue():
-  hold _ = mocked()
+  const mocks = mocked()
   match open().validate(complete()):
     case Ok(data): {
       assertEq(data.company.capital, none) # sole trader: hidden
@@ -408,7 +408,7 @@ ista async fn validValue():
     case Err(problems): assertEq(problems, [:])
 
 ista async fn loadedRows():
-  hold _ = mocked()
+  const mocks = mocked()
   const value = complete()
   const unpriced =
     ...value
@@ -427,7 +427,7 @@ ista async fn loadedRows():
       assertEq(problems, ["n27@p1": ["Required"]])
 
 ista async fn recursiveValue():
-  hold _ = mocked()
+  const mocks = mocked()
   const categories: Array<SupplierCategoriesRow.Seen> = [
     struct{
       name: "Bolts"
@@ -442,7 +442,7 @@ ista async fn recursiveValue():
     case Err(problems): assertEq(problems, [:])
 
 ista async fn repeatCounts():
-  hold _ = mocked()
+  const mocks = mocked()
   const form = open()
   form.add("n28@p1")
   form.add("n30")
@@ -453,7 +453,7 @@ ista async fn repeatCounts():
   assertEq(errors(form, "n32@r1"), ["Required"])
 
 ista async fn emptyValue():
-  hold _ = mocked()
+  const mocks = mocked()
   match open().validate(Group.make<SupplierModel>(new Graph{}, none).seen()):
     case Ok(...): assertEq("valid", "invalid")
     case Err(problems): {

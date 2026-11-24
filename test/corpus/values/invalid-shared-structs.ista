@@ -1,5 +1,5 @@
 # error: 5026 at 24:17
-# error: 5026 at 25:16
+# error: 5026 at 25:17
 # error: 5218 at 31:16
 # error: 5219 at 32:21
 # error: 5644 at 33:14
@@ -19,10 +19,10 @@ struct Tally { count: Int }
 
 shared struct Counter { count: Int }
 
-struct Holder { counter: Counter = new Counter{count: 0} }
+struct Counted { counter: Counter = new Counter{count: 0} }
 
 const counter = new Counter{count: 1}
-const holder = Holder{}
+const counted = Counted{}
 
 fn keep(counter: Counter): ()
 

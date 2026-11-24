@@ -18,7 +18,7 @@ const declarations = [
   'struct Box<T> { value: T }',
   'struct Pair<T> { a: T, b: T }',
   'struct Mix<T> { item: Item<T>, other: T }',
-  'struct Holder<T, U> { f: fn(T) -> U, arg: T }',
+  'struct Envelope<T, U> { f: fn(T) -> U, arg: T }',
   'fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)',
   'fn boxed<T>(x: T) -> Box<T>: Box{value: x}',
   'fn twice<T>(f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))',
@@ -162,7 +162,7 @@ describe('a generic struct literal in joint inference', () => {
       reportedAfter(
         'fn anonInJoined() -> Mix<"s" | "m">: id(Mix{item: struct{value: "s"}, other: "m"})',
         'fn anonBeforeSibling():\n  _ = Mix{item: struct{value: "s"}, other: "m"}',
-        'fn lambdaInStruct():\n  _ = Holder{arg: 3, f: fn x: x + 1}',
+        'fn lambdaInStruct():\n  _ = Envelope{arg: 3, f: fn x: x + 1}',
       ),
     ).toEqual(checksCleanly);
   });

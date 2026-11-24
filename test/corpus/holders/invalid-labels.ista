@@ -1,26 +1,20 @@
-# error: 5706 at 15:22
-# error: 5707 at 17:27
-# error: 5708 at 18:21
-# error: 5709 at 20:5
-# error: 5710 at 22:3
-# error: 5708 at 23:8
-# error: 5706 at 26:26
+# error: 5706 at 11:22
+# error: 5706 at 12:25
+# error: 5709 at 14:5
+# error: 5706 at 17:22
+# error: 5706 at 20:26
 #
-# A label names one loop or block of its function (§7.1, §11.1): `break` and `continue` name loops
-# only, `hold(name)` a loop, a block or the function itself, a label may not repeat one around it
-# nor take the function's name, a block's label means nothing after the block, and no name
-# crosses into a nested function.
+# A loop label is visible inside its loop, including inner loops, and ends at a nested
+# function (§11.1). Duplicate nested labels are errors. A loop may share its function's name.
 
 fn labels(xs: Array<Int>):
   for x in xs: break missing
-  batch:
-    for x in xs: continue batch
-  for x in xs: hold(nowhere) _ = x
+  for x in xs: continue missing
   outer: for x in xs:
     outer: for y in xs: break outer
     break outer
   labels: for x in xs: break labels
-  hold(batch) _ = 1
+  for x in xs: break outer
   around: for x in xs:
     fn inner():
       for y in xs: break around

@@ -13,11 +13,11 @@ struct Plain { n: Int }
 
 shared struct Lease { name: String }
 
-shared struct Holder { lease: Lease }
+shared struct LeaseBox { lease: Lease }
 
 fn dispose(self: Plain): ()
 
-ista async fn dispose(self: Holder): ()
+ista async fn dispose(self: LeaseBox): ()
 
 fn dispose(self: Lease):
   const copy = self

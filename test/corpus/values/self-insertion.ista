@@ -7,7 +7,7 @@ import * as runtime from 'runtime'
 
 struct Node { items: Array<Node>, tag: Int }
 
-struct Holder { a: Node }
+struct Root { a: Node }
 
 fn selfPush(items: &Array<Node>, a: &Node):
   items.push(a)
@@ -23,7 +23,7 @@ ista async fn _main() -> Array<Int>:
   let rev = [1, 2, 3]
   rev.push(4)
   rev[.. by -1] = rev
-  let h = Holder{a: Node{items: [], tag: 1}}
+  let h = Root{a: Node{items: [], tag: 1}}
   h.a.items.push(Node{items: [], tag: 0})
   selfPush(&h.a.items, &h.a)
   [...xs, ...rev, h.a.tag, h.a.items[1].tag, h.a.items[1].items.length()]
