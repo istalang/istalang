@@ -29,6 +29,7 @@ import {
   settleProduced,
 } from '../../rules/agreement.ts';
 import { openAgreement } from '../../rules/open-agreement.ts';
+import { isValueExpression } from '../../surface/checked-body.ts';
 import { mappedExit, type PropagationExit } from '../../surface/propagation.ts';
 import { admitsNone } from '../../types/algebra/index.ts';
 import { misfitOf } from '../../types/fitting/fit/index.ts';
@@ -45,21 +46,12 @@ interface Propagation {
   readonly span: AnchoredSpan;
 }
 
-/**
- * Where a lambda's result stands when a call is still inferring it: the lambda, what is known of its
- * result so far, and the constraint scope it lives in.
- */
-export interface GuidedResult {
-  readonly node: Expression;
-  readonly guide: Type;
-  readonly inScope: InScope;
-}
-
 /** The result of one body: declared, or gathered from its `return`s as they are checked. */
 export class ReturnScope implements Returns {
   readonly declared: Type | undefined;
   readonly #isFunction: boolean;
-  readonly #guided: GuidedResult | undefined;
+  readonly #guide: Type | undefined;
+  #inScope: InScope | undefined;
   readonly #orFuture: Type | undefined;
   readonly #returned: Produced[] = [];
   readonly #propagated: Propagation[] = [];
@@ -69,15 +61,10 @@ export class ReturnScope implements Returns {
    * produce a value may produce a future of it instead (`orFuture`), as a plain lambda forwarding a
    * call may where a future is expected (§6.4).
    */
-  constructor(
-    declared: Type | undefined,
-    isFunction: boolean,
-    guided?: GuidedResult,
-    orFuture?: Type,
-  ) {
+  constructor(declared: Type | undefined, isFunction: boolean, guide?: Type, orFuture?: Type) {
     this.declared = declared;
     this.#isFunction = isFunction;
-    this.#guided = guided;
+    this.#guide = guide;
     this.#orFuture = orFuture;
   }
 
@@ -98,7 +85,7 @@ export class ReturnScope implements Returns {
       this.#returned.push({ type: unitType, span: node.span, site: node });
       return;
     }
-    this.#returned.push(producedBy(value, this.#checked(context, value)));
+    this.#returned.push(producedBy(context, value, this.#checked(context, value)));
   }
 
   /**
@@ -106,14 +93,13 @@ export class ReturnScope implements Returns {
    * a future of what is declared, fitted only once every producer is known (`#settled`).
    */
   #checked(context: BodyContext, value: Expression): Type {
-    const guided = this.#guided;
     if (this.#orFuture !== undefined) {
       return context.part(value, this.declared);
     }
-    if (guided === undefined || this.declared !== undefined) {
+    if (this.#inScope === undefined || this.declared !== undefined) {
       return context.expect(value, this.declared);
     }
-    return guided.inScope(() => context.part(value, guided.guide));
+    return this.#inScope(() => context.part(value, this.#guide));
   }
 
   propagate(context: BodyContext, exit: PropagationExit, span: AnchoredSpan): void {
@@ -124,8 +110,23 @@ export class ReturnScope implements Returns {
     }
   }
 
-  /** What the body produces, given its `tail`, once every `return` in it has been checked. */
-  result(context: BodyContext, tail: Produced): Type {
+  /** All inferred exits share a result scope while the body is checked. Its callbacks end with the body. */
+  result(context: BodyContext, checkBody: () => Produced): Type {
+    if (this.declared !== undefined) {
+      return this.#result(context, checkBody());
+    }
+    const gather = () => {
+      this.#inScope = context.scopes.here();
+      try {
+        return this.#result(context, checkBody());
+      } finally {
+        this.#inScope = undefined;
+      }
+    };
+    return context.scopes.inOpenScope(gather);
+  }
+
+  #result(context: BodyContext, tail: Produced): Type {
     const result =
       this.declared === undefined
         ? this.#inferred(context, tail)
@@ -144,15 +145,17 @@ export class ReturnScope implements Returns {
   #inferred(context: BodyContext, tail: Produced): Type {
     const produced = [...this.#returned, tail];
     const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>
-      misfitOf(context.checker.fitting, span, found, agreed);
-    // A lambda guided while its result is open agrees where its call infers that result (§4.2).
-    const isOpen =
-      this.#guided !== undefined || produced.some(({ type }) => context.scopes.holds(type));
-    if (isOpen) {
-      const node = this.#guided?.node;
-      return node === undefined || this.#returned.length === 0
-        ? tail.type
-        : (openAgreement(context, { node, produced, expected: undefined, mismatch }) ?? tail.type);
+      misfitOf(context.checker.fitting, span, { type: found }, agreed);
+    if (produced.some(({ type }) => context.scopes.holds(type))) {
+      if (this.#returned.length === 0) {
+        return tail.type;
+      }
+      const node = produced.map(({ site }) => site).find(isValueExpression);
+      if (node !== undefined) {
+        return (
+          openAgreement(context, { node, produced, expected: undefined, mismatch }) ?? tail.type
+        );
+      }
     }
     const { decided, disagreeing } = agreedType(produced, context.checker);
     if (decided === undefined) {
@@ -212,11 +215,11 @@ function fitOfEach(
   const { checker, scopes } = context;
   const scope = scopes.root;
   if (scope === undefined || !produced.some((each) => scopes.holds(each.type))) {
-    const fits = produced.every((each) => checker.fitOf(each.type, type) !== undefined);
+    const fits = produced.every((each) => checker.fitValue(each, type) !== undefined);
     return fits ? { keep: () => undefined } : undefined;
   }
   const probe = new Inference([], checker.fitting, undefined, { copying: scope });
-  const fits = produced.every((each) => probe.match(type, each.type));
+  const fits = produced.every((each) => probe.matchArgument(type, each));
   return fits ? { keep: () => probe.commitTo(scope) } : undefined;
 }
 

@@ -12,7 +12,7 @@ The checker is a **lazy, incremental query engine** over one immutable Program. 
 @source check title="checkProgram and the Checker surface" path=src/compiler/checker/check.ts lines=293:400
 @source context title="CheckerContext and ProgramInputs" path=src/compiler/checker/contexts/context.ts lines=77:171
 @source programchecker title="ProgramChecker wiring" path=src/compiler/checker/wiring/program/program-checker.ts lines=113:231
-@source bodychecker title="BodyChecker: expression, fit, record" path=src/compiler/checker/wiring/body/body-checker/index.ts lines=188:317
+@source bodychecker title="BodyChecker: expression, fit, record" path=src/compiler/checker/wiring/body/body-checker/index.ts lines=192:318
 @source functions title="FunctionChecks: results and bodies as entries" path=src/compiler/checker/constructs/declarations/functions/functions.ts lines=44:111
 @source modulechecks title="ModuleChecks: module and item entries" path=src/compiler/checker/constructs/declarations/module-checks.ts lines=29:98
 @source handlers title="Expression handler table" path=src/compiler/checker/constructs/expressions/expressions.ts lines=88:127

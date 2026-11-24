@@ -20,6 +20,7 @@
 
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { WrittenFit } from '../../surface/checked-body.ts';
+import { isKeyedFit } from '../../surface/checked-body.ts';
 import type { FlowFunction, Operation } from '../../surface/flow-ir.ts';
 import {
   type FunctionCall,
@@ -73,10 +74,9 @@ export function conversionsOf(
   { from, into, fit }: { readonly from: Type; readonly into: Type; readonly fit: WrittenFit },
 ): readonly Conversion[] {
   const relating = new UnfoldingPairs();
-  const conversions =
-    fit === 'intoKeyedField'
-      ? membersOf(into).flatMap((field) => anyConversionsBetween(rules, from, field, relating))
-      : fitConversions(rules, { from, to: into, fit }, relating);
+  const conversions = isKeyedFit(fit)
+    ? membersOf(into).flatMap((field) => anyConversionsBetween(rules, from, field, relating))
+    : fitConversions(rules, { from, to: into, fit }, relating);
   return conversions.filter(({ member }) => !mentionsError(member));
 }
 
@@ -175,6 +175,7 @@ function fitConversions(
     case 'tupled':
     case 'untupled':
     case 'base':
+    case 'numeric':
       return [];
     default: {
       const unhandled: never = conversion;

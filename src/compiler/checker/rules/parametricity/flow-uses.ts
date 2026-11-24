@@ -16,6 +16,7 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import { isKeyedFit } from '../../surface/checked-body.ts';
 import type { PartStep, TypeTest } from '../../surface/checked-pattern.ts';
 import type {
   BranchTest,
@@ -74,7 +75,7 @@ const operations: OperationHandlers = {
   make: (judge, { made }) => handlerOf(makes, made)(judge, made),
   copy: (judge, { fit, from, into }) =>
     fit === undefined ||
-    fit === 'intoKeyedField' ||
+    isKeyedFit(fit) ||
     isExact(fit) ||
     !(judge.valueNamed(from) || judge.valueNamed(into)),
   read: (judge, { part }) => partOpaque(judge, part),

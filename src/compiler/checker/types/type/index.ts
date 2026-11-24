@@ -259,7 +259,17 @@ export interface Variable {
   readonly kind: 'Variable';
   readonly origin:
     | { readonly of: 'parameter'; readonly standing: ParameterKey; readonly site: VariableSite }
-    | { readonly of: 'expression'; readonly node: Expression };
+    | { readonly of: 'fields'; readonly node: Expression; readonly fields: FieldExpectations }
+    | {
+        readonly of: 'expression';
+        readonly node: Expression;
+      };
+}
+
+/** Destinations a destructuring assignment gives the fields of an as-yet unknown shape. */
+export interface FieldExpectations {
+  readonly named: ReadonlyMap<string, Type>;
+  readonly positional: Type | undefined;
 }
 
 /**

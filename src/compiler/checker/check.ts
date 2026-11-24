@@ -37,6 +37,7 @@ import type { LookupQueries } from './surface/denotation.ts';
 import type { JsonFormQueries } from './surface/json-form.ts';
 import type { FunctionCall, ResolvedCall } from './surface/resolved-call.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
+import type { TypedProducer } from './types/fitting/producer.ts';
 import type { TypeKeys } from './types/identity/type-keys.ts';
 import type { Substitution } from './types/parts/substitution.ts';
 import type { RestSlot } from './types/type/function-types.ts';
@@ -208,6 +209,7 @@ export interface Checker {
    * when it can't.
    */
   readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
+  readonly fitValue: (producer: TypedProducer, expected: Type) => Fit | undefined;
   /**
    * The program's rules for building types (types/type/type-rules.ts), which every substitution and
    * union built after checking, as lowering's, takes, so its types are the checker's.

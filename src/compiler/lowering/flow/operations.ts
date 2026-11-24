@@ -22,6 +22,7 @@
 import type { Argument as DefinitionArgument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { isKeyedFit } from '../../checker/surface/checked-body.ts';
 import { type ConstantForm, literalTypeForm } from '../../checker/surface/constant-form.ts';
 import { equalityFit } from '../../checker/surface/equality-fit.ts';
 import type { Argument, Operation, ValueId } from '../../checker/surface/flow-ir.ts';
@@ -263,8 +264,8 @@ function copied(writer: FlowWriter, operation: Of<'copy'>): void {
       code.emit({ kind: 'load', span, dst: read, place });
       writer.define(into, read, span, operation);
     }
-  } else if (fit === 'intoKeyedField') {
-    writer.keyed.set(into, from);
+  } else if (isKeyedFit(fit)) {
+    writer.keyed.set(into, { from, numeric: fit.numeric });
   } else if (fit === undefined) {
     writer.define(into, writer.registerOf(from), span, operation);
   } else {
@@ -296,7 +297,7 @@ function compareOperands(
     return unreachable('`==` compares two values.');
   }
   const { context } = writer;
-  const match = equalityFit(context.checker, left.type, right.type);
+  const match = equalityFit(context.checker, left, right);
   if (match === undefined) {
     return equal(context, site.span, [left.register, right.register], isNegated);
   }

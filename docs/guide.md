@@ -29,7 +29,7 @@ ista async fn remindLater(role: String):
 
 ## Level 1: the nine ideas
 
-1. **Python syntax, strict types.** Indentation, `#` comments, no implicit numeric or boolean conversions. Locals and return types are inferred; parameters and fields are annotated.
+1. **Python syntax, strict types.** Indentation, `#` comments, numeric constants take context (§3.4); Boolean conditions require Bool. Locals and return types are inferred; parameters and fields are annotated.
 2. **Values are copied.** Structs, arrays, maps and tuples are copied on assignment, argument pass, return or send. Mutate caller data via `&x`, or share a *handle* (`Shared`, `shared struct`, `Slot`, `Inbox`).
 3. **Everything that branches is an expression.** `if`, `match`, `select` and `{ … }` blocks produce values; all branches must agree on one type. A function returns its last expression.
 4. **Errors are values; bugs panic.** Fallible functions return `Result<T, E = Error>`, and `?` propagates `Err`. Bugs (out-of-bounds index, division by zero) panic and freeze the instance for an operator.
@@ -87,7 +87,7 @@ const a, b = (1, "x")          # destructuring
 
 | Type | Notes |
 | --- | --- |
-| `Int` `Float` `Bool` `String` `None` | `Int` is arbitrary precision; `Float` is IEEE 754 (`0` never converts to `0.0` implicitly); `None`'s one value is `none` |
+| `Int` `Float` `Bool` `String` `None` | `Int` is arbitrary precision; `Float` is IEEE 754 (a fitting integer constant can initialize a Float); `None`'s one value is `none` |
 | `Unit`, `Never` | `Unit` is `()`, the type of statements and loops; `Never` is the bottom type (`return`, `break`, `continue`, `panic`) |
 | `A \| B`, `"a" \| "b"`, `42`, `true` | unions and literal types (`Bool` is `true \| false`); a value converts into a union expecting it, and a literal union fits its base type |
 | `T?` | sugar for `T \| None` (like TS `T \| null`, **not** Rust's `Option` — there is no `Some`) |
@@ -362,7 +362,7 @@ Only `*.test.ista` files may import `'testing'` (`Suite`, `Test`, `test`, `group
 - **Operator & call traps:** Indent with spaces only. `??` mixed with `and`/`or` needs parentheses. `f<Int>(x)` and `f<Int>` take type arguments, read so only when the names in `<…>` start with a capital and nothing after the `>` goes on with a comparison: `a < b > (c)` and `f(a < b, c > d)` compare variables, while `a < B > (c)` is a call; parenthesize such a comparison as `(a < B) > c`.
 
 **Types, unions, and generics**
-- **No implicit `Int` → `Float` conversion.** `0` is `Int`, not `Float` (unlike TS `number`); write `0.0` or `Float(n)` where `Float` or `Float?` is expected. `/` yields `Float`; `div(a, b)` and `%` truncate toward zero. For floor division and modulo use `floorDiv(a, b)` and `mod(a, b)`. All four panic on a zero divisor. `1.5h` is an error; write `90m`.
+- **Numeric construction.** An integer singleton can initialize `Float` or `Decimal` exactly. Write `Float(n)` for a general Int. A fractional literal or its inferred constant alias can initialize Decimal from the original digits. `/` yields `Float`; `div(a, b)` and `%` truncate toward zero. For floor division and modulo use `floorDiv(a, b)` and `mod(a, b)`. All four panic on a zero divisor. `1.5h` is an error; write `90m`.
 - **Unions are never inferred.** `if c: 1 else: "a"` or `if c: none else: "err"` is a compile error unless the expected type (`Int | String`, `String?`) is known from a type annotation or return type.
 - **Generic variants as call arguments:** In `min(Prop.Fixed(1))` where `Prop<Sc, T>.Fixed` does not mention `Sc`, qualified `Prop.Fixed(1)` is checked before `min` is chosen and fails with `Can't infer 'Sc'`. Write the bare variant `min(Fixed(1))` (which defers to the parameter's expected type) or give explicit type arguments `Prop.Fixed<Sc, Int>(1)`.
 - **Lambdas passed to generic functions:** A lambda with an untyped parameter `fn(sc): …` needs the call's parameter type to already know `Sc`. When `Sc` only comes from the enclosing return context, annotate the lambda parameter (`fn(sc: OrderScope): …`).

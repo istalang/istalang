@@ -1,7 +1,7 @@
 /**
  * What a literal held open goes into where a difference over a tuple is expected (§4.3): each
  * element of the value that is still a variable, as a literal written in a tuple is while a scope
- * infers (rules/placeholders.ts `freshLiteralOf`), is advised what the tuples taken out hold at its
+ * infers (rules/placeholders.ts `freshPartOf`), is advised what the tuples taken out hold at its
  * position, whatever the left side is, known now or a type parameter's: the inference advises the
  * literal it holds its own base less that (types/inference/system/rules.ts), so literals of several
  * bases taken out at one position (`0 | ""`) each advise their own. Advice only advises

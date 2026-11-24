@@ -177,7 +177,7 @@ describe('computed constants', () => {
   });
 
   it('read a constant and a struct without fields through a namespace, as named alone', async () => {
-    const lib = 'struct Marker\nstruct Tag<T>\nconst limit = 3\n';
+    const lib = 'struct Marker\nstruct Tag<T>\nconst limit: Int = 3\n';
     const main = [
       "import * as lib from 'lib'",
       "import * as runtime from 'runtime'",

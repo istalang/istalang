@@ -71,6 +71,7 @@ describe('stdRoles', () => {
       'std:testing',
       'std:math',
       'std:strings',
+      'std:decimal',
     ]);
   });
 });

@@ -6,7 +6,6 @@
  * What doesn't fit then counts as fitting as it is, so one mistake is reported once.
  */
 
-import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
@@ -14,8 +13,15 @@ import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { explainedCaptures } from '../../resolution/calls/captured-sends.ts';
 import { reportUnmet } from '../../resolution/conformance/trait-objects.ts';
-import type { ValueSite } from '../../surface/checked-body.ts';
-import { exactFit, type Fit, fitOf, misfitOf } from '../../types/fitting/fit/index.ts';
+import type { FitStep, ValueSite } from '../../surface/checked-body.ts';
+import { isValueExpression } from '../../surface/checked-body.ts';
+import {
+  exactFit,
+  matchConversion,
+  misfitOf,
+  producedAgainst,
+} from '../../types/fitting/fit/index.ts';
+import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding } from '../../types/type/type-rules.ts';
 
@@ -32,32 +38,35 @@ interface MisfitPlace {
 /** How `found` fits `expected`; as it is after reporting at `place` why not. */
 export function reportedFit(
   context: BodyContext,
-  found: Type,
+  producer: TypedProducer,
   expected: Type,
   place: MisfitPlace,
-): Fit {
+): FitStep {
   const { checker } = context;
-  const fit = checker.fitOf(found, expected);
+  const found = producedAgainst(producer, expected, checker.fitting);
+  const fit = checker.fitValue(producer, expected);
   if (fit !== undefined) {
-    return fit;
+    return { from: found, to: expected, fit };
   }
-  const { at, site, node } = place;
-  if (fitOf(found, expected, budgetHolding(checker.fitting)) !== undefined) {
-    context.report(checkerDiagnostics.questionTooLarge(at, 'Whether this value fits'));
-    return exactFit;
-  }
-  if (isExpression(site) && explainedCaptures(context, site, expected)) {
-    return exactFit;
-  }
-  if (expected.kind !== 'any' || !reportUnmet(bodySite(context, node, at), found, expected)) {
-    context.report(misfitOf(checker.fitting, at, found, expected));
-  }
-  return exactFit;
+  reportMisfit(context, producer, expected, place);
+  return { from: found, to: expected, fit: exactFit };
 }
 
-/** Whether `site` is a value written as an expression, which a closure may be. */
-function isExpression(site: ValueSite | undefined): site is Expression {
-  return (
-    site !== undefined && site.kind !== 'Return' && site.kind !== 'Block' && site.kind !== 'Spread'
-  );
+function reportMisfit(
+  context: BodyContext,
+  producer: TypedProducer,
+  expected: Type,
+  place: MisfitPlace,
+): void {
+  const { checker } = context;
+  const { type: found } = producer;
+  const { at, site, node } = place;
+  if (matchConversion(producer, expected, budgetHolding(checker.fitting)) !== undefined) {
+    context.report(checkerDiagnostics.questionTooLarge(at, 'Whether this value fits'));
+  } else if (
+    !(isValueExpression(site) && explainedCaptures(context, site, expected)) &&
+    (expected.kind !== 'any' || !reportUnmet(bodySite(context, node, at), found, expected))
+  ) {
+    context.report(misfitOf(checker.fitting, at, producer, expected));
+  }
 }

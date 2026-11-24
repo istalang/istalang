@@ -52,6 +52,7 @@ export function programInputs(
       name: 'private name access',
       read: (reader: ModuleId, owner: ModuleId) => mayNamePrivate(program, reader, owner),
     }),
+    stdLiterals: entries.input({ name: 'std literal operations', read: () => program.stdLiterals }),
     itemsOf: entries.input({
       name: 'items of',
       read: (module: ModuleId) => programModule(program, module).tree.root.items,

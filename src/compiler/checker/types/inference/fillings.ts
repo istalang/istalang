@@ -12,21 +12,19 @@
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { Joining } from '../fitting/join.ts';
 import { isOneMember } from '../fitting/member-arguments.ts';
+import type { TypedProducer } from '../fitting/producer.ts';
+import { numericEvidence } from '../fitting/producer.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { literalOrBase } from '../parts/literal-types.ts';
-import type { Substitution } from '../parts/substitution.ts';
+import { type Substitution, substitute } from '../parts/substitution.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { widened } from '../parts/widening.ts';
 import { fillsPack, isPack } from '../type/function-types.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { membersOf, openKeyType, standingParameter } from '../type/index.ts';
 import { baseOf, isPrimitive } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import {
-  type Bound,
-  freshLiteralsIn,
-  type LowerBound,
-  type VariableBounds,
-} from './variable-bounds.ts';
+import type { Bound, LowerBound, VariableBounds } from './variable-bounds.ts';
 
 /** What `given` fills a parameter with: a type, nothing, or nothing for holding several members. */
 type Filling =
@@ -75,20 +73,25 @@ export function loweredTypes(
   variable: OpenKey,
   { lower, upper }: { readonly lower: readonly LowerBound[]; readonly upper: readonly Bound[] },
   joining: Joining,
-): readonly Type[] {
-  if (standingParameter(variable) !== undefined) {
-    return lower.map(({ type, fresh, joined }) =>
-      fresh ? widened(type, 'joined', joining.typeRules) : (joined ?? type),
-    );
-  }
-  return lower.map(({ type, fresh }) => {
-    if (!(fresh && type.kind === 'literal')) {
-      return type;
+  memberUnion: Type | undefined,
+): readonly TypedProducer[] {
+  const isParameter = standingParameter(variable) !== undefined;
+  return lower.map(({ type, fresh, joined, numeric }) => {
+    const given = numericEvidence({ type, numeric }, joining.fitting);
+    if (isParameter) {
+      let asArgument = joined ?? type;
+      if (joined === undefined && (fresh || memberUnion === undefined)) {
+        asArgument = widened(type, fresh ? 'joined' : 'inferred', joining.typeRules);
+      }
+      return { type: asArgument, numeric: given };
     }
-    const kept = upper.some(
-      (bound) => literalOrBase(type.value, bound.type, joining.fitting).kind === 'literal',
-    );
-    return kept ? type : baseOf(type);
+    const kept =
+      !fresh ||
+      type.kind !== 'literal' ||
+      upper.some(
+        (bound) => literalOrBase(type.value, bound.type, joining.fitting).kind === 'literal',
+      );
+    return { type: kept ? type : baseOf(type), numeric: given };
   });
 }
 
@@ -100,20 +103,27 @@ export function sameMember(types: readonly Type[]): Type | undefined {
     : undefined;
 }
 
-/**
- * `settled` as a type argument's join reads it (§8.1): each placeholder of literals written open
- * (rules/placeholders.ts) as what it settled to widened, as a fresh literal given the type argument
- * itself is its base, and nothing else, so `(1, k)` given for a `T` gives it an `(Int, "a")` for
- * `k: "a"` while the value keeps its literals.
- */
-export function withWrittenBases(
+/** The type argument made by a composite holding written literals, where it holds any.
+ * Only those open positions widen in a fresh composite (`(1, k)` keeps a declared `k`). */
+export function writtenJoinOf(
   settled: Substitution,
   boundsOf: (key: OpenKey) => VariableBounds,
   rules: TypeRules,
-): Substitution {
-  const asGiven = (key: OpenKey, type: Type) =>
-    standingParameter(key) === undefined && freshLiteralsIn(boundsOf(key)).length > 0
-      ? widened(type, 'joined', rules)
-      : type;
-  return new Map([...settled].map(([key, type]) => [key, asGiven(key, type)]));
+): ((type: Type) => Type | undefined) | undefined {
+  const written = new Map<OpenKey, Type>();
+  for (const [key, type] of settled) {
+    const bounds = boundsOf(key);
+    if (
+      standingParameter(key) === undefined &&
+      bounds.lower.some((bound) => bound.fresh || bound.numeric !== undefined)
+    ) {
+      written.set(key, widened(type, 'joined', rules));
+    }
+  }
+  if (written.size === 0) {
+    return undefined;
+  }
+  const asGiven = new Map([...settled, ...written]);
+  return (type) =>
+    openKeysIn(type).some((key) => written.has(key)) ? substitute(type, asGiven, rules) : undefined;
 }

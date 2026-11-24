@@ -198,18 +198,28 @@ export class VariableScope implements Variables {
 
 export function checkVariableDeclaration(context: BodyContext, node: VariableDeclaration): void {
   const declared = node.type === undefined ? undefined : context.resolveType(node.type);
-  const initial =
-    declared === undefined
-      ? context.locals.declaringLocal(node.initializer, () =>
-          context.expect(node.initializer, undefined),
-        )
-      : context.expect(node.initializer, declared);
+  const infer = () => initializedType(context, node, declared);
   const held =
-    declared ?? (node.isMutable ? widened(initial, 'kept', context.checker.typeRules) : initial);
+    declared === undefined ? context.locals.declaringLocal(node.initializer, infer) : infer();
   declareTargets(context, node, held);
   if (node.isTransient) {
     checkTransient(context, node);
   }
+}
+
+/**
+ * A declaration provides a context only through its annotation. An inferred constant retains its
+ * initializer's literal in the resulting binding, without making that value its own expectation.
+ */
+export function initializedType(
+  context: BodyContext,
+  node: VariableDeclaration,
+  declared: Type | undefined,
+): Type {
+  const initial = context.expect(node.initializer, declared);
+  return (
+    declared ?? (node.isMutable ? widened(initial, 'kept', context.checker.typeRules) : initial)
+  );
 }
 
 /** §7.1: a transient's place, and its one name, which lives in a cell. */

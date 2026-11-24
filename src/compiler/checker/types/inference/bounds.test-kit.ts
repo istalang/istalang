@@ -11,7 +11,7 @@ export const variable = (name: string): OpenKey =>
 
 export function store(): BoundStore {
   return new BoundStore({
-    fits: (found, expected) => sameNormalForm(found, expected),
+    fits: (found, expected) => sameNormalForm(found.type, expected),
     orderOf: () => undefined,
     same: sameNormalForm,
     isOpen: () => false,

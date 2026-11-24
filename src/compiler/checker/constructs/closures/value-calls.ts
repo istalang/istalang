@@ -35,7 +35,6 @@ import { checkReferencedPlaces } from '../../resolution/calls/places.ts';
 import { explain } from '../../resolution/calls/resolve/explanations.ts';
 import {
   appliedArgumentOf,
-  callArgumentOf,
   type WrittenArgument,
   type WrittenCall,
 } from '../../resolution/calls/resolve/index.ts';
@@ -242,7 +241,7 @@ function takenFor(
   scope?: Inference,
 ): Taken | Inapplicability {
   return takenBy(context.checker, call.takes, {
-    callArguments: given.map(callArgumentOf),
+    callArguments: given.map(appliedArgumentOf),
     written: call.typeArguments,
     binder: bindArguments,
     scope,

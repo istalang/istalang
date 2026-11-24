@@ -78,7 +78,7 @@ import { declareParameter } from '../patterns/targets.ts';
 import { FunctionScope } from './function-scope.ts';
 import { givenKindOf, heldKindOf, nestedTypeOf, recordedNested } from './nested-types.ts';
 import { declareOwnCall } from './own-calls.ts';
-import { type GuidedResult, ReturnScope } from './returns.ts';
+import { ReturnScope } from './returns.ts';
 
 /**
  * For a lambda whose result isn't written, or with a parameter to infer, which parameter types it
@@ -281,7 +281,7 @@ function checkLambdaAs(
     parameters,
     declaredResult,
     orFuture: node.returnType === undefined ? ofBody?.orFuture : undefined,
-    guided: hint === undefined ? undefined : { node, guide: hint, inScope: context.scopes.here() },
+    guide: hint,
     reach: node.span,
     givenKind:
       givenKindOf(context, node.qualifiers, slots?.mark) ?? heldKindOf(context.checker, parameters),
@@ -291,8 +291,8 @@ function checkLambdaAs(
       // A body of several statements is a block expression, whose tail produces as a `fn`'s does.
       const body = unparenthesized(node.body);
       return body.kind === 'BlockExpression'
-        ? blockTail(body.block, type)
-        : producedBy(node.body, type);
+        ? blockTail(context, body.block, type)
+        : producedBy(context, node.body, type);
     },
   });
 }
@@ -314,7 +314,7 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
       reach: nestedFunctionSpan(node, body),
       // A local `fn`'s mark is its head's, as a declared function's is (Rule 2).
       givenKind: kindOfFunction(context.checker, node),
-      tail: (declared) => blockTail(body, context.block(body, declared)),
+      tail: (declared) => blockTail(context, body, context.block(body, declared)),
     });
   }
   return unitType;
@@ -331,7 +331,7 @@ interface NestedHeader {
   /**
    * For a lambda whose result a call is still inferring, what guides its `return`s (returns.ts).
    */
-  readonly guided?: GuidedResult | undefined;
+  readonly guide?: Type | undefined;
   /** What the function's text covers, header and body. */
   readonly reach: AnchoredSpan;
   /** The kind its head or position gives it (proposal 8, Rule 2); undefined where neither does. */
@@ -356,7 +356,7 @@ function checkNested(context: BodyContext, node: NestedFunction, header: NestedH
   const scope = new FunctionScope(node, {
     isAsync: awaits(node.qualifiers),
     codeKind,
-    returns: new ReturnScope(declaredResult, true, header.guided, header.orFuture),
+    returns: new ReturnScope(declaredResult, true, header.guide, header.orFuture),
     reach: header.reach,
   });
   const result = context.functions.inside(scope, () => {
@@ -364,7 +364,7 @@ function checkNested(context: BodyContext, node: NestedFunction, header: NestedH
       declareParameter(context, parameter);
     }
     declareOwnCall(context);
-    return scope.returns.result(context, header.tail(declaredResult));
+    return scope.returns.result(context, () => header.tail(declaredResult));
   });
   // What the scope it stands in judges later inside it may capture more, and what its body gave
   // and its parameters' types settle with the scope (wiring/body/constraint-scope.ts): it is

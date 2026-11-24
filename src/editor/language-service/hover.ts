@@ -275,24 +275,19 @@ function denotationLines(
   name: string,
   { declared, type }: Denotation,
 ): readonly string[] {
+  const suffix =
+    declared.kind === 'variable' && declared.exactFraction !== undefined
+      ? ` = ${declared.exactFraction}`
+      : '';
   const typed = (kind: string) =>
-    `(${kind}) ${name}${type === undefined ? '' : `: ${shownText(checker, type)}`}`;
+    `(${kind}) ${name}${type === undefined ? '' : `: ${shownText(checker, type)}`}${suffix}`;
   switch (declared.kind) {
     case 'function': {
       const signature = signatureCode(checker, declared.declaration);
       return type === undefined ? [signature] : [signature, shownText(checker, type)];
     }
-    case 'type': {
-      const text = type === undefined ? name : shownText(checker, type);
-      const { entity } = declared;
-      const declaration = entity.kind === 'type' ? typeDeclarationCode(checker, entity) : undefined;
-      // A type read with its arguments, or through another name, shows how it reads here too.
-      const readsAsDeclared = declaration?.split('\n')[0]?.includes(text) === true;
-      return [
-        ...(declaration === undefined ? [] : [declaration]),
-        ...(readsAsDeclared ? [] : [`(type) ${text}`]),
-      ];
-    }
+    case 'type':
+      return typeLines(checker, name, declared, type);
     case 'namespace':
       return [`(module) ${importedModule(checker, declared.entity)?.name ?? name}`];
     case 'variant': {
@@ -303,6 +298,23 @@ function denotationLines(
     default:
       return [typed(declared.kind)];
   }
+}
+
+function typeLines(
+  checker: Checker,
+  name: string,
+  declared: Extract<Denotation['declared'], { kind: 'type' }>,
+  type: Type | undefined,
+): readonly string[] {
+  const text = type === undefined ? name : shownText(checker, type);
+  const { entity } = declared;
+  const declaration = entity.kind === 'type' ? typeDeclarationCode(checker, entity) : undefined;
+  // A type read with its arguments, or through another name, shows how it reads here too.
+  const readsAsDeclared = declaration?.split('\n')[0]?.includes(text) === true;
+  return [
+    ...(declaration === undefined ? [] : [declaration]),
+    ...(readsAsDeclared ? [] : [`(type) ${text}`]),
+  ];
 }
 
 /**

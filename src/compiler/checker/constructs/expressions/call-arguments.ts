@@ -73,20 +73,26 @@ function valueArgument(
   const literal = writtenLiteral(unparenthesized(argument));
   if (known !== undefined) {
     const type = context.expression(argument, known);
+    const producer = context.checker.producerOf(context.module, argument, type);
     // Reported here, as a literal's field is, so an argument beside one in error is still judged;
     // it then counts as the error type, so the call reports nothing more of it. One still open in
     // the call's scope is matched by the call, as any argument is.
     if (
       !context.scopes.holds(type) &&
       type.kind !== 'error' &&
-      context.checker.fitOf(type, known) === undefined
+      context.checker.fitValue(producer, known) === undefined
     ) {
       context.fit(type, known, argument);
       return { node: argument, passing: 'value', type: errorType, literal };
     }
-    return { node: argument, passing: 'value', type, literal };
+    return { node: argument, passing: 'value', ...producer, literal };
   }
   // A literal is matched as one by the call (§4.3), so it needs no variable of the scope's.
   const type = literal === undefined ? context.expression(argument) : context.settled(argument);
-  return { node: argument, passing: 'value', type, literal };
+  return {
+    node: argument,
+    passing: 'value',
+    ...context.checker.producerOf(context.module, argument, type),
+    literal,
+  };
 }

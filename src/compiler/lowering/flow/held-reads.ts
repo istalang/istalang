@@ -26,6 +26,7 @@
 import { memo } from '../../../foundation/structures/memo.ts';
 import { nodesReachedFrom } from '../../../foundation/structures/reachable.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { isKeyedFit } from '../../checker/surface/checked-body.ts';
 import {
   type BlockId,
   type FlowBlock,
@@ -204,7 +205,7 @@ function readsOf(flow: FlowFunction, facts: ReadFacts): ReadonlyMap<ValueId, Rea
 function readOf(
   operation: Operation,
 ): { readonly into: ValueId; readonly from: ValueId; readonly behind: boolean } | undefined {
-  if (operation.op === 'copy' && operation.fit !== 'intoKeyedField') {
+  if (operation.op === 'copy' && !isKeyedFit(operation.fit)) {
     return { into: operation.into, from: operation.from, behind: false };
   }
   if (operation.op === 'read' && operation.part.kind !== 'given') {

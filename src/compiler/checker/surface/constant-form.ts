@@ -5,13 +5,16 @@
  * which the checker's own modules import.
  */
 
+import { decimalKey, sameDecimal } from '../../../foundation/language/decimal.ts';
 import { type MapOf, ValueSemantics } from '../../../foundation/language/values.ts';
 import { sameEntries, sameItems } from '../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../program/program.ts';
 import type { Lambda } from '../../syntax/expressions/index.ts';
 import type { Literal } from '../../syntax/expressions/literals/literals.ts';
+import { defaultFloat } from '../../syntax/expressions/literals/numbers.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
+import type { NumericValue } from '../types/fitting/numeric/index.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
 import { sameNormalFormSpelled } from '../types/parts/type-parts.ts';
 import { laidOut, namedValues } from '../types/type/field-order.ts';
@@ -22,6 +25,7 @@ import type {
   Type,
   UnionType,
 } from '../types/type/index.ts';
+import { floatType } from '../types/type/primitives.ts';
 import type { TargetStep } from './checked-pattern.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 import type { FunctionInstance } from './witness-closing.ts';
@@ -37,6 +41,7 @@ export type ConstantClosureOwner =
  * the selected member. A capture-free lambda records the checked body supplying its code (§6.4).
  */
 export type ConstantForm =
+  | Extract<NumericValue, { kind: 'decimal' }>
   | { readonly kind: 'primitive'; readonly value: null | boolean | string | bigint | number }
   | {
       readonly kind: 'struct';
@@ -67,6 +72,8 @@ export type ConstantForm =
  */
 export function typesIn(form: ConstantForm): readonly Type[] {
   switch (form.kind) {
+    case 'decimal':
+      return [form.type];
     case 'struct':
     case 'variant':
       return [form.type, ...form.fields.flatMap(typesIn)];
@@ -100,6 +107,8 @@ function durationForm(type: NominalType, milliseconds: bigint): ConstantForm {
  */
 export function literalForm(literal: Literal, type: Type | undefined): ConstantForm | undefined {
   switch (literal.kind) {
+    case 'FloatLiteral':
+      return { kind: 'primitive', value: defaultFloat(literal.spelling) };
     case 'NoneLiteral':
       return unitForm;
     case 'DurationLiteral':
@@ -112,6 +121,15 @@ export function literalForm(literal: Literal, type: Type | undefined): ConstantF
 /** The one value a literal type holds (§4.3); undefined for any other type. */
 export function literalTypeForm(type: Type): ConstantForm | undefined {
   return type.kind === 'literal' ? { kind: 'primitive', value: type.value } : undefined;
+}
+
+export function numericType(value: NumericValue): Type {
+  return value.kind === 'float' ? floatType : value.type;
+}
+
+/** The exact value selected for a numeric producer's destination. */
+export function numericForm(value: NumericValue): ConstantForm {
+  return value.kind === 'float' ? { kind: 'primitive', value: value.value } : value;
 }
 
 /** The one value of `Unit` and of `None`. */
@@ -175,6 +193,9 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
     }
   },
   sameHead: (first, second) => {
+    if (first.kind === 'decimal' && second.kind === 'decimal') {
+      return sameDecimal(first, second);
+    }
     if (first.kind === 'struct' && second.kind === 'struct') {
       return sameStruct(first.type, second.type);
     }
@@ -194,7 +215,7 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
     }
     return first.kind === second.kind;
   },
-  headKey: (form) => form.kind,
+  headKey: (form) => (form.kind === 'decimal' ? decimalKey(form) : form.kind),
 });
 
 /** Whether two struct types are one declaration's, or the same shape. */
@@ -228,6 +249,12 @@ export function sameForm(first: ConstantForm, second: ConstantForm): boolean {
 /** Whether two forms agree but for their parts. */
 function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
   switch (left.kind) {
+    case 'decimal':
+      return (
+        right.kind === 'decimal' &&
+        sameDecimal(left, right) &&
+        sameNormalFormSpelled(right.type, left.type)
+      );
     case 'primitive':
       return right.kind === 'primitive' && Object.is(left.value, right.value);
     case 'struct':

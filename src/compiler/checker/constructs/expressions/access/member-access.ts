@@ -77,7 +77,12 @@ export function checkMemberAccess(
   if (stopped !== undefined) {
     return stopped;
   }
-  const members = membersNamed(context.checker, context.module, node.member.text, type);
+  const members = membersNamed(
+    context.checker,
+    context.module,
+    node.member.text,
+    context.checker.producerOf(context.module, node.target, type),
+  );
   const clash = readClash(node.member, type, members);
   if (clash !== undefined) {
     context.report(clash);

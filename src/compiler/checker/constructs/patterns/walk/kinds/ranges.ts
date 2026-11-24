@@ -75,5 +75,5 @@ export function rangeHolds(node: RangePattern, value: bigint): boolean {
  */
 function intValueOf(bound: LiteralPattern): bigint | undefined {
   const number = signedNumberOf(bound.value);
-  return number?.kind === 'IntegerLiteral' ? number.value : undefined;
+  return number?.kind === 'integer' ? number.value : undefined;
 }

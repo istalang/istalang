@@ -4,7 +4,7 @@
  * may-reach edges and forgets facts that require the old value to have survived.
  */
 
-import type { WrittenFit } from '../../../surface/checked-body.ts';
+import { isKeyedFit, type WrittenFit } from '../../../surface/checked-body.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { inputKey } from '../input.ts';
 import type { NodeId } from '../reach-state.ts';
@@ -58,8 +58,7 @@ function copyValue(
   if (nodes.isRelevant(into) && state.reach.isLive(change.from)) {
     carryPaths(nodes, state, into, change.from);
   }
-  const preserves =
-    change.fit === undefined || (change.fit !== 'intoKeyedField' && isExact(change.fit));
+  const preserves = change.fit === undefined || (!isKeyedFit(change.fit) && isExact(change.fit));
   const named = preserves ? analysis.canonOf(state, change.from) : undefined;
   if (named !== undefined && destination.kind === 'temporary') {
     state.canon.set(into, named);

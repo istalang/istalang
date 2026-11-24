@@ -13,7 +13,7 @@ import type {
   While,
 } from '../../../../syntax/statements/index.ts';
 import { droppedName } from '../../../../syntax/statements/readings.ts';
-import type { AssignedPart } from '../../../surface/checked-body.ts';
+import { type AssignedPart, isKeyedFit } from '../../../surface/checked-body.ts';
 
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
 import { guarded } from './control.ts';
@@ -96,10 +96,10 @@ function compound(builder: FlowBuilder, node: Assignment, only: AssignedPart): v
  * fits are read against; a target inside a destructuring pattern has no type of its own.
  */
 function fitted(builder: FlowBuilder, part: AssignedPart, value: ValueId): ValueId {
-  return part.fits === 'intoKeyedField'
+  return isKeyedFit(part.fits)
     ? builder.copied(part.target, value, {
         to: builder.body.typeOf(part.target),
-        fit: 'intoKeyedField',
+        fit: part.fits,
       })
     : builder.converted(part.target, value, part.fits, part.type);
 }

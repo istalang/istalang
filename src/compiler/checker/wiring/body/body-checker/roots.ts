@@ -13,6 +13,7 @@ import {
   defaultsBody,
 } from '../../../constructs/declarations/functions/parameters.ts';
 import { declareParameter, declareTargets } from '../../../constructs/patterns/targets.ts';
+import { initializedType } from '../../../constructs/statements/variables.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { blockTail } from '../../../rules/agreement.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
@@ -39,8 +40,9 @@ export class BodyRoots {
       declareParameter(this.#context, parameter);
     }
     declareOwnCall(this.#context);
-    const tail = this.#context.block(body, this.#result.declared);
-    const result = this.#result.result(this.#context, blockTail(body, tail));
+    const result = this.#result.result(this.#context, () =>
+      blockTail(this.#context, body, this.#context.block(body, this.#result.declared)),
+    );
     return this.#finished([{ root: body, parameters }], result);
   }
 
@@ -65,9 +67,7 @@ export class BodyRoots {
 
   /** Checks a top-level constant (§5.1): its initializer as `checkValue` does, then its targets. */
   checkConstant(declaration: VariableDeclaration): CheckedBody {
-    const { declared } = this.#result;
-    const type = this.#context.expect(declaration.initializer, declared);
-    const value = declared ?? type;
+    const value = initializedType(this.#context, declaration, this.#result.declared);
     declareTargets(this.#context, declaration, value);
     return this.#finished([{ root: declaration.initializer, parameters: [] }], value);
   }

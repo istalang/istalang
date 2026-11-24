@@ -59,8 +59,8 @@ export interface LocalOpening {
 }
 
 export class ConstraintScope {
-  /** The body's open locals, if any were opened before the scope: its system starts as a copy. */
-  readonly #locals: OpenLocals | undefined;
+  /** The body's open locals, including those established by statements between result producers. */
+  #locals: OpenLocals | undefined;
   #root: Inference | undefined;
   readonly #members: ScopeMember[] = [];
   readonly #postponed: PostponedMember[] = [];
@@ -71,6 +71,18 @@ export class ConstraintScope {
   constructor(locals?: OpenLocals) {
     this.#locals = locals;
     this.#root = locals?.copy();
+  }
+
+  /** Incorporates local declarations and uses made while this scope was suspended for statements. */
+  includeLocals(locals: OpenLocals | undefined): void {
+    if (locals !== undefined) {
+      this.#locals = locals;
+      if (this.#root === undefined) {
+        this.#root = locals.copy();
+      } else {
+        locals.shareWith(this.#root);
+      }
+    }
   }
 
   /**

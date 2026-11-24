@@ -50,7 +50,9 @@ describe('valid literals', () => {
     ['5d', 'duration', 432_000_000n],
     ['1_000ms', 'duration', 1000n],
   ])('scans %s as %s %s', (text, kind, value) => {
-    expect(soleToken(text)).toMatchObject({ kind, value });
+    expect(soleToken(text)).toMatchObject(
+      kind === 'float' ? { kind, spelling: text.replaceAll('_', '') } : { kind, value },
+    );
   });
 
   it('scans arbitrary-precision integers in every base', () => {
@@ -80,7 +82,7 @@ describe('valid literals', () => {
       .filter((value) => floatNotation.test(String(value)));
     fc.assert(
       fc.property(printed, (value) => {
-        expect(soleToken(String(value))).toMatchObject({ kind: 'float', value });
+        expect(soleToken(String(value))).toMatchObject({ kind: 'float', spelling: String(value) });
       }),
     );
   });

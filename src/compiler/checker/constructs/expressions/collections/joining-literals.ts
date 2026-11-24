@@ -21,7 +21,7 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { type Produced, producedBy } from '../../../rules/agreement.ts';
 import { type Agreeing, agreedDefault } from '../../../rules/open-agreement.ts';
-import { joinOf } from '../../../types/fitting/join.ts';
+import { holdsEach, joinOf } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settle.ts';
@@ -147,7 +147,7 @@ function joinedItem(context: BodyContext, node: Expression): Item {
   const literal = writtenLiteral(unparenthesized(node));
   // A literal is matched as one by the literal's parameter (§4.3), so it needs no variable of its own.
   const type = literal === undefined ? context.expression(node) : context.settled(node);
-  return { produced: producedBy(node, type), literal, node };
+  return { produced: producedBy(context, node, type), literal, node };
 }
 
 /**
@@ -187,10 +187,8 @@ function joinedCollection(
     for (const { produced, literal } of parameterItems) {
       if (isApart) {
         inference.matchApart(declared, produced.type);
-      } else if (literal === undefined) {
-        inference.match(declared, produced.type);
       } else {
-        inference.matchLiteral(declared, literal);
+        inference.matchArgument(declared, { ...produced, literal });
       }
     }
   }
@@ -212,9 +210,11 @@ function joinedCollection(
       // What they go into decides where it bounded them; else they agree on their own, which
       // reports an item that disagrees as such.
       const taken = parameters.map((parameter, index) =>
-        inference.expectationOf(inference.open(parameterType(parameter))) === undefined
-          ? undefined
-          : settled?.[index],
+        inference.expectationOf(inference.open(parameterType(parameter))) !== undefined ||
+        (settled?.[index] !== undefined &&
+          holdsEach(settled[index], produced[index] ?? [], checker))
+          ? settled?.[index]
+          : undefined,
       );
       return agree(produced, settled === undefined ? undefined : taken);
     },
@@ -247,7 +247,10 @@ function agreeOnNone(context: BodyContext, items: readonly Item[]): boolean {
   return (
     types.length > 1 &&
     !types.some((type) => context.scopes.holds(type)) &&
-    joinOf(types, context.checker) === undefined
+    joinOf(
+      items.map(({ produced }) => produced),
+      context.checker,
+    ) === undefined
   );
 }
 

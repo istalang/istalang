@@ -7,6 +7,7 @@
  */
 
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
 import type { ExactMatch, Inference } from '../../types/inference/infer.ts';
 import type { RestSlot } from '../../types/type/function-types.ts';
 import type { LiteralType, Type } from '../../types/type/index.ts';
@@ -49,6 +50,7 @@ export type Passing = 'value' | 'reference' | 'receiver';
  * types/inference/infer.ts `literalType`), its type being its base's.
  */
 export interface CallArgument {
+  readonly numeric?: NumericSource | undefined;
   readonly type: Type | undefined;
   readonly literal?: LiteralType | undefined;
   readonly passing: Passing;

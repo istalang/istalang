@@ -7,7 +7,7 @@
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
 import { type OpenKey, standingParameter } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { withWrittenBases } from './fillings.ts';
+import { writtenJoinOf } from './fillings.ts';
 import type { Bound, Related, VariableBounds } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
@@ -20,7 +20,7 @@ interface BoundsReading {
 
 /**
  * `parameter`'s bounds with what is `settled` substituted into each; a type argument's lower ones
- * `joined` with the literals written open in them as their bases (fillings.ts `withWrittenBases`).
+ * `joined` with the literals written open in them as their bases (fillings.ts `writtenJoinOf`).
  */
 export function closedBounds(
   parameter: OpenKey,
@@ -38,12 +38,12 @@ export function closedBounds(
   const written =
     standingParameter(parameter) === undefined
       ? undefined
-      : withWrittenBases(settled, boundsOf, rules);
+      : writtenJoinOf(settled, boundsOf, rules);
   return {
     equal: bounds.equal === undefined ? undefined : closed(bounds.equal),
     lower: bounds.lower.map((bound) => ({
       ...closed(bound),
-      joined: written === undefined ? undefined : substitute(bound.type, written, rules),
+      joined: written?.(bound.type),
     })),
     upper: bounds.upper.map(closed),
   };

@@ -6,6 +6,8 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { areDisjoint } from '../../algebra/questions.ts';
+import { reducesOnceKnown } from '../../parts/type-parts.ts';
 import type {
   AnonymousStructType,
   AnyType,
@@ -13,7 +15,14 @@ import type {
   Type,
   UnionType,
 } from '../../type/index.ts';
-import { singleElement, tupleType } from '../../type/primitives.ts';
+import { membersOf } from '../../type/index.ts';
+import { baseOf, singleElement, tupleType } from '../../type/primitives.ts';
+import type { NumericValue } from '../numeric/index.ts';
+import type { Matching } from './index.ts';
+import { adviseTupleLiterals } from './literal-advice.ts';
+import { asyncFitOf } from './made-async.ts';
+import { singleConversion } from './one-element-tuples.ts';
+import { fitsByParts } from './parts.ts';
 
 /**
  * What converts a value itself, before it goes into a union: nothing, the conversion into an `any`
@@ -29,6 +38,7 @@ import { singleElement, tupleType } from '../../type/primitives.ts';
  * told apart by the member that part holds.
  */
 export type Conversion =
+  | { readonly kind: 'numeric'; readonly value: NumericValue }
   | { readonly kind: 'none' }
   | { readonly kind: 'any'; readonly to: AnyType }
   | { readonly kind: 'shape'; readonly to: AnonymousStructType }
@@ -57,4 +67,78 @@ export function madeValueOf(found: Type, conversion: Conversion): Type | undefin
     default:
       return undefined;
   }
+}
+
+/**
+ * How `found`, no union, converts into `expected`, no union either; undefined when it can't. Into a
+ * difference `A - P` known now, laid out as an `A`, the conversion is chosen by `A`, and the value
+ * it leaves must then hold none of `P`'s (Rule 6): `(0,)` never goes into `Int - 0`. One over a
+ * type not known yet converts nothing until an instantiation decides it (§4.2).
+ */
+export function convertedInto(
+  found: Type,
+  expected: Type,
+  rules: Matching,
+): Conversion | undefined {
+  if (expected.kind !== 'difference' || reducesOnceKnown(expected)) {
+    return ownConvertedInto(found, expected, rules);
+  }
+  const { of, minus } = expected;
+  let conversion: Conversion | undefined;
+  const held = rules.attempt(() => {
+    conversion = rules.exact(of, found) ? { kind: 'none' } : convertedInto(found, of, rules);
+    if (conversion === undefined) {
+      return false;
+    }
+    // Another value it makes goes in whole (Rule 6), any literal it holds open kept there (§4.3).
+    const made = madeValueOf(found, conversion);
+    if (made !== undefined) {
+      return rules.fits(made, expected);
+    }
+    adviseTupleLiterals(found, minus, { advise: rules.advise, rules });
+    return rules.holds(areDisjoint(found, minus, rules));
+  });
+  return held ? conversion : undefined;
+}
+
+/** `convertedInto`, `expected` no difference known now. */
+function ownConvertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
+  const made = asyncFitOf(found, expected, rules);
+  if (made !== undefined) {
+    return { kind: 'async', to: made };
+  }
+  const single = singleConversion(found, expected, rules.exact);
+  if (single !== undefined) {
+    return { kind: single };
+  }
+  if (expected.kind === 'any') {
+    return rules.entersAny(found, expected) ? { kind: 'any', to: expected } : undefined;
+  }
+  if (expected.kind === 'anonymous') {
+    const shape = found.kind === 'anonymous' ? found : rules.shapeOf(found);
+    if (shape !== undefined && rules.exact(expected, shape)) {
+      return { kind: 'shape', to: expected };
+    }
+  }
+  if (isLiteralOf(found, expected, rules.exact)) {
+    return { kind: 'base' };
+  }
+  return rules.attempt(() => fitsByParts(found, expected, rules))
+    ? { kind: 'parts', to: expected }
+    : undefined;
+}
+
+/**
+ * Whether `found` is a literal type, or a union of literals, all of `base`'s base; the keys of a
+ * struct not known yet are String literals too (§5.2).
+ */
+function isLiteralOf(
+  found: Type,
+  base: Type,
+  exact: (expected: Type, found: Type) => boolean,
+): boolean {
+  return membersOf(found).every(
+    (member) =>
+      (member.kind === 'literal' || member.kind === 'keys') && exact(base, baseOf(member)),
+  );
 }

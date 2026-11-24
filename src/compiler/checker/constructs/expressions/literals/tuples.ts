@@ -11,7 +11,7 @@
  * expected, a one-element tuple's element is built where the type expected is, which the
  * conversion to its element meets (§4.5), only guiding it: `(1,)` keeps `1` for an `Int - 0`
  * (§4.3). A literal element no guide types stays open in the scope inferring, as a branch's value
- * does (rules/placeholders.ts `freshLiteralOf`), settled by what the whole goes into
+ * does (rules/placeholders.ts `freshPartOf`), settled by what the whole goes into
  * (fitting/fit/literal-advice.ts). A tuple holding an element a call decides (§8.1) is decided with it; one whose elements each have a type of their own is built as
  * the parameter's type where they fit it and its own type doesn't (§6.2).
  */
@@ -26,6 +26,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, tupleType, unitType } from '../../../types/type/primitives.ts';
+import { builtItem } from './built-item.ts';
 
 export function checkTuple(context: BodyContext, node: Tuple, expected: Type | undefined): Type {
   if (node.elements.length === 0) {
@@ -35,21 +36,11 @@ export function checkTuple(context: BodyContext, node: Tuple, expected: Type | u
   const guides = expectedTuple(expected, length);
   const untupledInto = guides === undefined && node.elements.length === 1 ? expected : undefined;
   return tupleType(
-    node.elements.map((element, index) => {
-      const guide = guides?.[index];
-      const type = context.part(element, guide ?? untupledInto);
-      // An element open in the constraint scope is fitted where the tuple is, once it settles.
-      if (
-        guide === undefined ||
-        context.scopes.holds(type) ||
-        context.scopes.holds(guide) ||
-        context.checker.fitOf(type, guide) === undefined
-      ) {
-        return type;
-      }
-      context.fit(type, guide, element);
-      return guide;
-    }),
+    node.elements.map((element, index) =>
+      untupledInto === undefined
+        ? builtItem(context, element, guides?.[index])
+        : context.part(element, untupledInto),
+    ),
   );
 }
 

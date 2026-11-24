@@ -1,7 +1,7 @@
 /**
- * Literal nodes (spec §3.1): a value written as itself. A literal's value is decoded once, here, as
- * the parser reads it: a number's, a duration's in milliseconds, a string's with its escapes
- * resolved, so no later phase reads its source text again.
+ * Literal nodes keep what later phases need without rereading source text (§3.1).
+ * Fractions retain the digits needed for contextual construction, integers their exact value,
+ * durations their milliseconds, and strings their decoded text.
  */
 
 import type { NodeOf } from '../../tree/node.ts';
@@ -11,7 +11,7 @@ interface IntegerLiteral extends NodeOf<'IntegerLiteral'> {
 }
 
 interface FloatLiteral extends NodeOf<'FloatLiteral'> {
-  readonly value: number;
+  readonly spelling: string;
 }
 
 /** `5d`: the value is in milliseconds. */

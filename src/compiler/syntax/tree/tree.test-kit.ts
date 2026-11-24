@@ -78,8 +78,9 @@ function dumpLeaf(node: SyntaxNode): string | undefined {
   switch (node.kind) {
     case 'Identifier':
       return node.text === '' ? '<missing name>' : node.text;
-    case 'IntegerLiteral':
     case 'FloatLiteral':
+      return node.spelling;
+    case 'IntegerLiteral':
     case 'BooleanLiteral':
       return String(node.value);
     case 'DurationLiteral':

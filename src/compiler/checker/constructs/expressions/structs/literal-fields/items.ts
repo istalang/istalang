@@ -127,17 +127,6 @@ export function checkItem(
 }
 
 /**
- * Matches `type`, a value's, where `declared` is taken; one still open in the scope that doesn't
- * match gets the error type where it goes (`Scopes.abandon`), so the misfit, reported once the
- * literal is fitted (`fitItems`), is all that is reported of it.
- */
-function matchValue(context: BodyContext, inference: Inference, declared: Type, type: Type): void {
-  if (!inference.match(declared, type) && context.scopes.holds(type)) {
-    context.scopes.abandon([type]);
-  }
-}
-
-/**
  * Checks a value no field of the literal takes, giving the error type where it would go
  * (`Scopes.abandon`), so what only the literal would have bounded reports nothing more.
  */
@@ -167,24 +156,22 @@ function checkFieldValue(
   const isKnown =
     !context.scopes.holds(declared) &&
     openKeysIn(declared).every((parameter) => !inference.isUnknown(parameter));
-  if (isKnown) {
-    const type = checkedValue(context, items, value, declared);
-    if (context.scopes.holds(type)) {
-      matchValue(context, inference, field.type, type);
-    }
-    given.set(index, { node: value, type, declared: field.type, isLiteral: false });
-    return;
+  const literal = isKnown ? undefined : writtenLiteral(unparenthesized(value));
+  let expected = declared;
+  if (!isKnown) {
+    expected =
+      literal === undefined
+        ? inference.open(field.type)
+        : inference.literalType(literal.value, field.type);
   }
-  const literal = writtenLiteral(unparenthesized(value));
-  const expected =
-    literal === undefined
-      ? inference.open(field.type)
-      : inference.literalType(literal.value, field.type);
   const type = checkedValue(context, items, value, expected);
-  if (literal === undefined) {
-    matchValue(context, inference, field.type, type);
-  } else {
-    inference.matchLiteral(field.type, literal);
+  const isOpen = context.scopes.holds(type);
+  if (!isKnown || isOpen) {
+    const producer = context.checker.producerOf(context.module, value, type);
+    if (!inference.matchArgument(field.type, { ...producer, literal }) && isOpen) {
+      // Fitting the completed field reports this mismatch once.
+      context.scopes.abandon([type]);
+    }
   }
   given.set(index, { node: value, type, declared: field.type, isLiteral: literal !== undefined });
 }

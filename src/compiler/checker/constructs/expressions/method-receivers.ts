@@ -14,11 +14,14 @@ import type { Expression, MemberAccess } from '../../../syntax/expressions/index
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { WrittenArgument } from '../../resolution/calls/resolve/index.ts';
+import type { Candidate } from '../../resolution/choosing/candidates.ts';
 import {
   meansSomething,
   membersNamed,
+  methodsNamed,
   type NamedMembers,
 } from '../../resolution/choosing/member-meaning.ts';
+import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/primitives.ts';
@@ -39,7 +42,12 @@ export function readReceiver(
   access: MemberAccess,
 ): { readonly receiver: Type; readonly given: Type; readonly members: NamedMembers } {
   const named = (type: Type) =>
-    membersNamed(context.checker, context.module, access.member.text, type);
+    membersNamed(
+      context.checker,
+      context.module,
+      access.member.text,
+      context.checker.producerOf(context.module, access.target, type),
+    );
   const literals = context.chains.continues(link) ? undefined : literalsWrittenAs(access.target);
   if (literals === undefined) {
     const target = context.chains.target(context, link);
@@ -67,7 +75,12 @@ export function receiverArgument(
   given: Type,
 ): WrittenArgument {
   return writtenLiteral(unparenthesized(receiver)) === undefined
-    ? { node: receiver, passing: 'receiver', type: given }
+    ? {
+        node: receiver,
+        passing: 'receiver',
+        type: given,
+        numeric: context.checker.producerOf(context.module, receiver, given).numeric,
+      }
     : { ...writtenArgument(context, receiver, undefined), passing: 'receiver' };
 }
 
@@ -84,4 +97,29 @@ function literalsWrittenAs(node: Expression): Type | undefined {
   return elements.length > 0 && elements.every((element) => element !== undefined)
     ? tupleType(elements as readonly Type[])
     : undefined;
+}
+
+/**
+ * The methods named `name` a receiver of `receiverType` and the other arguments `written` find
+ * (§13.1), which a member's meaning leaves aside, with the receiver's type as they were looked up
+ * by: where none is, a receiver whose type a local's uses still decide has it settled first, as a
+ * choice made now at `site` (proposal 21, Rule 2), so a report names what it settled to.
+ */
+export function methodsFor(
+  context: BodyContext,
+  name: string,
+  receiver: TypedProducer,
+  call: { readonly written: readonly WrittenArgument[]; readonly node: Call },
+): { readonly methods: readonly Candidate[]; readonly receiving: Type } {
+  const named = (receiving: Type) => {
+    const { met, unmet } = methodsNamed(context.checker, context.module, name, [
+      { ...receiver, type: receiving },
+      ...call.written,
+    ]);
+    return { methods: [...met, ...unmet], receiving };
+  };
+  const found = named(receiver.type);
+  return found.methods.length === 0 && context.locals.holdsOpen(receiver.type)
+    ? named(context.locals.settledNow(receiver.type, call.node))
+    : found;
 }

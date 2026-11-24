@@ -1,20 +1,24 @@
 /**
- * The `decimal` module's natives (decimal.ista): a Decimal's one form, which its module's code
- * computes and the runtime only keeps. The payload is that form, its units and scale, so `==` and
+ * The `decimal` module's natives (decimal.ista): a Decimal's canonical form, normalized at construction
+ * with the same rule as a compile-time literal. The payload is that form, its units and scale, so `==` and
  * a snapshot compare and keep exactly it; a snapshot round trip may give a safe int back as a
  * number, which reads as the same int.
  */
 
 import type { NativeKeys } from '../../definition/extern-key.ts';
 import type { Value } from '../../definition/values/values.ts';
+import { decimalPayload } from '../../foundation/language/decimal.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext, Natives } from '../../runtime/natives.ts';
 import { externPayloadOf, int } from '../values/arguments.ts';
 import { resultExtern } from '../values/results.ts';
+import { decimalParts } from './parts.ts';
 
 export const decimalNatives = (keys: NativeKeys): Natives<NativeContext> => ({
-  [keys.of('_decimal', 'Int', 'Int')]: ([units, scale], context) =>
-    resultExtern(context, [int(units), int(scale)]),
+  [keys.of('_decimal', 'Int', 'Int')]: ([units, scale], context) => {
+    const parts = decimalParts(int(units), -int(scale));
+    return resultExtern(context, decimalPayload(parts));
+  },
   [keys.of('_parts', keys.type('Decimal'))]: ([value]) => ({
     kind: 'tuple',
     elements: partsOf(value),

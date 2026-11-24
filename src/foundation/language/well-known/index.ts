@@ -9,7 +9,8 @@
 
 /**
  * The std modules a program is handed by role: the prelude every module sees without importing it, `strings` and `math` declaring primitive types
- * (§13.1), `time`, whose `Duration` types every duration literal (§3.1), `json`, whose codecs every
+ * (§13.1), `time`, `regex` and `decimal` for contextual and built-in literals (§3.1, §3.4),
+ * `json`, whose codecs every
  * value crossing to a host goes through (§17.4), `lifetimes`, whose annotations say what the std's
  * externs hold and keep (§5.5), and `testing`, which only test modules may import and whose suites
  * `ista test` runs (§18).
@@ -23,6 +24,7 @@ export const languageModules = {
   testing: 'testing',
   math: 'math',
   strings: 'strings',
+  decimal: 'decimal',
 } as const;
 
 /** A role, which is also the name of the std module that plays it. */
@@ -47,6 +49,7 @@ export interface WellKnownDeclaration {
 }
 
 export const wellKnown = {
+  decimal: { module: 'decimal', name: 'Decimal' },
   /** What an async call returns and `await` waits on (§6.1, §15.2). */
   future: { module: 'prelude', name: 'Future' },
   /**
