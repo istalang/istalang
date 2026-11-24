@@ -29,13 +29,9 @@ import {
   isGenericDeclaration,
   type Module,
 } from '../../syntax/declarations/index.ts';
-import type {
-  Comprehension,
-  Expression,
-  FieldHeader,
-  Lambda,
-  Parameter,
-} from '../../syntax/expressions/index.ts';
+import type { Comprehension, Expression, FieldHeader } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+import type { Parameter } from '../../syntax/expressions/parameters.ts';
 import type { Annotatable } from '../../syntax/items.ts';
 import type { Pattern } from '../../syntax/patterns.ts';
 import type { Block, For, VariableDeclaration } from '../../syntax/statements/index.ts';

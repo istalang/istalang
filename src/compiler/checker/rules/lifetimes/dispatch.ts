@@ -19,8 +19,8 @@
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { WrittenFit } from '../../surface/checked-body.ts';
-import { isKeyedFit } from '../../surface/checked-body.ts';
+import type { WrittenFit } from '../../surface/checked-fit.ts';
+import { isKeyedFit } from '../../surface/checked-fit.ts';
 import type { FlowFunction, Operation } from '../../surface/flow-ir.ts';
 import {
   type FunctionCall,

@@ -40,22 +40,19 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { SignatureParameter } from '../check.ts';
 import type {
-  AssignedPart,
   ChainLink,
-  CheckedFunction,
   CollectionForm,
   CoreExpression,
   FieldGiver,
   FieldSource,
-  FitStep,
   Iteration,
   IterationForm,
   LabelResolution,
-  NestedFunction,
   Sugar,
-  ValueSite,
 } from '../surface/checked-body.ts';
 import type { FieldRead, FieldReading, KeySource } from '../surface/checked-field.ts';
+import type { AssignedPart, FitStep, ValueSite } from '../surface/checked-fit.ts';
+import type { CheckedFunction, NestedFunction } from '../surface/checked-function.ts';
 import type {
   CheckedPattern,
   FieldsPattern,

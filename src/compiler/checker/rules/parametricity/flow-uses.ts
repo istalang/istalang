@@ -16,7 +16,7 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
-import { isKeyedFit } from '../../surface/checked-body.ts';
+import { isKeyedFit } from '../../surface/checked-fit.ts';
 import type { PartStep, TypeTest } from '../../surface/checked-pattern.ts';
 import type {
   BranchTest,

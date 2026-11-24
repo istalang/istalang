@@ -25,7 +25,7 @@ import type { BodyContext, FunctionFrame, Functions } from '../../contexts/body-
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { handledBy } from '../../resolution/applying/call-kinds.ts';
-import type { CheckedFunction, NestedFunction } from '../../surface/checked-body.ts';
+import type { CheckedFunction, NestedFunction } from '../../surface/checked-function.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 

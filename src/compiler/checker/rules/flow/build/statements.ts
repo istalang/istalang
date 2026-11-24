@@ -13,7 +13,7 @@ import type {
   While,
 } from '../../../../syntax/statements/index.ts';
 import { droppedName } from '../../../../syntax/statements/readings.ts';
-import { type AssignedPart, isKeyedFit } from '../../../surface/checked-body.ts';
+import { type AssignedPart, isKeyedFit } from '../../../surface/checked-fit.ts';
 
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
 import { guarded } from './control.ts';

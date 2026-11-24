@@ -29,7 +29,7 @@ import {
   settleProduced,
 } from '../../rules/agreement.ts';
 import { openAgreement } from '../../rules/open-agreement.ts';
-import { isValueExpression } from '../../surface/checked-body.ts';
+import { isValueExpression } from '../../surface/checked-fit.ts';
 import { mappedExit, type PropagationExit } from '../../surface/propagation.ts';
 import { admitsNone } from '../../types/algebra/index.ts';
 import { misfitOf } from '../../types/fitting/fit/index.ts';
@@ -46,10 +46,16 @@ interface Propagation {
   readonly span: AnchoredSpan;
 }
 
+/**
+ * What a body's `return` and `?` leave: a function's body, which both return from, or a value of
+ * its own, such as a constant's or a default's, which neither may.
+ */
+export type ReturnTarget = 'function' | 'value';
+
 /** The result of one body: declared, or gathered from its `return`s as they are checked. */
 export class ReturnScope implements Returns {
   readonly declared: Type | undefined;
-  readonly #isFunction: boolean;
+  readonly #target: ReturnTarget;
   readonly #guide: Type | undefined;
   #inScope: InScope | undefined;
   readonly #orFuture: Type | undefined;
@@ -57,13 +63,12 @@ export class ReturnScope implements Returns {
   readonly #propagated: Propagation[] = [];
 
   /**
-   * A function's body returns; a value of its own, such as a constant's, doesn't. One declared to
-   * produce a value may produce a future of it instead (`orFuture`), as a plain lambda forwarding a
-   * call may where a future is expected (§6.4).
+   * One declared to produce a value may produce a future of it instead (`orFuture`), as a plain
+   * lambda forwarding a call may where a future is expected (§6.4).
    */
-  constructor(declared: Type | undefined, isFunction: boolean, guide?: Type, orFuture?: Type) {
+  constructor(declared: Type | undefined, target: ReturnTarget, guide?: Type, orFuture?: Type) {
     this.declared = declared;
-    this.#isFunction = isFunction;
+    this.#target = target;
     this.#guide = guide;
     this.#orFuture = orFuture;
   }
@@ -71,7 +76,7 @@ export class ReturnScope implements Returns {
   check(context: BodyContext, node: Return): void {
     const expected = this.declared;
     const { value } = node;
-    if (!this.#isFunction) {
+    if (this.#target !== 'function') {
       context.report(checkerDiagnostics.returnOutsideFunction(node.span));
       if (value !== undefined) {
         context.expression(value);
@@ -103,7 +108,7 @@ export class ReturnScope implements Returns {
   }
 
   propagate(context: BodyContext, exit: PropagationExit, span: AnchoredSpan): void {
-    if (this.#isFunction) {
+    if (this.#target === 'function') {
       this.#propagated.push({ exit, span });
     } else {
       context.report(checkerDiagnostics.propagateOutsideFunction(span));

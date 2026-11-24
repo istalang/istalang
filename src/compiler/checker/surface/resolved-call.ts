@@ -81,6 +81,12 @@ export interface FunctionCall extends WrittenAs {
  */
 export type Binding = readonly ParameterSource[];
 
+/**
+ * The parameters the arguments of a call still being written fill so far: each as a `Binding`'s, a
+ * parameter no argument gives yet unfilled.
+ */
+export type PartialBinding = readonly (ParameterSource | undefined)[];
+
 type ParameterSource =
   | { readonly kind: 'argument'; readonly index: number }
   | { readonly kind: 'rest'; readonly items: readonly RestItem[] }
@@ -145,16 +151,16 @@ export function argumentsOf(items: readonly RestItem[]): readonly number[] {
   return items.flatMap((item) => (item.kind === 'passed' ? [item.index] : argumentsOf(item.items)));
 }
 
-const parametersByArgument = new WeakMap<Binding, ReadonlyMap<number, number>>();
+const parametersByArgument = new WeakMap<PartialBinding, ReadonlyMap<number, number>>();
 
 /** By argument number, the parameter `binding` passes it to, a rest parameter's items included. */
-export function parameterOfArgument(binding: Binding): ReadonlyMap<number, number> {
+export function parameterOfArgument(binding: PartialBinding): ReadonlyMap<number, number> {
   return memo(parametersByArgument, binding, () => {
     const parameters = new Map<number, number>();
     for (const [parameter, source] of binding.entries()) {
-      if (source.kind === 'argument') {
+      if (source?.kind === 'argument') {
         parameters.set(source.index, parameter);
-      } else if (source.kind === 'rest') {
+      } else if (source?.kind === 'rest') {
         for (const index of argumentsOf(source.items)) {
           parameters.set(index, parameter);
         }

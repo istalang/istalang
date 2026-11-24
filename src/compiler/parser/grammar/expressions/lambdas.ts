@@ -9,7 +9,8 @@
  * rule. Several statements need a block expression.
  */
 
-import type { Expression, Parameter } from '../../../syntax/expressions/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Parameter } from '../../../syntax/expressions/parameters.ts';
 import { headForms, qualifiersOf } from '../../../syntax/tokens/modifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { Parser } from '../../parser.ts';

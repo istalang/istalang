@@ -44,7 +44,7 @@ import {
 } from '../../resolution/calls/places.ts';
 import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
 import { checkExplicitDiscard } from '../../rules/disposal/must-use.ts';
-import type { AssignedPart } from '../../surface/checked-body.ts';
+import type { AssignedPart } from '../../surface/checked-fit.ts';
 import type { FieldStep } from '../../surface/checked-pattern.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';

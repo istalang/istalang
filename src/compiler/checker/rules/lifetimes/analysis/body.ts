@@ -20,7 +20,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/index.
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { Relevance } from '../../../contexts/context.ts';
-import type { WrittenFit } from '../../../surface/checked-body.ts';
+import type { WrittenFit } from '../../../surface/checked-fit.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
 import type { FunctionCall, RequirementCall } from '../../../surface/resolved-call.ts';
 import { moreRelevant } from '../../../types/traits/sendability.ts';

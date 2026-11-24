@@ -20,7 +20,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { originOf } from '../../contexts/synthesized.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { NestedFunction } from '../../surface/checked-body.ts';
+import type { NestedFunction } from '../../surface/checked-function.ts';
 import {
   callsMadeWith,
   type FunctionCall,

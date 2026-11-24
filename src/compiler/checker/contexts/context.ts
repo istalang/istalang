@@ -40,7 +40,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker, VariantMember } from '../check.ts';
 import type { AnnotationQueries, CheckedAnnotation } from '../surface/checked-annotation.ts';
-import type { ValueSite } from '../surface/checked-body.ts';
+import type { ValueSite } from '../surface/checked-fit.ts';
 import type { JsonCodecs } from '../surface/json-form.ts';
 import type { ResolvedCall } from '../surface/resolved-call.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';

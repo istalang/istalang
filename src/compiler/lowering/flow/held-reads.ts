@@ -26,7 +26,7 @@
 import { memo } from '../../../foundation/structures/memo.ts';
 import { nodesReachedFrom } from '../../../foundation/structures/reachable.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { isKeyedFit } from '../../checker/surface/checked-body.ts';
+import { isKeyedFit } from '../../checker/surface/checked-fit.ts';
 import {
   type BlockId,
   type FlowBlock,

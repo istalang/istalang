@@ -8,10 +8,10 @@ import type {
   Comprehension,
   Expression,
   FieldHeader,
-  Parameter,
   SelectCase,
 } from '../../syntax/expressions/index.ts';
 import type { Relation } from '../../syntax/expressions/operators.ts';
+import type { Parameter } from '../../syntax/expressions/parameters.ts';
 import type {
   ArrayPattern,
   CompareFieldPattern,

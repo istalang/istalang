@@ -19,7 +19,7 @@ import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import type { CallApplication } from '../../applying/applied-call.ts';
 import { matchArgumentType, writtenFor } from '../../choosing/applicability.ts';
-import { argumentSlotsOf, bindArguments, isBinding } from '../../choosing/binding.ts';
+import { argumentSlotsOf, bindWrittenSoFar, isBinding } from '../../choosing/binding.ts';
 import { candidateSignature } from '../../choosing/choice.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
 
@@ -31,9 +31,8 @@ export function expectWrittenArguments(context: BodyContext, request: CallApplic
   }
   const { checker } = context;
   const signature = candidateSignature(checker, candidate);
-  const lenient = signature.parameters.map((slot) => ({ ...slot, hasDefault: true }));
   const callArguments = request.arguments;
-  const binding = bindArguments(lenient, callArguments);
+  const binding = bindWrittenSoFar(signature.parameters, callArguments);
   if (!isBinding(binding)) {
     return;
   }

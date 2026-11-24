@@ -30,7 +30,7 @@ import type { SignatureParameter } from '../../check.ts';
 import type { BodyContext, Variables } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { AssignedPart } from '../../surface/checked-body.ts';
+import type { AssignedPart } from '../../surface/checked-fit.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/checked-pattern.ts';
 import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';

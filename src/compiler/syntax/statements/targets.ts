@@ -5,7 +5,8 @@
  */
 
 import { isUnnamed } from '../../../foundation/language/naming.ts';
-import type { Comprehension, Expression, FieldHeader, Parameter } from '../expressions/index.ts';
+import type { Comprehension, Expression, FieldHeader } from '../expressions/index.ts';
+import type { Parameter } from '../expressions/parameters.ts';
 import { isPlace } from '../expressions/places.ts';
 import { itemName, itemValue, unparenthesized } from '../expressions/readings.ts';
 import { type Pattern, unparenthesizedPattern } from '../patterns.ts';

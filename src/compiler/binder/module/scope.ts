@@ -36,7 +36,7 @@ import type {
   ImportedAll,
   ImportedName,
 } from '../../syntax/declarations/module-directives.ts';
-import type { Lambda } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Entity } from '../entities.ts';
 
 /** `a`, or `a as b`, in `import a from 'path'`, until linking finds the export it names. */

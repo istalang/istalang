@@ -435,7 +435,7 @@ Otherwise, each new form takes over syntax that is a compile error today, and to
 
      It rewrites only a `;` between two entries of a field, variant, trait-member or constraint list, writing `,`. A `;` between statements is left as it is.
 9. **Parameter patterns.**
-    - **Syntax.** The `Parameter` node (`src/compiler/syntax/expressions/index.ts`) holds a target pattern where it holds a name. `parser/grammar/parts/functions.ts` reads one with the declaration-target parser of `parser/grammar/statements/variables.ts`.
+    - **Syntax.** The `Parameter` node (`src/compiler/syntax/expressions/parameters.ts`) holds a target pattern where it holds a name. `parser/grammar/parts/functions.ts` reads one with the declaration-target parser of `parser/grammar/statements/variables.ts`.
     - **Checker.** `checker/constructs/patterns/targets.ts`'s `declareTargets`, the one home for declaration targets, declares a parameter's names too, and refutability is checked as it is for targets. A pattern's own type comes from `patternTypeOf` (`checker/types/written/named-types.ts`). Named arguments and `self` read a parameter's `as` name.
     - **Lowering.** The function takes the argument as one hidden parameter and takes it apart at entry, through the same lowering a destructuring `const` uses (`lowering/constructs/statements/variables.ts`).
     - **Language service.** Signatures and hovers print the pattern (`src/editor/language-service/signatures/signatures.ts`, `hover.ts`).

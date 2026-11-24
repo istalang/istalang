@@ -8,7 +8,7 @@
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import { isMain } from '../../syntax/declarations/starts.ts';
-import type { Lambda } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import { awaits } from '../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

@@ -4,7 +4,7 @@
  * may-reach edges and forgets facts that require the old value to have survived.
  */
 
-import { isKeyedFit, type WrittenFit } from '../../../surface/checked-body.ts';
+import { isKeyedFit, type WrittenFit } from '../../../surface/checked-fit.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { inputKey } from '../input.ts';
 import type { NodeId } from '../reach-state.ts';

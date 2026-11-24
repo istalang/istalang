@@ -50,18 +50,12 @@ import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
 import { foundMeetBounds } from '../conformance/parameter-bounds.ts';
 import type { ArgumentGoals } from '../conformance/root-goals.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
-import {
-  type Given,
-  preferringNumericBases,
-  reshapesArguments,
-  type Taken,
-  takenBy,
-  unsettledMisfit,
-} from './applicability.ts';
+import { type Given, type Taken, takenBy } from './applicability.ts';
 import { bindArguments, bindValue } from './binding.ts';
 import type { CallArgument, Inapplicability, SignatureSlot } from './call-arguments.ts';
 import type { Candidate } from './candidates.ts';
 import { mostSpecific, type Ranked } from './specificity.ts';
+import { preferringNumericBases, reshapesArguments, unsettledMisfit } from './tie-breaking.ts';
 
 /**
  * What a candidate takes and gives, with a requirement's trait mapped

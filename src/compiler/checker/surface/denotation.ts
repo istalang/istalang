@@ -29,14 +29,16 @@ import type {
   RequiredAssociatedType,
 } from '../../syntax/declarations/index.ts';
 import type { Call } from '../../syntax/expressions/calls.ts';
-import type { Lambda, MemberAccess } from '../../syntax/expressions/index.ts';
+import type { MemberAccess } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { VariantMember } from '../check.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
-import type { BodyFacts, CheckedFunction } from './checked-body.ts';
+import type { BodyFacts } from './checked-body.ts';
+import type { CheckedFunction } from './checked-function.ts';
 import type { FunctionNaming, ResolvedCall, ResolvedSite } from './resolved-call.ts';
 
 /** What names a type: a declared one, a primitive, or `Self` inside a trait. */

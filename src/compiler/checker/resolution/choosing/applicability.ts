@@ -23,13 +23,10 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Binding } from '../../surface/resolved-call.ts';
-import type { Fit, Fitting } from '../../types/fitting/fit/index.ts';
-import { reshapes } from '../../types/fitting/fit/reshaping.ts';
+import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
-import type { LowerBound } from '../../types/inference/variable-bounds.ts';
 import { isPlaceholder } from '../../types/inference/variables.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
-import { widened } from '../../types/parts/widening.ts';
 import { fillsPack } from '../../types/type/function-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -112,130 +109,6 @@ export function takenBy(
     (result) => !('kind' in result),
   );
   return 'kind' in judged ? judged : { inference, binding, slots, waiting: judged.waiting };
-}
-
-/** Prefer an applicable signature that keeps all the same numeric bases and at least one more. */
-export function preferringNumericBases<T extends Taken>(
-  checker: Pick<CheckerContext, 'fitOf' | 'fitValue'>,
-  choices: T[],
-  args: readonly CallArgument[],
-): T[] {
-  if (choices.length < 2) {
-    return choices;
-  }
-  const ranked = choices.map((choice) => {
-    const argumentsBuilt = new Set<number>();
-    const leavesBuilt = new Set<LowerBound>();
-    for (const [index, argument] of args.entries()) {
-      if (argument.type !== undefined) {
-        for (const leaf of choice.inference.numericLeaves(argument.type).converted) {
-          leavesBuilt.add(leaf);
-        }
-      }
-      if (
-        argument.type !== undefined &&
-        instantiatedFitOf(checker, choice, args, index)?.fit?.conversion.kind === 'numeric'
-      ) {
-        argumentsBuilt.add(index);
-      }
-    }
-    return { choice, argumentsBuilt, leavesBuilt };
-  });
-  return ranked
-    .filter(
-      (ours) =>
-        !ranked.some(
-          (other) =>
-            (other.argumentsBuilt.size < ours.argumentsBuilt.size ||
-              other.leavesBuilt.size < ours.leavesBuilt.size) &&
-            subsetOf(other.argumentsBuilt, ours.argumentsBuilt) &&
-            subsetOf(other.leavesBuilt, ours.leavesBuilt),
-        ),
-    )
-    .map(({ choice }) => choice);
-}
-
-function subsetOf<Position>(some: ReadonlySet<Position>, all: ReadonlySet<Position>): boolean {
-  return some.size <= all.size && [...some].every((position) => all.has(position));
-}
-
-/**
- * Whether `taken` takes an argument only reshaped: a plain function made async (§6.4), a lambda
- * the call decides by the type its written parameters make it among them, converted between a
- * one-element tuple and its element (§4.5) or part by part (§8.1), or a `struct{…}` built as a
- * struct rather than its own shape (§5.2). Choosing asks it only to break a tie, so it isn't part
- * of `Taken`.
- */
-export function reshapesArguments(
-  checker: Pick<CheckerContext, 'fitOf' | 'fitValue' | 'typeRules'>,
-  taken: Taken,
-  callArguments: readonly CallArgument[],
-): boolean {
-  return callArguments.some((argument, index) => {
-    if (
-      argument.type !== undefined &&
-      taken.inference.numericLeaves(argument.type).converted.length > 0
-    ) {
-      return true;
-    }
-    const instantiated = instantiatedFitOf(checker, taken, callArguments, index);
-    if (instantiated === undefined) {
-      return false;
-    }
-    // Its literals read as their bases, as a written literal argument's type is (§4.3): taking them
-    // as the literals they are reshapes nothing at run time, where a literal is its base's value.
-    if (instantiated.fit?.conversion.kind === 'numeric') {
-      return true;
-    }
-    const base = widened(instantiated.type, 'built', checker.typeRules);
-    const fit =
-      base === instantiated.type ? instantiated.fit : checker.fitOf(base, instantiated.expected);
-    // A `struct{…}`'s shape fitting no parameter builds the struct it is passed as (§5.2).
-    return fit === undefined ? base.kind === 'anonymous' : reshapes(fit);
-  });
-}
-
-/**
- * Why `taken` takes an argument it fits only as a relation not yet decided (`Taken.waiting`): one
- * not fitting its parameter as the call instantiates it so far, a type parameter left unknown held
- * as it is. Undefined where each fits.
- */
-export function unsettledMisfit(
-  checker: Pick<CheckerContext, 'fitOf' | 'fitValue'>,
-  taken: Taken,
-  callArguments: readonly CallArgument[],
-): Inapplicability | undefined {
-  const misfits = [...taken.waiting].flatMap((index) => {
-    const instantiated = instantiatedFitOf(checker, taken, callArguments, index);
-    return instantiated === undefined || instantiated.fit !== undefined
-      ? []
-      : [{ index, expected: instantiated.expected }];
-  });
-  return misfits.length === 0 ? undefined : { kind: 'arguments', misfits };
-}
-
-/**
- * How the `index`-th argument fits its parameter as the call instantiates it so far: its type as
- * its value keeps it, a written literal's its literal (§4.3), and what the scope still infers as its
- * bounds tell, as a lambda's written parameters; the parameter's type, read alike; and the fit, if
- * any. Undefined for an argument of no type yet.
- */
-function instantiatedFitOf(
-  checker: Pick<CheckerContext, 'fitOf' | 'fitValue'>,
-  { inference, slots }: Taken,
-  callArguments: readonly CallArgument[],
-  index: number,
-): { readonly type: Type; readonly expected: Type; readonly fit: Fit | undefined } | undefined {
-  const argument = callArguments[index];
-  const given = argument?.literal ?? argument?.type;
-  const type = given === undefined ? undefined : inference.tentativeIn(given);
-  const slot = slots.get(index);
-  if (type === undefined || slot === undefined) {
-    return undefined;
-  }
-  const declared = inference.substituted(slot.type);
-  const expected = inference.tentativeIn(declared) ?? declared;
-  return { type, expected, fit: checker.fitValue({ type, numeric: argument?.numeric }, expected) };
 }
 
 /** The type arguments `written` gives `takes`' type parameters, in order (§8.1). */

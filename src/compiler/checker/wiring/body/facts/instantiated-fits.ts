@@ -12,7 +12,7 @@
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
-import type { FitStep } from '../../../surface/checked-body.ts';
+import type { FitStep } from '../../../surface/checked-fit.ts';
 import { numericType } from '../../../surface/constant-form.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
