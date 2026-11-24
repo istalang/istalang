@@ -1,276 +1,265 @@
 ---
-description: "proposal 20 of docs/proposals, trailing lambdas — deferred calls deferring every call and captured as lambdas, the block form `g { … }` whose parameters are named by the expected function type, named tuples (`(q: Int, r: Int)`, read by name or position, names never deciding fitting), a function's parameters as one tuple, and the std's callbacks named; split out of proposal 6 — read before specifying or implementing deferred calls, blocks after a call, tuple item names or function-type parameter names"
+description: "proposal 20 of docs/proposals, trailing lambdas — deferred calls as lambdas (`g f(args)`, one call, all of it later), the block form `g { … }` with `it` for a single parameter, the declared form `g fn(x): …`, which parameter a trailing lambda fills, and the `:` missing after a condition; split out of proposal 6 — read before specifying or implementing deferred calls or blocks after a call"
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-20
-last_updated: 2026-11-20
-tags: [proposal, language, functions, lambdas, tuples, deferred-calls]
+last_verified: 2026-11-24
+last_updated: 2026-11-24
+tags: [proposal, language, functions, lambdas, deferred-calls]
 ---
 
 # Proposal: trailing lambdas
 
 A block after a call is a lambda the call is given, as Kotlin's trailing lambda and Swift's
-trailing closure are. Its parameters are named by the function type it is expected as, which
-needs function types to name their parameters, and so tuples to name their items. Split out of
-proposal 6 (familiar forms) on 2026-11-20 with its decisions. The questions and their answers are
-in `docs/work/trailing-lambdas/decisions.md`, and the research in
+trailing closure are. A deferred call, `retry save(order)`, becomes the short form of one: all of
+it runs later. Split out of proposal 6 (familiar forms) on 2026-11-20, revised on 2026-11-24. The
+questions and their answers are in `docs/work/trailing-lambdas/decisions.md`, the research in
 `docs/work/trailing-lambdas/research.md`. Section numbers refer to the spec (`docs/spec/`).
 
 ```ista
-retry { save(order) }                       # a trailing lambda retry calls
-xs.map { it * 2 }                           # `it` is the name map's type gives its parameter
-xs.reduce(0) { acc + it }                   # two parameters, named acc and it
-hold onExit { if not shipped: release(item) }   # reads `shipped` when the holder is released
-
-fn divmod(a: Int, b: Int) -> (q: Int, r: Int): (math.div(a, b), a % b)
-divmod(7, 2).q                              # 3, the same item as divmod(7, 2).0
+retry { save(order)?; ship(order) }          # a trailing lambda retry calls
+retry(5) save(order)                         # the short form: one call, all of it later
+xs.map { it * 2 }                            # `it` is the single parameter
+xs.reduce(0) fn(acc, x): acc + x             # parameters declared: the language's lambda
+hold onExit { if not shipped: release(item) }    # reads `shipped` when the holder is released
+test("parses", setup) { check(it.parse()) }      # `it` is what setup gives
 ```
 
 ## Rules
 
-### 1. Deferred calls defer every call
+### 1. A trailing lambda
 
-- **`g expr`** gives `g` a function that computes `expr` when `g` calls it, `expr` being any
-  expression, binding as prefix `await`'s operand does (§10.3): `later x + 1` is
-  `(later x) + 1`. Today only a call may follow (error 5640).
-- **Every call is deferred:** in `g f(args)`, `f`'s arguments too:
-  `retry singleFn(g(), h(x, y))` calls `g`, `h` and `singleFn` each time `retry` runs it.
-- **It is a lambda.** The call captures as a lambda does (§6.4): a `let` is shared, read when the
-  function runs and assignable inside, its changes seen on both sides; a `const` is copied, which
-  reads the same. Locals declared inside are the function's own. To keep a value as it is now,
-  put it in a `const` first.
-- **What may start the operand.** After a deferred call's name, a token that can continue an
-  expression keeps that meaning: `(` a call, `[` an index, and the binary operators that can also
-  start one (`-`, `*`, `&`, `/`, `..`, `..=`, and `not` before `in`). Any other token that can start
-  an expression starts the operand: `later not ready`, `later "text"`, `later await x`.
-- **When it runs is `g`'s choice:** `retry` calls it at once and again on failure, `onExit` when
-  its disposable is released, a holder's `hold` and `start` at once (proposal 6, Rule 18).
-- **Inside.** `await` makes the function async, of the kind `g` takes (§6.4). `return`, and a `?`
-  that would return (on a `Result` or, under proposal 6, an optional), are compile errors inside,
-  so nothing written there reads as leaving the code around it; `break` and `continue` can't leave
-  it either (§6.4). A `&` argument compiles, as it does in a lambda (error 5643 goes).
-- **`spawn`, `runtime.delegate`, `rt.call` and `runtime.run`** follow (§14, §17.1):
-  `spawn purchase(load(id))` loads in the new instance, and
-  `await runtime.delegate fetch(build(x))` builds inside the job, after the commit, at least once,
-  with the job's mark. Their captures must be sendable (§7.4), which a `let`'s shared cell isn't, so
-  a `let` is put in a `const` first, and the error says so.
+- **`g { … }`**, and `g(its own args) { … }`, gives `g` a lambda whose body is the block. It runs
+  when `g` calls it: `retry` at once and again on failure, `onExit` when its disposable is
+  released, a holder's `hold` and `start` at once (proposal 6).
+- **It is a lambda** (§6.4): a captured `let` is shared, read when the lambda runs and assignable
+  inside, its changes seen on both sides; a `const` is copied. To keep a value as it is now, put it
+  in a `const` first.
+- **Inside**, a lambda's rules hold, with one exception: `return` is a compile error, so nothing
+  written in a block reads as leaving the code around it. `?` returns from the lambda, as in any
+  lambda: `retry { save(order)?; ship(order) }` gives `retry` the `Err`. `await` makes it async,
+  of the kind `g` takes; `break` and `continue` can't leave it; a `&` argument compiles.
+- **One line needs no `;`**: `xs.map { it * 2 }`. Its braces are the lambda's, not a block
+  expression's, so §10.1's rule for one-line blocks doesn't apply.
+- **Callable structs** take one as a call does: `handler { … }` gives `op_call` its lambda (§6.2).
 
-### 2. Trailing lambdas
+### 2. Its parameters
 
-- **`g { … }`**, and `g(its own args) { … }`, is a trailing lambda: its statements run inside the
-  function `g` gets, when `g` calls it. `g expr` is `g { expr }`. It fills `g`'s first
-  function-typed parameter its other arguments leave unfilled, as a deferred call does today.
-- **Parsing.** A `{` right after a camelCase name or path, or after `g(…)` on its line, opens a
-  trailing lambda; after a PascalCase name it is a struct literal (§5.2), as types are PascalCase
-  (§2.2).
-  - `if ready { go() }`, and the same after `elif`, `while` and `for`, is an error saying that a
-    condition ends with `:`, the habit Go, Rust and Swift bring.
-  - `retry:` followed by an indented block is an error suggesting `retry { … }`.
-- **Its parameters are named by its expected function type** (Rule 4): for
-  `map(self: Array<T>, f: M fn(it: T) -> U)`, `xs.map { it * 2 }` reads `it`. The form without
-  braces sees them too, since `g expr` is `g { expr }`: `xs.map double(it)`, `xs.each print(it)`.
-  It binds as tightly as `await`, so `xs.filter it > 0` is `(xs.filter it) > 0`, an error whose
-  message suggests braces.
-  - A parameter the type leaves unnamed can't be used inside: only a lambda, `fn(e): …`, reaches
-    it. A trailing lambda may ignore its parameters: `button.onClick { count += 1 }`.
-  - A name the expected type gives hides nothing: **a use of one that hides a name from outside is
-    a compile error at the use.** "From outside" is any name the trailing lambda could otherwise
-    reach: locals, parameters (an enclosing trailing lambda's too), the module's declarations,
-    imports and the prelude. A hidden name the trailing lambda never uses is fine.
-
-    ```ista
-    let it = 5
-    xs.map { it * 2 }                  # error: `it` is map's parameter here, hiding the variable
-    xss.map { it.map { it * 2 } }      # error at the inner `it`; write it.map(fn(y): y * 2)
-    ```
-  - **Overloads** are chosen by the other arguments first, as for a lambda with untyped
-    parameters. If the ones left name the parameters differently, the trailing lambda is an error
-    asking for a `fn(…)`.
-  - Kotlin's `xs.map { x -> x * 2 }` is an error saying that `map` names the parameter `it`, and
-    that `fn(x): x * 2` chooses another name.
-- **A callback's parameter names are part of its function's contract,** as parameter names already
-  are through named arguments: renaming one breaks callers' trailing lambdas.
-
-### 3. Named tuples
-
-- **A tuple type may name its items:** `(x: Int, y: Int)`, `(it: T,)`, or some of them,
-  `(it: T, Int)`. A name given twice in one tuple is an error, and so is a name starting with `_`:
-  an item isn't a field, so it shouldn't look private while readable everywhere.
-- **An item is read by position or by name:** for `t: (q: Int, r: Int)`, `t.0` and `t.q` are the
-  same item, a place as `t.0` is (§4.5). An item named like a method of tuples follows the rule for
-  a struct field named like a method.
-- **Only types name items.** A literal gives items in order: `(1, 2)`, never `(x: 1, y: 2)`. A value
-  takes its names from its type: `const p: (x: Int, y: Int) = (1, 2)`, or a function's result
-  type.
-- **Positions decide fitting; names never do,** as in C#. A tuple without names fits one with names
-  and the other way round, and two types naming a position differently fit each other. Overloads
-  whose parameter types differ only in names clash.
-- **A warning where names disagree.** Where a type naming a position meets one naming that
-  position differently, a warning says so:
+- **`it`** is the parameter when the function type it is expected as takes exactly one:
+  `xs.map { it * 2 }`. With none or several, the block binds no `it`, so `it` means what it means
+  outside, as in Kotlin: `xs.each { retry save(it) }` saves each item. With no `it` outside either,
+  a use says how many parameters the callee passes and suggests `fn(…)`. The block may ignore its
+  parameters: `button.onClick { count += 1 }`.
+- **`it` hides nothing.** Where a block binds `it`, a use of `it` while a name `it` is reachable
+  from outside (a local, a parameter, an enclosing block's `it`, the module's declarations,
+  imports, the prelude) is a compile error at the use; an `it` the block never uses is fine.
 
   ```ista
-  const d: (r: Int, q: Int) = divmod(7, 2)   # warning: position 0 is `q` there and `r` here
+  let it = 5
+  xs.map { it * 2 }                  # error: `it` would hide the variable
+  xss.map { it.map { it * 2 } }      # error at the inner `it`; write it.map(fn(y): y * 2)
+  xs.each { retry { save(it) } }     # fine: retry's block binds no `it`
   ```
+- **Declared parameters** take the language's lambda, written after the call on its line:
+  `xs.reduce(0) fn(acc, x): acc + x`, `pairs.map fn((k, v)): k`, `xs.each fn x: log(x)`. Several
+  statements go in a block, `fn(x): { … }`, as any lambda's do (§6.4). This form declares at least
+  one parameter; a lambda taking none is written with braces, so each case has one spelling.
+  Inside, it is a lambda in full: `return` returns from it.
+- **Overloads** are chosen by the other arguments first, as for a lambda with untyped parameters.
+  If those left take callbacks of different arities, a block is an error asking for `fn(…)`.
 
-  Fitting doesn't change. The same rule covers function types: `fn(a: T, b: T)` given where
-  `fn(b: T, a: T)` is expected warns.
-- **Where two types meet** in one value (`if`/`else` branches, an array literal's items), each
-  position keeps its name if both name it the same, and loses it otherwise.
-- **Names exist only at compile time.** A named tuple runs, compares with `==`, prints and goes to
-  JSON exactly as the same tuple without names does. Its keys stay its positions (`0 | 1`, for
-  proposal 12's `keyof`): `t.q` is another spelling of `t.0`. Patterns stay positional:
-  `const (q, r) = divmod(7, 2)`.
+### 3. Which parameter it fills
 
-### 4. A function's parameters are one tuple
+- **A trailing lambda is the argument for the function's last parameter,** as in Kotlin, and
+  that parameter must be function-typed; the arguments in parentheses fill the others as in any
+  call. Function-typed means its type, through aliases, is a function type; an optional function or
+  a type parameter isn't. One rule for every form: a block, a declared lambda and the short form.
+  Through a declaration it is that parameter's named argument, so the call is checked as
+  `g(args, cb: lambda)`; through a function value, its last positional argument.
+- **Parameters with defaults and an array rest may come before a function-typed last parameter**
+  (§6.1), so a callback with options stays last; it is the only parameter that may follow them. A
+  pack stays last, and a variant's fields keep today's order. Positional arguments fill parameters
+  in order; a rest takes the remaining ones; a later parameter is given by name.
 
-- **A function's parameters are always one tuple,** ordered, its items maybe named: `Fn`'s `Args`
-  (§6.4). A call's syntax only builds that tuple: by position, by name, from defaults, rests and
-  spreads, a deferred call or a trailing lambda. A named rest (proposal 12) is one struct item in
-  it: `get(url: String, ...opts: RequestOptions)` has the type
-  `fn(url: String, opts: RequestOptions) -> …`, so names decide inside that struct and positions
-  decide the parameter list. No struct converts to a tuple.
-- **Names decide a call only where a declaration is in hand,** which holds the names and the
-  defaults. A call of a function value stays positional: `f(it: 3)` is an error, since a function
-  value's type may name its parameters anything.
-- **Function types name their parameters** through `Args`: `Fn<(acc: A, it: T), A, M>`. The short
-  form takes the names and a mark parameter: `M fn(it: T) -> U` is short for `Fn<(it: T,), U, M>`,
-  as `live fn(A) -> R` is for `Fn<(A,), R, "live">`. A type whose `Send` is a type parameter is
-  still written as `Fn` (§6.4).
-- **Lambdas and functions named as values carry no names in their types,** so `xs.map(fn(n): …)`
-  and `xs.map(double)` fit any names and never warn.
+  ```ista
+  # retry(times: Int = 3, backoff: Duration = 1s, attempt: Fn<(), …>)
+  retry { save(order) }              # attempt = the block, the defaults for the rest
+  retry(5) { save(order) }           # times = 5
+  retry(backoff: 2s) save(order)     # the short form, the same rule
 
-### 5. The standard library's callbacks
+  # reduce(self: Array<T>, initial: A, f: Fn<(A, T), A, M>)
+  xs.reduce(0) fn(acc, x): acc + x   # initial = 0, f = the lambda
 
-- Every std callback taking parameters names them, written in the short form: `it` for the item,
-  as in Kotlin and Groovy; by role where there are two: `acc, it` for `reduce`, `a, b` for
-  comparing, `key, value` for maps. No std callback names a parameter like a prelude function,
-  which every caller would hit.
-- `reduce` gains an overload taking the initial value first, so `xs.reduce(0) { acc + it }` reads
-  as Kotlin's `fold`. The current order stays as the other overload.
+  fn log(level: String, ...parts: Array<String>, done: fn())
+  log("info", "a", "b") { flush() }  # parts = ["a", "b"], done = the block
+
+  fn f(cb: fn(), y: Int)             # f's last parameter isn't a function:
+  f(y: 2) { go() }                   # error: f takes no trailing lambda; write f(fn(): go(), 2)
+  ```
+- `retry` takes its callback last and `reduce` its initial value before its callback, as Kotlin's
+  `fold` and Swift's `reduce` do; each keeps one signature.
+
+### 4. The short form: a deferred call
+
+- **`g f(args)`** is `g { f(args) }`: one call written after `g` on its line, all of it later. Its
+  callee is a camelCase name or path (`user.save(order)`, `repo?.save(x)`), called with
+  parentheses, a trailing lambda or both: `hold onExit { … }` and `hold start { … }` are one call
+  each, their block being their own lambda. Its receiver and parenthesized arguments contain no
+  call, `await` or `?`: names, fields, indexes, literals, operators, `&` arguments and lambdas.
+  Anything more takes braces.
+
+  ```ista
+  spawn purchase(req)                # purchase(req) in the new instance (§17.1)
+  onExit log("bye " + name)          # reads name when the block ends
+  xs.map double(it)                  # `it` as in a block
+  retry f(g())                       # error: a call inside; write retry { f(g()) },
+                                     #   or const v = g() first to compute it now
+  retry load(id).process()           # error: write retry { load(id).process() }
+  ```
+  Go's `defer f(g())` runs `g` now; refusing the nested call keeps a Go reader from guessing
+  wrong. A `?` or `await` with no braces around it would belong to a lambda nobody sees.
+- **Nesting** reads from the right: `hold onExit cleanup()` is `hold { onExit { cleanup() } }`,
+  a deferred call counting as one call.
+- **Precedence** is prefix `await`'s (§10.3): `await retry fetch(id)` is `await (retry fetch(id))`.
+- **A missing comma.** `[a b(c)]` reads as a deferred call; where `a` takes no lambda, the error
+  points at the comma likely missing after it. `[a b]` and `[a 1]` are plain missing commas.
+- **`spawn`, `runtime.delegate`, `rt.call` and `runtime.run`** follow (§14, §17.1):
+  `await runtime.delegate fetch(x)` reads `x` inside the job, after the commit. Their lambdas must
+  be sendable (§7.4), which a `let`'s shared cell isn't, so a `let` is put in a `const` first, and
+  the error says so.
+
+### 5. Parsing
+
+- **A `{` on its line right after a camelCase name or member, its type arguments, or a call,
+  opens a trailing lambda;** after a PascalCase name it is a struct literal (§5.2). The last
+  segment decides, whatever comes before it: `math.Point{…}` builds a struct, while
+  `xs.map { … }.filter { … }`, `getUsers().map { … }` and `opt?.map { … }` pass lambdas. Casing is
+  enforced (§5.2), so the text alone decides.
+- **A call's result takes a trailing lambda too:** after a call that already has one, a `{` calls
+  its result, `g { a } { b }` being `(g { a }) { b }`, for a `g` giving a function.
+- **A `fn` right after one of these, on its line, opens a declared trailing lambda.**
+- **A head reads one expression, then its `:`.** After `if`, `elif`, `while`, `for` and `match`,
+  an expression with no `:` after it is an error; where that expression ends in a trailing lambda,
+  the message says that a condition ends with `:`, the habit Go, Rust and Swift bring.
+
+  ```ista
+  if xs.any {                        # a trailing lambda inside the condition, over lines
+      it > 0
+  }: go()
+
+  if ready {                         # error: a condition ends with `:`
+      go()
+  }
+  ```
+- `retry:` followed by an indented block is an error suggesting `retry { … }`.
 
 ## What changes in behaviour
 
 | Code | Today | Proposed |
 | --- | --- | --- |
-| `retry load(id).process()` | `load(id)` now, `process()` later | both later, reading `id` then |
-| `later x` for `later(f: fn() -> Int)` | error 5640: a call is expected | computes `x` when `later` calls it |
+| `retry { save(order) }` | error 5012: `retry` is not a struct | a trailing lambda |
+| `retry { save(order)?; ship(order) }` | error | `retry` gets the `Err` and tries again |
+| `retry { return 1 }` | error | still an error: no `return` in a block |
+| `retry(5) { save(order) }` | error | `attempt` the block, `times` 5 |
+| `fn f(cb: fn(), y: Int)` then `f(y: 2) { go() }` | error | still an error: `f`'s last parameter isn't a function |
+| `retry fetch(id)`, `id` a `let` | `id` read now | `id` read at each attempt |
+| `retry load(id).process()` | `load(id)` now, `process()` later | error: write braces |
+| `spawn charge(load(id))` | `load(id)` now | error: braces, or a `const` first |
+| `retry f(load()?)`, `retry f(await x)` | `load()?` and `await x` now | error: write braces |
 | `retry push(&xs, 1)` | error 5643 | compiles, as `fn(): push(&xs, 1)` does |
-| `retry { save(order) }` | error: a block after a name | a trailing lambda |
-| `retry { return 1 }` | error | still an error: no `return` inside |
+| `let n = 1` then `spawn work(n)` | copies `n` | error: a `let` can't be sent; put it in a `const` first |
 | `hold onExit { if not shipped: release(item) }` | error | reads `shipped` when the holder is released |
 | `hold start { await a() ⏎ await b() }` | error | runs concurrently, cancelled when `hold` is released |
-| `if ready { go() }` | error: a block after a name, no word of `:` | error: a condition ends with `:` |
-| `retry:` then an indented block | a label | error suggesting `retry { … }` |
 | `xs.map { it * 2 }` | error | the doubled items |
-| `xs.reduce(0) { acc + it }` | error | the sum |
-| `xs.map double(it)` | error 5640 | the items through `double` |
-| `let it = 5` then `xs.map { it * 2 }` | error | error: `it` hides the variable |
+| `xs.map double(it)` | error | the items through `double` |
+| `xs.reduce(0) fn(acc, x): acc + x` | error | the sum |
+| `xs.reduce { … }` | error | error: `reduce`'s callback takes two; write `fn(…)` |
+| `let it = 5` then `xs.map { it * 2 }` | error | error: `it` would hide the variable |
 | `xss.map { it.map { it * 2 } }` | error | error at the inner `it` |
-| `xs.map { x -> x * 2 }` | error | error naming `it` and `fn(x): x * 2` |
-| `divmod(7, 2).q`, the result typed `(q: Int, r: Int)` | error: no named tuples | `3` |
-| `const d: (r: Int, q: Int) = divmod(7, 2)` | error | compiles, with the name-mismatch warning |
-| `(x: 1, y: 2)` | error | still an error: a literal names no items |
-| `(_x: Int,)` as a type | error | still an error: no `_` item names |
-| `f(it: 3)`, `f` a function value | error | still an error: a function value is called by position |
-| `spawn charge(load(id))` | `load(id)` now | `load(id)` in the new instance |
-| `let n = 1` then `spawn work(n)` | copies `n` | error: a `let` can't be sent; put it in a `const` first |
+| `if ready { go() }` | error 5012: `ready` is not a struct | error: a condition ends with `:` |
+| `if xs.any { it > 0 }: go()` | error | `go()` when an item is positive |
+| `retry:` then an indented block | error 2130: a label stands only before a loop | error suggesting `retry { … }` |
 
 ## What changes in power
 
-**Gained.**
-- Deferred calls behaving as lambdas, any expression deferred, and a block form.
-- Callbacks written as Kotlin writes them, with names the callee chose and a reader can find.
-- Tuples with named items, for results such as `divmod`'s, read by name.
+**Gained.** Callbacks written as Kotlin and Swift write them; deferred calls behaving as the
+lambdas they are; a block form for cleanup, retries, holders and tests.
 
 **Not gained.**
-- Naming the items of a tuple literal: a struct names its fields, a tuple only labels its
-  positions.
-- Named arguments through a function value, a named rest's shorthand included:
-  `f(url, RequestOptions{retries: 3})` through a value of `get`'s type.
+- Parameters named by the callee: a block knows only `it`; more take `fn(…)`.
+- Named tuples, and names in function types: nothing here needs them.
 
 **Lost.** These change the meaning of code that compiles today (greenfield: no compatibility is
-kept): when a deferred call's nested calls run and what its captures read. A `spawn` reading a
-`let` stops compiling, and a `return` in a deferred call does too. Renaming a std callback's
-parameter now breaks trailing lambdas using it.
+kept): a deferred call's arguments are read when it runs, not when it is written, and one with a
+nested call, `await` or `?` stops compiling. A `spawn` reading a `let` stops compiling, and so does
+a `return` in a deferred call.
 
 ## Spec changes
 
-- **§6.5.** Rewritten: `g expr` with any expression at prefix `await`'s precedence, every call
-  deferred, captured as a lambda captures (§6.4), `&` allowed, the tokens that start the operand;
-  trailing lambdas, their parameters named by the expected type, and the hiding error. §14 and
-  §17.1 for `delegate`, `call`, `run` and `spawn`.
+- **§6.5.** Rewritten: trailing lambdas, `it` and its hiding error, the declared form, the
+  parameter a trailing lambda fills, the short form with its one call, the parsing rules.
+- **§6.4.** Lambdas point to §6.5 for the trailing forms.
+- **§6.2.** A callable struct takes a trailing lambda.
+- **§6.1.** Parameters with defaults and an array rest may come before a function-typed last
+  parameter, and only before it.
+  A call made later, a deferred or spawned one, reads its arguments when it runs.
+- **§19.** `retry` takes its callback last; `reduce` its initial value before its callback.
 - **§3.3.** A `{` after a camelCase name opens a trailing lambda (the bracket table).
-- **§11.1.** A condition followed by `{` is an error saying a condition ends with `:`.
-- **§4.5.** Named tuples: items named in types, read by name or position, names never deciding
-  fitting, the mismatch warning, joins; "No named tuples" goes.
-- **§6.1, §6.4.** A function's parameters are one tuple a call's syntax builds; named arguments
-  need a declaration; function types name their parameters; the short form takes a mark
-  parameter. The functions chapter and the tuples chapter state this once, and others point there.
-- **§7.4, §17.1.** A `let` sent through `spawn` and its kin: the error and the `const` copy.
-- **§19.** Each std callback's parameter names; `reduce`'s second overload.
-- **Cheat sheet:** trailing lambdas and named tuples.
+- **§10.1.** A trailing lambda's one-line body needs no `;`.
+- **§11.1.** A head missing its `:` after a trailing lambda: the message.
+- **§7.4, §14, §17.1.** A `let` sent through `spawn` and its kin: the error and the `const` copy;
+  `spawn`'s and `delegate`'s deferred calls read their arguments in the new instance or the job.
+- **Cheat sheet:** trailing lambdas.
 
 ## Implementation notes
 
-1. **Deferred calls.** They are desugared in the checker (`checker/desugaring/deferred-calls.ts`)
-   to `Call.given` and a lambda over hoisted constants. Lambdas already share captured `let`s
-   through cells, and a durable `retry` runs with them. The desugaring becomes a plain lambda.
+1. **Deferred calls** are desugared in the checker (`checker/desugaring/deferred-calls.ts`) to
+   `Call.given` and a lambda over hoisted constants. That desugaring is deleted: the
+   parser builds the trailing lambda, and the checker binds it as an argument. Lambdas already share captured `let`s through cells, and a durable `retry`
+   runs with them.
    - A deferred lambda doesn't become async on `await` today (5022).
-   - `ReturnScope` (`closures/returns.ts`) already refuses `return` and `?` in bodies that aren't
-     functions; it must count an optional's `?` (proposal 6, Rule 11) as returning.
-   - The parser's starts, the `if ready {` message, the formatter and the editor.
-2. **Names as spelling, not identity.** The compiler decides that two types are the same by their
-   keys (`checker/types/identity/type-keys.ts`); every cache keyed by a type uses that key. Item
-   names are part of how a tuple is written, as an alias name is (`spelledKey`), never of its key.
-   This is written into `docs/arch/architecture.md` before the work starts:
-   - one constructor builds every tuple type with its names and rejects a name given twice; every
-     path that makes a tuple (writing one, substitution, inference) goes through it;
-   - a join keeps a position's name only where both sides agree;
-   - a cache keyed by identity could hand back the first tuple's names: one that worked out
-     something for `(q: Int, r: Int)` would answer `(a: Int, b: Int)` with `q` and `r`, and `t.a`
-     would fail. Every cache whose answer depends on names includes them in its key; the work
-     finds those caches and tests that case.
-3. **A trailing lambda's scope** comes from its expected `Fn` type's names, so its body waits as an
-   untyped lambda's does. The hiding check reads the scope chain at each use.
-4. **The mismatch warning** is reported where fitting pairs two named positions, outside probes, so
-   overload choice reports nothing for a candidate it drops.
+   - `ReturnScope` (`closures/returns.ts`) refuses `return` and `?` in bodies that aren't
+     functions; a trailing block is a function that refuses `return` only.
+2. **The parser:** a `{` or `fn` after a call's head, the short form's one-call check with its
+   suggestion, the message for a head missing its `:`, `retry:`. The formatter and the editor
+   follow.
+3. **`it`** is the parameter of a lambda whose arity waits on its expected type, as an untyped
+   lambda's parameter types do (§6.4). The hiding check reads the scope chain at each use.
+4. **Which parameter:** the checker binds a trailing lambda as the argument for each candidate's
+   last parameter (the last positional argument of a function value); later phases read it through
+   the binding like any argument. The declaration check lets defaults and an array rest precede a
+   function-typed last parameter. `retry` and `reduce` reorder.
 5. **Migration.** About 73 `spawn` deferred calls in `.ista` files, more in TS tests, and the
-   `retry` and `delegate` ones: each is checked for whether computing its arguments later changes
-   anything, and a `let` it sends gets a `const` copy. Error 5001's sendable message gains the
-   `const` hint. A `let` a deferred call reads in durable code is now a cell, which changes the
-   frame's layout: no bug, but snapshot tests change.
-6. **The std.** Its `Fn<…>` callbacks: 18 taking one parameter, 3 comparers and `reduce` move to
-   the short form with names; the 18 taking none and the 5 taking a pack keep `Fn<…>`. A test
-   checks that no std callback names a parameter like a prelude function.
-7. **Tests** (fast-check, beside the code): `g expr` runs as `g(fn(): expr)`; a named tuple fits its
-   unnamed form both ways and reads the same by name and by position; every row of the behaviour
-   table.
+   `retry` and `delegate` ones: one with a nested call gets braces or a `const` first, by whether
+   computing it later changes anything; a `let` it sends gets a `const` copy. A captured `let`
+   refused as unsendable gets its own diagnostic with the `const` hint (today it falls to 5001's
+   generic mismatch). A `let` a deferred call reads in durable code is now a cell; no golden or
+   snapshot pins frame layout. Tests passing `fn(): { … }` as their last argument may move to
+   blocks.
+6. **Tests** (fast-check, beside the code): `g { e }` runs as `g(fn(): e)`; the short form runs as
+   its braced form; the filled parameter for every mix of named, positional and trailing; every
+   row of the behaviour table.
 
 ## Decisions (the human's)
 
-1. **Deferred calls defer every call, with a block form, and are lambdas** (proposal 6's T18 and
-   its decisions 13, 20 and 21, from the 2026-11-18 spec audit). `g expr` takes any expression,
-   binding as `await`'s operand. A block opens after a camelCase name only, struct literals keeping
-   PascalCase. A `let` is shared and assignable, so cleanup reads variables when it runs, and a
-   `const` is copied; no eager-capture syntax, since a `const` declared just before does it. No
-   `return` inside, and a `?` that would return is refused with it.
-2. **`{` stays the block's opener**, with a targeted error on `if`, `elif`, `while` and `for`
-   heads.
+1. **Deferred calls are lambdas,** and every part of one runs later (proposal 6's T18 and its
+   decisions 13, 20 and 21). A `let` is shared and assignable, so cleanup reads variables when it
+   runs; a `const` is copied; no eager-capture syntax, since a `const` declared just before does it.
+2. **`{` opens the block,** after a camelCase name only, struct literals keeping PascalCase; no `()`
+   is required before it.
 3. **A `&` argument compiles inside,** as a lambda allows it.
-4. **A trailing lambda's parameters are named by the expected function type;** unnamed ones are
-   unusable there; a use hiding an outer name is an error.
-5. **The names are written in the type:** tuples name their items, `Fn`'s tuple names the
-   parameters, and the short form takes a mark parameter.
-6. **The std names its item `it`,** and two parameters by their roles.
-7. **Named tuples,** read by name or position.
-8. **Positions decide fitting;** names never do.
-9. **Only types name items;** literals give items in order.
-10. **A warning where names disagree.**
-11. **No item name starts with `_`.**
-12. **`reduce` gains an overload** taking the initial value first.
-13. **A function's parameters are one tuple** that the call's syntax builds; the spec says so once.
-14. **Split out of proposal 6** (2026-11-20), so its design and plan stand on their own.
-15. **What may start a deferred call's operand** (Rule 1; 2026-11-20): a token that can continue an
-    expression keeps that meaning (`(`, `[`, `-`, `*`, `&`, `/`, `..`, `..=`, `not` before `in`);
-    any other token that can start an expression starts the operand.
+4. **No `return` in a block; `?` returns from it** (2026-11-24), as in any lambda, so `retry`'s
+   `Result` callbacks read naturally.
+5. **`it` for a single parameter,** an error where it would hide an outer name; a block with
+   none or several binds no `it`, which then means the outer one, as in Kotlin; no parameter names
+   taken from the callee's type, so no named tuples and no names in function types (2026-11-24).
+6. **Declared parameters take the language's lambda after the call,** `g fn(x): …`, with at least
+   one parameter (2026-11-24). No hint for Kotlin's `{ x -> … }`: `->` is handle access.
+7. **A trailing lambda is the argument for the function's last parameter,** which must be
+   function-typed, as in Kotlin (2026-11-24); defaults and a rest may precede it. `retry` takes its
+   callback last, `reduce` its initial value first, each with one signature.
+8. **The short form is one call, with no call, `await` or `?` inside** (2026-11-24); anything more
+   takes braces.
+9. **A head reads one expression, then its `:`;** the message names the habit when the expression
+   ends in a trailing lambda (2026-11-24).
+10. **Split out of proposal 6** (2026-11-20), so its design and plan stand on their own.

@@ -40,7 +40,7 @@ tags: [tracker]
 | [Proposal 6, familiar forms](../proposals/done/6-familiar-forms.md) ([plan](familiar-forms/plan.md)) | All twelve implementation batches integrated. P19 can take optional propagation independently at `69bea17fb`. Enum constants resolved B195 and the qualified-pattern case of B183. Lifetimes resolved B154. Rules 1 and 10 belong to P19, and Rule 12 belongs to P20. |
 | Proposal 19, narrowing ([plan](narrowing/plan.md), [design and open questions](narrowing/design.md#open-questions)) | WIP. Release scope and compatibility decisions await finalization. P6 supplies optional propagation; P19 owns redundancy warnings. |
 | Proposal 12, variadic tuples ([plan](variadic-tuples/plan.md), [design and open questions](variadic-tuples/design.md#open-questions)) | WIP. Independent plan for products, rests, brackets and pattern refinement. |
-| Proposal 20, trailing lambdas (`docs/proposals/20-trailing-lambdas.md`, `docs/work/trailing-lambdas/`) | not planned: split out of proposal 6 |
+| Proposal 20, trailing lambdas (`docs/proposals/20-trailing-lambdas.md`, `docs/work/trailing-lambdas/`) | plan approved 2026-11-24 (3 review passes); phases not started |
 
 ## Filed
 
@@ -83,7 +83,7 @@ Language or toolchain features deferred by decision, not defects.
 | F36 | A keyed read (`d.city`, proposal 16) denotes its `index` call alone. Go-to-definition and rename could also reach the field its key names, as a String key does (`lookup/key-denotations.ts`), once the denotation contract says how the call and the field share one name (hover, `declarationsOf`, `lookup.sweep.test.ts`). | medium | proposal 16 | keyed-members-type-loops plan review 2026-11-15 |
 | F37 | Completion after `S[K].` (a type indexed by a key written before `.`, proposal 17) offers no static functions, as completion after a type parameter's `.` does; offer them through the field type the call reads as its owner (`namedType`, `completion/places/member.ts`). | low | proposal 17 | keyed-members-type-loops P17 review 2026-11-15 |
 | F38 | An `internal` visibility between `_` (private to its module) and public: names std modules (and later a package's modules) share without user programs seeing them. Today `endings.resultOfEnding` is public in a module nobody imports by default, which stands in for it. | medium | none | ir-first R1 2026-11-17 |
-| F40 | A named rest through a function value: `get(url: String, ...opts: RequestOptions)` has the type `fn(url: String, opts: RequestOptions) -> …`, so a call through a value passes `RequestOptions{retries: 3}` whole, where a direct call writes `retries: 3`. A function type keeping the rest's `...` would let a value's call take named arguments for it. | medium | proposal 12's named rests, proposal 20 | proposal 6 planning 2026-11-20 |
+| F40 | A named rest through a function value: `get(url: String, ...opts: RequestOptions)` has the type `fn(url: String, opts: RequestOptions) -> …`, so a call through a value passes `RequestOptions{retries: 3}` whole, where a direct call writes `retries: 3`. A function type keeping the rest's `...` would let a value's call take named arguments for it. | medium | proposal 12's named rests | proposal 6 planning 2026-11-20 |
 | F41 | Whether `export … from` (proposal 6, Rule 4) may re-export from a package's `_` internal modules (proposal 18). | easy | proposal 18 | proposal 6 planning 2026-11-20 |
 
 ### Performance (P)
