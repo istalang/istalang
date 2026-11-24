@@ -61,15 +61,15 @@ const scenarios = {
     '    else: Ok(attempts->value.length())',
     '  }',
     '  const started = time.now().value',
-    '  const result = await futures.retry(attempt, backoff: 1s)',
+    '  const result = await futures.retry(backoff: 1s, attempt: attempt)',
     '  same(result, Ok(3)) and [for at in attempts->value: at - started] == [0, 1000, 3000]',
   ],
   retryFailingTwice: [
     '  const attempts = new Shared<Int>{value: 0}',
     '  const attempt = fn() -> Outcome: { attempts->value += 1; Err("attempt " + attempts->value) }',
-    '  same(await futures.retry(attempt, 2, 1s), Err("attempt 2"))',
+    '  same(await futures.retry(2, 1s, attempt), Err("attempt 2"))',
   ],
-  retryOfNoAttempt: 'same(await futures.retry(fn() -> Outcome: Ok(1), 0), Ok(1))',
+  retryOfNoAttempt: 'same(await futures.retry(0, attempt: fn() -> Outcome: Ok(1)), Ok(1))',
 } satisfies Record<string, string | readonly string[]>;
 
 type Scenario = keyof typeof scenarios;

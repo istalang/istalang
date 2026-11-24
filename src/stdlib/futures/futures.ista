@@ -122,9 +122,9 @@ K async fn timeout<T, K in Persistence>(future: Future<T, K>, limit: time.Durati
 # Calls `attempt` until it gives an `Ok`, at most `times` times, waiting `backoff` before the first
 # retry and twice as long before each next one: the first `Ok`, or the last `Err`.
 K async fn retry<T, E, K in Persistence>(
-  attempt: Fn<(), Future<Result<T, E>, K>, K>
   times: Int = 3
   backoff: time.Duration = 1s
+  attempt: Fn<(), Future<Result<T, E>, K>, K>
 ) -> Result<T, E>:
   if times < 1:
     panic("retry needs at least one attempt, not " + times + ".")
