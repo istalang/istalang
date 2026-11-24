@@ -208,7 +208,7 @@ hold.it work()             # work is ista: the holder is at least ista
 - **Between types that convert into each other,** the least wrapped wins. A conversion applies once,
   so `Int` and `(Int,)` join to `Int`, and `Int`, `(Int,)` and `((Int,),)` join to `(Int,)`, the only
   one the other two convert into.
-- [P6 Rule 3](../6-familiar-forms.md#3-numbers-built-in-context) specifies contextual numeric construction before this join commits to a representation.
+- [P6 Rule 3](6-familiar-forms.md#3-numbers-built-in-context) specifies contextual numeric construction before this join commits to a representation.
 - **An ordered position joins by its order** (Rule 14.1): bounds on a mark or a sendability join to
   the least element of the order above every bound, as §9.2 settles a mark. `"simple"` and
   `"ista"` join to `"ista"`, so a holder given a simple call and then an ista one is an ista holder;
@@ -357,7 +357,7 @@ hold.it work()             # work is ista: the holder is at least ista
 
 ### 10. A literal type's identity includes its base
 
-- The integer singleton `1` has base Int. `let n = 1` widens to Int and `let p = 1.0` has type Float. Only String, Int and Bool have written literal types (§4.3). The original sketch of exact-decimal atoms under Float was prospective. [P6 Rule 3](../6-familiar-forms.md#3-numbers-built-in-context) specifies exact fractional constants.
+- The integer singleton `1` has base Int. `let n = 1` widens to Int and `let p = 1.0` has type Float. Only String, Int and Bool have written literal types (§4.3). The original sketch of exact-decimal atoms under Float was prospective. [P6 Rule 3](6-familiar-forms.md#3-numbers-built-in-context) specifies exact fractional constants.
 
 ### 11. Widening, one operation, by variance
 

@@ -1,7 +1,7 @@
 ---
 description: P6 language rules, post-P21 baseline and observable changes in calls, numeric literals, ranges, modules, fields and lifetimes. Read when checking a P6 language rule or migrating older code.
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-24
 last_updated: 2026-11-24
@@ -10,7 +10,7 @@ tags: [proposal, language, patterns, annotations, stdlib, literals, lifetimes]
 
 # Proposal: familiar forms
 
-P6 implements familiar spellings drawn from the [FormBuilder examples](../review/guessed-forms.md) and the [spec audit](../review/spec-audit-2026-11-18.md). Comparisons with the old language use the P21 compiler at `b0b5024d0`. The [post-P21 review](../work/familiar-forms/post-p21-review.md) records how the design changed. Rules 1 and 10 moved to P19 (narrowing), and Rule 12 moved to P20 (trailing lambdas). Their numbers stay for existing references. Section numbers refer to the language spec.
+P6 implements familiar spellings drawn from the [FormBuilder examples](../../review/guessed-forms.md) and the [spec audit](../../review/spec-audit-2026-11-18.md). Comparisons with the old language use the P21 compiler at `b0b5024d0`. The [post-P21 review](../../work/familiar-forms/post-p21-review.md) records how the design changed. Rules 1 and 10 moved to P19 (narrowing), and Rule 12 moved to P20 (trailing lambdas). Their numbers stay for existing references. Section numbers refer to the language spec.
 
 ```ista
 import Decimal from 'decimal'
@@ -46,7 +46,7 @@ The annotations are ordinary prelude structs placed on function declarations in 
   - **Formatting.** A written method or qualified module call can take its canonical name when ordinary lookup on that receiver or module finds only the intended target. For example, `xs.any(predicate: f)` can become `xs.some(test: f)`, and `futures.some(fs)` can become `futures.any(fs)`. Map explicit labels by their parameter positions and keep the written argument order. When another overload competes, the formatter keeps the call as written. Function values, unqualified calls and uses lacking one accessible target keep their spelling too.
   - **Editor.** Show the alias target in a hint, hover and go-to-definition. An explicit rewrite uses the same simple call rule as formatting. A competing overload produces a refusal and zero edits. An alias supplies a source-level spelling. The ordinary declaration owns any host start key, entry point, test suite or runtime disposal hook.
 - **`@Warn{"message"}`** marks a function whose every call, and every use as a value, is a warning carrying the message (5915). `ista check` reports it and the language server shows it, as every checker diagnostic is. The function itself is ordinary: calling it does what its body does.
-- **Standard aliases** are listed in [§19.2](../spec/19-standard-library/02-standard-modules.md#standard-function-aliases). The array and futures spellings below preserve each domain’s canonical operation.
+- **Standard aliases** are listed in [§19.2](../../spec/19-standard-library/02-standard-modules.md#standard-function-aliases). The array and futures spellings below preserve each domain’s canonical operation.
   `Map.includes` stays the function `in` calls, now an alias of `has` instead of a function calling it, and `WeakMap.includes` alike. Because `in` calls it, the formatter leaves `in` as written; only a written call `m.includes(k)` is rewritten. On arrays, `any/all` are predicate aliases for `some/every`. In `futures`, `some/every` are aliases for the asynchronous combinators `any/all`. The formatter uses each domain’s canonical spelling when the rewrite preserves bindings.
 - **Std additions and warnings:**
   - **`unique()`** on an `Array<T>`: the items in their first order, each kept once by `==` (§10.2).
@@ -138,7 +138,7 @@ Proposal 19 (narrowing) carries it.
 Implemented in §12. The behavior table retains its pre-P6 baseline.
 
 - `x?` on a value whose type holds `None` gives the value without `None`, or returns `none` from the enclosing function, whose result type must hold `None`. `?` on a `Result` is unchanged (§12).
-- Follow §10.4’s presence test for a boxed `any(Sendable)`: a boxed `none` propagates, and a present value (even a boxed Result) continues in its present representation. An explicitly mixed `Result<T,E> | None` is a compile error under `?`: take it apart with `match`. A `Result`'s `?` in a function returning an optional, or an optional's in one returning a `Result`, requires an explicit conversion. The two `match` examples in [§12](../spec/12-errors-and-panics/00-errors-and-panics.md) turn `none` into `Err("missing")` and an `Err` into `none`.
+- Follow §10.4’s presence test for a boxed `any(Sendable)`: a boxed `none` propagates, and a present value (even a boxed Result) continues in its present representation. An explicitly mixed `Result<T,E> | None` is a compile error under `?`: take it apart with `match`. A `Result`'s `?` in a function returning an optional, or an optional's in one returning a `Result`, requires an explicit conversion. The two `match` examples in [§12](../../spec/12-errors-and-panics/00-errors-and-panics.md) turn `none` into `Err("missing")` and an `Err` into `none`.
 - `x?` on a value whose type holds neither `None` nor a `Result` is a compile error, as `??` on a non-optional is (5406). Proposal 19 makes the three of them warnings.
 - Ordinary returns and the tail infer the function’s result before its early exits are checked. `fn pass(x: Int?) -> Int?: x?` accepts the absent exit. Without the annotation, its inferred `Int` result rejects it.
 - `x?.b` stays an optional chain (§10.4), `?.` being one token: propagating, then reading, is `(x?).b`.
@@ -398,8 +398,8 @@ Implemented. See §6.2 for the callable-struct contract.
 
 ## Implementation notes
 
-The [batch contracts and acceptance cases](../work/familiar-forms/research.md) identify the compiler, standard library and tooling changes. The [post-P21 checks](../work/familiar-forms/revalidation.md) record the pre-P6 behavior for comparison.
+The [batch contracts and acceptance cases](../../work/familiar-forms/research.md) identify the compiler, standard library and tooling changes. The [post-P21 checks](../../work/familiar-forms/revalidation.md) record the pre-P6 behavior for comparison.
 
 ## Decisions (the human's)
 
-The [numbered decision record](../work/familiar-forms/decisions.md#numbered-decisions-from-the-proposal) includes the original choices, supersessions and the decisions made after P21.
+The [numbered decision record](../../work/familiar-forms/decisions.md#numbered-decisions-from-the-proposal) includes the original choices, supersessions and the decisions made after P21.

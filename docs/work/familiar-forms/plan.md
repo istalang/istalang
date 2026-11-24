@@ -10,7 +10,7 @@ tags: [plan, proposal-6, familiar-forms]
 
 # Familiar forms implementation plan
 
-P21 and the type-algebra refactor are on main at `b0b5024d0`. The [proposal](../../proposals/6-familiar-forms.md) is the language contract. The [baseline checks](revalidation.md) distinguish new behavior from regression controls. The [implementation contracts](research.md) give each batch its tests and shared surfaces.
+P21 and the type-algebra refactor are on main at `b0b5024d0`. The [proposal](../../proposals/done/6-familiar-forms.md) is the language contract. The [baseline checks](revalidation.md) distinguish new behavior from regression controls. The [implementation contracts](research.md) give each batch its tests and shared surfaces.
 
 **Process.** Review the operator rename before moving the declarations it renames. Optional propagation can run alongside it and ship independently for P19. Keep the range representation, the type algebra and the module graph in separate reviewed batches because each affects different public contracts. The [independent review](post-p21-review.md) records the verdict and the two subsequent decisions on branches and futures.
 
