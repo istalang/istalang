@@ -974,7 +974,7 @@ M fn some<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
 M fn every<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   not self.some(fn item: not test(item))
 
-M fn reduce<T, A, M in Mark>(self: Array<T>, f: Fn<(A, T), A, M>, initial: A) -> A:
+M fn reduce<T, A, M in Mark>(self: Array<T>, initial: A, f: Fn<(A, T), A, M>) -> A:
   let result = initial
   for item in self: result = f(result, item)
   result

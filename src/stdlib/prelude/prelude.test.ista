@@ -36,10 +36,10 @@ fn arrays() -> Array<Test>: [
       assertEq([[[1]], [[2]]].flat(), [[1], [2]])
     })
     test("reduce folds from the initial value, which an empty array gives back", fn(): {
-      assertEq([1, 2, 3].reduce(fn(sum, n): sum + n, 0), 6)
-      assertEq([1, 2].reduce(fn(text, n): text + n, ">"), ">12")
+      assertEq([1, 2, 3].reduce(0) fn(sum, n): sum + n, 6)
+      assertEq([1, 2].reduce(">", fn(text, n): text + n), ">12")
       const empty: Array<Int> = []
-      assertEq(empty.reduce(fn(sum, n): sum + n, 7), 7)
+      assertEq(empty.reduce(7, fn(sum, n): sum + n), 7)
     })
   ])
   group("searching", [
