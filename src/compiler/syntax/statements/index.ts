@@ -34,29 +34,17 @@ interface ExpressionStatement extends NodeOf<'ExpressionStatement'>, Annotatable
 }
 
 /**
- * `let x = 1`, `const a, b = pair`, and with a `hold` the `hold let`, `hold const` and `hold _`
- * forms, whose holdings last until the enclosing function ends, or the loop, block or function
- * `hold` names (§7.1, §16). `hold _` means `hold const _`, so it is stored that way. `transient let`
- * declares a variable the outermost call of its function makes and the calls nested in it share
- * (§7.1); the grammar lets it modify a `let` alone, never with a `hold`.
- *
  * Each target is a pattern (§4.5): a name, `_`, or a tuple or struct pattern destructuring the
  * value, nested at will. Several targets destructure a tuple, as if parenthesized. A target must
  * always match, which the checker enforces; the parser reads any pattern.
  */
 export interface VariableDeclaration extends NodeOf<'VariableDeclaration'>, Annotatable {
-  readonly hold: Hold | undefined;
   readonly isTransient: boolean;
   readonly isMutable: boolean;
   /** Several targets destructure a tuple; `_` is an unnamed one. */
   readonly targets: readonly Pattern[];
   readonly type: TypeNode | undefined;
   readonly initializer: Expression;
-}
-
-/** `hold`, or `hold(name)` naming the loop, block or function the holdings last until (§16). */
-export interface Hold extends NodeOf<'Hold'> {
-  readonly label: Identifier | undefined;
 }
 
 /**
@@ -112,22 +100,10 @@ export interface While extends NodeOf<'While'>, Annotatable {
   readonly body: Block;
 }
 
-/**
- * `batch:` then an indented block: a block a `hold(batch)` inside it names, holding until it ends
- * (§7.1). A statement of type `Unit`; `break` and `continue` name loops only.
- */
-export interface LabelledBlock extends NodeOf<'LabelledBlock'>, Annotatable {
-  readonly label: Identifier;
-  readonly body: Block;
-}
-
 /** A loop (§11.1), which `break` and `continue` leave. */
 export type Loop = For | FieldLoop | While;
 
-/** A scope a label may name (§7.1, §11.1): a loop, or a block only `hold` names. */
-export type LabelledScope = Loop | LabelledBlock;
-
-/** `drop expr`: discards a value, disposing it if nothing else holds it (§16). */
+/** `drop x` releases the local variable holding a disposable (§16). */
 export interface Drop extends NodeOf<'Drop'>, Annotatable {
   readonly value: Expression;
 }
@@ -143,8 +119,4 @@ export type Statement =
   | For
   | FieldLoop
   | While
-  | LabelledBlock
   | Drop;
-
-/** Nodes that occur only as parts of a statement. */
-export type StatementPart = Hold;

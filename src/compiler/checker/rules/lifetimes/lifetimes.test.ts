@@ -89,7 +89,7 @@ describe('the lifetime rule', () => {
       [
         'const s = Slot.create<Pending>()',
         'const t = s.take()',
-        '_ = s.put(Pending{take: t})',
+        'const put = s.put(Pending{take: t})',
       ].join('\n'),
       ['struct Pending:', '  take: Future<Pending, "ista">'],
     );
@@ -104,7 +104,7 @@ describe('the lifetime rule', () => {
   });
 
   it('accepts a closure calling itself through its captured `let`', () => {
-    const source = inSubject('let f: fn() -> Int = fn: f()\ndrop f()');
+    const source = inSubject('let f: fn() -> Int = fn: f()\n_ = f()');
     expect(findingsIn(source)).toEqual([]);
   });
 
@@ -114,7 +114,7 @@ describe('the lifetime rule', () => {
         'const l = new Lease{n: 1}',
         'let f: fn() -> Int = fn: l->n',
         'f = fn: l->n + f()',
-        'drop f()',
+        '_ = f()',
       ].join('\n'),
     );
     expect(findingsIn(source)).toEqual(['10:write']);
@@ -138,7 +138,7 @@ describe('the lifetime rule', () => {
     expect(findingsIn(sourceOf('transient let'))).toEqual(found);
   });
 
-  it('accepts a reader held in a transient while a callback runs, restored by a defer', () => {
+  it('accepts a reader held in a transient while a callback runs, restored on exit', () => {
     const source = [
       lease,
       'shared struct Reader:',
@@ -147,7 +147,7 @@ describe('the lifetime rule', () => {
       '  transient let current: Reader? = none',
       '  const outer = current',
       '  current = ctx',
-      '  _ = defer(fn(): {',
+      '  const cleanup = onExit(fn(): {',
       '    current = outer',
       '  })',
       '  callback(outer)',

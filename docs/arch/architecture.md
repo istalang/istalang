@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -280,7 +280,7 @@ src/
                                                                  (places.ts), each exit and branch test (exits.ts), and the blocks' order with each field
                                                                  loop's passes run once per field (layout.ts); the one place a body's `await`s and
                                                                  `select`s are lowered (flow-waits.ts); which reads hold what they read (held-reads.ts),
-                                                                 how each value is used (uses.ts), the arrays `hold`s keep into (hold-lists.ts), and how a
+                                                                 how each value is used (uses.ts), and how a
                                                                  root gives its value (flow-end.ts)
     compile.ts          pipeline coordinator and public compiler API
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,
@@ -406,6 +406,8 @@ Sugar is split by whether it has typing consequences:
 - **Done in a body's flow** (`checker/rules/flow/build/`, which lowering writes from), following the checker's decisions: `?.`/`??`/`is` as branches, comprehensions as loops, a struct literal's defaults as its fields function's call. **Done mechanically in lowering**: overload bodies (a prologue computing their defaults), conversions into unions, instantiation, capture structs.
 
 Each phase returns its diagnostics as values; there is no global sink. Codes are unique, with one catalog per phase.
+
+A synchronous call’s lifetime summary can distinguish a producer from its result (`checker/rules/lifetimes/producer.ts`). The reach analysis follows the invocation result through the original control flow. When every returning path invokes the producer once and preceding effects permit it, a caller with a known closure supplies that result from the closure’s capture slots. Other calls use the ordinary summary. A summary records caller-visible storage that may be overwritten, including writes that add no reach edge. Overwriting a variable or captured cell invalidates facts about its previous callable or future. This lets a holder accumulate results that share a child while preserving the check for a result that reaches the holder itself.
 
 ## Seams and composition
 

@@ -28,9 +28,7 @@ export function declareTargets(
   const typed = owner.kind === 'Parameter' ? typingPattern(owner) : undefined;
   const bindings = walkTargets(context, declaredTargets(owner), type, { site: owner, typed });
   for (const { name, type: part } of bindings) {
-    if (name.kind === 'Identifier') {
-      context.variables.declare(name, part);
-    }
+    context.variables.declare(name, part);
   }
   context.variables.recordTargets(owner, bindings);
 }

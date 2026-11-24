@@ -37,7 +37,7 @@ const namings = (type: string): readonly (readonly [string, string])[] => [
 
 /** The type checking `main` gave the value `naming` makes, alone in its body. */
 function valueTypeOf(naming: string): string | undefined {
-  const text = `import * as lib from 'lib'\n${declarations}\nfn main():\n  const value = ${naming}\n  drop value\n`;
+  const text = `import * as lib from 'lib'\n${declarations}\nfn main():\n  const value = ${naming}\n  _ = value\n`;
   const { checker, module, first } = checkedMain(text, { lib });
   const node = first('TypeApplication') as TypeApplication;
   const type = checker.lookup.bodyHolding(module, node)?.typeOf(node);
@@ -58,14 +58,14 @@ describe('a function named as a value with type arguments', () => {
 
   it('is a bare variant where the expected function type gives its enum', () => {
     const text =
-      'fn main():\n  const ok: fn(Int) -> Result<Int, String> = Ok<Int, String>\n  drop ok\n';
+      'fn main():\n  const ok: fn(Int) -> Result<Int, String> = Ok<Int, String>\n  _ = ok\n';
     expect(reported(text)).toEqual(reportedNothing);
   });
 
   it('leaves a defaulted type parameter to the expected type, then to its default', () => {
     const inferred = 'const f: fn(Int) -> Result<Int, String> = Result.Ok<Int>';
     const defaulted = 'const g: fn(Int) -> Result<Int, Error> = Result.Ok<Int>';
-    expect(reported(`fn main():\n  ${inferred}\n  ${defaulted}\n  drop f\n  drop g\n`)).toEqual(
+    expect(reported(`fn main():\n  ${inferred}\n  ${defaulted}\n  _ = f\n  _ = g\n`)).toEqual(
       reportedNothing,
     );
   });
@@ -78,11 +78,11 @@ describe('a function named as a value with type arguments', () => {
 
   it('leaves a defaulted type parameter to the call it is passed to', () => {
     const text = lines(
-      'fn takeOk(f: fn(Int) -> Result<Int, String>) -> Int: { drop f; 0 }',
-      'fn takeErr(f: fn(String) -> Result<Int, String>) -> Int: { drop f; 0 }',
+      'fn takeOk(f: fn(Int) -> Result<Int, String>) -> Int: { _ = f; 0 }',
+      'fn takeErr(f: fn(String) -> Result<Int, String>) -> Int: { _ = f; 0 }',
       'fn main() -> Int:',
       '  const errors: Array<Result<Int, String>> = ["x"].map(Result.Err<Int>)',
-      '  drop errors',
+      '  _ = errors',
       '  takeOk(Result.Ok<Int>) + takeErr(Result.Err<Int>)',
     );
     expect(reported(text)).toEqual(reportedNothing);
@@ -92,8 +92,8 @@ describe('a function named as a value with type arguments', () => {
     const text = lines(
       'struct Box<T> { item: T }',
       'fn listed<T>(x: T) -> Array<T>: [x]',
-      'fn take<T>(f: fn(T) -> Array<T>) -> Int: { drop f; 1 }',
-      'fn take<T>(f: fn(T) -> Box<T>) -> Int: { drop f; 2 }',
+      'fn take<T>(f: fn(T) -> Array<T>) -> Int: { _ = f; 1 }',
+      'fn take<T>(f: fn(T) -> Box<T>) -> Int: { _ = f; 2 }',
       'fn main() -> Int: take(listed<Int>)',
     );
     expect(reported(text)).toEqual(reportedNothing);
@@ -116,7 +116,7 @@ describe('a function named as a value with type arguments', () => {
     ['a type parameter', 'fn f<A = Int, B>(b: B) -> B: b'],
     ['a pack', 'fn f<A = Int, ...B>(...items: B) -> B: items'],
   ])('needs a function type where its written type arguments leave %s open', (_open, f) => {
-    const text = lines(f, 'fn main():', '  const g = f<Int>', '  drop g');
+    const text = lines(f, 'fn main():', '  const g = f<Int>', '  _ = g');
     expect(reported(text).codes).toEqual([checkerDiagnostics.functionValueUnchosen.code]);
   });
 
@@ -141,7 +141,7 @@ describe('a function named as a value with type arguments', () => {
       'fn main() -> (Int, String):',
       '  const f: fn(Int, String) -> (Int, String) = id<(Int, String)>',
       '  const g = id<(Int, String)>',
-      '  drop g',
+      '  _ = g',
       '  f(1, "a")',
     );
     expect(reported(text)).toEqual(reportedNothing);
@@ -157,7 +157,7 @@ describe('a function named as a value with type arguments', () => {
   });
 
   it('is shown on hover as the function it instantiates', () => {
-    const text = `${declarations}\nfn main():\n  const value = listed<Int>\n  drop value\n`;
+    const text = `${declarations}\nfn main():\n  const value = listed<Int>\n  _ = value\n`;
     const { checker, module, named } = checkedMain(text);
     const [denotation] = checker.lookup.denotationsOf(module, named('listed', 1));
     expect(denotation?.declared.kind).toBe('function');

@@ -46,7 +46,7 @@ ista fn Inbox.create<T>() -> Inbox<T>:
   new Inbox<T>{slot: Slot.create<T>()}
 
 ista fn send<T>(self: Inbox<T>, message: T):
-  drop _queue(self, message)
+  _ = _queue(self, message)
 
 # The holder retracts the message when its last holder lets go of it, unless it was received. It
 # reaches the inbox weakly, so holding it keeps no inbox alive.
@@ -109,7 +109,7 @@ ista fn _retract<T>(inbox: WeakRef<Inbox<T>>, number: Int):
     _forgetReceived(box)
     const queued = box->queued
     if queued.length() > 0 and queued[0].number == number and _settles(queued[0].put):
-      drop _settles(box->slot.take())
+      _ = _settles(box->slot.take())
     box->queued = [for each in queued if each.number != number: each]
 
 # Whether `operation` settled. One that didn't is as it was (§15.4), and one let go with the parameter

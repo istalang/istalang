@@ -141,11 +141,11 @@ describe('the expected type, at the top of the result', () => {
 
 describe("a method's receiver", () => {
   it('gives its type arguments as they are, never widened by another argument', () => {
-    expect(errorsOf('drop xs.holdsItem(none)')).toEqual([checkerDiagnostics.typeMismatch.code]);
+    expect(errorsOf('_ = xs.holdsItem(none)')).toEqual([checkerDiagnostics.typeMismatch.code]);
   });
 
   it('refuses a wider argument, its overloads those taking the receiver', () => {
-    expect(errorsOf('drop xs.includes(none)')).toEqual([checkerDiagnostics.typeMismatch.code]);
+    expect(errorsOf('_ = xs.includes(none)')).toEqual([checkerDiagnostics.typeMismatch.code]);
   });
 });
 
@@ -353,12 +353,12 @@ describe('what takes a call’s value, choosing inside its result', () => {
       'ista fn uses(acceptOpt: fn(Int?) -> Unit, s: Slot<Int?>):',
       '  needInts(collect(1, id(acceptOpt)))',
       '  needInts(collect(1, fn(x: Int?): ()))',
-      '  drop withConsumer(makeBox(1), acceptOpt)',
-      '  drop withConsumer(makeBox(1), fn(x: Int?): ())',
-      '  drop withConsumer(makeBox(none), fn(x: Int?): ())',
-      '  drop withConsumer3(makeBox(1), fn x: (), acceptOpt)',
-      '  drop withSlot(makeBox(1), s)',
-      '  drop withSlotReversed(s, makeBox(1))',
+      '  _ = withConsumer(makeBox(1), acceptOpt)',
+      '  _ = withConsumer(makeBox(1), fn(x: Int?): ())',
+      '  _ = withConsumer(makeBox(none), fn(x: Int?): ())',
+      '  _ = withConsumer3(makeBox(1), fn x: (), acceptOpt)',
+      '  _ = withSlot(makeBox(1), s)',
+      '  _ = withSlotReversed(s, makeBox(1))',
     ].join('\n');
     expect(reportedErrors(main)).toEqual([]);
   });

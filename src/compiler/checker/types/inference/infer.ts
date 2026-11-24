@@ -174,18 +174,18 @@ export class Inference {
   }
 
   /**
-   * Matches a method's receiver against its `self`: by reference exactly, else as any value fits,
-   * every variable it meets bound exactly and then given.
+   * Matches a method's `self`, fixing the variables it meets. A reference or an exact argument
+   * (such as the signature demanded of a named function) also requires the whole type to agree.
    */
   matchReceiver(
     declared: Type,
     given: Type,
-    byReference: boolean,
-    exact: ExactMatch = (one, other) => this.matchExactly(one, other),
+    exactType: boolean,
+    matchExact: ExactMatch = (one, other) => this.matchExactly(one, other),
   ): boolean {
     this.#kind = 'receiver';
     try {
-      const matched = byReference ? exact(declared, given) : this.match(declared, given);
+      const matched = exactType ? matchExact(declared, given) : this.match(declared, given);
       if (matched) {
         for (const parameter of openKeysIn(declared)) {
           const variable = this.#variables.variableOf(parameter);

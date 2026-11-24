@@ -58,9 +58,9 @@ describe('proposal 5 behaviour table: row by row', () => {
     ).toBe('us:4');
   });
 
-  it('row 4: a body line "Config:" with a block below is still a label (warning 5711, or error 2130)', () => {
-    const unusedLabel = lines('fn f() -> Int:', '  Config:', '    const x = 1', '  2');
-    expect(reported(unusedLabel).codes).toEqual([checkerDiagnostics.unusedLabel.code]);
+  it('row 4: a body line "Config:" requires a loop on the same line (error 2130)', () => {
+    const blockLabel = lines('fn f() -> Int:', '  Config:', '    const x = 1', '  2');
+    expect(reported(blockLabel).codes).toEqual([parserDiagnostics.misplacedLabel.code]);
 
     const danglingLabel = lines('fn f():', '  Config:');
     expect(reported(danglingLabel).codes).toContain(parserDiagnostics.misplacedLabel.code);

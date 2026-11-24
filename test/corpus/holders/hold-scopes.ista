@@ -1,8 +1,6 @@
 # outcome: "row 0, row 1, stopped 11, stopped 10, stopped 1, stopped 0, rows done, stopped 21, stopped 20, broke out, last pass, stopped 33, stopped 32, stopped 31, while done, batch started, stopped 41, stopped 40, after batch, function done, stopped 50"
-# `hold(name)` keeps what it holds until the loop or block `name` labels ends, however it ends
-# (§7.1, §11.1): normally, by `break` of a loop around it, as the earlier pass's holdings show when the
-# `break` stands before the hold, and kept across `continue`; awaiting inside it keeps them across
-# a commit. `hold(f)` naming the function is plain `hold`. Each scope releases newest first (§16).
+# A holder outside a loop keeps its sleepers across iterations and commits. Leaving its block
+# releases them newest first (§16), including when a labelled break exits an enclosing loop.
 
 import * as runtime from 'runtime'
 import * as time from 'time'
@@ -11,41 +9,51 @@ fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]
 
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
-  _ = defer(fn(): note(log, "stopped " + String(id)))
+  const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
   await time.delay(1h)
 
 ista async fn rows(log: Shared<Array<String>>):
-  outer: for i in 0..2:
-    for j in 0..2:
-      hold(outer) _ = sleeper(10 * i + j, log)
-      await time.delay(1ms)
-    note(log, "row " + String(i))
+  {
+    const hold = holder()
+    for i in 0..2:
+      for j in 0..2:
+        hold sleeper(10 * i + j, log)
+        await time.delay(1ms)
+      note(log, "row " + String(i))
+  }
   note(log, "rows done")
 
 ista async fn breaking(log: Shared<Array<String>>):
   outer: for i in 0..3:
-    inner: for j in 0..3:
+    const hold = holder()
+    for j in 0..3:
       if j == 2: break outer
-      hold(inner) _ = sleeper(20 + j, log)
+      hold sleeper(20 + j, log)
   note(log, "broke out")
 
 ista async fn counting(log: Shared<Array<String>>):
   let k = 0
-  passes: while k < 3:
-    k += 1
-    hold(passes) _ = sleeper(30 + k, log)
-    if k < 3: continue passes
-    note(log, "last pass")
+  {
+    const hold = holder()
+    passes: while k < 3:
+      k += 1
+      hold sleeper(30 + k, log)
+      if k < 3: continue passes
+      note(log, "last pass")
+  }
   note(log, "while done")
 
 ista async fn batched(log: Shared<Array<String>>):
-  batch:
-    for i in 0..2: hold(batch) _ = sleeper(40 + i, log)
+  {
+    const hold = holder()
+    for i in 0..2: hold sleeper(40 + i, log)
     note(log, "batch started")
+  }
   note(log, "after batch")
 
 ista async fn whole(log: Shared<Array<String>>):
-  for i in 0..1: hold(whole) _ = sleeper(50 + i, log)
+  const hold = holder()
+  for i in 0..1: hold sleeper(50 + i, log)
   note(log, "function done")
 
 live async fn main() -> String:

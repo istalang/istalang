@@ -58,8 +58,8 @@ const points = ['struct P { x: Int, y: Int }'];
 /** Sites asking whether `P` meets `struct { given: Int }`: writing a type, or a call. */
 const structAskers: Record<string, Asker> = {
   'sites ask it': {
-    declared: (needed) => `struct Holder<S is struct { ${needed}: Int }> { s: S }`,
-    site: (index) => `fn f${index}(h: Holder<P>): ()`,
+    declared: (needed) => `struct Envelope<S is struct { ${needed}: Int }> { s: S }`,
+    site: (index) => `fn f${index}(h: Envelope<P>): ()`,
   },
   'calls instantiate a function with it': {
     declared: (needed) => `fn need<S is struct { ${needed}: Int }>(s: S): ()`,
@@ -147,9 +147,9 @@ describe('a revision after an edit changing whether a root goal is met', () => {
       name: 'a struct goal whose field the edit renames',
       main: [
         "import P from 'lib'",
-        'struct Holder<S is struct { x: Int }> { s: S }',
-        'fn f(h: Holder<P>): ()',
-        'fn g(h: Holder<P>): ()',
+        'struct Envelope<S is struct { x: Int }> { s: S }',
+        'fn f(h: Envelope<P>): ()',
+        'fn g(h: Envelope<P>): ()',
       ].join('\n'),
       before: 'struct P { x: Int }\n',
       after: 'struct P { y: Int }\n',
@@ -159,8 +159,8 @@ describe('a revision after an edit changing whether a root goal is met', () => {
       name: 'a goal a dependency replayed while the goal is taken over asks again',
       main: [
         "import MyTrait, A from 'traits'",
-        'struct Holder<T is MyTrait> { item: T }',
-        'fn f(h: Holder<A>): ()',
+        'struct Envelope<T is MyTrait> { item: T }',
+        'fn f(h: Envelope<A>): ()',
       ].join('\n'),
       before: 'type Ret = Int\n',
       after: 'type Ret = String\n',

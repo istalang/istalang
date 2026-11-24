@@ -119,7 +119,7 @@ ista async fn losersDisposed() -> Int:
       pair.1
     case tracked(seen, 20) as slow: slow
     case later(4) as fast: fast
-  _ = s.put(9)
+  const offer = s.put(9)
   const left = await s.take()
   won * 1000 + left * 100 + seen->value
 
@@ -134,7 +134,8 @@ ista async fn unregistered() -> Int:
 ista async fn orderedAcrossCommits() -> Array<String>:
   const order = new Shared<Array<String>>{value: []}
   const s = Slot.create<Int>()
-  drop Resolver.of(fn(value: Int): order->value.push("dropped"))
+  const unused = Resolver.of(fn(value: Int): order->value.push("dropped"))
+  drop unused
   const before = Resolver.of(fn(value: Int): order->value.push("before"))
   const readBefore = s.read()
   readBefore.onAwait(before)
@@ -144,7 +145,6 @@ ista async fn orderedAcrossCommits() -> Array<String>:
   readAfter.onAwait(after)
   await s.put(1)
   await runtime.commit()
-  _ = (readBefore, readAfter)
   order->value
 
 @Suite{"callbacks"}

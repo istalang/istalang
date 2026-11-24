@@ -41,6 +41,6 @@ live async fn main() -> String:
 ista async fn _main() -> String:
   const box = Inbox.create<Int>()
   const ticks = Inbox.create<Unit>()
-  _ = produce(box, ticks)
+  const producer = produce(box, ticks)
   const consumed = await consume(box, ticks, 5)
   consumed + " | " + String(await survives())

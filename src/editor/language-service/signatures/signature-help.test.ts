@@ -31,6 +31,25 @@ describe('signature help', () => {
     ).toEqual({ label: 'fn plus(self: P, n: Int) -> Int', parameter: 'n: Int' });
   });
 
+  it('shows the operator parameter after a callable value’s implicit receiver', () => {
+    expect(
+      help(
+        'struct Scale { n: Int }',
+        'fn op_call(scale: Scale, factor: Int) -> Int: scale.n * factor',
+        'fn f(scale: Scale) -> Int: scale(‸2)',
+      ),
+    ).toEqual({ label: 'fn op_call(scale: Scale, factor: Int) -> Int', parameter: 'factor: Int' });
+  });
+
+  it('keeps receiver positions on incomplete implicit and explicit operator calls', () => {
+    const declarations = [
+      'struct Scale { n: Int }',
+      'fn op_call(scale: Scale, factor: Int) -> Int: scale.n * factor',
+    ];
+    expect(help(...declarations, 'fn f(scale: Scale): scale(‸)')?.parameter).toBe('factor: Int');
+    expect(help(...declarations, 'fn f(scale: Scale): op_call(‸)')?.parameter).toBe('scale: Scale');
+  });
+
   it('marks a named argument by its name, and a rest argument by its rest parameter', () => {
     const declared = 'fn g(a: Int, b: Int = 0, ...rest: Array<Int>) -> Int: a';
     expect(help(declared, 'fn f() -> Int: g(1, b: ‸2)')?.parameter).toBe('b: Int = …');

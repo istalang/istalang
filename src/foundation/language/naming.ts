@@ -1,7 +1,7 @@
 /**
  * The naming conventions (§4.2, §5.2): PascalCase for types, camelCase for values, functions and
  * fields, with the exact operator spellings also available to functions. A leading `_` for privacy
- * (§13.1) is outside the usual case convention, and a lone `_` is the unnamed variable. Every
+ * (§13.1) is outside the usual case convention, and a lone `_` is the wildcard. Every
  * scope sees the built-in types, so their names are taken.
  *
  * Case also decides what a bare name in a pattern does (§11.3): a camelCase name binds a new
@@ -42,7 +42,7 @@ export function isBuiltInTypeName(name: string): boolean {
   return builtInTypeNames.has(name);
 }
 
-/** Whether `name` is the unnamed variable, which names nothing. */
+/** Whether `name` is the wildcard. */
 export function isUnnamed(name: string): boolean {
   return name === '_';
 }

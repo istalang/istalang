@@ -31,11 +31,11 @@ const program = stdProgramOf({
     'struct A { b: B, u: Int | String }',
     'struct B { a: A? }',
     'struct L { next: L?, v: Int }',
-    'struct Holder { lease: Lease?, l: L }',
+    'struct Envelope { lease: Lease?, l: L }',
     'enum Shape:',
     '  Dot',
     '  Ring(inner: Shape?, radius: Float)',
-    'fn types(a: A, b: B, l: L, holder: Holder, lease: Lease, session: Session, shape: Shape, deep: Box<Box<Box<Box<Box<Box<Box<Box<Box<Session>>>>>>>>>, call: fn() -> Int): ()',
+    'fn types(a: A, b: B, l: L, holder: Envelope, lease: Lease, session: Session, shape: Shape, deep: Box<Box<Box<Box<Box<Box<Box<Box<Box<Session>>>>>>>>>, call: fn() -> Int): ()',
   ].join('\n'),
 });
 

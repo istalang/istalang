@@ -69,12 +69,12 @@ describe('calls between kinds', () => {
   it('says what simple code calling what is of a kind needs, naming the callee', () => {
     const { codes: found, messages } = reportedMessages(
       'ista async fn bg() -> Int: 1',
-      'fn startBg(): drop bg()',
+      'fn startBg(): const pending = bg()',
     );
     expect(found).toContain(codes.unmarkedCalls.code);
     expect(messages.join()).toContain("'bg'");
     // `defer` takes `M in Mark`, so simple code defers (proposal 8, Rule 10).
-    expect(codesOf('fn c(): ()', 'fn w(): _ = defer c()')).toEqual([]);
+    expect(codesOf('fn c(): ()', 'fn w(): const cleanup = onExit c()')).toEqual([]);
   });
 
   it('judges a non-blocking `select` in a plain function by its kind', () => {
@@ -134,7 +134,7 @@ describe('what code holds and makes', () => {
   });
 
   it('refuses an async lambda given no kind where its code has no one kind for its future', () => {
-    const source = ['fn runBg():', '  const f = async fn() -> Int: 1', '  drop f()'];
+    const source = ['fn runBg():', '  const f = async fn() -> Int: 1', '  const pending = f()'];
     expect(codesOf(...source)).toEqual([codes.unkindedFuture.code]);
   });
 });

@@ -1,10 +1,10 @@
 ---
-description: the prelude's declarations: built-in types, futures, resolvers, slots, weak references, instances, spawn and defer; read before changing the prelude
+description: the prelude's declarations: built-in types, futures, resolvers, slots, weak references, instances, spawn and lifetime helpers; read before changing the prelude
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -46,6 +46,6 @@ extern ista fn disposed<T is Disposable>(self: WeakRef<T>) -> Future<Unit, "ista
 extern ista fn result<T is Sendable>(self: Instance<T>) -> Future<Result<T>, "ista">   # its first end (§17.1)
 ```
 
-The prelude also contains `type Optional<T> = T?`, whose static functions are every optional's (§4.6), `Result`, `Step` (§8.4), `Error`, the built-in traits (§8.4, including `Disposable`, `Stringable` and `Parsable`, which `Int`, `Float`, `Bool` and `String` satisfy), the `Waypoint` annotation (§18), `panic`, `ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>`, which starts a new instance running `f` (§17.1), and `M fn defer<M in Mark>(f: Fn<(), Unit, M>) -> Deferred<M>`, a shared struct whose `M fn dispose` calls `f` (§16).
+The prelude also contains `type Optional<T> = T?`, whose static functions are every optional's (§4.6), `Result`, `Step` (§8.4), `Error`, the built-in traits (§8.4, including `Disposable`, `Stringable` and `Parsable`, which `Int`, `Float`, `Bool` and `String` satisfy), the `Waypoint` annotation (§18), `panic`, `ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>`, which starts a new instance running `f` (§17.1), and the re-exported `lifetimes` declarations `Holder`, `holder`, `Deferred`, `onExit` and `start` (§16).
 
 The prelude declares the collection operators. It re-exports the primitive types from their homes (§4.1) and the previously public overloads of their functions, including the §10.2 operators. For example, the String overload of `length` in `strings` joins the Array overload in the prelude, so `xs.map(length)` works for an `Array<String>`. A bare reference to `trim` needs an import. An explicit call such as `op_add(1, 2)` selects the same declaration as `1 + 2`.

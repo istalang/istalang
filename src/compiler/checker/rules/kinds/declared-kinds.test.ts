@@ -39,7 +39,7 @@ describe('what a type declares it holds', () => {
   it("asks for a field's type where its default holds a type parameter's values, which may be of a kind", () => {
     const nothing = 'fn nothing<T>() -> T?: none';
     const refused = [codes.defaultTypedFieldKind.code];
-    expect(codesOf(nothing, 'struct Holder<T> { item = nothing<T>() }')).toEqual(refused);
+    expect(codesOf(nothing, 'struct Envelope<T> { item = nothing<T>() }')).toEqual(refused);
     expect(codesOf('struct Made<T is Default> { item = T.default() }')).toEqual(refused);
     expect(codesOf(nothing, 'enum Maybe<T> { Just(item = nothing<T>()), Nothing }')).toEqual(
       refused,
@@ -66,7 +66,7 @@ describe('what a type declares it holds', () => {
     ];
     expect(codesOf(...hook, 'struct Hooked<T> { h = noHook<T>() }')).toEqual(refused);
     expect(codesOf(...hook, 'struct Hooked<T> { h: Hook<T>? = noHook<T>() }')).toEqual([]);
-    expect(codesOf(nothing, 'struct Holder<T> { item: T? = nothing<T>() }')).toEqual([]);
+    expect(codesOf(nothing, 'struct Envelope<T> { item: T? = nothing<T>() }')).toEqual([]);
     expect(codesOf('struct Counted<T> { n = 0, take: fn(T) -> Unit }')).toEqual([]);
     expect(codesOf('struct Taker<T> { take = fn(x: T): () }')).toEqual([]);
     expect(
@@ -75,10 +75,14 @@ describe('what a type declares it holds', () => {
   });
 
   it('takes a value its mark-generic `dispose` releases for data of that mark', () => {
-    const made = '(f: Fn<(), Unit, M>): _ = new Deferred<M>{run: f}';
-    expect(codesOf(`fn makeAndDrop<M in Mark>${made}`)).toEqual([codes.unmarkedHolds.code]);
-    expect(codesOf(`M fn makeAndDrop<M in Mark>${made}`)).toEqual([]);
-    expect(codesOf('fn later() -> Deferred<"simple">: defer(fn(): ())')).toEqual([]);
+    const cleanup = 'shared struct Cleanup<M in Mark> { run: Fn<(), Unit, M> }';
+    const dispose = 'M fn dispose<M in Mark>(self: Cleanup<M>): self->run()';
+    const made = '(f: Fn<(), Unit, M>): const owned = new Cleanup<M>{run: f}';
+    expect(codesOf(cleanup, dispose, `fn makeAndDrop<M in Mark>${made}`)).toEqual([
+      codes.unmarkedHolds.code,
+    ]);
+    expect(codesOf(cleanup, dispose, `M fn makeAndDrop<M in Mark>${made}`)).toEqual([]);
+    expect(codesOf('fn later() -> Deferred<"simple">: onExit(fn(): ())')).toEqual([]);
   });
 
   it("reads a type's kinds from its written fields, checking no default to find them", () => {

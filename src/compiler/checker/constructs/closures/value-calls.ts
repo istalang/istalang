@@ -1,5 +1,5 @@
 /**
- * Calling a function value (§6.4): a variable, a field or any expression of a function type. Its
+ * Calling a function value (§6.4) uses the signature of its type. Its
  * type says everything: there is one function to call, so nothing is chosen, but its arguments are
  * judged, reported and fitted as a chosen function's are (resolution/calls/resolve/index.ts), as
  * one signature with no type parameters, so every argument rule has one home.
@@ -34,6 +34,7 @@ import {
   appliedArgumentOf,
   callArgumentOf,
   type WrittenArgument,
+  type WrittenCall,
 } from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
 import { type Taken, takenBy } from '../../resolution/choosing/applicability.ts';
@@ -46,6 +47,8 @@ import { typeText } from '../../types/text/type-text.ts';
 import { packRestSlot } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
+
+import { callStruct } from './callable-structs.ts';
 
 /**
  * The type each argument of a call of a value of `callee`'s type is known to take before it is
@@ -102,23 +105,20 @@ export class ValueCalls implements ValueCallRecord {
   }
 }
 
-/** A call as written: where it stands, with its arguments and any type arguments. */
-interface ValueCall {
-  readonly node: Call;
-  readonly typeArguments: readonly Type[] | undefined;
-  readonly written: readonly WrittenArgument[];
-}
-
 /** A call of `callee`, whose type, if already checked, is `calleeType`. */
 export function checkValueCall(
   context: BodyContext,
-  call: ValueCall,
+  call: WrittenCall,
   callee: Expression,
   calleeType: Type = context.expression(callee),
 ): Type {
   const stopped = stoppedOperation(context, call.node, [{ node: callee, type: calleeType }]);
   if (stopped !== undefined) {
     return stopped;
+  }
+  const invoked = callStruct(context, call, callee, calleeType);
+  if (invoked !== undefined) {
+    return invoked;
   }
   context.valueCalls.record(call.node);
   if (calleeType.kind === 'function') {

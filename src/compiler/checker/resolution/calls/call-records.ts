@@ -5,16 +5,20 @@
  * nothing where it stands.
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { CallRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassRecords, PassTable } from '../../contexts/passes.ts';
-import type { FunctionNaming, ResolvedCall, ResolvedSite } from '../../surface/resolved-call.ts';
+import type {
+  CallCandidate,
+  FunctionNaming,
+  ResolvedCall,
+  ResolvedSite,
+} from '../../surface/resolved-call.ts';
 
 /** The calls one body makes, by site. */
 export class CallRecords implements CallRecord {
   readonly #resolved: PassTable<ResolvedSite, ResolvedCall>;
   readonly #values: PassTable<FunctionNaming, ResolvedCall>;
-  readonly #candidates: PassTable<ResolvedSite, readonly FunctionDeclaration[]>;
+  readonly #candidates: PassTable<ResolvedSite, readonly CallCandidate[]>;
 
   constructor(passes: Passes) {
     this.#resolved = passes.table((call, by) => by.call(call));
@@ -58,11 +62,11 @@ export class CallRecords implements CallRecord {
     return this.#values.entries();
   }
 
-  recordCandidates(site: ResolvedSite, candidates: readonly FunctionDeclaration[]): void {
+  recordCandidates(site: ResolvedSite, candidates: readonly CallCandidate[]): void {
     this.#candidates.set(site, candidates);
   }
 
-  candidatesAt(site: ResolvedSite, pass?: Pass): readonly FunctionDeclaration[] {
+  candidatesAt(site: ResolvedSite, pass?: Pass): readonly CallCandidate[] {
     return this.#candidates.get(site, pass) ?? [];
   }
 }

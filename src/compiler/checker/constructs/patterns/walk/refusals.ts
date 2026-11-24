@@ -5,7 +5,7 @@
  * nothing more to report.
  */
 
-import type { Pattern, PatternPart } from '../../../../syntax/patterns.ts';
+import type { Pattern, PatternPart, RestPattern } from '../../../../syntax/patterns.ts';
 import { targetNames } from '../../../../syntax/patterns.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -24,6 +24,8 @@ export interface Refusing extends ItemTaking {
   /** Whether the pattern may fail to match: a case's or an `is`'s, never a target's. */
   readonly refutable: boolean;
   readonly bindings: PartBinding[];
+  /** Every spelling that binds a part or explicitly discards it uses the same ownership rule. */
+  readonly bind: (target: RestPattern['target'], part: ValuePart) => void;
 }
 
 /** A refused pattern as walked: its shape for exhaustiveness, at the part it stands at. */
@@ -125,6 +127,6 @@ export function bindAt(
     }),
   );
   for (const name of names) {
-    walk.bindings.push({ name, type, path: part.path });
+    walk.bind(name, { type, path: part.path });
   }
 }

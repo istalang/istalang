@@ -27,7 +27,7 @@ const waitingProgram = compiledEncoded(
     '  1',
     'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
     'ista async fn _main() -> Int:',
-    '  drop spawn child()',
+    '  _ = spawn child()',
     '  0',
   ),
 );

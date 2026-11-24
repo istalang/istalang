@@ -9,17 +9,16 @@
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { ExactMatch, Inference } from '../../types/inference/infer.ts';
 import type { RestSlot } from '../../types/type/function-types.ts';
-import type { LiteralType, ParameterSlot, Type } from '../../types/type/index.ts';
-import type { BindingFailure } from './binding.ts';
+import type { LiteralType, Type } from '../../types/type/index.ts';
+import type { ArgumentSlot, BindingFailure } from './binding.ts';
 
 /**
  * A parameter as choosing sees it: its type and passing, its name unless a method's `self`, which
  * no call names (§6.1), whether it is that `self` receiver (§6.2), whether it has a default, and
  * whether it is a rest parameter, an array's or a pack's.
  */
-export interface SignatureSlot extends ParameterSlot {
+export interface SignatureSlot extends ArgumentSlot {
   readonly name: string | undefined;
-  readonly isReceiver: boolean;
   readonly hasDefault: boolean;
   readonly rest: RestSlot | undefined;
 }

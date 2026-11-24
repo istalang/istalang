@@ -3,47 +3,21 @@
  * statements only inside braces (expressions/branches.ts), so a block never prints them on one
  * line.
  *
- * `hold _ = x` is stored as `hold const _ = x` (syntax/statements/index.ts), and prints in the
- * short form it was most likely written in.
  */
 
 import { builders } from 'prettier/doc';
-import type {
-  Block,
-  Statement,
-  StatementPart,
-  VariableDeclaration,
-} from '../compiler/syntax/statements/index.ts';
+import type { Block, Statement } from '../compiler/syntax/statements/index.ts';
 import type { SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../compiler/syntax/tree/node.ts';
 import { opened } from './expressions/indented-values.ts';
-import { annotated, body, indentedBlock } from './layout/bodies.ts';
+import { annotated, body } from './layout/bodies.ts';
 import { compactGroup } from './layout/compact.ts';
 import { itemLines } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
 
 const { join } = builders;
 
-type StatementKind = Exclude<Statement | StatementPart | Block, { kind: 'FunctionDeclaration' }>;
-
-function isHeldWildcard(node: VariableDeclaration): boolean {
-  const [only, ...rest] = node.targets;
-  return (
-    node.hold !== undefined &&
-    !node.isMutable &&
-    node.type === undefined &&
-    only?.kind === 'WildcardPattern' &&
-    rest.length === 0
-  );
-}
-
-/** `let ` or `const `, which `hold _` leaves out. */
-function declarationKeyword(node: VariableDeclaration): string {
-  if (isHeldWildcard(node)) {
-    return '';
-  }
-  return node.isMutable ? 'let ' : 'const ';
-}
+type StatementKind = Exclude<Statement | Block, { kind: 'FunctionDeclaration' }>;
 
 function label(printer: Printer, name: Identifier | undefined): builders.Doc {
   return name === undefined ? '' : [printer.print(name), ': '];
@@ -59,9 +33,8 @@ export const statementPrinters: Printers<StatementKind> = {
   ExpressionStatement: (printer, node) => annotated(printer, node, printer.print(node.expression)),
   VariableDeclaration: (printer, node) =>
     annotated(printer, node, [
-      node.hold === undefined ? '' : [printer.print(node.hold), ' '],
       node.isTransient ? 'transient ' : '',
-      declarationKeyword(node),
+      node.isMutable ? 'let ' : 'const ',
       join(
         ', ',
         node.targets.map((target) => printer.print(target)),
@@ -70,9 +43,6 @@ export const statementPrinters: Printers<StatementKind> = {
       ' ',
       opened(printer, '=', node.initializer),
     ]),
-  Hold: (printer, node) =>
-    // `hold(` takes no line break (parser), so no comment can stand in it, and it never breaks.
-    node.label === undefined ? 'hold' : ['hold(', printer.print(node.label), ')'],
   Assignment: (printer, node) =>
     annotated(printer, node, [
       join(
@@ -126,8 +96,6 @@ export const statementPrinters: Printers<StatementKind> = {
         body(printer, node.body),
       ]),
     ),
-  LabelledBlock: (printer, node) =>
-    annotated(printer, node, [printer.print(node.label), ':', indentedBlock(printer, node.body)]),
   Drop: (printer, node) => annotated(printer, node, ['drop ', printer.print(node.value)]),
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.

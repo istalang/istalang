@@ -147,15 +147,15 @@ fn second() -> Int: 2
 
 ista async fn wakesAndCalls():
   await time.delay(1s)
-  drop first()
-  drop second()
+  _ = first()
+  _ = second()
   await time.delay(1s)
 
 ista async fn idleAfterCalls():
   const clock = FakeClock{start: Time{value: 0}}
-  hold _ = mock(time.now, clock.now)
-  hold _ = mock(time.at, clock.at)
-  hold _ = mock(first, fn(): 10)
+  const mockNow = mock(time.now, clock.now)
+  const mockAt = mock(time.at, clock.at)
+  const mockFirst = mock(first, fn(): 10)
   const seconds = mock(second, fn(): 20)
   const started = spawn wakesAndCalls()
   await started.idle()
@@ -212,7 +212,7 @@ ista async fn twice() -> Int:
 
 ista async fn crashing():
   const effects = mock(effect, fn(n: Int): n)
-  drop await testing.spawnCrashingEveryAwait(twice).result()
+  _ = await testing.spawnCrashingEveryAwait(twice).result()
   assertEq(effects.calls().length(), 2)
 
 @Suite{"crash"}
@@ -235,8 +235,8 @@ ista async fn opens() -> String:
 ista async fn handles():
   const queue = handle<Queue>()
   assert(queue != handle<Queue>())
-  hold _ = mock(open, fn(): queue)
-  hold _ = mock(name, fn(given: Queue): if given == queue: "same" else: "other")
+  const mockOpen = mock(open, fn(): queue)
+  const mockName = mock(name, fn(given: Queue): if given == queue: "same" else: "other")
   assertEq(await (spawn opens()).result(), Ok("same"))
 
 @Suite{"handles"}
@@ -256,24 +256,27 @@ ista async fn openAsync() -> Queue:
   open()
 
 ista async fn opensAndLets() -> Unit:
-  drop open()
+  const opened = open()
+  drop opened
 
 ista async fn unmockedDispose():
   const queue = handle<Queue>()
-  hold _ = mock(open, fn(): queue)
-  drop await (spawn opensAndLets()).result()
+  const mockOpen = mock(open, fn(): queue)
+  _ = await (spawn opensAndLets()).result()
 
 ista async fn mockedDispose():
   const queue = handle<Queue>()
-  hold _ = mock(open, fn(): queue)
-  hold _ = mock(openAsync, async fn() -> Queue: {
+  const mockOpen = mock(open, fn(): queue)
+  const mockOpenAsync = mock(openAsync, async fn() -> Queue: {
     await time.delay(1ms)
     queue
   })
   const disposed = mock(dispose, fn(given: Queue): ())
-  drop open()
-  drop await openAsync()
-  drop await (spawn opensAndLets()).result()
+  const opened = open()
+  drop opened
+  const received = await openAsync()
+  drop received
+  _ = await (spawn opensAndLets()).result()
   assert(disposed.calls() == [queue, queue, queue])
 
 @Suite{"disposal"}
@@ -292,13 +295,13 @@ extern fn dispose(self: Sent)
 extern fn post(n: Int) -> Sent
 
 ista async fn posts() -> Unit:
-  hold _ = post(1)
-  hold _ = post(2)
+  const firstPost = post(1)
+  const secondPost = post(2)
 
 ista async fn handedOut():
-  hold _ = mock(post, fn(n: Int): handle<Sent>())
+  const mockPost = mock(post, fn(n: Int): handle<Sent>())
   const disposed = mock(dispose, fn(given: Sent): ())
-  drop await (spawn posts()).result()
+  _ = await (spawn posts()).result()
   assertEq(disposed.calls().length(), 2)
 
 @Suite{"ownership"}
@@ -314,10 +317,10 @@ describe('a failing test', () => {
 extern fn charge(amount: Int) -> String
 
 ista async fn unmocked():
-  drop charge(1)
+  _ = charge(1)
 
 ista async fn forever():
-  drop await Slot.create<Int>().take()
+  _ = await Slot.create<Int>().take()
 
 ista async fn tooLong():
   await time.delay(10s)

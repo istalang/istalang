@@ -20,7 +20,7 @@ const encoded = compiledEncoded(
     '  2',
     'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
     'ista async fn _main() -> Int:',
-    '  drop spawn waiting()',
+    '  _ = spawn waiting()',
     '  1',
   ),
 );

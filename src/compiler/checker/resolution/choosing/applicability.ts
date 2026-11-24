@@ -30,9 +30,9 @@ import { isPlaceholder } from '../../types/inference/variables.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { widened } from '../../types/parts/widening.ts';
 import { fillsPack } from '../../types/type/function-types.ts';
-import type { ParameterSlot, Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { argumentSlotsOf, type Binder, isBinding } from './binding.ts';
+import { type ArgumentSlot, argumentSlotsOf, type Binder, isBinding } from './binding.ts';
 import type {
   ArgumentMatching,
   CallArgument,
@@ -66,7 +66,7 @@ export interface Given {
 export interface Taken {
   readonly inference: Inference;
   readonly binding: Binding;
-  readonly slots: ReadonlyMap<number, ParameterSlot>;
+  readonly slots: ReadonlyMap<number, ArgumentSlot>;
   /** The arguments, by number, that fit only as a relation not yet decided (`Inference.waits`). */
   readonly waiting: ReadonlySet<number>;
 }
@@ -229,7 +229,7 @@ export function typeArgumentsInapplicability(
  * `matchPacks` matches, saying why they don't fill it.
  */
 interface BoundArguments extends ArgumentMatching {
-  readonly slots: ReadonlyMap<number, ParameterSlot>;
+  readonly slots: ReadonlyMap<number, ArgumentSlot>;
   readonly packed: ReadonlySet<number>;
   readonly matchPacks: () => Inapplicability | undefined;
 }
@@ -302,7 +302,7 @@ function judgedArgument(
   const conflicts = inference.conflicts.size;
   const severalMembers = inference.severalMembers.size;
   const { waits } = inference;
-  const fits = typedFits(slot, argument, matching);
+  const fits = matchArgumentType(slot, argument, matching);
   const conflict = addedBy(inference.conflicts, conflicts);
   if (conflict?.kind === 'TypeParameter') {
     return { kind: 'conflict', parameter: conflict };
@@ -325,8 +325,8 @@ function judgedArgument(
  * too, is matched as one, its literal type fresh (§4.3); a literal of items fits a parameter its type
  * converts into (§8.1).
  */
-function typedFits(
-  slot: ParameterSlot,
+export function matchArgumentType(
+  slot: ArgumentSlot,
   argument: CallArgument,
   { inference, equal }: ArgumentMatching,
 ): boolean {
@@ -334,10 +334,11 @@ function typedFits(
   if (type === undefined) {
     return true;
   }
-  if (argument.passing === 'receiver' && (argument.literal === undefined || slot.reference)) {
-    return inference.matchReceiver(slot.type, type, slot.reference, equal);
+  const exact = slot.reference || argument.exact === true;
+  if (slot.isReceiver && (argument.literal === undefined || exact)) {
+    return inference.matchReceiver(slot.type, type, exact, equal);
   }
-  if (argument.exact === true || argument.passing === 'reference') {
+  if (exact) {
     return equal(slot.type, type);
   }
   return argument.literal === undefined

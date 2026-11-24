@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [reuse, lowering, definition, ir, instructions]
 ---
 
@@ -23,7 +23,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 - intern concrete `Definition` type entries → `TypeTable` (`src/compiler/lowering/tables/type-table/index.ts`)
 - lower a function instance or nested function body → `instanceLowering`, `nestedLowering` (`src/compiler/lowering/functions/index.ts`); the entry of a function with no body of its own, built from its parameters once its prologue computed them (a struct's or variant's fields, a primitive operation's extern, a host extern's wrapper, a native extern's defaults) → `builtLowering`, `FunctionLowering.lowerBuilt`, and its entries `structEntry`, `constructorEntry`, `primitiveEntry`, `hostExternEntry`, `externDefaultsEntry` (`src/compiler/lowering/functions/built-entries.ts`); what an instance's own entry is made of (a primitive operation's extern included, which a call writes inline: `emitPrimitive`), decided once for lowering and the tables → `ownEntryOf` (`src/compiler/lowering/tables/own-entries.ts`)
 - build the `LoweredFunction` for an instance or nested entry → `loweredInstance`, `loweredNested`; an instance's defaults as its prologue reads them → `defaultsReading` (`src/compiler/lowering/functions/frames.ts`)
-- the arrays what `hold`s keep, per scope and type → `HoldLists` (`src/compiler/lowering/flow/hold-lists.ts`); how a flow's root gives its value and the epilogue of one written inline → `FlowEnd`, `givenInline` (`flow/flow-end.ts`); the registers allocated since a point → `CodeWriter.registersSince`
+- how a flow's root gives its value and the epilogue of one written inline → `FlowEnd`, `givenInline` (`src/compiler/lowering/flow/flow-end.ts`); the registers allocated since a point → `CodeWriter.registersSince`
 - name what writing an entry takes beyond its code, the checker and the tables → `Lowering` (`src/compiler/lowering/context.ts`); never a local interface of the two
 - lay out the `Frame` for an instance, a built or a nested entry → `instanceFrame`, `builtFrame`, `nestedFrame` (`src/compiler/lowering/functions/frames.ts`); a context constant's accessor → `accessorLowering` (`functions/index.ts`), `accessorFrame` (`functions/frames.ts`); the body a function's lowering lowers → `writtenBodyOf` (`functions/bodies.ts`)
 - a register with the type of what it holds, a kind of type where it is known → `TypedValue<Of>` (`src/compiler/lowering/context.ts`); never another `{ register, type }` shape, nor one extended by its own fields where `TypedValue` extends
@@ -82,7 +82,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 - An `any` type's variants are ordered by table key, so an index may move as lowering meets more of them: read it only through `TypeTable.anyVariant` or `anyMembers` while an entry is being written, which notes the read (`FunctionTable.variantsRead`) so the entry is written again once the type grows; never keep one anywhere else (a constant, a type entry, another entry's state).
 - An entry is a function of its key alone, never of where or in which order lowering met it: a conversion of parts stands in the prelude (`conversionSite`, `functions/fits/index.ts`), never at a site that asked for it.
 - Never recognize a `Definition` type by name string at runtime; use `TypeDefinition.role` (`hasRole`, `isResourceType` in `src/definition/tables/types.ts`).
-- The lowering writes every point a register lets go its flow says, and the runtime never infers a scope (`src/definition/instructions/lifetimes.ts`): `letGo` at a block's end on every exit, a statement's or header's end and `drop`, an `append` into the hold scope's array for `hold`, and `return` letting go of every register.
+- The lowering writes every point a register lets go its flow says, and the runtime never infers a scope (`src/definition/instructions/lifetimes.ts`): `letGo` at a block's end on every exit, a statement's or header's end and `drop`, and `return` letting go of every register.
 
 ## Recipes
 

@@ -148,7 +148,7 @@ describe('proposal 8 behaviour table: kinds', () => {
   });
 
   it('an unmarked function calling a live one is missing its mark', () => {
-    const source = lines('live async fn x() -> Int: 1', 'fn y(): _ = x()');
+    const source = lines('live async fn x() -> Int: 1', 'fn y(): const call = x()');
     expect(codesOf(source)).toContain(checkerDiagnostics.unmarkedCalls.code);
   });
 
@@ -178,8 +178,8 @@ describe('proposal 8 behaviour table: kinds', () => {
 
   it("generic code passes its values through: `id(f)` is the code naming `f`'s to judge", () => {
     const id = 'fn id<T>(x: T) -> T: x';
-    expect(codesOf(lines(id, 'live fn a(f: Future<Int, "live">): _ = id(f)'))).toEqual([]);
-    expect(codesOf(lines(id, 'ista fn b(f: Future<Int, "live">): _ = id(f)'))).toContain(
+    expect(codesOf(lines(id, 'live fn a(f: Future<Int, "live">): const copy = id(f)'))).toEqual([]);
+    expect(codesOf(lines(id, 'ista fn b(f: Future<Int, "live">): const copy = id(f)'))).toContain(
       checkerDiagnostics.kindsHeld.code,
     );
   });
@@ -195,11 +195,15 @@ describe('proposal 8 behaviour table: kinds', () => {
   });
 
   it('a timer is of a kind, so unmarked code makes none', () => {
-    expect(codesOf(lines(timeImport, 'fn x(): _ = time.delay(1s)'))).not.toEqual([]);
+    expect(codesOf(lines(timeImport, 'fn x(): _ = time.delay(1s)'))).toEqual([
+      checkerDiagnostics.oneKindOfEither.code,
+    ]);
   });
 
   it('simple code defers a simple call', () => {
-    expect(codesOf(lines('fn log(x: Int): ()', 'fn w(x: Int): _ = defer log(x)'))).toEqual([]);
+    expect(
+      codesOf(lines('fn log(x: Int): ()', 'fn w(x: Int): const cleanup = onExit log(x)')),
+    ).toEqual([]);
   });
 
   it('live code calls nothing ista, and holds no inbox', () => {

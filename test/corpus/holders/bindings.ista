@@ -11,7 +11,7 @@ fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]
 
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
-  _ = defer(fn(): note(log, "stopped " + String(id)))
+  const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
   await time.delay(1h)
 
 ista fn maybe(id: Int, log: Shared<Array<String>>) -> Future<Unit, "ista">?:

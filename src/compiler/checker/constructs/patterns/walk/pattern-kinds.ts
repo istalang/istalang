@@ -4,9 +4,9 @@
  */
 import type { Handlers } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Pattern, PatternPart, WildcardPattern } from '../../../../syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../../../../syntax/patterns.ts';
 import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
-import type { PartBinding, PatternTest } from '../../../surface/checked-pattern.ts';
+import type { PatternTest } from '../../../surface/checked-pattern.ts';
 import { anyShape, guardShape } from '../exhaustiveness/shape-forms.ts';
 import type { PatternHead } from './covers.ts';
 import { takeArray } from './kinds/arrays.ts';
@@ -25,8 +25,6 @@ export interface KindWalk extends Refusing {
   /** A diagnostic refused this pattern for further coverage. */
   refused: boolean;
   readonly found: PatternTest[];
-  /** A target's wildcards keep their values; a refutable case's wildcards bind nothing. */
-  readonly unnamed: (Omit<PartBinding, 'name'> & { readonly name: WildcardPattern })[];
 }
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 /** Each kind of pattern taken at its part, as tested: what it takes, or what its head decides. */
@@ -37,9 +35,7 @@ export const patternHandlers: Handlers<
   KindTake
 > = {
   WildcardPattern: (walk, node, part) => {
-    if (!walk.refutable) {
-      walk.unnamed.push({ name: node, ...part });
-    }
+    walk.bind(node, part);
     return takenWhole(part);
   },
   Missing: (_walk, _node, part) => takenWhole(part),
@@ -55,9 +51,7 @@ export const patternHandlers: Handlers<
   AnyPattern: (walk, node, part) =>
     tested(walk, node, part, () => ({ tests: [], take: byHead(() => anyShape) })),
   RestPattern: (walk, node, part) => {
-    if (node.target.kind === 'Identifier') {
-      walk.bindings.push({ name: node.target, ...part });
-    }
+    walk.bind(node.target, part);
     return takenWhole(part);
   },
   NamePattern: (walk, node, part, head) => {
@@ -80,7 +74,7 @@ export const patternHandlers: Handlers<
   NamedPatternArgument: (walk, item, part) => walk.take(item.pattern, part),
   OtherFieldsPattern: (_walk, _node, part) => takenWhole(part),
   BindFieldPattern: (walk, item, part) => {
-    walk.bindings.push({ name: item.alias ?? item.field, ...part });
+    walk.bind(item.alias ?? item.field, part);
     return takenWhole(part);
   },
   NestedFieldPattern: (walk, item, part) => walk.take(item.pattern, part),

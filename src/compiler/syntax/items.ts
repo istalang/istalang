@@ -7,7 +7,7 @@
  * Functions and `const` values are both, with two exceptions:
  * - an extern, static (`fn Duration.zero()`) or getter (`fn get full(…)`, §5.2) function declares
  *   something the whole program sees, so it stays at the top level
- * - a mutable or function-held variable lives in a function, so it stays in blocks.
+ * - a mutable variable lives in a function, so it stays in blocks.
  *
  * The same rule, read by the word an item starts with, says what a module's item may start with:
  * a declaration's word, or a statement's whose items a module holds too (`statementWordPlaces`).
@@ -51,7 +51,6 @@ const statementWordPlaces = {
   for: 'block',
   while: 'block',
   drop: 'block',
-  hold: 'block',
   transient: 'block',
 } as const satisfies Record<StatementWord, Exclude<Place, 'module'>>;
 
@@ -85,7 +84,7 @@ function placeOf(item: Item): Place {
     case 'FunctionDeclaration':
       return item.isExtern || item.isGetter || item.owner !== undefined ? 'module' : 'both';
     case 'VariableDeclaration':
-      return item.isMutable || item.hold !== undefined ? 'block' : 'both';
+      return item.isMutable ? 'block' : 'both';
     case 'ExpressionStatement':
     case 'Assignment':
     case 'Return':
@@ -94,7 +93,6 @@ function placeOf(item: Item): Place {
     case 'For':
     case 'FieldLoop':
     case 'While':
-    case 'LabelledBlock':
     case 'Drop':
       return 'block';
     default: {

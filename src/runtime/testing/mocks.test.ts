@@ -18,7 +18,7 @@ ista async fn report() -> String:
   greet() + " " + charge(5) + " " + time.now().value
 
 ista async fn child():
-  drop charge(7)
+  _ = charge(7)
 
 ista async fn parent() -> String:
   spawn child()
@@ -26,8 +26,8 @@ ista async fn parent() -> String:
 
 ista async fn everywhere():
   const charged = mock(charge, fn(amount: Int): "charged " + amount)
-  hold _ = mock(greet, fn(): "hi")
-  hold _ = mock(time.now, fn(): Time{value: 42})
+  const mockGreet = mock(greet, fn(): "hi")
+  const mockNow = mock(time.now, fn(): Time{value: 42})
   assertEq(await report(), "hi charged 5 42")
   assertEq(await (spawn parent()).result(), Ok("hi charged 5 42"))
   await time.delay(1s)
@@ -48,8 +48,8 @@ ista async fn greet(name: String) -> String: "hello " + name
 ista async fn hello() -> String: "hello"
 
 ista async fn spawned():
-  hold _ = mock(greet, async fn(name: String): "hi " + name)
-  hold _ = mock(hello, async fn(): "hi")
+  const mockGreet = mock(greet, async fn(name: String): "hi " + name)
+  const mockHello = mock(hello, async fn(): "hi")
   assertEq(await (spawn greet("ada")).result(), Ok("hi ada"))
   assertEq(await spawn(hello).result(), Ok("hello"))
   assertEq(await runtime.isolate(hello), Ok("hello"))
@@ -65,7 +65,7 @@ fn mocks() -> Array<Test>: [test("spawned", spawned)]
 fn listed<T>(value: T) -> Array<T>: [value]
 
 ista async fn typed():
-  hold _ = mock(listed<Int>, fn(value: Int): [value + 1])
+  const mockListed = mock(listed<Int>, fn(value: Int): [value + 1])
   assertEq(listed(1), [2])
   assertEq(listed("a"), ["a"])
 
@@ -82,7 +82,7 @@ fn one(a: Int) -> Int: a
 fn two(a: Int, b: String) -> Int: a
 
 ista async fn released():
-  hold _ = mock(greet, fn(): "outer")
+  const mockGreet = mock(greet, fn(): "outer")
   const inner = mock(greet, fn(): "inner")
   assertEq(greet(), "inner")
   drop inner
@@ -92,9 +92,9 @@ ista async fn recorded():
   const nothing = mock(greet, fn(): "x")
   const single = mock(one, fn(a: Int): a)
   const pair = mock(two, fn(a: Int, b: String): a)
-  drop greet()
-  drop one(1)
-  drop two(2, "b")
+  _ = greet()
+  _ = one(1)
+  _ = two(2, "b")
   assertEq(nothing.calls(), [()])
   assertEq(single.calls(), [(1,)])
   assertEq(pair.calls(), [(2, "b")])
@@ -116,12 +116,12 @@ ista async fn describes() -> String:
   describe(42)
 
 ista async fn native():
-  hold _ = mock(describe, toString)
+  const mockDescribe = mock(describe, toString)
   assertEq(await (spawn describes()).result(), Ok("42"))
 
 ista async fn breaking():
-  hold _ = mock(describe, fn(n: Int) -> String: panic("the replacement broke"))
-  drop await (spawn describes()).result()
+  const mockDescribe = mock(describe, fn(n: Int) -> String: panic("the replacement broke"))
+  _ = await (spawn describes()).result()
 
 @Suite{"replacements"}
 fn suite() -> Array<Test>: [test("native", native), test("breaking", breaking)]
@@ -150,8 +150,8 @@ ista async fn pollsThenWaits() -> Int:
 
 ista async fn posted():
   const fake = FakeQueue<Queue<Int>, Int>{make: handle}
-  hold _ = mock(queueOf, fake.open)
-  hold _ = mock(receive, fake.receive)
+  const mockQueueOf = mock(queueOf, fake.open)
+  const mockReceive = mock(receive, fake.receive)
   const started = spawn pollsThenWaits()
   await started.idle()
   fake.post("q", 5)
@@ -170,7 +170,7 @@ fn suite() -> Array<Test>: [test("posted after a lost select", posted)]
 fn greet() -> String: "hello"
 
 ista async fn failsMocked() -> Unit:
-  hold _ = mock(greet, fn(): "mocked")
+  const mockGreet = mock(greet, fn(): "mocked")
   panic("failed")
 
 ista async fn unmocked():
@@ -192,7 +192,7 @@ fn foo(a: Int, b: String = "hello") -> Int: a
 ${replacement}
 
 ista async fn checkDefaultsMock():
-  hold _ = mock${types}(foo, rep)
+  const registration = mock${types}(foo, rep)
   assertEq(foo(10), 1000)
 
 @Suite{"defaults mock"}
@@ -211,7 +211,7 @@ fn suite() -> Array<Test>: [test("defaults", checkDefaultsMock)]
 fn target(a: Int = 1) -> String: String(a)
 
 ista async fn handedOverTrace():
-  hold _ = mock(target, fn(a: Int) -> String: Error{message: "m", code: String(a)}.trace)
+  const mockTarget = mock(target, fn(a: Int) -> String: Error{message: "m", code: String(a)}.trace)
   assert("target" not in target(1))
   assert("target" not in target())
 
@@ -226,7 +226,7 @@ fn suite() -> Array<Test>: [test("handed over", handedOverTrace)]
 extern fn hostDefault(a: Int = 1) -> Int
 
 ista async fn unmockedExternWithDefault():
-  drop hostDefault()
+  _ = hostDefault()
 
 @Suite{"extern default trace"}
 fn suite() -> Array<Test>: [test("unmocked extern", unmockedExternWithDefault)]
@@ -317,7 +317,6 @@ ista async fn held() -> Array<String>:
   await time.delay(1ms)
   drop inner
   log->value.push("inner dropped")
-  _ = m
   log->value
 
 ista async fn readBack():

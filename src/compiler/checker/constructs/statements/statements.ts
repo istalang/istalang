@@ -19,13 +19,7 @@ import type { Type } from '../../types/type/index.ts';
 import { neverType, unitType } from '../../types/type/primitives.ts';
 import { checkLocalFunction } from '../closures/lambdas.ts';
 import { checkAssignment } from './assignments.ts';
-import {
-  checkFieldLoop,
-  checkFor,
-  checkLabelledBlock,
-  checkLoopExit,
-  checkWhile,
-} from './loops.ts';
+import { checkFieldLoop, checkFor, checkLoopExit, checkWhile } from './loops.ts';
 import { checkVariableDeclaration } from './variables.ts';
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
@@ -54,7 +48,6 @@ export const statementHandlers: Handlers<
   FunctionDeclaration: checkLocalFunction,
   For: checkFor,
   FieldLoop: checkFieldLoop,
-  LabelledBlock: checkLabelledBlock,
   Drop: checkDrop,
   Invalid: () => unitType,
 };

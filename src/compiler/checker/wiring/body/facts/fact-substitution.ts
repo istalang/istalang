@@ -94,7 +94,7 @@ function mappedPart(
 ): AssignedPart {
   const path = mappedTargetPath(part.path, substituted);
   const type = substituted.type(part.type);
-  return part.kind === 'unnamed' || part.fits === 'intoKeyedField'
+  return part.fits === 'intoKeyedField'
     ? { ...part, path, type }
     : { ...part, path, type, fits: part.fits.flatMap(fits) };
 }

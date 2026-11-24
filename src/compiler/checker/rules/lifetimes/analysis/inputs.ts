@@ -47,7 +47,12 @@ export function candidatesIn(analysis: BodyAnalysis, state: FlowState): readonly
 /** The input path `node` is: a part read of an input, or of a part of one. */
 function inputPathOf(nodes: Nodes, node: NodeId): Input | undefined {
   const read = nodes.pathOf(node);
-  if (read === undefined) {
+  if (
+    read === undefined ||
+    read.part.kind === 'capture' ||
+    read.part.kind === 'settlement' ||
+    read.type === undefined
+  ) {
     return undefined;
   }
   const of = inputPathOf(nodes, read.root) ?? inputAt(nodes, read.root);
@@ -58,7 +63,6 @@ function inputPathOf(nodes: Nodes, node: NodeId): Input | undefined {
         of,
         part: read.part,
         key: nodes.partKey(read.part),
-        read: read.kind,
         type: read.type,
       };
 }

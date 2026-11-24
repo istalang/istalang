@@ -48,6 +48,7 @@ import {
   severalKeyedFields,
 } from '../../resolution/calls/places.ts';
 import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
+import { checkExplicitDiscard } from '../../rules/disposal/must-use.ts';
 import type { AssignedPart } from '../../surface/checked-body.ts';
 import type { FieldStep } from '../../surface/checked-pattern.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
@@ -58,7 +59,7 @@ import { type Take, takenWhole } from '../patterns/walk/takes.ts';
 import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking.ts';
 
 /** How a place's part of an assigned value converts to fit it. */
-type AssignedFits = Extract<AssignedPart, { readonly kind: 'place' }>['fits'];
+type AssignedFits = AssignedPart['fits'];
 
 export function checkAssignment(context: BodyContext, node: Assignment): void {
   const [only, ...more] = node.targets;
@@ -156,7 +157,7 @@ function checkCompound(
       operands,
     });
   const at = node.value.span;
-  recordWritten(context, node, [{ kind: 'place', target, path: [], type: result, place, at }]);
+  recordWritten(context, node, [{ target, path: [], type: result, place, at }]);
 }
 
 /**
@@ -169,9 +170,7 @@ interface Written {
 }
 
 /** A part of an assigned value as taken apart: a place's with what it writes, before it is fitted. */
-type WrittenPart =
-  | (Omit<Extract<AssignedPart, { readonly kind: 'place' }>, 'fits'> & Written)
-  | Extract<AssignedPart, { readonly kind: 'unnamed' }>;
+type WrittenPart = Omit<AssignedPart, 'fits'> & Written;
 
 /**
  * Records `node`'s parts, each place's with how its value fits it: at once, or, where a local's uses
@@ -188,12 +187,11 @@ function recordWritten(
       node,
       parts.map((part) => fittedPart(context, part, solved)),
     );
-  const places = parts.filter((part) => part.kind === 'place');
-  for (const part of places) {
+  for (const part of parts) {
     context.locals.writtenInto(part.type, part.place, part.target);
   }
   context.locals.settledFor(
-    places.flatMap(({ type, place }) => [type, place]),
+    parts.flatMap(({ type, place }) => [type, place]),
     record,
   );
 }
@@ -204,9 +202,6 @@ function fittedPart(
   part: WrittenPart,
   solved: (type: Type) => Type,
 ): AssignedPart {
-  if (part.kind === 'unnamed') {
-    return { ...part, type: solved(part.type) };
-  }
   const { at, place, ...written } = part;
   const type = solved(part.type);
   const fits = writtenFits(context, part.target, { type, place: solved(place), at });
@@ -274,17 +269,11 @@ function assignPart(
       takeApart(assigning, target.destructuring, part);
       return takenWhole(part);
     case 'unnamed':
-      assigning.parts.push({
-        kind: 'unnamed',
-        target: target.node,
-        path: part.path,
-        type: part.type,
-      });
+      checkExplicitDiscard(assigning.context, target.node, part.type);
       return takenWhole(part);
     case 'place': {
       const at = part.path.length === 0 ? assigning.valueSpan : target.node.span;
       assigning.parts.push({
-        kind: 'place',
         target: target.node,
         path: part.path,
         type: part.type,

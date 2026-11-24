@@ -1,10 +1,10 @@
 ---
-description: disposables, holders, must-use values, drop, disposal order and cycles, weak references, graceful disposal, defer; read before changing lifetimes or disposal
+description: disposables, holders, must-use values, drop, disposal order and cycles, weak references, graceful disposal and onExit; read before changing lifetimes or disposal
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -19,7 +19,7 @@ trait Disposable:
     fn dispose(self: Self)
 ```
 
-**Holders.** A disposable value is held by whatever the running instance can still reach it through: variables (`_` included), struct fields, array and map elements, closure captures and values waiting in a slot, of the executions that are live, and through other values held so. Copying a value that contains a disposable handle adds a holder, overwriting a variable or field releases the old value, and returning a value hands it to the caller. When a block ends, it releases everything its variables hold, except `hold let` and `hold const` variables, whose holdings the enclosing function releases when it ends, or the loop or block their `hold(name)` names (§7.1); every disposable that has just lost its last holder is disposed. **Temporaries**, such as the result of `parent.deref()` used inside one expression, are released at the end of their statement. The temporaries of a header, such as an `if` or `while` condition or a `match` subject, are released when it has been evaluated, before the body runs.
+**Holders.** A disposable value is held by whatever the running instance can still reach it through: named variables, struct fields, array and map elements, closure captures and values waiting in a slot, of the executions that are live, and through other values held so. Copying a value that contains a disposable handle adds a holder, overwriting a variable or field releases the old value, and returning a value hands it to the caller. When a block ends, it releases everything its variables hold, and each disposable losing its last holder is disposed (§7.1). **Temporaries**, such as the result of `parent.deref()` used inside one expression, are released at the end of their statement. The temporaries of a header, such as an `if` or `while` condition or a `match` subject, are released when it has been evaluated, before the body runs.
 
 Some holds are implicit:
 
@@ -30,7 +30,7 @@ Some holds are implicit:
 - A callback a resolver readied holds the values it is called with until it runs. An instance that finishes or ends runs none still pending, and lets go of what they hold.
 - A `WeakRef` and a `disposed()` future watch what they refer to without holding it.
 
-**Unnamed and dropped values.** A must-use value left as a bare expression is a compile error. The must-use types:
+**Must-use values.** The following types require explicit use (§6.1).
 
 - a future (§6.1)
 - a `Result` (§12)
@@ -38,7 +38,11 @@ Some holds are implicit:
 - a union with a must-use member (§4.2)
 - any value holding one of these, at any depth: a struct or tuple with a future in it, an `Array` of futures, a `Result?`
 
-Using one consumes it (`await`, `match`, `?`), as does keeping it in a variable or discarding it. `_ = expr` keeps it in an unnamed variable, so it lasts until the block ends, `hold _ = expr` until the function ends, and `hold(name) _ = expr` until the loop or block `name` ends. `drop expr` says "I don't need this": a disposable is disposed right away if nothing else holds it, and anything else is simply discarded. A typical use is a best-effort call whose failure doesn't matter, such as `drop audit.record(event)`, which ignores its `Result` on purpose. `drop x` releases the variable `x`, which can't be used afterwards: a use that some path reaches from the `drop` is a compile error, unless a `let` is assigned again first, and a variable declared again, as in a loop's next iteration, is a fresh one. Only a variable the function holds itself can be dropped: not one a closure captured from outside it, not a reference parameter, not a transient, which the calls nested in its outermost one share (§7.1), and not a top-level constant. Neither ever makes a disposed value observable.
+A bare expression of a must-use type is an error (5025). Consume it with `await`, `match` or `?`, return it, or store it. `_ = e` evaluates and discards the value. It can acknowledge an ignored failure, as in `_ = audit.record(event)` for a `Result` containing only ordinary data. Discarding a value whose static type contains a disposable is an error, including a disposable variant payload, an optional future, or a type parameter constrained by `Disposable`. A named field required by a struct constraint counts as stored, including when the field is itself constrained by `Disposable`. Each wildcard in a declaration or assignment destructuring follows the same rule, including `..._` for the remaining fields. A parameter, loop or testing pattern can ignore a part already owned by its caller, iterable or subject.
+
+The check uses what the type guarantees. A plain closure may capture a future, an unconstrained type parameter may stand for one, and a `Holder` stores values behind closures. Discarding such an opaque value releases its actual holdings at runtime. A last reference discarded this way can cancel a future.
+
+`drop x` releases an owned variable early when its type may reach a disposable. A holder, closure with unknown captures, or unconstrained type parameter qualifies. Definitely inert variables, references to a caller’s place, outer captures, transients and top-level constants cannot be dropped. A use reached from a drop is an error (5704) until the variable is assigned again. Other references continue to own the value.
 
 In the common case nothing is stored anywhere else, so a disposable lives exactly as long as the function that created it. That isn't forced, though: storing, returning or sending a disposable keeps it alive, and doing so is the developer's choice.
 
@@ -59,7 +63,7 @@ In the common case nothing is stored anywhere else, so a disposable lives exactl
 | a live future a host's extern gave (§17.2) | cancels its resolver: its `onCancel` callbacks run once, telling the host, and a later `resolve` does nothing |
 | `Slot` or `Inbox` | it dies, along with the values in it |
 | `Revertible<T>` holder | retracts the message if it hasn't been received |
-| `Deferred` (`defer`'s) | calls its function |
+| `Deferred` (from `onExit`) | calls its function |
 
 In every case, each `disposed()` future watching the value resolves afterwards.
 
@@ -96,27 +100,30 @@ ista async fn worker(jobs: Inbox<Job>):
 - **Lexical.** `worker.disposing()` always refers to the enclosing call of `worker`, also from a nested local function, so nested functions are never ambiguous. It is a compile error outside an `async fn` of that name, in a parameter's default, which runs before the body starts (§6.1), and for `main`, which nothing holds.
 - **Calls nothing can dispose.** An instance's root call, such as a started function, and a call that has already returned are never disposed, so their `disposing()` never resolves. The call a spawned instance awaits for its outcome (§17.1) is disposed only when the instance is terminated, so its `disposing()` cleanup runs then; when it returns, the instance finishes and disposes its outcome if that is disposable, as it does one its root returns.
 
-**Defer.** `defer` is a prelude function, `M fn defer<M in Mark>(f: Fn<(), Unit, M>) -> Deferred<M>`, whose `Deferred<M>` is a disposable calling `f` when released, so it needs no machinery of its own. Called as a deferred call (§6.5), `_ = defer log(x)` computes `x` now and logs when the current block ends, whether it finishes, is left through `return`, `break` or `continue`, or is disposed at an `await`; `hold _ = defer log(x)` logs when the function ends, as Go's `defer` does. A `Deferred` is must-use, so a bare `defer log(x)` is a compile error. `f` isn't async, so it can't await; its mark is a lambda's (§6.4), the deferring code's where it calls or handles anything of a kind, else simple, and its release runs in the deferring code. Several run as any values released together are disposed, last first, and one kept by `_` in a loop body runs at the end of each iteration, as in Swift. The bracket form passes a function as it is, a lambda reading variables when it runs. Unlike `disposing()`, it also runs on a normal exit; to act only on disposal, check a flag:
+**Cleanup and concurrent work.** The prelude re-exports `holder`, `start` and `onExit` from `lifetimes` (§19.2). `const hold = holder()` creates a shareable owner. `hold job()` calls the job now and keeps its result through the holder’s callable-struct operator (§6.2). `hold start(job)` starts a zero-argument async function and keeps its future. Each holder’s uses infer its mark (§7.1). Capturing or returning the holder extends its life. Releasing its last reference releases its contents, and simultaneous disposals follow reverse creation order.
+
+`onExit f(x)` computes its arguments now (§6.5) and returns a disposable `Deferred` whose release calls `f`. Store it in a local or register it with a holder, as in `hold onExit f(x)`. The callback must give Unit and cannot await. It runs on normal exit or disposal at an await. A panic skips cleanup (§12). Pass a lambda to read a captured variable when cleanup actually runs.
 
 ```ista
 ista async fn reserveAndShip(item: Item):
-    const hold = reserve(item)
+    const reservation = reserve(item)
     let shipped = false
-    _ = defer(fn(): {
+    const cleanup = onExit(fn(): {
         if not shipped:
-            release(hold)
+            release(reservation)
     })
     await ship(item)
     shipped = true
 ```
 
-**Example.** `processAll` keeps every job it starts with `hold _`, and disposes its inbox, and any job still running, as soon as it returns:
+**Example.** `processAll` keeps every job it starts in one holder, and disposes its inbox, and any job still running, as soon as it returns:
 
 ```ista
 ista async fn processAll(jobs: Array<Job>) -> Array<Outcome>:
     const results = Inbox.create<Outcome>()
+    const hold = holder()
     for job in jobs:
-        hold _ = runJob(job, results)       # runs concurrently until processAll returns
+        hold runJob(job, results)       # runs concurrently until processAll returns
     let outcomes: Array<Outcome> = []
     while outcomes.length() < jobs.length():
         outcomes.push(await results.receive())

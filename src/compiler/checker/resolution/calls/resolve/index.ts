@@ -23,6 +23,7 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import type { Call } from '../../../../syntax/expressions/calls.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
@@ -64,6 +65,14 @@ export interface WrittenArgument {
   readonly isDeferred?: boolean | undefined;
 }
 
+/** A written call once its arguments have been checked, before selecting what it invokes. */
+export interface WrittenCall {
+  readonly node: Call;
+  readonly expected: Type | undefined;
+  readonly typeArguments: readonly Type[] | undefined;
+  readonly written: readonly WrittenArgument[];
+}
+
 /** A call to resolve, as written. */
 export interface CallRequest {
   readonly site: ResolvedSite;
@@ -95,7 +104,10 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
   const { site } = request;
   context.calls.recordCandidates(
     site,
-    request.candidates.map(({ declaration }) => declaration),
+    request.candidates.map(({ declaration }) => ({
+      function: declaration,
+      receiver: request.receiver,
+    })),
   );
   const scope = context.scopes.root;
   // An argument the scope still infers into is reported once it settles; a placeholder alone, which

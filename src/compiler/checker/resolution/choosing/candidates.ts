@@ -42,7 +42,7 @@ import type {
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
 import { isMethod } from '../../../syntax/declarations/methods.ts';
-import type { MemberAccess } from '../../../syntax/expressions/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import { isPlace } from '../../../syntax/expressions/places.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
@@ -184,13 +184,12 @@ function candidatesWith(
 }
 
 /**
- * The methods of `methods` a call through `callee`, a member access, may mean: one taking `&self`
- * only when the access is a place (§7.3), since what it changes must be the caller's own. Whether
- * that place may change is judged once one is chosen (resolution/calls/places.ts).
+ * A receiver passed by reference must be a place (§7.3). Once overload resolution chooses a
+ * candidate, resolution/calls/places.ts checks whether that place can change.
  */
 export function callableThrough(
   checker: Pick<CheckerContext, 'parametersOf'>,
-  callee: MemberAccess,
+  callee: Expression,
   methods: readonly Candidate[],
 ): readonly Candidate[] {
   return isPlace(callee)

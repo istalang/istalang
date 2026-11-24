@@ -53,7 +53,8 @@ describe('a disposing() case', () => {
   });
 
   it("leaves alone a nested async function's own awaits, which don't stop the call", () => {
-    const cleanup = '{ const later = async fn(): await tick(); drop later(); 0 }';
+    const cleanup =
+      '{ const later = async fn(): await tick(); { const pending = later(); drop pending }; 0 }';
     expect(reported(cleaningUp(cleanup))).toEqual(reportedNothing);
   });
 });
@@ -116,17 +117,17 @@ shared struct Box { n: Int }
 live async fn Box.main() -> Box:
   new Box{n: 1}
 live async fn main(n: Int) -> Int:
-  _ = main.disposing()
+  const ending = main.disposing()
   n
 live async fn main() -> Int:
-  _ = Box.main()
+  const call = Box.main()
   await main(1)
 `),
     ).toEqual(reportedNothing);
     expect(
       reported(`
 fn main():
-  drop main.disposing()
+  { const pending = main.disposing(); drop pending }
 `),
     ).toEqual(reportedOnce(4016, 'main'));
     expect(
@@ -134,7 +135,7 @@ fn main():
 live async fn main():
   ()
 ista async fn other():
-  drop main.disposing()
+  { const pending = main.disposing(); drop pending }
 `),
     ).toEqual(reportedOnce(4016, 'main'));
   });

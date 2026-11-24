@@ -15,15 +15,15 @@ import { codesOf, runMain } from '../written-types.test-kit.ts';
 describe('contextual variance words `gives` and `takes` (§2.2, §8.1)', () => {
   it('allows `gives` and `takes` as ordinary identifiers outside type parameter prefixes', async () => {
     const decls = [
-      'struct Holder { takes: Int }',
-      'fn takes(gives: Holder) -> Int: gives.takes',
+      'struct Wrapper { takes: Int }',
+      'fn takes(gives: Wrapper) -> Int: gives.takes',
       'struct Box<gives T> { gives: T, takes: Int }',
     ];
     expect(
       await runMain(
         'Int',
         [
-          'const g = Holder{takes: 10}',
+          'const g = Wrapper{takes: 10}',
           'const b: Box<Int?> = Box{gives: 20, takes: 30}',
           'takes(g) + (b.gives ?? 0) + b.takes',
         ].join('\n  '),
@@ -139,13 +139,13 @@ describe('variance derivation across positions and recursive declarations (§8.1
     const decls = [
       'struct Phantom<T> { n: Int }',
       'struct PhantomList<T> { next: PhantomList<T>? }',
-      'struct Holder<takes T> { f: fn(Phantom<T>) -> Int }',
+      'struct Wrapper<takes T> { f: fn(Phantom<T>) -> Int }',
       'struct ListHolder<takes T> { f: fn(PhantomList<T>) -> Int }',
     ];
     expect(
       codesOf(
         ...decls,
-        'fn bad1(h: Holder<Int>) -> Holder<Int?>: h',
+        'fn bad1(h: Wrapper<Int>) -> Wrapper<Int?>: h',
         'fn bad2(h: ListHolder<Int>) -> ListHolder<Int?>: h',
       ),
     ).toEqual([checkerDiagnostics.typeMismatch.code, checkerDiagnostics.typeMismatch.code]);
@@ -154,8 +154,8 @@ describe('variance derivation across positions and recursive declarations (§8.1
       await runMain(
         'Int',
         [
-          'const h1: Holder<Int?> = Holder{f: fn(p): p.n + 1}',
-          'const h2: Holder<Int> = h1',
+          'const h1: Wrapper<Int?> = Wrapper{f: fn(p): p.n + 1}',
+          'const h2: Wrapper<Int> = h1',
           'const lh1: ListHolder<Int?> = ListHolder{f: fn(_): 10}',
           'const lh2: ListHolder<Int> = lh1',
           '(h2.f)(Phantom{n: 31}) + (lh2.f)(PhantomList{next: none})',

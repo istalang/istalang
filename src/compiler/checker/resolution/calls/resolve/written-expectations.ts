@@ -18,7 +18,7 @@ import { bodySite } from '../../../contexts/use-site.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import type { CallApplication } from '../../applying/applied-call.ts';
-import { writtenFor } from '../../choosing/applicability.ts';
+import { matchArgumentType, writtenFor } from '../../choosing/applicability.ts';
 import { argumentSlotsOf, bindArguments, isBinding } from '../../choosing/binding.ts';
 import { candidateSignature } from '../../choosing/choice.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
@@ -43,10 +43,11 @@ export function expectWrittenArguments(context: BodyContext, request: CallApplic
     writtenFor(signature, request.typeArguments),
   );
   const slots = argumentSlotsOf(signature.parameters, binding);
-  for (const [index, { type }] of callArguments.entries()) {
+  const matching = { inference, equal: inference.matchExactly.bind(inference) };
+  for (const [index, argument] of callArguments.entries()) {
     const slot = slots.get(index);
-    if (slot !== undefined && type !== undefined && type.kind !== 'error') {
-      inference.match(slot.type, type);
+    if (slot !== undefined && argument.type?.kind !== 'error') {
+      matchArgumentType(slot, argument, matching);
     }
   }
   inference.expect(signature.result(), request.expected);

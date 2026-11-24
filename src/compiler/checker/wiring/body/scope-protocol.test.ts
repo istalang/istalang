@@ -47,7 +47,7 @@ describe("a field loop's passes", () => {
       'fn items(s: S) -> Array<Int | String>: [for k, v in ...s: id(v)]',
       'fn loop(s: S):',
       '  for k, v in ...s:',
-      '    drop id(v)',
+      '    _ = id(v)',
     ];
     expect(
       reported(

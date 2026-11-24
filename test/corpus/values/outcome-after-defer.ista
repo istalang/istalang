@@ -1,5 +1,5 @@
 # outcome: [10,20,30]
-# An instance's outcome is the value its root returned (§17.1): a `defer` changing the returned local as
+# An instance's outcome is the value its root returned (§17.1): an `onExit` callback changing the returned local as
 # the root exits changes nothing of it.
 
 import * as runtime from 'runtime'
@@ -12,7 +12,7 @@ fn unwrap(r: Result<Array<Int>>) -> Array<Int>:
 ista async fn childWithDefer() -> Array<Int>:
   let xs = [10, 20]
   xs.push(30)
-  _ = defer(fn(): { xs.push(999); xs[0] = 888 })
+  const cleanup = onExit(fn(): { xs.push(999); xs[0] = 888 })
   xs
 
 live async fn main() -> Array<Int>:
