@@ -94,6 +94,8 @@ export interface TypeMembers {
 
 /** What tools ask of a checked program, by module and node. */
 export interface LookupQueries {
+  /** The default positions used by ordinary overload resolution, including those an alias inherits. */
+  readonly parameterDefaultsOf: (declaration: FunctionDeclaration) => readonly boolean[];
   /**
    * What `name`, an identifier of `module`, denotes: nothing for a name that denotes nothing, two
    * for a shorthand, `Pair{first}` or `case Pair{first}`, which names a field and a variable.
@@ -123,6 +125,12 @@ export interface LookupQueries {
     type: Type,
     access?: MemberAccess,
   ) => TypeMembers;
+  /** The methods a named call can select, including argument-dependent candidates; empty if the name reads a value. */
+  readonly methodTargets: (
+    module: ModuleId,
+    name: string,
+    args: readonly [Type, ...(Type | undefined)[]],
+  ) => readonly FunctionDeclaration[];
   /**
    * The traits a value of `type` is known to meet by what it is, as tools show them: a type parameter's constraints,
    * an associated type's bounds (§8.2), a field's `[_] is` or named `is` entry (§8.1), and a meet's

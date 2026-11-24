@@ -58,9 +58,10 @@ export function signatureOf(checker: Checker, declaration: FunctionDeclaration):
     generics.length === 0 ? '' : `<${generics.join(', ')}>`,
   ].join('');
   const { tree } = programModule(checker.program, checker.moduleOf(declaration));
+  const defaults = checker.lookup.parameterDefaultsOf(declaration);
   const parameters = checker
     .parametersOf(declaration)
-    .map((parameter) => parameterText(tree, parameter));
+    .map((parameter, index) => parameterText(tree, parameter, defaults[index] === true));
   const result = checker.resultOf(declaration);
   // An async head says its call gives a future, so it spells what its body gives (§6.4).
   const written = awaits(qualifiers) ? outcomeOf(checker, result) : result;
@@ -73,16 +74,20 @@ export function functionTypeSignature(type: FunctionType): Signature {
   return joined(head, parameters, tail);
 }
 
-function parameterText(tree: SyntaxTree, parameter: SignatureParameter): string {
+function parameterText(
+  tree: SyntaxTree,
+  parameter: SignatureParameter,
+  hasDefault: boolean,
+): string {
   const { node } = parameter;
-  const { isRest, name, pattern, defaultValue } = node;
+  const { isRest, name, pattern } = node;
   const bound =
     pattern === undefined
       ? (name?.text ?? '')
       : `${patternText(tree, pattern)}${name === undefined ? '' : ` as ${name.text}`}`;
   const typedByPattern = node.type === undefined && patternNamedType(node) !== undefined;
   const written = `${isRest ? '...' : ''}${bound}${typedByPattern ? '' : `: ${slotText(parameter)}`}`;
-  return defaultValue === undefined ? written : `${written} = …`;
+  return hasDefault ? `${written} = …` : written;
 }
 
 /** `pattern` as written, its line breaks and the indentation after them read as one space. */

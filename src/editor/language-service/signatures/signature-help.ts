@@ -14,8 +14,8 @@
 
 import type { Checker } from '../../../compiler/checker/check.ts';
 import {
-  parameterOfArgument,
-  type ResolvedCall,
+  parameterOfWrittenArgument,
+  writtenFunctionOf,
 } from '../../../compiler/checker/surface/resolved-call.ts';
 import { unwrapped } from '../../../compiler/checker/types/fitting/unwrapped.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
@@ -87,20 +87,14 @@ function functionCallHelp(
   }
   return {
     signatures: functions.map((declaration) => {
-      const resolved = calls.find((each) => each.function === declaration);
+      const resolved = calls.find((each) => writtenFunctionOf(each) === declaration);
       return {
         ...signatureOf(checker, declaration),
         activeParameter:
-          (resolved && boundParameter(resolved, argument)) ??
+          (resolved && parameterOfWrittenArgument(resolved, argument)) ??
           writtenParameter(declaration, call, argument),
       };
     }),
     active: calls.length > 1 ? undefined : 0,
   };
-}
-
-/** The parameter a resolved call passes its written `argument` to. */
-function boundParameter(resolved: ResolvedCall, argument: number): number | undefined {
-  const passed = argument + (resolved.receiver === undefined ? 0 : 1);
-  return parameterOfArgument(resolved.binding).get(passed);
 }

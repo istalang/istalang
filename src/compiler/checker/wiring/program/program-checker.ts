@@ -169,6 +169,8 @@ export class ProgramChecker implements CheckerContext {
   readonly #typeParameters: TypeParameters;
   readonly #moduleChecks: ModuleChecks;
   readonly annotations: Annotations;
+  readonly functionAliasOf: CheckerContext['functionAliasOf'] = (declaration) =>
+    this.#functions.functionAliasOf(declaration);
   readonly json: JsonForms;
   readonly traitObjects: TraitObjects;
   readonly rootGoals: RootGoals;

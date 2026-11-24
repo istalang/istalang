@@ -6,13 +6,17 @@
  */
 
 import type { ModuleId } from '../../program/program.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { MemberAccess } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
+import { valuedMember } from '../constructs/expressions/access/member-access.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/holding-body.ts';
+import { signatureOf } from '../resolution/choosing/choice.ts';
+import { membersNamed, methodsNamed } from '../resolution/choosing/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries, TypeMembers } from '../surface/denotation.ts';
 import { isSimpleKindBound } from '../types/traits/data-kind.ts';
 import { knownConstraints } from '../types/traits/known-constraints.ts';
@@ -28,6 +32,10 @@ export class Lookup implements LookupQueries {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
+  }
+
+  parameterDefaultsOf(declaration: FunctionDeclaration): readonly boolean[] {
+    return signatureOf(this.#checker, declaration).parameters.map(({ hasDefault }) => hasDefault);
   }
 
   denotationsOf(module: ModuleId, name: Identifier): readonly Denotation[] {
@@ -51,6 +59,18 @@ export class Lookup implements LookupQueries {
 
   accessibleMembersOf(module: ModuleId, type: Type, access?: MemberAccess): TypeMembers {
     return accessibleMembersOf(this.#checker, module, type, access);
+  }
+
+  methodTargets(
+    module: ModuleId,
+    name: string,
+    args: readonly [Type, ...(Type | undefined)[]],
+  ): readonly FunctionDeclaration[] {
+    if (valuedMember(membersNamed(this.#checker, module, name, args[0])) !== undefined) {
+      return [];
+    }
+    const { met, unmet } = methodsNamed(this.#checker, module, name, args);
+    return [...met, ...unmet].map((candidate) => candidate.declaration);
   }
 
   shownConstraintsOf(type: Type): readonly Constraint[] {

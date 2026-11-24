@@ -12,6 +12,8 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 
 ## Units
 
+- Read the type name an annotation writes, including bare, applied and initialized forms, with `annotationPath` (`src/compiler/syntax/expressions/readings.ts`). The parser and single-annotation queries share this reading.
+
 - traverse the written fields and defaults of a struct or each enum variant in declaration order → `writtenFieldGroups` in `src/compiler/syntax/declarations/field-defaults.ts`. A single row's defaults are resolved on demand. Use `validFields` there to drop parser recovery entries.
 - identify the end of a lexical operand for a slash or editor completion → `endsOperand` (`src/compiler/syntax/tokens/operand-ends.ts`); classify a printed item for a separating comma → `needsLeadingComma` (`src/compiler/parser/parse.ts`) reads the actual prefix and infix grammar
 - visit a token stream in source order, including interpolations, or retain its slash literals → `visitTokens`, `regexTokensIn` (`src/compiler/syntax/tokens/walk.ts`). A syntax tree keeps the selected regex sites for validation and incremental reuse.

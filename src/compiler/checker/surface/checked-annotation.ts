@@ -41,7 +41,9 @@ export function canAnnotate(entity: TypeEntity): boolean {
 }
 
 /** Where a function stands, extern or not, at the top level, in a trait or in a body. */
-export function functionPlace(declaration: FunctionDeclaration): AnnotationPlace {
+export function functionPlace(
+  declaration: FunctionDeclaration,
+): Extract<AnnotationPlace, { kind: 'function' }> {
   return { kind: 'function', isExtern: declaration.isExtern };
 }
 

@@ -1,0 +1,162 @@
+/** Only uniquely named methods and functions in a written namespace are automatically respelled. */
+import fc from 'fast-check';
+import { expect, it } from 'vitest';
+import { stdProgramOf } from '../binder/bind.test-kit.ts';
+import { checkProgram } from '../checker/check.ts';
+import { idOf } from '../program/program.test-kit.ts';
+import { type Program, programModule } from '../program/program.ts';
+import { nodesUnder } from '../syntax/tree/index.ts';
+import { spanIn } from '../syntax/tree/positions.ts';
+import { aliasOccurrencesOf, aliasReplacementsOf, aliasRewriteOf } from './index.ts';
+
+const id = idOf('main');
+function inspect(main: string, files: Readonly<Record<string, string>> = {}, previous?: Program) {
+  const program = stdProgramOf({ main, ...files }, previous);
+  const { tree } = programModule(program, id);
+  const edits = [...aliasReplacementsOf(program, id)].map(([node, text]) => ({
+    span: spanIn(tree, node.span),
+    text,
+  }));
+  return {
+    program,
+    text: edits
+      .toSorted((a, b) => b.span.start - a.span.start)
+      .reduce(
+        (text, { span, text: word }) => text.slice(0, span.start) + word + text.slice(span.end),
+        main,
+      ),
+    reasons: aliasOccurrencesOf(program, id).map((use) => {
+      const result = aliasRewriteOf(program, id, use);
+      return result.kind === 'refused' ? result.reason : undefined;
+    }),
+  };
+}
+
+it('selects each domain’s std spelling and keeps the written futures namespace', () => {
+  const source = `import * as fs from 'futures'
+fn array(xs: Array<Int>): xs.any(predicate: fn n: n > 2) and xs.all(fn n: n > 0)
+live async fn future(xs: Array<Future<Result<Int,String>, "live">>):
+  const a = fs.some(xs)
+  const b = fs.every(xs)`;
+  const { text, reasons } = inspect(source);
+  expect(reasons).toEqual([undefined, undefined, undefined, undefined]);
+  expect(text).toContain('xs.some(test: fn n: n > 2) and xs.every(fn n: n > 0)');
+  expect(text).toContain('fs.any(xs)');
+  expect(text).toContain('fs.all(xs)');
+});
+
+const lib = `fn pair(first: Int, second: Int = 3) -> Int: first - second
+@AliasFor{"pair"} fn old(left: Int, right: Int) -> Int`;
+
+it('keeps free calls, function values, and syntax recovery as written', () => {
+  const source = `${lib}
+fn f(pair: fn(Int) -> Int) -> Int: old(2)
+fn g() -> fn(Int, Int) -> Int: old`;
+  expect(inspect(source).reasons).toHaveLength(1);
+  expect(inspect(source).text).toBe(source);
+  expect(inspect(`${source}\nfn broken(`).reasons).toEqual([]);
+});
+
+it('explains competing overloads from an argument’s home module and private namespace targets', () => {
+  const types = 'struct X\nfn canonical(self: X, key: 1) -> Int: 2';
+  const helper =
+    'import X from \'types\'\nfn canonical(self: X, key: Int) -> Int: key\n@AliasFor{"canonical"} fn old(self: X, needle: Int) -> Int';
+  const main =
+    "import X from 'types'\nimport old, canonical from 'helper'\nfn f(x: X) -> Int: x.old(needle: 1)";
+  expect(inspect(main, { types, helper }).reasons).toEqual([expect.stringContaining('overload')]);
+  const privateCall = "import * as ns from 'lib'\nfn f() -> Int: ns.old(1)";
+  expect(inspect(privateCall, { lib: lib.replaceAll('pair', '_pair') }).reasons).toEqual([
+    expect.stringContaining('unavailable'),
+  ]);
+});
+
+it('keeps a method call whose target name also reads a callable field', () => {
+  const source = `struct Box: canonical: fn(Int) -> Int
+fn canonical(self: Box, key: Int) -> Int: key
+@AliasFor{"canonical"} fn old(self: Box, n: Int) -> Int
+fn f(box: Box) -> Int: box.old(1)`;
+  expect(inspect(source).reasons).toEqual([expect.stringContaining('unavailable')]);
+  expect(inspect(source).text).toBe(source);
+});
+
+it('translates namespace-call labels by bound position, preserving the call and reaching a fixed spelling', () => {
+  fc.assert(
+    fc.property(fc.integer(), fc.integer(), fc.boolean(), (a, b, reorder) => {
+      const args = reorder ? `right: ${b}, left: ${a}` : `left: ${a}, right: ${b}`;
+      const main = `import * as api from 'lib'\nfn f() -> Int: api.old(${args})\nfn broken() -> Int: "unrelated"`;
+      const files = { lib };
+      const before = inspect(main, files);
+      expect(before.text).toBe(
+        main.replace('api.old', 'api.pair').replace('left:', 'first:').replace('right:', 'second:'),
+      );
+      const after = inspect(before.text, files, before.program);
+      expect(after.text).toBe(before.text);
+      const selected = (result: typeof before) => {
+        const { tree } = programModule(result.program, id);
+        const call = nodesUnder(tree, tree.root).find((node) => node.kind === 'Call');
+        const selectedCall =
+          call && checkProgram(result.program).lookup.bodyHolding(id, call)?.callsAt(call)[0];
+        return selectedCall;
+      };
+      const original = selected(before);
+      const rewritten = selected(after);
+      expect(original?.function.name.text).toBe('pair');
+      expect(rewritten?.function).toBe(original?.function);
+      expect(rewritten?.binding).toEqual(original?.binding);
+    }),
+    { numRuns: 16 },
+  );
+});
+
+it.each([
+  { generic: 'v: &T', specific: 'v: &X', parameter: 'x: &X', argument: '&x' },
+  { generic: 'v: &T', specific: 'v: &X', parameter: 'x: &X', argument: 'v: &x' },
+  {
+    generic: '...vs: Array<T>',
+    specific: '...vs: Array<X>',
+    parameter: 'xs: Array<X>',
+    argument: '...xs',
+  },
+])(
+  'keeps the alias when $argument would find a more-specific overload in X’s module',
+  ({ generic, specific, parameter, argument }) => {
+    const provider = `fn fresh<T>(self: Int, ${generic}) -> Int: 1
+@AliasFor{"fresh"} fn past<T>(self: Int, ${generic}) -> Int`;
+    const types = `struct X\nfn fresh(self: Int, ${specific}) -> Int: 2`;
+    const main = `import past, fresh from 'lib'\nimport X from 'types'\nfn f(n: Int, ${parameter}) -> Int: n.past(${argument})`;
+    const original = inspect(main, { lib: provider, types });
+    const proposed = inspect(main.replace('n.past(', 'n.fresh('), { lib: provider, types });
+    for (const [program, owner] of [
+      [original.program, idOf('lib')],
+      [proposed.program, idOf('types')],
+    ] as const) {
+      const checker = checkProgram(program);
+      const { tree } = programModule(program, id);
+      const call = nodesUnder(tree, tree.root).find((node) => node.kind === 'Call');
+      const selected = call && checker.lookup.bodyHolding(id, call)?.callsAt(call)[0];
+      expect(checker.diagnosticsOf(id)).toEqual([]);
+      expect(selected && checker.moduleOf(selected.function)).toBe(owner);
+    }
+    expect(original.text).toBe(main);
+    expect(original.reasons).toEqual([expect.stringContaining('reference or spread')]);
+    const qualified = main
+      .replace('import past, fresh from', 'import * as ns from')
+      .replace('n.past(', 'ns.past(n, ');
+    expect(inspect(qualified, { lib: provider, types }).text).toBe(
+      qualified.replace('ns.past(', 'ns.fresh('),
+    );
+  },
+);
+
+it('honors the private namespace access of the importing module', () => {
+  const source = "import * as ns from 'lib'\nfn f() -> Int: ns.old(1)";
+  const provider = 'fn _real(n: Int) -> Int: n\n@AliasFor{"_real"} fn old(n: Int) -> Int';
+  for (const file of ['main', 'main.test.ista']) {
+    const module = idOf(file);
+    const program = stdProgramOf({ [file]: source, lib: provider });
+    const [use] = aliasOccurrencesOf(program, module);
+    const result = use && aliasRewriteOf(program, module, use);
+    const outcome = result?.kind === 'rewrite' ? [...result.replacements.values()] : result?.kind;
+    expect(outcome).toEqual(file === 'main' ? 'refused' : ['_real']);
+  }
+});

@@ -69,7 +69,7 @@ export function judgedCall(
   made: {
     readonly at: AnchoredSpan;
     readonly frame: FunctionFrame;
-    readonly application: Pick<Application, 'candidate' | 'binding'>;
+    readonly application: Application;
     readonly instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>;
   },
 ): ResolvedCall {
@@ -86,7 +86,7 @@ export function judgedCall(
 function judgeCall(
   context: Pick<BodyContext, 'report' | 'checker' | 'locals'>,
   made: { readonly at: AnchoredSpan; readonly frame: FunctionFrame } & {
-    readonly application: Pick<Application, 'candidate' | 'binding'>;
+    readonly application: Application;
   },
   instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>,
 ): void {

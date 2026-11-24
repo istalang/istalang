@@ -8,9 +8,14 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
+import type { ModuleId } from '../../../program/program.ts';
+import { nodesUnder } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { AnnotationPlace } from '../../surface/checked-annotation.ts';
+import type { AnnotationPlace, CheckedAnnotation } from '../../surface/checked-annotation.ts';
+import { typesIn } from '../../surface/constant-form.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 
@@ -22,6 +27,7 @@ export const known = {
   waypoint: wellKnown.waypoint,
   suite: wellKnown.suite,
   warn: wellKnown.warn,
+  aliasFor: wellKnown.aliasFor,
   holds: wellKnown.holds,
   keeps: wellKnown.keeps,
   parametric: wellKnown.parametric,
@@ -79,6 +85,7 @@ export const placements: Record<
   },
   suite: functionOnly,
   warn: functionOnly,
+  aliasFor: functionOnly,
   holds: (place, { isStd }) => {
     if (place.kind !== 'struct') {
       return 'elsewhere';
@@ -120,4 +127,34 @@ export function placeText(place: Placed): string {
       return unhandled;
     }
   }
+}
+
+/**
+ * A field or function annotation is shared by all its instances. A callback can mention a
+ * declaration parameter only inside its code, even when its signature is already concrete.
+ */
+export function instanceDependent(
+  checker: CheckerContext,
+  module: ModuleId,
+  annotation: CheckedAnnotation,
+): boolean {
+  if (typesIn(annotation.form).some((part) => openKeysIn(part).length > 0)) {
+    return true;
+  }
+  // A type test such as `1 is T` can read T without making any value or call of type T.
+  // Inspect bound references in the deferred code, ignoring parameters it declares itself.
+  const nodes = nodesUnder(checker.inputs.treeOf(module), annotation.node);
+  if (!nodes.some((node) => node.kind === 'Lambda')) {
+    return false;
+  }
+  const declaredHere = new Set(nodes.filter((node) => node.kind === 'TypeParameter'));
+  return nodes.some((node) => {
+    const bound = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
+    return (
+      bound?.kind === 'self' ||
+      (bound?.kind === 'type' &&
+        bound.declaration.kind === 'TypeParameter' &&
+        !declaredHere.has(bound.declaration))
+    );
+  });
 }

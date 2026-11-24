@@ -15,6 +15,7 @@
 
 import type { SignatureParameter } from '../../../compiler/checker/check.ts';
 import type { JoinedBody } from '../../../compiler/checker/surface/denotation.ts';
+import { writtenFunctionOf } from '../../../compiler/checker/surface/resolved-call.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/index.ts';
 import { isMethod } from '../../../compiler/syntax/declarations/methods.ts';
 import type { Call, CallingNode } from '../../../compiler/syntax/expressions/calls.ts';
@@ -63,12 +64,7 @@ export function callAt(
  * pass's, then those it chose among.
  */
 export function calleesOf(body: JoinedBody, maker: CallingNode): readonly FunctionDeclaration[] {
-  return [
-    ...new Set([
-      ...body.callsAt(maker).map((resolved) => resolved.function),
-      ...body.candidatesAt(maker),
-    ]),
-  ];
+  return [...new Set([...body.callsAt(maker).map(writtenFunctionOf), ...body.candidatesAt(maker)])];
 }
 
 /**

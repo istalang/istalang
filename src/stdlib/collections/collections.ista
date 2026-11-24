@@ -34,8 +34,8 @@ ista fn has<K is Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool:
   self->_store->entries.has(WeakRef(key))
 
 # As `has`, for `in` (§10.2).
-ista fn includes<K is Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool:
-  self.has(key)
+@AliasFor{"has"}
+ista fn includes<K is Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
 
 # Setting a key the map holds keeps its watch.
 ista fn set<K is Disposable, V>(self: WeakMap<K, V>, key: K, value: V):

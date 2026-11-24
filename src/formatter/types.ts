@@ -9,7 +9,7 @@
  * otherwise (§4.6).
  *
  * `any` and `keyof` print call-like, the canonical form (§4.2): a bare `keyof S` as `keyof(S)`, a
- * bare `any` as its grouping (`Printer.anyGroupings`) tells, `any X & T` as `any(X) & T`, put in
+ * bare `any` as its grouping (`Printer.facts.anyGroupings`) tells, `any X & T` as `any(X) & T`, put in
  * parentheses under `?` or `-`, which bind tighter than `&`, so `any X & T?` is `(any(X) & T)?`,
  * laid out as written parentheses are, so the output formats again unchanged. A
  * bare `any` of one name groups alone; one whose grouping wasn't told keeps its names as written.
@@ -130,7 +130,7 @@ function anyDoc(printer: Printer, node: AnyType): builders.Doc {
 function takenTraitsOf(printer: Printer, node: AnyType): number | undefined {
   return node.form === 'call' || node.traits.length === 1
     ? node.traits.length
-    : printer.anyGroupings.get(node);
+    : printer.facts.anyGroupings.get(node);
 }
 
 /** `node`, in parentheses where it prints as a meet, as a bare `any` split by its grouping does. */

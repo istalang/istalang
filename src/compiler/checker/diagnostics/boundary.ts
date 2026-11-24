@@ -78,6 +78,16 @@ export const boundaryTemplates = {
     message: (name: string, message: string) => message || `'${name}' is marked @Warn.`,
   },
 
+  invalidFunctionAlias: {
+    code: 5916,
+    message: (reason: string) => `Invalid @AliasFor: ${reason} (§5.5).`,
+  },
+  functionNeedsBody: {
+    code: 5917,
+    message: (name: string) =>
+      `Function '${name}' needs a body or a module-level @AliasFor declaration (§6.1).`,
+  },
+
   // Tests, 5950–5999 (§18): suite functions, and the testing module's calls whose arguments
   // its signatures can't constrain.
   suiteSignature: {

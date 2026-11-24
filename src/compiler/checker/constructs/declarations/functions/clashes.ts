@@ -34,11 +34,7 @@ import { memo } from '../../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { directFunction } from '../../../../binder/function-names.ts';
 import type { ModuleId } from '../../../../program/program.ts';
-import {
-  type FunctionDeclaration,
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration, TypeParameter } from '../../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -249,12 +245,12 @@ function shapeOf(checker: CheckerContext, declaration: FunctionDeclaration): Sha
   if (parameters.some((parameter) => mentionsError(parameter.type))) {
     return undefined;
   }
-  const slots = signatureOf(checker, declaration).parameters;
+  const { parameters: slots, typeParameters } = signatureOf(checker, declaration);
   const fixed = slots.filter((slot) => slot.rest === undefined);
   const rest = slots.find((slot) => slot.rest !== undefined)?.rest;
   return {
     declaration,
-    typeParameters: typeParametersOf(declaration.typeParameters),
+    typeParameters,
     fixed: fixed.map((slot) => ({ kind: 'type', type: slot.type, passing: passingOf(slot) })),
     rest: rest === undefined ? undefined : restSlotOf(rest),
     minimum: positionalCounts(slots).minimum,

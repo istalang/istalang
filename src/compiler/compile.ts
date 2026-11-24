@@ -20,6 +20,7 @@ import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo.ts';
 import type { SourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
+import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
 import { anyGroupingsIn } from './checker/types/written/any-grouping.ts';
@@ -76,6 +77,14 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
  */
 export function anyGroupingsOf(program: Program, id: ModuleId): AnyGroupings {
   return anyGroupingsIn(bindProgram(program), id, programModule(program, id).tree);
+}
+
+/** Both spelling decisions refer to the original syntax nodes, so comment placement and formatting share one tree. */
+export function formattingOf(program: Program, id: ModuleId) {
+  return {
+    anyGroupings: anyGroupingsOf(program, id),
+    replacements: aliasReplacementsOf(program, id),
+  };
 }
 
 /** A program compiled for running, or why it couldn't be. */

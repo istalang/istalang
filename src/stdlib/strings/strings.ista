@@ -155,6 +155,9 @@ fn at(self: String, index: Int) -> String?:
   if found == "": none else: found
 
 extern fn includes(self: String, search: String) -> Bool
+
+@AliasFor{"includes"}
+fn contains(self: String, search: String) -> Bool
 extern fn op_index(self: String, key: Int) -> String
 extern fn op_index(self: String, key: Range) -> String
 # A string's cursor steps over its code points by where each starts in its UTF-16 text, so reading

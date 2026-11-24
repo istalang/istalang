@@ -35,6 +35,12 @@ K fn onAwait<T, K in Persistence>(self: First<T, K>, done: Resolver<(Int, T), K>
   for position in self.positions:
     self.futures[position].onAwait(Resolver.at(done, position))
 
+@AliasFor{"all"}
+K async fn every<T, E, K in Persistence>(futures: Array<Future<Result<T, E>, K>>) -> Result<Array<T>, E>
+
+@AliasFor{"any"}
+K async fn some<T, E, K in Persistence>(futures: Array<Future<Result<T, E>, K>>) -> Result<T, Array<E>>
+
 # Every `Ok` value in position order, or the first `Err` as soon as it arrives.
 K async fn all<T, E, K in Persistence>(
   futures: Array<Future<Result<T, E>, K>>
