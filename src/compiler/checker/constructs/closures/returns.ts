@@ -18,7 +18,8 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Return } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext, Returns } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body-context.ts';
+import type { Returns } from '../../contexts/function-frames.ts';
 import type { InScope } from '../../contexts/scopes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {

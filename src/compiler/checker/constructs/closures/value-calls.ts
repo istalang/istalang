@@ -44,13 +44,12 @@ import {
 } from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
 import { type Taken, takenBy } from '../../resolution/choosing/applicability.ts';
-import { bindArguments } from '../../resolution/choosing/binding.ts';
+import { bindArguments, takesTrailing } from '../../resolution/choosing/binding.ts';
 import type { Inapplicability, Takes } from '../../resolution/choosing/call-arguments.ts';
 import type { Binding, ValueCallMade } from '../../surface/resolved-call.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { noSubstitution } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
 import { packRestSlot } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -73,12 +72,8 @@ export function valueParameterTypes(
     return [];
   }
   const { parameters } = callee;
-  // A trailing lambda is the last positional argument, of a last parameter function-typed (§6.5).
-  const last = parameters.at(-1);
-  if (
-    call.trailing !== undefined &&
-    (callee.pack !== undefined || last === undefined || unfolded(last.type).kind !== 'function')
-  ) {
+  // A trailing lambda is the last positional argument, where the value takes one (§6.5).
+  if (call.trailing !== undefined && !takesTrailing(valueSlotsOf(callee))) {
     return [];
   }
   const written = writtenArgumentsOf(call);
@@ -188,17 +183,12 @@ export function checkValueCall(
     context.report(checkerDiagnostics.valueCallArgument(unpositional.node.span, form));
     return errorType;
   }
-  const { parameters, pack } = calleeType;
-  const unnamed = { name: undefined, isReceiver: false, hasDefault: false };
-  const fixed = parameters.map((slot) => ({ ...slot, ...unnamed, rest: undefined }));
-  const packed =
-    pack === undefined ? [] : [{ type: pack, reference: false, ...unnamed, rest: packRestSlot }];
   return applyValueCall(context, {
     node,
     name: callee.kind === 'Identifier' ? callee.text : typeText(calleeType),
     written,
     typeArguments,
-    takes: { typeParameters: [], parameters: [...fixed, ...packed] },
+    takes: { typeParameters: [], parameters: valueSlotsOf(calleeType) },
     callee: calleeType,
     type: calleeType.result,
   });
@@ -314,4 +304,13 @@ function calleeText(callee: Expression): string | undefined {
   return qualifiedPath(callee)
     ?.map(({ text }) => text)
     .join('.');
+}
+
+/** The slots a function value's type takes its arguments in: by position, unnamed, its pack last. */
+function valueSlotsOf({ parameters, pack }: FunctionType) {
+  const unnamed = { name: undefined, isReceiver: false, hasDefault: false };
+  const fixed = parameters.map((slot) => ({ ...slot, ...unnamed, rest: undefined }));
+  const packed =
+    pack === undefined ? [] : [{ type: pack, reference: false, ...unnamed, rest: packRestSlot }];
+  return [...fixed, ...packed];
 }

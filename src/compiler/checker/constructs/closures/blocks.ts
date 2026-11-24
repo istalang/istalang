@@ -15,14 +15,14 @@
  */
 
 import type { Entity } from '../../../binder/entities.ts';
-import { implicitParameterName } from '../../../binder/entities.ts';
+import { blockParameter, namesImplicitParameter } from '../../../binder/entities.ts';
 import { type BlockLambda, isBlockLambda } from '../../../syntax/expressions/lambdas.ts';
-import type { Parameter } from '../../../syntax/expressions/parameters.ts';
 import { fieldChildrenOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import { encloses, startOf } from '../../../syntax/tree/positions.ts';
-import type { SignatureParameter } from '../../check.ts';
-import type { BlockFrame, BodyContext, FunctionFrame } from '../../contexts/body-context.ts';
+import { encloses } from '../../../syntax/tree/positions.ts';
+import type { NestedParameter } from '../../check.ts';
+import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BlockFrame, FunctionFrame } from '../../contexts/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
@@ -33,14 +33,15 @@ export function blockParameters(
   context: BodyContext,
   block: BlockLambda,
   slots: ParameterSlots | undefined,
-): { readonly parameters: readonly SignatureParameter[]; readonly frame: BlockFrame } {
+): { readonly parameters: readonly NestedParameter[]; readonly frame: BlockFrame } {
   const taken = slots?.parameters ?? [];
   const implicit =
     taken.length === 1
       ? context.checker.bindings.implicitParameterOf(context.module, block)
       : undefined;
-  const parameters = taken.map(({ type, reference }, index) => ({
-    node: implicit?.owner.kind === 'Parameter' ? implicit.owner : ignoredParameter(block, index),
+  const parameters = taken.map(({ type, reference }) => ({
+    node:
+      implicit?.owner.kind === 'BlockParameter' ? implicit.owner : blockParameter(block, undefined),
     type,
     reference,
     rest: undefined,
@@ -94,11 +95,6 @@ export function implicitParameterUse(context: BodyContext, name: Identifier): En
   return bound;
 }
 
-/** Whether `name` is a use of `it`, which checking may choose a block's parameter for. */
-export function mayBeImplicit(name: Identifier): boolean {
-  return name.text === implicitParameterName;
-}
-
 /** Whether `entity` is declared inside `frame`'s function, nearer a use there than its block. */
 function declaresWithin(entity: Entity, frame: FunctionFrame): boolean {
   return (
@@ -127,7 +123,7 @@ function usesUnclaimedIt(context: BodyContext, block: BlockLambda): boolean {
 function itUses(node: SyntaxNode): readonly Identifier[] {
   switch (node.kind) {
     case 'Identifier':
-      return mayBeImplicit(node) ? [node] : [];
+      return namesImplicitParameter(node) ? [node] : [];
     case 'Lambda':
       return isBlockLambda(node) ? [] : itUses(node.body);
     case 'MemberAccess':
@@ -137,26 +133,4 @@ function itUses(node: SyntaxNode): readonly Identifier[] {
     default:
       return fieldChildrenOf(node).flatMap(itUses);
   }
-}
-
-const ignored = new WeakMap<BlockLambda, Parameter[]>();
-
-/**
- * The parameter at `index` a block ignores, taking none of it: named `_` at the block's start,
- * the same node for every check of it.
- */
-function ignoredParameter(block: BlockLambda, index: number): Parameter {
-  const parameters = ignored.get(block) ?? [];
-  ignored.set(block, parameters);
-  const span = startOf(block.span);
-  parameters[index] ??= {
-    kind: 'Parameter',
-    span,
-    isRest: false,
-    name: { kind: 'Identifier', span, text: '_' },
-    pattern: undefined,
-    type: undefined,
-    defaultValue: undefined,
-  };
-  return parameters[index];
 }

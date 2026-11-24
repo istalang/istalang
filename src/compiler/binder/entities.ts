@@ -47,7 +47,7 @@ import type { BlockLambda, Lambda } from '../syntax/expressions/lambdas.ts';
 import type { Parameter } from '../syntax/expressions/parameters.ts';
 import type { AsPattern, BindFieldPattern, NamePattern, RestPattern } from '../syntax/patterns.ts';
 import type { For, VariableDeclaration } from '../syntax/statements/index.ts';
-import type { Identifier } from '../syntax/tree/node.ts';
+import type { Identifier, NodeOf } from '../syntax/tree/node.ts';
 import { startOf } from '../syntax/tree/positions.ts';
 
 /**
@@ -60,11 +60,40 @@ interface OwnCall {
 }
 
 /**
+ * A parameter a block lambda takes, which no text declares (§6.5): its `it` where the function type
+ * it is expected as takes exactly one, named so, else one it ignores, named nothing. It stands
+ * where a written parameter does, at the block's start, with nothing of one written.
+ */
+export interface BlockParameter extends NodeOf<'BlockParameter'> {
+  readonly block: BlockLambda;
+  readonly name: Identifier | undefined;
+  readonly pattern: undefined;
+  readonly type: undefined;
+  readonly defaultValue: undefined;
+  readonly isRest: false;
+}
+
+/** A parameter of `block` no text declares, named `name` where it is its `it`. */
+export function blockParameter(block: BlockLambda, name: Identifier | undefined): BlockParameter {
+  return {
+    kind: 'BlockParameter',
+    span: startOf(block.span),
+    block,
+    name,
+    pattern: undefined,
+    type: undefined,
+    defaultValue: undefined,
+    isRest: false,
+  };
+}
+
+/**
  * What declares a variable's name, where the checker reads its type and mutability: a node, or an
  * async function's own call.
  */
 export type VariableOwner =
   | OwnCall
+  | BlockParameter
   | VariableDeclaration
   | ExternConstantDeclaration
   | ContextConstantDeclaration
@@ -272,46 +301,39 @@ export function moduleStampOf(entity: Entity): ModuleId | undefined {
 }
 
 /**
- * The variable an async function holds its own call in, named like the function where it declares
- * its name, so a name before a `.` in its body reads it (§16).
- */
-/**
  * The variable a block lambda's `it` declares (§6.5), where the function type it is expected as
- * takes exactly one parameter, which the checker decides: a parameter no text wrote, named `it` at
- * the block's start. Nothing binds a use of `it` to it by scope; the checker does.
+ * takes exactly one parameter, which the checker decides. Nothing binds a use of `it` to it by
+ * scope; the checker does.
  */
 export function implicitParameterEntity(module: ModuleId, block: BlockLambda): VariableEntity {
   return memo(implicitParameters, block, () => {
-    const span = startOf(block.span);
-    const name: Identifier = { kind: 'Identifier', span, text: implicitParameterName };
-    const parameter: Parameter = {
-      kind: 'Parameter',
-      span,
-      isRest: false,
-      name,
-      pattern: undefined,
-      type: undefined,
-      defaultValue: undefined,
+    const name: Identifier = {
+      kind: 'Identifier',
+      span: startOf(block.span),
+      text: implicitParameterName,
     };
-    const entity: VariableEntity = { kind: 'variable', module, name, owner: parameter };
-    implicitEntities.add(entity);
-    return entity;
+    return { kind: 'variable', module, name, owner: blockParameter(block, name) };
   });
 }
 
-/** The name a block lambda's one parameter is read by (§6.5). */
-export const implicitParameterName = 'it';
+const implicitParameterName = 'it';
+
+/** Whether `name` is `it`, which may name a block's parameter (§6.5). */
+export function namesImplicitParameter(name: Identifier): boolean {
+  return name.text === implicitParameterName;
+}
 
 const implicitParameters = new WeakMap<BlockLambda, VariableEntity>();
 
-/** Every block's `it` made (`implicitParameterEntity`). */
-const implicitEntities = new WeakSet<Entity>();
-
 /** Whether `entity` is a block's `it`, which no text declares, so no tool goes to or renames it. */
 export function isImplicitParameter(entity: Entity): boolean {
-  return implicitEntities.has(entity);
+  return entity.kind === 'variable' && entity.owner.kind === 'BlockParameter';
 }
 
+/**
+ * The variable an async function holds its own call in, named like the function where it declares
+ * its name, so a name before a `.` in its body reads it (§16).
+ */
 export function ownCallEntity(
   module: ModuleId,
   node: FunctionDeclaration | Lambda,

@@ -20,7 +20,7 @@ export const concurrencyTemplates = {
     message: () => "An 'await select' waits for one of its cases, so it has no 'else'.",
   },
   blockArities: {
-    code: 5640,
+    code: 5648,
     message: (name: string) =>
       `'${name}' takes callbacks of different arities, so a block can't tell which: declare its parameters, 'fn(…): …' (§6.5).`,
   },
@@ -35,7 +35,7 @@ export const concurrencyTemplates = {
       `'${name}' is no function, so it takes no trailing lambda: is a ',' missing after it (§6.5)?`,
   },
   itHides: {
-    code: 5643,
+    code: 5649,
     message: () =>
       "This block's 'it' would hide the 'it' declared outside it: declare the block's parameter, 'fn(x): …' (§6.5).",
   },

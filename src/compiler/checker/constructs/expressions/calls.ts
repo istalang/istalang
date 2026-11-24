@@ -31,9 +31,8 @@
  * arguments and records the candidates a tool shows while the call is being written, and reports
  * nothing more.
  *
- * A call may give a function after its arguments (`Call.given`), which binding gives the first
- * parameter they leave unfilled of a function type taking nothing: a deferred call is checked as such
- * a call (checker/desugaring/deferred-calls.ts, §6.5), so every form of callee above may take one.
+ * A call may give a trailing lambda after its arguments (`Call.trailing`, §6.5), which binding
+ * gives the function's last parameter, so every form of callee above may take one.
  */
 
 import { staticName } from '../../../../foundation/language/static-names.ts';

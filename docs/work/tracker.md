@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 tags: [tracker]
 ---
 
@@ -204,6 +204,8 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q130 | Several inference and type readers classify variable origins as parameters, expression placeholders or expected fields of an assignment target. Give shared classifications one definition. An expected field shape guides construction but supplies no value of its own. Keep that distinction when collecting pending producers, naming variables and retaining open locals. | small | P6 Rule 3 | Numeric constants review |
 | Q131 | Identifying a compiler-known annotation can require following a constant to its struct constructor. Keep annotation type lookup independent of evaluating unrelated fields or callback bodies. Renaming a function or editing its body should invalidate only the annotation queries that depend on it. Preserve declarations with several ordinary annotations and annotations supplied by constants (§5.5). | small | P6 Rule 2 | Function alias review |
 | F39 | `Mock<F>` can't name its calls' type: a struct takes no pack, and a type `match` can't `infer` `Fn`'s parameter tuple (`case Fn<infer A, infer R, infer K is Mark, infer S is Sendability>` fails 5690/5131) nor reduce over a generic `Fn<A, R, M>`. So testing.ista recovers it through a transient rendezvous (`_offer`, `_metCalls`). Either feature lets `Mock` hold `_calls: Shared<Array<ArgsOf<F>>>` and deletes the rendezvous; weigh against the spec cost. | medium | none | b115-mocks review 2026-11-17 |
+| Q132 | Signature help binds positions twice: `editor/language-service/signatures/call-at.ts` `writtenParameter` re-derives which parameter a written argument fills (names, `self`, a rest found by kind, a callback after the rest, §6.1) beside `resolution/choosing/binding.ts`, which already answers it for a call still being written (`bindWrittenSoFar`). Every change to Rule 3 or §6.1's order must be made in both. Map the argument through `bindWrittenSoFar`'s partial binding (`parameterOfArgument`) and delete the copy. | small | none; can be done now | trailing-lambdas phase 2 review 2026-11-24 |
+| Q133 | A name cut short in a multi-line type reads the next line's type as its member: `Int.` then `Array<Int>` in an indented tuple type parses as `Int.Array<Int>`, so `checker/cut-names.test.ts` (fast-check) reports 5020 beside the parser's error on some seeds. Type parsing, untouched by proposal 20; found by its phase 2 run. | open |
 
 ### Behaviour and correctness (B)
 

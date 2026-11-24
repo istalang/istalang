@@ -294,16 +294,15 @@ export function instantiatingTypesOf(call: ResolvedCall): readonly Type[] {
 }
 
 /**
- * Nodes the checker resolves to the function they call: the nodes a call can be written as, a
- * call, a deferred call, read as the call to its taker it was checked as (§6.5,
- * `BodyFacts.coreOf`), an operator that calls a function (§10.2), indexing, which calls `op_index`, an
+ * Nodes the checker resolves to the function they call: a call, its trailing lambda among its
+ * arguments (§6.5), an operator that calls a function (§10.2), indexing, which calls `op_index`, an
  * assignment, whose compound operator calls a function, and a member access reading a getter,
  * `x.g`, the call `g(x)` (§5.2). A function named as a value calls nothing where it stands
  * (`FunctionNaming`); a call of a function value resolves to none (`CheckedBody.valueCalls`), and a
  * call the language makes is implicit (`ImplicitRole`).
  */
 export type ResolvedSite = NodeOf<
-  'Call' | 'DeferredCall' | 'Binary' | 'Unary' | 'Assignment' | 'Index' | 'MemberAccess'
+  'Call' | 'Binary' | 'Unary' | 'Assignment' | 'Index' | 'MemberAccess'
 >;
 
 /** Whether `site` calls what it resolves to, as a call does. */

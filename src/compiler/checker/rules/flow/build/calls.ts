@@ -5,7 +5,7 @@
  * for it is written back once the call returns. A call of a function value calls its callee's
  * value with its arguments in its parameters' order, as checking bound them; only one written `&x`
  * passes a place. A call naming a variant with no fields is that variant's value (§5.3). A
- * function a call gives after its arguments (`Call.given`) is its last argument.
+ * call's trailing lambda (`Call.trailing`, §6.5) is its last argument.
  */
 
 import { argumentValue } from '../../../../syntax/expressions/arguments.ts';

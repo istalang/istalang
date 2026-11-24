@@ -7,7 +7,7 @@
  *   `in`; after an operand, what goes on after one, once a space parts them, and nothing right
  *   against it (`plus(1)‸`), where a word would be glued to the operand. The parser cut off
  *   whatever it could not finish there (a header before its `:`, a guard, a template's `${…}`, a
- *   call's argument), so its tree can't. After an operand shaped as a deferred call's taker, which
+ *   call's argument), so its tree can't. After an operand shaped as a deferred call's head, which
  *   the placeholder's parse gives the name as the call it defers (§6.5), a name starting that call
  *   may come too.
  * - A name the parser can't place (an `Invalid` node) stands in a `match` or `select` body, which
@@ -51,8 +51,8 @@ export type GrammarPosition =
   /** Only these words may be written. */
   | { readonly kind: 'words'; readonly words: readonly Word[] }
   /**
-   * After a deferred call's taker (§6.5): a name starting the call it is given, or one of the
-   * words going on after the taker as an operand.
+   * After a deferred call's head (§6.5): a name starting the call it is given, or one of the
+   * words going on after the head as an operand.
    */
   | { readonly kind: 'deferredCall'; readonly words: readonly Word[] }
   /** A block's item starts; `continuesIf` when it follows an `if` chain with no `else` yet. */
@@ -98,7 +98,7 @@ export function grammarPositionAt(cursor: Cursor, { parsed }: GrammarPlace): Gra
 /**
  * What alone may follow the tokens before the cursor, where those decide it: the words after a
  * modifier or a loop's target; after an operand, the words going on after it, and where the
- * operand is a deferred call's taker, a name starting its call (§6.5).
+ * operand is a deferred call's head, a name starting its call (§6.5).
  */
 function positionAfter(
   cursor: Cursor,
@@ -138,7 +138,7 @@ function followsTrailingHead({ tree, before }: Cursor): boolean {
     (node): node is Expression =>
       trailingHeadKinds.has(node.kind) && extentIn(tree, node).end === before.span.end,
   );
-  const outermost = heads.toSorted((a, b) => extentIn(tree, a).start - extentIn(tree, b).start)[0];
+  const [outermost] = heads.toSorted((a, b) => extentIn(tree, a).start - extentIn(tree, b).start);
   return outermost !== undefined && canTakeTrailing(outermost);
 }
 

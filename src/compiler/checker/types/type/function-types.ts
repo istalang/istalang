@@ -28,6 +28,7 @@ import {
   type FunctionQualifiers,
   type Modifiers,
 } from '../../../syntax/tokens/modifiers.ts';
+import { unfolded } from './computed-types.ts';
 import {
   type FunctionType,
   type ParameterSlot,
@@ -254,4 +255,12 @@ export function headResult(
     return value;
   }
   return futureOf(value, typeof kind === 'function' ? kind() : kind);
+}
+
+/**
+ * Whether `type` is function-typed, as a parameter a trailing lambda fills must be (§6.5): a
+ * function type, through what it unfolds to; an optional function or a type parameter isn't.
+ */
+export function isFunctionTyped(type: Type): boolean {
+  return unfolded(type).kind === 'function';
 }

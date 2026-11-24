@@ -35,10 +35,10 @@ import type { Assignment } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { checkDistinctPlaces } from '../../resolution/calls/distinct-places.ts';
 import { binaryApplied, resolveOperator } from '../../resolution/calls/operators.ts';
 import {
   checkChangedPlace,
-  checkDistinctPlaces,
   immutableKind,
   severalKeyedFields,
 } from '../../resolution/calls/places.ts';

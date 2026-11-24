@@ -7,7 +7,7 @@ import type { VariableEntity } from '../../binder/entities.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
-import type { SignatureParameter } from '../check.ts';
+import type { NestedParameter } from '../check.ts';
 import type { FunctionType, Type } from '../types/type/index.ts';
 
 /**
@@ -19,7 +19,7 @@ export interface CheckedFunction {
   readonly type: FunctionType;
   /** What its body gives: its type's result, or the value of the future an async one's call gives. */
   readonly result: Type;
-  readonly parameters: readonly SignatureParameter[];
+  readonly parameters: readonly NestedParameter[];
   readonly captures: readonly Capture[];
 }
 

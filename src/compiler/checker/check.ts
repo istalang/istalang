@@ -16,7 +16,7 @@ import type {
 import { memo } from '../../foundation/structures/memo.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Bindings } from '../binder/bindings.ts';
-import type { Entity } from '../binder/entities.ts';
+import type { BlockParameter, Entity } from '../binder/entities.ts';
 import type { ModuleId, Program } from '../program/program.ts';
 import type {
   AliasDeclaration,
@@ -349,8 +349,9 @@ export interface MemberConversion<Shape> {
 }
 
 /** A parameter of a declared function, with its resolved type. */
-export interface SignatureParameter {
-  readonly node: Parameter;
+export interface SignatureParameter<Node extends Parameter | BlockParameter = Parameter> {
+  /** The parameter written, or for a nested function's, one a block takes no text declares (§6.5). */
+  readonly node: Node;
   readonly type: Type;
   readonly reference: boolean;
   /**
@@ -359,3 +360,6 @@ export interface SignatureParameter {
    */
   readonly rest: RestSlot | undefined;
 }
+
+/** A parameter of a function nested in a body, a block's among them (§6.4, §6.5). */
+export type NestedParameter = SignatureParameter<Parameter | BlockParameter>;

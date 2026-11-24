@@ -97,6 +97,7 @@ describe('the behaviour table', () => {
     ['a call among the arguments', 'retry save(twice(1))'],
     ['a call it is called on', 'retry save(1).x'],
     ['a `?` among the arguments', 'retry save(load()?)'],
+    ['an `await` among the arguments', 'retry save(await x)'],
   ])('refuses the short form with %s', (_name, line) => {
     expect(codes(line)).toContain(parserDiagnostics.shortFormOneCall.code);
   });
@@ -176,5 +177,101 @@ describe('a trailing lambda runs as the lambda it is', () => {
       ),
       { numRuns: 6 },
     );
+  });
+});
+
+describe('the behaviour table, run with the std', () => {
+  it('refuses a `let` sent through `spawn`, asking for a `const`', () => {
+    const text = [
+      'ista async fn work(n: Int) -> Int: n',
+      'ista async fn main():',
+      '  let n = 1',
+      '  n = 2',
+      '  _ = spawn work(n)',
+    ];
+    expect(reported(text.join('\n')).codes).toEqual([checkerDiagnostics.sharedLetSent.code]);
+  });
+
+  it("retries on the `Err` a block's `?` gives, `times` attempts, reading a `let` at each", async () => {
+    const body = [
+      'const tries = new Shared{value: 0}',
+      'const shipped = match await futures.retry { failTwice(tries)?; ship(tries) }:',
+      '  case Ok(value): value',
+      '  case Err(_): 0',
+      'const attempts = new Shared{value: 0}',
+      '_ = await futures.retry(5) { fail(attempts) }',
+      'const seen = new Shared<Array<Int>>{value: []}',
+      'let id = 0',
+      '_ = await futures.retry fetch(seen, &id)',
+      '[tries->value, shipped, attempts->value, ...seen->value]',
+    ];
+    const defined = [
+      "import * as futures from 'futures'",
+      'fn failTwice(tries: Shared<Int>) -> Result<Int, String>:',
+      '  tries->value += 1',
+      '  if tries->value < 3: Err("not yet") else: Ok(tries->value)',
+      'fn ship(tries: Shared<Int>) -> Result<Int, String>: Ok(tries->value * 10)',
+      'fn fail(attempts: Shared<Int>) -> Result<Int, String>:',
+      '  attempts->value += 1',
+      '  Err("no")',
+      'fn fetch(seen: Shared<Array<Int>>, id: &Int) -> Result<Int, String>:',
+      '  seen->value = [...seen->value, id]',
+      '  id += 10',
+      '  Err("no")',
+    ];
+    const outcome = await mainGives('Array<Int>', body.join('\n'), defined.join('\n'));
+    expect(outcome).toEqual([3, 30, 5, 0, 10, 20]);
+  });
+
+  it("reads `onExit`'s variables at release; `start` runs alongside, cancelled at release", async () => {
+    const body = [
+      'const log = new Shared<Array<String>>{value: []}',
+      'shipping(log, true)',
+      'shipping(log, false)',
+      'await started(log, false)',
+      'await time.delay(10s)',
+      'await started(log, true)',
+      'log->value',
+    ];
+    const defined = [
+      "import * as time from 'time'",
+      'fn note(log: Shared<Array<String>>, text: String): log->value = [...log->value, text]',
+      'fn shipping(log: Shared<Array<String>>, ships: Bool):',
+      '  const hold = holder()',
+      '  let shipped = not ships',
+      '  hold onExit { if not shipped: note(log, "released") }',
+      '  shipped = ships',
+      '  note(log, "shipping")',
+      'ista async fn started(log: Shared<Array<String>>, waits: Bool):',
+      '  const hold = holder()',
+      '  hold start {',
+      '    await step(log, "a")',
+      '    await step(log, "b")',
+      '  }',
+      '  note(log, "body")',
+      '  if waits: await time.delay(10s)',
+      'ista async fn step(log: Shared<Array<String>>, text: String):',
+      '  await time.delay(1s)',
+      '  note(log, text)',
+    ];
+    const outcome = await mainGives('Array<String>', body.join('\n'), defined.join('\n'));
+    expect(outcome).toEqual(['shipping', 'shipping', 'released', 'body', 'body', 'a', 'b']);
+  });
+
+  it('maps through `it` and the short form, sums by a declared lambda, tests in a condition', async () => {
+    const body = [
+      'let positive = 0',
+      'if [0, 2].any { it > 0 }: positive += 1',
+      'if [0, -2].any { it > 0 }: positive += 10',
+      'const doubled = [1, 2, 3].map { it * 2 }',
+      'const through = [1, 2, 3].map double(it)',
+      '[...doubled, ...through, [1, 2, 3].reduce(0) fn(acc, x): acc + x, positive]',
+    ];
+    const outcome = await mainGives(
+      'Array<Int>',
+      body.join('\n'),
+      'fn double(n: Int) -> Int: n * 2',
+    );
+    expect(outcome).toEqual([2, 4, 6, 2, 4, 6, 6, 1]);
   });
 });

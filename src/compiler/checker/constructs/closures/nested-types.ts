@@ -14,7 +14,7 @@
 
 import { awaits, type FunctionQualifiers } from '../../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { SignatureParameter } from '../../check.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { NestedFunction } from '../../surface/checked-function.ts';
@@ -54,7 +54,7 @@ export function givenKindOf(
  */
 export function heldKindOf(
   checker: CheckerContext,
-  parameters: readonly SignatureParameter[],
+  parameters: readonly NestedParameter[],
 ): Type | undefined {
   const kinds = parameters.flatMap((parameter) => checker.valueKindsOf(parameter.type));
   const [first] = kinds;
@@ -67,7 +67,7 @@ export function heldKindOf(
 export function nestedTypeOf(
   context: BodyContext,
   node: NestedFunction,
-  parameters: readonly SignatureParameter[],
+  parameters: readonly NestedParameter[],
 ): (produces: Type, send: Type, mark: Type) => FunctionType {
   const rest = parameters.find((parameter) => parameter.rest !== undefined);
   const slots = parameters
@@ -85,9 +85,9 @@ export function nestedTypeOf(
 
 /** `parameter` with its types as `solved` settles them. */
 function settledParameter(
-  parameter: SignatureParameter,
+  parameter: NestedParameter,
   solved: (type: Type) => Type,
-): SignatureParameter {
+): NestedParameter {
   const { rest } = parameter;
   return {
     ...parameter,
@@ -118,7 +118,7 @@ export function recordedNested(
   checked: {
     readonly node: NestedFunction;
     readonly name: Identifier | undefined;
-    readonly parameters: readonly SignatureParameter[];
+    readonly parameters: readonly NestedParameter[];
     readonly givenKind: Type | undefined;
     readonly scope: FunctionScope;
   },

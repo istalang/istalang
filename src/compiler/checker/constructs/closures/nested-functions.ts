@@ -28,8 +28,9 @@ import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { SignatureParameter } from '../../check.ts';
-import type { BlockFrame, BodyContext } from '../../contexts/body-context.ts';
+import type { NestedParameter } from '../../check.ts';
+import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BlockFrame } from '../../contexts/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { blockTail, type Produced } from '../../rules/agreement.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
@@ -135,7 +136,7 @@ export function nestedParameters(
   context: BodyContext,
   nodes: readonly (Parameter | Invalid)[],
   slots: ParameterSlots | undefined,
-): readonly SignatureParameter[] {
+): readonly NestedParameter[] {
   return nodes.flatMap((node, index) => {
     if (node.kind === 'Invalid') {
       return [];
@@ -166,7 +167,7 @@ export function nestedParameters(
 /** What checking a nested function needs beyond its node. */
 interface NestedHeader {
   readonly name: Identifier | undefined;
-  readonly parameters: readonly SignatureParameter[];
+  readonly parameters: readonly NestedParameter[];
   /** What its body is declared to give, its call giving a future of it where it is async. */
   readonly declaredResult: Type | undefined;
   /** A future of `declaredResult`, which a plain lambda's body may give instead (§6.4). */

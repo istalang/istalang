@@ -26,7 +26,7 @@ import { targetNames } from '../../../syntax/patterns.ts';
 import type { Assignment, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../syntax/statements/readings.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { SignatureParameter } from '../../check.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { BodyContext, Variables } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -103,7 +103,7 @@ export class VariableScope implements Variables {
   }
 
   /** Declares a parameter's name, if it has one; its pattern's are declared as targets are. */
-  declareParameter(parameter: Pick<SignatureParameter, 'node' | 'type' | 'reference'>): void {
+  declareParameter(parameter: Pick<NestedParameter, 'node' | 'type' | 'reference'>): void {
     const { name } = parameter.node;
     if (name === undefined) {
       return;

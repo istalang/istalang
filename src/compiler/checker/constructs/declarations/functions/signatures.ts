@@ -42,8 +42,12 @@ import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
-import { isPack, packRestSlot, type RestSlot } from '../../../types/type/function-types.ts';
+import {
+  isFunctionTyped,
+  isPack,
+  packRestSlot,
+  type RestSlot,
+} from '../../../types/type/function-types.ts';
 import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement, awaitedOf } from '../../../types/type/well-known.ts';
@@ -120,7 +124,7 @@ function callbackLast(
   }
   const written = writtenTypeOf(checker, module, last);
   const declared = written === undefined ? undefined : checker.resolveType(module, written);
-  return declared !== undefined && unfolded(declared).kind === 'function' ? last : undefined;
+  return declared !== undefined && isFunctionTyped(declared) ? last : undefined;
 }
 
 /**

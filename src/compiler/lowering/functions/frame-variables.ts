@@ -21,7 +21,7 @@
 import type { Register } from '../../../definition/operands.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { SignatureParameter } from '../../checker/check.ts';
+import type { NestedParameter } from '../../checker/check.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { packElements } from '../calls/packs.ts';
@@ -44,7 +44,7 @@ export interface EntryContext extends FunctionContext {
 
 /** A parameter of a frame, with the element types it takes as parameters when it is a pack's. */
 export interface FrameSlot {
-  readonly parameter: SignatureParameter;
+  readonly parameter: NestedParameter;
   readonly elements: readonly Type[] | undefined;
 }
 
@@ -111,7 +111,7 @@ export function declareFrame(
 }
 
 /** The type of the register `parameter`'s argument arrives in: a reference for a `&` parameter. */
-function parameterType(context: EntryContext, parameter: SignatureParameter) {
+function parameterType(context: EntryContext, parameter: NestedParameter) {
   return parameterTypeOf(context.tables.types, {
     type: concreteType(context, parameter.type),
     reference: parameter.reference,
@@ -122,7 +122,7 @@ function parameterType(context: EntryContext, parameter: SignatureParameter) {
  * Whether a call may leave `parameter` out, the prologue computing it: one with a default, or an
  * array's rest parameter, empty without its items (§6.1, §6.4).
  */
-function mayBeLeftOut(parameter: SignatureParameter): boolean {
+function mayBeLeftOut(parameter: NestedParameter): boolean {
   return (
     !parameter.reference &&
     (parameter.node.defaultValue !== undefined || parameter.rest?.kind === 'array')
@@ -159,7 +159,7 @@ function enterParameters(
  */
 function computeLeftOut(
   context: EntryContext,
-  parameter: SignatureParameter,
+  parameter: NestedParameter,
   { argument, before }: { readonly argument: Register; readonly before: readonly Register[] },
 ): Register {
   const { code, tables } = context;
@@ -189,7 +189,7 @@ function computeLeftOut(
 /** Makes `register` the variable `parameter`'s name declares, if it has one. */
 function declareVariable(
   context: FunctionContext,
-  parameter: SignatureParameter,
+  parameter: NestedParameter,
   register: Register,
 ): void {
   const { name } = parameter.node;

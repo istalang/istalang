@@ -31,7 +31,7 @@ M fn op_call<T, M in Mark>(self: Holder<M>, make: Fn<(), T, M>):
     const kept = value
   })
 
-# Disposal runs the saved call in its own mark. Its arguments were captured at registration (§6.5).
+# Disposal runs the saved function in its own mark, which reads what it names when it runs (§6.5).
 shared struct Deferred<M in Mark> { _run: Fn<(), Unit, M> }
 
 M fn onExit<M in Mark>(f: Fn<(), Unit, M>) -> Deferred<M>:

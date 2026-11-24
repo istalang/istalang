@@ -72,7 +72,6 @@ type NameHolder = Extract<
       | 'NamedPatternArgument'
       | 'NamedArgument'
       | 'Call'
-      | 'DeferredCall'
       | 'TypeApplication'
       | 'TemplateLiteral'
       | 'DeclaredField'

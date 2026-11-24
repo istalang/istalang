@@ -28,8 +28,7 @@ import {
   type PartialBinding,
   parameterOfArgument,
 } from '../../surface/resolved-call.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
-import type { RestSlot } from '../../types/type/function-types.ts';
+import { isFunctionTyped, type RestSlot } from '../../types/type/function-types.ts';
 import type { ParameterSlot, Type } from '../../types/type/index.ts';
 
 /**
@@ -156,7 +155,7 @@ export function takesTrailing(slots: readonly BoundSlot[]): boolean {
     last !== undefined &&
     last.rest === undefined &&
     last.type !== undefined &&
-    unfolded(last.type).kind === 'function'
+    isFunctionTyped(last.type)
   );
 }
 

@@ -4,7 +4,7 @@
  *
  * - A block's item starts with a statement's word (places/grammar/words.ts), `elif` and `else`
  *   after an `if` chain still open, or whatever an operand starts with.
- * - After a deferred call's taker, a name starts the call it is given, beside the words going on
+ * - After a deferred call's head, a name starts the call it is given, beside the words going on
  *   after an operand (§6.5).
  * - `&` passes a place that may change: a `let` variable, or a reference parameter passing its
  *   caller's on (§7.3). A shared struct's cell or an element reached through others is left to the

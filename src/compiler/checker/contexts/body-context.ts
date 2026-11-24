@@ -32,13 +32,12 @@ import type {
   Break,
   Continue,
   Loop,
-  Return,
   Statement,
 } from '../../syntax/statements/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import type { SignatureParameter } from '../check.ts';
+import type { NestedParameter } from '../check.ts';
 import type {
   ChainLink,
   CollectionForm,
@@ -52,7 +51,6 @@ import type {
 } from '../surface/checked-body.ts';
 import type { FieldRead, FieldReading, KeySource } from '../surface/checked-field.ts';
 import type { AssignedPart, FitStep, ValueSite } from '../surface/checked-fit.ts';
-import type { CheckedFunction, NestedFunction } from '../surface/checked-function.ts';
 import type {
   CheckedPattern,
   FieldsPattern,
@@ -72,6 +70,7 @@ import type { Admits } from '../types/fitting/expected.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { FieldMember, FunctionType, Type } from '../types/type/index.ts';
 import type { CheckedModule } from './context.ts';
+import type { Enclosing, Functions, Returns } from './function-frames.ts';
 import type { Locals } from './locals.ts';
 import type { FieldPassType } from './passes.ts';
 import type { Scopes } from './scopes.ts';
@@ -198,7 +197,7 @@ export interface BodyContext extends CheckedModule {
    */
   /**
    * Records what checking chose `name` to denote, where binding left it open: a bare variant
-   * (types/written/named-types.ts), a block's `it` (constructs/closures/implicit-parameters.ts).
+   * (types/written/named-types.ts), a block's `it` (constructs/closures/blocks.ts).
    */
   readonly recordChosen: (name: Identifier, entity: Entity) => void;
   /** What checking chose `name` to denote; undefined for one not checked yet or bound whole. */
@@ -255,7 +254,7 @@ export interface CheckedPasses {
 export interface Variables {
   readonly declare: (name: Identifier, type: Type) => void;
   readonly declareParameter: (
-    parameter: Pick<SignatureParameter, 'node' | 'type' | 'reference'>,
+    parameter: Pick<NestedParameter, 'node' | 'type' | 'reference'>,
   ) => void;
   /** Whether `variable` is a parameter taking a reference (§7.3). */
   readonly isReference: (variable: VariableEntity) => boolean;
@@ -293,92 +292,6 @@ export interface Sugars {
   readonly operand: (context: BodyContext, node: Expression, expected?: Type) => Type;
   /** The core tree recorded for `node`; undefined for a node no desugaring rebuilt. */
   readonly coreOf: (node: Expression) => CoreExpression | undefined;
-}
-
-/** The functions a body is checked in, innermost current (constructs/closures/functions.ts). */
-export interface Functions {
-  readonly current: FunctionFrame;
-  /** The functions being checked, outermost first, as `within` takes them back. */
-  readonly frames: readonly FunctionFrame[];
-  /**
-   * Runs `check` inside `frames` again, as a constraint scope checks what it postponed inside the
-   * functions it was written in (wiring/body/constraint-scope.ts).
-   */
-  readonly within: <Result>(frames: readonly FunctionFrame[], check: () => Result) => Result;
-  /** Runs `check` inside `scope`; while its type isn't known, using its own name is reported. */
-  readonly inside: <Result>(scope: FunctionFrame, check: () => Result) => Result;
-  /** Notes that `entity` is used where `name` is written, capturing it where it must be. */
-  readonly noteUse: (context: BodyContext, name: Identifier, entity: VariableEntity) => void;
-  /** The type of a local function or named lambda used by `name`, or the error after a report. */
-  readonly typeOfFunction: (context: BodyContext, name: Identifier, entity: VariableEntity) => Type;
-  readonly record: (node: NestedFunction, checked: CheckedFunction) => void;
-  readonly checkedOf: (node: NestedFunction) => CheckedFunction | undefined;
-}
-
-/** A variable a function captures, and where it first uses it. */
-export interface CapturedUse {
-  readonly entity: VariableEntity;
-  readonly site: Identifier;
-}
-
-/**
- * One function being checked: the body's own, or a nested one
- * (constructs/closures/function-scope.ts).
- */
-export interface FunctionFrame {
-  /** The function checked: the body's own declaration, or a nested one; none for a value's body. */
-  readonly function: NestedFunction | undefined;
-  /**
-   * What a nested function's text covers, header and body: the names declared there are its own.
-   * None for the body's own function, every local name of which is its own.
-   */
-  readonly reach: AnchoredSpan | undefined;
-  readonly isAsync: boolean;
-  /** The kind of its code, which every function it calls must allow (proposal 8, Rule 2). */
-  readonly codeKind: Type;
-  /**
-   * Whether its code depended on its kind: called or waited on something of a kind, or fixed a
-   * function's kind by it. A plain lambda that didn't is of either kind (proposal 8, Rule 2).
-   */
-  readonly reliesOnKind: boolean;
-  /** Notes that its code depends on its kind. */
-  readonly relyOnKind: () => void;
-  readonly returns: Returns;
-  readonly enclosing: Enclosing;
-  /** For a block lambda (§6.5), its `it` and how many parameters it takes; else none. */
-  readonly block: BlockFrame | undefined;
-  /** The variables the function captures, by the name each declares, in the order first used. */
-  readonly captures: ReadonlyMap<Identifier, CapturedUse>;
-  /** Notes that the function captures `entity`, used where `site` is written. */
-  readonly capture: (entity: VariableEntity, site: Identifier) => void;
-  /** Whether a `select` case watching this function's own call encloses what is checked (§16). */
-  readonly inCleanup: boolean;
-  /** Runs `check` inside a case that cleans up after this function's call is disposed. */
-  readonly cleanup: <Result>(check: () => Result) => Result;
-}
-
-/**
- * One function's result: declared, or gathered from its `return`s (constructs/closures/returns.ts).
- */
-export interface Returns {
-  readonly declared: Type | undefined;
-  /** Checks a `return` and what it returns: its value, or `Unit` for a bare one. */
-  readonly check: (context: BodyContext, node: Return) => void;
-  /** Checks the selected early exit of a postfix `?` against the function’s result (§12). */
-  readonly propagate: (context: BodyContext, exit: PropagationExit, span: AnchoredSpan) => void;
-}
-
-/**
- * The loops around what one function checks
- * (constructs/closures/enclosing-scopes.ts).
- */
-export interface Enclosing {
-  /** Runs `check` inside the body of `scope`. */
-  readonly inside: <Result>(scope: Loop, check: () => Result) => Result;
-  /** The innermost loop around: what a `break` or `continue` with no label leaves. */
-  readonly innermostLoop: Loop | undefined;
-  /** The innermost scope around labelled `name`. */
-  readonly labelled: (name: Identifier) => Loop | undefined;
 }
 
 /** The calls a body makes (resolution/calls/call-records.ts). */
@@ -484,10 +397,4 @@ export interface LabelRecord extends LabelResolution {
   readonly recordExit: (exit: Break | Continue, target: Loop) => void;
   /** Whether some exit names `scope` by its label. */
   readonly isNamed: (scope: Loop) => boolean;
-}
-
-/** What a block's position made of it: its `it`, where it takes one, and how many it takes. */
-export interface BlockFrame {
-  readonly implicit: VariableEntity | undefined;
-  readonly arity: number;
 }
