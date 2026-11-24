@@ -147,7 +147,7 @@ export const genericTemplates = {
   defaultMissing: {
     code: 5113,
     message: (name: string | undefined) =>
-      `${spelledParameter(name, true)} comes after a parameter with a default, so it needs a default too.`,
+      `${spelledParameter(name, true)} comes after a parameter with a default, so it needs a default too; only a last parameter taking a function may come after one without (§6.1).`,
   },
   parameterTypeMissing: {
     code: 5129,
@@ -161,7 +161,8 @@ export const genericTemplates = {
   },
   restNotLast: {
     code: 5115,
-    message: (name: string) => `The rest parameter '${name}' must be the last parameter.`,
+    message: (name: string) =>
+      `The rest parameter '${name}' must be the last parameter, or for an array's, last but a parameter taking a function (§6.1).`,
   },
   restNotArray: {
     code: 5116,

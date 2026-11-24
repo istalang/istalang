@@ -1,18 +1,16 @@
 /**
  * Reading expression nodes as the language means them: what a struct literal's item gives, a
  * qualified name written as member accesses, an expression without its parentheses, what a call
- * calls by name and the type arguments and arguments it gives it, and the cases a `match` or a
- * `select` holds without the ones the parser refused. The nodes themselves are in index.ts and
- * calls.ts, which these reads build on.
- *
- * A deferred call calls its taker as a call calls its callee (§6.5), so every read of what a call
- * calls takes either, and a taker written as a call is read as the deferred call's parts.
+ * calls by name and the type arguments and arguments it gives it, what may take a trailing lambda,
+ * and the cases a `match` or a `select` holds without the ones the parser refused. The nodes
+ * themselves are in index.ts and calls.ts, which these reads build on.
  */
 
+import { casedAsType } from '../../../foundation/language/naming.ts';
 import type { SyntaxNode } from '../tree/index.ts';
-import type { Identifier, QualifiedName } from '../tree/node.ts';
+import { type Identifier, isMissingName, type QualifiedName } from '../tree/node.ts';
 import type { TypeNode } from '../types/index.ts';
-import type { Call, CallArgument, CallingNode, DeferredCall } from './calls.ts';
+import type { Call, CallArgument } from './calls.ts';
 import type { Expression, FieldItem, Match, MatchCase, Select, SelectCase } from './index.ts';
 
 /** The expression an item gives its field: its value, or for the shorthand, its own name. */
@@ -49,29 +47,10 @@ export function annotationPath(value: Expression): QualifiedName | undefined {
 }
 
 /**
- * Whether `expression` has a deferred call's taker's shape (§6.5): a path of names, or a call of
- * one with its arguments in parentheses, `retry(times: 5)`.
- */
-export function isTakerShaped(expression: Expression): boolean {
-  const named =
-    expression.kind === 'Call' && !expression.isOptional ? expression.callee : expression;
-  return qualifiedPath(named) !== undefined;
-}
-
-/** A deferred call's taker where it is written as a call, `g(opts)` of `g(opts) f(x)`. */
-export function takerCallOf(node: DeferredCall): Call | undefined {
-  return node.taker.kind === 'Call' ? node.taker : undefined;
-}
-
-/**
  * What `node` calls by name, without the type arguments written after it, which are the call's
- * (§8.1): `f` of `f<Int>(x)`; a deferred call's taker's path, which writes none (`isTakerShaped`).
- * An optional call's callee is a value, type arguments and all (§10.4).
+ * (§8.1): `f` of `f<Int>(x)`. An optional call's callee is a value, type arguments and all (§10.4).
  */
-export function calledName(node: CallingNode): Expression {
-  if (node.kind === 'DeferredCall') {
-    return takerCallOf(node)?.callee ?? node.taker;
-  }
+export function calledName(node: Call): Expression {
   const { callee } = node;
   return callee.kind === 'TypeApplication' && !node.isOptional ? callee.target : callee;
 }
@@ -83,50 +62,51 @@ export function callTypeArguments(node: Call): readonly TypeNode[] | undefined {
 }
 
 /**
- * The arguments `node` passes: those in its parentheses, then the function it gives after them
- * (`Call.given`), if any.
+ * The arguments `node` passes: those in its parentheses, then its trailing lambda (§6.5), if any,
+ * which is the argument for the function's last parameter.
  */
 export function writtenArgumentsOf(node: Call): readonly CallArgument[] {
-  return node.given === undefined ? node.arguments : [...node.arguments, node.given];
+  return node.trailing === undefined ? node.arguments : [...node.arguments, node.trailing];
 }
 
 /**
- * The node making the call `node` is the callee of, among `holders`, the nodes holding it
- * innermost first: as written, or by name before type arguments that are the call's
- * (`calledName`), which no taker writes; a deferred call where it is its taker or its taker's
- * callee; undefined when it is no callee.
+ * The call `node` is the callee of, among `holders`, the nodes holding it innermost first: as
+ * written, or by name before type arguments that are the call's (`calledName`); undefined when it
+ * is no callee.
  */
-export function callOfCallee(
-  node: SyntaxNode,
-  holders: readonly SyntaxNode[],
-): CallingNode | undefined {
+export function callOfCallee(node: SyntaxNode, holders: readonly SyntaxNode[]): Call | undefined {
   const [holder, ...outer] = holders;
   if (holder?.kind === 'TypeApplication' && holder.target === node) {
     const [call] = outer;
     return call?.kind === 'Call' && calledName(call) === node ? call : undefined;
   }
-  if (holder?.kind === 'DeferredCall') {
-    return holder.taker === node ? holder : undefined;
+  return holder?.kind === 'Call' && holder.callee === node ? holder : undefined;
+}
+
+/**
+ * Whether `expression` is a head a trailing lambda may follow (§6.5): a camelCase name, a member
+ * named so of anything, or either given type arguments. After a PascalCase one, a `{` opens a
+ * struct literal instead (§5.2): the last segment's case decides; a name cut short is neither.
+ */
+export function isCamelHead(expression: Expression): boolean {
+  switch (expression.kind) {
+    case 'Identifier':
+      return !(isMissingName(expression) || casedAsType(expression.text));
+    case 'MemberAccess':
+      return isCamelHead(expression.member);
+    case 'TypeApplication':
+      return isCamelHead(expression.target);
+    default:
+      return false;
   }
-  return holder?.kind === 'Call' && holder.callee === node ? makerOf(holder, outer) : undefined;
 }
 
 /**
- * The node making the call `call` writes: the deferred call whose taker it is, among `holders`,
- * the nodes holding it innermost first, else itself.
+ * Whether a trailing lambda may follow `expression` (§6.5): a camelCase head, or any call, which
+ * one without a trailing lambda takes, and one with one calls the function it gives.
  */
-export function makerOf(call: Call, holders: readonly SyntaxNode[]): CallingNode {
-  const [holder] = holders;
-  return holder?.kind === 'DeferredCall' && holder.taker === call ? holder : call;
-}
-
-/**
- * The call a deferred call makes later, without parentheses, a call or another deferred call;
- * undefined where it is neither, which the checker refuses (§6.5).
- */
-export function deferredOf(node: DeferredCall): CallingNode | undefined {
-  const call = unparenthesized(node.call);
-  return call.kind === 'Call' || call.kind === 'DeferredCall' ? call : undefined;
+export function canTakeTrailing(expression: Expression): boolean {
+  return expression.kind === 'Call' || isCamelHead(expression);
 }
 
 /** `node` without the parentheses written around it, which change nothing about it. */

@@ -42,6 +42,7 @@ import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { unfolded } from '../../../types/type/computed-types.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../../types/type/function-types.ts';
 import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -66,7 +67,10 @@ export function declaredParameters(
 ): readonly SignatureParameter[] {
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
-  const last = declaration.parameters.at(-1);
+  const callback = callbackLast(checker, module, declaration);
+  const parameters = declaration.parameters.filter((node) => node.kind === 'Parameter');
+  // Only a callback may follow an array's rest, which is then last but for it (§6.1).
+  const restAt = parameters.length - (callback === undefined ? 1 : 2);
   return declaration.parameters.flatMap((node) => {
     if (node.kind === 'Invalid') {
       return [];
@@ -80,10 +84,14 @@ export function declaredParameters(
     const written = writtenTypeOf(checker, module, node);
     const declared = written === undefined ? undefined : checker.resolveType(module, written);
     if (node.isRest) {
-      checkRest(checker, module, { node, declared, isLast: node === last });
+      const isLast =
+        node === parameters.at(-1) ||
+        (node === parameters[restAt] && declared !== undefined && !isPack(declared));
+      checkRest(checker, module, { node, declared, isLast });
     }
     const { defaultValue } = node;
-    checkGiven(checker, module, node, { declared, defaultBefore: afterDefault && inOrder });
+    const defaultBefore = afterDefault && inOrder && node !== callback;
+    checkGiven(checker, module, node, { declared, defaultBefore });
     afterDefault ||= defaultValue !== undefined;
     const valueType =
       defaultValue === undefined || defaults === undefined
@@ -93,6 +101,26 @@ export function declaredParameters(
     defaults?.declare(node, type);
     return [signatureParameter(checker, node, type)];
   });
+}
+
+/**
+ * The last parameter of `declaration` where it is a callback, which parameters with defaults and an
+ * array's rest may come before (§6.1), so a trailing lambda gives it after the options (§6.5):
+ * function-typed, of a function taking its arguments in order, not a variant's or a struct's
+ * fields. Undefined for any other.
+ */
+function callbackLast(
+  checker: CheckerContext,
+  module: ModuleId,
+  declaration: FunctionDeclaration,
+): Parameter | undefined {
+  const last = declaration.parameters.at(-1);
+  if (last?.kind !== 'Parameter' || last.isRest || isFieldsFunction(declaration)) {
+    return undefined;
+  }
+  const written = writtenTypeOf(checker, module, last);
+  const declared = written === undefined ? undefined : checker.resolveType(module, written);
+  return declared !== undefined && unfolded(declared).kind === 'function' ? last : undefined;
 }
 
 /**

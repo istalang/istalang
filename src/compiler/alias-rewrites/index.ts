@@ -96,10 +96,7 @@ const hidden: Rewrite = {
 export function aliasRewriteOf(program: Program, module: ModuleId, use: AliasOccurrence): Rewrite {
   const { call, target } = use;
   const { tree } = programModule(program, module);
-  if (
-    isOptionallyChained(call) ||
-    ancestorsOf(tree, call).some((node) => isOverFields(node) || node.kind === 'DeferredCall')
-  ) {
+  if (isOptionallyChained(call) || ancestorsOf(tree, call).some(isOverFields)) {
     return unsupported;
   }
   const checker = checkProgram(program);

@@ -85,7 +85,14 @@ export function callOf(
   callee: Expression,
   args: readonly CallArgument[],
 ): Call {
-  return synthesized(origin, { kind: 'Call', span, callee, isOptional: false, arguments: args });
+  return synthesized(origin, {
+    kind: 'Call',
+    span,
+    callee,
+    isOptional: false,
+    arguments: args,
+    trailing: undefined,
+  });
 }
 
 /** The prelude's `name` at `span`, bound to its declaration. */

@@ -102,13 +102,13 @@ function checkCallMade(
 ): Type {
   const misplaced = misplacedArgument(node.arguments);
   const typeArguments = callTypeArguments(node)?.map((argument) => context.resolveType(argument));
-  const known = valueParameterTypes(value?.type, node.arguments, typeArguments);
+  const known = valueParameterTypes(value?.type, node, typeArguments);
   const written = writtenArgumentsOf(node).map((argument, index): WrittenArgument => {
     if (argument === misplaced) {
       return { ...writtenArgument(context, argument, undefined), type: errorType };
     }
     const checked = writtenArgument(context, argument, known[index]);
-    return argument === node.given ? { ...checked, isDeferred: true } : checked;
+    return argument === node.trailing ? { ...checked, isTrailing: true } : checked;
   });
   const call: WrittenCall = { node, expected, typeArguments, written };
   const type = calledBy(context, call, value);

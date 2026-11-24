@@ -12,15 +12,20 @@
  *   its function type's (§6.4): its body gives the `T` an `await` on a call yields. Where a future
  *   is expected of a lambda's call, its body gives the future's value, a plain one's made a future
  *   already resolved, or a plain one's the future itself, every producer alike (`bodyResultGiven`).
- * - The function a deferred call gives is such a lambda, over constants computed now
- *   (checker/desugaring/deferred-calls.ts).
+ * - A block lambda (§6.5) declares no parameters: it takes the expected function type's, and is
+ *   admitted while a call chooses its function by how many it can take (blocks.ts).
  */
 
-import type { Lambda } from '../../../syntax/expressions/lambdas.ts';
+import {
+  type BlockLambda,
+  type DeclaredLambda,
+  isBlockLambda,
+  type Lambda,
+} from '../../../syntax/expressions/lambdas.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
-import { blockTail, producedBy } from '../../rules/agreement.ts';
+import { blockTail, type Produced, producedBy } from '../../rules/agreement.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
@@ -30,6 +35,7 @@ import type { Type } from '../../types/type/index.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
 import { errorType, expectsError, neverType } from '../../types/type/primitives.ts';
 import { declaredBodyResult, wholeWrittenTypeOf } from '../declarations/functions/signatures.ts';
+import { blockAccepts, blockParameters } from './blocks.ts';
 import { checkNested, nestedParameters, type ParameterSlots } from './nested-functions.ts';
 import { givenKindOf, heldKindOf } from './nested-types.ts';
 
@@ -43,6 +49,9 @@ import { givenKindOf, heldKindOf } from './nested-types.ts';
  * only one giving a future (§6.4).
  */
 export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | undefined {
+  if (isBlockLambda(node)) {
+    return blockAccepts(context, node);
+  }
   const { checker } = context;
   const parameters = node.parameters.filter((parameter) => parameter.kind === 'Parameter');
   const written = writtenParameterTypes(context, node);
@@ -94,6 +103,10 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
  * unless every parameter, and no result, is written.
  */
 export function writtenInputs(context: BodyContext, node: Lambda): Type | undefined {
+  // A block writes no parameters: how many it takes is the function type's to say (§6.5).
+  if (isBlockLambda(node)) {
+    return undefined;
+  }
   const written = writtenParameterTypes(context, node);
   const types = written.flatMap((type) => type ?? []);
   const plain = node.parameters.every(
@@ -111,7 +124,10 @@ export function writtenInputs(context: BodyContext, node: Lambda): Type | undefi
 }
 
 /** The types `node`'s parameters are written with, by parameter; undefined where one isn't. */
-function writtenParameterTypes(context: BodyContext, node: Lambda): readonly (Type | undefined)[] {
+function writtenParameterTypes(
+  context: BodyContext,
+  node: DeclaredLambda,
+): readonly (Type | undefined)[] {
   const { checker, module } = context;
   return node.parameters
     .filter((parameter) => parameter.kind === 'Parameter')
@@ -137,11 +153,15 @@ export function checkLambda(context: BodyContext, node: Lambda, expected: Type |
 }
 
 /**
- * A lambda expected of the error type, its cause reported: every parameter is of the error type.
+ * A lambda expected of the error type, its cause reported: every parameter is of the error type,
+ * a block's one, so its `it` is that parameter.
  */
 function errorSlots(node: Lambda): ParameterSlots {
-  const parameters = node.parameters.map(() => ({ type: errorType, reference: false }));
-  return { parameters, pack: errorType };
+  const slot = { type: errorType, reference: false };
+  if (isBlockLambda(node)) {
+    return { parameters: [slot], pack: undefined };
+  }
+  return { parameters: node.parameters.map(() => slot), pack: errorType };
 }
 
 /**
@@ -221,7 +241,9 @@ function checkLambdaAs(
     node.returnType === undefined
       ? given
       : declaredBodyResult(context.checker, node, (written) => context.resolveType(written));
-  const parameters = nestedParameters(context, node.parameters, slots);
+  const { parameters, block } = isBlockLambda(node)
+    ? blockOf(context, node, slots)
+    : { parameters: nestedParameters(context, node.parameters, slots), block: undefined };
   return checkNested(context, node, {
     name: node.name,
     parameters,
@@ -231,14 +253,27 @@ function checkLambdaAs(
     reach: node.span,
     givenKind:
       givenKindOf(context, node.qualifiers, slots?.mark) ?? heldKindOf(context.checker, parameters),
-    tail: (declared) => {
-      // A literal it gives while its result is open stays fresh, as a block's value does.
-      const type = context.part(node.body, declared ?? hint);
-      // A body of several statements is a block expression, whose tail produces as a `fn`'s does.
-      const body = unparenthesized(node.body);
-      return body.kind === 'BlockExpression'
-        ? blockTail(context, body.block, type)
-        : producedBy(context, node.body, type);
-    },
+    tail: (declared) => lambdaTail(context, node, declared ?? hint),
+    block,
   });
+}
+
+/** A block lambda's parameters, and what its position made of it (blocks.ts). */
+function blockOf(context: BodyContext, node: BlockLambda, slots: ParameterSlots | undefined) {
+  const { parameters, frame } = blockParameters(context, node, slots);
+  return { parameters, block: frame };
+}
+
+/** What `node`'s body produces, checked expecting `expected`. */
+function lambdaTail(context: BodyContext, node: Lambda, expected: Type | undefined): Produced {
+  if (isBlockLambda(node)) {
+    return blockTail(context, node.body, context.block(node.body, expected));
+  }
+  // A literal it gives while its result is open stays fresh, as a block's value does.
+  const type = context.part(node.body, expected);
+  // A body of several statements is a block expression, whose tail produces as a `fn`'s does.
+  const body = unparenthesized(node.body);
+  return body.kind === 'BlockExpression'
+    ? blockTail(context, body.block, type)
+    : producedBy(context, node.body, type);
 }

@@ -92,10 +92,7 @@ export interface RecordedBody {
   readonly flows: FlowSource;
 }
 
-/**
- * `site`, or what a desugaring rebuilt it as (checker/desugaring/), whose records answer for it: a
- * deferred call's call to its taker, and a call it makes later as rebuilt.
- */
+/** `site`, or what a desugaring rebuilt it as (checker/desugaring/), whose records answer for it. */
 export function coreAt<Key extends NodeOf<string>>(
   { units }: RecordedBody,
   pass: Pass,

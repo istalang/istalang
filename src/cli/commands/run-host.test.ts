@@ -36,7 +36,7 @@ const program = [
   'extern limit: Int',
   '',
   'live async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:',
-  '  const order = await runtime.delegate orders().receive()',
+  '  const order = await runtime.delegate { orders().receive() }',
   '  if order.amount > limit:',
   '    return "too much"',
   '  match charge(order.id, order.amount):',

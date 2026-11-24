@@ -197,7 +197,8 @@ describe('delegate', () => {
       ...header,
       'live fn read(counter: Shared<Int>) -> Int: counter->value',
       'ista async fn purchase(id: String) -> Int:',
-      '  await runtime.delegate read(new Shared{value: 0})',
+      '  const counter = new Shared{value: 0}',
+      '  await runtime.delegate read(counter)',
     );
     expect(reported(unsendableJob).codes).toContain(
       checkerDiagnostics.captureBeyondSendability.code,

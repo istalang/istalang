@@ -22,6 +22,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import { declaredOutsideBodies } from '../../constructs/expressions/access/names.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/holding-body.ts';
+import { entityInBody } from '../../surface/chosen-names.ts';
 import type { Denotation, JoinedBody } from '../../surface/denotation.ts';
 import type { FunctionNaming, ResolvedCall, ResolvedSite } from '../../surface/resolved-call.ts';
 import { nominalType, parameterType, type Type } from '../../types/type/index.ts';
@@ -45,13 +46,12 @@ export function named(
   site: NameSite,
   type = site.body?.typeOf(site.name) ?? site.body?.writtenTypeOf(site.name),
 ): readonly Denotation[] {
-  const { checker, module, name } = site;
-  const entity = checker.bindings.entityOf(module, name);
+  const entity = entityInBody(site, site.name);
   return entity === undefined ? [] : fromEntity(site, entity, type);
 }
 
 function fromEntity(site: NameSite, entity: Entity, type: Type | undefined): readonly Denotation[] {
-  const { checker, module, name, body } = site;
+  const { checker, module, name } = site;
   const bindings = checker.bindings.originsOf(module, name);
   const origins = bindings.map((binding) => binding.spelling);
   switch (entity.kind) {
@@ -86,11 +86,9 @@ function fromEntity(site: NameSite, entity: Entity, type: Type | undefined): rea
       ];
     case 'variant':
       return namedValueAt(site, name, type) ?? [variantDenotation(entity, type)];
-    case 'variants': {
-      const chosen = body?.chosenVariantOf(name);
-      const asValue = chosen === undefined ? [] : [variantDenotation(chosen, type)];
-      return namedValueAt(site, name, type) ?? asValue;
-    }
+    case 'variants':
+      // A bare variant no expected type chose denotes nothing yet.
+      return namedValueAt(site, name, type) ?? [];
     case 'namespace':
       return [{ declared: { kind: 'namespace', entity }, origins, type: undefined }];
     default: {

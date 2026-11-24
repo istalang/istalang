@@ -41,7 +41,7 @@ export function offerCallArgument(
     return expressionCandidates(cursor, place);
   }
   const { checker } = cursor;
-  const callees = at.body.valueCalls.has(at.maker) ? [] : calleesOf(at.body, at.maker);
+  const callees = at.body.valueCalls.has(at.call) ? [] : calleesOf(at.body, at.call);
   const names = argumentNames(checker, cursor.module, at, callees);
   if (isNamedOnward(at)) {
     return names;

@@ -47,7 +47,7 @@ export function signatureHelpAt(
   if (checked === undefined || at === undefined) {
     return undefined;
   }
-  return at.body.valueCalls.has(at.maker)
+  return at.body.valueCalls.has(at.call)
     ? valueCallHelp(checked.checker, at)
     : functionCallHelp(checked.checker, at);
 }
@@ -74,9 +74,9 @@ function slotOf({ parameters, pack }: FunctionType, argument: number): number | 
 }
 
 function functionCallHelp(checker: Checker, at: CallAt): SignatureHelp | undefined {
-  const { maker, body, argument } = at;
-  const calls = body.callsAt(maker);
-  const functions = calleesOf(body, maker);
+  const { call, body, argument } = at;
+  const calls = body.callsAt(call);
+  const functions = calleesOf(body, call);
   if (functions.length === 0) {
     return undefined;
   }

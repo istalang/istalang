@@ -120,7 +120,7 @@ ista async fn _main() -> String:
     case Node.Group(title, open):
       `${count(group)} ${title} ${open}`
     case _: ""
-  const instance = spawn Pair.Both(3, 4)
+  const instance = spawn { Pair.Both(3, 4) }
   const spawned = match await instance.result():
     case Ok(value): sum(value)
     case _: -1

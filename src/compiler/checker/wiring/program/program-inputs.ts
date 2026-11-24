@@ -147,6 +147,10 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
       equal: sameList,
     }),
     ownCallOf: entries.input({ name: 'own call of', read: bindings.ownCallOf }),
+    implicitParameterOf: entries.input({
+      name: 'implicit parameter of',
+      read: bindings.implicitParameterOf,
+    }),
     topLevelNamed: entries.input({ name: 'top-level named', read: bindings.topLevelNamed }),
     topLevelNames: entries.input({
       name: 'top-level names',

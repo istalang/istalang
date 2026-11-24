@@ -188,6 +188,12 @@ describe('completion asks what encloses a position', () => {
     ],
     ['an async lambda', ['fn f():', '  const g = async fn(): ‸', '  1'], ['await'], []],
     [
+      'a block, which awaits and has no return (§6.5)',
+      ['fn run(f: fn()): f()', 'fn f():', '  run {', '    ‸', '  }', '  1'],
+      ['await'],
+      ['return'],
+    ],
+    [
       'a lambda in an async body',
       ['ista async fn f() -> Int:', '  const g = fn(): ‸', '  1'],
       [],

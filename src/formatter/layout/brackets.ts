@@ -11,6 +11,8 @@
  * also reads: an `else` can't continue a body standing inside any of them.
  */
 
+import type { Call } from '../../compiler/syntax/expressions/calls.ts';
+import type { Lambda } from '../../compiler/syntax/expressions/lambdas.ts';
 import { childrenOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 
 /**
@@ -54,6 +56,9 @@ export function standingIn(parent: SyntaxNode, child: SyntaxNode): Standing {
     case 'IndentedValue':
       return child === parent.type ? 'outside' : 'lines';
     case 'Call':
+      return callStanding(parent, child);
+    case 'Lambda':
+      return lambdaStanding(parent, child);
     case 'VariantCallPattern':
       return child === parent.callee ? 'outside' : 'brackets';
     case 'Index':
@@ -66,7 +71,6 @@ export function standingIn(parent: SyntaxNode, child: SyntaxNode): Standing {
     case 'ExportDeclaration':
     case 'ImportDeclaration':
       return listedIn(parent.isParenthesized ? parent.items : [], child);
-    case 'Lambda':
     case 'FunctionDeclaration':
     case 'FunctionType':
       return listedIn(parent.parameters, child);
@@ -75,6 +79,22 @@ export function standingIn(parent: SyntaxNode, child: SyntaxNode): Standing {
     default:
       return 'outside';
   }
+}
+
+/** Where `child` of the call `parent` stands: its head and trailing lambda outside its brackets. */
+function callStanding(parent: Call, child: SyntaxNode): Standing {
+  return child === parent.callee || child === parent.trailing ? 'outside' : 'brackets';
+}
+
+/**
+ * Where `child` of the lambda `parent` stands: a block's braces hold lines again, the short form's
+ * call stands on its head's line (§6.5), and a declared one lists its parameters.
+ */
+function lambdaStanding(parent: Lambda, child: SyntaxNode): Standing {
+  if (parent.form === 'declared' || child !== parent.body) {
+    return listedIn(parent.parameters, child);
+  }
+  return parent.form === 'braces' ? 'braces' : 'outside';
 }
 
 /** In the brackets around `list` for a child it lists; outside them for any other child. */

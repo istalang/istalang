@@ -6,11 +6,10 @@
  * - Only a call with one candidate expects anything: with several, which one is meant waits for
  *   the arguments.
  * - Arguments bind as a call binds them (../../choosing/binding.ts), but a parameter no argument
- *   gives yet is left out, as while the call is written. Inference runs as for the whole call: the
- *   arguments with types of their own are matched, and the type the call is expected to give
- *   advises, so `Rejected(‸` as a `Verdict<Color>` expects a `Color`. An argument whose
- *   parameter's type is still open expects nothing, and so does the function a deferred call
- *   gives, which is no expression written (§6.5).
+ *   gives yet is left out, as while the call is written (`bindWrittenSoFar`). Inference runs as for
+ *   the whole call: the arguments with types of their own are matched, and the type the call is
+ *   expected to give advises, so `Rejected(‸` as a `Verdict<Color>` expects a `Color`. An argument
+ *   whose parameter's type is still open expects nothing.
  */
 
 import type { BodyContext } from '../../../contexts/body-context.ts';
@@ -51,11 +50,10 @@ export function expectWrittenArguments(context: BodyContext, request: CallApplic
   }
   inference.expect(signature.result(), request.expected);
   const settling = settlingAt(bodySite(context, request.node, request.span), signature);
-  for (const [index, { node, isDeferred }] of request.arguments.entries()) {
+  for (const [index, { node }] of request.arguments.entries()) {
     const slot = slots.get(index);
     const expected = slot === undefined ? undefined : inference.guided(slot.type, settling);
-    const expects = isDeferred !== true && expected !== undefined;
-    if (node !== undefined && expects && !mentionsAnyVariable(expected)) {
+    if (node !== undefined && expected !== undefined && !mentionsAnyVariable(expected)) {
       context.expectAt(node, expected);
     }
   }

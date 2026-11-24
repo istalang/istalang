@@ -17,6 +17,7 @@ import type {
   ExpressionPart,
   If,
 } from '../../compiler/syntax/expressions/index.ts';
+import type { Block } from '../../compiler/syntax/statements/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { body, indentedBody, opensBody } from '../layout/bodies.ts';
 import { compactGroup } from '../layout/compact.ts';
@@ -55,27 +56,47 @@ function ifChain(printer: Printer, node: If): builders.Doc {
   return compactGroup(join(line, [...clauses, ...elseClause]));
 }
 
+/**
+ * `block` in braces: `{}` empty; several statements on one line, `;` between, where they fit, else
+ * one per line; one opening a body on lines of its own; one alone as `alone` prints it after the
+ * opening brace.
+ */
+export function bracedBlock(
+  printer: Printer,
+  block: Block,
+  alone: (opening: builders.Doc) => builders.Doc,
+): builders.Doc {
+  const { statements } = block;
+  if (statements.length === 0) {
+    const inside = printer.dangling(block);
+    return inside === '' ? '{}' : group(['{', indent(inside), softline, '}']);
+  }
+  const opening = ['{', printer.dangling(block)];
+  if (statements.some(opensBody)) {
+    return onOwnLines(printer, block, opening);
+  }
+  if (statements.length === 1) {
+    return alone(opening);
+  }
+  const items = printer.withComments(
+    block,
+    join(
+      [ifBreak('', ';'), line],
+      statements.map((statement) => printer.print(statement)),
+    ),
+  );
+  return compactGroup([opening, indent([line, items]), line, '}']);
+}
+
+/** `block`'s statements between `opening` and `}`, each on a line of its own. */
+function onOwnLines(printer: Printer, block: Block, opening: builders.Doc): builders.Doc {
+  return [opening, indent([hardline, printer.print(block)]), hardline, '}'];
+}
+
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const branchPrinters: Printers<BranchKind> = {
-  BlockExpression: (printer, node) => {
-    const { statements } = node.block;
-    if (statements.length === 0) {
-      const inside = printer.dangling(node.block);
-      return inside === '' ? '{}' : group(['{', indent(inside), softline, '}']);
-    }
-    const opening = ['{', printer.dangling(node.block)];
-    if (statements.length === 1 || statements.some(opensBody)) {
-      return [opening, indent([hardline, printer.print(node.block)]), hardline, '}'];
-    }
-    const items = printer.withComments(
-      node.block,
-      join(
-        [ifBreak('', ';'), line],
-        statements.map((statement) => printer.print(statement)),
-      ),
-    );
-    return compactGroup([opening, indent([line, items]), line, '}']);
-  },
+  BlockExpression: (printer, node) =>
+    bracedBlock(printer, node.block, (opening) => onOwnLines(printer, node.block, opening)),
   If: (printer, node) => ifChain(printer, node),
   ConditionalBranch: () =>
     unreachable('A branch prints with its if chain, which knows its keyword.'),

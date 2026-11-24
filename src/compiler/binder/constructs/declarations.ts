@@ -38,7 +38,7 @@ import {
   typeParametersOf,
   type Variant,
 } from '../../syntax/declarations/index.ts';
-import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+import { isBlockLambda, type Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/parameters.ts';
 import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Invalid } from '../../syntax/tree/node.ts';
@@ -81,7 +81,12 @@ export function bindFunction(
   }
   const body = Scope.ofBody(inner, node);
   if (node.kind === 'Lambda') {
-    binder.walk.expression(binder, node.body, body);
+    if (isBlockLambda(node)) {
+      binder.implicitParameter(node);
+      binder.walk.block(binder, node.body, body);
+    } else {
+      binder.walk.expression(binder, node.body, body);
+    }
     return;
   }
   const block = bodyOf(binder.tree, node);

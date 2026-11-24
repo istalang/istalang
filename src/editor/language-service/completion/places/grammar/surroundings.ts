@@ -10,6 +10,7 @@
  */
 
 import { isDefaultOf } from '../../../../../compiler/syntax/declarations/index.ts';
+import { isBlockLambda } from '../../../../../compiler/syntax/expressions/lambdas.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../../../compiler/syntax/statements/readings.ts';
 import { awaits } from '../../../../../compiler/syntax/tokens/modifiers.ts';
@@ -21,10 +22,11 @@ import {
 
 export interface Surroundings {
   /**
-   * The code holding the position: an async function's body, other code that runs (`sync`), or
-   * none, a top-level constant's value.
+   * The code holding the position: an async function's body, a block lambda's, which is async
+   * where it awaits and has no `return` (§6.5), other code that runs (`sync`), or none, a
+   * top-level constant's value.
    */
-  readonly body: 'none' | 'sync' | 'async';
+  readonly body: 'none' | 'sync' | 'async' | 'block';
   /** The loops holding the position in that body, innermost first. */
   readonly scopes: readonly Loop[];
   /** Whether the statement holding the position leads its function's body, as a transient does. */
@@ -50,7 +52,10 @@ export function surroundingsOf(tree: SyntaxTree, chain: readonly SyntaxNode[]): 
         };
       case 'Lambda':
         return {
-          body: bodyKind(node.body === child, awaits(node.qualifiers)),
+          body:
+            isBlockLambda(node) && node.body === child
+              ? 'block'
+              : bodyKind(node.body === child, awaits(node.qualifiers)),
           scopes,
           leadsBody,
         };

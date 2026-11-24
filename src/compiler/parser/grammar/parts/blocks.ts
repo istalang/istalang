@@ -37,7 +37,7 @@ export function parseHeaderBody(parser: Parser, headerStart: number): Block {
 }
 
 /** The body after a construct's `:`, starting at `headerStart`, as a Block. */
-function parseStatementBody(parser: Parser, headerStart: number): Block {
+export function parseStatementBody(parser: Parser, headerStart: number): Block {
   const { items, span } = parseBody(parser, statementRules, headerStart);
   return { kind: 'Block', span, statements: items };
 }

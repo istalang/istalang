@@ -5,7 +5,7 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+import type { BlockLambda, Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Identifier, QualifiedName } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { VariableEntity, VariantsEntity } from '../entities.ts';
@@ -29,6 +29,11 @@ export interface FreeName {
    * name: a variant is a value, and one with fields a function too (§5.3).
    */
   readonly variants: VariantsEntity | undefined;
+  /**
+   * Whether it is `it` inside a block lambda, which may name the block's parameter (§6.5): the
+   * checker decides, so linking leaves it unresolved where nothing outside declares it.
+   */
+  readonly mayBeImplicit: boolean;
 }
 
 /**
@@ -55,6 +60,8 @@ export interface LocalResult {
    * The variable each async function holds its own call in, when its name before a `.` reads it.
    */
   readonly ownCalls: ReadonlyMap<FunctionDeclaration | Lambda, VariableEntity>;
+  /** The variable each block lambda's `it` declares where it takes one parameter (§6.5). */
+  readonly implicitParameters: ReadonlyMap<BlockLambda, VariableEntity>;
   /**
    * Names before a `.` that only linking can tell name functions, imported or the prelude's, which
    * then denote no call (`useBeforeMember`).

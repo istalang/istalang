@@ -11,7 +11,7 @@
  *   what checks a body imports it, never the type model (.dependency-cruiser.mjs).
  */
 
-import type { Entity, VariableEntity, VariantEntity } from '../../binder/entities.ts';
+import type { Entity, VariableEntity } from '../../binder/entities.ts';
 import type {
   FunctionDeclaration,
   SharedStructDeclaration,
@@ -196,10 +196,13 @@ export interface BodyContext extends CheckedModule {
    * Records the literal the indented value `value` was checked as
    * (constructs/expressions/literals/indented-values.ts).
    */
-  /** Records the variant the bare name `name` chose (types/written/named-types.ts). */
-  readonly recordVariant: (name: Identifier, variant: VariantEntity) => void;
-  /** The variant the bare name `name` chose; undefined for one not checked yet or naming none. */
-  readonly chosenVariantOf: (name: Identifier) => VariantEntity | undefined;
+  /**
+   * Records what checking chose `name` to denote, where binding left it open: a bare variant
+   * (types/written/named-types.ts), a block's `it` (constructs/closures/implicit-parameters.ts).
+   */
+  readonly recordChosen: (name: Identifier, entity: Entity) => void;
+  /** What checking chose `name` to denote; undefined for one not checked yet or bound whole. */
+  readonly chosenEntityOf: (name: Identifier) => Entity | undefined;
   /** The sugars the body desugars, and the operands they checked (checker/desugaring/). */
   readonly sugars: Sugars;
   /** What the body's checking decided of which of its code runs (rules/flow/flow-decisions.ts). */
@@ -288,11 +291,6 @@ export interface Sugars {
    * type when it doesn't fit `expected`, which was reported.
    */
   readonly operand: (context: BodyContext, node: Expression, expected?: Type) => Type;
-  /**
-   * Records the core tree `node` is checked as: a sugar's, or the core call a written call a sugar
-   * makes was rebuilt as.
-   */
-  readonly record: (node: Expression, core: CoreExpression) => void;
   /** The core tree recorded for `node`; undefined for a node no desugaring rebuilt. */
   readonly coreOf: (node: Expression) => CoreExpression | undefined;
 }
@@ -347,6 +345,8 @@ export interface FunctionFrame {
   readonly relyOnKind: () => void;
   readonly returns: Returns;
   readonly enclosing: Enclosing;
+  /** For a block lambda (§6.5), its `it` and how many parameters it takes; else none. */
+  readonly block: BlockFrame | undefined;
   /** The variables the function captures, by the name each declares, in the order first used. */
   readonly captures: ReadonlyMap<Identifier, CapturedUse>;
   /** Notes that the function captures `entity`, used where `site` is written. */
@@ -484,4 +484,10 @@ export interface LabelRecord extends LabelResolution {
   readonly recordExit: (exit: Break | Continue, target: Loop) => void;
   /** Whether some exit names `scope` by its label. */
   readonly isNamed: (scope: Loop) => boolean;
+}
+
+/** What a block's position made of it: its `it`, where it takes one, and how many it takes. */
+export interface BlockFrame {
+  readonly implicit: VariableEntity | undefined;
+  readonly arity: number;
 }

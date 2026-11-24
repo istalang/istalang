@@ -58,8 +58,10 @@ ista async fn echo(xs: Array<Int>) -> Array<Int>: xs
 ista async fn spawnCopies() -> Array<Int>:
   let xs = [10, 20]
   xs.push(30)
-  const spawned = spawn echo(xs)
-  const isolated = runtime.isolate echo(xs)
+  # A `let` is shared with what runs later, which can't be sent; a `const` copies it (§17.1).
+  const sent = xs
+  const spawned = spawn echo(sent)
+  const isolated = runtime.isolate echo(sent)
   xs.push(400)
   xs[0] = 999
   const a = unwrap(await spawned.result())

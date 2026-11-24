@@ -19,8 +19,7 @@ import { programModule } from '../../program/program.ts';
 import { functionsOf } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { Call } from '../../syntax/expressions/calls.ts';
-import { makerOf } from '../../syntax/expressions/readings.ts';
-import { bodyOf, nodesUnder, parentOf } from '../../syntax/tree/index.ts';
+import { bodyOf, nodesUnder } from '../../syntax/tree/index.ts';
 import { type Checker, checkProgram } from '../check.ts';
 import type { JoinedBody } from './denotation.ts';
 import { variantOfName } from './named-variants.ts';
@@ -44,14 +43,11 @@ describe('a checked body', () => {
       // A call inside a field loop is recorded per pass, as lowering reads it.
       return nodesUnder(tree, written).filter((node) => {
         const body = checker.lookup.bodyHolding(idOf('main'), node);
-        const parent = parentOf(tree, node);
-        const call =
-          node.kind === 'Call' ? makerOf(node, parent === undefined ? [] : [parent]) : node;
         return (
-          (call.kind === 'Call' || call.kind === 'DeferredCall') &&
+          node.kind === 'Call' &&
           body !== undefined &&
-          body.callsAt(call).length > 0 === body.valueCalls.has(call) &&
-          !(call.kind === 'Call' && namesFieldlessVariant(checker, body, call))
+          body.callsAt(node).length > 0 === body.valueCalls.has(node) &&
+          !namesFieldlessVariant(checker, body, node)
         );
       });
     });

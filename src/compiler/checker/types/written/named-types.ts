@@ -18,12 +18,7 @@
 import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';
 import { staticName } from '../../../../foundation/language/static-names.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type {
-  Entity,
-  VariantEntity,
-  VariantNaming,
-  VariantsEntity,
-} from '../../../binder/entities.ts';
+import type { Entity, VariantNaming, VariantsEntity } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type {
   EnumDeclaration,
@@ -133,7 +128,7 @@ interface Naming {
 
 /** Where a bare variant is chosen: the module's, which reports and records the variant chosen. */
 interface VariantChoosing extends CheckedModule {
-  readonly recordVariant: (name: Identifier, variant: VariantEntity) => void;
+  readonly recordChosen: (name: Identifier, entity: Entity) => void;
 }
 
 /**
@@ -217,7 +212,7 @@ export function chooseVariant(
     }
     return undefined;
   }
-  context.recordVariant(at.name, chosen);
+  context.recordChosen(at.name, chosen);
   return { enum: chosen.enum, variant: chosen.variant };
 }
 

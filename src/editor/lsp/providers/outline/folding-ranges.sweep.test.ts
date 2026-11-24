@@ -48,7 +48,11 @@ function layoutFoldables(
   return nodesUnder(tree, tree.root).flatMap((node) => {
     const named = itemLists.has(node.kind) && 'name' in node ? node.name : undefined;
     const { start } = spanIn(tree, node.span);
-    const indented = node.kind === 'Block' && tree.source.text[start] !== '{';
+    // A deferred call's block, its call after its head, is no indented block (§6.5).
+    const indented =
+      node.kind === 'Block' &&
+      tree.source.text[start] !== '{' &&
+      tree.source.text.slice(0, start).trimEnd().endsWith(':');
     const colon = indented ? colons.findLast((token) => token.span.end <= start) : undefined;
     const header = itemLists.has(node.kind) ? spanIn(tree, (named ?? node).span) : colon?.span;
     if (header === undefined) {

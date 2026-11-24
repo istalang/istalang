@@ -18,7 +18,8 @@ live async fn main() -> String:
 
 ista async fn _main() -> String:
   let cart = Cart{items: [1, 2]}
-  spawn grow(cart)
+  const snapshot = cart
+  spawn grow(snapshot)
   cart.items.push(3)
   await time.delay(5ms)
   const counter = 7

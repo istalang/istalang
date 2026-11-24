@@ -68,8 +68,7 @@ interface Found extends Omit<Hover, 'links'> {
  *
  * Some nodes show as another (`showsAs`): `x->f` is written as a field of the dereference `x->`
  * (syntax: `Dereference`), but `->` reads a member as `.` does, so it shows the member read, never
- * the value behind the shared struct; a deferred call shows the call it defers (§6.5), its taker's
- * name the function it calls.
+ * the value behind the shared struct; a deferred call's block none, its call showing (§6.5).
  */
 export function hoverAt(program: Program, module: ModuleId, offset: number): Hover | undefined {
   const checked = checkedModule(program, module);
@@ -194,7 +193,8 @@ const showsAs: {
 } = {
   // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
   Dereference: (node) => (node.operator === '->' ? undefined : node),
-  DeferredCall: (node) => node.call,
+  // The short form's block covers its one call's text, which shows instead (§6.5).
+  Lambda: (node) => (node.form === 'short' ? undefined : node),
   // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 };
 

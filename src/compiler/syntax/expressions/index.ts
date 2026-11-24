@@ -23,7 +23,7 @@ import type { Pattern } from '../patterns.ts';
 import type { Block } from '../statements/index.ts';
 import type { Identifier, Invalid, Missing, NodeOf } from '../tree/node.ts';
 import type { NamedType } from '../types/index.ts';
-import type { Call, DeferredCall, NamedArgument, Reference, TypeApplication } from './calls.ts';
+import type { Call, NamedArgument, Reference, TypeApplication } from './calls.ts';
 import type { Lambda } from './lambdas.ts';
 import type { Literal, RegexLiteral, StringLiteral } from './literals/literals.ts';
 import type { BinaryOperator, ChainingOperator, UnaryOperator } from './operators.ts';
@@ -352,7 +352,6 @@ export type Expression =
   | Lambda
   | Call
   | TypeApplication
-  | DeferredCall
   | Reference
   | MemberAccess
   | TupleElement

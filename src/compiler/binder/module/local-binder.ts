@@ -30,7 +30,7 @@ import {
   type Module,
 } from '../../syntax/declarations/index.ts';
 import type { Comprehension, Expression, FieldHeader } from '../../syntax/expressions/index.ts';
-import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+import type { BlockLambda, Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/parameters.ts';
 import type { Annotatable } from '../../syntax/items.ts';
 import type { Pattern } from '../../syntax/patterns.ts';
@@ -47,9 +47,9 @@ import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {
   conventionOf,
-  isAlias,
+  implicitParameterEntity,
+  implicitParameterName,
   ownCallEntity,
-  qualifies,
   type VariableEntity,
   type VariableOwner,
   type VariantsEntity,
@@ -58,6 +58,7 @@ import {
 import { namingViolation } from '../naming.ts';
 import type { FreeName, LocalResult, PathRole, QualifiedPath, Role } from './local-result.ts';
 import { functionsNamed, holdsOwnCall, noOwnCall } from './own-calls.ts';
+import { mayQualify, withoutMissingLast } from './qualified-paths.ts';
 import type { LocalEntity, Scope, ScopeSnapshot } from './scope.ts';
 import { VisibilityNotes } from './visibility.ts';
 
@@ -130,6 +131,7 @@ export class LocalBinder {
   readonly #paths: QualifiedPath[] = [];
   readonly #diagnostics: Diagnostic<AnchoredSpan>[] = [];
   readonly #ownCalls = new Map<FunctionDeclaration | Lambda, VariableEntity>();
+  readonly #implicitParameters = new Map<BlockLambda, VariableEntity>();
   readonly #linkedHeads: Identifier[] = [];
   readonly #notes = new VisibilityNotes();
 
@@ -144,6 +146,7 @@ export class LocalBinder {
     return {
       entities: this.#entities,
       ownCalls: this.#ownCalls,
+      implicitParameters: this.#implicitParameters,
       linkedHeads: this.#linkedHeads,
       free: this.#free,
       patternBindings: this.#patternBindings,
@@ -159,6 +162,16 @@ export class LocalBinder {
   /** Notes that `node`, from `from` on, is bound in `scope` as it is defined now. */
   enter(node: SyntaxNode, scope: Scope, from?: AnchoredSpan): void {
     this.#notes.note(node, scope, from);
+  }
+
+  /**
+   * Makes the variable `block`'s `it` declares (§6.5), recorded for its name and defined in no
+   * scope: the checker binds the uses it means, by the type `block` is expected as.
+   */
+  implicitParameter(block: BlockLambda): void {
+    const entity = implicitParameterEntity(this.module, block);
+    this.#implicitParameters.set(block, entity);
+    this.record(entity.name, entity);
   }
 
   /** Records what `name` denotes without defining it in a scope. */
@@ -190,7 +203,8 @@ export class LocalBinder {
     if (entity === undefined) {
       const variants =
         role === 'value' || role === 'callee' ? this.#variantsNamed(name.text) : undefined;
-      this.#free.push({ name, role, miss: scope.explainMiss(name.text), variants });
+      const mayBeImplicit = name.text === implicitParameterName && scope.isInBlockLambda();
+      this.#free.push({ name, role, miss: scope.explainMiss(name.text), variants, mayBeImplicit });
     } else {
       this.record(name, entity);
       if (scope.bindingLevel(name.text) === 'module') {
@@ -376,19 +390,4 @@ interface DeclarationRules {
    * none when `false`, for a name whose repeat its declaration reported already.
    */
   readonly clash?: ((span: AnchoredSpan, name: string) => Diagnostic<AnchoredSpan>) | false;
-}
-
-/**
- * Whether a name's later parts can be resolved by name: through a module or an enum, or through
- * whatever a name declared nowhere here, or an alias, turns out to be once linked.
- */
-function mayQualify(head: LocalEntity | undefined): boolean {
-  return head === undefined || head.kind === 'import' || qualifies(head) || isAlias(head);
-}
-
-/** `parts` without the missing name a path still being written ends in. */
-function withoutMissingLast(parts: QualifiedName): QualifiedName {
-  const [head, ...rest] = parts;
-  const last = rest.at(-1);
-  return last !== undefined && isMissingName(last) ? [head, ...rest.slice(0, -1)] : parts;
 }

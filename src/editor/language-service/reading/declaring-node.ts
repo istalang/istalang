@@ -9,6 +9,7 @@
  * declaring anything (a loop's variable, a case's binding) stands alone.
  */
 
+import { isImplicitParameter } from '../../../compiler/binder/entities.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import type { ModuleId } from '../../../compiler/program/program.ts';
@@ -25,7 +26,9 @@ export interface DeclaringName {
 }
 
 const declaringNames: Handlers<Checker, Declared, [], DeclaringName | undefined> = {
-  variable: ({ bindings }, { entity }) => named(bindings.moduleOf(entity), entity.name),
+  // A block's `it` is declared by no text (§6.5).
+  variable: ({ bindings }, { entity }) =>
+    isImplicitParameter(entity) ? undefined : named(bindings.moduleOf(entity), entity.name),
   field: (_, { field }) =>
     field.declared === undefined
       ? undefined

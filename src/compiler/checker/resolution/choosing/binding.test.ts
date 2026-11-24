@@ -202,7 +202,7 @@ describe('binding a pack', () => {
   });
 });
 
-/** A parameter of a function type taking nothing, a call to run later's (§6.5), or of another. */
+/** A parameter of a function type, taking nothing or a value, or of another type. */
 type SlotKind = 'call' | 'function' | 'value';
 
 const typeOfKind: Record<SlotKind, Type> = {
@@ -221,7 +221,7 @@ const typeOfKind: Record<SlotKind, Type> = {
   value: intType,
 };
 
-/** Parameters `p0`… of `kinds`, each with a default, so only the one taking a call may be missed. */
+/** Parameters `p0`… of `kinds`, each with a default, so only the last may be missed. */
 function typedSlots(kinds: readonly SlotKind[]): BoundSlot[] {
   return kinds.map((kind, index) => ({
     name: `p${index}`,
@@ -230,41 +230,70 @@ function typedSlots(kinds: readonly SlotKind[]): BoundSlot[] {
   }));
 }
 
-describe('binding the function a deferred call gives (§6.5)', () => {
-  it('fills the first parameter taking nothing the positional arguments leave unfilled', () => {
+describe('binding a trailing lambda (§6.5)', () => {
+  it('fills the last parameter where it is function-typed, positions the ones before it', () => {
     fc.assert(
       fc.property(
         fc.array(fc.constantFrom<SlotKind>('call', 'function', 'value'), { maxLength: 5 }),
         fc.nat(5),
         (kinds, count) => {
-          const given = Math.min(count, kinds.length);
-          const arguments_ = [...Array.from({ length: given }, () => ({})), { isDeferred: true }];
-          const taking = kinds.findIndex((kind, index) => index >= given && kind === 'call');
+          const before = Math.max(kinds.length - 1, 0);
+          const given = Math.min(count, before);
+          const arguments_ = [...Array.from({ length: given }, () => ({})), { isTrailing: true }];
+          const takes = kinds.length > 0 && kinds.at(-1) !== 'value';
           const filled = kinds.map((_, index) => {
             if (index < given) {
               return { kind: 'argument', index };
             }
-            return index === taking ? { kind: 'argument', index: given } : { kind: 'default' };
+            return index === kinds.length - 1
+              ? { kind: 'argument', index: given }
+              : { kind: 'default' };
           });
           expect(bindArguments(typedSlots(kinds), arguments_)).toEqual(
-            taking === -1 ? { kind: 'takesNoCall' } : filled,
+            takes ? filled : { kind: 'takesNoTrailing' },
           );
         },
       ),
     );
   });
 
-  it('skips a parameter a name fills, wherever the name stands', () => {
-    const slots = typedSlots(['call', 'value', 'call']);
-    expect(bindArguments(slots, [{ name: 'p0' }, { isDeferred: true }])).toEqual([
+  it('counts a positional argument past the parameters before the last as one too many', () => {
+    const slots = typedSlots(['value', 'call']);
+    expect(bindArguments(slots, [{}, {}, { isTrailing: true }])).toMatchObject({ kind: 'arity' });
+  });
+
+  it('refuses the last parameter given by name too', () => {
+    const slots = typedSlots(['value', 'call']);
+    expect(bindArguments(slots, [{ name: 'p1' }, { isTrailing: true }])).toEqual({
+      kind: 'twice',
+      name: 'p1',
+    });
+  });
+
+  it('lets a rest parameter before the last collect the positional arguments', () => {
+    const slots: BoundSlot[] = [
+      { name: 'level', hasDefault: false, type: intType },
+      { name: 'parts', hasDefault: false, rest: { kind: 'array' }, type: intType },
+      { name: 'done', hasDefault: false, type: typeOfKind.call },
+    ];
+    expect(bindArguments(slots, [{}, {}, {}, { isTrailing: true }])).toEqual([
       { kind: 'argument', index: 0 },
-      { kind: 'default' },
-      { kind: 'argument', index: 1 },
+      {
+        kind: 'rest',
+        items: [
+          { kind: 'passed', index: 1, isSpread: false },
+          { kind: 'passed', index: 2, isSpread: false },
+        ],
+      },
+      { kind: 'argument', index: 3 },
     ]);
   });
 
-  it('names a required parameter left unfilled, since no count of arguments says it', () => {
-    const slots = typedSlots(['call', 'value']).map((slot) => ({ ...slot, hasDefault: false }));
-    expect(bindArguments(slots, [{ isDeferred: true }])).toEqual({ kind: 'missing', name: 'p1' });
+  it('names a required last parameter positions reach only past a default', () => {
+    const slots: BoundSlot[] = [
+      { name: 'times', hasDefault: true, type: intType },
+      { name: 'attempt', hasDefault: false, type: typeOfKind.call },
+    ];
+    expect(bindArguments(slots, [{}])).toEqual({ kind: 'missing', name: 'attempt' });
   });
 });

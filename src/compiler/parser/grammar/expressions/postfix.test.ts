@@ -101,8 +101,8 @@ describe('type arguments (§8.1)', () => {
     ['a < keyof(b) > (c)', `(Call (TypeApplication a [(KeyofType call ${named('b')})]) [c])`],
     ['a < any(B) > (c)', `(Call (TypeApplication a [(AnyType call [${named('B')}])]) [c])`],
     [
-      'get<S, "region">{}',
-      `(StructLiteral (NamedType [get] [${named('S')} (LiteralType "region")]) [])`,
+      'Get<S, "region">{}',
+      `(StructLiteral (NamedType [Get] [${named('S')} (LiteralType "region")]) [])`,
     ],
   ])('reads %s as type arguments', (text, tree) => {
     expect(dumpClean('expression', text)).toBe(tree);

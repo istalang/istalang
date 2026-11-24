@@ -23,7 +23,9 @@ type Need = (surroundings: Surroundings) => boolean;
 /** Code that runs, where an instance may; a top-level constant's value runs in none. */
 const runsInInstance: Need = ({ body }) => body !== 'none';
 
-const waits: Need = ({ body }) => body === 'async';
+const waits: Need = ({ body }) => body === 'async' || body === 'block';
+
+const returns: Need = ({ body }) => body !== 'block';
 
 const inLoop: Need = ({ scopes }) => scopes.length > 0;
 
@@ -32,12 +34,15 @@ const leadsBody: Need = (surroundings) => surroundings.leadsBody;
 /**
  * The words offered only where the code around gives them meaning: `select` waits (§15.4) and `new`
  * makes a shared struct, whose cell lives in an instance (§5.4); `await` waits in an async body
- * (§16); `break` and `continue` end a loop's turn (§11.1); `transient` leads a function's body (§7.1).
+ * (§16), a block's too, which it makes async (§6.5); `return` leaves a function, and no block
+ * (§6.5); `break` and `continue` end a loop's turn (§11.1); `transient` leads a function's body
+ * (§7.1).
  */
 export const wordNeeds: Readonly<Partial<Record<Word, Need>>> = {
   select: runsInInstance,
   new: runsInInstance,
   await: waits,
+  return: returns,
   break: inLoop,
   continue: inLoop,
   transient: leadsBody,

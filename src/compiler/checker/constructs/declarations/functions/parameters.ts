@@ -56,7 +56,8 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
       return checking.expect(value, type);
     },
     declare: (node, type) => {
-      // No rest parameter comes before a default: it would take the arguments the default's.
+      // A rest parameter before a default, which only a callback may follow (§6.1), is read as
+      // the array it collected.
       const parameter = { node, type, reference: writtenByReference(node), rest: undefined };
       declared.push(parameter);
       checking.declare(parameter);

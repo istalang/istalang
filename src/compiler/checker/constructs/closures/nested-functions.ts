@@ -29,7 +29,7 @@ import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { SignatureParameter } from '../../check.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BlockFrame, BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { blockTail, type Produced } from '../../rules/agreement.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
@@ -93,8 +93,14 @@ export function checkNested(
   const scope = new FunctionScope(node, {
     isAsync: awaits(node.qualifiers),
     codeKind,
-    returns: new ReturnScope(declaredResult, 'function', header.guide, header.orFuture),
+    returns: new ReturnScope(
+      declaredResult,
+      header.block === undefined ? 'function' : 'block',
+      header.guide,
+      header.orFuture,
+    ),
     reach: header.reach,
+    block: header.block,
   });
   const result = context.functions.inside(scope, () => {
     for (const parameter of parameters) {
@@ -175,6 +181,8 @@ interface NestedHeader {
   readonly givenKind: Type | undefined;
   /** Checks the body, expecting `declared` of it; its tail. */
   readonly tail: (declared: Type | undefined) => Produced;
+  /** For a block lambda, what its position made of it (§6.5); none for any other function. */
+  readonly block?: BlockFrame | undefined;
 }
 
 /** What a nested function's parameter collects into: a rest parameter, a pack's tuple (§6.4). */

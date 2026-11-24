@@ -196,7 +196,7 @@ function boundAs(
           ];
     }
     case 'variants': {
-      const chosen = body.chosenVariantOf(name);
+      const chosen = body.chosenEntityOf(name);
       return chosen === undefined
         ? []
         : [({ declared }) => declared.kind === 'variant' && declared.entity === chosen];

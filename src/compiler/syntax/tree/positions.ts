@@ -89,11 +89,6 @@ export function spanCovering(first: AnchoredSpan, ...rest: readonly AnchoredSpan
   );
 }
 
-/** From the end of `first` to the start of `last`, two spans of one segment: what parts them. */
-export function spanBetween(first: AnchoredSpan, last: AnchoredSpan): AnchoredSpan {
-  return { segment: segmentOf(first, last), from: first.to, to: last.from };
-}
-
 /** The empty span where `span` starts. */
 export function startOf(span: AnchoredSpan): AnchoredSpan {
   return { segment: span.segment, from: span.from, to: span.from };

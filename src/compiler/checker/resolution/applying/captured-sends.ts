@@ -19,6 +19,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { isCapturableBy } from '../../types/traits/sendability.ts';
 import { functionType, modifiersOf } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
+import { cellTypeOf } from '../../types/type/well-known.ts';
 
 /**
  * Reports each value the closure `node` captures beyond the sendability of `expected`, a sendable
@@ -35,12 +36,17 @@ export function explainedCaptures(context: BodyContext, node: Expression, expect
   if (checked === undefined || !fitsWithSendabilityOf(context, checked.type, expected)) {
     return false;
   }
-  const beyond = checked.captures.filter(
-    ({ type }) => type.kind !== 'error' && !isCapturableBy(context.checker, type, expected.send),
-  );
-  for (const { site, type } of beyond) {
+  const { checker } = context;
+  const beyond = checked.captures.filter(({ entity, type }) => {
+    const shared = context.variables.isChangeable(entity) ? cellTypeOf(checker, type) : type;
+    return type.kind !== 'error' && !isCapturableBy(checker, shared, expected.send);
+  });
+  for (const { entity, site, type } of beyond) {
+    // A `let` whose value it could capture copied is one a `const` before it copies (§6.4, §17.1).
     context.report(
-      checkerDiagnostics.captureBeyondSendability(site.span, sendability, typeText(type)),
+      isCapturableBy(checker, type, expected.send)
+        ? checkerDiagnostics.sharedLetSent(site.span, sendability, entity.name.text)
+        : checkerDiagnostics.captureBeyondSendability(site.span, sendability, typeText(type)),
     );
   }
   return beyond.length > 0;

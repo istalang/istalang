@@ -11,7 +11,8 @@
  */
 
 import type { ModuleId } from '../../program/program.ts';
-import type { TypeAliasDeclaration } from '../../syntax/declarations/index.ts';
+import type { EnumDeclaration, TypeAliasDeclaration } from '../../syntax/declarations/index.ts';
+import type { Identifier } from '../../syntax/tree/node.ts';
 import { unparenthesizedType } from '../../syntax/types/index.ts';
 import { type Entity, type NamespaceEntity, type Qualifier, qualifies } from '../entities.ts';
 
@@ -62,4 +63,9 @@ function aliasedEntity(
     current = current?.kind === 'namespace' ? lookup.exportOf(current, part.text) : undefined;
   }
   return current;
+}
+
+/** Whether the enum `declaration` declares an associated type named as `part` (§5.2). */
+export function declaresAssociated(declaration: EnumDeclaration, part: Identifier): boolean {
+  return declaration.associatedTypes.some((associated) => associated.name.text === part.text);
 }

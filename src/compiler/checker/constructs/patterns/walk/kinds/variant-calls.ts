@@ -372,8 +372,8 @@ function failureReport(
     }
     case 'packNamed':
       return unreachable('A variant has no pack to name.');
-    case 'takesNoCall':
-      return unreachable('A call pattern gives no deferred call.');
+    case 'takesNoTrailing':
+      return unreachable('A call pattern gives no trailing lambda.');
     default: {
       const unhandled: never = failure;
       return unhandled;

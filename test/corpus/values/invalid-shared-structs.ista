@@ -30,7 +30,7 @@ live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const bare = Counter{count: 1}
   const plain = new Tally{count: 1}
-  spawn keep(new Counter{count: 1})
+  spawn keep(bare)
   const read = plain.count + bare.count
   const missing = bare?->count
   const maybe: Tally? = plain

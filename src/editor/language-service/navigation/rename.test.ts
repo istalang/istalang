@@ -18,6 +18,13 @@ function refusalOf(program: Program, use: NamePlace): string | undefined {
 }
 
 describe('renaming', () => {
+  it("refuses a block's `it`, which no text declares (§6.5)", () => {
+    const { program, named } = navigable({
+      main: 'fn main() -> Array<Int>: [1].map { it * 2 }\n',
+    });
+    expect(refusalOf(program, named('main', 'it', 0))).toContain('names no declaration');
+  });
+
   it('spells every name of a declaration anew, in every module', () => {
     const { program, named } = navigable({
       main: "import tally from 'lib'\nfn main() -> Int: tally(1)\n",

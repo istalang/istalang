@@ -29,7 +29,9 @@ live async fn main() -> Array<Int>:
   const rt = await runtime.Runtime.open(runtime.hostStore())
   let callerXs = [1, 2]
   callerXs.push(3)
-  const pendingCall = rt.call("ctx") echo(callerXs)
+  # A `let` is shared with the job, which can't be sent; a `const` copies it (§17.1).
+  const passed = callerXs
+  const pendingCall = rt.call("ctx") echo(passed)
   callerXs.push(40)
   callerXs[0] = 90
   const echoed = unwrap(await pendingCall)
@@ -39,7 +41,8 @@ live async fn main() -> Array<Int>:
 
   let sent = [7, 8]
   sent.push(9)
-  _ = await rt.call("ctx") saveState(sent)
+  const saved = sent
+  _ = await rt.call("ctx") saveState(saved)
   sent.push(70)
   sent[0] = 99
   const savedInCtx = unwrap(await rt.call("ctx") currentState())

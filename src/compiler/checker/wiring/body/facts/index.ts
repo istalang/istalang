@@ -263,11 +263,11 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     instantiated: asChecked,
     joined: firstFound,
   },
-  chosenVariantOf: {
+  chosenEntityOf: {
     at:
       ({ records }, pass) =>
       (name) =>
-        records.chosenVariants.get(name, pass),
+        records.chosenEntities.get(name, pass),
     instantiated: asChecked,
     joined: firstFound,
   },

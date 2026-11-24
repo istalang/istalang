@@ -14,7 +14,7 @@ import type {
   Expression,
   ExpressionPart,
 } from '../../compiler/syntax/expressions/index.ts';
-import type { Lambda } from '../../compiler/syntax/expressions/lambdas.ts';
+import { type DeclaredLambda, isBlockLambda } from '../../compiler/syntax/expressions/lambdas.ts';
 import { modifiersText } from '../../compiler/syntax/tokens/modifiers.ts';
 import { childrenOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { asCompact } from '../layout/compact.ts';
@@ -32,6 +32,7 @@ import { oneLine } from '../layout/widths.ts';
 import type { Printer, Printers } from '../printer.ts';
 import { isClarified } from './clarifying-parentheses.ts';
 import { opened } from './indented-values.ts';
+import { blockLambdaDoc, leavesOutParentheses, trailingDoc } from './trailing-lambdas.ts';
 
 const { group, indent, join, line, softline } = builders;
 
@@ -39,7 +40,7 @@ const { group, indent, join, line, softline } = builders;
  * A lambda's parameters: one bare untyped name as `fn x:`, the form the parser reads as that
  * parameter (§6.4), unless a comment needs the parentheses; else the list in parentheses.
  */
-function lambdaParameters(printer: Printer, node: Lambda): builders.Doc {
+function lambdaParameters(printer: Printer, node: DeclaredLambda): builders.Doc {
   const [only, ...rest] = node.parameters;
   const bare =
     node.name === undefined &&
@@ -53,6 +54,19 @@ function lambdaParameters(printer: Printer, node: Lambda): builders.Doc {
     !hasComments(printer, only) &&
     !printer.hasDangling(node);
   return bare ? [' ', printer.print(only)] : bracketed(printer, node, ['(', ')'], node.parameters);
+}
+
+/** A lambda declared with `fn`, its head and its body. */
+function declaredLambdaDoc(printer: Printer, node: DeclaredLambda): builders.Doc {
+  return [
+    modifiersText(node.qualifiers),
+    'fn',
+    node.name === undefined ? '' : [' ', printer.print(node.name)],
+    lambdaParameters(printer, node),
+    node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
+    ': ',
+    printer.print(node.body),
+  ];
 }
 
 type ExpressionKind = Exclude<
@@ -295,27 +309,19 @@ export const expressionPrinters: Printers<ExpressionKind> = {
     node.type === undefined ? '' : [': ', printer.print(node.type)],
     node.defaultValue === undefined ? '' : [' = ', printer.print(node.defaultValue)],
   ],
-  Lambda: (printer, node) => [
-    modifiersText(node.qualifiers),
-    'fn',
-    node.name === undefined ? '' : [' ', printer.print(node.name)],
-    lambdaParameters(printer, node),
-    node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
-    ': ',
-    printer.print(node.body),
-  ],
+  Lambda: (printer, node) =>
+    isBlockLambda(node) ? blockLambdaDoc(printer, node) : declaredLambdaDoc(printer, node),
   Call: (printer, node) => [
     printer.print(node.callee),
     node.isOptional ? optionalPrefix : '',
-    callArguments(printer, node),
+    leavesOutParentheses(printer, node) ? '' : callArguments(printer, node),
+    trailingDoc(printer, node),
   ],
   TypeApplication: (printer, node) => [
     printer.print(node.target),
     angled(printer, node.typeArguments),
   ],
   NamedArgument: (printer, node) => [printer.print(node.name), ': ', printer.print(node.value)],
-  // The call stays on its taker's line, where alone it is the taker's (§6.5).
-  DeferredCall: (printer, node) => [printer.print(node.taker), ' ', printer.print(node.call)],
   Reference: (printer, node) => ['&', printer.print(node.expression)],
   MemberAccess: (printer, node) => [
     printer.print(node.target),

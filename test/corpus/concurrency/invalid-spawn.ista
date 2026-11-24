@@ -1,13 +1,13 @@
-# error: 5640 at 29:9
-# error: 5643 at 31:14
-# error: 5644 at 33:9
-# error: 5644 at 34:18
-# error: 5644 at 35:13
-# spawn (§17.1) takes a sendable function giving the new instance's outcome, which a deferred call
-# gives it (§6.5): `spawn` of no call gives nothing to run. What the call computes now is copied
-# into the new instance, so it can't pass a reference, nor capture anything unsendable, a value of a
-# plain function type or a receiver included. An extern and a function a constraint requires are
-# called in the new instance as anywhere.
+# error: 5647 at 30:15
+# error: 5644 at 32:9
+# error: 2140 at 33:18
+# error: 2140 at 34:22
+# spawn (§17.1) takes a sendable function giving the new instance's outcome, which a trailing
+# lambda gives it (§6.5), all of it run in the new instance: so it can't share a `let`, which a
+# `const` before it copies, nor capture anything unsendable, a value of a plain function type
+# included, and its short form refuses a call among what it passes or calls on, which would read as
+# computed now. An extern and a function a constraint requires are called in the new instance as
+# anywhere.
 
 import * as runtime from 'runtime'
 import * as time from 'time'
@@ -26,7 +26,6 @@ fn show(self: Id) -> Int: self.value
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   let n = 1
-  spawn n
   spawn time.now()
   spawn bump(&n)
   const counting = fn(): n

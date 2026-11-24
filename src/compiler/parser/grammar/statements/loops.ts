@@ -14,6 +14,7 @@ import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { parseHeaderBody } from '../parts/blocks.ts';
+import { parseConditionBody } from '../parts/conditions.ts';
 import { atFieldLoopSource, parseFieldLoopHeaderAfter } from '../parts/field-headers.ts';
 import { parseTargets } from '../parts/names.ts';
 
@@ -42,7 +43,7 @@ export function parseLabelled(
   const start = parser.startOf(label);
   const labelled = parser.cursor.kindAt(1);
   if (labelled === 'lineBreak') {
-    parser.report(parserDiagnostics.misplacedLabel(parser.textSpanOf(label.span)));
+    parser.report(parserDiagnostics.misplacedLabel(parser.textSpanOf(label.span), label.text));
     parseHeaderBody(parser, start);
     return { kind: 'Invalid', span: parser.spanFrom(start) };
   }
@@ -71,13 +72,13 @@ function parseForAfter(
     return { kind: 'FieldLoop', span: parser.spanFrom(start), label, header, body };
   }
   const iterable = parser.expression();
-  const body = parseHeaderBody(parser, start);
+  const body = parseConditionBody(parser, start, iterable);
   return { kind: 'For', span: parser.spanFrom(start), label, targets, iterable, body };
 }
 
 function parseWhileAfter(parser: Parser, start: number, label: Identifier | undefined): While {
   parser.cursor.advance();
   const condition = parser.expression();
-  const body = parseHeaderBody(parser, start);
+  const body = parseConditionBody(parser, start, condition);
   return { kind: 'While', span: parser.spanFrom(start), label, condition, body };
 }

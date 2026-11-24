@@ -24,6 +24,7 @@ import type { Literal } from '../../../../syntax/expressions/literals/literals.t
 import type { Block, Return } from '../../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CoreExpression, Sugar } from '../../../surface/checked-body.ts';
+import { entityInBody } from '../../../surface/chosen-names.ts';
 import { literalForm, unitForm } from '../../../surface/constant-form.ts';
 import type { Part, ValueId } from '../../../surface/flow-ir.ts';
 import { unitType } from '../../../types/type/primitives.ts';
@@ -86,7 +87,7 @@ function named(builder: FlowBuilder, name: Identifier, read: Identifier | Member
     builder.emit({ op: 'make', site: read, into, made: { kind: 'function', call }, parts: [] });
     return into;
   }
-  const entity = builder.inputs.checker.bindings.entityOf(builder.inputs.module, name);
+  const entity = entityInBody(builder.inputs, name);
   if (entity?.kind === 'type' && entity.declaration.kind === 'TypeParameter') {
     return builder.compute(builder.temporaryOf(read), read, { kind: 'typeValue' });
   }
@@ -196,10 +197,7 @@ export const expressionFlows: Handlers<FlowBuilder, CoreExpression, [], ValueId>
     const call = builder.body.functionValues.get(node);
     const { target } = node;
     const name = target.kind === 'MemberAccess' ? target.member : target;
-    const entity =
-      name.kind === 'Identifier'
-        ? builder.inputs.checker.bindings.entityOf(builder.inputs.module, name)
-        : undefined;
+    const entity = name.kind === 'Identifier' ? entityInBody(builder.inputs, name) : undefined;
     if (call === undefined && entity?.kind === 'type') {
       return bareStruct(builder, node);
     }

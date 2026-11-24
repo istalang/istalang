@@ -45,6 +45,7 @@ describe('fieldChildrenOf', () => {
       callee,
       isOptional: false,
       arguments: [first, second],
+      trailing: undefined,
     };
     expect(fieldChildrenOf(call)).toEqual([callee, first, second]);
   });

@@ -1,15 +1,15 @@
 /**
- * Call nodes (spec §6.1, §6.2, §6.4): what calls a function, with its arguments as written, and
- * the deferred call, which makes one later: how `spawn` and `onExit` are called (§16, §17.1).
+ * Call nodes (spec §6.1, §6.2, §6.4, §6.5): what calls a function, with its arguments as written
+ * and the trailing lambda written after them, `g(a) { … }`, `g fn(x): …` or `g f(x)`.
  *
- * A deferred call is read from the text alone, so parsing never depends on what a name means: its
- * taker is a path of names, maybe called with arguments of its own, and its call is whatever follows
- * on its line, which the checker requires to be a call.
+ * A trailing lambda is read from the text alone, so parsing never depends on what a name means:
+ * whether the function takes one, and which parameter it fills, is the checker's to say.
  */
 
 import type { Identifier, NodeOf } from '../tree/node.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { Expression, MemberAccess, Spread } from './index.ts';
+import type { Lambda } from './lambdas.ts';
 
 /**
  * `f(…)`, or `f?.(…)` when `isOptional`, calling the function inside an optional (§10.4). Type
@@ -20,11 +20,10 @@ export interface Call extends NodeOf<'Call'> {
   readonly isOptional: boolean;
   readonly arguments: readonly CallArgument[];
   /**
-   * The function the call gives after its arguments, which fills the first parameter they leave
-   * unfilled of a function type taking nothing (§6.4): what a deferred call is checked as. No text
-   * writes one; the checker builds it (checker/desugaring/deferred-calls.ts).
+   * The lambda written after the call's head and arguments (§6.5): the argument for the function's
+   * last parameter, which `writtenArgumentsOf` reads after the others.
    */
-  readonly given?: Expression | undefined;
+  readonly trailing: Lambda | undefined;
 }
 
 /**
@@ -44,24 +43,6 @@ export interface NamedArgument extends NodeOf<'NamedArgument'> {
 
 /** What a call's parentheses hold: values by position, spreads, and values by name. */
 export type CallArgument = Expression | Spread | NamedArgument;
-
-/**
- * `g f(args)`: gives `g` a function making the call `f(args)` later, with everything written in it
- * computed now (§6.5). `taker` is a path of names, or a call of one whose arguments are written
- * in parentheses, which passes the function besides them: `retry(times: 5) fetchUser(id)`. `call`
- * is whatever followed on the taker's line, which the checker requires to be a call or another
- * deferred call: `a b c(x)` is `a (b c(x))`.
- */
-export interface DeferredCall extends NodeOf<'DeferredCall'> {
-  readonly taker: Expression;
-  readonly call: Expression;
-}
-
-/**
- * A node calling a function with arguments it writes: a call, or a deferred call, which calls its
- * taker with the arguments written in its parentheses and the function making its call (§6.5).
- */
-export type CallingNode = Call | DeferredCall;
 
 /** `&x`: a call argument passed by reference. */
 export interface Reference extends NodeOf<'Reference'> {

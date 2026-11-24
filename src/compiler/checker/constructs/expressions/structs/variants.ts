@@ -234,7 +234,7 @@ export function refuseVariantLiteral(
       ? context.checker.inputs.variantNamed(naming.name, enumsExpected(expected))
       : undefined;
   if (chosen !== undefined) {
-    context.recordVariant(name, chosen);
+    context.recordChosen(name, chosen);
   }
   return errorType;
 }

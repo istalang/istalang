@@ -9,15 +9,15 @@
  *   parameter to collect it, or a positional argument past the last parameter, doesn't fit.
  * - A named argument fills the parameter of its name, the rest parameter taking a whole array. A
  *   method's `self` has no name to give (§6.2), and a parameter can be given only once.
- * - The function a deferred call gives its taker (§6.5) is given neither by position nor by name:
- *   it fills the first parameter the others leave unfilled whose type is a function type taking
- *   nothing, so `retry(times: 5) fetchUser(id)` gives `retry` its `f`; a function with no such
- *   parameter left doesn't take the call.
+ * - A trailing lambda (§6.5) is the argument for the last parameter, which must be function-typed
+ *   (`takesTrailing`), as in Kotlin; positional arguments then fill the parameters before it.
  * - Every parameter left out takes its default; one without a default makes the call not fit, named
- *   where a name, a spread or a deferred call's function is given, else counted, and a rest
+ *   where a name, a spread or a trailing lambda is given, or where positions can't reach it past a
+ *   default or a rest parameter (a callback after its options, §6.1), else counted; a rest
  *   parameter nothing fills is empty.
  * - A function named as a value is bound as its type calls it (`bindValue`): by position, its rest
- *   parameter one array, its trailing parameters left to their defaults (§6.4).
+ *   parameter one array, its trailing parameters left to their defaults (§6.4); a trailing lambda
+ *   is its last positional argument, for a last parameter function-typed.
  * - A pack's rest parameter (§8.1) collects as an array's does, by position only, since its
  *   arguments have no names; its type flattens into a function value's parameters, so `bindValue`
  *   collects into it too. Which arguments a pack takes is choosing's to judge (choice.ts).
@@ -28,12 +28,13 @@ import {
   type PartialBinding,
   parameterOfArgument,
 } from '../../surface/resolved-call.ts';
-import { type RestSlot, takesNothing } from '../../types/type/function-types.ts';
+import { unfolded } from '../../types/type/computed-types.ts';
+import type { RestSlot } from '../../types/type/function-types.ts';
 import type { ParameterSlot, Type } from '../../types/type/index.ts';
 
 /**
  * What binding needs to know of a parameter: its name, if it can be named, its kind, and its type,
- * where it may take the function a deferred call gives.
+ * where it may take a trailing lambda.
  */
 export interface BoundSlot {
   readonly name?: string | undefined;
@@ -44,12 +45,12 @@ export interface BoundSlot {
 
 /**
  * What binding needs to know of an argument: its name, when named, whether it spreads, and whether
- * it is the function a deferred call gives its taker (§6.5).
+ * it is a trailing lambda (§6.5).
  */
 export interface BoundArgument {
   readonly name?: string | undefined;
   readonly isSpread?: boolean | undefined;
-  readonly isDeferred?: boolean | undefined;
+  readonly isTrailing?: boolean | undefined;
 }
 
 /** Why arguments can't fill a function's parameters. */
@@ -66,8 +67,8 @@ export type BindingFailure =
   | { readonly kind: 'missing'; readonly name: string }
   /** A spread with no rest parameter to collect it. */
   | { readonly kind: 'spread' }
-  /** No parameter of a function type taking nothing is left for a deferred call's function. */
-  | { readonly kind: 'takesNoCall' };
+  /** A trailing lambda is given, and the last parameter isn't function-typed (§6.5). */
+  | { readonly kind: 'takesNoTrailing' };
 
 /** How arguments are bound: as a call passes them, or as a function value's type does. */
 export type Binder = (
@@ -118,24 +119,45 @@ function boundSoFar(
   callArguments: readonly BoundArgument[],
 ): { readonly sources: Sources | BindingFailure; readonly unpositioned: boolean } {
   const numbered = callArguments.map((argument, index) => ({ argument, index }));
-  const deferred = numbered.filter(({ argument }) => argument.isDeferred === true);
+  const trailing = numbered.find(({ argument }) => argument.isTrailing === true);
   const positional = numbered.filter(
-    ({ argument }) => argument.name === undefined && argument.isDeferred !== true,
+    ({ argument }) => argument.name === undefined && argument.isTrailing !== true,
   );
   const named = numbered.flatMap(({ argument, index }) =>
     argument.name === undefined ? [] : [{ name: argument.name, index }],
   );
-  // Past a spread, a name or a deferred call's function, a count of positional arguments says
-  // nothing of what is missing.
+  // Past a spread, a name or a trailing lambda, a count of positional arguments says nothing of
+  // what is missing.
   const spreads = positional.some(({ argument }) => argument.isSpread === true);
-  const unpositioned = named.length > 0 || spreads || deferred.length > 0;
-  const byPosition = bindByPosition(slots, positional);
+  const unpositioned = named.length > 0 || spreads || trailing !== undefined;
+  if (trailing !== undefined && !takesTrailing(slots)) {
+    return { sources: { kind: 'takesNoTrailing' }, unpositioned };
+  }
+  // Positions fill the parameters before the one a trailing lambda is the argument for.
+  const positioned = trailing === undefined ? slots : slots.slice(0, -1);
+  const byPosition = bindByPosition(positioned, positional);
   if (!isBinding(byPosition)) {
     return { sources: byPosition, unpositioned };
   }
-  const byName = bindByName(slots, byPosition, named);
-  const sources = isBinding(byName) ? bindDeferred(slots, byName, deferred) : byName;
+  const unfilledLast = trailing === undefined ? [] : [undefined];
+  const byName = bindByName(slots, [...byPosition, ...unfilledLast], named);
+  const sources =
+    trailing === undefined || !isBinding(byName) ? byName : bindTrailing(slots, byName, trailing);
   return { sources, unpositioned };
+}
+
+/**
+ * Whether a function of `slots` takes a trailing lambda (§6.5): its last parameter is
+ * function-typed, as a type, not an optional of one or a type parameter, and no rest parameter.
+ */
+export function takesTrailing(slots: readonly BoundSlot[]): boolean {
+  const last = slots.at(-1);
+  return (
+    last !== undefined &&
+    last.rest === undefined &&
+    last.type !== undefined &&
+    unfolded(last.type).kind === 'function'
+  );
 }
 
 /**
@@ -145,6 +167,9 @@ function boundSoFar(
 export const bindValue: Binder = (slots, callArguments) => {
   if (slots.some((slot) => slot.rest?.kind === 'pack')) {
     return bindArguments(slots, callArguments);
+  }
+  if (callArguments.some(({ isTrailing }) => isTrailing === true) && !takesTrailing(slots)) {
+    return { kind: 'takesNoTrailing' };
   }
   return callArguments.length > slots.length
     ? arityOf(slots)
@@ -176,7 +201,7 @@ function bindByPosition(
   if (restIndex === -1 && toRest.length > 0) {
     return spread === -1 ? arityOf(slots) : { kind: 'spread' };
   }
-  return slots.map((_, parameter) => {
+  return slots.map((_, parameter): Binding[number] | undefined => {
     const given = toFixed[parameter];
     if (given !== undefined) {
       return { kind: 'argument', index: given.index };
@@ -219,35 +244,25 @@ function bindByName(
   return bound;
 }
 
-/**
- * `sources` with each of `deferred`, the function a deferred call gives (§6.5), filling the first
- * parameter still unfilled of a function type taking nothing.
- */
-function bindDeferred(
+/** `sources` with `trailing` filling the last parameter, which nothing else may fill (§6.5). */
+function bindTrailing(
   slots: readonly BoundSlot[],
   sources: Sources,
-  deferred: readonly { readonly index: number }[],
+  trailing: { readonly index: number },
 ): Sources | BindingFailure {
-  const bound = [...sources];
-  for (const { index } of deferred) {
-    const parameter = slots.findIndex((slot, at) => bound[at] === undefined && takesCall(slot));
-    if (parameter === -1) {
-      return { kind: 'takesNoCall' };
-    }
-    bound[parameter] = { kind: 'argument', index };
+  const last = slots.length - 1;
+  const name = slots[last]?.name;
+  if (sources[last] !== undefined) {
+    return { kind: 'twice', name: name ?? '' };
   }
-  return bound;
-}
-
-/** Whether `slot` may take the function a deferred call gives: of a type taking nothing. */
-function takesCall(slot: BoundSlot): boolean {
-  return slot.rest === undefined && slot.type !== undefined && takesNothing(slot.type);
+  return sources.with(last, { kind: 'argument', index: trailing.index });
 }
 
 /**
  * `sources`, every parameter still unfilled taking its default, a rest parameter an empty array,
  * or why one can't: the parameter missing, where the arguments aren't all by position (`byName`,
- * a name or a spread among them), else their count.
+ * a name, a spread or a trailing lambda among them) or positions reach it only past a default or
+ * a rest parameter, else their count.
  */
 function filled(
   slots: readonly BoundSlot[],
@@ -258,7 +273,8 @@ function filled(
   for (const [index, slot] of slots.entries()) {
     const source = sources[index] ?? unfilled(slot);
     if (source === undefined) {
-      return byName && slot.name !== undefined
+      const pastOptional = slots.slice(0, index).some((each) => each.hasDefault || each.rest);
+      return (byName || pastOptional) && slot.name !== undefined
         ? { kind: 'missing', name: slot.name }
         : arityOf(slots);
     }

@@ -47,10 +47,12 @@ interface Propagation {
 }
 
 /**
- * What a body's `return` and `?` leave: a function's body, which both return from, or a value of
- * its own, such as a constant's or a default's, which neither may.
+ * What a body's `return` and `?` leave: a function's body, which both return from; a block lambda's
+ * (§6.5), which `?` returns from and `return` doesn't, so nothing written in a block reads as
+ * leaving the code around it; or a value of its own, such as a constant's or a default's, which
+ * neither may.
  */
-export type ReturnTarget = 'function' | 'value';
+export type ReturnTarget = 'function' | 'block' | 'value';
 
 /** The result of one body: declared, or gathered from its `return`s as they are checked. */
 export class ReturnScope implements Returns {
@@ -77,7 +79,11 @@ export class ReturnScope implements Returns {
     const expected = this.declared;
     const { value } = node;
     if (this.#target !== 'function') {
-      context.report(checkerDiagnostics.returnOutsideFunction(node.span));
+      context.report(
+        this.#target === 'block'
+          ? checkerDiagnostics.returnInBlock(node.span)
+          : checkerDiagnostics.returnOutsideFunction(node.span),
+      );
       if (value !== undefined) {
         context.expression(value);
       }
@@ -108,10 +114,10 @@ export class ReturnScope implements Returns {
   }
 
   propagate(context: BodyContext, exit: PropagationExit, span: AnchoredSpan): void {
-    if (this.#target === 'function') {
-      this.#propagated.push({ exit, span });
-    } else {
+    if (this.#target === 'value') {
       context.report(checkerDiagnostics.propagateOutsideFunction(span));
+    } else {
+      this.#propagated.push({ exit, span });
     }
   }
 

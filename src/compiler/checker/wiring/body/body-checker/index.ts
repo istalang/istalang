@@ -26,13 +26,14 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Entity, VariantEntity } from '../../../../binder/entities.ts';
+import type { Entity } from '../../../../binder/entities.ts';
 import type { ModuleId } from '../../../../program/program.ts';
 import type { Expression, FieldLoopHeader } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import type { Identifier, Invalid } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
+import { implicitParameterUse, mayBeImplicit } from '../../../constructs/closures/blocks.ts';
 import { rootScope } from '../../../constructs/closures/function-scope.ts';
 import { FunctionScopes } from '../../../constructs/closures/functions.ts';
 import { inferLambda } from '../../../constructs/closures/lambdas.ts';
@@ -344,11 +345,15 @@ export class BodyChecker implements BodyContext {
   }
 
   entityOf(name: Identifier): Entity | undefined {
-    return this.checker.bindings.entityOf(this.module, name);
+    return this.chosenEntityOf(name) ?? this.checker.bindings.entityOf(this.module, name);
   }
 
   useEntity(name: Identifier): Entity | undefined {
-    const entity = this.entityOf(name);
+    // A use of `it` is where checking chooses what it means (§6.5).
+    const entity =
+      mayBeImplicit(name) && this.chosenEntityOf(name) === undefined
+        ? implicitParameterUse(this, name)
+        : this.entityOf(name);
     if (entity?.kind === 'variable') {
       this.functions.noteUse(this, name, entity);
     }
@@ -372,11 +377,11 @@ export class BodyChecker implements BodyContext {
     };
   }
 
-  recordVariant(name: Identifier, variant: VariantEntity): void {
-    this.#records.chosenVariants.set(name, variant);
+  recordChosen(name: Identifier, entity: Entity): void {
+    this.#records.chosenEntities.set(name, entity);
   }
 
-  chosenVariantOf(name: Identifier): VariantEntity | undefined {
-    return this.#records.chosenVariants.get(name);
+  chosenEntityOf(name: Identifier): Entity | undefined {
+    return this.#records.chosenEntities.get(name);
   }
 }

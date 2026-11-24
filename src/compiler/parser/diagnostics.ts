@@ -342,6 +342,24 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   },
   misplacedLabel: {
     code: 2130,
-    message: () => "A label stands only before 'for' or 'while' (§11.1).",
+    message: (name?: string) =>
+      name === undefined
+        ? "A label stands only before 'for' or 'while' (§11.1)."
+        : `A label stands only before 'for' or 'while' (§11.1); to give '${name}' a block, write '${name} { … }' (§6.5).`,
+  },
+  shortFormOneCall: {
+    code: 2140,
+    message: () =>
+      "A deferred call makes one call later, all of it then: what it calls on and passes holds no call, 'await' or '?', and nothing follows the call. Write the code in braces, 'g { … }', or compute the value first in a 'const' (§6.5).",
+  },
+  trailingFnWithoutParameters: {
+    code: 2141,
+    message: () =>
+      "A trailing 'fn' declares at least one parameter; a lambda taking none is written in braces, 'g { … }' (§6.5).",
+  },
+  conditionEndsInLambda: {
+    code: 2142,
+    message: () =>
+      "A condition ends with ':', so this '{ … }' is a trailing lambda given to the call before it: write ':' after the condition (§6.5, §11.1).",
   },
 });
