@@ -140,16 +140,18 @@ function chosenFor(
   const member = naming.named.kind === 'MemberAccess' ? naming.named : undefined;
   // A member access names a function as a value, or reads a getter, the call made at it.
   const { value } = naming;
-  const called =
-    naming.call === undefined
-      ? [
-          ...body.functionValuesAt(value),
-          ...(value.kind === 'MemberAccess' ? body.callsAt(value) : []),
-        ]
-      : body.callsAt(naming.call);
   const field = body.fieldGivenBy(name);
   const read = member === undefined ? undefined : body.fieldReadOf(member);
   const entity = checker.bindings.entityOf(module, name);
+  const memberCalls = value.kind === 'MemberAccess' ? body.callsAt(value) : [];
+  // Calling a struct value through a variable, getter or field reads the written name.
+  const called =
+    naming.call === undefined ||
+    entity?.kind === 'variable' ||
+    read !== undefined ||
+    memberCalls.length > 0
+      ? [...body.functionValuesAt(value), ...memberCalls]
+      : body.callsAt(naming.call);
   const isOverloadChosen = entity?.kind === 'functions' && called.length > 0;
   return [
     ...called.map((call) => denotes((declared) => namesCalled(declared, call.function))),

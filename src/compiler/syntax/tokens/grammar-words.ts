@@ -74,7 +74,6 @@ export const statementWords = [
   'for',
   'while',
   'drop',
-  'hold',
   'transient',
 ] as const satisfies readonly Word[];
 
@@ -159,7 +158,7 @@ export type PatternWord = (typeof patternWords)[number];
 /**
  * The words that alone may follow each modifier where it stands as one: a head's next modifier or
  * keyword in print order (./modifiers.ts), as in `async fn`, `shared struct` and `sendable async fn`
- * in a type; `hold let` and `transient let`; and `not in` (../expressions/operators.ts) after an
+ * in a type; `transient let`; and `not in` (../expressions/operators.ts) after an
  * operand.
  */
 export const followers = {
@@ -169,7 +168,6 @@ export const followers = {
   shared: followersIn(headForms.sharedStruct, 'shared'),
   sendable: followersIn(headForms.functionType, 'sendable'),
   inert: followersIn(headForms.functionType, 'inert'),
-  hold: ['let', 'const'],
   transient: ['let'],
   not: ['in'],
 } as const satisfies Partial<Record<Word, readonly Word[]>>;

@@ -15,8 +15,6 @@
  * - **An `await`'s own `onAwait`** is a call like any, of the awaitable's own `onAwait`, a user's
  *   or a generic's among them; it isn't given the wait's case, which holds nothing past the wait
  *   (design.md §3), so a `Future`'s keeping of it relates nothing.
- * - **A `keep`** relates nothing: what a `hold` keeps stays in its variables, which the scope it
- *   names releases.
  * - **The std's cursors** (`iterate`) give the items of what they iterate, and run nothing else:
  *   each is a closure of the std reading its own value, which a summary can't say of a function
  *   it gives back (design.md §5.6).
@@ -27,11 +25,8 @@ import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { copiedTypes } from '../dispatch.ts';
-import { escapingCycles } from '../escaping.ts';
-import { type Input, inputKey } from '../input.ts';
 import type { NodeId } from '../reach-state.ts';
-import type { Summary } from '../summary.ts';
-import { type At, closureBindings, functionBindings, nodesGiven } from './bindings.ts';
+import { type At, closureBindings, nodesGiven } from './bindings.ts';
 import { type BodyAnalysis, placeHolds } from './body.ts';
 import {
   applySummary,
@@ -40,11 +35,15 @@ import {
   requiredEscaping,
   unknownCall,
 } from './calls.ts';
+import { captureClosure, writeCell } from './captures.ts';
+import { directCall } from './direct-call.ts';
 import { dispatchedCall } from './dispatched.ts';
 import { type FlowState, materialize } from './flow-state.ts';
-import { giveValue, withDefaults } from './given.ts';
-import { readKindOf } from './nodes.ts';
+import { giveValue } from './given.ts';
+import { suppliesInvocation } from './invocation.ts';
+import { readKindOf } from './paths.ts';
 import { placeTarget } from './places.ts';
+import { changeValue } from './value-change.ts';
 
 type Of<Kind extends Operation['op']> = Extract<Operation, { op: Kind }>;
 
@@ -55,15 +54,11 @@ const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
   unknown: (at, { into }) => fresh(at, into),
   copy: (at, operation) => {
     convertedIntoAny(at, operation);
-    if (!at.analysis.nodes.isRelevant(operation.into)) {
-      return;
-    }
-    const value = at.analysis.nodes.flow.values[operation.into];
-    if (value?.kind === 'variable') {
+    const { into, from, fit } = operation;
+    if (at.analysis.nodes.flow.values[into]?.kind === 'variable') {
       assigned(at, operation);
-    } else if (value?.kind === 'temporary') {
-      copied(at, operation);
     }
+    changeValue(at, into, { kind: 'copy', from, fit });
   },
   read: (at, operation) => {
     const { analysis, state } = at;
@@ -92,7 +87,7 @@ const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
     const { owner } = target;
     if (owner.kind === 'heap') {
       analysis.write(state, owner.holder, value, site);
-      placeHolds(state, owner.holder, target.value, value);
+      placeHolds({ analysis, state }, owner.holder, target.value, value);
       return;
     }
     const type = analysis.nodes.typeOf(owner.variable);
@@ -103,14 +98,15 @@ const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
         lands: 'place',
       });
     }
-    state.reach.contain(owner.variable, value);
-    analysis.endPathsFrom(state, owner.variable);
+    changeValue({ analysis, state }, owner.variable, { kind: 'mutation', from: value });
   },
   make: (at, operation) => {
     const { analysis, state } = at;
     const { into, made, parts } = operation;
     if (made.kind === 'closure') {
-      madeClosure(at, operation);
+      for (const conversion of captureClosure(at, operation, made.function)) {
+        putIntoAny(at, conversion, operation.site);
+      }
       return;
     }
     if (made.kind === 'function') {
@@ -152,9 +148,7 @@ const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
       unknownCall(at, into, nodesGiven(at, args));
       return;
     }
-    const bindings = withDefaults(at, operation, functionBindings(at, call, args));
-    const isAsync = call.function.qualifiers.async !== undefined;
-    applySummary(at, { site, into, callee: call.function, call, isAsync }, summary, bindings);
+    directCall(at, operation, call, summary);
     if (role === 'iterate' && analysis.context.readsWhatItIterates(call.function)) {
       cursorOver(at, into, nodesGiven(at, args));
     }
@@ -167,18 +161,17 @@ const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
         state.reach.fresh(into);
         state.reach.readThrough(into, callee);
       }
-    } else if (known === undefined) {
-      const own = analysis.calledInput(state, callee);
-      unknownCall(at, into, [callee, ...nodesGiven(at, args)], own === undefined);
-    } else {
+    } else if (known?.kind === 'closure') {
       const made = { site, into, callee: undefined, call: undefined, isAsync: known.isAsync };
       applySummary(at, made, known.summary, closureBindings(at, known, callee, args));
+    } else {
+      const own = analysis.calledInput(state, callee);
+      unknownCall(at, into, [callee, ...nodesGiven(at, args)], own === undefined);
     }
   },
   suspend: ({ analysis, state }) => {
     analysis.runUnseen(state);
   },
-  keep: () => undefined,
   release: ({ analysis, state }, { values }) => {
     for (const value of values) {
       analysis.release(state, value);
@@ -215,7 +208,10 @@ function cursorOver({ state }: At, cursor: NodeId, iterated: readonly NodeId[]):
 
 /** Runs `operation` on `state`, then ends the temporaries it used last. */
 export function runOperation(analysis: BodyAnalysis, state: FlowState, operation: Operation): void {
-  (handlers[operation.op] as Handler<typeof operation.op>)({ analysis, state }, operation as never);
+  const at = { analysis, state };
+  if (!suppliesInvocation(at, operation)) {
+    (handlers[operation.op] as Handler<typeof operation.op>)(at, operation as never);
+  }
   // A value a future settles with is read where the future is awaited: it lives till then, a
   // temporary and a default a call left out alike; a default ends with its call otherwise.
   const given = new Set(
@@ -251,35 +247,7 @@ function assigned({ analysis, state }: At, { into, from, site }: Of<'copy'>): vo
     // A reference parameter assigned whole is its caller's place written.
     analysis.lift(state, into, from, { holderType: placeType, kind: 'reach', lands: 'place' });
   }
-  const cell = nodes.cell(into);
-  const type = nodes.typeOf(cell);
-  if (nodes.isCell(into) && type !== undefined) {
-    if (!(state.reach.isLive(into) || state.reach.isLive(cell))) {
-      state.reach.fresh(cell);
-    }
-    if (state.reach.isLive(from)) {
-      analysis.write(state, { node: cell, exact: true, type }, from, site);
-    }
-  }
-  analysis.assign(state, into, from);
-  carry(state, into, from);
-}
-
-/** A temporary copied from `from`, naming what it names. */
-function copied({ analysis, state }: At, { into, from }: Of<'copy'>): void {
-  if (state.reach.isLive(from)) {
-    state.reach.copy(into, from);
-    analysis.carryPaths(state, into, from);
-  } else {
-    state.reach.fresh(into);
-  }
-  const named = analysis.canonOf(state, from);
-  if (named === undefined) {
-    state.canon.delete(into);
-  } else {
-    state.canon.set(into, named);
-  }
-  carry(state, into, from);
+  writeCell({ analysis, state }, into, from, site);
 }
 
 /**
@@ -306,7 +274,7 @@ function readOf({ analysis, state }: At, { into, from, part }: Of<'read'>): void
   const root = analysis.canonOf(state, from);
   const type = analysis.nodes.typeOf(into);
   if (root !== undefined && type !== undefined && state.reach.isLive(root)) {
-    const path = analysis.nodes.path(root, part, kind, type);
+    const path = analysis.nodes.path(root, part, type);
     if (state.reach.isLive(path) || materialize(analysis.nodes, state, path)) {
       state.reach.copy(into, path);
       state.canon.set(into, path);
@@ -334,7 +302,7 @@ function madeParts({ analysis, state }: At, { into, made, parts }: Of<'make'>): 
   for (const [part, node] of partsMade(type, parts, fields)) {
     const partType = analysis.nodes.typeOf(node);
     if (partType !== undefined && state.reach.isLive(node) && analysis.nodes.isRelevant(node)) {
-      const path = analysis.nodes.path(into, part, 'part', partType);
+      const path = analysis.nodes.path(into, part, partType);
       state.reach.copy(path, node);
       state.reach.addAlias(path, into);
     }
@@ -359,88 +327,4 @@ function partsMade(
       ? []
       : [[{ kind: 'step', step: { kind: 'field', of: type, name } }, part]];
   });
-}
-
-/** What `into` knows, a copy of `from`: the function it is, the value it settles with. */
-function carry(state: FlowState, into: NodeId, from: NodeId): void {
-  const known = state.callees.get(from);
-  if (known === undefined) {
-    state.callees.delete(into);
-  } else {
-    state.callees.set(into, known);
-  }
-  const gives = state.gives.get(from);
-  if (gives === undefined) {
-    state.gives.delete(into);
-  } else {
-    state.gives.set(into, gives);
-  }
-}
-
-/** A closure made: analysed, holding and escaping what it captures, its writes checked. */
-function madeClosure(at: At, operation: Of<'make'>): void {
-  const { analysis, state } = at;
-  const { into, made, parts, site } = operation;
-  if (made.kind !== 'closure') {
-    return;
-  }
-  const found = analysis.analyzeNested(made.function, site);
-  const relevant = analysis.nodes.isRelevant(into);
-  if (relevant) {
-    state.reach.fresh(into);
-  }
-  state.callees.set(into, {
-    kind: 'closure',
-    flow: made.function,
-    summary: found.summary,
-    parts,
-    isAsync: found.isAsync,
-  });
-  const cells = parts.filter((part) => analysis.nodes.isCell(part));
-  for (const cell of cells.map((part) => analysis.nodes.cell(part))) {
-    if (!state.reach.isLive(cell) && analysis.nodes.isRelevant(cell)) {
-      state.reach.fresh(cell);
-    }
-  }
-  const captured = parts
-    .map((part) => (analysis.nodes.isCell(part) ? analysis.nodes.cell(part) : part))
-    .filter((node) => state.reach.isLive(node));
-  for (const node of captured) {
-    if (relevant) {
-      state.reach.hold(into, node);
-    }
-    analysis.leak(state, node);
-  }
-  checkEscaping(
-    at,
-    site,
-    { summary: found.summary, typeOf: (input) => found.inputTypes.get(inputKey(input)) },
-    'closure',
-  );
-  if (analysis.recording) {
-    for (const conversion of found.summary.conversions) {
-      putIntoAny(at, conversion, site);
-    }
-  }
-}
-
-/** A function code nobody sees may call, with any values of its inputs' types. */
-interface Escaping {
-  readonly summary: Summary;
-  readonly typeOf: (input: Input) => Type | undefined;
-}
-
-/**
- * Checks where an escaping function is made that no values of its inputs' types can close a cycle
- * through its writes (design.md §5.5).
- */
-function checkEscaping(
-  { analysis }: At,
-  site: Of<'make'>['site'],
-  { summary, typeOf }: Escaping,
-  kind: 'closure' | 'witness',
-): void {
-  for (const cycle of escapingCycles(analysis.context.facts, summary, typeOf)) {
-    analysis.violate(kind, site, cycle, undefined);
-  }
 }

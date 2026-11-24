@@ -57,15 +57,15 @@ fn enter(self: Form<OrderModel>, key: String, json: String):
   self.apply(FormEvent.Set(key: key, value: json))
 
 ista async fn showsVisible():
-  hold _ = mock(geo.countries, countries)
-  hold _ = mock(geo.cities, cities)
+  const countriesMock = mock(geo.countries, countries)
+  const citiesMock = mock(geo.cities, cities)
   const form = open()
   assertEq(keys(tree(form)), ["n1", "n2", "n4", "n8", "n9"])
   form.enter("n2", "\"de\"")
   assertEq(keys(tree(form)), ["n1", "n2", "n3", "n4", "n8", "n9"])
 
 ista async fn hiddenNeverRuns():
-  hold _ = mock(geo.countries, countries)
+  const countriesMock = mock(geo.countries, countries)
   const citiesCalls = mock(geo.cities, cities)
   const form = open()
   _ = tree(form)
@@ -102,9 +102,9 @@ ista async fn onceAView():
   assertEq(countriesCalls.calls().length(), 1) # `from` only: nothing to resolve yet, and no change
 
 ista async fn validSubmit():
-  hold _ = mock(geo.countries, countries)
-  hold _ = mock(geo.cities, cities)
-  hold _ = mock(approvals.ask, approve)
+  const countriesMock = mock(geo.countries, countries)
+  const citiesMock = mock(geo.cities, cities)
+  const askMock = mock(approvals.ask, approve)
   const form = open()
   form.enter("n2", "\"de\"")
   form.enter("n3", "\"ber\"")
@@ -124,9 +124,9 @@ ista async fn validSubmit():
     case Err(problems): assertEq(problems, [:])
 
 ista async fn validValue():
-  hold _ = mock(geo.countries, countries)
-  hold _ = mock(geo.cities, cities)
-  hold _ = mock(approvals.ask, approve)
+  const countriesMock = mock(geo.countries, countries)
+  const citiesMock = mock(geo.cities, cities)
+  const askMock = mock(approvals.ask, approve)
   match open().validate(
     struct{
       country: "de"
@@ -146,9 +146,9 @@ ista async fn validValue():
     case Err(problems): assertEq(problems, [:])
 
 ista async fn invalidValue():
-  hold _ = mock(geo.countries, countries)
-  hold _ = mock(geo.cities, cities)
-  hold _ = mock(approvals.ask, approve)
+  const countriesMock = mock(geo.countries, countries)
+  const citiesMock = mock(geo.cities, cities)
+  const askMock = mock(approvals.ask, approve)
   match open().validate(Group.make<OrderModel>(new Graph{}, none).seen()):
     case Ok(...): assertEq("valid", "invalid")
     case Err(problems):
@@ -177,8 +177,8 @@ fn rows(self: Form<OrderModel>, quantities: Array<Int>):
   }
 
 ista async fn localizedRule():
-  hold _ = mock(geo.countries, kpToo)
-  hold _ = mock(geo.cities, cities)
+  const countriesMock = mock(geo.countries, kpToo)
+  const citiesMock = mock(geo.cities, cities)
   const form = openOrder(
     OrderParams{region: "eu"}
     User{...user, lang: "de"}
@@ -192,7 +192,7 @@ fn kpToo(region: String) -> Array<geo.Country>: [
 ]
 
 ista async fn rowsAndConditions():
-  hold _ = mock(geo.countries, countries)
+  const countriesMock = mock(geo.countries, countries)
   const form = open()
   form.rows([60, 50])
   assertEq(fieldValue(tree(form), "n8"), "110")
@@ -202,8 +202,8 @@ ista async fn rowsAndConditions():
   assertEq(keys(tree(form)).includes("n12"), false)
 
 ista async fn approvalBlocks():
-  hold _ = mock(geo.countries, countries)
-  hold _ = mock(geo.cities, cities)
+  const countriesMock = mock(geo.countries, countries)
+  const citiesMock = mock(geo.cities, cities)
   const asked = mock(approvals.ask, refuse)
   const form = open()
   form.enter("n2", "\"de\"")
@@ -220,7 +220,7 @@ ista async fn approvalBlocks():
 fn refuse(userId: String, totalQty: Int) -> Bool: false
 
 ista async fn patternError():
-  hold _ = mock(geo.countries, countries)
+  const countriesMock = mock(geo.countries, countries)
   const form = open()
   form.enter("n9", "\"card\"")
   form.enter("n10", "\"12a4\"")

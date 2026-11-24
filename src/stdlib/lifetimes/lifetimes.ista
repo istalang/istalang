@@ -17,17 +17,27 @@ struct Holds<T>
 # deciding through the closures they hold): callers read the function as a native.
 struct Keeps { into: Map<String, Array<String>> }
 
-# Keeps what `it` is given until the holder is released, then releases it all, last first (§16):
-# a disposable kept is disposed then, a future cancelled.
+# Releases its contents with the last reference to the holder (§16).
 shared struct Holder<M in Mark>:
-  kept: Array<Fn<(), Unit, M>>
+  _kept: Array<Fn<(), Unit, M>>
 
 # A holder keeping nothing yet; where it is declared decides how long what it keeps lives.
-M fn holder<M in Mark>() -> Holder<M>: new Holder<M>{kept: []}
+M fn holder<M in Mark>() -> Holder<M>: new Holder<M>{_kept: []}
 
-# Calls `make` now and keeps its value, of any type, as long as the holder lives: `hold.it start(job)`.
-M fn it<T, M in Mark>(self: Holder<M>, make: Fn<(), T, M>):
+# Calls `make` now and keeps its value, of any type, as long as the holder lives: `hold start(job)`.
+M fn op_call<T, M in Mark>(self: Holder<M>, make: Fn<(), T, M>):
   const value = make()
-  self->kept.push(fn(): {
+  self->_kept.push(fn(): {
     const kept = value
   })
+
+# Disposal runs the saved call in its own mark. Its arguments were captured at registration (§6.5).
+shared struct Deferred<M in Mark> { _run: Fn<(), Unit, M> }
+
+M fn onExit<M in Mark>(f: Fn<(), Unit, M>) -> Deferred<M>:
+  new Deferred<M>{_run: f}
+
+M fn dispose<M in Mark>(self: Deferred<M>): self->_run()
+
+# Starting returns the future to its caller, which owns the running job.
+K fn start<T, K in Persistence>(job: Fn<(), Future<T, K>, K>) -> Future<T, K>: job()

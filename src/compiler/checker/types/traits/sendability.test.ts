@@ -67,7 +67,7 @@ describe("a closure's sendability, inferred from its captures", () => {
   });
 
   it.each([
-    ['a Future', '(f: Future<Int, "ista">)', 'n + { _ = f; 0 }', 'ista '],
+    ['a Future', '(f: Future<Int, "ista">)', 'n + { const retained = f; 0 }', 'ista '],
     ['a plain function', '(g: fn(Int) -> Int)', 'g(n)', ''],
     ['a value of an unconstrained type parameter', '<T>(t: T)', 'n + size(t)', ''],
   ])('is plain capturing %s', (_title, signature, gives, prefix) => {
@@ -119,18 +119,18 @@ describe('a function fits where one of its sendability or above is expected', ()
 
 describe('a closure where an inert function is taken', () => {
   it.each([
-    ['a disposable', 'fn main():', 'const l = new Lease{}\ndrop takeInert(fn(n): n + l->n)', 'l'],
+    ['a disposable', 'fn main():', 'const l = new Lease{}\n_ = takeInert(fn(n): n + l->n)', 'l'],
     [
       'a Future',
       'ista fn main(f: Future<Int, "ista">):',
-      'drop takeInertIsta(fn(n): { _ = f; n })',
+      '_ = takeInertIsta(fn(n): { const retained = f; n })',
       'f',
     ],
-    ['a plain function', 'fn main(g: fn(Int) -> Int):', 'drop takeInert(fn(n): g(n))', 'g'],
+    ['a plain function', 'fn main(g: fn(Int) -> Int):', '_ = takeInert(fn(n): g(n))', 'g'],
     [
       'a value of an unconstrained type parameter',
       'fn main<T>(t: T):',
-      'drop takeInert(fn(n): n + size(t))',
+      '_ = takeInert(fn(n): n + size(t))',
       't',
     ],
   ])('reports capturing %s, where the capture is used', (_title, header, body, used) => {
@@ -148,7 +148,7 @@ describe('a closure where an inert function is taken', () => {
       declarations,
       'fn size<T>(t: T) -> Int: 1',
       'ista fn main<T>(f: Future<Int, "ista">, g: fn(Int) -> Int, t: T):',
-      '  drop takeInertIsta(fn(n): { _ = f; g(n) + size(t) })',
+      '  _ = takeInertIsta(fn(n): { const retained = f; g(n) + size(t) })',
     );
     const { checker, module } = checkedMain(text);
     expect(reported(text)).toEqual({
@@ -171,7 +171,7 @@ describe('a closure where an inert function is taken', () => {
       'const m = new Model{}',
       'let k = 1',
       'k = 2',
-      'drop takeInert(fn(n): n + m->count + k)',
+      '_ = takeInert(fn(n): n + m->count + k)',
     ];
     expect(reported(inMain(body)).codes).toEqual([]);
   });
@@ -180,7 +180,7 @@ describe('a closure where an inert function is taken', () => {
     const body = [
       'const l = new Lease{}',
       'fn bump(n: Int) -> Int: n + l->n',
-      'drop takeInert(bump)',
+      '_ = takeInert(bump)',
     ];
     expect(reported(inMain(body))).toEqual(reportedOnce(captureBeyondSendability.code, 'l'));
     const multi = lines(
@@ -188,9 +188,9 @@ describe('a closure where an inert function is taken', () => {
       'fn size<T>(t: T) -> Int: 1',
       'ista fn main<T>(f: Future<Int, "ista">, g: fn(Int) -> Int, t: T):',
       '  ista fn bump(n: Int) -> Int:',
-      '    _ = f',
+      '    const retained = f',
       '    g(n) + size(t)',
-      '  drop takeInertIsta(bump)',
+      '  _ = takeInertIsta(bump)',
     );
     expect(reported(multi)).toEqual({
       codes: [
@@ -203,7 +203,7 @@ describe('a closure where an inert function is taken', () => {
     const sendableBody = [
       'const m = new Model{}',
       'fn bump(n: Int) -> Int: n + m->count',
-      'drop takeSendable(bump)',
+      '_ = takeSendable(bump)',
     ];
     expect(reported(inMain(sendableBody))).toEqual(
       reportedOnce(captureBeyondSendability.code, 'm'),
@@ -212,14 +212,14 @@ describe('a closure where an inert function is taken', () => {
       'const l = new Lease{}',
       'fn bump(n: Int) -> Int: n + l->n',
       'const kept: inert fn(Int) -> Int = bump',
-      'drop kept(1)',
+      '_ = kept(1)',
     ];
     expect(reported(inMain(assigned))).toEqual(reportedOnce(captureBeyondSendability.code, 'l'));
   });
 
   it('names the sendability taken in its message', () => {
     const { checker, module } = checkedMain(
-      inMain(['const l = new Lease{}', 'drop takeInert(fn(n): n + l->n)']),
+      inMain(['const l = new Lease{}', '_ = takeInert(fn(n): n + l->n)']),
     );
     expect(checker.diagnosticsOf(module).map(({ message }) => message)).toEqual([
       expect.stringContaining('is inert, so what it captures must be inert'),
@@ -249,7 +249,7 @@ describe('Inert', () => {
     ['a handle with no dispose', 'new Model{}', true],
     ['a disposable', 'new Lease{}', false],
     ['a closure capturing a disposable', 'fn(n: Int) -> Int: n + lease->n', false],
-    ['a closure capturing a Future', 'fn(n: Int) -> Int: { _ = fut; n }', false],
+    ['a closure capturing a Future', 'fn(n: Int) -> Int: { const retained = fut; n }', false],
     ['a closure capturing a plain function', 'fn(n: Int) -> Int: g(n)', false],
     ['a closure capturing an unconstrained T', 'fn(n: Int) -> Int: { _ = t; n }', false],
     ['a closure capturing a handle with no dispose', 'fn(n: Int) -> Int: n + model->count', true],

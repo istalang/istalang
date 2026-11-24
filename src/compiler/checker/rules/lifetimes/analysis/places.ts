@@ -14,7 +14,7 @@ import type { Place } from '../../../surface/flow-ir.ts';
 import type { NodeId } from '../reach-state.ts';
 import type { BodyAnalysis, Holder } from './body.ts';
 import type { FlowState } from './flow-state.ts';
-import { readKindOf } from './nodes.ts';
+import { readKindOf } from './paths.ts';
 
 /** What owns a place: a handle's or cell's object, a reference parameter, or a variable. */
 export type Owner =

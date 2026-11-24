@@ -150,21 +150,13 @@
           "captures": { "1": { "name": "storage.modifier.ista" } }
         },
         {
-          "comment": "`hold`, `hold(name)` and the name, before the variable it holds.",
-          "match": "^\\s*(hold)(?:\\s*\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\))?(?=\\s*(?:let\\b|const\\b|_\\s*=))",
-          "captures": {
-            "1": { "name": "storage.modifier.ista" },
-            "2": { "name": "entity.name.label.ista" }
-          }
-        },
-        {
           "comment": "`transient` before the `let` it modifies (§7.1).",
           "match": "^\\s*(transient)(?=\\s+let\\b)",
           "captures": { "1": { "name": "storage.modifier.ista" } }
         },
         {
-          "comment": "A label: before `for` or `while`, or ending its line before an indented block.",
-          "match": "^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(:)(?=\\s*(?:for\\b|while\\b|#|$))",
+          "comment": "A loop label stands before `for` or `while`.",
+          "match": "^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(:)(?=\\s*(?:for\\b|while\\b))",
           "captures": {
             "1": { "name": "entity.name.label.ista" },
             "2": { "name": "punctuation.separator.label.ista" }

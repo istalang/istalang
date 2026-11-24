@@ -14,7 +14,7 @@
 
 import { stepVariants } from '../../../../../foundation/language/well-known/variants.ts';
 import type { Comprehension, FieldHeader, Spread } from '../../../../syntax/expressions/index.ts';
-import type { For, LabelledScope } from '../../../../syntax/statements/index.ts';
+import type { For, Loop } from '../../../../syntax/statements/index.ts';
 import type { OverFields } from '../../../../syntax/statements/readings.ts';
 import type { FieldPass } from '../../../surface/checked-body.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
@@ -26,7 +26,7 @@ import { variantTest } from './variants.ts';
 
 /** A loop's passes: the scope its exits name, if any, and what each pass runs. */
 interface Passes<Pass> {
-  readonly scope?: LabelledScope | undefined;
+  readonly scope?: Loop | undefined;
   readonly pass: Pass;
 }
 
@@ -73,7 +73,7 @@ export function itemLoop(
 export function targetsLoop(
   builder: FlowBuilder,
   node: For | Comprehension,
-  scope: LabelledScope | undefined,
+  scope: Loop | undefined,
   body: () => void,
 ): void {
   const iterable = builder.expression(node.iterable);
@@ -95,7 +95,7 @@ export function targetsLoop(
 export function fieldLoop(
   builder: FlowBuilder,
   node: OverFields,
-  scope: LabelledScope | undefined,
+  scope: Loop | undefined,
   pass: () => void,
 ): readonly (string | undefined)[] {
   const { header } = node;
@@ -156,7 +156,7 @@ interface LoopTop {
  */
 function loop(
   builder: FlowBuilder,
-  scope: LabelledScope | undefined,
+  scope: Loop | undefined,
   test: (top: BlockId) => LoopTop,
 ): void {
   const top = builder.newBlock();

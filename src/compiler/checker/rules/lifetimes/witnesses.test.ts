@@ -122,7 +122,7 @@ describe('witnesses checked where they escape', () => {
       'shared struct Node:',
       '  lease: Lease',
       '  next: Node? = none',
-      'struct Holder:',
+      'struct Envelope:',
       '  item: Node',
       'trait Bad:',
       '  fn tie(self: Self, other: Node)',
@@ -130,9 +130,9 @@ describe('witnesses checked where they escape', () => {
       '  self->next = other',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
-      '  const h = Holder{item: n}',
+      '  const h = Envelope{item: n}',
       '  let b: (any(Bad))? = none',
-      '  Holder{item: b} = h',
+      '  Envelope{item: b} = h',
       '  b?.tie(n)',
     );
     expect(findingsIn(source)).not.toEqual([]);
@@ -156,13 +156,13 @@ describe('requirement calls whose witnesses only an instantiation names', () => 
   it('finds a call on a struct constraint field, where the generic function is called', () => {
     const source = program(
       ...bad,
-      'struct Holder:',
+      'struct Envelope:',
       '  f: Node',
       'fn actField<S is struct { f is Bad }>(s: S, other: Node):',
       '  s.f.tie(other)',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
-      '  actField(Holder{f: n}, n)',
+      '  actField(Envelope{f: n}, n)',
     );
     expect(findingsIn(source)).not.toEqual([]);
   });

@@ -1,6 +1,6 @@
 # outcome: "disposed inside, disposed first | disposed inside, disposed first | disposed inside, disposed first"
 # A slot dies with the values in it (§15.1), so what it holds is disposed in the slot's own round,
-# before what was created earlier (§16), whether no weak reference, a named one or an unnamed one
+# before what was created earlier (§16), whether no weak reference, a named one or a discarded one
 # refers to the slot: a weak reference holds nothing.
 
 import * as runtime from 'runtime'
@@ -15,7 +15,8 @@ ista async fn unwatched() -> String:
   if true:
     const first = new Lease{name: "first", log}
     const s = Slot.create<Lease>()
-    drop s.put(new Lease{name: "inside", log})
+    const offer = s.put(new Lease{name: "inside", log})
+    drop offer
     await runtime.commit()
   log->value.join(", ")
 
@@ -24,17 +25,19 @@ ista async fn watchedByName() -> String:
   if true:
     const first = new Lease{name: "first", log}
     const s = Slot.create<Lease>()
-    drop s.put(new Lease{name: "inside", log})
+    const offer = s.put(new Lease{name: "inside", log})
+    drop offer
     const w = WeakRef(s)
     await runtime.commit()
   log->value.join(", ")
 
-ista async fn watchedUnnamed() -> String:
+ista async fn discardedWeakRef() -> String:
   const log = new Shared<Array<String>>{value: []}
   if true:
     const first = new Lease{name: "first", log}
     const s = Slot.create<Lease>()
-    drop s.put(new Lease{name: "inside", log})
+    const offer = s.put(new Lease{name: "inside", log})
+    drop offer
     _ = WeakRef(s)
     await runtime.commit()
   log->value.join(", ")
@@ -43,4 +46,4 @@ live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  [await unwatched(), await watchedByName(), await watchedUnnamed()].join(" | ")
+  [await unwatched(), await watchedByName(), await discardedWeakRef()].join(" | ")

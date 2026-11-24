@@ -1,6 +1,6 @@
 /**
  * Call nodes (spec §6.1, §6.2, §6.4): what calls a function, with its arguments as written, and
- * the deferred call, which makes one later: how `spawn` and `defer` are called (§16, §17.1).
+ * the deferred call, which makes one later: how `spawn` and `onExit` are called (§16, §17.1).
  *
  * A deferred call is read from the text alone, so parsing never depends on what a name means: its
  * taker is a path of names, maybe called with arguments of its own, and its call is whatever follows

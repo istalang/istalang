@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -119,12 +119,13 @@ fn charge(req: PurchaseRequest) -> ChargeResult:
 
 `chargeCard` must be idempotent by the purchase's id, which the host is given for it: a crash after the charge and before the instance's last commit runs that segment again, and with it the charge (§14).
 
-**Parallel approval.** Fan-out uses revertible sends into the reviewers' queues, kept with `hold _` so they stay revertible until `approve` returns, although they are sent inside loops. Verdicts come back through the host-provided `verdicts` queue, because the reviewers' side runs in separate instances (§15.1). The join is a `select` loop that reuses the cancel, deadline and reminder futures.
+**Parallel approval.** Fan-out uses revertible sends into the reviewers' queues, kept in a holder declared in `approve` so they stay revertible until `approve` returns, although they are sent inside loops. Verdicts come back through the host-provided `verdicts` queue, because the reviewers' side runs in separate instances (§15.1). The join is a `select` loop that reuses the cancel, deadline and reminder futures.
 
 ```ista
 ista async fn approve(req: PurchaseRequest, roles: Array<String>, cancel: Future<Cancel, "ista">) -> String:
+    const hold = holder()
     for role in roles:
-        hold _ = reviewQueue(role).sendRevertible(
+        hold reviewQueue(role).sendRevertible(
                 ReviewRequest{purchaseId: req.id, item: req.item, amount: req.amount})
 
     const deadline: Future<Unit, "ista"> = time.delay(5d)
@@ -144,7 +145,7 @@ ista async fn approve(req: PurchaseRequest, roles: Array<String>, cancel: Future
             case reminder:
                 for role in roles:
                     if not answered.has(role):
-                        hold _ = notifications(role).sendRevertible(
+                        hold notifications(role).sendRevertible(
                                 Notice{text: "Purchase " + req.id + " awaits your review"})
                 reminder = time.delay(1d)
     "approved"

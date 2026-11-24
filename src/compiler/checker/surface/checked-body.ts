@@ -30,8 +30,7 @@ import type {
   Break,
   Continue,
   For,
-  Hold,
-  LabelledScope,
+  Loop,
   Return,
 } from '../../syntax/statements/index.ts';
 import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../syntax/tree/index.ts';
@@ -55,6 +54,7 @@ import type { JoinedBody } from './denotation.ts';
 import type { FlowFunction } from './flow-ir.ts';
 import type { PropagationExit } from './propagation.ts';
 import type {
+  CallCandidate,
   FunctionCall,
   FunctionNaming,
   ImplicitRole,
@@ -183,26 +183,13 @@ export interface FitStep {
   readonly fit: Fit;
 }
 
-/**
- * A part of an assigned value and where it goes (§4.5): the steps to it in the value (tuple
- * positions and struct fields) and its type; written to the place its target names, converted to
- * fit it, one step per conversion, or into whichever field a key naming several does, or held by
- * `_`, a variable with no name, until the assignment's block ends (§16).
- */
-export type AssignedPart =
-  | {
-      readonly kind: 'place';
-      readonly target: Expression;
-      readonly path: readonly TargetStep[];
-      readonly type: Type;
-      readonly fits: readonly FitStep[] | 'intoKeyedField';
-    }
-  | {
-      readonly kind: 'unnamed';
-      readonly target: Expression;
-      readonly path: readonly TargetStep[];
-      readonly type: Type;
-    };
+/** A named assignment target, the path to its part of the value, and how the part fits the place. */
+export interface AssignedPart {
+  readonly target: Expression;
+  readonly path: readonly TargetStep[];
+  readonly type: Type;
+  readonly fits: readonly FitStep[] | 'intoKeyedField';
+}
 
 /**
  * A node giving a value where one is expected (§4.2): an expression, the `Unit` a bare `return`, or
@@ -236,14 +223,10 @@ export interface FieldPass extends FieldPassType {
   readonly body: CheckedBody;
 }
 
-/** What one body's exits and holds name, as lowering and the flow model read it. */
+/** The loops one body's exits name, as lowering and the flow model read it. */
 export interface LabelResolution {
   /** The scope `exit` leaves or goes on with; undefined where the checker found none. */
-  readonly exitOf: (exit: Break | Continue) => LabelledScope | undefined;
-  /** The labelled loop or block what `hold` holds lasts until; undefined for the function. */
-  readonly heldUntil: (hold: Hold) => LabelledScope | undefined;
-  /** Whether some `hold` names `scope`, which then keeps a list of what it holds. */
-  readonly isHoldScope: (scope: LabelledScope) => boolean;
+  readonly exitOf: (exit: Break | Continue) => Loop | undefined;
 }
 
 /** A node a body types, and the type it has there, as checked. */
@@ -371,8 +354,8 @@ export interface BodyFacts {
   /** The variant a bare variant name chose by the type expected of it (§5.3). */
   readonly chosenVariantOf: (name: Identifier) => VariantEntity | undefined;
   /** The functions a call site chose among, in the order considered; none where nothing was. */
-  readonly candidatesAt: (site: ResolvedSite) => readonly FunctionDeclaration[];
-  /** What each `break`, `continue` and `hold(name)` of the body names (§7.1, §11.1). */
+  readonly candidatesAt: (site: ResolvedSite) => readonly CallCandidate[];
+  /** The target of each loop exit (§11.1). */
   readonly labels: LabelResolution;
   /**
    * The passes the field loop `header` heads was checked in (§11.2), in the order checked: one per

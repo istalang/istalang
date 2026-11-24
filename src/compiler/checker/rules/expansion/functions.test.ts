@@ -89,9 +89,9 @@ describe('endless instantiation', () => {
       'struct Box<T> { value: T }',
       'fn leaf<T is Sendable>(x: T) -> Box<T>: Box{value: x}',
       'ista fn toJson<T is Sendable>(self: Box<T>) -> Json:',
-      '  drop spawn leaf(self)',
+      '  _ = spawn leaf(self)',
       '  none',
-      'live async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): { drop spawn leaf(1); 0 }',
+      'live async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): { _ = spawn leaf(1); 0 }',
     ].join('\n');
     const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
     expect(diagnostics.map(({ code }) => code)).toEqual([]);

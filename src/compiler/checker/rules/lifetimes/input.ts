@@ -12,11 +12,20 @@ import { typeKeys } from '../../types/identity/type-keys.ts';
 import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
 
+/** The value produced by invoking a parameter, with its result type in the declaring function. */
+export interface InvocationResult {
+  readonly kind: 'invocation';
+  readonly parameter: number;
+  readonly type: Type;
+}
+
 /** What a call gives a body, by position. */
 export type Input =
   | { readonly kind: 'parameter' | 'capture' | 'cell'; readonly index: number }
-  | { readonly kind: 'self' | 'watched' }
+  | { readonly kind: 'self' }
+  | { readonly kind: 'watched' }
   | { readonly kind: 'global'; readonly entity: VariableEntity; readonly type: Type }
+  | InvocationResult
   | InputPath;
 
 /**
@@ -29,7 +38,6 @@ interface InputPath {
   readonly of: Input;
   readonly part: Part;
   readonly key: string;
-  readonly read: 'through' | 'part';
   readonly type: Type;
 }
 
@@ -39,13 +47,10 @@ export function sameInput(first: Input, second: Input): boolean {
     return false;
   }
   if (first.kind === 'path' && second.kind === 'path') {
-    return (
-      first.read === second.read &&
-      sameNormalFormSpelled(first.type, second.type) &&
-      sameInput(first.of, second.of)
-    );
+    return sameNormalFormSpelled(first.type, second.type) && sameInput(first.of, second.of);
   }
-  return first.kind === 'global' && second.kind === 'global'
+  return (first.kind === 'global' && second.kind === 'global') ||
+    (first.kind === 'invocation' && second.kind === 'invocation')
     ? sameNormalFormSpelled(first.type, second.type)
     : true;
 }
@@ -56,6 +61,8 @@ export function inputKey(input: Input): string {
     case 'self':
     case 'watched':
       return input.kind;
+    case 'invocation':
+      return `invocation:${input.parameter}`;
     case 'global':
       return `global:${typeKeys.identityOf(input.entity)}`;
     case 'path':

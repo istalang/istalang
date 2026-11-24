@@ -47,7 +47,6 @@ export function heldConstant(value: Expression, at: AnchoredSpan, origin: Origin
   const declaration = synthesized(origin, {
     kind: 'VariableDeclaration',
     span: value.span,
-    hold: undefined,
     isTransient: false,
     isMutable: false,
     targets: [pattern],

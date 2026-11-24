@@ -11,12 +11,12 @@ type DataOf<D> = match D:
 
 struct Tag<D> { type Data = DataOf<D> }
 
-struct Holder<D> { tag = Tag<D> }
+struct Tagged<D> { tag = Tag<D> }
 
 fn made<D>(x: D) -> D:
   const _ = Tag<D>
   x
 
 fn main() -> Int:
-  const holder = Holder<Int>{}
+  const tagged = Tagged<Int>{}
   made(1)

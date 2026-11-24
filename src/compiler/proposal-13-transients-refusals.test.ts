@@ -36,7 +36,11 @@ describe('transient variables: what checking refuses', () => {
 
   it("declares one name, read by no variable of its function's", () => {
     const destructured = lines('fn f() -> Int:', '  transient let (a, b) = (1, 2)', '  a + b');
-    const readsParameter = lines('fn f(start: Int) -> Int:', '  transient let n = start', '  n');
+    const readsParameter = lines(
+      'fn f(initial: Int) -> Int:',
+      '  transient let n = initial',
+      '  n',
+    );
     const readsTransient = lines(
       'fn f() -> Int:',
       '  transient let a = 0',
@@ -99,8 +103,8 @@ describe('transient variables: what checking refuses', () => {
 
   it('is never dropped, which the calls nested in its outermost one share (§16)', () => {
     const dropped = lines(
-      'fn f(step: Int) -> Int:',
-      '  transient let shared = 1',
+      'ista fn f(step: Int) -> Int:',
+      '  transient let shared = Slot.create<Int>()',
       '  drop shared',
       '  0',
     );
@@ -145,7 +149,7 @@ describe('transient variables: what checking refuses', () => {
   ])(
     'is held by every async call future, so one kept in a transient of %s is a cycle (§16)',
     (_where, keeps) => {
-      const worker = lines('ista async fn worker(slot: Slot<Unit>):', '  drop await slot.take()');
+      const worker = lines('ista async fn worker(slot: Slot<Unit>):', '  await slot.take()');
       expect(codesOf(lines(worker, keeps))).toEqual([checkerDiagnostics.cycleCall.code]);
     },
   );

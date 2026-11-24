@@ -173,7 +173,7 @@ describe('a disposable host type', () => {
         '  Revertible.holding(_sendRevertible(self, msg))',
         'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
         'ista async fn _main() -> Int:',
-        '  hold _ = announcements("ann").sendRevertible("hello")',
+        '  const receipt = announcements("ann").sendRevertible("hello")',
         '  await time.delay(1s)',
         '  1',
       ),

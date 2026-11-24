@@ -14,11 +14,11 @@
  */
 
 import type { Checker, SignatureParameter } from '../../../../compiler/checker/check.ts';
-import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/index.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/methods.ts';
 import {
   argumentParameterAt,
   type CallAt,
+  type Callee,
   callAt,
   calleesOf,
   writtenParameter,
@@ -61,7 +61,7 @@ function isNamedOnward({ call, argument }: CallAt): boolean {
 function argumentNames(
   checker: Checker,
   at: CallAt,
-  callees: readonly FunctionDeclaration[],
+  callees: readonly Callee[],
 ): readonly Candidate[] {
   const named = new Map<string, Candidate>();
   for (const parameter of callees.flatMap((callee) => ungiven(checker, at, callee))) {
@@ -75,20 +75,20 @@ function argumentNames(
 }
 
 /** The parameters of `callee` that no written argument but the cursor's gives, `self` left out. */
-function ungiven(
-  checker: Checker,
-  { call, argument }: CallAt,
-  callee: FunctionDeclaration,
-): readonly SignatureParameter[] {
+function ungiven(checker: Checker, at: CallAt, callee: Callee): readonly SignatureParameter[] {
+  const { call, argument } = at;
   const given = new Set(
     call.arguments.flatMap((written, index) =>
-      index === argument || written.kind === 'Missing'
-        ? []
-        : [writtenParameter(callee, call, index)],
+      index === argument || written.kind === 'Missing' ? [] : [writtenParameter(callee, at, index)],
     ),
   );
-  const receiver = isMethod(callee) ? callee.parameters[0] : undefined;
+  const receiver =
+    isMethod(callee.function) || callee.receiver !== undefined
+      ? callee.function.parameters[0]
+      : undefined;
   return checker
-    .parametersOf(callee)
-    .filter(({ node }) => node !== receiver && !given.has(callee.parameters.indexOf(node)));
+    .parametersOf(callee.function)
+    .filter(
+      ({ node }) => node !== receiver && !given.has(callee.function.parameters.indexOf(node)),
+    );
 }

@@ -1,0 +1,134 @@
+/**
+ * Replacing a stored value changes its reach and every fact naming that particular value.
+ * Only an exact copy preserves an origin or a future's settlement. A possible write keeps prior
+ * may-reach edges and forgets facts that require the old value to have survived.
+ */
+
+import type { WrittenFit } from '../../../surface/checked-body.ts';
+import { isExact } from '../../../types/fitting/fit/index.ts';
+import { inputKey } from '../input.ts';
+import type { NodeId } from '../reach-state.ts';
+import type { At, Bound } from './bindings.ts';
+import type { BodyAnalysis } from './body.ts';
+import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
+
+type Change =
+  | { readonly kind: 'copy'; readonly from: NodeId; readonly fit?: WrittenFit | undefined }
+  | { readonly kind: 'mutation'; readonly from?: NodeId };
+
+export function changeValue(at: At, into: NodeId, change: Change): void {
+  const { analysis, state } = at;
+  const { nodes } = analysis;
+  if (change.kind === 'copy' && change.from === into) {
+    return;
+  }
+  recordReassignment(analysis, into);
+  endPathsFrom(nodes, state, into);
+  state.canon.delete(into);
+  state.callees.delete(into);
+  state.gives.delete(into);
+  if (change.kind === 'copy') {
+    copyValue(at, into, change);
+  } else if (change.from !== undefined) {
+    state.reach.contain(into, change.from);
+  }
+}
+
+/** Reestablish only the facts guaranteed by this copy, including any value-preserving fit. */
+function copyValue(
+  { analysis, state }: At,
+  into: NodeId,
+  change: Extract<Change, { kind: 'copy' }>,
+): void {
+  const { nodes } = analysis;
+  if (nodes.isRelevant(into)) {
+    if (state.reach.isLive(change.from)) {
+      state.reach.copy(into, change.from);
+    } else {
+      // A live empty projection records a known store of a value with no tracked handles.
+      state.reach.fresh(into);
+    }
+  }
+  const destination = nodes.flow.values[into];
+  if (destination === undefined) {
+    // Projecting a cell's entire stored value into one of that value's own captures is finite
+    // at its reach. Copying its environment recursively would expand the same closure forever.
+    return;
+  }
+  if (nodes.isRelevant(into) && state.reach.isLive(change.from)) {
+    carryPaths(nodes, state, into, change.from);
+  }
+  const preserves =
+    change.fit === undefined || (change.fit !== 'intoKeyedField' && isExact(change.fit));
+  const named = preserves ? analysis.canonOf(state, change.from) : undefined;
+  if (named !== undefined && destination.kind === 'temporary') {
+    state.canon.set(into, named);
+  }
+  const known = preserves ? state.callees.get(change.from) : undefined;
+  if (known !== undefined) {
+    state.callees.set(into, known);
+  }
+  const gives = state.gives.get(change.from);
+  if (gives !== undefined) {
+    const relations = gives.relations.map((given) => {
+      const path = nodes.pathOf(given.node);
+      return path?.part.kind === 'settlement' && path.root === change.from
+        ? { ...given, node: nodes.path(into, path.part, path.type) }
+        : given;
+    });
+    state.gives.set(into, { ...gives, relations });
+  }
+}
+
+/** A write to caller-visible storage is observable independently of any newly reachable value. */
+function recordReassignment(analysis: BodyAnalysis, variable: NodeId): void {
+  const { nodes } = analysis;
+  if (!analysis.recording || nodes.flow.values[variable]?.kind !== 'variable') {
+    return;
+  }
+  for (const { input, node, value } of nodes.inputs) {
+    const external =
+      (input.kind === 'parameter' && analysis.references.has(value)) ||
+      input.kind === 'cell' ||
+      (input.kind === 'global' && nodes.isCellNode(node));
+    if (variable === value && external) {
+      analysis.reassigns.set(inputKey(input), input);
+    }
+  }
+}
+
+/** A reference or captured cell a summary says may have received a new value. */
+export function mayReassign(at: At, bound: Bound): void {
+  const { owner } = bound;
+  if (owner === undefined) {
+    for (const node of bound.nodes) {
+      cellMayChange(at, node);
+    }
+  } else if (owner.kind === 'heap') {
+    if (owner.holder.exact) {
+      cellMayChange(at, owner.holder.node);
+    } else {
+      endPathsThrough(at.analysis.nodes, at.state, owner.holder);
+    }
+  } else {
+    changeValue(at, owner.variable, { kind: 'mutation' });
+  }
+}
+
+/** Forget lexical value facts only for cells that could be this instance. */
+export function cellMayChange(at: At, cell: NodeId): void {
+  const { analysis, state } = at;
+  endPathsThrough(analysis.nodes, state, { node: cell, exact: true });
+  for (const each of [cell, ...state.reach.aliasesOf(cell)]) {
+    const variable = analysis.nodes.variableInCell(each);
+    if (variable !== undefined) {
+      changeValue(at, variable, { kind: 'mutation' });
+    }
+    if (analysis.recording && variable === undefined) {
+      const slot = analysis.nodes.inputs.find(({ node }) => node === each);
+      if (slot?.input.kind === 'global') {
+        analysis.reassigns.set(inputKey(slot.input), slot.input);
+      }
+    }
+  }
+}

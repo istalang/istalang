@@ -2,38 +2,27 @@
  * What a function does to what reaches what, over its inputs (design.md §5.3): the summary a call
  * site applies instead of the callee's body, so the analysis never clones heaps per instantiation.
  *
- * - **Inputs** (input.ts) are what the call gives the body, by position only, never nodes or spans,
- *   so an edit that keeps a function's effects keeps its summary (design.md §8).
- * - **Effects** are the pairs the call may add among its inputs and the parts of them it read:
- *   `from` comes to reach `to`, or with `inside` only what `to` reaches; `from` reaching itself
- *   has its parts come to reach each other. **Result** is what it gives, and **gives** what a
- *   future it gives settles with, each a value related to its inputs (`GivenValue`): an async
- *   call's future holds its frames, and settles with its result.
- * - **Requirements** are the pairs that must not hold when it is called: `value` may not reach
- *   `holder`, since the body writes the one into the other. Each carries the holder's type, read
- *   where the call instantiates it, so a requirement on a type reaching no disposable lapses.
- *   **Always** holds the holders' types of writes that close a cycle in any case, for an
- *   instantiation to decide whether a disposable is on it.
- * - **Call reach** is what an async call's future may come to reach: what its frames hold at any
- *   `await` and its result (§3). **Leaks** are the inputs it hands code nobody sees, **unseen**
- *   says it runs such code before it returns, and **calls** which function values it was given it
- *   calls, which the caller may know.
- * - A native's summary comes from its declaration (`nativeSummary`): `@Keeps` gives its effects and
- *   requirements; its result is a new handle holding its arguments, or a value made of their
- *   parts, and of what the cells of those that are handles hold, and, where its handles watch a
- *   type, what any watching handle may give (`watched`, design.md §6.3, §6.4). A future it gives
- *   settles with what an argument's handle holds of the future's type, as a slot's `take` does;
- *   with no such argument, with anything its arguments are or hold.
+ * - Inputs name parameters, captures, globals and invocation results without depending on a body's
+ *   positions. An edit that preserves the summary lets callers keep their earlier analyses (§8).
+ * - An effect makes `from` reach `to`, or only what `to` reaches (`inside`). A self-effect can
+ *   connect the input's parts. Reassignments name storage that may have a different value even
+ *   if no new pair of inputs came to reach each other.
+ * - Requirements exclude a value already reaching the holder it will be written into. The holder
+ *   type at the instantiation determines whether a disposable is involved. `always` carries the
+ *   holder types of writes that close a cycle for any arguments.
+ * - Call reach includes what an async frame holds at any await and its result. The future's settled
+ *   value has its own relations, independent of how long the frame lives. Leaks, unseen code and
+ *   calls of supplied functions describe which inputs that code can reach. Heap observations can
+ *   order a callback even without a write.
+ * - A native's `@Keeps` supplies writes and requirements. Its handle result holds its arguments.
+ *   A value result can take their parts and what argument handles hold, including what any
+ *   watching handle can give (§6.3–4). Its future settles with what an argument directly holds
+ *   of the awaited type, or with anything its arguments are or hold when none does.
  */
 
 import { distinctItems, sameItems } from '../../../../foundation/structures/equality.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
-import { isHandleType } from '../../types/properties/handles.ts';
 import type { AnyType, Type } from '../../types/type/index.ts';
-import { typeChildren } from '../../types/type/type-children.ts';
-import { awaitedOf } from '../../types/type/well-known.ts';
 import { type Input, inputKey, sameInput } from './input.ts';
 
 export interface Effect {
@@ -126,11 +115,15 @@ export interface Summary {
   readonly callReach: readonly Input[];
   readonly leaks: readonly Input[];
   readonly unseen: boolean;
+  /** Whether observing or changing mutable state can order this call against a callback. */
+  readonly observesHeap: boolean;
   /**
    * The function values among its inputs it calls: a caller giving one it made knows that code,
    * so calling those is no unseen code of its own (design.md §5.4).
    */
   readonly calls: readonly Input[];
+  /** Storage the call can overwrite, even when the replacement adds no edge among inputs. */
+  readonly reassigns: readonly Input[];
   /** The inputs the unseen code it runs may reach. */
   readonly access: readonly Input[];
   /**
@@ -150,7 +143,9 @@ export const emptySummary: Summary = {
   callReach: [],
   leaks: [],
   unseen: false,
+  observesHeap: false,
   calls: [],
+  reassigns: [],
   access: [],
   conversions: [],
 };
@@ -226,7 +221,9 @@ export function summaryOf(summary: Summary): Summary {
     callReach: inputs(summary.callReach),
     leaks: inputs(summary.leaks),
     unseen: summary.unseen,
+    observesHeap: summary.observesHeap,
     calls: inputs(summary.calls),
+    reassigns: inputs(summary.reassigns),
     access: inputs(summary.access),
     conversions: distinctItems(summary.conversions, sameConversion, ({ to }) => to.kind),
   };
@@ -237,7 +234,9 @@ export function sameSummary(first: Summary, second: Summary): boolean {
   return (
     first === second ||
     (first.unseen === second.unseen &&
+      first.observesHeap === second.observesHeap &&
       sameInputs(first.calls, second.calls) &&
+      sameInputs(first.reassigns, second.reassigns) &&
       sameInputs(first.access, second.access) &&
       sameEffects(first.effects, second.effects) &&
       sameValue(first.result, second.result) &&
@@ -247,158 +246,5 @@ export function sameSummary(first: Summary, second: Summary): boolean {
       sameInputs(first.callReach, second.callReach) &&
       sameInputs(first.leaks, second.leaks) &&
       sameItems(sameConversion)(first.conversions, second.conversions))
-  );
-}
-
-/** The summary of the extern function `native`, read off its declaration (design.md §6.4). */
-export function nativeSummary(
-  checker: Pick<
-    CheckerContext,
-    'parametersOf' | 'keepsOf' | 'resultOf' | 'externHeldOf' | 'wellKnownType'
-  >,
-  native: FunctionDeclaration,
-): Summary {
-  const parameters = checker.parametersOf(native);
-  const parameter = (index: number): Input => ({ kind: 'parameter', index });
-  const kept = checker.keepsOf(native);
-  const awaited = awaitedOf(checker, checker.resultOf(native))?.value;
-  const holding =
-    awaited === undefined
-      ? []
-      : parameters.flatMap(({ type }, index) =>
-          holdsDirectly(checker, type, awaited) ? [parameter(index)] : [],
-        );
-  const anyOf = (relations: readonly ResultRelation['relation'][]) =>
-    parameters.flatMap((_, index) =>
-      relations.map((relation) => ({ input: parameter(index), relation })),
-    );
-  return summaryOf({
-    ...emptySummary,
-    effects: kept.flatMap(({ holder, kept: values }) =>
-      values.map((value) => ({
-        from: parameter(holder),
-        to: parameter(value),
-        inside: false,
-      })),
-    ),
-    requirements: kept.flatMap(({ holder, kept: values }) => {
-      const holderType = parameters[holder]?.type;
-      return holderType === undefined
-        ? []
-        : values.map((value) => ({
-            kind: 'reach' as const,
-            holder: parameter(holder),
-            value: parameter(value),
-            holderType,
-            valueType: parameters[value]?.type,
-            lands:
-              parameters[holder]?.reference === true ? ('place' as const) : ('behind' as const),
-          }));
-    }),
-    result: { relations: nativeResult(checker, native), reachesItself: false },
-    gives: {
-      relations: awaited === undefined ? [] : givesOf(holding, anyOf(['aliases', 'reachedBy'])),
-      reachesItself: false,
-    },
-  });
-}
-
-/**
- * How a native's result relates to its arguments: a new handle holding them, or a value made of
- * their parts and of what their cells hold; and what any watching handle may give, where its
- * handles watch a type it gives.
- */
-function nativeResult(
-  checker: Pick<CheckerContext, 'parametersOf' | 'resultOf' | 'externHeldOf'>,
-  native: FunctionDeclaration,
-): readonly ResultRelation[] {
-  const parameters = checker.parametersOf(native);
-  const result = checker.resultOf(native);
-  const relations = (index: number, kinds: readonly ResultRelation['relation'][]) =>
-    kinds.map((relation) => ({ input: { kind: 'parameter', index } as const, relation }));
-  return [
-    ...parameters.flatMap(({ type }, index) => {
-      if (isHandleType(result)) {
-        return relations(index, ['reaches']);
-      }
-      return relations(index, isValueType(type) ? ['aliases'] : ['aliases', 'reachedBy']);
-    }),
-    ...(parameters.some(({ type }) => watchesIn(checker, type, result))
-      ? [{ input: { kind: 'watched' } as const, relation: 'aliases' as const }]
-      : []),
-  ];
-}
-
-/** What a native's future settles with: what the handles `holding` hold, else anything. */
-function givesOf(
-  holding: readonly Input[],
-  anything: readonly ResultRelation[],
-): readonly ResultRelation[] {
-  return holding.length > 0
-    ? holding.map((input) => ({ input, relation: 'reachedBy' as const }))
-    : anything;
-}
-
-/** Whether values of `type` are values of a nominal type, never handles: a collection, a struct. */
-function isValueType(type: Type): boolean {
-  return type.kind === 'nominal' && !isHandleType(type);
-}
-
-/** Whether a handle of `type` holds values of `value` directly, by its `@Holds` or arguments. */
-function holdsDirectly(
-  checker: Pick<CheckerContext, 'externHeldOf'>,
-  type: Type,
-  value: Type,
-): boolean {
-  return (
-    type.kind === 'nominal' &&
-    type.entity.declaration.kind === 'ExternStructDeclaration' &&
-    checker.externHeldOf(type).some((held) => sameNormalFormSpelled(held, value))
-  );
-}
-
-/**
- * The summary of a fields function with no body of its own (§5.2, §11.3): the value it gives holds
- * every field it is given, directly, or, a shared struct's, behind the new handle it is (§5.4).
- */
-export function constructorSummary(
-  checker: Pick<CheckerContext, 'parametersOf' | 'resultOf'>,
-  fields: FunctionDeclaration,
-): Summary {
-  const relation = isHandleType(checker.resultOf(fields)) ? 'reaches' : 'aliases';
-  return summaryOf({
-    ...emptySummary,
-    result: {
-      relations: checker.parametersOf(fields).map((_, index) => ({
-        input: { kind: 'parameter', index },
-        relation,
-      })),
-      reachesItself: false,
-    },
-  });
-}
-
-/**
- * Whether a handle of `type` watches a type argument `result` names: an argument its `@Holds`
- * leaves out, which a native given the handle may give back any value of (`deref`).
- */
-function watchesIn(
-  checker: Pick<CheckerContext, 'externHeldOf'>,
-  type: Type,
-  result: Type,
-): boolean {
-  if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'ExternStructDeclaration') {
-    return false;
-  }
-  const held = checker.externHeldOf(type);
-  return type.arguments.some(
-    (argument) => !held.some((each) => mentions(each, argument)) && mentions(result, argument),
-  );
-}
-
-/** Whether `type` is `part` or holds it among its parts, as spelled. */
-function mentions(type: Type, part: Type): boolean {
-  return (
-    sameNormalFormSpelled(type, part) || typeChildren(type).some((child) => mentions(child, part))
   );
 }

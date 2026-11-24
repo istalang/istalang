@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -33,5 +33,5 @@ The rules:
 - `x is Pattern` tests a value against a pattern outside `match`, as in `if r is Ok(y):` (§11.3).
 - `while` and `for x in xs` are statements of type `Unit`. `for` works on any type that satisfies `Iterable` (§8.4). `break` and `continue` work as in Python, on the innermost loop.
 
-- **Labels.** A body's line `Name:` with a block below it is a label, never a value: an indented value opens only after `=`, `return`, a key or `-` (§3.2). A label written on its loop's line, `outer: for x in xs:`, names the loop: `break outer` and `continue outer` leave or go on with it from any depth inside it, as in Java or JavaScript. A label ending its own line names the block indented below it, even one holding a loop, and only `hold` names such a block (§7.1). A label belongs to its function: a nested function never sees it, and it may not repeat a label around it nor take the function's own name, so a name means one loop or block. A label nothing names is warned about.
+- **Labels.** A label written on its loop's line, `outer: for x in xs:`, names the loop: `break outer` and `continue outer` leave or go on with it from any depth inside it, as in Java or JavaScript. A label belongs to its loop and is visible inside that loop in the same function. Nested loops must use distinct labels. A label nothing names is warned about.
 - `return expr` exits the enclosing function; `expr` must have the function's return type.

@@ -1,7 +1,7 @@
 # outcome: "done 1, done 3 | end 1, end 3, end 2, returned"
-# §16's processAll, taking only the first results: each job it starts with `hold _` runs concurrently
+# §16's processAll, taking only the first results: each job in the function-local holder runs concurrently
 # until it returns. Returning releases what it kept, so the job still waiting is disposed, stopped
-# at its await with its defers run, and so is the inbox it gave the jobs, before the caller goes on.
+# at its await with its cleanup run, and so is the inbox it gave the jobs, before the caller goes on.
 
 import * as runtime from 'runtime'
 import * as time from 'time'
@@ -13,7 +13,7 @@ fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]
 
 ista async fn runJob(job: Job, results: Inbox<String>, log: Shared<Array<String>>):
-  _ = defer(fn(): note(log, "end " + String(job.id)))
+  const cleanup = onExit(fn(): note(log, "end " + String(job.id)))
   await time.delay(job.wait)
   results.send("done " + String(job.id))
 
@@ -23,7 +23,8 @@ ista async fn processFirst(
   log: Shared<Array<String>>
 ) -> Array<String>:
   const results = Inbox.create<String>()
-  for job in jobs: hold _ = runJob(job, results, log)
+  const hold = holder()
+  for job in jobs: hold runJob(job, results, log)
   let outcomes: Array<String> = []
   while outcomes.length() < needed:
     outcomes.push(await results.receive())

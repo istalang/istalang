@@ -80,7 +80,7 @@ describe('an associated type bounded to members', () => {
     const producer = [
       'trait Producer<K in Persistence>:',
       '  K fn produce(self: Self) -> Future<Int, K>',
-      'ista fn run<P is Producer<"ista">>(p: P): _ = p.produce()',
+      'ista fn run<P is Producer<"ista">>(p: P): const produced = p.produce()',
     ];
     expect(codesOf(...producer)).toEqual([]);
   });

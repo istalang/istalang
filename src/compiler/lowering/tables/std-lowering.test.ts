@@ -78,13 +78,13 @@ const programs = [
   },
   {
     name: 'a test module calling a std generic std code calls at a heap type, mocking nothing',
-    files: { 'main.test.ista': flatMapTests('    drop 0') },
+    files: { 'main.test.ista': flatMapTests('    _ = 0') },
   },
   {
     name: 'a test module mocking that std generic, never shared across types where mocked',
     files: {
       'main.test.ista': flatMapTests(
-        '    hold _ = mock(map<Int, Array<String>, "simple">, fn(xs: Array<Int>, f: fn(Int) -> Array<String>) -> Array<Array<String>>: [["m"]])',
+        '    const mockMap = mock(map<Int, Array<String>, "simple">, fn(xs: Array<Int>, f: fn(Int) -> Array<String>) -> Array<Array<String>>: [["m"]])',
       ),
     },
   },

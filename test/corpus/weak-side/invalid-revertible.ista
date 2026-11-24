@@ -16,4 +16,5 @@ ista async fn _main() -> Unit:
   _ = spawn keep(weak)
 
 ista async fn keep(weak: WeakRef<Inbox<Int>>) -> Unit:
-  drop weak.deref()
+  const value = weak.deref()
+  drop value

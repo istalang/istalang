@@ -5,7 +5,7 @@
 import * as runtime from 'runtime'
 
 ista async fn worker(n: Int = 1) -> Int:
-  _ = worker.disposing()
+  const watching = worker.disposing()
   n
 
 live async fn main() -> Int:

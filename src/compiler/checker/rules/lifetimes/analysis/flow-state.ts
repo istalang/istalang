@@ -19,6 +19,7 @@ import { relateByTypes } from './unseen.ts';
 /** A closure this body made: its function, what it does, and the nodes it captured. */
 export interface MadeClosure {
   readonly kind: 'closure';
+  readonly value: ValueId;
   readonly flow: FlowFunction;
   readonly summary: Summary;
   readonly parts: readonly NodeId[];
@@ -29,7 +30,10 @@ export interface MadeClosure {
  * A function value whose calls the body can tell: a closure it made, or a cursor a native
  * `iterate` gives, which holds what it iterates, each of its calls giving an item of that.
  */
-type KnownFunction = MadeClosure | { readonly kind: 'items' };
+type KnownFunction =
+  | MadeClosure
+  | { readonly kind: 'parameter'; readonly index: number }
+  | { readonly kind: 'items' };
 
 /** How a value relates to a node: a call's result to what it was given. */
 export interface Given {
@@ -45,6 +49,8 @@ export interface Settled {
 
 export interface FlowState {
   readonly reach: ReachState;
+  /** Whether a separately bound invocation has run once with its observable order preserved. */
+  invocation: 'pending' | 'done' | 'ordered' | undefined;
   readonly canon: Map<ValueId, NodeId>;
   readonly callees: Map<NodeId, KnownFunction>;
   /** The futures whose value is known apart from what they hold. */
@@ -54,6 +60,7 @@ export interface FlowState {
 export function clonedState(state: FlowState): FlowState {
   return {
     reach: state.reach.clone(),
+    invocation: state.invocation,
     canon: new Map(state.canon),
     callees: new Map(state.callees),
     gives: new Map(state.gives),
@@ -70,7 +77,7 @@ export function clonedState(state: FlowState): FlowState {
  */
 export function materialize(nodes: Nodes, state: FlowState, node: NodeId): boolean {
   const path = nodes.pathOf(node);
-  if (path === undefined) {
+  if (path === undefined || path.kind === 'saved') {
     return false;
   }
   if (!(state.reach.isLive(path.root) || materialize(nodes, state, path.root))) {
@@ -136,6 +143,9 @@ export function joinedStates(nodes: Nodes, states: readonly FlowState[]): FlowSt
   const joined = clonedState(first);
   for (const other of rest) {
     joined.reach.join(other.reach);
+    if (joined.invocation !== other.invocation) {
+      joined.invocation = 'ordered';
+    }
     keepAgreeing(joined.canon, other.canon, Object.is);
     keepAgreeing(joined.callees, other.callees, sameKnown);
     keepAgreeing(joined.gives, other.gives, sameSettled);
@@ -176,7 +186,9 @@ function sameSettled(first: Settled, second: Settled): boolean {
 /** Whether two known functions are one: one closure made, or the items of one value. */
 function sameKnown(first: KnownFunction, second: KnownFunction): boolean {
   if (first.kind === 'closure') {
-    return second.kind === 'closure' && first.flow === second.flow;
+    return second.kind === 'closure' && first.flow === second.flow && first.value === second.value;
   }
-  return second.kind === 'items';
+  return first.kind === 'parameter'
+    ? second.kind === 'parameter' && first.index === second.index
+    : second.kind === 'items';
 }

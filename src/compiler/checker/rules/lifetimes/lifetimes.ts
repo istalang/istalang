@@ -39,7 +39,8 @@ import { callSubstitution } from '../../surface/witness-closing.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { AnalysisContext } from './analysis/body.ts';
-import { type Analysis, analyze } from './analysis/index.ts';
+import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
+import { constructorSummary, nativeSummary } from './declaration-summaries.ts';
 import { Declared, defaultsFlows, defaultsFound, withDefaults } from './declared.ts';
 import { conversionsOf, witnessesConvertedIn, witnessesOf, witnessesPutIn } from './dispatch.ts';
 import { summarizedByDeclaration } from './externs.ts';
@@ -56,15 +57,13 @@ import {
   hasCode,
   sameGroupAnalyses,
 } from './groups.ts';
-import { type Input, sameInput } from './input.ts';
+import { type Input, type InvocationResult, sameInput } from './input.ts';
+import { type CallSummary, sameCallSummary, withProducer } from './producer.ts';
 import { diagnosticOf } from './reports.ts';
 import {
-  constructorSummary,
   emptySummary,
   type GivenValue,
-  nativeSummary,
   type Summary,
-  sameSummary,
   sameValue,
   unrelatedValue,
 } from './summary.ts';
@@ -75,7 +74,7 @@ export class Lifetimes {
   readonly #callees: EntryTable<CheckerNote, FunctionDeclaration, readonly FunctionDeclaration[]>;
   readonly #groups: EntryTable<CheckerNote, FunctionDeclaration, readonly FunctionDeclaration[]>;
   readonly #analyses: EntryTable<CheckerNote, FunctionDeclaration, GroupAnalyses>;
-  readonly #summaries: EntryTable<CheckerNote, FunctionDeclaration, Summary>;
+  readonly #summaries: EntryTable<CheckerNote, FunctionDeclaration, CallSummary>;
   readonly #defaultResults: EntryTable<CheckerNote, FunctionDeclaration, DefaultResults>;
   readonly #context: AnalysisContext;
   readonly #declared: Declared;
@@ -109,7 +108,7 @@ export class Lifetimes {
     this.#summaries = checker.entries.table({
       name: 'lifetime summaries',
       compute: (declaration: FunctionDeclaration) => this.#summaryOf(declaration),
-      equal: sameSummary,
+      equal: sameCallSummary,
       // A fields function's defaults reaching it again build its value as it stands.
       cyclic: {
         standIn: (declaration) =>
@@ -317,14 +316,24 @@ export class Lifetimes {
       return doesNothing;
     }
     const parameters = this.#checker.parametersOf(declaration);
-    const references = new Set(
-      flow.parameters.filter((_, index) => parameters[index]?.reference === true),
-    );
-    return analyze(context, flow, {
+    const references = referenceParameters(flow, parameters);
+    const options = {
       isAsync: declaration.qualifiers.async !== undefined,
       references,
       recursive,
-    });
+    };
+    const analyzeBody = (invocation?: InvocationResult) =>
+      analyze(context, flow, { ...options, invocation });
+    const own = analyzeBody();
+    if (
+      recursive ||
+      options.isAsync ||
+      references.size > 0 ||
+      context.facts.relevanceOf(this.#checker.resultOf(declaration)) !== 'no'
+    ) {
+      return own;
+    }
+    return { ...own, summary: withProducer(own.summary, parameters, analyzeBody) };
   }
 
   /** The flow of `declaration`'s body, if it has one, as checking built it. */
@@ -335,7 +344,7 @@ export class Lifetimes {
   }
 
   /** What `call`'s function does: a group member's guess, or its summary. */
-  #calleeSummary(call: FunctionCall, group: GroupAnalyses | undefined): Summary {
+  #calleeSummary(call: FunctionCall, group: GroupAnalyses | undefined): CallSummary {
     return group?.get(call.function)?.summary ?? this.#summaries.get(call.function);
   }
 
@@ -358,7 +367,7 @@ export class Lifetimes {
    * body's summary, a native's declaration (design.md §6.4) or a fields function's construction,
    * each with what its defaults do, since a call may run any of them.
    */
-  #summaryOf(declaration: FunctionDeclaration): Summary {
+  #summaryOf(declaration: FunctionDeclaration): CallSummary {
     return this.#analyzedForCallers(declaration)
       ? this.#analysisOf(declaration).summary
       : this.#bodilessSummary(declaration);

@@ -36,7 +36,6 @@ import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { declareTargets } from '../patterns/targets.ts';
-import { checkHoldScope } from './loops.ts';
 
 /**
  * What a body recorded of its variables, read without the scope that recorded them: a checked
@@ -198,9 +197,6 @@ export class VariableScope implements Variables {
 }
 
 export function checkVariableDeclaration(context: BodyContext, node: VariableDeclaration): void {
-  if (node.hold !== undefined) {
-    checkHoldScope(context, node.hold);
-  }
   const declared = node.type === undefined ? undefined : context.resolveType(node.type);
   const initial =
     declared === undefined

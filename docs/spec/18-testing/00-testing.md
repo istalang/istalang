@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -41,8 +41,8 @@ ista fn approvalSuite() -> Array<Test>: [
 ```ista
 ista async fn withPurchaseEnv(test: ista async fn(PurchaseEnv)):
     const clock = FakeClock{start: Time{value: 0}}
-    hold _ = mock(time.now, clock.now)
-    hold _ = mock(time.at, clock.at)
+    const nowMock = mock(time.now, clock.now)
+    const atMock = mock(time.at, clock.at)
     await test(PurchaseEnv{clock})
 ```
 
@@ -59,8 +59,8 @@ ista async fn withPurchaseEnv(test: ista async fn(PurchaseEnv)):
 
 ```ista statements
 const verdictQueues = FakeQueue<Queue<Verdict>, Verdict>{make: handle}
-hold _ = mock(verdicts, verdictQueues.open)
-hold _ = mock(next, verdictQueues.receive)
+const verdictsMock = mock(verdicts, verdictQueues.open)
+const nextMock = mock(next, verdictQueues.receive)
 verdictQueues.post("p1", Verdict{role: "legal", ok: true, comment: ""})
 ```
 

@@ -314,11 +314,11 @@ describe('recursive aliases through tuples and functions, which have no entry of
   it('lowers a function type that returns itself, held in a struct', async () => {
     const decls = lines(
       'type Machine = fn(Int) -> Machine',
-      'struct Holder { step: Machine }',
+      'struct Envelope { step: Machine }',
       'fn start(n: Int) -> Machine: start',
-      'fn steps(h: Holder) -> Int: 2',
+      'fn steps(h: Envelope) -> Int: 2',
     );
-    expect(await mainGives('Int', 'steps(Holder{step: start})', decls)).toBe(2);
+    expect(await mainGives('Int', 'steps(Envelope{step: start})', decls)).toBe(2);
   });
 });
 

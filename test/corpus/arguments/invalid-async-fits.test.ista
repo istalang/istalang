@@ -1,6 +1,6 @@
 # error: 5105 at 19:4
 # error: 5001 at 22:31
-# error: 5123 at 23:9
+# error: 5123 at 23:23
 # error: 5001 at 24:57
 # error: 5001 at 26:72
 # error: 5001 at 28:22
@@ -20,7 +20,7 @@ fn sum(...all: Array<Int>) -> Int: 0
 
 ista fn main():
   const wanted: fn() -> Int = later
-  drop (testing.mock<(), Future<Int, "ista">>(plain, later))
+  const replacement = testing.mock<(), Future<Int, "ista">>(plain, later)
   const twice: ista async fn() -> Future<Int, "ista"> = later
   const xs: Array<(ista async fn() -> Int) | String> = [later]
   const ys: Array<(ista async fn() -> Future<Int, "ista">) | String> = xs

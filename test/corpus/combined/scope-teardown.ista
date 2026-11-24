@@ -1,5 +1,5 @@
 # outcome: ["job 1","job 2","alive","worker disposing","defer2","defer1","scope 3"]
-# QA M3 (§7.1, §15.2, §16, §15.4): a worker held by `hold _` sees `disposing()` when `scope` returns, ahead of the defers (reverse creation order); the watcher held by a `_` of the same block dies with it, so `disposed()` never logs. `scope` waits for the worker to report both jobs, not for a time, so a slow machine can't reorder them.
+# QA M3 (§7.1, §15.2, §16, §15.4): a function-local worker sees `disposing()` when `scope` returns, ahead of the defers (reverse creation order); the watcher kept in the same block dies with it, so `disposed()` never logs. `scope` waits for the worker to report both jobs, not for a time, so a slow machine can't reorder them.
 import * as runtime from 'runtime'
 import * as time from 'time'
 import Inbox, Revertible from 'inbox'
@@ -22,10 +22,10 @@ ista async fn scope(log: Inbox<String>) -> Int:
   const jobs = Inbox.create<Int>()
   const done = Inbox.create<Int>()
   const wk = WeakRef(jobs)
-  _ = watcher(log, wk)
-  _ = defer(fn(): log.send("defer1"))
-  _ = defer(fn(): log.send("defer2"))
-  hold _ = worker(log, jobs, done)
+  const watching = watcher(log, wk)
+  const firstCleanup = onExit(fn(): log.send("defer1"))
+  const secondCleanup = onExit(fn(): log.send("defer2"))
+  const working = worker(log, jobs, done)
   jobs.send(1)
   jobs.send(2)
   _ = await done.receive()

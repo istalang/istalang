@@ -5,7 +5,6 @@
 # holder's mark is the least its uses allow: an ista `work` makes it an ista holder.
 
 import * as runtime from 'runtime'
-import holder from 'lifetimes'
 
 fn takes(a: Array<Int | String>) -> Int: a.length()
 
@@ -35,7 +34,7 @@ ista fn work() -> Int: 1
 
 ista fn held() -> Int:
   const hold = holder()
-  hold.it work()
+  hold work()
   1
 
 live async fn main() -> String:

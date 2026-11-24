@@ -24,9 +24,9 @@ import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow-ir.
 import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
 import type { Violation } from '../finding.ts';
-import { inputKey } from '../input.ts';
+import { type InvocationResult, inputKey } from '../input.ts';
+import type { CallSummary } from '../producer.ts';
 import { type Allowed, type NodeId, ReachState } from '../reach-state.ts';
-import type { Summary } from '../summary.ts';
 import { mayAlias, mayReach, mayShare } from '../type-reach.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
 import { clonedState, type FlowState, joinedStates } from './flow-state.ts';
@@ -37,13 +37,15 @@ import type { ReachPairs } from './reach-pairs.ts';
 import { type Ends, type Return, summarize } from './summarize.ts';
 
 export interface Analysis {
-  readonly summary: Summary;
+  readonly summary: CallSummary;
+  readonly suppliedInvocation?: boolean;
   readonly violations: readonly Violation[];
   /** Its inputs' types, by `inputKey`. */
   readonly inputTypes: ReadonlyMap<string, Type>;
 }
 
 interface AnalyzeOptions {
+  readonly invocation?: InvocationResult | undefined;
   readonly isAsync: boolean;
   /** Whether it is a closure's, whose callers are code nobody sees. */
   readonly nested?: boolean;
@@ -56,13 +58,21 @@ interface AnalyzeOptions {
   readonly recursive?: boolean;
 }
 
+/** Flow variables that represent the caller's storage, for declared, nested and default bodies. */
+export function referenceParameters(
+  flow: FlowFunction,
+  parameters: readonly { readonly reference: boolean }[],
+): ReadonlySet<ValueId> {
+  return new Set(flow.parameters.filter((_, index) => parameters[index]?.reference === true));
+}
+
 /** Analyses `flow`, reading what it calls through `context`. */
 export function analyze(
   context: AnalysisContext,
   flow: FlowFunction,
   options: AnalyzeOptions,
 ): Analysis {
-  const nodes = new Nodes(flow, context.facts, options.recursive !== true);
+  const nodes = new Nodes(flow, context.facts, options.recursive !== true, options.invocation);
   const once = holdsNothingRelevant(nodes) ? analyzedOnce(context, nodes, options) : undefined;
   return once ?? analyzedToFixpoint(context, nodes, options);
 }
@@ -109,6 +119,7 @@ function analyzedToFixpoint(
   const rule: ForwardRule<FlowState> = {
     join: (states) => joinedStates(nodes, states),
     settled: (earlier, later) =>
+      later.invocation === earlier.invocation &&
       later.reach.size() === earlier.reach.size() &&
       later.canon.size === earlier.canon.size &&
       later.callees.size === earlier.callees.size &&
@@ -166,6 +177,12 @@ function runRecording(
       ends.seen.push(clonedState(state));
     }
   }
+  if (
+    state.invocation === 'ordered' ||
+    (state.invocation === 'pending' && (block.exit.kind === 'return' || block.exit.kind === 'stop'))
+  ) {
+    analysis.invocationOrdered = true;
+  }
   if (block.exit.kind === 'return') {
     ends.returns.push({ state, value: block.exit.value });
   } else if (isAsync && block.exit.kind === 'stop') {
@@ -185,14 +202,21 @@ function analysisOf(
   const nested: NestedAnalyses = new Map();
   const analysis = new BodyAnalysis(nodes, context, options.references, {
     separates: options.nested !== true,
-    analyze: (inner, site) => {
+    analyze: (inner, site, signature) => {
       const known = nested.get(inner);
       if (known !== undefined) {
         return known;
       }
       const isAsync = isAsyncSite(site);
       const found = {
-        ...analyze(context, inner, { isAsync, references: new Set(), nested: true }),
+        ...analyze(context, inner, {
+          isAsync,
+          references: referenceParameters(
+            inner,
+            signature?.kind === 'function' ? signature.parameters : [],
+          ),
+          nested: true,
+        }),
         isAsync,
       };
       nested.set(inner, found);
@@ -217,6 +241,10 @@ function analysisFound(
   const summary = summarize(analysis, found.entry, found.ends, found.isAsync);
   return {
     summary,
+    suppliedInvocation:
+      analysis.nodes.invocation !== undefined &&
+      !analysis.invocationOrdered &&
+      found.ends.returns.some(({ state }) => state.invocation === 'done'),
     violations: [
       ...[...analysis.violations.values()].flatMap((at) => [...at.values()]),
       ...nestedViolations,
@@ -245,7 +273,9 @@ function isAsyncSite(site: NodeOf<string>): boolean {
 function entryState(analysis: BodyAnalysis): FlowState {
   const { nodes } = analysis;
   const reach = new ReachState(allowedBy(nodes, analysis.context.facts.pairs));
-  const relevant = nodes.inputs.filter((slot) => nodes.isRelevant(slot.node));
+  const relevant = nodes.inputs.filter(
+    (slot) => slot.input.kind !== 'invocation' && nodes.isRelevant(slot.node),
+  );
   for (const slot of relevant) {
     reach.fresh(slot.node);
     reach.markEscaped(slot.node);
@@ -265,7 +295,23 @@ function entryState(analysis: BodyAnalysis): FlowState {
       }
     }
   }
-  return { reach, canon: new Map(), callees: new Map(), gives: new Map() };
+  return inputsAtEntry(nodes, reach);
+}
+
+function inputsAtEntry(nodes: Nodes, reach: ReachState): FlowState {
+  const state: FlowState = {
+    reach,
+    invocation: nodes.invocation === undefined ? undefined : 'pending',
+    canon: new Map(),
+    callees: new Map(),
+    gives: new Map(),
+  };
+  for (const { input, value, type } of nodes.inputs) {
+    if (input.kind === 'parameter' && type?.kind === 'function') {
+      state.callees.set(value, { kind: 'parameter', index: input.index });
+    }
+  }
+  return state;
 }
 
 /** `cell`, an input at a variable's cell, holding what the variable starts as. */
@@ -292,7 +338,7 @@ function givenContent(nodes: Nodes, reach: ReachState, slot: InputSlot): NodeId 
   if (type === undefined) {
     return undefined;
   }
-  const content = nodes.path(slot.node, { kind: 'behind' }, 'through', type);
+  const content = nodes.path(slot.node, { kind: 'behind' }, type);
   reach.fresh(content);
   reach.markEscaped(content);
   reach.copy(slot.value, content);

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-24
 tags: [language, spec]
 ---
 
@@ -21,8 +21,9 @@ struct Announcement:
 extern fn announcements(user: String) -> Queue<Announcement>   # Queue as declared in §20.1
 
 ista async fn announce(text: String, users: Array<String>, visibleFor: time.Duration):
+    const hold = holder()
     for user in users:
-        hold _ = announcements(user).sendRevertible(Announcement{text: text})
+        hold announcements(user).sendRevertible(Announcement{text: text})
     await time.delay(visibleFor)
     # function ends: every unread copy is retracted
 ```

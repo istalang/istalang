@@ -82,7 +82,6 @@ const operations: OperationHandlers = {
   call: () => true,
   callValue: () => true,
   suspend: () => true,
-  keep: () => true,
   release: () => true,
   unknown: () => true,
 };

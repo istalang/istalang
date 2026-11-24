@@ -113,6 +113,32 @@ describe('after an edit inside a callee', () => {
     });
   });
 
+  it('keeps callers cached across inert edits before a callback', () => {
+    const textOf = (prefix: readonly string[]) =>
+      [
+        'shared struct Node { next: Node? = none }',
+        'fn dispose(self: Node): ()',
+        'fn install(dest: Node, make: fn() -> Node):',
+        ...prefix,
+        '  const value = make()',
+        '  dest->next = value',
+        'ista fn caller():',
+        '  const dest = new Node{}',
+        '  const child = new Node{}',
+        '  for _ in 0..2: install(dest, fn(): child)',
+      ].join('\n');
+    const first = stdProgramOf({ 'main.ista': textOf(['  const before = 1']) });
+    const second = stdProgramOf({ 'main.ista': textOf([]) }, first);
+    const third = stdProgramOf({ 'main.ista': textOf(['  const before = 2']) }, second);
+    const entered = checkedAfter(checkedFirst(first), second);
+    expect(entered).toMatchObject({ analysed: ['install'], codes: [], asFresh: true });
+    expect(checkedAfter(entered.checker, third)).toMatchObject({
+      analysed: ['install'],
+      codes: [],
+      asFresh: true,
+    });
+  });
+
   it('changing its summary, analyses its callers again, and finds what they now do', () => {
     const textOf = (body: string) =>
       [

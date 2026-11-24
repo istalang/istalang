@@ -111,7 +111,9 @@ function prepared(builder: FlowBuilder, node: Call, call: ResolvedCall | undefin
   };
   const receiver = call?.receiver;
   if (receiver !== undefined) {
-    if (builder.body.chainOf(node) === undefined) {
+    if (receiver === calledName(node) && parameterAt(0)?.reference !== true) {
+      passed.push({ kind: 'value', value: calleeValue(builder, node) });
+    } else if (builder.body.chainOf(node) === undefined) {
       pass(receiver, 0);
     } else {
       passed.push({ kind: 'value', value: stepTarget(builder, node, receiver) });

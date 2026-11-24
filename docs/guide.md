@@ -255,7 +255,7 @@ ista async fn pay(req: Req) -> Result<String>:
     Ok(receipt)
 ```
 
-- **Must-use:** Futures, `Result`s, disposables and unions holding one cannot be ignored. Consume with `await`, `match` or `?`, bind to `_ =` / `hold _ =`, or discard with `drop expr`.
+- **Must-use.** Consume a future, Result or disposable, or store it. `_ = e` explicitly ignores a Result with no known disposable payload (§16).
 - **`panic("msg")` -> `Never`:** discards the uncommitted segment and freezes the instance at its last snapshot.
 
 ### 2.8 Persistence (§14)
@@ -291,18 +291,18 @@ const both = (await a, await b)
 Resources (pending futures, slots, inboxes, revertible sends, and shared/extern structs with `fn dispose(self: T)`) are disposed synchronously when their last holder ends.
 
 ```ista statements
-_ = startJob()              # held until this block ends
-hold _ = startJob()         # held until the function ends, even when written in a loop
-hold(rows) _ = startJob()   # held until the loop or block labelled rows ends
-drop x                      # release now
-_ = defer log("exited")     # runs when the block ends, however it ends
-hold _ = defer log("done")  # runs when the function ends
+const pending = startJob()
+drop pending                # release this reference now
+const hold = holder()
+hold startJob()             # keep the job as long as hold lives
+hold onExit log("exited")   # run when the holder releases this cleanup
 ```
 
 ```ista
 ista async fn approve(req: Req, roles: Array<String>) -> String:
+    const hold = holder()
     for role in roles:
-        hold _ = reviewQueue(role).sendRevertible(req) # kept until approve returns
+        hold reviewQueue(role).sendRevertible(req) # kept until approve returns
     …
     # when approve returns by any path, every unread review request is retracted
 ```
@@ -319,7 +319,7 @@ import helper from './helper'                     # relative to this file
 ```
 
 - **Import lists and renames.** Bare names stay on one line, `import a, b as bee from 'x'`; a longer list goes in parentheses and may break one name per line: `import (approve, decide as decidePurchase) from 'purchase/approve'`. Only an alias is in scope, so `import f as length` clashes with the prelude's `length`.
-- **Prelude (no import needed):** `Int`, `Float`, `Bool`, `String`, `None`, `Unit`, `Never`, `Optional`, `Result`/`Ok`/`Err`, `Error`, `Step`, `Range`, `RangeEnd`, `Array`, `Map`, `Slot`, `Future`, `Resolver`, `WeakRef`, `Instance`, `Shared`, `Deferred`, `Waypoint`, `Fn`, the marks `Mark`, `Persistence` and `Sendability`, `panic`, `spawn`, `defer`, and built-in traits (`Sendable`, `DataKind`, `Awaitable`, `Disposable`, `Iterable`, `Container`, `Indexable`, `IndexAssignable`, `Convertible`, `Default`, `Stringable`, `Parsable`, `Comparable`, arithmetic/bitwise traits).
+- **Prelude (no import needed):** `Int`, `Float`, `Bool`, `String`, `None`, `Unit`, `Never`, `Optional`, `Result`/`Ok`/`Err`, `Error`, `Step`, `Range`, `RangeEnd`, `Array`, `Map`, `Slot`, `Future`, `Resolver`, `WeakRef`, `Instance`, `Shared`, `Deferred`, `Waypoint`, `Fn`, the marks `Mark`, `Persistence` and `Sendability`, `panic`, `spawn`, `Holder`, `holder`, `onExit`, `start`, and built-in traits (`Sendable`, `DataKind`, `Awaitable`, `Disposable`, `Iterable`, `Container`, `Indexable`, `IndexAssignable`, `Convertible`, `Default`, `Stringable`, `Parsable`, `Comparable`, arithmetic/bitwise traits).
 - **Standard library modules (§13.1, §19.2)**
   - `'inbox'`: `Inbox`, `Revertible`
   - `'strings'`: `indexOf`, `lastIndexOf`, `startsWith`, `endsWith`, `slice`, `split`, `trim`, `trimStart`, `trimEnd`, `padStart`, `padEnd`, `repeat`, `replace`, `replaceAll`, `toUpperCase`, `toLowerCase`, `format`, `graphemes`, `utf16Length`. A String receiver finds these methods in `strings`, as in `s.replaceAll(a, b)` or `t.format(value)`. With a namespace import, `strings.format(t, value)` passes the receiver by position.
@@ -374,6 +374,6 @@ Only `*.test.ista` files may import `'testing'` (`Suite`, `Test`, `test`, `group
 **Mutation, references, and lifetimes**
 - **`const` is deeply immutable** (`const xs = [1]; xs.push(2)` is an error), stopping only at handles (`const u = new Lease{…}; u->renewals += 1` is valid). Shared struct fields use `->` (`u.renewals` is an error); `new` is used if and only if constructing a `shared struct`.
 - **Reference rules:** `&` stands only before a call argument (`&x`). Passing two element/shared-field references in one call (`f(&xs[i], &xs[j])`, `f(&u->a, &w->b)`) or passing `&xs[i]` / `&u->a` to an async function is a compile error (copy into a local `let`, pass `&local`, and assign back).
-- **Loop lifetimes:** `_ = q.sendRevertible(m)` or `_ = asyncCall()` inside a loop disposes at the end of **each iteration**; use `hold _ = …` to keep it alive until the enclosing function returns.
+- **Loop lifetimes.** A variable declared in a loop releases its holdings at the end of the iteration. A holder declared outside the loop keeps them across iterations.
 - **Boundaries:** Handles and plain `fn` values are not `Sendable` and cannot cross `spawn` or `extern`. A `sendable fn` (all captures sendable) is what `spawn` takes, but has no JSON form and cannot cross `extern` or `json`.
-- **`defer` is a function:** a bare `defer f(x)` is an error, since the `Deferred` it gives must be kept (`_ = defer f(x)`), and `x` is computed where it is written; pass a lambda, `_ = defer(fn(): …)`, to read variables when it runs.
+- **Cleanup timing.** `const cleanup = onExit f(x)` evaluates `x` when registering the cleanup. `onExit(fn(): f(x))` reads the captured variable when cleanup runs.

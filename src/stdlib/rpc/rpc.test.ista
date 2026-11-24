@@ -16,7 +16,7 @@ ista async fn servingTwoCalls() -> (Array<Result<Int>>, Array<String>):
   const method = rpc.create<Int, Int>()
   const gate = Slot.create<Unit>()
   let log: Array<String> = []
-  hold _ = method.onMessage(async fn(n: Int): {
+  const server = method.onMessage(async fn(n: Int): {
     log.push("start " + n)
     await gate.take()
     log.push("end " + n)
@@ -33,7 +33,7 @@ ista async fn servingTwoCalls() -> (Array<Result<Int>>, Array<String>):
 fn rpcSuite() -> Array<Test>: [
   test("replies with what the handler returns", async fn(): {
     const double = rpc.create<Int, Int>()
-    hold _ = double.onMessage(fn(n: Int): n * 2)
+    const server = double.onMessage(fn(n: Int): n * 2)
     assertEq(await double.call(21), Ok(42))
   })
   ...runAndReRun(
@@ -43,8 +43,8 @@ fn rpcSuite() -> Array<Test>: [
   )
   test("shares the calls among its servers, each call going to one", async fn(): {
     const method = rpc.create<Int, String>()
-    hold _ = method.onMessage(fn(n: Int): "a" + n)
-    hold _ = method.onMessage(fn(n: Int): "b" + n)
+    const firstServer = method.onMessage(fn(n: Int): "a" + n)
+    const secondServer = method.onMessage(fn(n: Int): "b" + n)
     await runtime.commit()
     const (first, second) = (method.call(1), method.call(2))
     assertEq([await first, await second], [Ok("a1"), Ok("b2")])
@@ -65,8 +65,9 @@ fn rpcSuite() -> Array<Test>: [
   test("withdraws a call its caller lets go of before a server takes it", async fn(): {
     const method = rpc.create<Int, Int>()
     let served: Array<Int> = []
-    drop method.call(1)
-    hold _ = method.onMessage(fn(n: Int): { served.push(n); n })
+    const withdrawn = method.call(1)
+    drop withdrawn
+    const server = method.onMessage(fn(n: Int): { served.push(n); n })
     assertEq(await method.call(2), Ok(2))
     assertEq(served, [2])
   })

@@ -15,7 +15,7 @@ ista fn onAwait(self: RaceReads, done: Resolver<Int, "ista">):
 
 ista async fn fill(s: Slot<Int>):
   await runtime.commit()
-  _ = s.put(7)
+  const offer = s.put(7)
 
 live async fn main() -> (Int, Int):
   await runtime.run(runtime.id()) _main()
@@ -25,8 +25,8 @@ ista async fn _main() -> (Int, Int):
   const t = Slot.create<Int>()
   const r1 = s.read()
   const r2 = t.read()
-  _ = fill(s)
-  _ = fill(t)
+  const fillingFirst = fill(s)
+  const fillingSecond = fill(t)
   const firstWon = await RaceReads{first: r1, second: r2}
   const secondWon = await RaceReads{first: r2, second: r1}
   (firstWon, secondWon)

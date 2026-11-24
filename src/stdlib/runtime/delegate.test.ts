@@ -49,7 +49,7 @@ function purchaseOf(steps: readonly Step[]): {
     const written = {
       awaited: `  got = got + await ${job}`,
       started: `  started.push(${job})`,
-      dropped: `  drop ${job}`,
+      dropped: `  { const pending = ${job}; drop pending }`,
     } satisfies Record<Exclude<Step, 'commit'>, string>;
     return written[step];
   });
@@ -129,7 +129,8 @@ describe('delegate', () => {
       'ista async fn purchase(id: String) -> String:',
       '  if not started->value:',
       '    started->value = true',
-      '    drop receipt.put(await runtime.delegate charge(id))',
+      '    const offer = receipt.put(await runtime.delegate charge(id))',
+      '    drop offer',
       '  await receipt.read()',
     );
     const stopped = await startToEnd(
@@ -216,7 +217,8 @@ describe('delegate', () => {
     const { host, calls } = countingHost();
     const droppedBeforeCommit = running(
       'ista async fn purchase(id: String) -> String:',
-      '  drop runtime.delegate charge("dropped")',
+      '  const pending = runtime.delegate charge("dropped")',
+      '  drop pending',
       '  const polled = select:',
       '    case runtime.delegate charge("polled"):',
       '      "polled"',
@@ -285,7 +287,7 @@ describe('delegate', () => {
         "import * as time from 'time'",
         'extern live async fn waitCancel(id: String) -> String',
         'ista const kept = new Shared<Future<String, "ista">?>{value: none}',
-        'ista async fn start() -> String:',
+        'ista async fn startJob() -> String:',
         '  kept->value = runtime.delegate waitCancel("o1")',
         '  "started"',
         'ista async fn pause() -> String:',
@@ -293,8 +295,8 @@ describe('delegate', () => {
         '  "paused"',
         'live async fn main() -> String:',
         '  const rt = await runtime.Runtime.open(runtime.hostStore())',
-        '  drop await rt.call("o1") start()',
-        '  drop await rt.call("o1") pause()',
+        '  _ = await rt.call("o1") startJob()',
+        '  _ = await rt.call("o1") pause()',
         '  drop rt',
         '  "disposed"',
       ),
@@ -321,7 +323,7 @@ describe('delegate', () => {
         "import * as time from 'time'",
         'extern fn phase() -> Int',
         'ista const kept = new Shared<Future<String, "ista">?>{value: none}',
-        'ista async fn start() -> String:',
+        'ista async fn waitBeforeRestart() -> String:',
         '  await time.delay(10ms)',
         '  "started"',
         'ista async fn delegating() -> String:',
@@ -332,9 +334,9 @@ describe('delegate', () => {
         '  "done"',
         'live async fn main() -> String:',
         '  if phase() == 1:',
-        '    return await runtime.run("o1") start()',
+        '    return await runtime.run("o1") waitBeforeRestart()',
         '  const rt = await runtime.Runtime.open(runtime.hostStore())',
-        '  _ = rt.call("o1") delegating()',
+        '  const pending = rt.call("o1") delegating()',
         '  match await rt.call("o1") waitDone():',
         '    case Ok(v): v',
         '    case Err(e): e.message',

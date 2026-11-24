@@ -44,6 +44,7 @@ import { type Holder, placeHolds } from './body.ts';
 import { cycleOf } from './cycles.ts';
 import { giveResult, withWatched } from './given.ts';
 import type { Owner } from './places.ts';
+import { changeValue, mayReassign } from './value-change.ts';
 
 /** How a call is made: where, giving what, of which callee, and whether it gives its future. */
 interface CallMade {
@@ -96,7 +97,7 @@ function calledBack(at: At, node: NodeId, given: readonly NodeId[], seen: Set<No
   seen.add(node);
   const known = state.callees.get(node);
   if (known?.kind === 'closure') {
-    const bindings = closureBindings(at, known, node, []);
+    const bindings = closureBindings(at, known, node);
     const parameters = known.flow.parameters.map(
       (_, index) => ({ kind: 'parameter', index }) as const,
     );
@@ -122,6 +123,9 @@ function calledBack(at: At, node: NodeId, given: readonly NodeId[], seen: Set<No
 
 /** What `summary` does to what its inputs are bound to: its effects, leaks and unseen code. */
 function applyEffects(at: At, summary: Summary, bound: (input: Input) => Bound): void {
+  for (const input of summary.reassigns) {
+    mayReassign(at, bound(input));
+  }
   for (const effect of summary.effects) {
     const from = bound(effect.from);
     if (sameInput(effect.from, effect.to)) {
@@ -260,11 +264,10 @@ function written(at: At, holder: Bound, value: NodeId, inside: boolean): void {
   } else if (owner.kind === 'heap') {
     analysis.link(state, owner.holder, value, inside);
     for (const place of inside ? [] : holder.nodes) {
-      placeHolds(state, owner.holder, place, value);
+      placeHolds(at, owner.holder, place, value);
     }
   } else {
-    state.reach.contain(owner.variable, value);
-    analysis.endPathsFrom(state, owner.variable);
+    changeValue(at, owner.variable, { kind: 'mutation', from: value });
   }
 }
 

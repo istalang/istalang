@@ -19,8 +19,7 @@
  * - **Code no path reaches is kept,** in blocks nothing jumps to, so every construct the text holds
  *   is in the graph; code checking ruled out (§11.1) was never checked, and is left out.
  * - **Releases** are where the code releases, which lowering writes as said (lowering/flow/): a block
- *   releases its variables at its end and where an exit leaves it, keeping first what its `hold`s
- *   keep, which the scope a `hold` names releases where it ends; `drop` releases its variable; a
+ *   releases its variables at its end and where an exit leaves it. `drop` releases its variable. A
  *   statement releases its temporaries at its end, a header (a condition, a guard, a `match`'s
  *   subject) on each path out of it, a block the temporaries of its value but that value. A
  *   `return` releases everything, a function's own block included. Assigning a variable ends what
@@ -31,7 +30,6 @@ import { memo } from '../../../foundation/structures/memo.ts';
 import type { VariableEntity } from '../../binder/entities.ts';
 import type { Await, Expression, FieldLoopHeader, Select } from '../../syntax/expressions/index.ts';
 import type { Relation } from '../../syntax/expressions/operators.ts';
-import type { LabelledScope } from '../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import type { Type } from '../types/type/index.ts';
@@ -184,11 +182,6 @@ export type Operation = { readonly site: NodeOf<string> } & (
     }
   | { readonly op: 'suspend'; readonly site: Await | Select; readonly awaited: readonly ValueId[] }
   | {
-      readonly op: 'keep';
-      readonly values: readonly ValueId[];
-      readonly until: LabelledScope | 'function';
-    }
-  | {
       readonly op: 'release';
       readonly values: readonly ValueId[];
       readonly reason: 'end' | 'drop';
@@ -304,7 +297,6 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
       return [operation.callee, ...operation.arguments.flatMap(argumentValues)];
     case 'suspend':
       return operation.awaited;
-    case 'keep':
     case 'release':
       return operation.values;
     default: {

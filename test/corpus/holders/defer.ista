@@ -1,8 +1,7 @@
 # outcome: "7: body, inner, ran 0, iteration 0, iteration 1, ran 2, iteration 2, returning, last 5, held 3, outer"
-# `defer f(x)` gives a disposable calling `f(x)` when released, `x` computed now (§16): kept by `_`,
-# when its block ends, however it ends, a loop body's at the end of each iteration, `continue`
-# included; kept by `hold _`, when its function ends. Several released together run in reverse,
-# last first, and what the function returns is computed before they run.
+# `onExit f(x)` computes x now and calls f when its owner is released (§16). A loop iteration's
+# local ends even on continue. A function-local holder keeps a cleanup across an inner block.
+# Cleanups run newest first, after computing the return value.
 
 import * as runtime from 'runtime'
 
@@ -10,18 +9,19 @@ fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]
 
 ista fn blocks(log: Shared<Array<String>>) -> Int:
-  _ = defer note(log, "outer")
+  const hold = holder()
+  hold onExit note(log, "outer")
   let count = 3
   if true:
-    hold _ = defer note(log, "held " + String(count))
-    _ = defer note(log, "inner")
+    hold onExit note(log, "held " + String(count))
+    const cleanup = onExit note(log, "inner")
     note(log, "body")
   for i in 0..3:
-    _ = defer note(log, "iteration " + String(i))
+    const cleanup = onExit note(log, "iteration " + String(i))
     if i == 1: continue
     note(log, "ran " + String(i))
   count = 5
-  _ = defer note(log, "last " + String(count))
+  hold onExit note(log, "last " + String(count))
   note(log, "returning")
   7
 

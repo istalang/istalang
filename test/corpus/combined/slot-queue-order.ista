@@ -17,10 +17,10 @@ live async fn main() -> Array<String>:
 ista async fn _main() -> Array<String>:
   const log = Inbox.create<String>()
   const s = Slot.create<Int>()
-  hold _ = reader(log, s, "r1", false)
-  hold _ = reader(log, s, "t1", true)
-  hold _ = reader(log, s, "r2", false)
-  hold _ = reader(log, s, "t2", true)
+  const firstRead = reader(log, s, "r1", false)
+  const firstTake = reader(log, s, "t1", true)
+  const secondRead = reader(log, s, "r2", false)
+  const secondTake = reader(log, s, "t2", true)
   const p1 = s.put(10)
   const p2 = s.put(20)
   await p1
@@ -31,7 +31,7 @@ ista async fn _main() -> Array<String>:
     case log.receive() as x: x
     else: "empty"
   out.push(probe)
-  _ = s.put(7)
+  const lastPut = s.put(7)
   const t = await s.take()
   out.push("last " + t.toString())
   out

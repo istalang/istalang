@@ -67,31 +67,8 @@ export const operationWriters: {
   call: called,
   callValue: calledValue,
   suspend: awaited,
-  keep: (writer, { values, until, site }) => {
-    const { code } = writer.context;
-    const { span } = site;
-    for (const value of values) {
-      const list = writer.holdLists.listOf(writer.context, until, writer.typeOf(value), span);
-      const longer = code.allocate(code.typeOf(list));
-      const item = code.copy(writer.registerOf(value), span);
-      code.emit({
-        kind: 'array',
-        span,
-        dst: longer,
-        elements: [
-          { value: list, spread: true },
-          { value: item, spread: false },
-        ],
-      });
-      code.letGo([list], span);
-      code.emit({ kind: 'move', span, dst: list, src: longer });
-    }
-    writer.release(
-      values.map((value) => writer.registerOf(value)),
-      span,
-    );
-  },
-  release: (writer, { values, site }) => writer.release(writer.registersEnding(values), site.span),
+  release: (writer, { values, site }) =>
+    writer.context.code.letGo(writer.registersEnding(values), site.span),
   unknown: ({ context }, { site }) =>
     unreachable(
       `A ${site.kind} at ${site.span.from} of module ${context.module}, which checking found a mistake in, is lowered.`,
@@ -329,7 +306,7 @@ function compareOperands(
     match.side === 'right' ? [left.register, fitted] : [fitted, right.register];
   const result = equal(context, site.span, pair, isNegated);
   if (fitted !== source.register) {
-    writer.release([fitted], site.span);
+    context.code.letGo([fitted], site.span);
   }
   return result;
 }
@@ -353,7 +330,7 @@ function called(writer: FlowWriter, operation: Of<'call'>): void {
   passed.leave();
   writer.define(into, dst, span, operation);
   if (done !== undefined) {
-    writer.release([done], span);
+    writer.context.code.letGo([done], span);
   }
 }
 

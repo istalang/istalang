@@ -89,7 +89,8 @@ export const cyclicPrograms: readonly CyclicCase[] = [
       'const p = new Parent{}',
       'const ch = new Child{}',
       'p->child = ch',
-      'drop new BadDispose{p, ch}',
+      'const linked = new BadDispose{p, ch}',
+      'drop linked',
     ],
     extra: [
       'shared struct BadDispose { p: Parent, ch: Child }',
@@ -216,11 +217,11 @@ export const cyclicPrograms: readonly CyclicCase[] = [
   {
     name: 'a nominal struct converted to a shape holding `any`',
     body: [
-      'const h = Holder{l: Impl}',
+      'const h = Wrapper{l: Impl}',
       'const shaped: { l: any(Linker) } = h',
       'shaped.l.connect(a, a)',
     ],
-    extra: ['struct Holder { l: Impl }'],
+    extra: ['struct Wrapper { l: Impl }'],
   },
   {
     name: 'an optional array `Array<Impl>?` converted to `Array<any(Linker)>?`',
@@ -302,7 +303,7 @@ export const cyclicPrograms: readonly CyclicCase[] = [
   },
   {
     name: 'an async call linking its arguments before an `await` it never returns from',
-    body: ['drop linkAndHang(a, b)', 'b->next = a'],
+    body: ['const pending = linkAndHang(a, b)', 'drop pending', 'b->next = a'],
     extra: [
       'ista async fn linkAndHang(x: Node, y: Node):',
       '  x->next = y',
@@ -331,7 +332,7 @@ export const cyclicPrograms: readonly CyclicCase[] = [
       'ista async fn holdDeref(w: WeakRef<Owner>):',
       '  const strong = w.deref()',
       '  await runtime.commit()',
-      '  _ = strong',
+      '  drop strong',
     ],
   },
   {

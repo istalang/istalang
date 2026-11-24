@@ -1,15 +1,15 @@
-# error: 1003 at 13:10
+# error: 1003 at 13:9
 # error: 1011 at 15:16
 # Raw strings are expressions here. A backslash ending a template line
 # is invalid, and an unclosed template runs to the end of the file.
 
 fn main():
-  drop(1)
+  _ = 1
   """Too late."""
   if true:
     """Not a declaration."""
-    drop(2)
+    _ = 2
   const docs = """A value."""
-  drop(`a\
-  b`)
+  _ = `a\
+  b`
   const open = `open

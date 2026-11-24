@@ -27,7 +27,7 @@
  */
 
 import type { Call, CallArgument, DeferredCall } from '../../syntax/expressions/calls.ts';
-import type { Expression, Lambda } from '../../syntax/expressions/index.ts';
+import type { Expression, Lambda, MemberAccess } from '../../syntax/expressions/index.ts';
 import { signedNumberOf } from '../../syntax/expressions/literals/numbers.ts';
 import { constantTextOf } from '../../syntax/expressions/literals/templates.ts';
 import {
@@ -157,9 +157,14 @@ function madeLater(building: Building, deferred: DeferredCall): Lambda | undefin
 function hoisted(building: Building, call: Call): (given: Expression | undefined) => Call {
   const { context } = building;
   const read = calleeRead(context, call);
+  const name = calledName(call);
   let { callee, isOptional } = call;
+  const withArguments = (target: Identifier | MemberAccess) =>
+    call.callee.kind === 'TypeApplication' && name !== call.callee
+      ? built(building, 'later', { ...call.callee, target })
+      : target;
   if (read.kind === 'value') {
-    callee = constant(building, call.callee);
+    callee = withArguments(constant(building, name));
   } else if (read.kind === 'member') {
     const { access } = read;
     const receiver = context.sugars.operand(context, access.target);
@@ -171,15 +176,11 @@ function hoisted(building: Building, call: Call): (given: Expression | undefined
     const members = membersNamed(context.checker, context.module, access.member.text, looked);
     const clash = callClash(access.member, looked, members);
     if (valuedMember(members) !== undefined && clash === undefined) {
-      callee = constant(building, call.callee);
+      callee = withArguments(constant(building, name));
       isOptional ||= chained;
     } else {
       const target = constant(building, access.target);
-      const member = built(building, 'later', { ...access, target, isOptional: chained });
-      callee =
-        call.callee.kind === 'TypeApplication'
-          ? built(building, 'later', { ...call.callee, target: member })
-          : member;
+      callee = withArguments(built(building, 'later', { ...access, target, isOptional: chained }));
     }
   }
   const written = call.arguments.map((argument) => argumentHoisted(building, argument));

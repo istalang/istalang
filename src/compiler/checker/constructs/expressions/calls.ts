@@ -54,7 +54,11 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { insideOptional } from '../../resolution/calls/inside-optional.ts';
-import { resolveCall, type WrittenArgument } from '../../resolution/calls/resolve/index.ts';
+import {
+  resolveCall,
+  type WrittenArgument,
+  type WrittenCall,
+} from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation, stops } from '../../resolution/calls/stopped-operations.ts';
 import { staticTargetOf } from '../../resolution/choosing/argument-homes.ts';
 import {
@@ -326,14 +330,6 @@ function callMethod(
     receiver,
     hint: insideReceiver,
   });
-}
-
-/** A call with plain arguments, each checked unless the chosen function decides its type. */
-interface WrittenCall {
-  readonly node: Call;
-  readonly expected: Type | undefined;
-  readonly typeArguments: readonly Type[] | undefined;
-  readonly written: readonly WrittenArgument[];
 }
 
 function callEntity(

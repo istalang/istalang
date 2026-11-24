@@ -1,8 +1,8 @@
 # error: 5026 at 21:18
-# error: 5060 at 25:23
-# error: 5060 at 26:15
-# error: 2100 at 27:15
-# error: 5001 at 28:20
+# error: 5060 at 25:22
+# error: 5060 at 26:14
+# error: 2100 at 27:14
+# error: 5001 at 28:19
 # A template's values need a toString that gives a string, and a value inside their braces (§3.1). A
 # tagged template is a call, so its values must fit the tag's parameters; a template with values
 # isn't computed at compile time (§5.1).
@@ -22,7 +22,7 @@ const computed = `a ${1}`
 
 fn main():
   const opaque = Opaque{x: 1}
-  drop(`no text for ${opaque}`)
-  drop(`odd ${Odd{x: 1}}`)
-  drop(`empty ${}`)
-  drop(tag`wrong ${"text"}`)
+  _ = `no text for ${opaque}`
+  _ = `odd ${Odd{x: 1}}`
+  _ = `empty ${}`
+  _ = tag`wrong ${"text"}`

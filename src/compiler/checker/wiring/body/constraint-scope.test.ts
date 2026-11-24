@@ -29,7 +29,7 @@ const declarations = [
   'fn id<T>(x: T) -> T: x',
   'fn empty<U>() -> Array<U>: []',
   'struct Box<X> { value: X }',
-  'struct Holder<T> { box: Box<T>, other: T }',
+  'struct Envelope<T> { box: Box<T>, other: T }',
   'struct Pair<T> { a: T, b: T }',
   'struct Two<T, U> { a: T, b: U }',
   'struct Plain { a: Int }',
@@ -140,7 +140,7 @@ describe('a literal naming its type, where no scope is open', () => {
   it('abandons refused or mismatched items and records solved field and spread types on failure', () => {
     expect(messagesOf('{ _ = Plain{...empty()}; 0 }')).toEqual(['Expected Plain, found Array<?>.']);
     expect(messagesOf('{ _ = Plain{a: empty()}; 0 }')).toEqual(['Expected Int, found Array<?>.']);
-    expect(messagesOf('{ _ = Holder{box: empty(), other: 1}; 0 }')).toEqual([
+    expect(messagesOf('{ _ = Envelope{box: empty(), other: 1}; 0 }')).toEqual([
       'Expected Box<Int>, found Array<?>.',
     ]);
     expect(messagesOf('{ _ = Pair{a: 1, b: 2, bad: empty()}; 0 }')).toEqual([

@@ -19,9 +19,9 @@ struct Limits { low: Int = 1, high: Int = 10 }
 
 const wide = Limits{high: 100}
 
-struct Holder<T> { items: Array<T> = [], label: String = "held" }
+struct ItemList<T> { items: Array<T> = [], label: String = "held" }
 
-const holder = Holder<Int>{}
+const list = ItemList<Int>{}
 
 fn radius(shape: Shape) -> Float:
   match shape:
@@ -46,5 +46,5 @@ ista async fn _main() -> String:
     String(radius(circle))
     String(wide.low)
     String(wide.high)
-    String(holder.items.length())
+    String(list.items.length())
   ].join(" ")

@@ -23,7 +23,7 @@ function entryNames(declarations: string, calls: readonly string[]): readonly st
     "import * as runtime from 'runtime'",
     'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
     'ista async fn _main() -> Int:',
-    ...calls.map((call) => `  drop ${call}`),
+    ...calls.map((call, index) => `  const result${index} = ${call}`),
     '  0',
   ].join('\n');
   return compiledEncoded(program).definition.functions.map((entry) => entry.name);

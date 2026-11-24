@@ -51,7 +51,7 @@ describe('transient variables: one value per outermost call', () => {
       'fn nested(callback: fn(Int) -> String) -> String:',
       '  transient let depth = 0',
       '  depth += 1',
-      '  _ = defer(fn(): {',
+      '  const cleanup = onExit(fn(): {',
       '    depth -= 1',
       '  })',
       '  callback(depth)',
