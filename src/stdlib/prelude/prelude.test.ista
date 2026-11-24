@@ -70,9 +70,11 @@ fn arrays() -> Array<Test>: [
     })
     test("some and every", fn(): {
       assert([1, 2].some(isEven))
+      assert([1, 2].any(predicate: isEven))
       assert(not [1, 3].some(isEven))
       assert([2, 4].every(isEven))
       assert(not [2, 3].every(isEven))
+      assert(not [2, 3].all(predicate: isEven))
       const empty: Array<Int> = []
       assert(not empty.some(isEven))
       assert(empty.every(isEven))
@@ -141,6 +143,7 @@ fn maps() -> Array<Test>: [
   test("includes a key exactly when it has one", fn(): {
     const ages = ["ada": 36]
     assert(ages.includes("ada") and ages.has("ada") and not ages.includes("bob"))
+    assert(ages.containsKey("ada") and not ages.contains("bob"))
   })
 ]
 

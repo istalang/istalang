@@ -13,6 +13,7 @@
  */
 
 import type { Checker } from '../../../compiler/checker/check.ts';
+import { writtenFunctionOf } from '../../../compiler/checker/surface/resolved-call.ts';
 import { unwrapped } from '../../../compiler/checker/types/fitting/unwrapped.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
 import type { ModuleId, Program } from '../../../compiler/program/program.ts';
@@ -81,7 +82,7 @@ function functionCallHelp(checker: Checker, at: CallAt): SignatureHelp | undefin
   }
   return {
     signatures: functions.map((callee) => ({
-      ...signatureOf(checker, callee.function),
+      ...signatureOf(checker, writtenFunctionOf(callee)),
       activeParameter: writtenParameter(callee, at, argument),
     })),
     active: calls.length > 1 ? undefined : 0,

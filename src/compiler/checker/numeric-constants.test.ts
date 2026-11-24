@@ -10,7 +10,7 @@ import { checkProgram } from './check.ts';
 import { decimal, outcome } from './numeric-constants.test-kit.ts';
 
 it('constructs integers and exact fractional aliases at their destination', async () => {
-  const lib = 'const price = 1_2.345678901234567891e-1\nconst two = 2';
+  const lib = 'const ((price)) = 1_2.345678901234567891e-1\nconst two = 2';
   const source =
     decimal +
     `import price, two from 'lib'

@@ -92,6 +92,8 @@ export function isDisposeFunction(
   return (
     declaration.name.text === disposeFunction &&
     declaration.owner === undefined &&
+    // Runtime hooks require their own implementation. A bodyless alias cannot register one.
+    checker.inputs.hasImplementation(checker.moduleOf(declaration), declaration) &&
     !isRuntimeDispose(checker, declaration)
   );
 }

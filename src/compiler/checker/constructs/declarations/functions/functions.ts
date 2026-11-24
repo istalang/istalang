@@ -21,6 +21,7 @@ import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import { headResult } from '../../../types/type/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';
+import { functionAliases } from './function-aliases.ts';
 import { declaredResultOf } from './signatures.ts';
 
 /** What ProgramChecker gives the unit: how to check a body against its declared result. */
@@ -46,6 +47,7 @@ function sameOptionalType(first: Type | undefined, second: Type | undefined): bo
 }
 
 export class FunctionChecks {
+  readonly functionAliasOf: CheckerContext['functionAliasOf'];
   readonly #checker: CheckerContext;
   readonly #declaredResults: EntryTable<CheckerNote, FunctionDeclaration, Type | undefined>;
   readonly #results: EntryTable<CheckerNote, FunctionDeclaration, Type>;
@@ -53,6 +55,7 @@ export class FunctionChecks {
 
   constructor({ checker, checkBody }: FunctionSeams) {
     this.#checker = checker;
+    this.functionAliasOf = functionAliases(checker);
     const { entries } = checker;
     this.#declaredResults = entries.table({
       name: 'declared results',

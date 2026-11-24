@@ -179,10 +179,11 @@ export function functionGivenAsValue(
   if (typeParametersOf(declaration.typeParameters).length > 0 || isMethod(declaration)) {
     return [];
   }
-  const parameters = checker.parametersOf(declaration).map(({ node, type, reference }) => ({
+  const defaults = checker.lookup.parameterDefaultsOf(declaration);
+  const parameters = checker.parametersOf(declaration).map(({ node, type, reference }, index) => ({
     type,
     reference,
-    hasDefault: node.defaultValue !== undefined,
+    hasDefault: defaults[index] === true,
     isRest: node.isRest,
   }));
   return givenAsValue(presenting, {

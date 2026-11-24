@@ -11,6 +11,7 @@ import type { Lambda } from '../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../syntax/tree/node.ts';
 import type {
   Entity,
+  NamespaceEntity,
   TypeEntity,
   VariableEntity,
   VariantEntity,
@@ -89,6 +90,13 @@ export interface Bindings {
   readonly entityOf: (module: ModuleId, name: Identifier) => Entity | undefined;
   /** The standard declaration of an intrinsic type in this program, if supplied. */
   readonly primitiveNamed: (name: PrimitiveName) => TypeEntity | undefined;
+  /** The module a namespace import loaded, and a member the reader can name through it (§13.1). */
+  readonly namespaceModule: (namespace: NamespaceEntity) => ModuleId | undefined;
+  readonly namespaceMember: (
+    reader: ModuleId,
+    namespace: NamespaceEntity,
+    name: string,
+  ) => Entity | undefined;
   /** Public names and their contributing bindings, including conflicts (§13.1). */
   readonly publicationsOf: (module: ModuleId) => ReadonlyMap<string, Publication>;
   readonly exportsOf: (module: ModuleId) => ReadonlyMap<string, Entity>;

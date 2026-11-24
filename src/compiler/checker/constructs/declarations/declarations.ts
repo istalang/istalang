@@ -56,6 +56,7 @@ import { namesMemberParameter } from '../../types/traits/struct-keys.ts';
 import { namesOneType } from '../../types/type/index.ts';
 import { outcomeOf } from '../../types/type/well-known.ts';
 import { checkWrittenKeys } from '../../types/written/key-types.ts';
+import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkFiniteAlias, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';
 
@@ -109,10 +110,15 @@ function checkPack(
   }
 }
 
-function checkFunction(checker: CheckerContext, node: FunctionDeclaration): void {
+function checkFunction(
+  checker: CheckerContext,
+  node: FunctionDeclaration,
+  place: 'module' | 'trait' = 'module',
+): void {
   const module = checker.moduleOf(node);
   checkTypeParameters(checker, node);
   checker.annotations.of(module, node, functionPlace(node));
+  checkFunctionHeader(checker, module, node, place);
   checker.parametersOf(node);
   checker.defaultsOf(node);
   checker.resultOf(node);
@@ -233,7 +239,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     checkTypeParameters(checker, node);
     for (const member of node.members) {
       if (member.kind === 'FunctionDeclaration') {
-        checkFunction(checker, member);
+        checkFunction(checker, member, 'trait');
         refuseRequiredDefaults(checker, module, member);
         refusePatterns(checker, module, member, "a trait's requirement");
       } else if (member.kind === 'FieldDeclaration') {

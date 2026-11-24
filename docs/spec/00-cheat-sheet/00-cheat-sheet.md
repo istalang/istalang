@@ -74,6 +74,7 @@ vs.map(Result.Ok)                  # and named as a value, as any function is
 vs.map(Result.Ok<Int, String>)     # given type arguments, as a call is
 Req{...req, value: "new"}          # updated copy
 userId: Int @JsonName{"user_id"}   # annotation on a field
+@AliasFor{"next"} fn advance(n: Int) -> Int   # next must name one original function
 ```
 
 **Functions, traits and generics**

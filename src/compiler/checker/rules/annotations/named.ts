@@ -1,35 +1,50 @@
-/**
- * One annotation the toolchain reads, found among an item's (§5.5): what the std's declarations
- * say that no code shows, read by the rules that need it (lifetimes' `@Holds` and `@Keeps`,
- * parametricity's `@_Parametric`). An item written with none, as most are, reads no checked
- * annotation, since rules ask at every step of walks over types and calls.
- */
-
-import type { WellKnownDeclaration } from '../../../../foundation/language/well-known/index.ts';
-import type {
-  ExternStructDeclaration,
-  FunctionDeclaration,
-} from '../../../syntax/declarations/index.ts';
+/** An annotation's struct head can be known before its value. Checking an unrelated constant's callbacks during call resolution can introduce an artificial cycle. */
+import type { Entity, TypeEntity, VariableEntity } from '../../../binder/entities.ts';
+import type { ModuleId } from '../../../program/program.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { annotationPath, unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import { wholeBindingName } from '../../../syntax/statements/targets.ts';
+import { lastName } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { type CheckedAnnotation, functionPlace } from '../../surface/checked-annotation.ts';
 
-type Reader = Pick<CheckerContext, 'annotations' | 'moduleOf' | 'wellKnownEntity'>;
-
-/** The annotation `known` among `declaration`'s, if it has it. */
-export function annotationNamed(
-  checker: Reader,
-  declaration: ExternStructDeclaration | FunctionDeclaration,
-  known: WellKnownDeclaration,
-): CheckedAnnotation | undefined {
-  if (declaration.annotations === undefined) {
-    return undefined;
+/** A struct type supplied by a written name, a constant's type, or its initialized value's head. */
+export function annotationTypeHead(
+  checker: CheckerContext,
+  origin: ModuleId,
+  value: Expression,
+): TypeEntity | undefined {
+  let module = origin;
+  let path = annotationPath(value);
+  const seen = new Set<VariableDeclaration>();
+  while (path !== undefined) {
+    const entity = checker.bindings.entityOf(module, lastName(path));
+    if (entity?.kind === 'type') {
+      return entity.declaration.kind === 'StructDeclaration' ? entity : undefined;
+    }
+    if (!isWholeConstant(entity) || seen.has(entity.owner)) {
+      return undefined;
+    }
+    const { owner: declaration, module: declaringModule } = entity;
+    seen.add(declaration);
+    module = declaringModule;
+    if (declaration.type !== undefined) {
+      const declared = checker.resolveType(module, declaration.type);
+      return declared.kind === 'nominal' ? declared.entity : undefined;
+    }
+    path = annotationPath(unparenthesized(declaration.initializer));
   }
-  const entity = checker.wellKnownEntity(known);
-  const module = checker.moduleOf(declaration);
-  const place =
-    declaration.kind === 'FunctionDeclaration'
-      ? functionPlace(declaration)
-      : { kind: 'struct' as const, isExtern: true };
-  const annotations = checker.annotations.of(module, declaration, place);
-  return annotations.find((annotation) => annotation.type.entity === entity);
+  return undefined;
+}
+
+/** Destructuring names one part, whose type need not be the initializer's type. */
+function isWholeConstant(
+  entity: Entity | undefined,
+): entity is VariableEntity & { readonly owner: VariableDeclaration; readonly module: ModuleId } {
+  return (
+    entity?.kind === 'variable' &&
+    entity.module !== undefined &&
+    entity.owner.kind === 'VariableDeclaration' &&
+    wholeBindingName(entity.owner) !== undefined
+  );
 }

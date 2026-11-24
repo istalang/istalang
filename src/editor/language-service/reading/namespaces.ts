@@ -12,8 +12,6 @@ export function importedModule(
   { bindings, program }: Checker,
   namespace: NamespaceEntity,
 ): ProgramModule | undefined {
-  const importer = bindings.moduleOf(namespace);
-  const imported =
-    importer && program.modules.get(importer)?.directiveTargets.get(namespace.declaration);
+  const imported = bindings.namespaceModule(namespace);
   return imported && program.modules.get(imported);
 }

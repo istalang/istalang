@@ -44,3 +44,15 @@ struct Time:
 fn op_add(left: Time, right: Duration) -> Time:     # Time + Duration
     Time{value: left.value + right.value}
 ```
+
+## Standard function aliases
+
+The array and future predicate/combinator spellings and the unique membership targets use `@AliasFor` (§5.5). The prelude’s `includes` has several declarations, so `Array.contains` is an ordinary forwarding method. Array predicates and future combinators use opposite canonical names. The `in` operator keeps its operator spelling (§10.2).
+
+| Receiver or module | Alias | Target |
+| --- | --- | --- |
+| `Array<T>` | `any(predicate)`, `all(predicate)` | `some(test)`, `every(test)` |
+| `Array<T>`, `String` | `contains` | `includes` |
+| `Map<K, V>` | `contains`, `containsKey`, `includes` | `has` |
+| `WeakMap<K, V>` | `includes` | `has` |
+| `futures` | `some(futures)`, `every(futures)` | `any(futures)`, `all(futures)` |

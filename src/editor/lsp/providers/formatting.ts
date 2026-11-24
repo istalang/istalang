@@ -5,7 +5,6 @@
  * file, and a bare `any` is respelled as the program groups it, as `ista fmt` respells it.
  */
 
-import { formatModule } from '../../../formatter/format.ts';
 import { moduleIdOfUri, rangeOf } from '../locations.ts';
 import type { Provider } from './provider.ts';
 
@@ -15,7 +14,7 @@ export const formatting: Provider = {
     connection.onDocumentFormatting(({ textDocument }) => {
       const module = moduleIdOfUri(textDocument.uri);
       const tree = workspace.treeOf(module);
-      const formatted = tree && formatModule(tree, workspace.anyGroupingsOf(module));
+      const formatted = workspace.formattedText(module);
       if (tree === undefined || formatted === undefined || formatted === tree.source.text) {
         return [];
       }

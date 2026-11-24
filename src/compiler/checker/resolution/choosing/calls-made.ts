@@ -8,12 +8,16 @@
  * ever called by such a call.
  */
 
-import type { FunctionCall, ResolvedCall } from '../../surface/resolved-call.ts';
+import {
+  callCandidate,
+  type FunctionCall,
+  type ResolvedCall,
+} from '../../surface/resolved-call.ts';
 import type { Application } from './choice.ts';
 
 /** The call the application's candidate, instantiated, makes, binding its arguments as chosen. */
 export function callMade(
-  application: Pick<Application, 'candidate' | 'binding'>,
+  application: Pick<Application, 'candidate' | 'binding' | 'signature'>,
   instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>,
 ): ResolvedCall {
   const { declaration, requirement, origins } = application.candidate;
@@ -32,7 +36,7 @@ export function callMade(
   return {
     kind: 'function',
     origins,
-    function: declaration,
+    ...callCandidate(declaration, application.signature.declaration),
     typeArguments: instantiation.typeArguments,
     witnesses: instantiation.witnesses,
     binding: application.binding,

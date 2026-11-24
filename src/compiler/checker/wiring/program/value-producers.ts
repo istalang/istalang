@@ -10,6 +10,7 @@ import {
   signedNumberOf,
 } from '../../../syntax/expressions/literals/numbers.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import { wholeBindingName } from '../../../syntax/statements/targets.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isValueExpression } from '../../surface/checked-body.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
@@ -39,8 +40,7 @@ export function valueProducers(
     if (
       declaration.isMutable ||
       declaration.type !== undefined ||
-      declaration.targets.length !== 1 ||
-      declaration.targets[0]?.kind !== 'NamePattern'
+      wholeBindingName(declaration) === undefined
     ) {
       return undefined;
     }

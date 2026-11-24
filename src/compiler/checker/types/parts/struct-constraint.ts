@@ -5,8 +5,10 @@
  * Resolving one from syntax is ../traits/struct-constraints.ts's.
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
+import { type Equality, sameItems } from '../../../../foundation/structures/equality.ts';
+import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { constraintText, typeText } from '../text/type-text.ts';
+import type { Constraint, Type } from '../type/index.ts';
 import type {
   ConstraintSet,
   EntryRule,
@@ -39,29 +41,71 @@ export function substituteStructConstraint(
   };
 }
 
-/** Whether two struct constraints are alike in every part, as a taken-over result must be. */
+interface ConstraintComparison {
+  readonly type: Equality<Type>;
+  readonly trait: Equality<Constraint>;
+  readonly list: <T>(equal: Equality<T>) => Equality<readonly T[]>;
+}
+
+const spelling: ConstraintComparison = {
+  type: sameNormalFormSpelled,
+  trait: sameConstraintSpelled,
+  list: sameItems,
+};
+
+/** A signature preserves the set of requirements. Source ordering and alias spellings do not constrain a value. */
+export function equalConstraintBounds(a: ConstraintSet, b: ConstraintSet): boolean {
+  return compareSet(a, b, meaning);
+}
+
+function sameSetOf<T>(equal: Equality<T>): Equality<readonly T[]> {
+  return (a, b) =>
+    a.every((x) => b.some((y) => equal(x, y))) && b.every((y) => a.some((x) => equal(x, y)));
+}
+const meaning: ConstraintComparison = {
+  type: sameNormalForm,
+  trait: sameConstraint,
+  list: sameSetOf,
+};
+
+/** Incremental reuse preserves the spelling, including the written order of nested constraints. */
 export function sameStructConstraint(
   first: StructConstraintModel,
   second: StructConstraintModel,
+): boolean {
+  return compareStruct(first, second, spelling);
+}
+
+function compareSet(
+  first: ConstraintSet,
+  second: ConstraintSet,
+  by: ConstraintComparison,
+): boolean {
+  return (
+    by.list(by.trait)(first.traits, second.traits) &&
+    by.list<StructConstraintModel>((a, b) => compareStruct(a, b, by))(first.structs, second.structs)
+  );
+}
+
+function compareStruct(
+  first: StructConstraintModel,
+  second: StructConstraintModel,
+  by: ConstraintComparison,
 ): boolean {
   const sameRule = (one: EntryRule | undefined, other: EntryRule | undefined): boolean => {
     if (one === undefined || other === undefined) {
       return one === other;
     }
     if (one.kind === 'type') {
-      return other.kind === 'type' && sameNormalFormSpelled(one.type, other.type);
+      return other.kind === 'type' && by.type(one.type, other.type);
     }
-    return (
-      other.kind === 'meets' &&
-      sameItems(sameConstraintSpelled)(one.traits, other.traits) &&
-      sameItems(sameStructConstraint)(one.structs, other.structs)
-    );
+    return other.kind === 'meets' && compareSet(one, other, by);
   };
   return (
-    sameItems(
-      (one: NamedEntry, other: NamedEntry) =>
-        one.name === other.name && sameRule(one.rule, other.rule),
-    )(first.named, second.named) && sameRule(first.others, second.others)
+    by.list<NamedEntry>((a, b) => a.name === b.name && sameRule(a.rule, b.rule))(
+      first.named,
+      second.named,
+    ) && sameRule(first.others, second.others)
   );
 }
 

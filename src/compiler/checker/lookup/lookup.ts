@@ -6,13 +6,20 @@
  */
 
 import type { ModuleId } from '../../program/program.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import { argumentValue } from '../../syntax/expressions/arguments.ts';
+import type { Call } from '../../syntax/expressions/calls.ts';
 import type { MemberAccess } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
+import { calledName } from '../../syntax/expressions/readings.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
+import { valuedMember } from '../constructs/expressions/access/member-access.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/holding-body.ts';
+import { signatureOf } from '../resolution/choosing/choice.ts';
+import { membersNamed, methodsNamed } from '../resolution/choosing/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries, TypeMembers } from '../surface/denotation.ts';
 import { isSimpleKindBound } from '../types/traits/data-kind.ts';
 import { knownConstraints } from '../types/traits/known-constraints.ts';
@@ -28,6 +35,10 @@ export class Lookup implements LookupQueries {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
+  }
+
+  parameterDefaultsOf(declaration: FunctionDeclaration): readonly boolean[] {
+    return signatureOf(this.#checker, declaration).parameters.map(({ hasDefault }) => hasDefault);
   }
 
   denotationsOf(module: ModuleId, name: Identifier): readonly Denotation[] {
@@ -51,6 +62,36 @@ export class Lookup implements LookupQueries {
 
   accessibleMembersOf(module: ModuleId, type: Type, access?: MemberAccess): TypeMembers {
     return accessibleMembersOf(this.#checker, module, type, access);
+  }
+
+  memberCallTargets(
+    module: ModuleId,
+    name: string,
+    call: Call,
+    body: JoinedBody,
+  ): readonly FunctionDeclaration[] | undefined {
+    const access = calledName(call);
+    if (access.kind !== 'MemberAccess') {
+      return undefined;
+    }
+    const { target } = access;
+    const { bindings } = this.#checker;
+    const qualifier = target.kind === 'Identifier' ? bindings.entityOf(module, target) : undefined;
+    if (qualifier?.kind === 'namespace') {
+      const entry = bindings.namespaceMember(module, qualifier, name);
+      return entry?.kind === 'functions' ? entry.overloads : [];
+    }
+    const type = body.typeOf(target);
+    if (type === undefined) {
+      return [];
+    }
+    const receiver = this.#checker.producerOf(module, target, type);
+    if (valuedMember(membersNamed(this.#checker, module, name, receiver)) !== undefined) {
+      return [];
+    }
+    const argumentTypes = call.arguments.map((arg) => body.typeOf(argumentValue(arg)));
+    const { met, unmet } = methodsNamed(this.#checker, module, name, { receiver, argumentTypes });
+    return [...met, ...unmet].map((candidate) => candidate.declaration);
   }
 
   shownConstraintsOf(type: Type): readonly Constraint[] {

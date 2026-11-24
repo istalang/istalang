@@ -10,6 +10,8 @@ tags: [language, spec]
 
 # 6.1 Function declarations
 
+A bodyless module function can name a single original function with `@AliasFor` (§5.5). Calls use the labels written on the alias and run the matching implementation.
+
 ```ista
 fn total(items: Array<Int>) -> Int:                        # may not await
     ...

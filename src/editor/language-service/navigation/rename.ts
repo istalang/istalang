@@ -6,8 +6,7 @@
  * renaming either spells the shorthand out (`first: renamed`, `first as renamed`). What renaming at
  * a name renames is what finding its references finds (declarations.ts `NameAt.targets`).
  *
- * A rename that could change what a program means, rather than how it is spelled, is refused
- * (human decision, 2026-10-29), with the reason:
+ * A rename that could change what the program means is refused with its reason:
  * - a declaration of a std module, which the toolchain ships;
  * - a declaration some name denotes together with another of that name, as an import names every
  *   overload of a function: renaming one alone would part them;
@@ -58,6 +57,7 @@ import { entryFunction, receiverParameter } from '../../../foundation/language/w
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import type { Span } from '../../../foundation/text/span.ts';
+import { aliasRenameRefusal } from './alias-renames.ts';
 import {
   type DeclaredAt,
   isSamePlace,
@@ -108,14 +108,16 @@ export function renamingAt(
     targets: [target, ...others],
   } = named;
   if (target === undefined || others.length > 0) {
+    const [first] = named.declarations;
     return refused(
       target === undefined
-        ? `\`${spelledName(name)}\` names no declaration that can be renamed.`
+        ? ((first && aliasRenameRefusal(program, first)) ??
+            `\`${spelledName(name)}\` names no declaration that can be renamed.`)
         : `\`${spelledName(name)}\` names several declarations here; rename one where it is declared.`,
     );
   }
   const declared = asDeclared(program, target);
-  const reason = targetRefusal(program, declared);
+  const reason = aliasRenameRefusal(program, declared) ?? targetRefusal(program, declared);
   return reason === undefined ? { kind: 'renamable', name, target: declared } : refused(reason);
 }
 

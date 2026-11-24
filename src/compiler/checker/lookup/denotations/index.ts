@@ -29,6 +29,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/holding-body.ts';
 import type { Denotation } from '../../surface/denotation.ts';
 import { variantFieldNamed } from '../../surface/named-variants.ts';
+import { parameterOfWrittenArgument } from '../../surface/resolved-call.ts';
 import { associatedDeclarationsOn } from '../../types/traits/known-constraints.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
@@ -251,6 +252,11 @@ function madeTypes({ body }: NameSite, call: CallingNode): readonly (Type | unde
 function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonly Denotation[] {
   const { checker, name } = site;
   const [call, ...around] = holders;
+  const [argument] = site.holders;
+  const index =
+    call?.kind === 'Call' && argument?.kind === 'NamedArgument'
+      ? call.arguments.indexOf(argument)
+      : -1;
   const maker = call?.kind === 'Call' ? makerOf(call, around) : undefined;
   const calls = maker === undefined ? [] : (site.body?.callsAt(maker) ?? []);
   return calls.flatMap((each): readonly Denotation[] => {
@@ -261,9 +267,8 @@ function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonl
         variantFieldNamed(checker, builtType(each), built.variant.name.text, name.text),
       );
     }
-    const parameter = checker
-      .parametersOf(called)
-      .find(({ node }) => node.name?.text === name.text);
+    const position = parameterOfWrittenArgument(each, index);
+    const parameter = position === undefined ? undefined : checker.parametersOf(called)[position];
     const declaring = parameter?.node.name;
     const entity =
       declaring === undefined
