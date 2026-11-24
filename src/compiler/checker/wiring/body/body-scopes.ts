@@ -68,7 +68,10 @@ export class BodyScopes implements Scopes {
 
   here(): InScope {
     const scope = this.#current;
-    return (check) => this.#within(scope, check);
+    return (check) => {
+      scope?.includeLocals(this.#seams.locals.held);
+      return this.#current === scope ? check() : this.#within(scope, check);
+    };
   }
 
   holds(type: Type | undefined): boolean {
@@ -167,6 +170,11 @@ export class BodyScopes implements Scopes {
   /** Runs `check` with no scope current: what it gives. */
   suspended<Result>(check: () => Result): Result {
     return this.#within(undefined, check);
+  }
+
+  /** An operation needing open inference can share a scope its caller already opened. */
+  inOpenScope(check: () => Type): Type {
+    return this.isOpen ? check() : this.isolated(check);
   }
 
   /** Runs `check` in a scope of its own, which settles once it is done: its type, settled. */

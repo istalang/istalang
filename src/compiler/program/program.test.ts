@@ -281,7 +281,7 @@ it('validates regex syntax against this program even when it reuses an unchanged
   expect(diagnoseModule(first, idOf('main')).diagnostics.map((d) => d.code)).toContain(
     programDiagnostics.invalidRegex.code,
   );
-  const acceptAll = { checkRegex: () => undefined };
+  const acceptAll = { ...first.stdLiterals, checkRegex: () => undefined };
   const second = programOf(files, { previous: first, stdLiterals: acceptAll });
   expect(moduleAt(second, 'main').tree).toBe(moduleAt(first, 'main').tree);
   expect(diagnoseModule(second, idOf('main')).diagnostics.map((d) => d.code)).not.toContain(

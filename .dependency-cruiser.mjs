@@ -208,6 +208,7 @@ const checkerSurface = [
   'types/parts/type-parts.ts',
   'types/type/type-rules.ts',
   'types/fitting/fit/index.ts',
+  'types/fitting/producer.ts',
   // The selected child conversions and selectors that lowering uses to rebuild values.
   'types/fitting/conversion-parts.ts',
   'types/fitting/expected.ts',

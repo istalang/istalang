@@ -7,6 +7,7 @@
 
 import { memo } from '../../../../foundation/structures/memo.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { TypedProducer } from '../fitting/producer.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, OpenKey, Type } from '../type/index.ts';
 import type { CallVariables } from './variables.ts';
@@ -54,8 +55,7 @@ export interface LowerBound extends Bound {
 }
 
 /** A type a parameter's argument must be at most, or exactly. */
-export interface Bound extends BoundRole {
-  readonly type: Type;
+export interface Bound extends BoundRole, TypedProducer {
   /**
    * The use written in the code that gave it, if one did: a call's, or a place a value is read
    * into; none for the expected type's advice, or a bound one variable hands another (proposal 21,

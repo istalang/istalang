@@ -75,7 +75,7 @@ export function disposeKindsOf(
   return (found?.candidates ?? []).flatMap((candidate) => {
     const kind = kindOfFunction(checker, candidate.declaration);
     // An unmarked `dispose` adds no kind, whatever it takes.
-    const taken = isSimpleMark(kind) ? undefined : selfInference(checker, candidate, type);
+    const taken = isSimpleMark(kind) ? undefined : selfInference(checker, candidate, { type });
     return taken === undefined
       ? []
       : [substitute(kind, taken.inference.substitution(), checker.typeRules)];

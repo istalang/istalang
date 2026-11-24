@@ -20,7 +20,7 @@ import type {
   MemberAccess,
   Spread,
 } from '../../../syntax/expressions/index.ts';
-import { signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
+import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckedConstant } from '../../check.ts';
@@ -90,7 +90,10 @@ class Computation {
         const number = signedNumberOf(node);
         return number === undefined
           ? refused(node)
-          : computed({ kind: 'primitive', value: number.value });
+          : computed({
+              kind: 'primitive',
+              value: number.kind === 'fraction' ? defaultFloat(number.spelling) : number.value,
+            });
       }
       case 'Identifier':
       case 'MemberAccess':

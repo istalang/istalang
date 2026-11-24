@@ -6,7 +6,7 @@
  */
 
 import type { Fitting } from '../fitting/fit/index.ts';
-import { fitOf } from '../fitting/fit/index.ts';
+import { fitOf, matchConversion } from '../fitting/fit/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
@@ -14,7 +14,9 @@ import { declaresDefault } from '../type/field-defaults.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
+import { aggregateGuides, constructionVariable } from './aggregate-agreement.ts';
 import { hasBounds, type Settling, type SettlingView, waitedOn } from './settle.ts';
+import { shapeExpected } from './shape-expectations.ts';
 import {
   type Bound,
   type BoundUse,
@@ -290,6 +292,10 @@ export function expectationOf(
     return errorType;
   }
   seen.add(variable);
+  const shape = shapeExpected(variable, reading, (part) => tentativeIn(part, reading));
+  if (shape !== undefined) {
+    return shape;
+  }
   const { equal, upper } = reading.boundsOf(variable);
   const bound = equal ?? upper.find((each) => !isAdvice(each)) ?? upper.find(isAdvice);
   const found = reading.fixedOf(variable) ?? bound?.type;
@@ -299,12 +305,39 @@ export function expectationOf(
   for (const above of reading.relatedOf(variable).above) {
     const told =
       expectationOf(above, reading, siblings, seen) ??
-      (siblings ? tentativeOf(above, reading) : undefined);
+      (siblings ? siblingType(above, reading) : undefined);
     if (told !== undefined) {
       return told;
     }
   }
   return undefined;
+}
+
+/** Where no one sibling already decides the type, try their joint aggregate destinations. */
+function siblingType(variable: OpenKey, reading: SystemReading): Type | undefined {
+  const tentative = tentativeOf(variable, reading);
+  if (tentative !== undefined) {
+    return tentative;
+  }
+  const { lower, upper } = reading.boundsOf(variable);
+  if (
+    lower.length < 2 ||
+    !lower.some(({ type }) =>
+      openKeysIn(type).some((key) => constructionVariable(key) !== undefined),
+    )
+  ) {
+    return undefined;
+  }
+  const guides = aggregateGuides([variable], settlingViewOf(reading, new Set()));
+  const closed: LowerBound[] = [];
+  for (const bound of lower) {
+    const type = tentativeIn(substitute(bound.type, guides, reading.fitting), reading);
+    if (type === undefined) {
+      return undefined;
+    }
+    closed.push({ ...bound, type });
+  }
+  return reading.join(variable, closed, upper);
 }
 
 /** What has been found so far for `variables`, as a substitution: the types given, else tentative. */
@@ -352,10 +385,11 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
   const { fitting } = reading;
   return {
     rules: fitting,
+    tentative: (type) => tentativeIn(type, reading),
     boundsOf: reading.boundsOf,
     isAtTop: (parameter) => atTop.has(parameter),
     callOf: reading.callOf,
-    fits: (found, expected) => fitOf(found, expected, fitting) !== undefined,
+    fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
     qualifierOf: fitting.qualifierOf,
     takesShape: (target, shape) => takesShape(target, shape, fitting),
     join: reading.join,

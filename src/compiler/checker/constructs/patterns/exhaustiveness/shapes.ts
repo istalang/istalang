@@ -15,9 +15,10 @@
  *   fields no case looked into and `...` for the others beside those one did.
  */
 
+import { decimalKey } from '../../../../../foundation/language/decimal.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
+import { defaultFloat, signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Checker } from '../../../check.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import {
@@ -26,6 +27,7 @@ import {
   constructorsTaken,
 } from '../../../types/algebra/constructors-of.ts';
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
+import type { NumericValue } from '../../../types/fitting/numeric/index.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
@@ -131,9 +133,16 @@ export function nullaryShape(key: NamedKey): Shape {
 }
 
 /** The shape a literal gives, a guard for one that acts as one; its key is its value. */
-export function literalShape(node: Expression): Shape {
-  const key = literalKey(node);
+export function literalShape(node: Expression, constructed?: NumericValue): Shape {
+  if (constructed?.kind === 'decimal') {
+    return nullaryShape(decimalKey(constructed));
+  }
+  const key = constructed?.kind === 'float' ? floatKey(constructed.value) : literalKey(node);
   return key === undefined ? guardShape : nullaryShape(key);
+}
+
+function floatKey(value: number): string {
+  return `FloatLiteral:${value}`;
 }
 
 function literalKey(node: Expression): NamedKey | undefined {
@@ -146,9 +155,9 @@ function literalKey(node: Expression): NamedKey | undefined {
       if (number === undefined) {
         return undefined;
       }
-      return number.kind === 'IntegerLiteral'
+      return number.kind === 'integer'
         ? literalValueKey(number.value)
-        : `${number.kind}:${number.value}`;
+        : floatKey(defaultFloat(number.spelling));
     }
   }
 }

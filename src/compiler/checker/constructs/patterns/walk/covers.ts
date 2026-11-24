@@ -15,6 +15,7 @@
  *   of its kind (members.ts), and a referring constant, a range and a comparison test values.
  */
 
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../../foundation/structures/memo.ts';
 import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
 import type {
@@ -24,10 +25,14 @@ import type {
   PatternPart,
 } from '../../../../syntax/patterns.ts';
 import { type Identifier, lastName } from '../../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
+import { numericType } from '../../../surface/constant-form.ts';
+import { comparisonOf } from '../../../surface/equality-fit.ts';
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import { type CoverJudged, coverJudged } from '../../../types/algebra/coverage.ts';
+import { numericDiagnostic } from '../../../types/fitting/numeric/diagnostics.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { floatType, neverType, noneType } from '../../../types/type/primitives.ts';
 import {
@@ -43,6 +48,7 @@ import { writtenLiteral } from '../../../types/written/written-literals.ts';
  * which all of it does where every part it takes apart takes all of its own (takes.ts).
  */
 interface Cover {
+  readonly problem?: Diagnostic<AnchoredSpan> | undefined;
   readonly covers: Type;
   readonly surely: Type;
 }
@@ -89,8 +95,7 @@ export function resolveHead(
   node: Pattern | PatternPart,
   name: HeadName | undefined,
 ): PatternHead {
-  const fixed = fixedCover(context, node);
-  if (fixed === undefined && name?.binding === undefined) {
+  if (node.kind !== 'LiteralPattern' && node.kind !== 'AnyPattern' && name?.binding === undefined) {
     return { node, name, at: () => undefined };
   }
   const readings = new Map<Type, JudgedCover | undefined>();
@@ -101,7 +106,7 @@ export function resolveHead(
     at: (own) =>
       memo(readings, own, () => {
         const cover =
-          fixed ??
+          fixedCover(context, node, own) ??
           (name?.binding === undefined ? undefined : namedCover(context, name.binding, own));
         if (cover === undefined) {
           return;
@@ -119,16 +124,34 @@ export function resolveHead(
 }
 
 /** What a literal pattern covers (the banner); undefined for a literal written wrong. */
-function literalCover(node: LiteralPattern): Cover | undefined {
+function literalCover(context: BodyContext, node: LiteralPattern, own: Type): Cover | undefined {
   const { value } = node;
   if (value.kind === 'NoneLiteral') {
     return { covers: noneType, surely: noneType };
   }
   const literal = writtenLiteral(value);
+  const number = signedNumberOf(value);
+  if (number !== undefined) {
+    const producer = { type: literal ?? floatType, numeric: number };
+    const match = comparisonOf(context.checker, { type: own }, producer);
+    if (match !== undefined && 'problem' in match) {
+      return {
+        covers: own,
+        surely: neverType,
+        problem: numericDiagnostic(match.problem, value.span, match.producer.type, match.target),
+      };
+    }
+    if (match?.fit.conversion.kind === 'numeric') {
+      return {
+        covers: match.side === 'right' ? numericType(match.fit.conversion.value) : own,
+        surely: neverType,
+      };
+    }
+  }
   if (literal !== undefined) {
     return { covers: literal, surely: literal };
   }
-  return signedNumberOf(value) === undefined ? undefined : { covers: floatType, surely: neverType };
+  return number === undefined ? undefined : { covers: floatType, surely: neverType };
 }
 
 /**
@@ -136,9 +159,13 @@ function literalCover(node: LiteralPattern): Cover | undefined {
  * type: a pattern of no such kind, a name naming nothing a value has, or a variant or a generic
  * type named bare against a part of no nominal type, whose members selection reads instead.
  */
-function fixedCover(context: BodyContext, node: Pattern | PatternPart): Cover | undefined {
+function fixedCover(
+  context: BodyContext,
+  node: Pattern | PatternPart,
+  own: Type,
+): Cover | undefined {
   if (node.kind === 'LiteralPattern') {
-    return literalCover(node);
+    return literalCover(context, node, own);
   }
   if (node.kind === 'AnyPattern') {
     const type = context.resolveType(node.type);

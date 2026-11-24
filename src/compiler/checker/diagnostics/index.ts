@@ -160,6 +160,10 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
     code: 5030,
     message: () => "A 'transient let' declares one name (§7.1).",
   },
+  numericOutOfRange: {
+    code: 5032,
+    message: (target: string) => `This number cannot be represented exactly as ${target}.`,
+  },
   ...genericTemplates,
   ...structKeyTemplates,
   ...varianceTemplates,

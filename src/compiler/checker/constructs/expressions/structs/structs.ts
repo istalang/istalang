@@ -26,6 +26,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { placeholderOf } from '../../../rules/placeholders.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
+import { expectedField, shapeFields } from '../../../types/inference/shape-expectations.ts';
 import { takesShape } from '../../../types/inference/system-reading.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { inFieldOrder } from '../../../types/type/field-order.ts';
@@ -39,6 +40,7 @@ import {
   type UnionType,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { builtItem } from '../literals/built-item.ts';
 import { checkLiteralFields } from './literal-fields/index.ts';
 import { checkRefused, type LiteralShape, type LiteralSpread } from './literal-fields/items.ts';
 import { builtThrough } from './literal-types.ts';
@@ -163,7 +165,7 @@ function checkAnonymousLiteral(
   }
   if (spread === undefined) {
     // A `struct{…}` opens a scope where none is open (wiring/body/scope-protocol.ts).
-    return builtOnceExpected(context, node, freshAnonymous(context, node), expected);
+    return builtOnceExpected(context, node, freshAnonymous(context, node, expected), expected);
   }
   const type = context.expression(spread.node.expression);
   const fromSpread = shapeOf(context, type);
@@ -297,7 +299,12 @@ function memberTaking(context: BodyContext, union: UnionType, shape: Type): Type
  * A `struct{…}` with nothing to take a type from: the shape of its named items, typed by their
  * values (§5.2). Its fields keep the shape's name order, and so do the sources recorded for them.
  */
-function freshAnonymous(context: BodyContext, node: StructLiteral): Type {
+function freshAnonymous(
+  context: BodyContext,
+  node: StructLiteral,
+  expected: Type | undefined,
+): Type {
+  const guides = expected?.kind === 'variable' ? shapeFields(expected.variable) : undefined;
   const given: {
     readonly name: string;
     readonly field: FieldMember;
@@ -307,7 +314,8 @@ function freshAnonymous(context: BodyContext, node: StructLiteral): Type {
   for (const item of node.items) {
     if (item.kind === 'FieldInitializer') {
       const value = itemValue(item);
-      const type = context.part(value);
+      const guide = expectedField(guides, item.name.text, node.items.length);
+      const type = builtItem(context, value, guide);
       if (given.some((each) => each.name === item.name.text)) {
         context.report(checkerDiagnostics.repeatedField(item.name.span, item.name.text));
         fits = false;

@@ -71,7 +71,8 @@ import { Expansion } from '../../rules/expansion/functions.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/externs.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
-import { type Fit, type Fitting, fitOf } from '../../types/fitting/fit/index.ts';
+import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
+import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { resolveAnyType } from '../../types/traits/any-types.ts';
 import { boundKindsOf } from '../../types/traits/data-kind.ts';
@@ -97,6 +98,7 @@ import { type ResolvedTypes, resolvedTypesOf } from './program-resolved-types.ts
 import { programSendability } from './program-sendability.ts';
 import { programTypeRules } from './program-type-rules.ts';
 import { standardNames } from './standard-names.ts';
+import { valueProducers } from './value-producers.ts';
 
 /** What a checker is made with, beside its program. */
 export interface CheckerOptions {
@@ -126,6 +128,7 @@ export class ProgramChecker implements CheckerContext {
   readonly wellKnownEntity: CheckerContext['wellKnownEntity'];
   readonly wellKnownType: CheckerContext['wellKnownType'];
   readonly languageFunctions: CheckerContext['languageFunctions'];
+  readonly producerOf: CheckerContext['producerOf'];
   readonly inputs: ProgramInputs;
   readonly moduleOf = (declaration: Declaration | VariableDeclaration | TypeParameter): ModuleId =>
     this.bindings.declarationModuleOf(declaration) ??
@@ -181,6 +184,7 @@ export class ProgramChecker implements CheckerContext {
     const bindings = bindProgram(program);
     this.bindings = withSynthesizedNames(recordedBindings(this.entries, bindings));
     this.inputs = programInputs(this.entries, program, bindings);
+    this.producerOf = valueProducers(this.entries, this.bindings);
     ({
       wellKnownEntity: this.wellKnownEntity,
       wellKnownType: this.wellKnownType,
@@ -193,9 +197,7 @@ export class ProgramChecker implements CheckerContext {
     this.sendabilityOf = programSendability(this);
     this.#aliases = new Aliases(this, (alias) => this.#aliasModuleOf(alias));
     this.#layouts = new Layouts(this);
-    ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, {
-      layouts: this.#layouts,
-    }));
+    ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, this.#layouts));
     this.#functions = new FunctionChecks({
       checker: this,
       checkBody: (module, declaration, declared) => this.#checkBody(module, declaration, declared),
@@ -314,6 +316,8 @@ export class ProgramChecker implements CheckerContext {
   /** An arrow, so the relation can be passed around on its own (rules/agreement.ts). */
   readonly fitOf = (found: Type, expected: Type): Fit | undefined =>
     fitOf(found, expected, this.fitting);
+  readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>
+    matchConversion(producer, expected, this.fitting);
 
   constraintsOf(parameter: TypeParameter): readonly Constraint[] {
     return this.#typeParameters.constraintsOf(parameter);

@@ -33,6 +33,7 @@ import type {
   ValueId,
 } from '../../checker/surface/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
+import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code-writer.ts';
@@ -87,7 +88,10 @@ export class FlowWriter {
   /** The writes of a variable living in a cell that make its cell (variables.ts). */
   readonly declaring: ReadonlySet<Operation>;
   /** A value converted into the field a key of several names names, by the value it converts. */
-  readonly keyed = new Map<ValueId, ValueId>();
+  readonly keyed = new Map<
+    ValueId,
+    { readonly from: ValueId; readonly numeric: NumericSource | undefined }
+  >();
   #block: BlockId = 0;
   #next: BlockId | undefined;
   readonly #after: Label;

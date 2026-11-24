@@ -279,8 +279,8 @@ describe('literal types (§4)', () => {
     expect(await runMain('Bool', 'const x = none\n  x == none')).toBe(true);
   });
 
-  it('infers base types for literals unless a literal type or union holding one is expected', () => {
-    expect(hoverCodeAt('fn f():', '  const s = "dra‸ft"', '  _ = s')).toEqual(['String']);
+  it('retains a written singleton for inferred and explicitly typed constants', () => {
+    expect(hoverCodeAt('fn f():', '  const s = "dra‸ft"', '  _ = s')).toEqual(['"draft"']);
     expect(
       hoverCodeAt(
         'type Status = "draft" | "sent"',

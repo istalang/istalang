@@ -60,7 +60,7 @@ export class VariableBinding {
     if (filling === undefined) {
       return false;
     }
-    const { kind, written } = this.#target.match();
+    const { kind, written, numeric } = this.#target.match();
     if (kind === 'receiver') {
       const bound = this.#bound(filling);
       return this.#add(variable, { role: 'equal', bound });
@@ -76,6 +76,7 @@ export class VariableBinding {
     const bound: LowerBound = {
       ...this.#bound(literal !== undefined && fresh ? literal : filling),
       fresh,
+      numeric,
       isShape,
       isApart: written?.kind === 'apart',
     };
@@ -140,8 +141,12 @@ export class VariableBinding {
       );
     }
     const { joining } = this.#target;
-    const types = loweredTypes(variable, { lower, upper }, joining);
-    return this.#memberUnionOf(variable) === undefined ? joinOf(types, joining) : sameMember(types);
+    const member = this.#memberUnionOf(variable);
+    const types = loweredTypes(variable, { lower, upper }, joining, member);
+    if (member !== undefined) {
+      return sameMember(types.map(({ type }) => type));
+    }
+    return joinOf(types, joining);
   }
 
   /** A bound of `type` from the match being made: advice for the expected type's, made by its construct. */

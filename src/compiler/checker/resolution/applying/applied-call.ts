@@ -87,26 +87,33 @@ export interface AppliedCall {
 
 /** Applies `request` at once, as the outermost call; undefined after reporting why it can't be made. */
 export function applyCall(context: BodyContext, request: CallApplication): AppliedCall | undefined {
-  const application = chooseCall(context, request);
-  if (application === undefined) {
+  const choice = chooseCall(context, request);
+  if (choice.kind !== 'chosen') {
+    choice.report();
     return undefined;
   }
-  return completeCall(context, request, application);
+  return completeCall(context, request, choice.application);
 }
 
-/**
- * Chooses the function `request` calls, its arguments matched and then advised by the type it is
- * expected to give; undefined after reporting why none can be chosen, unless it `reports` nothing.
- */
-export function chooseCall(
-  context: BodyContext,
-  request: CallApplication,
-  { reports = true }: { readonly reports?: boolean } = {},
-): Application | undefined {
+/** A call can report its failure now, or once its argument types have settled. */
+export type CallChoice =
+  | Extract<Choice, { kind: 'chosen' }>
+  | { readonly kind: 'none' | 'several'; readonly report: () => void };
+
+/** Chooses from the arguments alone. The caller decides when an unchosen call is reported. */
+export function chooseCall(context: BodyContext, request: CallApplication): CallChoice {
   const { checker } = context;
   const candidates = metThroughTraits(checker, request.candidates);
   const given = { written: request.typeArguments, site: request.site, scope: request.scope };
-  const choice = choiceOf(context, candidates, request.arguments, given);
+  const argumentsGiven = request.arguments.map((argument) =>
+    argument.type === undefined ||
+    argument.node === undefined ||
+    argument.numeric !== undefined ||
+    argument.isSpread === true
+      ? argument
+      : { ...argument, ...checker.producerOf(context.module, argument.node, argument.type) },
+  );
+  const choice = choiceOf(context, candidates, argumentsGiven, given);
   if (choice.kind !== 'chosen' && request.arguments.some(({ type }) => holdsOpen(context, type))) {
     // A choice made now first settles what a local's uses still decide of its arguments (Rule 2).
     const settled = request.arguments.map((argument) =>
@@ -116,30 +123,35 @@ export function chooseCall(
     );
     // One nothing decided yet was reported where it was left open, so the choice says no more.
     if (settled.some(({ type }) => type !== undefined && mentionsError(type))) {
-      return undefined;
+      return { kind: 'none', report: () => undefined };
     }
-    return chooseCall(context, { ...request, arguments: settled }, { reports });
+    return chooseCall(context, { ...request, arguments: settled });
   }
   if (choice.kind !== 'chosen') {
     // An argument of the error type was reported already; it fits anything, so a call it leaves no
     // single function for reports nothing more, and one it leaves one still judges the others.
-    if (reports && !request.arguments.some(({ type }) => type?.kind === 'error')) {
-      const askedAgain = () =>
-        chosenWithBudgetHolding(checker, candidates, request.arguments, given) ?? choice;
-      reportUnchosen(context, request, choice, askedAgain);
-    }
-    return undefined;
+    const report = () => {
+      if (!request.arguments.some(({ type }) => type?.kind === 'error')) {
+        const askedAgain = () =>
+          chosenWithBudgetHolding(checker, candidates, argumentsGiven, given) ?? choice;
+        reportUnchosen(context, request, choice, askedAgain);
+      }
+    };
+    return { kind: choice.kind, report };
   }
-  if (candidates.length > 1 && choseOnBudget(context, candidates, request, choice)) {
-    if (reports) {
-      const question = `Which '${request.name}' this calls`;
-      context.report(checkerDiagnostics.questionTooLarge(request.span, question));
-    }
-    return undefined;
+  if (
+    candidates.length > 1 &&
+    choseOnBudget(context, candidates, { ...request, arguments: argumentsGiven }, choice)
+  ) {
+    const question = `Which '${request.name}' this calls`;
+    return {
+      kind: 'none',
+      report: () => context.report(checkerDiagnostics.questionTooLarge(request.span, question)),
+    };
   }
   const { application } = choice;
   application.inference.expect(application.signature.result(), request.expected);
-  return application;
+  return choice;
 }
 
 /**

@@ -12,6 +12,7 @@
 import type { ModuleId } from '../../../program/program.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FoundField } from '../../surface/checked-field.ts';
+import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { fieldOf } from '../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../types/type/index.ts';
 import { metThroughTraits } from '../conformance/trait-calls.ts';
@@ -62,12 +63,12 @@ export function membersNamed(
   checker: CheckerContext,
   module: ModuleId,
   name: string,
-  receiver: Type,
+  receiver: TypedProducer,
 ): NamedMembers {
   return {
-    field: fieldOf(checker, receiver, name),
-    ...calledTaking(checker, topLevelCandidates(checker, module, name, [receiver]), receiver),
-    keyed: keyedIndexes(checker, module, receiver).filter((each) =>
+    field: fieldOf(checker, receiver.type, name),
+    ...calledTaking(checker, topLevelCandidates(checker, module, name, [receiver.type]), receiver),
+    keyed: keyedIndexes(checker, module, receiver.type).filter((each) =>
       servesName(checker, each, name),
     ),
   };
@@ -81,10 +82,15 @@ export function methodsNamed(
   checker: CheckerContext,
   module: ModuleId,
   name: string,
-  argumentTypes: readonly [Type, ...(Type | undefined)[]],
+  args: readonly [TypedProducer, ...{ readonly type: Type | undefined }[]],
 ): Taking {
-  const [receiver] = argumentTypes;
-  const candidates = topLevelCandidates(checker, module, name, argumentTypes);
+  const [receiver] = args;
+  const candidates = topLevelCandidates(
+    checker,
+    module,
+    name,
+    args.map(({ type }) => type),
+  );
   return calledTaking(checker, candidates, receiver).methods;
 }
 
@@ -95,7 +101,7 @@ export function everyMember(
   receiver: Type,
 ): TakingMembers {
   return {
-    ...calledTaking(checker, receiverCandidates(checker, module, receiver), receiver),
+    ...calledTaking(checker, receiverCandidates(checker, module, receiver), { type: receiver }),
     keyed: keyedIndexes(checker, module, receiver),
   };
 }
@@ -104,7 +110,7 @@ export function everyMember(
 function calledTaking(
   checker: CheckerContext,
   candidates: readonly Candidate[],
-  receiver: Type,
+  receiver: TypedProducer,
 ): Omit<TakingMembers, 'keyed'> {
   const { methods, getters } = receiverMembers(metThroughTraits(checker, candidates));
   return {
@@ -113,7 +119,11 @@ function calledTaking(
   };
 }
 
-function taking(checker: CheckerContext, candidates: readonly Candidate[], receiver: Type): Taking {
+function taking(
+  checker: CheckerContext,
+  candidates: readonly Candidate[],
+  receiver: TypedProducer,
+): Taking {
   const byTaking = Map.groupBy(
     candidates,
     (candidate) => selfTaking(checker, candidate, receiver) ?? 'none',

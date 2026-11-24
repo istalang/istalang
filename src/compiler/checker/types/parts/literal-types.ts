@@ -1,6 +1,6 @@
 /**
  * The type a literal takes where a type is expected (§4.3): its literal type only where the
- * expected type asks for one, else its base, so `const s = "draft"` is a `String`. Construction,
+ * expected type asks for one, else its base, so a mutable `s` initialized with `"draft"` is a `String`. Construction,
  * since checking an expression and inferring a type argument both build the type here.
  */
 
@@ -17,7 +17,7 @@ import type { TypeRules } from '../type/type-rules.ts';
  * (`Int - 0`), or a type standing for one member (a member parameter, a member-bounded associated
  * type), each of whose instantiations is one member (§8.1), each also as the element of a
  * one-element tuple the literal converts into (§4.5), so `3` keeps `3` for a `(Int,) - (0,)`;
- * else its base, as `const s = "draft"` makes a `String`.
+ * else its base, as a mutable binding would use.
  */
 export function literalOrBase(
   value: LiteralValue,

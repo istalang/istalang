@@ -158,8 +158,12 @@ function itemsFit(context: BodyContext, node: FieldsLiteral, type: Type): boolea
     const literal = writtenLiteral(unparenthesized(value));
     if (literal !== undefined) {
       return (
-        context.checker.fitOf(
-          literalOrBase(literal.value, field.type, context.checker.fitting),
+        context.checker.fitValue(
+          context.checker.producerOf(
+            context.module,
+            value,
+            literalOrBase(literal.value, field.type, context.checker.fitting),
+          ),
           field.type,
         ) !== undefined
       );

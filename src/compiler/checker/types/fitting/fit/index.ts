@@ -42,16 +42,10 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { TraitDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { areDisjoint, isBelow } from '../../algebra/questions.ts';
-import {
-  hasMember,
-  literalsBase,
-  sameConstraint,
-  sameNormalForm,
-} from '../../identity/identity.ts';
+import { hasMember, sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { layoutDecided, reducesOnceKnown } from '../../parts/type-parts.ts';
-import { partitionMembers } from '../../parts/union-partition.ts';
+import { literalOrBase } from '../../parts/literal-types.ts';
+import { layoutDecided } from '../../parts/type-parts.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { type Answer, budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
@@ -61,17 +55,19 @@ import type { Futures } from '../../type/function-types.ts';
 import type { AnyType, Constraint, Type, UnionType } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { pairedConstraint } from '../../type/paired-parts.ts';
-import { baseOf, isPrimitive } from '../../type/primitives.ts';
+import { isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { fitsAsIs, isValueOf, standsAsIs } from '../as-is.ts';
-import { splitProducts } from '../conversion-parts.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
+import { numericMisfit } from '../numeric/diagnostics.ts';
+import { type NumericRules, numericFit } from '../numeric/index.ts';
+import type { TypedProducer } from '../producer.ts';
+import { numericEvidence } from '../producer.ts';
 import { entersAny } from './any-entry.ts';
-import { type Conversion, madeValueOf } from './conversion.ts';
-import { type Advise, adviseTupleLiterals } from './literal-advice.ts';
-import { asyncFitOf } from './made-async.ts';
-import { singleConversion } from './one-element-tuples.ts';
-import { fitsByParts, type PartsRelation, pairsFit } from './parts.ts';
+import { type Conversion, convertedInto } from './conversion.ts';
+import type { Advise } from './literal-advice.ts';
+import { type PartsRelation, pairsFit } from './parts.ts';
+import { intoSeveral, membersConverted, unionFit } from './union-fit.ts';
 
 /**
  * How a value fits: converted first, then, where `into` is given, put into that union, as its
@@ -98,7 +94,7 @@ export const exactFit: Fit = { conversion: { kind: 'none' } };
  * instantiations a type meets an `any` type's constraints by, the shape a nominal struct's value
  * converts into, if any (§5.2), and the futures an async function's call gives (§6.4).
  */
-export interface Fitting extends TypeRules, Futures {
+export interface Fitting extends TypeRules, Futures, NumericRules {
   readonly shapeOf: StructuralProjection;
   /**
    * The instantiation of `constraint`'s trait `found` meets in its place, through the trait's
@@ -141,7 +137,7 @@ export interface ConversionRules extends Fitting {
  * `ConversionRules` inside one match: the pairs of types whose parts are being related, and the
  * match itself, which parts are fitted by.
  */
-interface Matching
+export interface Matching
   extends Omit<
       ConversionRules,
       'exact' | 'same' | 'entersAny' | 'ordered' | 'attempt' | 'trial' | 'holds'
@@ -156,7 +152,7 @@ interface Matching
 
 /** How `found` fits `expected`; undefined when nothing makes it fit. */
 export function fitOf(found: Type, expected: Type, fitting: Fitting): Fit | undefined {
-  return matchConversion(found, expected, fitting);
+  return matchConversion({ type: found }, expected, fitting);
 }
 
 /**
@@ -164,11 +160,22 @@ export function fitOf(found: Type, expected: Type, fitting: Fitting): Fit | unde
  * put into a union, converted first.
  */
 export function matchConversion(
-  found: Type,
+  producer: TypedProducer,
   expected: Type,
   rules: ConversionRules,
 ): Fit | undefined {
-  return matched(found, expected, matchingWith(rules));
+  const found = producedAgainst(producer, expected, rules);
+  return (
+    matched(found, expected, matchingWith(rules)) ??
+    numericFit(numericEvidence(producer, rules), expected, rules)
+  );
+}
+
+/** Before committing a fit an integer spelling has the very singleton its expected type requests. */
+export function producedAgainst(producer: TypedProducer, expected: Type, rules: Fitting): Type {
+  return producer.numeric?.kind === 'integer' && isPrimitive(producer.type, 'Int')
+    ? literalOrBase(producer.numeric.value, expected, rules)
+    : producer.type;
 }
 
 /**
@@ -252,43 +259,7 @@ function ownConversion(found: Type, expected: Type, rules: Matching): Fit | unde
       ? membersConverted(found, expected, rules)
       : undefined;
   }
-  if (found.kind === 'union') {
-    return rules.attempt(() =>
-      found.members.every((member) => intoMember(member, expected, rules) !== undefined),
-    )
-      ? { conversion: { kind: 'none' }, into: { union: expected } }
-      : (intoAnyMember(found, expected, rules) ?? membersConverted(found, expected, rules));
-  }
-  return intoOneMember(found, expected, rules) ?? splitFit(found, expected, rules);
-}
-
-/**
- * A product whose part is a union, put into the union `expected` as each of its products does,
- * split by the member that part holds (../conversion-parts.ts): `(Int, String | Bool)` fits
- * `(Int, String) | (Int, Bool)`; undefined where one of them doesn't fit.
- */
-function splitFit(found: Type, expected: UnionType, rules: Matching): Fit | undefined {
-  const products = splitProducts(found);
-  return products !== undefined &&
-    rules.attempt(() => products.every((product) => rules.fits(product, expected)))
-    ? { conversion: { kind: 'split', to: expected } }
-    : undefined;
-}
-
-/**
- * A value of `found`, no union, put into the one member of the union `expected` it goes into: its
- * own type's (`ownMember`), else the one it converts into; undefined for none or several.
- */
-function intoOneMember(found: Type, expected: UnionType, rules: Matching): Fit | undefined {
-  const own = ownMember(found, expected, rules);
-  if (own !== undefined) {
-    return { conversion: { kind: 'none' }, into: { union: expected, member: own } };
-  }
-  const [only, ...others] = membersConverting(found, expected, rules);
-  const conversion = only === undefined ? undefined : convertedInto(found, unfolded(only), rules);
-  return conversion === undefined || others.length > 0
-    ? undefined
-    : { conversion, into: { union: expected, member: only } };
+  return unionFit(found, expected, rules);
 }
 
 /**
@@ -310,61 +281,6 @@ function memberParameterFit(found: Type, expected: Type, rules: Matching): Fit |
   return matched(union, expected, rules);
 }
 
-/**
- * How `found`, no union, converts into `expected`, no union either; undefined when it can't. Into a
- * difference `A - P` known now, laid out as an `A`, the conversion is chosen by `A`, and the value
- * it leaves must then hold none of `P`'s (Rule 6): `(0,)` never goes into `Int - 0`. One over a
- * type not known yet converts nothing until an instantiation decides it (§4.2).
- */
-function convertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
-  if (expected.kind !== 'difference' || reducesOnceKnown(expected)) {
-    return ownConvertedInto(found, expected, rules);
-  }
-  const { of, minus } = expected;
-  let conversion: Conversion | undefined;
-  const held = rules.attempt(() => {
-    conversion = rules.exact(of, found) ? { kind: 'none' } : convertedInto(found, of, rules);
-    if (conversion === undefined) {
-      return false;
-    }
-    // Another value it makes goes in whole (Rule 6), any literal it holds open kept there (§4.3).
-    const made = madeValueOf(found, conversion);
-    if (made !== undefined) {
-      return rules.fits(made, expected);
-    }
-    adviseTupleLiterals(found, minus, { advise: rules.advise, rules });
-    return rules.holds(areDisjoint(found, minus, rules));
-  });
-  return held ? conversion : undefined;
-}
-
-/** `convertedInto`, `expected` no difference known now. */
-function ownConvertedInto(found: Type, expected: Type, rules: Matching): Conversion | undefined {
-  const made = asyncFitOf(found, expected, rules);
-  if (made !== undefined) {
-    return { kind: 'async', to: made };
-  }
-  const single = singleConversion(found, expected, rules.exact);
-  if (single !== undefined) {
-    return { kind: single };
-  }
-  if (expected.kind === 'any') {
-    return rules.entersAny(found, expected) ? { kind: 'any', to: expected } : undefined;
-  }
-  if (expected.kind === 'anonymous') {
-    const shape = found.kind === 'anonymous' ? found : rules.shapeOf(found);
-    if (shape !== undefined && rules.exact(expected, shape)) {
-      return { kind: 'shape', to: expected };
-    }
-  }
-  if (isLiteralOf(found, expected, rules.exact)) {
-    return { kind: 'base' };
-  }
-  return rules.attempt(() => fitsByParts(found, expected, rules))
-    ? { kind: 'parts', to: expected }
-    : undefined;
-}
-
 /** Whether `type` is built of parts a conversion may convert one by one (§8.1). */
 function hasParts(type: Type): boolean {
   return (
@@ -372,107 +288,6 @@ function hasParts(type: Type): boolean {
     type.kind === 'tuple' ||
     type.kind === 'anonymous' ||
     type.kind === 'function'
-  );
-}
-
-/**
- * A union whose members each fit `expected`, one converted by its parts at least, so the whole union
- * converts member by member (§8.1): `Int | Array<Int>` into `Int? | Array<Int?>`, and, as an
- * instantiation may collapse the union expected, `Array<Int?> | Array<Int>` into `Array<Int?>`,
- * a type built of parts; never into a type parameter, which a union fills only as a whole.
- */
-function membersConverted(found: UnionType, expected: Type, rules: Matching): Fit | undefined {
-  return rules.attempt(() => found.members.every((member) => rules.fits(member, expected)))
-    ? { conversion: { kind: 'parts', to: expected } }
-    : undefined;
-}
-
-/**
- * Whether `found` is a literal type, or a union of literals, all of `base`'s base; the keys of a
- * struct not known yet are String literals too (§5.2).
- */
-function isLiteralOf(
-  found: Type,
-  base: Type,
-  exact: (expected: Type, found: Type) => boolean,
-): boolean {
-  return membersOf(found).every(
-    (member) =>
-      (member.kind === 'literal' || member.kind === 'keys') && exact(base, baseOf(member)),
-  );
-}
-
-/**
- * A union converted whole into the one `any` member of `expected` that each of its members meets,
- * then put into it (§4.2): `Email | Sms` fits `any(Named)?`; undefined when no one member takes it.
- */
-function intoAnyMember(found: UnionType, expected: UnionType, rules: Matching): Fit | undefined {
-  const [only, ...others] = expected.members.filter(
-    (member): member is AnyType =>
-      member.kind === 'any' && rules.trial(() => rules.entersAny(found, member)),
-  );
-  return only === undefined || others.length > 0 || !rules.entersAny(found, only)
-    ? undefined
-    : { conversion: { kind: 'any', to: only }, into: { union: expected, member: only } };
-}
-
-/**
- * A member of `expected` that `member`, a member of a union found, goes into: its own, its base
- * when it is a literal or a member parameter standing for one (`literalsBase`), or an `any`
- * member holding its values (§4.2, the algebra's `isBelow`), which holds it as its own type; or
- * undefined.
- */
-function intoMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
-  const holding = (each: Type): each is AnyType =>
-    each.kind === 'any' && mustHold(isBelow(member, each, rules), budgetReadingOf(rules));
-  return (
-    ownMember(member, expected, rules) ??
-    baseMember(member, expected, rules) ??
-    expected.members.find(holding)
-  );
-}
-
-/** The member of `expected` that `member`'s values are values of as their base, if any. */
-function baseMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
-  const base = literalsBase(rules.memberUnionOf(member) ?? member);
-  return base !== undefined && hasMember(expected, base) ? base : undefined;
-}
-
-/**
- * The member of `expected` that is `found`'s own type: one written without a type parameter, else
- * one written with one that takes it, so inference binds a parameter only to what the others
- * don't take (§8.1).
- */
-function ownMember(found: Type, expected: UnionType, rules: Matching): Type | undefined {
-  const { fixed, open } = partitionMembers(expected.members);
-  const isOwn = (member: Type) => rules.exact(member, found);
-  return fixed.find(isOwn) ?? open.find(isOwn);
-}
-
-/**
- * The members of the union `expected` that a value of `found`, no union and of none of its members'
- * own types, converts into: each tried alone, leaving nothing behind, so what one binds never
- * decides another, and the one it goes into converted again for good.
- */
-function membersConverting(found: Type, expected: UnionType, rules: Matching): readonly Type[] {
-  return expected.members.filter((member) =>
-    // A recursive member stands for what it unfolds to (§4.6), which is what converts.
-    rules.trial(() => convertedInto(found, unfolded(member), rules) !== undefined),
-  );
-}
-
-/**
- * Whether a value of `found` would go into a union `expected` as several of its members, each by
- * a conversion: a fit refused as ambiguous rather than as a mismatch.
- */
-function intoSeveral(found: Type, expected: Type, fitting: Fitting): boolean {
-  if (expected.kind !== 'union' || found.kind === 'union') {
-    return false;
-  }
-  const rules = matchingWith(fitting);
-  return (
-    ownMember(found, expected, rules) === undefined &&
-    membersConverting(found, expected, rules).length > 1
   );
 }
 
@@ -502,10 +317,15 @@ export function isExact(fit: Fit): boolean {
 export function misfitOf(
   fitting: Fitting,
   at: AnchoredSpan,
-  found: Type,
+  producer: TypedProducer,
   expected: Type,
 ): Diagnostic<AnchoredSpan> {
-  if (!intoSeveral(found, expected, fitting)) {
+  const found = producer.type;
+  const problem = numericMisfit(fitting, producer, expected, at);
+  if (problem !== undefined) {
+    return problem;
+  }
+  if (!intoSeveral(found, expected, matchingWith(fitting))) {
     return typeMismatchOf(at, expected, found);
   }
   const [foundText = '', expectedText = ''] = typeTextsTogether([found, expected]);

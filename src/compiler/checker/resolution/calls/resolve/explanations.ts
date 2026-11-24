@@ -212,7 +212,9 @@ function explainMisfit(context: BodyContext, argument: WrittenArgument, expected
     return;
   }
   if (type !== undefined && !isPlaceholder(type)) {
-    context.report(misfitOf(context.checker.fitting, node.span, type, expected));
+    const { checker, module } = context;
+    const producer = checker.producerOf(module, node, type);
+    context.report(misfitOf(checker.fitting, node.span, producer, expected));
   } else {
     // Checked on its own, as nothing the scope holds tells it what to be.
     context.expectSettled(node, expected);

@@ -259,16 +259,23 @@ function compared(
   }
 }
 
-/** `a ?? b`: the value inside `a`, or else `b`'s value, evaluated only then. */
+/** Branch before applying the left producer's fit: only the unwrapped value is constructed. */
 function nullishFlow(builder: FlowBuilder, node: Binary): ValueId {
-  const whole = builder.expression(node.left);
+  const whole = builder.unfitted(node.left);
   const result = builder.temporaryOf(node);
   const join = builder.newBlock();
-  presentOr(builder, whole, { site: node, into: result }, () => {
+  const steps = builder.body.fitsAt(node.left);
+  const [first] = steps;
+  const inside = first === undefined ? result : builder.temporary(node.left, first.from);
+  presentOr(builder, whole, { site: node, into: inside }, () => {
     const right = builder.expression(node.right);
     builder.emit({ op: 'copy', site: node, into: result, from: right, fit: undefined });
     builder.end({ kind: 'goto', to: join });
   });
+  if (first !== undefined) {
+    const value = builder.converted(node.left, inside, steps);
+    builder.emit({ op: 'copy', site: node, into: result, from: value, fit: undefined });
+  }
   builder.continueIn(join);
   return result;
 }

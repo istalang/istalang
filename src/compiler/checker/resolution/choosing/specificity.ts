@@ -80,7 +80,9 @@ function takesAsDeclared(
 ): boolean {
   const callArguments = given.callArguments.map((argument, index) => {
     const slot = narrow.slots.get(index);
-    return slot === undefined ? argument : { ...argument, type: slot.type, literal: undefined };
+    return slot === undefined
+      ? argument
+      : { ...argument, type: slot.type, literal: undefined, numeric: undefined };
   });
   const taken = takenBy(checker, wide.signature, {
     callArguments,

@@ -36,12 +36,12 @@ import {
   unaryApplied,
 } from '../../../resolution/calls/operators.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
-import { literalOrBase } from '../../../types/parts/literal-types.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive } from '../../../types/type/primitives.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { checkNullish } from '../access/optionals.ts';
+import { literalAt } from '../literals/literal-types.ts';
 import { checkEquality } from './decided-conditions.ts';
 
 export function checkBinary(context: BodyContext, node: Binary, expected: Type | undefined): Type {
@@ -88,9 +88,7 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type): 
       expected,
     });
   const written = writtenLiteral(node);
-  return written === undefined
-    ? type
-    : literalOrBase(written.value, expected, context.checker.fitting);
+  return written === undefined ? type : literalAt(context, node, written.value, expected);
 }
 
 /**

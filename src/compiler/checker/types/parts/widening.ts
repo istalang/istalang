@@ -17,6 +17,8 @@
  *   optional's inner type widens, kept optional.
  * - **built**, a value just built from literals of items, which converts as its items do (§4.3):
  *   joined, at invariant parts too.
+ * - **inferred**, a stored producer contributing to an inferred type: singleton parts widen, while
+ *   a function retains its qualifiers and a meet or difference its declared constraints.
  * - **expected**, a type expected of values rather than a value's: its function types are made plain
  *   where values of plain ones fail it, while its literal types name what is expected and stay.
  */
@@ -32,7 +34,7 @@ import type { TypeRules } from '../type/type-rules.ts';
 import { mapChildren } from './type-parts.ts';
 
 /** Where a widened type's value comes from, which decides how far widening reaches (the banner). */
-export type WideningOrigin = 'kept' | 'joined' | 'built' | 'expected';
+export type WideningOrigin = 'kept' | 'joined' | 'built' | 'expected' | 'inferred';
 
 /**
  * `type` without its refinements wherever a value of `origin` gives one (the banner); `type` itself
@@ -47,18 +49,10 @@ export function widened(type: Type, origin: WideningOrigin, rules: TypeRules): T
   if (type.kind === 'literal') {
     return origin === 'expected' ? type : baseOf(type);
   }
-  const held = heldWidened(type, origin, rules);
-  return held.kind === 'function'
+  const held = spelledAs(type, widenedChildren(type, origin, rules));
+  return held.kind === 'function' && origin !== 'inferred'
     ? spelledAs(type, functionType({ ...held, send: plainSend }))
     : held;
-}
-
-/**
- * `type` with what a value of it holds widened as `widened` widens it, the whole kept as it is
- * written: a union's members but its literals, and the parts a value of it gives, by their variance.
- */
-export function heldWidened(type: Type, origin: WideningOrigin, rules: TypeRules): Type {
-  return spelledAs(type, widenedChildren(type, origin, rules));
 }
 
 /**
@@ -77,6 +71,9 @@ function convertedBase(type: Type, origin: WideningOrigin, rules: TypeRules): Ty
 }
 
 function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): Type {
+  if (origin === 'inferred' && (type.kind === 'meet' || type.kind === 'difference')) {
+    return type;
+  }
   const widen = (part: Type) => widened(part, origin, rules);
   switch (type.kind) {
     case 'union':

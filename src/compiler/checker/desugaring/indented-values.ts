@@ -24,8 +24,8 @@ import {
   formOf,
   isArrayItem,
   isMapItem,
-  isStructItem,
   type LiteralForm,
+  structItemsOf,
 } from '../../syntax/expressions/literals/indented-values.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import { synthesized } from '../contexts/synthesized.ts';
@@ -45,8 +45,9 @@ const builders: {
     value: IndentedValue,
   ) => StructLiteral | NewStructLiteral | MapLiteral | ArrayLiteral;
 } = {
-  struct: ({ span, type, isNew, entries }) => {
-    const items = entries.filter(isStructItem);
+  struct: (node) => {
+    const { span, type, isNew } = node;
+    const items = structItemsOf(node);
     return type !== undefined && isNew
       ? { kind: 'NewStructLiteral', span, type, items }
       : { kind: 'StructLiteral', span, type, items };

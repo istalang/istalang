@@ -68,7 +68,7 @@ import { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
-import { freshLiteralOf } from '../../../rules/placeholders.ts';
+import { freshPartOf } from '../../../rules/placeholders.ts';
 import { statementPlace } from '../../../surface/checked-annotation.ts';
 import {
   type CheckedBody,
@@ -77,7 +77,7 @@ import {
   type ValueSite,
 } from '../../../surface/checked-body.ts';
 import { type Admits, collectionTarget } from '../../../types/fitting/expected.ts';
-import { type Fit, isExact } from '../../../types/fitting/fit/index.ts';
+import { isExact } from '../../../types/fitting/fit/index.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -216,8 +216,9 @@ export class BodyChecker implements BodyContext {
 
   /** Checks `node` by its kind's handler, in whatever scope is current. */
   part(node: Expression, given?: Type): Type {
-    const fresh = freshLiteralOf(this, node, given === undefined ? undefined : unfolded(given));
-    return fresh === undefined ? this.expression(node, given) : this.#record(node, fresh);
+    const type = this.expression(node, given);
+    const fresh = freshPartOf(this, node, type, given === undefined ? undefined : unfolded(given));
+    return fresh === undefined ? type : this.#record(node, fresh);
   }
 
   #checked(node: CoreExpression, given: Type | undefined, admits: Admits | undefined): Type {
@@ -236,7 +237,7 @@ export class BodyChecker implements BodyContext {
    */
   #checkedAs(node: CoreExpression, expected: Type | undefined, admits: Admits | undefined): Type {
     if (expected !== undefined) {
-      this.#expected(node, expected);
+      this.expectAt(node, expected);
       if (node.kind === 'StringLiteral') {
         this.recordKey(node, expected);
       }
@@ -267,7 +268,7 @@ export class BodyChecker implements BodyContext {
   }
 
   /** Records that `expected` is what `site` is expected to be, solved once its scope is. */
-  #expected(site: ValueSite, expected: Type): void {
+  expectAt(site: ValueSite, expected: Type): void {
     this.#keep(this.#records.expected, site, expected);
   }
 
@@ -288,10 +289,6 @@ export class BodyChecker implements BodyContext {
     return this.#records.types.get(core ?? node);
   }
 
-  expectAt(site: Expression, expected: Type): void {
-    this.#expected(site, expected);
-  }
-
   recordType(node: Expression, type: Type): void {
     this.#keep(this.#records.types, node, type);
   }
@@ -309,15 +306,16 @@ export class BodyChecker implements BodyContext {
     if (this.scopes.fitsLater({ found, expected, site }, refit)) {
       return;
     }
-    this.#expected(site, expected);
-    const fit = reportedFit(this, found, expected, { at, site, node: site });
-    if (!isExact(fit)) {
-      this.#records.fits.set(site, { from: found, to: expected, fit });
+    this.expectAt(site, expected);
+    const producer = this.checker.producerOf(this.module, site, found);
+    const step = reportedFit(this, producer, expected, { at, site, node: site });
+    if (!isExact(step.fit)) {
+      this.#records.fits.set(site, step);
     }
   }
 
-  readonly fitWritten = (found: Type, expected: Type, target: Expression, at: AnchoredSpan): Fit =>
-    reportedFit(this, found, expected, { at, node: target });
+  readonly fitWritten: BodyContext['fitWritten'] = (producer, expected, target, at) =>
+    reportedFit(this, producer, expected, { at, node: target });
 
   block(node: Block, expected?: Type): Type {
     return checkBlock(this, node, { kind: 'value', expected });

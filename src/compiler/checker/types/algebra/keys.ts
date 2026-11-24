@@ -62,8 +62,8 @@ function parameterName(declaration: ParameterKey): string {
 
 /** How a variable is spelled: by the parameter it stands for at its site, or by its expression. */
 function variableName({ origin }: Variable): string {
-  if (origin.of === 'expression') {
-    return placed(origin.node.kind, origin.node);
+  if (origin.of !== 'parameter') {
+    return placed(origin.of === 'fields' ? 'fields' : origin.node.kind, origin.node);
   }
   const { site } = origin;
   const standing = parameterName(origin.standing);

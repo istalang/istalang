@@ -7,7 +7,7 @@
 
 import { differenceOf, unionOf } from '../../algebra/index.ts';
 import type { ConversionRules, Fitting } from '../../fitting/fit/index.ts';
-import { fitOf } from '../../fitting/fit/index.ts';
+import { matchConversion } from '../../fitting/fit/index.ts';
 import type { Advise } from '../../fitting/fit/literal-advice.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
@@ -104,7 +104,7 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
 export function boundRulesOf(ops: SystemOperations): BoundRules {
   const { fitting, under, atomic } = ops;
   return {
-    fits: (found, expected) => fitOf(found, expected, fitting) !== undefined,
+    fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
     orderOf: (parameter) => fitting.qualifierOf(parameter)?.order,
     takesShape: (target, shape) => takesShape(target, shape, fitting),
     same: sameNormalForm,

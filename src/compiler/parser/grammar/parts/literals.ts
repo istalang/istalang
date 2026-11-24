@@ -20,7 +20,7 @@ export function literalFrom(parser: Parser, token: CursorToken): Literal | undef
     case 'duration':
       return { kind: 'DurationLiteral', span, value: token.value };
     case 'float':
-      return { kind: 'FloatLiteral', span, value: token.value };
+      return { kind: 'FloatLiteral', span, spelling: token.spelling };
     case 'rawString':
     case 'string':
       return { kind: 'StringLiteral', span, value: token.value };
