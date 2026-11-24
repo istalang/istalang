@@ -106,21 +106,21 @@ describe('hover', () => {
     expect(hover(...counter, 'fn f(c: Counter?) -> Int?: c?‸->count')?.code).toEqual(['Int?']);
   });
 
-  it('shows the function a deferred call gives its taker to, and the call it defers (§6.5)', () => {
+  it('shows the function a trailing lambda is given to, and the call it is (§6.5)', () => {
     const declared = [
-      'fn shown(f: fn() -> Int, times: Int = 3) -> String: String(f())',
-      'fn shown(f: fn() -> String, label: String) -> String: f() + label',
+      'fn shown(times: Int = 3, f: fn() -> Int) -> String: String(f())',
+      'fn shown(label: String, f: fn() -> String) -> String: f() + label',
       'fn count(n: Int) -> Int: n',
       '',
     ];
     expect(hover(...declared, 'fn f() -> String: sh‸own count(1)')?.code).toEqual([
-      'fn shown(f: fn() -> Int, times: Int = …) -> String',
+      'fn shown(times: Int = …, f: fn() -> Int) -> String',
     ]);
     expect(hover(...declared, 'fn f() -> String: shown(times: 2)‸ count(1)')?.code).toEqual([
-      'Int',
+      'String',
     ]);
-    expect(hover(...declared, 'fn f() -> String: shown(ti‸mes: 2) count(1)')?.code).toEqual([
-      '(variable) times: Int',
+    expect(hover(...declared, 'fn f() -> String: shown(times: 2) cou‸nt(1)')?.code).toEqual([
+      'fn count(n: Int) -> Int',
     ]);
   });
 

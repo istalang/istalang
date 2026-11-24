@@ -1,10 +1,10 @@
-# outcome: "load later | x inner | later | 40 5 12 | 9 | 14 3 3 8 20"
-# A deferred call, `g f(args)` (§6.5), gives `g` a function making the call later, everything
-# written in it computed now: `load(id)` before `.process()` is deferred, `x` of `a b c(x)` once,
-# and a default the call leaves out when it runs. Its taker may write arguments of its own, by
-# position or by name, be a method on a receiver or a function value; the function fits as any
-# does, an async callee's future forwarded as is and a value made a future where one is taken. A
-# call through `?.` makes it later, or gives `none`, its receiver read now.
+# outcome: "later load load | inner x | later | 40 5 12 | 9 | 14 3 3 8 20"
+# A trailing lambda (§6.5) is the argument for its function's last parameter, all of it run when
+# that function calls it: a block, `g { … }`, each time `later` calls it, a nested one inside, and
+# the short form, `g f(args)`, as `g { f(args) }`. Its function may write arguments of its own, by
+# position or by name, be a method on a receiver or a function value; the lambda fits as any does,
+# an async callee's future forwarded as is and a value made a future where one is taken. A call
+# through `?.` reads its receiver when it runs, or gives `none`.
 
 import * as runtime from 'runtime'
 
@@ -38,7 +38,7 @@ fn inner(log: Shared<String>, f: fn() -> Int) -> Int:
 
 ista async fn fetchUser(id: Int) -> User: User{id: id}
 
-ista fn retry<T>(f: ista async fn() -> T, times: Int = 3) -> Future<T, "ista">:
+ista fn retry<T>(times: Int = 3, f: ista async fn() -> T) -> Future<T, "ista">:
   f()
 
 fn submit(self: Pool, job: fn() -> Int) -> Int: job() + self.size
@@ -59,13 +59,13 @@ live async fn main() -> String:
 
 ista async fn _main() -> String:
   const log = new Shared{value: ""}
-  const a = later(log) load(log, 2).process()
+  const a = later(log) { load(log, 2).process() }
   log->value += "| "
-  const b = outer inner(log) bump(note(log, "x ", 4))
+  const b = outer { inner(log) { bump(note(log, "x ", 4)) } }
   log->value += "| "
   const c = later(log) bump(1, by: 5)
   const first = await retry fetchUser(4)
-  const second = await retry(times: 5) fetchUser(5)
+  const second = await retry(5) fetchUser(5)
   const pool = Pool{size: 10}
   const submitted = pool.submit encode("file")
   const wrapped = optional pick() ?? 0

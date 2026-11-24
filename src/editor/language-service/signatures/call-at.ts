@@ -21,10 +21,9 @@ import {
   type ResolvedCall,
   writtenFunctionOf,
 } from '../../../compiler/checker/surface/resolved-call.ts';
-import type { Call, CallingNode } from '../../../compiler/syntax/expressions/calls.ts';
-import { makerOf } from '../../../compiler/syntax/expressions/readings.ts';
+import type { Call } from '../../../compiler/syntax/expressions/calls.ts';
 import type { Token } from '../../../compiler/syntax/tokens/index.ts';
-import { nodesAt, parentOf, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import { nodesAt, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { distinctItems } from '../../../foundation/structures/equality.ts';
 import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
@@ -36,8 +35,6 @@ import { closingBracketsOf, codeTokensOf } from '../reading/tokens.ts';
 export interface CallAt {
   /** The call whose parentheses hold the cursor, as written. */
   readonly call: Call;
-  /** The node making that call, whose records say what it calls: a taker's deferred call. */
-  readonly maker: CallingNode;
   /** The checked body holding the call, as tools read it there. */
   readonly body: JoinedBody;
   /**
@@ -58,18 +55,16 @@ export function callAt(
   if (call === undefined || body === undefined) {
     return undefined;
   }
-  const holder = parentOf(tree, call);
-  const maker = makerOf(call, holder === undefined ? [] : [holder]);
-  return { call, maker, body, argument: argumentAt(tree, call, offset) };
+  return { call, body, argument: argumentAt(tree, call, offset) };
 }
 
 /**
  * The functions a call of a function may call: those it resolved to, one or in a field loop each
  * pass's, then those it chose among.
  */
-export function calleesOf(body: JoinedBody, maker: CallingNode): readonly Callee[] {
+export function calleesOf(body: JoinedBody, call: Call): readonly Callee[] {
   return distinctItems<Callee>(
-    [...body.callsAt(maker), ...body.candidatesAt(maker)],
+    [...body.callsAt(call), ...body.candidatesAt(call)],
     (first, second) => writtenFunctionOf(first) === writtenFunctionOf(second),
   );
 }
@@ -85,10 +80,10 @@ export function argumentParameterAt(
   offset: number,
 ): SignatureParameter | undefined {
   const at = callAt(checked, offset);
-  if (at === undefined || at.body.valueCalls.has(at.maker)) {
+  if (at === undefined || at.body.valueCalls.has(at.call)) {
     return undefined;
   }
-  const [callee] = calleesOf(at.body, at.maker);
+  const [callee] = calleesOf(at.body, at.call);
   if (callee === undefined) {
     return undefined;
   }
@@ -101,7 +96,7 @@ export function argumentParameterAt(
 /**
  * The parameter of `declaration` that the written `argument` would give: the one it names, else
  * the one at its position, past `self` when the call is written as a method's, else a rest
- * parameter collecting it.
+ * parameter collecting it, which a callback may follow (§6.1).
  */
 export function writtenParameter(callee: Callee, at: CallAt, argument: number): number | undefined {
   const { call } = at;
@@ -118,11 +113,13 @@ export function writtenParameter(callee: Callee, at: CallAt, argument: number): 
     return named === -1 ? undefined : named;
   }
   const position = argument + Number(callee.receiver !== undefined);
-  const last = parameters.at(-1);
-  if (position < parameters.length) {
-    return position;
+  const rest = parameters.findIndex(
+    (parameter) => parameter.kind === 'Parameter' && parameter.isRest,
+  );
+  if (rest !== -1 && position >= rest) {
+    return rest;
   }
-  return last?.kind === 'Parameter' && last.isRest ? parameters.length - 1 : undefined;
+  return position < parameters.length ? position : undefined;
 }
 
 function callAround(tree: SyntaxTree, offset: number): Call | undefined {
@@ -131,7 +128,9 @@ function callAround(tree: SyntaxTree, offset: number): Call | undefined {
   const holds = (call: Call) => {
     const before = spanIn(tree, call.callee.span).end;
     const opening = openingAfter(tokens, before);
-    if (opening === undefined) {
+    // A call written without parentheses before its trailing lambda has none (§6.5).
+    const trailing = call.trailing === undefined ? undefined : spanIn(tree, call.trailing.span);
+    if (opening === undefined || (trailing !== undefined && opening.span.start >= trailing.start)) {
       return false;
     }
     const end =

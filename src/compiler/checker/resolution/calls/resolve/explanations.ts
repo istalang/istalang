@@ -22,9 +22,9 @@ import { isPlaceholder } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentListText } from '../../applying/argument-fit.ts';
+import { explainedCaptures } from '../../applying/captured-sends.ts';
 import type { BindingFailure } from '../../choosing/binding.ts';
 import type { Inapplicability, Misfit } from '../../choosing/call-arguments.ts';
-import { explainedCaptures } from '../captured-sends.ts';
 import type { CallRequest, WrittenArgument } from './index.ts';
 
 /**
@@ -43,7 +43,7 @@ export function explain(
     case 'missing':
     case 'spread':
     case 'packNamed':
-    case 'takesNoCall':
+    case 'takesNoTrailing':
       context.report(bindingReport(request, reason));
       return;
     case 'pack':
@@ -84,9 +84,10 @@ export function explainNone(
 ): void {
   const { site, name, candidates } = request;
   const [reason] = reasons;
-  // A call to run later that no candidate can take is that, whatever else each refuses.
-  const takesNoCall = reasons.length > 0 && reasons.every(({ kind }) => kind === 'takesNoCall');
-  if ((candidates.length === 1 && reasons.length === 1) || takesNoCall) {
+  // A trailing lambda no candidate can take is that, whatever else each refuses.
+  const takesNoTrailing =
+    reasons.length > 0 && reasons.every(({ kind }) => kind === 'takesNoTrailing');
+  if ((candidates.length === 1 && reasons.length === 1) || takesNoTrailing) {
     if (reason !== undefined) {
       explain(context, request, reason);
     }
@@ -141,8 +142,12 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
     }
     case 'packNamed':
       return checkerDiagnostics.packNamed(namedAt(request, reason.name), reason.name);
-    case 'takesNoCall':
-      return checkerDiagnostics.takesNoCall(takerAt(request), name);
+    case 'takesNoTrailing': {
+      // A short form after a name taking none is likely a list missing its comma: `[a b(c)]`.
+      const short = isCalling(site) && site.trailing?.form === 'short';
+      const at = isCalling(site) ? calledName(site).span : site.span;
+      return checkerDiagnostics.takesNoTrailing(at, name, short);
+    }
     default: {
       const unhandled: never = reason;
       return unhandled;
@@ -165,11 +170,6 @@ function packReport(
   return found === undefined
     ? checkerDiagnostics.packArguments(at, typeText(expected))
     : checkerDiagnostics.packMismatch(at, typeText(expected), typeText(found));
-}
-
-/** Where the function a call gives after its arguments is given to is named: its callee's name. */
-function takerAt({ site }: ExplainedCall): AnchoredSpan {
-  return isCalling(site) && site.given !== undefined ? calledName(site).span : site.span;
 }
 
 /** Where the argument named `name` is written; the call, if none is. */

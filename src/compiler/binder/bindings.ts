@@ -7,7 +7,7 @@ import { memo } from '../../foundation/structures/memo.ts';
 import type { ModuleId } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
 import type { ImportItem } from '../syntax/declarations/module-directives.ts';
-import type { Lambda } from '../syntax/expressions/lambdas.ts';
+import type { BlockLambda, Lambda } from '../syntax/expressions/lambdas.ts';
 import type { Identifier, NodeOf } from '../syntax/tree/node.ts';
 import type {
   Entity,
@@ -137,6 +137,8 @@ export interface Bindings {
     module: ModuleId,
     node: FunctionDeclaration | Lambda,
   ) => VariableEntity | undefined;
+  /** The variable the block lambda `node` of `module` declares its `it` in (§6.5). */
+  readonly implicitParameterOf: (module: ModuleId, node: BlockLambda) => VariableEntity | undefined;
   /**
    * What `name` denotes at the top level of `module`: a declaration or import of its own, or the
    * prelude's. Operators and method calls look up their function's name this way (§6.2, §10.2),

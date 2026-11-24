@@ -43,11 +43,12 @@ import type {
   ImportedNamespace,
 } from '../syntax/declarations/module-directives.ts';
 import type { Comprehension, FieldHeader, SelectCase } from '../syntax/expressions/index.ts';
-import type { Lambda } from '../syntax/expressions/lambdas.ts';
+import type { BlockLambda, Lambda } from '../syntax/expressions/lambdas.ts';
 import type { Parameter } from '../syntax/expressions/parameters.ts';
 import type { AsPattern, BindFieldPattern, NamePattern, RestPattern } from '../syntax/patterns.ts';
 import type { For, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
+import { startOf } from '../syntax/tree/positions.ts';
 
 /**
  * The call of an async function, which the function's name denotes before a `.` inside it (§16):
@@ -274,6 +275,43 @@ export function moduleStampOf(entity: Entity): ModuleId | undefined {
  * The variable an async function holds its own call in, named like the function where it declares
  * its name, so a name before a `.` in its body reads it (§16).
  */
+/**
+ * The variable a block lambda's `it` declares (§6.5), where the function type it is expected as
+ * takes exactly one parameter, which the checker decides: a parameter no text wrote, named `it` at
+ * the block's start. Nothing binds a use of `it` to it by scope; the checker does.
+ */
+export function implicitParameterEntity(module: ModuleId, block: BlockLambda): VariableEntity {
+  return memo(implicitParameters, block, () => {
+    const span = startOf(block.span);
+    const name: Identifier = { kind: 'Identifier', span, text: implicitParameterName };
+    const parameter: Parameter = {
+      kind: 'Parameter',
+      span,
+      isRest: false,
+      name,
+      pattern: undefined,
+      type: undefined,
+      defaultValue: undefined,
+    };
+    const entity: VariableEntity = { kind: 'variable', module, name, owner: parameter };
+    implicitEntities.add(entity);
+    return entity;
+  });
+}
+
+/** The name a block lambda's one parameter is read by (§6.5). */
+export const implicitParameterName = 'it';
+
+const implicitParameters = new WeakMap<BlockLambda, VariableEntity>();
+
+/** Every block's `it` made (`implicitParameterEntity`). */
+const implicitEntities = new WeakSet<Entity>();
+
+/** Whether `entity` is a block's `it`, which no text declares, so no tool goes to or renames it. */
+export function isImplicitParameter(entity: Entity): boolean {
+  return implicitEntities.has(entity);
+}
+
 export function ownCallEntity(
   module: ModuleId,
   node: FunctionDeclaration | Lambda,

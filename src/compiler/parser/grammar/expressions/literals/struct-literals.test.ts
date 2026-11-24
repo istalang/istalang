@@ -77,13 +77,12 @@ describe('the type before the braces', () => {
         '(FieldInitializer first 1)',
       ),
     ],
-    ['pair{a: 1}', literal(named('pair'), '(FieldInitializer a 1)')],
   ])('parses %s (§3.1, §3.1)', (text, tree) => {
     expect(dumpClean('expression', text)).toBe(tree);
   });
 
-  it.each(['f(){a: 1}', 'xs[0]{a: 1}', 'a?.b{c: 1}', '1{a: 1}'])(
-    'leaves the braces after %s, which is not a name (§3.3)',
+  it.each(['xs[0]{a: 1}', '1{a: 1}', '(Pair){a: 1}'])(
+    'leaves the braces after %s, which is no name and takes no trailing lambda (§3.3, §6.5)',
     (text) => {
       const parsed = parseAs('expression', text);
       expect(dumpOf(parsed)).not.toContain('StructLiteral');

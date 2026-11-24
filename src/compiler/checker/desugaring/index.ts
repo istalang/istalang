@@ -25,7 +25,6 @@ import type { CoreExpression, Sugar, SugarKind } from '../surface/checked-body.t
 import type { Type } from '../types/type/index.ts';
 import { errorType } from '../types/type/primitives.ts';
 import { chainedComparisons } from './chained-comparisons.ts';
-import { deferredCalls } from './deferred-calls.ts';
 import { indentedValues } from './indented-values.ts';
 import { ranges } from './ranges.ts';
 import { regexLiteral } from './regex.ts';
@@ -51,7 +50,6 @@ export type Reword<Node extends Sugar> = (
 const desugars: { readonly [Kind in SugarKind]: Desugar<Extract<Sugar, { readonly kind: Kind }>> } =
   {
     ChainedComparison: chainedComparisons,
-    DeferredCall: deferredCalls,
     IndentedValue: indentedValues,
     Range: ranges,
     RegexLiteral: regexLiteral,
@@ -86,12 +84,8 @@ export class Desugarings implements Sugars {
     if (core === undefined) {
       return errorType;
     }
-    this.record(node, core);
-    return context.expression(core, expected);
-  }
-
-  record(node: Expression, core: CoreExpression): void {
     this.#cores.set(node, core);
+    return context.expression(core, expected);
   }
 
   coreOf(node: NodeOf<string>, pass?: Pass): CoreExpression | undefined {

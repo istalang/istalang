@@ -36,7 +36,7 @@ import type {
   ImportedAll,
   ImportedName,
 } from '../../syntax/declarations/module-directives.ts';
-import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+import { isBlockLambda, type Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Entity } from '../entities.ts';
 
 /** `a`, or `a as b`, in `import a from 'path'`, until linking finds the export it names. */
@@ -163,6 +163,15 @@ export class Scope {
     return this.#parent === undefined
       ? undefined
       : this.#parent.#enclosingOf(functions, fenced || this.#fenced);
+  }
+
+  /** Whether this scope is inside a block lambda (§6.5), at any depth. */
+  isInBlockLambda(): boolean {
+    const own = this.#function;
+    if (own?.kind === 'Lambda' && isBlockLambda(own)) {
+      return true;
+    }
+    return this.#parent?.isInBlockLambda() ?? false;
   }
 
   lookup(name: string): LocalEntity | undefined {

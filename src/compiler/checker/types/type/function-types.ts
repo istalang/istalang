@@ -147,14 +147,6 @@ export function fillsPack(type: Type): boolean {
   return type.kind === 'error' || isPack(type) || tupleElements(type) !== undefined;
 }
 
-/**
- * Whether `type` is a function type taking nothing, `fn() -> X`, as the function a deferred call
- * gives is (§6.5); one ending in a pack may take something.
- */
-export function takesNothing(type: Type): type is FunctionType {
-  return type.kind === 'function' && type.parameters.length === 0 && type.pack === undefined;
-}
-
 /** What awaiting a value gives (§15.2): the value it resumes with, and the kind of its wait. */
 export interface AwaitedType {
   readonly value: Type;

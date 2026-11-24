@@ -218,7 +218,7 @@ Verified directly in code; none of these are accounted for in `design.md`:
 
 1. **`call-kinds.ts` (`hasHead` / `functionName`)** (`src/compiler/checker/resolution/applying/call-kinds.ts:210,230-240`, `src/compiler/checker/rules/kinds/data-kinds.ts:314`):
    - `hasHead` checks `originOf(node) === undefined`. Once block lambdas are parsed `Lambda`s (not desugared), `hasHead` returns `true` for `{ … }` and `retry save(order)` — emitting nonsensical advice like `"a lambda calls ista 'save'; declare it 'ista fn'"` on a construct with no `fn` head. Fix: `hasHead` must return `false` for block lambdas, and `functionName` should name them appropriately.
-2. **`captured-sends.ts` (`explainedCaptures`)** (`src/compiler/checker/resolution/calls/captured-sends.ts:38-46`):
+2. **`captured-sends.ts` (`explainedCaptures`)** (`src/compiler/checker/resolution/applying/captured-sends.ts:38-46`):
    - Suggesting `"put it in a const first"` for *any* captured `let` is wrong in two cases:
      - When `expected` is `sendable` and the `let` holds a **non-sendable** type (e.g. `Shared<Int>`): copying into a `const` still won't be sendable → must keep 5644 `captureBeyondSendability`, not the misleading `const` hint.
      - When `expected` is `inert` and the `let` holds an inert type: a `_Cell` of an inert type *is* inert, so it is allowed and must not be refused.

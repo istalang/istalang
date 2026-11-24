@@ -20,7 +20,7 @@ import { namedType } from '../../types/written/named-types.ts';
 import { callClash, readsThroughNamespace, valuedMember } from './access/member-access.ts';
 import { readReceiver } from './method-receivers.ts';
 
-export function calleeRead(context: BodyContext, node: Call): CalleeRead {
+function calleeRead(context: BodyContext, node: Call): CalleeRead {
   if (node.isOptional) {
     return { kind: 'value' };
   }
@@ -46,7 +46,7 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
  * first (§6.2), or nothing, for a function named: a missing name, a namespace's member, a type's
  * static function, a function or a variant.
  */
-export type CalleeRead =
+type CalleeRead =
   | { readonly kind: 'value' }
   | { readonly kind: 'member'; readonly access: MemberAccess }
   | { readonly kind: 'named' };

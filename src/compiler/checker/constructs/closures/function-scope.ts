@@ -8,7 +8,12 @@ import type { VariableEntity } from '../../../binder/entities.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext, CapturedUse, FunctionFrame } from '../../contexts/body-context.ts';
+import type {
+  BlockFrame,
+  BodyContext,
+  CapturedUse,
+  FunctionFrame,
+} from '../../contexts/body-context.ts';
 import type { Capture, NestedFunction } from '../../surface/checked-function.ts';
 import type { Type } from '../../types/type/index.ts';
 import { EnclosingScopes } from './enclosing-scopes.ts';
@@ -21,6 +26,8 @@ interface FunctionOwn {
   readonly returns: ReturnScope;
   /** What a nested function's text covers; none for the body's own function. */
   readonly reach?: AnchoredSpan | undefined;
+  /** For a block lambda, what its position made of it (blocks.ts). */
+  readonly block?: BlockFrame | undefined;
 }
 
 /** What a body's own code is checked as: the function it is, if any, whether it may wait, its kind. */
@@ -44,6 +51,7 @@ export class FunctionScope implements FunctionFrame {
   readonly codeKind: Type;
   readonly returns: ReturnScope;
   readonly enclosing: EnclosingScopes;
+  readonly block: BlockFrame | undefined;
   readonly #captures = new Map<Identifier, CapturedUse>();
   #cleanups = 0;
   #reliesOnKind = false;
@@ -55,6 +63,7 @@ export class FunctionScope implements FunctionFrame {
     this.codeKind = own.codeKind;
     this.returns = own.returns;
     this.enclosing = new EnclosingScopes();
+    this.block = own.block;
   }
 
   get captures(): ReadonlyMap<Identifier, CapturedUse> {

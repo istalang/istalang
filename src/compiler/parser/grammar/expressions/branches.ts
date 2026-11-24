@@ -30,6 +30,7 @@ import { type ItemRules, parseBlockBraces } from '../../layout/index.ts';
 import type { Parser } from '../../parser.ts';
 import { parseHeaderBody, statementRules } from '../parts/blocks.ts';
 import { parseCase } from '../parts/cases.ts';
+import { expectConditionEnd, parseConditionBody } from '../parts/conditions.ts';
 
 export function parseIf(parser: Parser): Expression {
   const { start } = parser.cursor.token.span;
@@ -45,7 +46,7 @@ export function parseIf(parser: Parser): Expression {
 function parseBranch(parser: Parser): ConditionalBranch {
   const { start } = parser.cursor.advance().span;
   const condition = parser.expression();
-  const body = parseHeaderBody(parser, start);
+  const body = parseConditionBody(parser, start, condition);
   return { kind: 'ConditionalBranch', span: parser.spanFrom(start), condition, body };
 }
 
@@ -59,7 +60,7 @@ function parseElse(parser: Parser): ElseClause {
 export function parseMatch(parser: Parser): Expression {
   const { start } = parser.cursor.advance().span;
   const subject = parser.expression();
-  parser.expect(':');
+  expectConditionEnd(parser, subject);
   const { items: cases } = parseBody(parser, matchCaseRules, start);
   return { kind: 'Match', span: parser.spanFrom(start), subject, cases };
 }

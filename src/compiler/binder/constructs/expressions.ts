@@ -16,7 +16,7 @@ import type {
   IndentedEntry,
   IndentedValue,
 } from '../../syntax/expressions/index.ts';
-import { qualifiedPath } from '../../syntax/expressions/readings.ts';
+import { qualifiedPath, writtenArgumentsOf } from '../../syntax/expressions/readings.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import {
   bindConditionValue,
@@ -93,10 +93,6 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   Reference: (binder, node, scope) => bindExpression(binder, node.expression, scope),
   Propagate: (binder, node, scope) => bindExpression(binder, node.operand, scope),
   Unwrap: (binder, node, scope) => bindExpression(binder, node.operand, scope),
-  DeferredCall: (binder, node, scope) => {
-    bindNamed(binder, node.taker, scope, 'callee');
-    bindExpression(binder, node.call, scope);
-  },
   ChainedComparison: (binder, node, scope) => bindAll(binder, node.operands, scope),
   TemplateLiteral: (binder, node, scope) => bindAll(binder, [node.tag, ...node.values], scope),
   Dereference: (binder, node, scope) => bindExpression(binder, node.operand, scope),
@@ -106,7 +102,7 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   Range: (binder, node, scope) => bindAll(binder, [node.start, node.end, node.step], scope),
   Call: (binder, node, scope) => {
     bindNamed(binder, node.callee, scope, 'callee');
-    bindAll(binder, node.arguments, scope);
+    bindAll(binder, writtenArgumentsOf(node), scope);
   },
   TypeApplication: (binder, node, scope) => bindNamed(binder, node, scope, 'value'),
   TupleElement: (binder, node, scope) => bindExpression(binder, node.target, scope),

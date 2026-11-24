@@ -16,7 +16,8 @@
  * the first more specific as declared.
  *
  * The calls tried, for every number of arguments both take by position, counting defaults left out
- * and a rest's items (resolution/choosing/binding.ts): both functions' type parameters are first
+ * and a rest's items (resolution/choosing/binding.ts), and where both take a trailing lambda, the
+ * same before one (§6.5), so `f(x: Int = 0, cb: fn())` clashes with `f(cb: fn())`: both functions' type parameters are first
  * given what makes each position's two parameter types alike where type arguments can, the same
  * type, else one taking the other's values; then one call per way of taking each argument's type
  * from one function's parameter or the other's. A pack's items take any type by value (§8.1). One
@@ -38,7 +39,7 @@ import type { FunctionDeclaration, TypeParameter } from '../../../../syntax/decl
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { positionalCounts } from '../../../resolution/choosing/binding.ts';
+import { positionalCounts, takesTrailing } from '../../../resolution/choosing/binding.ts';
 import type {
   CallArgument,
   Passing,
@@ -96,7 +97,8 @@ type Slot =
 
 /**
  * What a call by position meets in a function: the function, its type parameters, each fixed
- * parameter's slot, its rest parameter's items', and how many arguments it needs.
+ * parameter's slot positions reach, its rest parameter's items', how many arguments it needs, and
+ * the shape before a trailing lambda with that lambda's slot, where it takes one (§6.5).
  */
 interface Shape {
   readonly declaration: FunctionDeclaration;
@@ -104,6 +106,7 @@ interface Shape {
   readonly fixed: readonly Slot[];
   readonly rest: Slot | undefined;
   readonly minimum: number;
+  readonly trailing?: { readonly before: Shape; readonly slot: Slot } | undefined;
 }
 
 /**
@@ -124,15 +127,44 @@ function clash(
   ) {
     return 'apart';
   }
+  const trailing =
+    first.trailing === undefined || second.trailing === undefined
+      ? []
+      : [
+          {
+            first: first.trailing.before,
+            second: second.trailing.before,
+            last: [first.trailing.slot, second.trailing.slot] as const,
+          },
+        ];
+  const verdicts = [{ first, second, last: undefined }, ...trailing].map((tried) =>
+    clashByPosition(checker, tried, overloads),
+  );
+  return verdictOrder.find((verdict) => verdicts.includes(verdict)) ?? 'apart';
+}
+
+/**
+ * `clash` for calls by position of the two shapes `tried` holds, and after them a trailing lambda
+ * of the `last` slots, where it holds them.
+ */
+function clashByPosition(
+  checker: CheckerContext,
+  tried: { readonly first: Shape; readonly second: Shape; readonly last: SlotPair | undefined },
+  overloads: readonly Candidate[],
+): 'clash' | 'tooLarge' | 'apart' {
+  const { first, second, last } = tried;
   // Past both functions' fixed parameters, every position takes a rest's items alike.
   const most = Math.min(
     first.rest === undefined ? first.fixed.length : Number.POSITIVE_INFINITY,
     second.rest === undefined ? second.fixed.length : Number.POSITIVE_INFINITY,
     Math.max(first.fixed.length, second.fixed.length) + 1,
   );
-  for (let count = Math.max(first.minimum, second.minimum); count <= most; count += 1) {
+  const least = last === undefined ? Math.max(first.minimum, second.minimum) : 0;
+  for (let count = least; count <= most; count += 1) {
     const typeParameters = [...first.typeParameters, ...second.typeParameters];
-    const pairs = instantiatedPairs(checker, slotPairs(count, first, second), typeParameters);
+    const positioned = slotPairs(count, first, second);
+    const written = last === undefined ? positioned : [...positioned, last];
+    const pairs = instantiatedPairs(checker, written, typeParameters);
     // The types tried stand for any argument meeting both functions' bounds (`BoundGoals`).
     const trial = { ...searchSite(checker), meetingEveryBound: typeParameters };
     const given = { site: first.declaration, preferring: rootGoalsAt(trial) };
@@ -146,9 +178,11 @@ function clash(
     // meet's variable is made the other slot itself (`instantiatedPairs`), the least it may be, so
     // a slot emptied so is empty at every instantiation of that variable; the other function's
     // variables are taken as matching first gives them, as for every pair tried.
-    const calls = mixedCalls(pairs).filter((callArguments) =>
-      callArguments.every(({ type }) => type === undefined || !surelyEmpty(checker, type)),
-    );
+    const calls = mixedCalls(pairs)
+      .map((callArguments) => (last === undefined ? callArguments : withTrailing(callArguments)))
+      .filter((callArguments) =>
+        callArguments.every(({ type }) => type === undefined || !surelyEmpty(checker, type)),
+      );
     if (calls.some((callArguments) => tiedIn(choose(checker, overloads, callArguments, given)))) {
       return 'clash';
     }
@@ -160,6 +194,17 @@ function clash(
   }
   return 'apart';
 }
+
+/** `callArguments`, the last a trailing lambda (§6.5). */
+function withTrailing(callArguments: readonly CallArgument[]): readonly CallArgument[] {
+  const last = callArguments.at(-1);
+  return last === undefined
+    ? callArguments
+    : [...callArguments.slice(0, -1), { ...last, isTrailing: true }];
+}
+
+/** The verdicts of `clash`, the first found among the calls tried winning. */
+const verdictOrder = ['clash', 'tooLarge'] as const;
 
 /** Whether `type` holds no value, so no call passes one of it (proposal 21, Rule 1). */
 function surelyEmpty(checker: CheckerContext, type: Type): boolean {
@@ -246,15 +291,30 @@ function shapeOf(checker: CheckerContext, declaration: FunctionDeclaration): Sha
     return undefined;
   }
   const { parameters: slots, typeParameters } = signatureOf(checker, declaration);
-  const fixed = slots.filter((slot) => slot.rest === undefined);
-  const rest = slots.find((slot) => slot.rest !== undefined)?.rest;
-  return {
-    declaration,
-    typeParameters,
-    fixed: fixed.map((slot) => ({ kind: 'type', type: slot.type, passing: passingOf(slot) })),
-    rest: rest === undefined ? undefined : restSlotOf(rest),
-    minimum: positionalCounts(slots).minimum,
+  const shape = (taken: readonly SignatureSlot[]): Shape => {
+    const restAt = taken.findIndex((slot) => slot.rest !== undefined);
+    const rest = taken[restAt]?.rest;
+    // Positions reach the fixed parameters before a rest; only a trailing lambda reaches past it.
+    const fixed = restAt === -1 ? taken : taken.slice(0, restAt);
+    return {
+      declaration,
+      typeParameters,
+      fixed: fixed.map(slotOf),
+      rest: rest === undefined ? undefined : restSlotOf(rest),
+      minimum: positionalCounts(taken).minimum,
+    };
   };
+  const last = slots.at(-1);
+  const trailing =
+    last !== undefined && takesTrailing(slots)
+      ? { before: shape(slots.slice(0, -1)), slot: slotOf(last) }
+      : undefined;
+  return { ...shape(slots), trailing };
+}
+
+/** The slot a call by position meets at `slot`. */
+function slotOf(slot: SignatureSlot): Slot {
+  return { kind: 'type', type: slot.type, passing: passingOf(slot) };
 }
 
 /** How a call passes an argument to `slot`: a method's `self` in method notation, either way. */

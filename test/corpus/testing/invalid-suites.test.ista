@@ -1,12 +1,11 @@
-# error: 5950 at 23:15
-# error: 5950 at 26:4
-# error: 5950 at 29:4
-# error: 5951 at 33:7
-# error: 5951 at 37:40
-# error: 5951 at 40:41
-# error: 5951 at 47:18
-# error: 5951 at 63:56
-# error: 5950 at 69:9
+# error: 5950 at 22:15
+# error: 5950 at 25:4
+# error: 5950 at 28:4
+# error: 5951 at 32:7
+# error: 5951 at 36:40
+# error: 5951 at 39:41
+# error: 5951 at 46:18
+# error: 5950 at 65:9
 #
 # A suite function only builds its list (§18), in an instance: an fn or ista fn, not async, taking
 # nothing and returning Array<Test>, whose own body calls no extern and makes no shared struct or
@@ -58,9 +57,6 @@ ista fn _of(slot: Slot<Int>) -> Array<Test>: []
 ista async fn check(n: Int): _ = n
 
 ista async fn checkFetched(): _ = fetch()
-
-@Suite{"a deferred call computes what it passes now"}
-ista fn computesNow() -> Array<Test>: [test("t") check(fetch())]
 
 @Suite{"a deferred call makes its call later"}
 ista fn callsLater() -> Array<Test>: [test("t") checkFetched()]

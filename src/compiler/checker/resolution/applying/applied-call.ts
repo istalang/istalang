@@ -23,12 +23,14 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { directFunction } from '../../../binder/function-names.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import { isBlockLambda } from '../../../syntax/expressions/lambdas.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { expectedFunction } from '../../types/fitting/expected.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
@@ -52,6 +54,7 @@ import {
   recordArgumentKeys,
   withSolvedTypes,
 } from './argument-fit.ts';
+import { explainedCaptures } from './captured-sends.ts';
 
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */
 export interface CallApplication {
@@ -231,6 +234,15 @@ export function completeCall(
   application: Application,
 ): AppliedCall | undefined {
   const { checker } = context;
+  // A closure capturing what its parameter can't send leaves what it gives unknown too: that is
+  // the mistake, so it is reported instead (§6.4, §17.1).
+  const unsendable = request.arguments.filter(({ node }, index) => {
+    const slot = application.slots.get(index);
+    return node !== undefined && slot !== undefined && explainedCaptures(context, node, slot.type);
+  });
+  if (unsendable.length > 0) {
+    return undefined;
+  }
   const site = bodySite(context, request.node, request.span);
   const instantiation = instantiate(site, application);
   if (instantiation === undefined) {
@@ -275,6 +287,9 @@ function ambiguity(
   request: CallApplication,
   tied: readonly Application[],
 ): Diagnostic<AnchoredSpan> {
+  if (blockAritiesDiffer(request, tied)) {
+    return checkerDiagnostics.blockArities(request.span, request.name);
+  }
   const origins = tied.flatMap(({ candidate }) => membersRequirementOf(candidate) ?? []);
   const [first] = origins;
   if (first === undefined || origins.length < tied.length) {
@@ -285,6 +300,22 @@ function ambiguity(
     ({ through, on }) => traitMetBy(through, on, checker.typeRules).trait.name.text,
   );
   return checkerDiagnostics.severalTraits(request.span, request.name, typeText(first.on), traits);
+}
+
+/**
+ * Whether `request` gives a block (§6.5) that the `tied` candidates take as callbacks of different
+ * arities, which only its declared parameters could tell apart.
+ */
+function blockAritiesDiffer(request: CallApplication, tied: readonly Application[]): boolean {
+  const index = request.arguments.findIndex(({ isTrailing }) => isTrailing === true);
+  const block = request.arguments[index]?.node;
+  if (block?.kind !== 'Lambda' || !isBlockLambda(block)) {
+    return false;
+  }
+  const arities = tied.map(
+    ({ slots }) => expectedFunction(slots.get(index)?.type)?.parameters.length,
+  );
+  return new Set(arities).size > 1;
 }
 
 /** Whether `type` holds what a local's uses still decide (proposal 21, Rule 3). */

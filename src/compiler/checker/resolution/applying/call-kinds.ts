@@ -14,6 +14,7 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
+import { isBlockLambda } from '../../../syntax/expressions/lambdas.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext, FunctionFrame } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -225,16 +226,25 @@ export function callerName(frame: FunctionFrame): string {
 
 /**
  * Whether a mark can be declared on the head of `node`, a function checked: on any written, never
- * on one built for a sugar (checker/desugaring/), which has none.
+ * on one built for a sugar (checker/desugaring/), nor on a block (§6.5), which write none.
  */
 export function hasHead(node: NestedFunction | undefined): boolean {
-  return node === undefined || originOf(node) === undefined;
+  return (
+    node === undefined ||
+    (originOf(node) === undefined && !(node.kind === 'Lambda' && isBlockLambda(node)))
+  );
 }
 
-/** How a message names a nested function: by its name, a lambda, or the sugar it was built for. */
+/**
+ * How a message names a nested function: by its name, a block (§6.5), a lambda, or the sugar it
+ * was built for.
+ */
 export function functionName(node: NestedFunction): string {
   if (node.kind === 'FunctionDeclaration') {
     return `'${declaredFunctionName(node)}'`;
+  }
+  if (isBlockLambda(node)) {
+    return 'a block';
   }
   return originOf(node)?.named ?? 'a lambda';
 }

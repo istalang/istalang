@@ -6,7 +6,6 @@
  */
 
 import { boundTypeEntity, type VariantEntity } from '../../binder/entities.ts';
-import type { ModuleId } from '../../program/program.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import { type FunctionDeclaration, typeParametersOf } from '../../syntax/declarations/index.ts';
 import type { Call, TypeApplication } from '../../syntax/expressions/calls.ts';
@@ -15,17 +14,11 @@ import { calledName } from '../../syntax/expressions/readings.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Checker, VariantMember } from '../check.ts';
 import { type FieldMember, nominalType, parameterType, type Type } from '../types/type/index.ts';
-
-/** The bindings and expected-type choices of the module and body containing the name. */
-interface VariantScope {
-  readonly checker: Pick<Checker, 'bindings'>;
-  readonly module: ModuleId;
-  readonly body: { readonly chosenVariantOf: (name: Identifier) => VariantEntity | undefined };
-}
+import { entityInBody, type NameScope } from './chosen-names.ts';
 
 /** The variant a bare or qualified read or direct call names, including an expected-type choice. */
 export function variantOfName(
-  { checker, module, body }: VariantScope,
+  scope: NameScope,
   read: Call | Identifier | MemberAccess | TypeApplication,
 ): VariantEntity | undefined {
   if (read.kind === 'Call' && read.isOptional) {
@@ -37,9 +30,8 @@ export function variantOfName(
   if (name.kind !== 'Identifier') {
     return undefined;
   }
-  const entity = checker.bindings.entityOf(module, name);
-  const chosen = entity?.kind === 'variants' ? body.chosenVariantOf(name) : entity;
-  return chosen?.kind === 'variant' ? chosen : undefined;
+  const entity = entityInBody(scope, name);
+  return entity?.kind === 'variant' ? entity : undefined;
 }
 
 /** A variant of an enum, and its position among the enum's variants, which a test or a value names. */

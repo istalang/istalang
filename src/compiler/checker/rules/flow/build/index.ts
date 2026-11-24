@@ -114,7 +114,10 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
   }
   bindParameters(builder, checked?.parameters ?? []);
   if (node.kind === 'Lambda') {
-    return builder.finished(builder.expression(node.body));
+    const { body } = node;
+    return builder.finished(
+      body.kind === 'Block' ? builder.functionBlock(body) : builder.expression(body),
+    );
   }
   const block = inputs.localBodyOf(node);
   return builder.finished(block === undefined ? undefined : builder.functionBlock(block));

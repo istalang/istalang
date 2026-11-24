@@ -61,8 +61,8 @@ export interface CallArgument {
   readonly exact?: boolean;
   readonly name?: string | undefined;
   readonly isSpread?: boolean | undefined;
-  /** Whether it is the function a deferred call gives its taker (§6.5, binding.ts). */
-  readonly isDeferred?: boolean | undefined;
+  /** Whether it is the call's trailing lambda (§6.5, binding.ts). */
+  readonly isTrailing?: boolean | undefined;
 }
 
 /** An argument that doesn't fit, by position, with its parameter's type as found so far. */

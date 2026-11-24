@@ -9,7 +9,7 @@
  * rule. Several statements need a block expression.
  */
 
-import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { DeclaredLambda } from '../../../syntax/expressions/lambdas.ts';
 import type { Parameter } from '../../../syntax/expressions/parameters.ts';
 import { headForms, qualifiersOf } from '../../../syntax/tokens/modifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
@@ -18,7 +18,7 @@ import { parseParameters } from '../parts/functions.ts';
 import { parseHead } from '../parts/heads.ts';
 
 /** A lambda, starting at its head. */
-export function parseLambda(parser: Parser): Expression {
+export function parseLambda(parser: Parser): DeclaredLambda {
   const { cursor } = parser;
   const { start } = cursor.token.span;
   const qualifiers = qualifiersOf(parseHead(parser, headForms.lambda));
@@ -29,7 +29,7 @@ export function parseLambda(parser: Parser): Expression {
   parser.expect(':');
   const body = parser.expression();
   const span = parser.spanFrom(start);
-  return { kind: 'Lambda', span, qualifiers, name, parameters, returnType, body };
+  return { kind: 'Lambda', span, form: 'declared', qualifiers, name, parameters, returnType, body };
 }
 
 function parseLambdaParameters(parser: Parser): readonly (Parameter | Invalid)[] {

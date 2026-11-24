@@ -17,9 +17,13 @@
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import type { Call, CallArgument } from '../../../syntax/expressions/calls.ts';
+import type { Call } from '../../../syntax/expressions/calls.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { calledName } from '../../../syntax/expressions/readings.ts';
+import {
+  calledName,
+  qualifiedPath,
+  writtenArgumentsOf,
+} from '../../../syntax/expressions/readings.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { BodyContext, ValueCallRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassRecords, PassTable } from '../../contexts/passes.ts';
@@ -46,6 +50,7 @@ import type { Binding, ValueCallMade } from '../../surface/resolved-call.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { noSubstitution } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { unfolded } from '../../types/type/computed-types.ts';
 import { packRestSlot } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -61,13 +66,22 @@ import { callStruct } from './callable-structs.ts';
  */
 export function valueParameterTypes(
   callee: Type | undefined,
-  written: readonly CallArgument[],
+  call: Call,
   typeArguments: readonly Type[] | undefined,
 ): readonly (Type | undefined)[] {
   if (callee?.kind !== 'function' || typeArguments !== undefined) {
     return [];
   }
   const { parameters } = callee;
+  // A trailing lambda is the last positional argument, of a last parameter function-typed (§6.5).
+  const last = parameters.at(-1);
+  if (
+    call.trailing !== undefined &&
+    (callee.pack !== undefined || last === undefined || unfolded(last.type).kind !== 'function')
+  ) {
+    return [];
+  }
+  const written = writtenArgumentsOf(call);
   const matches =
     (callee.pack === undefined
       ? written.length === parameters.length
@@ -157,7 +171,7 @@ export function checkValueCall(
   } else {
     context.report(
       insideOptional(callee.span, calleeType, '(') ??
-        checkerDiagnostics.notFunction(callee.span, typeText(calleeType)),
+        notFunctionReport(call.node, callee, calleeType),
     );
     return errorType;
   }
@@ -282,4 +296,22 @@ function completeValueCall(
 /** How a message names the function value a call calls. */
 function valueNamed(callee: Expression): string {
   return callee.kind === 'Identifier' ? `'${callee.text}'` : 'a function value';
+}
+
+/**
+ * Why a callee of `calleeType` can't be called: no function; or, before the short form of a
+ * trailing lambda, likely a list missing its comma, `[a b(c)]` (§6.5).
+ */
+function notFunctionReport(node: Call, callee: Expression, calleeType: Type) {
+  const text = calleeText(callee);
+  return node.trailing?.form === 'short' && text !== undefined
+    ? checkerDiagnostics.missingComma(callee.span, text)
+    : checkerDiagnostics.notFunction(callee.span, typeText(calleeType));
+}
+
+/** How a callee named by a path reads, `a` or `m.a`; undefined for any other. */
+function calleeText(callee: Expression): string | undefined {
+  return qualifiedPath(callee)
+    ?.map(({ text }) => text)
+    .join('.');
 }

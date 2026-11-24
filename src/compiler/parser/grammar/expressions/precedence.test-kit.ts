@@ -8,7 +8,8 @@
  *   before it (§10.3), comparisons in a row chaining so a comparison under another is wrapped, and
  *   `name < name > (…)` reading as a generic call (§8.1) so its comparison is wrapped.
  * A deferred call, `g f(…)` (§6.5), is an operator at the prefix level whose operand is a call, or
- * another deferred call, read from the right; the operator tree stands in the call's argument.
+ * another deferred call, read from the right; the operator tree stands in the call's argument,
+ * which holds no call and no `await`, since a deferred call refuses them.
  * `shapeOf` turns a parsed expression back into a tree, ignoring parentheses, so the printed text
  * can be compared with the tree it came from.
  */
@@ -27,6 +28,7 @@ import {
   type UnaryOperator,
   unaryOperators,
 } from '../../../syntax/expressions/operators.ts';
+import type { Block } from '../../../syntax/statements/index.ts';
 
 type Prefix = UnaryOperator | '*' | 'await';
 
@@ -62,10 +64,35 @@ export const operatorTree: fc.Arbitrary<OperatorTree> = fc.letrec<{ tree: Operat
       }),
       fc.record({ range: fc.boolean(), start: tie('tree'), end: tie('tree') }),
       fc.record({ isSubject: tie('tree') }),
-      fc.record({ deferring: tie('tree') }),
+      fc.record({ deferring: tie('tree') }).filter(({ deferring }) => computesNothing(deferring)),
     ),
   }),
 ).tree;
+
+/** Whether `deferring`, a deferred call's operand, writes no call or `await` in the call's argument. */
+function computesNothing(deferring: OperatorTree): boolean {
+  if ('deferring' in deferring) {
+    return computesNothing(deferring.deferring);
+  }
+  return !writesCall(deferring);
+}
+
+/** Whether `tree` writes a call or an `await`: a deferred call or the prefix `await`. */
+function writesCall(tree: OperatorTree): boolean {
+  if ('atom' in tree) {
+    return false;
+  }
+  if ('binary' in tree) {
+    return writesCall(tree.left) || writesCall(tree.right);
+  }
+  if ('prefix' in tree) {
+    return tree.prefix === 'await' || writesCall(tree.operand);
+  }
+  if ('range' in tree) {
+    return writesCall(tree.start) || writesCall(tree.end);
+  }
+  return 'deferring' in tree || writesCall(tree.isSubject);
+}
 
 function levelOf(tree: OperatorTree): PrecedenceLevel {
   if ('binary' in tree) {
@@ -230,19 +257,26 @@ export function shapeOf(expression: Expression): OperatorTree | { readonly unexp
           };
     case 'Is':
       return { isSubject: shapeOf(expression.subject) as OperatorTree };
-    case 'DeferredCall':
-      return { deferring: deferredShape(expression.call) as OperatorTree };
+    case 'Call':
+      return expression.trailing?.form === 'short'
+        ? { deferring: deferredShape(expression.trailing.body) as OperatorTree }
+        : { unexpected: 'Call' };
     default:
       return { unexpected: expression.kind };
   }
 }
 
-/** What a deferred call's `call` stands for: another deferred call's shape, or `f`'s argument's. */
-function deferredShape(call: Expression): OperatorTree | { readonly unexpected: string } {
-  if (call.kind === 'DeferredCall') {
+/** What a deferred call's block stands for: another deferred call's shape, or `f`'s argument's. */
+function deferredShape(body: Block): OperatorTree | { readonly unexpected: string } {
+  const [statement] = body.statements;
+  const call = statement?.kind === 'ExpressionStatement' ? statement.expression : undefined;
+  if (call?.kind !== 'Call') {
+    return { unexpected: statement?.kind ?? 'Block' };
+  }
+  if (call.trailing?.form === 'short') {
     return shapeOf(call);
   }
-  const [argument] = call.kind === 'Call' ? call.arguments : [];
+  const [argument] = call.arguments;
   return argument === undefined || argument.kind === 'Spread' || argument.kind === 'NamedArgument'
     ? { unexpected: call.kind }
     : shapeOf(argument);

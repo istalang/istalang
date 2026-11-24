@@ -176,18 +176,14 @@ const checkerLayers = [
 /** What later phases may import of the checker: its entry and the models its surface names. */
 const checkerSurface = [
   'check.ts',
-  'surface/checked-body.ts',
-  'surface/checked-fit.ts',
-  'surface/checked-function.ts',
+  // A body's checked models: checked-body.ts and the records its facts answer with.
+  'surface/checked-[a-z]+.ts',
   'surface/resolved-call.ts',
   'surface/witness-closing.ts',
-  'surface/checked-pattern.ts',
   'surface/flow-ir.ts',
-  'surface/checked-field.ts',
   'surface/constant-form.ts',
   'surface/equality-fit.ts',
   'surface/json-form.ts',
-  'surface/checked-annotation.ts',
   'surface/struct-items.ts',
   'surface/named-variants.ts',
   'surface/denotation.ts',

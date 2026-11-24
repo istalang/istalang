@@ -76,11 +76,11 @@ describe("a closure's sendability, inferred from its captures", () => {
   });
 
   it.each([
-    ['sendable arguments', 'addOne(1)', 'sendable fn() -> Int'],
-    ['an inert handle', 'readCount(new Model{})', 'inert fn() -> Int'],
-    ['a disposable', 'readLease(new Lease{})', 'fn() -> Int'],
-  ])('gives a deferred call the same sendability as its closure (%s)', (_title, call, expected) => {
-    expect(bumpType([`const bump = deferOf ${call}`])).toBe(expected);
+    ['sendable arguments', [], 'addOne(1)', 'sendable fn() -> Int'],
+    ['an inert handle', ['const m = new Model{}'], 'readCount(m)', 'inert fn() -> Int'],
+    ['a disposable', ['const l = new Lease{}'], 'readLease(l)', 'fn() -> Int'],
+  ])("is a deferred call's, by what it captures (%s)", (_title, declared, call, expected) => {
+    expect(bumpType([...declared, `const bump = deferOf ${call}`])).toBe(expected);
   });
 
   it('keeps a sendability variable through a wrapper when every other capture is sendable, and is plain with inert captures', () => {

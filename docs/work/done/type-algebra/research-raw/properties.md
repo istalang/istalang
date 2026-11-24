@@ -62,7 +62,7 @@ Composition (via `walkHeld` in `types/properties/held.ts`, `TypeCycle` guard key
 - `any`: its own constraints only; the value inside is not walked (`heldPartsOf` gives `[]`).
 - type parameter / associated / field / match: `[]` held parts; level from bounds.
 
-Memoization: none for the walk itself. `isSendable`/`isInert` have 2 and 1 non-test call sites (`resolution/conformance/derived-traits.ts:47,52`, `rules/boundary/host-boundary.ts:45`); `isCapturableBy` is also called uncached at `resolution/calls/captured-sends.ts:39`. Through conformance the answer is memoized per `(spelledKey, constraint)` in `root trait goals`, but `host-boundary.ts:45` and `captured-sends.ts:39` bypass that.
+Memoization: none for the walk itself. `isSendable`/`isInert` have 2 and 1 non-test call sites (`resolution/conformance/derived-traits.ts:47,52`, `rules/boundary/host-boundary.ts:45`); `isCapturableBy` is also called uncached at `resolution/applying/captured-sends.ts:39`. Through conformance the answer is memoized per `(spelledKey, constraint)` in `root trait goals`, but `host-boundary.ts:45` and `captured-sends.ts:39` bypass that.
 
 Open parameter: `T` with no bound is `plain`: not sendable, not inert, and no "depends". `T is Encodable` gives `sendable` (implication list `sendableTraits` hard-coded in `constraint-implication.ts`: `[sendable, encodable, decodable]`). A function type whose `send` is a variable passes `below` only if the other side is the same variable or `plain`/`sendable`-bottom (`sendabilityOrder.below`). A sendability variable joined with `inert` becomes `plain` (join convention differs from `markOrder.join`, see section 5).
 

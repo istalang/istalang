@@ -1,15 +1,12 @@
-# error: 5643 at 38:12
-# error: 5643 at 39:7
-# error: 5644 at 41:17
-# error: 5641 at 42:7
-# error: 5120 at 43:7
-# error: 5640 at 44:12
-# error: 5642 at 46:9
-# A deferred call (§6.5) computes what its call passes now and captures it, so no reference can be
-# passed by `&` or as a `&self` receiver; a sendable function taken needs each captured value
-# sendable. Its taker must take a function of nothing, the first one left unfilled, its other
-# parameters given as for any call; what follows it must be a call. A taker that is a value and no
-# function is an item before a likely missing comma.
+# error: 5644 at 38:17
+# error: 5641 at 39:7
+# error: 5120 at 40:7
+# error: 5642 at 42:8
+# A deferred call (§6.5), `g f(args)`, is the short form of a trailing lambda, `g { f(args) }`,
+# so a `&` argument or a `&self` receiver is the lambda's, as in any lambda; a sendable function
+# taken needs each value it captures sendable. Its function takes it as the argument for its last
+# parameter, which must be function-typed, its other parameters given as for any call. A head that
+# is a value and no function is an item before a likely missing comma.
 
 import * as runtime from 'runtime'
 
@@ -41,6 +38,5 @@ ista async fn _main():
   _ = send read(log)
   _ = twice read(log)
   _ = pair twice(1)
-  _ = send twice
   const a = 1
   _ = [a twice(1)]

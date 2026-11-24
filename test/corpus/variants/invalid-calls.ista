@@ -12,8 +12,8 @@
 # error: 5101 at 67:13
 # error: 5131 at 68:13
 # error: 5170 at 69:13
-# error: 5004 at 76:13
-# error: 5001 at 77:30
+# error: 5004 at 76:15
+# error: 5001 at 77:32
 # error: 5139 at 85:13
 # error: 5139 at 86:13
 # error: 5139 at 89:3
@@ -73,8 +73,8 @@ fn typed():
   _ = d
 
 ista fn spawned():
-  _ = spawn Verdict.Rejected()
-  _ = spawn Verdict.Rejected(1)
+  _ = spawn { Verdict.Rejected() }
+  _ = spawn { Verdict.Rejected(1) }
 
 fn held() -> Held: Held.Of(1)
 

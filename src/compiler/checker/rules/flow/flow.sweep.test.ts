@@ -142,7 +142,7 @@ function walk(
 function calleesUnder(body: CheckedBody, root: SyntaxNode, local: Local): ReadonlySet<unknown> {
   const callees = new Set<unknown>();
   walk(root, { local, body }, (node) => {
-    if ((node.kind === 'Call' || node.kind === 'DeferredCall') && body.resolved.has(node)) {
+    if (node.kind === 'Call' && body.resolved.has(node)) {
       const callee = calledName(node);
       callees.add(callee);
       callees.add(callee.kind === 'TypeApplication' ? callee.target : callee);

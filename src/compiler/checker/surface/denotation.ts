@@ -174,7 +174,7 @@ export const joinedFacts = [
   'fieldGivenBy',
   'keyFieldsOf',
   'coreOf',
-  'chosenVariantOf',
+  'chosenEntityOf',
   'candidatesAt',
   'labels',
 ] as const satisfies readonly (keyof BodyFacts)[];

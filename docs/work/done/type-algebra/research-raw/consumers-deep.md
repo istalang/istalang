@@ -261,7 +261,7 @@ Reading the recorded fit:
 | Rank | `choice.ts` `chosenAmong` | fixed ladder: not a members-requirement call, no type parameters, no rest, `!reshapesArguments`, then `isMoreSpecific` | — |
 | Strictly more specific (pointwise ⊏) | `choice.ts` `isMoreSpecific` | `holds` both ways (`types/fitting/holds.ts`, i.e. `fitOf !== undefined`) | Shared. `holds` includes conversions, so it is a preorder where `T` and `(T,)` hold each other (`tupled`/`untupled`). The reshape rank breaks that tie first. |
 | Do two declarations overlap with no preference | `constructs/declarations/functions/clashes.ts` | enumerates calls (`isSameSlot` = passing + `sameType`) and runs `choose` | No overlap primitive. Overlap by search, consistent with choosing by construction. |
-| Does f fit modulo send/result | `resolution/calls/captured-sends.ts` `fitsWithSendabilityOf` | rewrites `found` with `expected.send`/`expected.result`, then `fitOf` | Local "relation modulo slots" |
+| Does f fit modulo send/result | `resolution/applying/captured-sends.ts` `fitsWithSendabilityOf` | rewrites `found` with `expected.send`/`expected.result`, then `fitOf` | Local "relation modulo slots" |
 | Is a name served by a keyed index | `keyed-indexes.ts` `servesName`, `isStringKeys`, `keyNamesOf` | `isKeyWithin`, `keyName`; `isPrimitive(member,'Never')` because `membersOf(Never)` is `[Never]` | Yes |
 | Does a function value fit (choosing as a value) | `named-functions.ts` `takesValue` | `instantiatedValue` then `fitOf` | Shared |
 

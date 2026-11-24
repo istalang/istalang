@@ -55,7 +55,7 @@ The scout ran its repros against main at `11c7e1d0`. The repros the phases need 
 - **Refactor:** decide standing from the resolved call, not the syntax kind. The outer call chooses only after its postponed inner arguments (packs, marks, the expected result) are bound.
 
 **Small double standards**
-- **B89:** `resolution/calls/captured-sends.ts` `explainedCaptures` returns early when the closure is not a `Lambda`. A local `fn` therefore gets "Expected sendable fn() -> Int, found inert fn() -> Int" where a lambda gets 5644 per capture (reproduced).
+- **B89:** `resolution/applying/captured-sends.ts` `explainedCaptures` returns early when the closure is not a `Lambda`. A local `fn` therefore gets "Expected sendable fn() -> Int, found inert fn() -> Int" where a lambda gets 5644 per capture (reproduced).
 - **B82:** an instance outcome has two holders. A returned one is disposed with the root frame (`returns.ts` `landReturn`); an awaited one is held by the `outcome` object (`root-outcome.ts`). The `it.fails` test is present; nothing else verified.
 
 ## Items sharing B94's root cause

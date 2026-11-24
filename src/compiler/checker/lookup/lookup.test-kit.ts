@@ -95,7 +95,7 @@ export function answersAt(
       lookup.denotationsOf(module, node),
       body?.declaredTypeOf(node),
       body?.fieldGivenBy(node),
-      body?.chosenVariantOf(node),
+      body?.chosenEntityOf(node),
     );
   }
   if (node.kind === 'MemberAccess') {

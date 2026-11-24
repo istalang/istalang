@@ -5,7 +5,7 @@
  * units (wiring/body/facts/recorded-body.ts).
  */
 
-import type { VariantEntity } from '../../../binder/entities.ts';
+import type { Entity } from '../../../binder/entities.ts';
 import type { Expression, FieldLoopHeader } from '../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
@@ -28,7 +28,7 @@ export function bodyRecords(passes: Passes) {
     keyFields: passes.table<StringLiteral, readonly FieldMember[]>((fields, by) =>
       fields.map(by.field),
     ),
-    chosenVariants: passes.table<Identifier, VariantEntity>(),
+    chosenEntities: passes.table<Identifier, Entity>(),
     // A fit of a type a local's uses still decide waits for them to settle (`Scopes.fitsLater`),
     // and a field loop's passes are of a subject read settled (`BodyContext.settled`), so neither
     // records one of their variables.

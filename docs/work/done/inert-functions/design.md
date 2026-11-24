@@ -50,7 +50,7 @@ changes. A variable joined with `inert` gives `plain`, the conservative case the
 | Fitting and inference | unchanged: `sendFits` and `sendabilityOrder` |
 | Widening an inert function to plain | `sendableWidened` (`types/unions/widening.ts`), renamed for what it now does |
 | The `Inert` trait | `trait Inert` in the prelude beside `Sendable`; `wellKnown.inert`; one entry in `derivationOf`'s table; `constraintsImply` and an `impliesInert` beside `impliesSendable`, implied by the sendable traits |
-| The written-`inert` check | `explainedCaptures` (`resolution/calls/captured-sends.ts`), generalized from "expected sendable" to "expected level", reporting captures above it; its diagnostic is parameterized, not copied |
+| The written-`inert` check | `explainedCaptures` (`resolution/applying/captured-sends.ts`), generalized from "expected sendable" to "expected level", reporting captures above it; its diagnostic is parameterized, not copied |
 | `any Inert` conversion | conformance through the derivation; no code of its own |
 | The VS Code grammar | the modifier regex in `ista.tmLanguage.json` |
 

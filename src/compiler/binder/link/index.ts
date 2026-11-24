@@ -49,7 +49,7 @@ import {
 import { importedName, type LinkedModules, nameFrom } from './exported.ts';
 import { localBinding, type ModuleLinks, resolvedImport } from './module-links.ts';
 import { primitiveDeclarations } from './primitive-homes.ts';
-import { type AliasLookup, qualifierOf } from './qualifiers.ts';
+import { type AliasLookup, declaresAssociated, qualifierOf } from './qualifiers.ts';
 import { linkExports } from './re-exports.ts';
 import {
   beyondTopLevel,
@@ -80,6 +80,7 @@ export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindi
     functionsNamed: (module, name) => linker.functionsNamed(module, name),
     candidatesOf: ({ name }) => linker.variantsNamed(name),
     ownCallOf: (module, node) => linker.local(module)?.ownCalls.get(node),
+    implicitParameterOf: (module, node) => linker.local(module)?.implicitParameters.get(node),
     topLevelNamed: (module, name) => linker.topLevelNamed(module, name),
     topLevelNames: (module) => linker.topLevelNames(module),
     transientsOf: (module) => linker.transientsOf(module),
@@ -273,7 +274,8 @@ class Linker {
     return prelude === id ? undefined : this.exportsOf(prelude);
   }
 
-  #resolveFree(id: ModuleId, links: ModuleLinks, { name, role, miss, variants }: FreeName): void {
+  #resolveFree(id: ModuleId, links: ModuleLinks, free: FreeName): void {
+    const { name, role, miss, variants, mayBeImplicit } = free;
     const [beyond, ...others] = this.#beyondTopLevel(id).get(name.text) ?? [];
     if (others.length > 0) {
       links.diagnostics.push(binderDiagnostics.ambiguousName(name.span, name.text));
@@ -293,7 +295,9 @@ class Linker {
       );
       return;
     }
-    links.diagnostics.push(unresolvedName(name, role === 'assignment', miss));
+    if (!mayBeImplicit) {
+      links.diagnostics.push(unresolvedName(name, role === 'assignment', miss));
+    }
   }
 
   /**
@@ -391,9 +395,4 @@ class Linker {
     const source = this.namespaceModule(namespace);
     return source && nameFrom(this.#modules, source, { text: name }, reader)?.entity;
   }
-}
-
-/** Whether the enum `declaration` declares an associated type named as `part` (§5.2). */
-function declaresAssociated(declaration: EnumDeclaration, part: Identifier): boolean {
-  return declaration.associatedTypes.some((associated) => associated.name.text === part.text);
 }

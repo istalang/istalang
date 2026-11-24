@@ -18,6 +18,8 @@
  *   kind of name: a label, or a place a call's argument passes by reference.
  */
 
+import type { Expression } from '../../../../../compiler/syntax/expressions/index.ts';
+import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/readings.ts';
 import { moduleItemWords } from '../../../../../compiler/syntax/items.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
 import {
@@ -121,19 +123,32 @@ function positionAfter(
     return words([]);
   }
   const going = goingOn(cursor);
-  return startsDeferredCall(parsed, node) ? { kind: 'deferredCall', words: going } : words(going);
+  return followsTrailingHead(cursor) ? { kind: 'deferredCall', words: going } : words(going);
 }
 
 /**
- * Whether the name `name` starts the call a deferred call gives its taker (§6.5), as the
- * placeholder's parse reads it: some node holding it is a deferred call whose call starts there.
+ * Whether the operand the cursor follows on its line may take a trailing lambda, whose short form
+ * a name there starts (§6.5): the outermost expression ending at the token before the cursor.
  */
-function startsDeferredCall({ tree, chain }: Parse, name: SyntaxNode): boolean {
-  const { start } = extentIn(tree, name);
-  return chain.some(
-    (node) => node.kind === 'DeferredCall' && extentIn(tree, node.call).start === start,
+function followsTrailingHead({ tree, before }: Cursor): boolean {
+  if (before === undefined) {
+    return false;
+  }
+  const heads = nodesAt(tree, before.span.start).filter(
+    (node): node is Expression =>
+      trailingHeadKinds.has(node.kind) && extentIn(tree, node).end === before.span.end,
   );
+  const outermost = heads.toSorted((a, b) => extentIn(tree, a).start - extentIn(tree, b).start)[0];
+  return outermost !== undefined && canTakeTrailing(outermost);
 }
+
+/** The kinds of expression a trailing lambda may follow (`canTakeTrailing`). */
+const trailingHeadKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
+  'Identifier',
+  'MemberAccess',
+  'TypeApplication',
+  'Call',
+]);
 
 /** Whether `node` is the iterable of `parent`, a `for` loop or a comprehension. */
 function iteratesOver(parent: SyntaxNode, node: SyntaxNode): boolean {
@@ -264,16 +279,14 @@ function startsHead(tree: SyntaxTree, word: Token): boolean {
 }
 
 /**
- * Whether the parse read `word` alone as a deferred call's taker, as it reads a kind starting an
- * operand when a name follows it where a lambda's head would (§6.4).
+ * Whether the parse read `word` alone as a name, as it reads a kind starting an operand when a name
+ * follows it where a lambda's head would (§6.4).
  */
 function takesAlone(tree: SyntaxTree, word: Token): boolean {
-  return nodesAt(tree, word.span.start).some(
-    (node) =>
-      node.kind === 'DeferredCall' &&
-      node.taker.kind === 'Identifier' &&
-      extentIn(tree, node.taker).start === word.span.start,
-  );
+  return nodesAt(tree, word.span.start).some((node) => {
+    const { start, end } = extentIn(tree, node);
+    return node.kind === 'Identifier' && start === word.span.start && end === word.span.end;
+  });
 }
 
 function readAsType(tree: SyntaxTree, word: Token): boolean {

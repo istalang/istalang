@@ -17,6 +17,7 @@ import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';
 import type { FitStep, ValueSite, WrittenFit } from '../../../surface/checked-fit.ts';
+import { entityInBody } from '../../../surface/chosen-names.ts';
 import type { ConstantForm } from '../../../surface/constant-form.ts';
 import type {
   BlockId,
@@ -321,7 +322,7 @@ export class FlowBuilder {
 
   /** The variable `name` declares or names in the body; undefined for any other name. */
   entityOf(name: Identifier): VariableEntity | undefined {
-    const entity = this.inputs.checker.bindings.entityOf(this.inputs.module, name);
+    const entity = entityInBody(this.inputs, name);
     return entity?.kind === 'variable' ? entity : undefined;
   }
 

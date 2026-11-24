@@ -18,6 +18,7 @@ import {
   type BinaryOperator,
   binaryOperators,
   bindingPower,
+  operatorLevels,
   type PrecedenceLevel,
   type UnaryOperator,
   unaryOperators,
@@ -33,7 +34,6 @@ import { spreadOpener } from '../parts/spreads.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from '../word-parselets.ts';
 import { parseParenthesized } from './atoms.ts';
 import { parseBlockExpression, parseIf, parseMatch, parseSelect } from './branches.ts';
-import { deferredCallParselet } from './deferred-calls.ts';
 import { parseLambda } from './lambdas.ts';
 import { parseCollection } from './literals/collections.ts';
 import {
@@ -64,9 +64,9 @@ import {
   optionalParselet,
   parseTypeApplication,
   propagateParselet,
-  structLiteralParselet,
   unwrapParselet,
 } from './postfix.ts';
+import { braceParselet, parseDeclaredTrailing, shortFormParselet } from './trailing-lambdas.ts';
 
 const prefixParselets: Partial<Record<CursorKind, PrefixParselet>> = {
   identifier: parseName,
@@ -154,8 +154,8 @@ const infixParselets: Partial<Record<CursorKind, InfixParselet>> = {
   '?.': optionalParselet,
   '->': arrowParselet(false),
   '?->': arrowParselet(true),
-  '{': structLiteralParselet,
-  identifier: deferredCallParselet,
+  '{': braceParselet,
+  identifier: shortFormParselet,
   is: isParselet,
   not: notInParselet,
   '..': rangeParselet(false),
@@ -206,6 +206,15 @@ function extend(
       return application;
     }
   }
+  // A trailing `fn` binds as the short form does, though its words are no infix operator's (§6.5):
+  // an annotation's value, read at the postfix level, never takes one.
+  const declared =
+    bindingPower(operatorLevels.deferredCall) >= bindingPower(minLevel)
+      ? parseDeclaredTrailing(parser, left)
+      : undefined;
+  if (declared !== undefined) {
+    return declared;
+  }
   const parselet = infixParselets[parser.cursor.kind];
   if (parselet === undefined || bindingPower(parselet.level) < bindingPower(minLevel)) {
     return undefined;
@@ -225,7 +234,7 @@ export function startsExpression(parser: Parser): boolean {
   );
 }
 
-/** A second bare operand would be stranded. A deferred call and a struct literal both require
+/** A second bare operand would be stranded. A trailing lambda and a struct literal both require
  * a name-shaped left operand. Only the two-word infix `not in` can follow, as startsExpression tests. */
 function canFollowRegex(parser: Parser): boolean {
   const { cursor } = parser;
@@ -235,8 +244,8 @@ function canFollowRegex(parser: Parser): boolean {
   const next = infixParselets[cursor.kind];
   return (
     next !== undefined &&
-    next !== deferredCallParselet &&
-    next !== structLiteralParselet &&
+    next !== shortFormParselet &&
+    next !== braceParselet &&
     next !== notInParselet
   );
 }
@@ -257,7 +266,7 @@ const listItemOpeners: ReadonlySet<CursorKind> = new Set([spreadOpener, structCo
  * continuing the one before (§2.1), as the item parsers and the tables say: what opens an item only
  * a list holds starts one, and so does a token only the prefix table has. One both tables have
  * starts one where it applies to an operand only on the operand's line (a postfix bracket, a
- * template, or a name starting a deferred call's call); where it is a word, unless it spells a
+ * template, or a name starting a trailing lambda's short form); where it is a word, unless it spells a
  * binary operator with the `next` token (`not in`); and where it is a symbol no space parts from
  * the rest of its line (`spaced`), as `-1` and a lone `..` aren't, and `- 1` is.
  */

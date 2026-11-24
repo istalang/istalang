@@ -7,9 +7,9 @@
  * and answers it, per pass of the field loops it holds (passes.ts).
  */
 
-import type { VariantEntity } from '../../binder/entities.ts';
+import type { Entity } from '../../binder/entities.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import type { CallingNode } from '../../syntax/expressions/calls.ts';
+import type { Call } from '../../syntax/expressions/calls.ts';
 import type {
   ArrayLiteral,
   Comprehension,
@@ -70,7 +70,6 @@ import type {
  */
 const sugarKinds = [
   'ChainedComparison',
-  'DeferredCall',
   'IndentedValue',
   'Range',
   'RegexLiteral',
@@ -204,7 +203,7 @@ export interface BodyFacts {
    * The calls of function values, which call whatever their callee gives (§6.4), each with how
    * its arguments fill the value's parameters.
    */
-  readonly valueCalls: PassRecords<CallingNode, ValueCallMade>;
+  readonly valueCalls: PassRecords<Call, ValueCallMade>;
   /**
    * Every call the body makes, where it makes it: its call sites', the language's for constructs
    * with no call written (`implicitCallOf`), and the defaults its struct literals leave fields to;
@@ -287,12 +286,15 @@ export interface BodyFacts {
   /** The fields a String literal of this body names through its expected key domain (§5.2). */
   readonly keyFieldsOf: (literal: StringLiteral) => readonly FieldMember[];
   /**
-   * The core tree a sugar was checked as, and the core call a written call it makes was rebuilt as
-   * (checker/desugaring/); undefined for any other node, and for a sugar refused.
+   * The core tree a sugar was checked as (checker/desugaring/); undefined for any other node, and
+   * for a sugar refused.
    */
   readonly coreOf: (node: Expression) => CoreExpression | undefined;
-  /** The variant a bare variant name chose by the type expected of it (§5.3). */
-  readonly chosenVariantOf: (name: Identifier) => VariantEntity | undefined;
+  /**
+   * What checking chose a name to denote where binding left it open (chosen-names.ts): a bare
+   * variant, by the type expected of it (§5.3); a block's `it`, by its arity (§6.5).
+   */
+  readonly chosenEntityOf: (name: Identifier) => Entity | undefined;
   /** The functions a call site chose among, in the order considered; none where nothing was. */
   readonly candidatesAt: (site: ResolvedSite) => readonly CallCandidate[];
   /** The target of each loop exit (§11.1). */

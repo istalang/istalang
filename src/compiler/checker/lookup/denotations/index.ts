@@ -18,15 +18,16 @@ import { boundTypeEntity } from '../../../binder/entities.ts';
 import { declarationOrigins } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
-import type { CallingNode } from '../../../syntax/expressions/calls.ts';
+import type { Call } from '../../../syntax/expressions/calls.ts';
 import type { MemberAccess, TemplateLiteral } from '../../../syntax/expressions/index.ts';
 import { literalNaming } from '../../../syntax/expressions/literals/built-types.ts';
-import { callOfCallee, makerOf } from '../../../syntax/expressions/readings.ts';
+import { callOfCallee } from '../../../syntax/expressions/readings.ts';
 import { ancestorsOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import { type Identifier, lastName } from '../../../syntax/tree/node.ts';
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/holding-body.ts';
+import { entityInBody } from '../../surface/chosen-names.ts';
 import type { Denotation } from '../../surface/denotation.ts';
 import { variantFieldNamed } from '../../surface/named-variants.ts';
 import { parameterOfWrittenArgument } from '../../surface/resolved-call.ts';
@@ -99,12 +100,7 @@ const chosenIn: Handlers<NameSite, NameHolder, [], readonly Denotation[] | undef
   NamedPatternArgument: (site, node) => (site.name === node.name ? fieldNamed(site) : undefined),
   NamedArgument: (site, node) =>
     site.name === node.name ? parameterNamed(site, site.holders.slice(1)) : undefined,
-  Call: (site, node) =>
-    site.name === node.callee
-      ? calleeDenotations(site, makerOf(node, site.holders.slice(1)))
-      : undefined,
-  DeferredCall: (site, node) =>
-    site.name === node.taker ? calleeDenotations(site, node) : undefined,
+  Call: (site, node) => (site.name === node.callee ? calleeDenotations(site, node) : undefined),
   TypeApplication: (site, node) => {
     if (site.name !== node.target) {
       return;
@@ -216,8 +212,8 @@ function associatedNamed(checker: CheckerContext, type: Type | undefined): reado
  * conversion, `T(x)`, so it denotes the type too, beside the function converting. A variant called,
  * with or without fields, is of each enum type the call made (§5.3).
  */
-function calleeDenotations(site: NameSite, call: CallingNode): readonly Denotation[] {
-  const entity = site.checker.bindings.entityOf(site.module, site.name);
+function calleeDenotations(site: NameSite, call: Call): readonly Denotation[] {
+  const entity = entityInBody(site, site.name);
   // A callable variable names the value. Its implicit op_call has no written function name.
   if (entity?.kind === 'variable') {
     return named(site);
@@ -239,7 +235,7 @@ function calleeDenotations(site: NameSite, call: CallingNode): readonly Denotati
  * The types `call`, of a variant without fields, which calls no function, made: one per pass of
  * the field loops around it that made a different one; a call never checked made none known.
  */
-function madeTypes({ body }: NameSite, call: CallingNode): readonly (Type | undefined)[] {
+function madeTypes({ body }: NameSite, call: Call): readonly (Type | undefined)[] {
   const made = body?.typeOf(call);
   return made === undefined ? [undefined] : membersOf(made);
 }
@@ -247,18 +243,17 @@ function madeTypes({ body }: NameSite, call: CallingNode): readonly (Type | unde
 /**
  * The parameter a named argument names, of each function its call resolved to; of a variant's
  * constructor, the field it gives, of each enum type the call made (§5.3). `holders` hold the
- * argument, its call first, which a deferred call makes where it is its taker (§6.5).
+ * argument, its call first.
  */
 function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonly Denotation[] {
   const { checker, name } = site;
-  const [call, ...around] = holders;
+  const [call] = holders;
   const [argument] = site.holders;
   const index =
     call?.kind === 'Call' && argument?.kind === 'NamedArgument'
       ? call.arguments.indexOf(argument)
       : -1;
-  const maker = call?.kind === 'Call' ? makerOf(call, around) : undefined;
-  const calls = maker === undefined ? [] : (site.body?.callsAt(maker) ?? []);
+  const calls = call?.kind === 'Call' ? (site.body?.callsAt(call) ?? []) : [];
   return calls.flatMap((each): readonly Denotation[] => {
     const called = each.function;
     const built = constructedVariant(called);

@@ -1,6 +1,6 @@
 /**
- * Postfix parselets (§10.3, tightest level): calls, indexing, member access, `->`, `?`, `!`, struct
- * literals after a name, and type arguments.
+ * Postfix parselets (§10.3, tightest level): calls, indexing, member access, `->`, `?`, `!`, and
+ * type arguments. A `{` after a name is a struct literal or a trailing lambda (trailing-lambdas.ts).
  *
  * A call's argument is a value, a spread, or `name: value` naming its parameter (§6.1); only a
  * name directly followed by `:` names one, since nothing else in an argument list starts so.
@@ -14,8 +14,9 @@
  * parsed speculatively. The call or literal after them is parsed for real, so errors inside the
  * arguments are reported rather than turning the whole thing back into a comparison.
  *
- * A struct literal's `{` and type arguments both attach only to a name or a qualified name
- * (§3.1). Nothing else can stand before them, so the parser never needs to know what a name means.
+ * Type arguments attach only to a name or a qualified name (§3.1), and so does a struct literal's
+ * `{` after them, where the name is cased as a type's. Nothing else can stand before them, so the
+ * parser never needs to know what a name means.
  *
  * `x->f` is `(*x).f` (§10.2), so it is read as that: a member access on a `Dereference` of `x`.
  * `x?->f` reads through an optional the same way, as a link of an optional chain (§10.4).
@@ -42,6 +43,7 @@ import { parseSpread, spreadOpener } from '../parts/spreads.ts';
 import { parseStructLiteralBody } from './literals/struct-literals.ts';
 import { parseReference } from './operators.ts';
 import type { InfixParselet } from './parselet.ts';
+import { startsDeclaredTrailing } from './trailing-lambdas.ts';
 
 /**
  * `name<…>`, before its call's `(` or as a value, or `name<…>{…}`; undefined when the `<` is a
@@ -96,7 +98,7 @@ function appliedName(
   if (typeArguments === undefined) {
     return undefined;
   }
-  if (atPostfix(parser, '{')) {
+  if (atPostfix(parser, '{') && casedAsType(path.at(-1)?.text ?? '')) {
     return parseStructLiteralBody(
       parser,
       namedTypeFrom(parser, path, typeArguments),
@@ -139,12 +141,17 @@ function typeNamesOf(node: SyntaxNode): readonly Identifier[] {
 
 /**
  * Whether what follows type arguments just parsed ends them, rather than going on with a
- * comparison: a `(` or `{` on their line, their call or struct literal; the next item of a list
+ * comparison: a `(` or `{` on their line, their call or struct literal, or a trailing `fn`; the next item of a list
  * broken over lines (§2.1); or a token no expression starts with, `)`, `,` or the line's end among
  * them, but not what is left of a `>>` or `>=` whose `>` closed them.
  */
 function endsTypeArguments(parser: Parser, canFollowRegex: (parser: Parser) => boolean): boolean {
-  if (atPostfix(parser, '(') || atPostfix(parser, '{') || breakSeparatesItems(parser)) {
+  if (
+    atPostfix(parser, '(') ||
+    atPostfix(parser, '{') ||
+    startsDeclaredTrailing(parser) ||
+    breakSeparatesItems(parser)
+  ) {
     return true;
   }
   const { cursor } = parser;
@@ -168,7 +175,7 @@ function parseCall(parser: Parser, callee: Expression, isOptional: boolean): Cal
   if (misplaced !== undefined && misplaced.kind !== 'Invalid') {
     parser.report(parserDiagnostics.positionalAfterNamed(parser.textSpanOf(misplaced.span)));
   }
-  return { kind: 'Call', span, callee, isOptional, arguments: items };
+  return { kind: 'Call', span, callee, isOptional, arguments: items, trailing: undefined };
 }
 
 /** An argument: a spread, a value named by its parameter, or a value. */
@@ -321,15 +328,5 @@ export const unwrapParselet: InfixParselet = {
   parse(parser, left) {
     parser.cursor.advance();
     return { kind: 'Unwrap', span: parser.spanFrom(parser.startOf(left)), operand: left };
-  },
-};
-
-export const structLiteralParselet: InfixParselet = {
-  level: 'postfix',
-  parse(parser, left) {
-    const path = qualifiedPath(left);
-    return path === undefined
-      ? undefined
-      : parseStructLiteralBody(parser, namedTypeFrom(parser, path, []), parser.startOf(left));
   },
 };

@@ -1,7 +1,7 @@
 /**
  * The checker's diagnostics of concurrency, codes 5600–5699 (§6.4, §15.2, §15.4): `select`, sendable
- * function types, and deferred calls (5640–5649), which give a function making a call later, as
- * `spawn` and `onExit` take one (§16, §17.1). A part of the checker's one catalog (index.ts).
+ * function types, and trailing lambdas (5640–5649), the lambda written after a call, as `spawn` and
+ * `onExit` take one (§6.5, §16, §17.1). A part of the checker's one catalog (index.ts).
  */
 
 export const concurrencyTemplates = {
@@ -19,30 +19,45 @@ export const concurrencyTemplates = {
     code: 5602,
     message: () => "An 'await select' waits for one of its cases, so it has no 'else'.",
   },
-  deferredNeedsCall: {
+  blockArities: {
     code: 5640,
-    message: () =>
-      "A deferred call gives its taker a call to make later: write 'g f(arguments)' (§6.5).",
-  },
-  takesNoCall: {
-    code: 5641,
     message: (name: string) =>
-      `'${name}' doesn't take a call to run later: none of its parameters left unfilled is a function taking nothing, 'fn() -> X' (§6.5).`,
+      `'${name}' takes callbacks of different arities, so a block can't tell which: declare its parameters, 'fn(…): …' (§6.5).`,
+  },
+  takesNoTrailing: {
+    code: 5641,
+    message: (name: string, comma: boolean) =>
+      `'${name}' takes no trailing lambda: its last parameter isn't a function (§6.5).${comma ? " Is a ',' missing after it?" : ''}`,
   },
   missingComma: {
     code: 5642,
-    message: (taker: string) =>
-      `'${taker}' is no function, so it takes no call to run later: is a ',' missing after it (§6.5)?`,
+    message: (name: string) =>
+      `'${name}' is no function, so it takes no trailing lambda: is a ',' missing after it (§6.5)?`,
   },
-  deferredReference: {
+  itHides: {
     code: 5643,
     message: () =>
-      "A deferred call computes what it passes now, and no reference can be captured, so it can't pass one by '&' (§6.5).",
+      "This block's 'it' would hide the 'it' declared outside it: declare the block's parameter, 'fn(x): …' (§6.5).",
   },
   captureBeyondSendability: {
     code: 5644,
     message: (sendability: string, found: string) =>
       `The function taken here is ${sendability}, so what it captures must be ${sendability}, and ${found} isn't (§6.4).`,
+  },
+  itUnbound: {
+    code: 5645,
+    message: (count: number) =>
+      `'it' names a block's one parameter, and this block takes ${count}: declare them, 'fn(…): …' (§6.5).`,
+  },
+  returnInBlock: {
+    code: 5646,
+    message: () =>
+      "A trailing lambda's block has no 'return', so nothing in it reads as leaving the code around it: give its value as its last expression, or write 'fn(…): …' (§6.5).",
+  },
+  sharedLetSent: {
+    code: 5647,
+    message: (sendability: string, name: string) =>
+      `The function taken here is ${sendability}, so it can't share the 'let' '${name}': put its value in a 'const' first (§6.4, §17.1).`,
   },
   unmarkedCalls: {
     code: 5606,
