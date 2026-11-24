@@ -13,7 +13,7 @@
 
 import type { Pattern } from '../../../../syntax/patterns.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { SignatureParameter } from '../../../check.ts';
+import type { NestedParameter } from '../../../check.ts';
 import type {
   ArrayStep,
   CheckedPattern,
@@ -36,10 +36,7 @@ import { implicitCall } from './implicit-calls.ts';
  * The function's parameters, as checked: a named one is its variable; one written as a pattern is
  * an argument of its type, taken apart into the names it binds.
  */
-export function bindParameters(
-  builder: FlowBuilder,
-  parameters: readonly SignatureParameter[],
-): void {
+export function bindParameters(builder: FlowBuilder, parameters: readonly NestedParameter[]): void {
   for (const { node, type } of parameters) {
     const entity = node.name === undefined ? undefined : builder.entityOf(node.name);
     const argument =

@@ -26,14 +26,14 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Entity } from '../../../../binder/entities.ts';
+import { type Entity, namesImplicitParameter } from '../../../../binder/entities.ts';
 import type { ModuleId } from '../../../../program/program.ts';
 import type { Expression, FieldLoopHeader } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import type { Identifier, Invalid } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import { implicitParameterUse, mayBeImplicit } from '../../../constructs/closures/blocks.ts';
+import { implicitParameterUse } from '../../../constructs/closures/blocks.ts';
 import { rootScope } from '../../../constructs/closures/function-scope.ts';
 import { FunctionScopes } from '../../../constructs/closures/functions.ts';
 import { inferLambda } from '../../../constructs/closures/lambdas.ts';
@@ -54,13 +54,9 @@ import { CheckedPatterns } from '../../../constructs/patterns/matching.ts';
 import { LabelTargets } from '../../../constructs/statements/loops.ts';
 import { checkBlock, statementHandlers } from '../../../constructs/statements/statements.ts';
 import { VariableScope } from '../../../constructs/statements/variables.ts';
-import type {
-  BodyContext,
-  CheckedPasses,
-  Enclosing,
-  Returns,
-} from '../../../contexts/body-context.ts';
+import type { BodyContext, CheckedPasses } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type { Enclosing, Returns } from '../../../contexts/function-frames.ts';
 import type { FieldPassType, PassTable } from '../../../contexts/passes.ts';
 import { keyBinding, Passes } from '../../../contexts/passes.ts';
 import { Desugarings } from '../../../desugaring/index.ts';
@@ -73,6 +69,7 @@ import { freshPartOf } from '../../../rules/placeholders.ts';
 import { statementPlace } from '../../../surface/checked-annotation.ts';
 import { type CheckedBody, type CoreExpression, isSugar } from '../../../surface/checked-body.ts';
 import type { ValueSite } from '../../../surface/checked-fit.ts';
+import { entityInBody } from '../../../surface/chosen-names.ts';
 import { type Admits, collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
@@ -345,13 +342,13 @@ export class BodyChecker implements BodyContext {
   }
 
   entityOf(name: Identifier): Entity | undefined {
-    return this.chosenEntityOf(name) ?? this.checker.bindings.entityOf(this.module, name);
+    return entityInBody({ checker: this.checker, module: this.module, body: this }, name);
   }
 
   useEntity(name: Identifier): Entity | undefined {
     // A use of `it` is where checking chooses what it means (§6.5).
     const entity =
-      mayBeImplicit(name) && this.chosenEntityOf(name) === undefined
+      namesImplicitParameter(name) && this.chosenEntityOf(name) === undefined
         ? implicitParameterUse(this, name)
         : this.entityOf(name);
     if (entity?.kind === 'variable') {

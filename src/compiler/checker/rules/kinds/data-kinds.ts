@@ -20,8 +20,7 @@
  * it is, it reads at the same sites (resolution/applying/call-kinds.ts `handledBy`).
  *
  * The walk takes a node's children where they run, a sugar's being the core it was checked as
- * (`childrenRunning`), so a deferred call's own call is judged inside the function it gives, by that
- * function's mark. One value per function is reported, the first its text holds: the mark it asks
+ * (`childrenRunning`), so a trailing lambda's call is judged inside the lambda, by its mark (§6.5). One value per function is reported, the first its text holds: the mark it asks
  * for mends them all, or none does.
  *
  * A type's kinds are read off its fields' written types (properties/value-kinds.ts), so a field

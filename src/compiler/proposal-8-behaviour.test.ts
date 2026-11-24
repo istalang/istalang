@@ -1,7 +1,7 @@
 /**
  * Proposal 8's behaviour table, the rows its kinds and its data rule decide (phase K1): each row's
- * program, and what it does now. The rows on deferred calls are DC's (deferred-calls tests), and
- * those on contexts CX's (runtime/host/contexts.test.ts).
+ * program, and what it does now. The rows on trailing lambdas are proposal 20's
+ * (proposal-20-behaviour.test.ts), and those on contexts CX's (runtime/host/contexts.test.ts).
  */
 
 import { describe, expect, it } from 'vitest';

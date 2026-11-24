@@ -213,7 +213,7 @@ const scenarios: readonly Scenario[] = [
   {
     id: 'ST-13',
     place: 'grammar',
-    title: "spawn, a deferred call's taker",
+    title: "spawn, a deferred call's head",
     src: ['  spawn ‸'],
     expect: { has: ['work', 'fetch', 'is'], lacks: ['let', 'if'] },
   },

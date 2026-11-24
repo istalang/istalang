@@ -68,7 +68,7 @@ const scenarios: readonly Scenario[] = [
   {
     id: 'EX-02b',
     place: 'grammar',
-    title: "After a deferred call's taker",
+    title: "After a deferred call's head",
     src: ['  let x = n ‸', '  let x = plus(1) ‸', '  if n ‸', '  let x = p.first ‸'],
     expect: {
       has: ['and', 'or', 'is', 'in', 'xs', 'p', 'plus', 'Pair'],

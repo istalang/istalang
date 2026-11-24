@@ -94,7 +94,7 @@ describe('highlighting', () => {
     ]);
   });
 
-  it("shows a deferred call's taker as the function or method it calls (§6.5)", () => {
+  it("shows a deferred call's head as the function or method it calls (§6.5)", () => {
     const shown = highlighted('const n = retry(times: 5) pool.submit fetch(id)');
     expect(shown.filter(([, type]) => type === 'function' || type === 'method')).toEqual([
       ['retry', 'function'],

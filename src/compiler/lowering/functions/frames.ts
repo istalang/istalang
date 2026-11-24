@@ -15,7 +15,7 @@
 
 import type { CodeMode } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { SignatureParameter } from '../../checker/check.ts';
+import type { NestedParameter } from '../../checker/check.ts';
 import type { CheckedBody } from '../../checker/surface/checked-body.ts';
 import type { Capture, NestedFunction } from '../../checker/surface/checked-function.ts';
 import { type FunctionInstance, substitutionOf } from '../../checker/surface/witness-closing.ts';
@@ -51,7 +51,7 @@ export interface Frame {
   readonly header: EntryHeader;
   /** How its code waits: in its function's kind, or never (modes.ts). */
   readonly mode: CodeMode;
-  readonly parameters: readonly SignatureParameter[];
+  readonly parameters: readonly NestedParameter[];
   readonly captures: readonly Capture[];
   /**
    * What the entry runs: a top-level declaration, a nested function, or a context constant's

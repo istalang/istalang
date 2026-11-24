@@ -48,7 +48,7 @@ import { binderDiagnostics } from '../diagnostics.ts';
 import {
   conventionOf,
   implicitParameterEntity,
-  implicitParameterName,
+  namesImplicitParameter,
   ownCallEntity,
   type VariableEntity,
   type VariableOwner,
@@ -203,7 +203,7 @@ export class LocalBinder {
     if (entity === undefined) {
       const variants =
         role === 'value' || role === 'callee' ? this.#variantsNamed(name.text) : undefined;
-      const mayBeImplicit = name.text === implicitParameterName && scope.isInBlockLambda();
+      const mayBeImplicit = namesImplicitParameter(name) && scope.isInBlockLambda();
       this.#free.push({ name, role, miss: scope.explainMiss(name.text), variants, mayBeImplicit });
     } else {
       this.record(name, entity);

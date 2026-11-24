@@ -3,9 +3,8 @@
  * value that sendability doesn't allow (types/traits/sendability.ts). Where a closure, a lambda or a
  * local `fn` named, doesn't fit the expected function type only for its sendability, each capture
  * of a type beyond the expected one is reported where the function first uses it, rather than the
- * two function types; the function a deferred call gives uses its constants at the operands they
- * hold (checker/desugaring/deferred-calls.ts). A captured `let` of a sendable type is a cell, which
- * only the two types explain where a sendable function is taken.
+ * two function types. A captured `let` is its cell, which no sendable function captures: where the
+ * value it holds would be capturable, it is reported with the `const` copying it (§17.1).
  */
 
 import { localFunctionOf } from '../../../binder/entities.ts';
@@ -76,7 +75,7 @@ function closureOf(context: BodyContext, node: Expression): NestedFunction | und
   return entity?.kind === 'variable' ? localFunctionOf(entity) : undefined;
 }
 
-/** What `node` gives as written: itself, or a block's value (§10.1), the one a deferred call gives. */
+/** What `node` gives as written: itself, or a block expression's value (§10.1). */
 function valueIn(node: Expression): Expression | undefined {
   const value = unparenthesized(node);
   if (value.kind !== 'BlockExpression') {

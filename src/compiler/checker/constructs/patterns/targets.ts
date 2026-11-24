@@ -13,7 +13,7 @@ import type { Parameter } from '../../../syntax/expressions/parameters.ts';
 import { typingPattern } from '../../../syntax/expressions/parameters.ts';
 import type { For, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { declaredTargets } from '../../../syntax/statements/targets.ts';
-import type { SignatureParameter } from '../../check.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { Type } from '../../types/type/index.ts';
 import { walkTargets } from './walk/index.ts';
@@ -40,7 +40,7 @@ export function declareTargets(
  */
 export function declareParameter(
   context: BodyContext,
-  parameter: Pick<SignatureParameter, 'node' | 'type' | 'reference'>,
+  parameter: Pick<NestedParameter, 'node' | 'type' | 'reference'>,
 ): void {
   context.variables.declareParameter(parameter);
   if (parameter.node.pattern !== undefined) {

@@ -8,8 +8,7 @@
  * - A call that didn't resolve, as one being written often doesn't, shows the functions it chose
  *   among, its arguments read by position and name.
  * - A call of a function value shows its type's parameters, which have no names (§6.4).
- * - A deferred call's taker written as a call shows what the deferred call calls, its arguments
- *   those its parentheses write (§6.5).
+ * - A call's trailing lambda follows its parentheses, so only a `(` before it opens them (§6.5).
  */
 
 import type { Checker } from '../../../compiler/checker/check.ts';

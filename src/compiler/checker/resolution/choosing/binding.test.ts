@@ -1,7 +1,7 @@
 /**
  * The binding rule (§6.1) over generated parameter lists: arguments by position fill parameters in
  * order, named ones the parameter of their name in any order, a rest parameter collects what is
- * left, a deferred call's function the first parameter taking nothing left unfilled, and every
+ * left, a trailing lambda the last parameter where it is function-typed (§6.5), and every
  * parameter left out takes its default; anything else fails with its reason.
  */
 
@@ -12,7 +12,13 @@ import { functionType, plainSend } from '../../types/type/function-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
 import { intType } from '../../types/type/primitives.ts';
-import { type BoundArgument, type BoundSlot, bindArguments, bindValue } from './binding.ts';
+import {
+  type BoundArgument,
+  type BoundSlot,
+  bindArguments,
+  bindValue,
+  isBinding,
+} from './binding.ts';
 
 /**
  * `count` parameters named `p0`…, the last `defaults` with a default, and maybe a rest one after.
@@ -251,6 +257,34 @@ describe('binding a trailing lambda (§6.5)', () => {
           });
           expect(bindArguments(typedSlots(kinds), arguments_)).toEqual(
             takes ? filled : { kind: 'takesNoTrailing' },
+          );
+        },
+      ),
+    );
+  });
+
+  it('binds a trailing lambda as the last parameter named, whatever else is written', () => {
+    const argument = fc.oneof(
+      fc.constant<BoundArgument>({}),
+      fc.constant<BoundArgument>({ isSpread: true }),
+      fc.nat(4).map((index): BoundArgument => ({ name: `p${index}` })),
+    );
+    fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom<SlotKind>('call', 'function', 'value'), { maxLength: 4 }),
+        fc.boolean(),
+        fc.array(argument, { maxLength: 4 }),
+        (front, withRest, written) => {
+          const rest: BoundSlot[] = withRest
+            ? [{ name: 'rest', hasDefault: false, rest: { kind: 'array' }, type: intType }]
+            : [];
+          const callback = { name: 'cb', hasDefault: false, type: typeOfKind.call };
+          const slots = [...typedSlots(front), ...rest, callback];
+          const trailing = bindArguments(slots, [...written, { isTrailing: true }]);
+          const named = bindArguments(slots, [...written, { name: 'cb' }]);
+          // Both fail alike, though positions reaching `cb` fail them for different reasons.
+          expect(isBinding(trailing) ? trailing : 'fails').toEqual(
+            isBinding(named) ? named : 'fails',
           );
         },
       ),

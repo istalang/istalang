@@ -360,7 +360,10 @@ ista async fn backingOff(clock: FakeClock, retrying: Instance<(Outcome, Array<In
 # Retries, twice a second apart, a plain attempt that always fails.
 ista async fn failingTwice() -> Outcome:
   let attempts = 0
-  await futures.retry(2, 1s, fn() -> Outcome: { attempts += 1; Err("attempt " + attempts) })
+  await futures.retry(2, 1s, fn() -> Outcome: {
+    attempts += 1
+    Err("attempt " + attempts)
+  })
 
 ista async fn succeedingFirstTime() -> Outcome:
   await futures.retry(attempt: fn() -> Outcome: Ok(1))
@@ -389,7 +392,9 @@ ista fn retrySuite() -> Array<Test>: [
   })
   ...runAndReRun("gives the first Ok without waiting", succeedingFirstTime, Ok(1))
   test("panics with no attempt to make", async fn(): {
-    const message = await expectPanic(async fn(): await futures.retry(0, attempt: fn() -> Outcome: Ok(1)))
+    const message = await expectPanic(
+      async fn(): await futures.retry(0, attempt: fn() -> Outcome: Ok(1))
+    )
     assertEq(message, "retry needs at least one attempt, not 0.")
   })
 ]
