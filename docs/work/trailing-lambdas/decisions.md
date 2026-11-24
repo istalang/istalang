@@ -1,10 +1,10 @@
 ---
-description: the questions trailing lambdas and named tuples (proposal 20) raised while part of proposal 6, each with its example and the human's answer — read for why proposal 20 says what it says
+description: the questions trailing lambdas (proposal 20) raised, from proposal 6 to the 2026-11-24 revision that dropped named tuples, each with its example and the human's answer — read for why proposal 20 says what it says
 owner: tech-lead
 status: archived
 applies_to: istalang
-last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_verified: 2026-11-24
+last_updated: 2026-11-24
 tags: [proposal-20, trailing-lambdas, named-tuples, decisions]
 ---
 
@@ -13,7 +13,8 @@ tags: [proposal-20, trailing-lambdas, named-tuples, decisions]
 The record of the questions asked while deferred calls and their block form were part of
 proposal 6 (familiar forms), 2026-11-19 and 2026-11-20, and of the plan review's findings on them.
 Every answer is folded into `docs/proposals/20-trailing-lambdas.md`, which is the contract; this
-file keeps why.
+file keeps why. **The 2026-11-24 revision (last section) overrides** the parameter names, named
+tuples, `reduce`'s overload and the operand rule recorded before it.
 
 ## The block form
 
@@ -210,3 +211,99 @@ names to be one task.
 **Split out of proposal 6 (2026-11-20).** The human moved deferred calls, their block form, its
 parameters and named tuples into a proposal of their own: the design is almost final, the plan not
 yet made.
+
+## Revised 2026-11-24
+
+A review of the proposal against the spec and the finished proposals; the human's answers.
+
+**`?` inside a block. Answered: it returns from the lambda.** `retry`'s callback gives a
+`Result`, so `retry { save(order)?; ship(order) }` is its natural use, and `fn(): …` already allows
+`?`. `return` stays refused in a block.
+
+**Which parameter a trailing lambda fills. Answered: the declaration decides.** A function takes
+a trailing lambda only when its last ordered parameter (no default, not a rest) is function-typed: parameters
+with defaults and a rest may follow the callback, left out or named; everything else is ordered,
+and the callback is the last of that order. `fn f(x: Int, cb: fn(), y: Int)` takes no trailing
+lambda at all. `retry(attempt, times = 3, backoff = 1s)` does: `retry(times: 5) { … }`. Filling
+positions first had sent `retry(5) { … }`'s `5` to `attempt`, and was the only reason `reduce`
+needed a second overload; `reduce` now takes its initial value before its callback, as Kotlin's
+`fold` and Swift's `reduce` do.
+
+**A condition followed by `{`. Answered: a head reads one expression, then its `:`.** At the `{`,
+`if ready { go() }` and `if xs.any { it > 0 }: go()` look the same; only the missing `:` tells them
+apart, so the error is the missing `:`, with the Go habit named when the expression ends in a
+trailing lambda. Multi-line blocks work inside a condition.
+
+**`?` and `await` in the short form. Answered: refused.** In `retry f(load()?)` the `?` reads as
+leaving the enclosing function; it would belong to a lambda nobody sees.
+
+**What the short form takes. Answered: one call with no call inside.** Go's `defer f(g())` runs
+`g` now; deferring it would surprise every Go reader. `retry f(g())` and `retry f().g()` take
+braces. This drops the table of tokens that may start an operand (`later x`, `later not ready`):
+anything but a call takes braces, and `[a b]` is a plain missing comma again.
+
+**`()` before a block. Answered: not required.** Casing is enforced, so the last segment's case
+decides between a struct literal and a trailing lambda (`math.Point{…}`, `lib.retry {…}`).
+Requiring `()` would weigh down `xs.map {…}` and `retry {…}` and not help the missing comma, which
+comes from the short form.
+
+**Parameter names from the callee's type. Answered: dropped.** They needed tuples naming their
+items, names in function types, std callbacks named by role, names becoming part of a function's
+contract (aliases included), a mismatch warning, and caches keyed with names, and they complicated
+proposal 12's tuples. A block now knows only `it`, for a single parameter, and a use hiding an outer
+name is an error. With it go named tuples and Rule 4's "parameters are one tuple".
+
+**Declared parameters. Answered: the language's lambda after the call,** `xs.reduce(0) fn(acc,
+x): acc + x`. Rejected: `{ |x| … }` (not the language's look), `{ x -> … }` (`->` is handle access),
+`{ x in … }` (`in` is an operator), `{ acc, x => … }` (a new token), `{ acc, x: … }` (reads as a
+struct). It declares at least one parameter, so a lambda taking none has one spelling, braces.
+
+The 2026-11-20 review's open findings (aliases' callback names, the prelude-name test) went with
+the parameter names; its "Lost is incomplete" finding is answered by the short form's rule.
+
+## From the plan review of 2026-11-24
+
+The plan reviewer's findings that needed the human; raw report in
+`research-raw/plan-review.md`.
+
+**`it` in a block taking none or several. Answered: Kotlin's way.** Such a block binds no `it`, so
+`xs.each { retry save(it) }` saves each item; with no `it` outside, a use is an error saying how
+many parameters the callee passes.
+
+**Kotlin's `{ x -> … }` hint. Answered: dropped.** `->` is handle access, so `x -> (x + 1)` fails in
+the parser first; the hint would need parser, binder and linker plumbing for one message.
+
+**Spec text and code merge together.** Spec examples are compiled by tests, so the spec text is
+written on the implementation's branch and both merge in one step.
+
+**Receivers and results.** Any receiver whose last segment is camelCase takes a block
+(`xs.map { … }.filter { … }`, `getUsers().map { … }`); a call's result takes another,
+`g { a } { b }` being `(g { a }) { b }`. The short form's one call may be called with parentheses,
+a trailing lambda or both, so `hold onExit { … }` is one call.
+
+**Function-typed** means a function type through aliases; an optional function or a type parameter
+isn't. A callback given by name and as a trailing lambda is given twice; a spread is positional, so
+it never reaches a rest after the callback.
+
+**Which parameter, revised again. Answered: Kotlin's rule** (2026-11-24, superseding "the last
+ordered parameter" above). A trailing lambda is the argument for the function's last parameter,
+which must be function-typed; defaults and a rest may precede it (§6.1 relaxed), and positional
+arguments fill parameters in order as in any call. So `retry(times = 3, backoff = 1s, attempt)`
+takes `retry(5) { … }`. Kotlin's rule draws few complaints; Swift's trailing-closure matching was
+the surprising one (SE-0286 replaced its backward scan). Through a declaration the lambda is that
+parameter's named argument, so the checker reuses argument matching and rewrites the call into
+its core form, an ordinary call taking an ordinary lambda; nothing after the checker sees the sugar.
+
+## From the second plan review (2026-11-24)
+
+Raw report: `research-raw/plan-review-2.md`. All approved by the human.
+
+- **No core form.** The checker's core-tree rewrite runs before checking, while a trailing
+  lambda's parameter is known only after resolution; flow and lowering already read resolved
+  bindings. A trailing lambda is a bound argument, read through `writtenArgumentsOf`.
+- **`it` lives in a side table,** never in the binder's scope, so outer names resolve as written;
+  the checker records per pass which uses bind a block's `it`, read through one helper.
+- **The Kotlin order, narrowed:** only a function-typed last parameter may follow defaults or an
+  array rest; packs stay last, variants keep today's order.
+- **Binding keeps a trailing marker** (`isDeferred` renamed), since candidates name their callbacks
+  differently and function values name none.
