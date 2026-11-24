@@ -58,7 +58,7 @@ import { nodesInBrackets } from './layout/brackets.ts';
 import { placeholderFor, withCompactWidths, withoutPlaceholders } from './layout/compact.ts';
 import { compactWidthOf, printWidth, tabWidth } from './layout/widths.ts';
 import { patternPrinters } from './patterns.ts';
-import type { Printer, Printers } from './printer.ts';
+import type { FormattingFacts, Printer, Printers } from './printer.ts';
 import { statementPrinters } from './statements.ts';
 import { typePrinters } from './types.ts';
 
@@ -76,7 +76,7 @@ const printers: Printers<SyntaxNode> = {
   ...patternPrinters,
   ...typePrinters,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.
-  Identifier: (_, node) => node.text,
+  Identifier: (printer, node) => printer.facts.replacements?.get(node) ?? node.text,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.
   Missing: errorNode,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.
@@ -88,7 +88,7 @@ const noComments: CommentsOf = { leading: [], trailing: [], dangling: [] };
 class TreePrinter implements Printer {
   readonly tree: SyntaxTree;
   readonly width: number;
-  readonly anyGroupings: AnyGroupings;
+  readonly facts: FormattingFacts;
   readonly #placement: ReadonlyMap<SyntaxNode, CommentsOf>;
   /** Every placed comment in text order, which `commentsIn` bisects: comments never overlap. */
   readonly #ordered: readonly PlacedComment[];
@@ -100,11 +100,11 @@ class TreePrinter implements Printer {
     tree: SyntaxTree,
     placement: ReadonlyMap<SyntaxNode, CommentsOf>,
     width: number,
-    anyGroupings: AnyGroupings,
+    facts: FormattingFacts,
   ) {
     this.tree = tree;
     this.width = width;
-    this.anyGroupings = anyGroupings;
+    this.facts = facts;
     this.#placement = placement;
     this.#ordered = [...placement.values()]
       .flatMap(({ leading, trailing, dangling }) => [...leading, ...trailing, ...dangling])
@@ -215,14 +215,14 @@ export function formatTree(
   tree: SyntaxTree,
   anyGroupings: AnyGroupings = noGroupings,
 ): string | undefined {
-  return formattedWithin(tree, printWidth, anyGroupings);
+  return formattedWithin(tree, printWidth, { anyGroupings });
 }
 
 /** `tree` formatted with its lines kept within `width`; undefined with syntax diagnostics. */
 function formattedWithin(
   tree: SyntaxTree,
   width: number,
-  anyGroupings: AnyGroupings,
+  facts: FormattingFacts,
 ): string | undefined {
   if (tree.diagnostics.length > 0) {
     return undefined;
@@ -231,7 +231,7 @@ function formattedWithin(
   const placement = placeComments(tree, (comment) =>
     copied.some((span) => encloses(span, comment.span)),
   );
-  const printer = new TreePrinter(tree, placement, width, anyGroupings);
+  const printer = new TreePrinter(tree, placement, width, facts);
   const doc = printer.print(tree.root);
   const [missed] = printer.unprinted();
   if (missed !== undefined) {
@@ -249,14 +249,26 @@ function formattedWithin(
 /**
  * `tree`'s text as `ista fmt` and editors write it: canonical, or as written when its banner
  * disables formatting; undefined when it has syntax diagnostics and formatting isn't disabled.
- * `anyGroupings` is how its bare `any`s group, where their names resolve (compiler/compile
- * `anyGroupingsOf`).
  */
 export function formatModule(
   tree: SyntaxTree,
   anyGroupings: AnyGroupings = noGroupings,
 ): string | undefined {
-  return isFormattingDisabled(tree) ? tree.source.text : formatTree(tree, anyGroupings);
+  return formatCheckedModule(tree, () => ({ anyGroupings }));
+}
+
+/** Print the original tree with its checked spellings. A disabled or malformed source needs no semantic lookup. */
+export function formatCheckedModule(
+  tree: SyntaxTree,
+  checked: () => FormattingFacts,
+): string | undefined {
+  if (isFormattingDisabled(tree)) {
+    return tree.source.text;
+  }
+  if (tree.diagnostics.length > 0) {
+    return undefined;
+  }
+  return formattedWithin(tree, printWidth, checked());
 }
 
 /** What formatting a source gives: its tree, whose diagnostics say why `text` is undefined. */
@@ -282,5 +294,5 @@ export function formatText(text: string): string | undefined {
  */
 export function formatTextWithin(text: string, width: number): string | undefined {
   const source = createSourceText('shown.ista', text);
-  return formattedWithin(parse(source, scan(source)), width, noGroupings);
+  return formattedWithin(parse(source, scan(source)), width, { anyGroupings: noGroupings });
 }

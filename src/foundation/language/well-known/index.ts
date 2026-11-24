@@ -107,6 +107,7 @@ export const wellKnown = {
   parsable: { module: 'prelude', name: 'Parsable' },
   /** Names an `await` or `select` statement's suspension point (§18). */
   waypoint: { module: 'prelude', name: 'Waypoint' },
+  aliasFor: { module: 'prelude', name: 'AliasFor' },
   warn: { module: 'prelude', name: 'Warn' },
   /** JSON as a value: what the codecs turn typed values into and back from (§17.4). */
   json: { module: 'json', name: 'Json' },

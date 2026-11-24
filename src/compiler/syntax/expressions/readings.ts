@@ -40,6 +40,14 @@ export function qualifiedPath(expression: Expression): QualifiedName | undefined
   return current.kind === 'Identifier' ? [current, ...members] : undefined;
 }
 
+/** The written type head of a bare, applied, or initialized annotation (§5.5). */
+export function annotationPath(value: Expression): QualifiedName | undefined {
+  if (value.kind === 'StructLiteral') {
+    return value.type?.path;
+  }
+  return qualifiedPath(value.kind === 'TypeApplication' ? value.target : value);
+}
+
 /**
  * Whether `expression` has a deferred call's taker's shape (§6.5): a path of names, or a call of
  * one with its arguments in parentheses, `retry(times: 5)`.

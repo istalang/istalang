@@ -41,6 +41,20 @@ describe('signature help', () => {
     ).toEqual({ label: 'fn op_call(scale: Scale, factor: Int) -> Int', parameter: 'factor: Int' });
   });
 
+  it('shows the written alias label after a callable value’s implicit receiver', () => {
+    expect(
+      help(
+        'struct Scale { n: Int }',
+        'fn times(scale: Scale, factor: Int) -> Int: scale.n * factor',
+        '@AliasFor{"times"} fn op_call(scale: Scale, multiplier: Int) -> Int',
+        'fn f(scale: Scale): scale(multiplier: ‸3)',
+      ),
+    ).toEqual({
+      label: 'fn op_call(scale: Scale, multiplier: Int) -> Int',
+      parameter: 'multiplier: Int',
+    });
+  });
+
   it('keeps receiver positions on incomplete implicit and explicit operator calls', () => {
     const declarations = [
       'struct Scale { n: Int }',

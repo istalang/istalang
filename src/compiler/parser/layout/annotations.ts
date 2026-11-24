@@ -17,8 +17,7 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../foundation/text/span.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
-import { qualifiedPath } from '../../syntax/expressions/readings.ts';
+import { annotationPath } from '../../syntax/expressions/readings.ts';
 import type { Annotatable, Annotation } from '../../syntax/items.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Invalid } from '../../syntax/tree/node.ts';
@@ -38,21 +37,10 @@ export function parseAnnotation(parser: Parser): Annotation | undefined {
   const head = parser.expression('postfix');
   const applied = parser.typeApplication(head);
   const value = applied === undefined ? head : parser.continueExpression(applied, 'postfix');
-  if (!isAnnotationShape(value)) {
+  if (value.kind !== 'Missing' && annotationPath(value) === undefined) {
     parser.report(parserDiagnostics.invalidAnnotation(parser.textSpanOf(value.span)));
   }
   return { kind: 'Annotation', span: parser.spanFrom(at.span.start), value };
-}
-
-function isAnnotationShape(value: Expression): boolean {
-  switch (value.kind) {
-    case 'StructLiteral':
-      return value.type !== undefined;
-    case 'TypeApplication':
-      return qualifiedPath(value.target) !== undefined;
-    default:
-      return value.kind === 'Missing' || qualifiedPath(value) !== undefined;
-  }
 }
 
 /**

@@ -8,8 +8,8 @@
  * getter meets, an extern's code is the host's, and a static function is read on no value, so
  * `get` on any of them is reported but kept; a local getter is a misplaced item (syntax/items.ts).
  *
- * The forms differ only in their body. A defined function needs one, a trait's requirement may
- * omit it, and an extern function must not have one: the host implements it. A body written on
+ * A header may stand alone: binding its annotation decides if it is a function alias. A trait
+ * requirement may also omit its body, and the host supplies an extern's implementation. A body written on
  * an extern function is reported but kept, so the tree shows what was written. A function's
  * docstring is the first line of its body, or the line below a function without one (§2.3).
  *
@@ -58,14 +58,7 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
   const hasParameters = cursor.at('(');
   const parameters = hasParameters ? parseParameters(parser) : missingParameters(parser);
   const returnType = cursor.eat('->') === undefined ? undefined : parser.type();
-  const {
-    value: body,
-    doc,
-    headerEnd,
-  } = parseFunctionBody(parser, form, {
-    start,
-    signatureIsComplete: hasParameters,
-  });
+  const { value: body, doc, headerEnd } = parseFunctionBody(parser, form, start);
   const declaration: FunctionDeclaration = {
     kind: 'FunctionDeclaration',
     span: parser.anchor({ start, end: Math.max(start, headerEnd) }),
@@ -138,16 +131,14 @@ function missingParameters(parser: Parser): [] {
 /**
  * The body after `:`, if any, the function's docstring, first in the body or on the line after a
  * function without one (§2.3), and where its header ends: before the body. A missing body is reported
- * only for a defined function whose signature is complete: a broken signature has already been
- * reported.
+ * by checking once the declaration's role and annotations have resolved.
  */
 function parseFunctionBody(
   parser: Parser,
   form: FunctionForm,
-  { start, signatureIsComplete }: { readonly start: number; readonly signatureIsComplete: boolean },
+  start: number,
 ): WithDocstring<Block | undefined> & { readonly headerEnd: number } {
-  const required = form === 'defined' && signatureIsComplete;
-  const colon = required ? parser.expect(':') : parser.cursor.eat(':');
+  const colon = parser.cursor.eat(':');
   if (colon === undefined) {
     const doc = parseDocstringBelow(parser, start);
     return { value: undefined, doc, headerEnd: parser.cursor.previousEnd };

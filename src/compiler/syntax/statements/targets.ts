@@ -8,7 +8,7 @@ import { isUnnamed } from '../../../foundation/language/naming.ts';
 import type { Comprehension, Expression, FieldHeader, Parameter } from '../expressions/index.ts';
 import { isPlace } from '../expressions/places.ts';
 import { itemName, itemValue, unparenthesized } from '../expressions/readings.ts';
-import type { Pattern } from '../patterns.ts';
+import { type Pattern, unparenthesizedPattern } from '../patterns.ts';
 import type { Identifier } from '../tree/node.ts';
 import type { AnchoredSpan } from '../tree/positions.ts';
 import type { NamedType } from '../types/index.ts';
@@ -86,7 +86,7 @@ export function destructures(target: Expression): boolean {
   return destructuringOf(target) !== undefined;
 }
 
-/** Whether an assignment's target is `_`, which names no place but holds the value (§16). */
+/** An assignment to `_` discards its value (§4.5, §16). */
 export function isUnnamedTarget(target: Expression): boolean {
   const bare = unparenthesized(target);
   return bare.kind === 'Identifier' && isUnnamed(bare.text);
@@ -106,6 +106,17 @@ export function targetParts(target: Expression): readonly Expression[] {
     default:
       return [];
   }
+}
+
+/** A declaration binding the entire initializer to one name. Parentheses preserve that binding (§4.5). */
+export function wholeBindingName({ targets }: VariableDeclaration): Identifier | undefined {
+  const only = targets.length === 1 ? targets[0] : undefined;
+  const pattern = only && unparenthesizedPattern(only);
+  return pattern?.kind === 'NamePattern' &&
+    pattern.path.length === 1 &&
+    pattern.typeArguments.length === 0
+    ? pattern.path[0]
+    : undefined;
 }
 
 /** What declares targets (`declaredTargets`). */

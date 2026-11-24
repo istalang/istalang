@@ -112,6 +112,8 @@ export interface Checker {
   readonly moduleOf: (declaration: Declaration | VariableDeclaration | TypeParameter) => ModuleId;
   /** Whether the toolchain ships `module` (§19.2); false for none. */
   readonly isStd: (module: ModuleId | undefined) => boolean;
+  /** The sole executable declaration named by a validated @AliasFor header (§5.5). */
+  readonly functionAliasOf: (declaration: FunctionDeclaration) => FunctionDeclaration | undefined;
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
   /** What calling the function yields: `Future<T>` for an async one. */
   readonly resultOf: (declaration: FunctionDeclaration) => Type;

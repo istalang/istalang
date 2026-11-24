@@ -21,6 +21,7 @@ import type { Diagnostic, Severity } from '../../foundation/diagnostics/diagnost
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
+import { aliasSpellings } from '../language-service/alias-spellings.ts';
 import type { Workspace } from '../language-service/workspace.ts';
 import { rangeOf, uriOf } from './locations.ts';
 
@@ -54,9 +55,19 @@ export function diagnosticsPublisher(
         connection.sendDiagnostics({
           uri: uriOf(module),
           diagnostics:
-            diagnosed?.diagnostics.map((diagnostic) =>
-              lspDiagnostic(workspace, diagnosed.source, diagnostic),
-            ) ?? [],
+            diagnosed === undefined
+              ? []
+              : [
+                  ...diagnosed.diagnostics.map((diagnostic) =>
+                    lspDiagnostic(workspace, diagnosed.source, diagnostic),
+                  ),
+                  ...aliasSpellings(workspace.program, module).map((use) => ({
+                    range: rangeOf(diagnosed.source, use.span),
+                    severity: DiagnosticSeverity.Hint,
+                    source: 'ista',
+                    message: use.message,
+                  })),
+                ],
         });
       } catch (error) {
         connection.console.error(

@@ -111,11 +111,12 @@ export function methodsFor(
   receiver: TypedProducer,
   call: { readonly written: readonly WrittenArgument[]; readonly node: Call },
 ): { readonly methods: readonly Candidate[]; readonly receiving: Type } {
+  const argumentTypes = call.written.map(({ type }) => type);
   const named = (receiving: Type) => {
-    const { met, unmet } = methodsNamed(context.checker, context.module, name, [
-      { ...receiver, type: receiving },
-      ...call.written,
-    ]);
+    const { met, unmet } = methodsNamed(context.checker, context.module, name, {
+      receiver: { ...receiver, type: receiving },
+      argumentTypes,
+    });
     return { methods: [...met, ...unmet], receiving };
   };
   const found = named(receiver.type);

@@ -75,22 +75,22 @@ export function membersNamed(
 }
 
 /**
- * The methods of `name` a call `x.name(…)` written in `module` may choose, its receiver's type the
- * first of `argumentTypes`: those the other arguments' types find too (§13.1).
+ * Argument-dependent lookup uses the arguments’ static types (§13.1). Only fitting the receiver
+ * to `self` also needs the numeric value it can construct (§3.4).
  */
 export function methodsNamed(
   checker: CheckerContext,
   module: ModuleId,
   name: string,
-  args: readonly [TypedProducer, ...{ readonly type: Type | undefined }[]],
+  {
+    receiver,
+    argumentTypes,
+  }: {
+    readonly receiver: TypedProducer;
+    readonly argumentTypes: readonly (Type | undefined)[];
+  },
 ): Taking {
-  const [receiver] = args;
-  const candidates = topLevelCandidates(
-    checker,
-    module,
-    name,
-    args.map(({ type }) => type),
-  );
+  const candidates = topLevelCandidates(checker, module, name, [receiver.type, ...argumentTypes]);
   return calledTaking(checker, candidates, receiver).methods;
 }
 

@@ -100,14 +100,14 @@ fn firstSuite() -> Array<Test>: [
 
 ista async fn allArrivingOutOfOrder() -> Result<Array<Int>, String>:
   const (a, b) = (Slot.create<Outcome>(), Slot.create<Outcome>())
-  const all = futures.all([a.read(), b.read()])
+  const all = futures.every([a.read(), b.read()])
   await later(b, Ok(2))
   await later(a, Ok(1))
   await all
 
 ista async fn allWithOneFailing() -> Result<Array<Int>, String>:
   const (a, b) = (Slot.create<Outcome>(), Slot.create<Outcome>())
-  const all = futures.all([a.read(), b.read()])
+  const all = futures.every([a.read(), b.read()])
   await later(b, Err("b"))
   await all
 
@@ -164,14 +164,14 @@ fn raceSuite() -> Array<Test>: [
 
 ista async fn anyAfterAnError() -> Result<Int, Array<String>>:
   const (a, b) = (Slot.create<Outcome>(), Slot.create<Outcome>())
-  const either = futures.any([a.read(), b.read()])
+  const either = futures.some([a.read(), b.read()])
   await later(a, Err("a"))
   await later(b, Ok(2))
   await either
 
 ista async fn anyAllFailing() -> Result<Int, Array<String>>:
   const (a, b) = (Slot.create<Outcome>(), Slot.create<Outcome>())
-  const either = futures.any([a.read(), b.read()])
+  const either = futures.some([a.read(), b.read()])
   await later(b, Err("b"))
   await later(a, Err("a"))
   await either

@@ -16,6 +16,7 @@
 import type { Checker, SignatureParameter } from '../../../../compiler/checker/check.ts';
 import { nameableField } from '../../../../compiler/checker/surface/checked-field.ts';
 import { constructorField } from '../../../../compiler/checker/surface/named-variants.ts';
+import { writtenFunctionOf } from '../../../../compiler/checker/surface/resolved-call.ts';
 import type { ModuleId } from '../../../../compiler/program/program.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/methods.ts';
 import {
@@ -86,7 +87,7 @@ function ungiven(
   callee: Callee,
 ): readonly SignatureParameter[] {
   const { call, argument } = at;
-  const declaration = callee.function;
+  const declaration = writtenFunctionOf(callee);
   const given = new Set(
     call.arguments.flatMap((written, index) =>
       index === argument || written.kind === 'Missing' ? [] : [writtenParameter(callee, at, index)],

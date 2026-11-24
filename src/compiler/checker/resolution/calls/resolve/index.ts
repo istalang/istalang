@@ -33,7 +33,7 @@ import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { constructorField } from '../../../surface/named-variants.ts';
 import type { ResolvedSite } from '../../../surface/resolved-call.ts';
-import { isCalling } from '../../../surface/resolved-call.ts';
+import { callCandidate, isCalling } from '../../../surface/resolved-call.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -108,10 +108,13 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
   const { site } = request;
   context.calls.recordCandidates(
     site,
-    request.candidates.map(({ declaration }) => ({
-      function: declaration,
-      receiver: request.receiver,
-    })),
+    request.candidates.map(({ declaration }) =>
+      callCandidate(
+        declaration,
+        context.checker.functionAliasOf(declaration) ?? declaration,
+        request.receiver,
+      ),
+    ),
   );
   const scope = context.scopes.root;
   // An argument the scope still infers into is reported once it settles; a placeholder alone, which

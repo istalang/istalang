@@ -12,6 +12,8 @@ tags: [reuse, checker, types, fitting, variance, patterns, flow]
 
 ## Units
 
+- Compare the single target of a function alias against its written signature with `sameAliasSignature` (`compiler/checker/constructs/declarations/functions/alias-signatures.ts`). Its `equalConstraintBounds` compares semantic bounds after renaming type parameters, while incremental entries preserve written spelling with `sameStructConstraint`.
+
 - check a written field or key → `recordField` / `recordKey` (wiring/body/written-field-names.ts). `nameableField` handles a selected field. `Checker.literalKey` interprets a key spelling at its instantiated contextual type and returns its accessibility and distinct declarations for diagnostics, completion and navigation. `givenKeyType` and `keyOwnerOfValue` recover the expected key position. Row enumeration and structural fitting retain every field. Constructor inference selects defaulted fields on the nominal row before projecting its shape.
 - check a `Program` lazily and query expression types, signatures or bodies → `checkProgram`, `Checker` (`src/compiler/checker/check.ts`), `CheckedBody` (`src/compiler/checker/surface/checked-body.ts`)
 - get built-in primitive types → `intType`, `floatType`, `boolType`, `stringType`, `unitType`, `neverType` (`src/compiler/checker/types/type/primitives.ts`)

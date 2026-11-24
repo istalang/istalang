@@ -853,6 +853,8 @@ fn unique<T>(self: Array<T>) -> Array<T>:
     if item not in seen: seen[item] = ()
   seen.keys()
 
+fn contains<T>(self: Array<T>, item: T) -> Bool: self.includes(item)
+
 fn includes<T>(self: Array<T>, item: T) -> Bool:
   self.indexOf(item) >= 0
 
@@ -915,7 +917,12 @@ extern fn Map.default<K, V>() -> Map<K, V>
 fn set<K, V>(self: &Map<K, V>, k: K, v: V):
   self[k] = v
 
-fn includes<K, V>(self: Map<K, V>, key: K) -> Bool: self.has(key) # as `has`, for `in`
+@AliasFor{"has"}
+fn includes<K, V>(self: Map<K, V>, key: K) -> Bool
+@AliasFor{"has"}
+fn contains<K, V>(self: Map<K, V>, key: K) -> Bool
+@AliasFor{"has"}
+fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool
 
 fn keys<K, V>(self: Map<K, V>) -> Array<K>: [for key, _ in self: key]
 
@@ -955,6 +962,11 @@ M fn findLastIndex<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int
   let position = self.length() - 1
   while position >= 0 and not test(self[position]): position -= 1
   position
+
+@AliasFor{"some"}
+M fn any<T, M in Mark>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+@AliasFor{"every"}
+M fn all<T, M in Mark>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
 
 M fn some<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   self.findIndex(test) >= 0
@@ -1137,6 +1149,9 @@ trait Parsable { fn Self.parse(text: String) -> Result<Self> }
 
 # Reports its message at every use of the annotated function (§5.5).
 struct Warn { message: String }
+
+# A bodyless module function names one overload with its own argument labels (§5.5).
+struct AliasFor { name: String }
 
 # Names the suspension point of the statement it annotates, for tests and operators (§18).
 struct Waypoint { label: String }

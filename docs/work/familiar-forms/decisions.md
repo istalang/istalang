@@ -274,7 +274,7 @@ Decided 2026-11-20, from the second review (its record: `docs/work/familiar-form
 66. Preserve the written inclusive endpoint in a `Range` value. A saved `0..=-1` selects through the last item, just as an inline one does. Equality, field inspection and the external representation must reflect the distinction from `0..0`.
 67. Every §3.1 Float spelling, including exponent-only and digit-separated forms, carries its exact decimal for contextual construction. A Float built from negative zero keeps its sign.
 68. Field-name privacy belongs to nominal declarations. Anonymous shapes expose their underscore keys, including after a nominal value is copied to its shape.
-69. Rewrite named arguments of an alias by parameter position and check the whole replacement still calls the same overload before offering or applying it.
+69. Rewrite named arguments of an alias by parameter position and check the whole replacement still calls the same overload before offering or applying it. (Superseded by 84.)
 70. P6 implements optional propagation once. P19 consumes it and owns redundant-operation warnings.
 71. Keep exact fractional type identities. Reject ambiguous untagged JSON decoding; an explicit codec can encode the distinction. (Revised by 75; see below.)
 72. A boxed trait object uses optional propagation. An explicitly mixed Result/None type still requires a match.
@@ -294,3 +294,5 @@ These revisions apply the stated priority order: internal consistency, familiar 
 81. **Preserve public prelude callbacks through re-exports.** A moved String operation has one home. Its existing prelude name remains available to a bare callback. Re-exports merge compatible function overloads by the same signature rules as other overload sets.
 82. **Restore decided-branch behavior (37).** Skip an `if` branch ruled out by its condition and the guard and body of a `match` case ruled out by the subject’s type. Deciding operands keep their effects. A newly live arm is checked.
 83. **Restore futures aliases (50).** `futures.some` calls `futures.any`; `futures.every` calls `futures.all`. The canonical array names remain `some/every`, and the canonical futures names remain `any/all`.
+
+84. **Keep public `@AliasFor` and require a unique target (replaces 69 and narrows 50).** A module alias may name one original function in that module. Resolve the name first. If it is overloaded, report an error even when just one declaration matches the signature. Otherwise check the single signature and use that implementation. Formatting and editor quick fixes change unambiguous written methods and qualified module calls, translating explicit labels by position. An overloaded rewrite request reports the conflict and makes zero edits. An alias introduces no new host entry, suite or destructor. `textDocument/rename` remains ordinary symbol renaming.

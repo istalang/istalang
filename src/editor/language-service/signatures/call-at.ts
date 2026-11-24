@@ -17,8 +17,9 @@ import type { SignatureParameter } from '../../../compiler/checker/check.ts';
 import type { JoinedBody } from '../../../compiler/checker/surface/denotation.ts';
 import {
   type CallCandidate,
-  parameterOfArgument,
+  parameterOfWrittenArgument,
   type ResolvedCall,
+  writtenFunctionOf,
 } from '../../../compiler/checker/surface/resolved-call.ts';
 import type { Call, CallingNode } from '../../../compiler/syntax/expressions/calls.ts';
 import { makerOf } from '../../../compiler/syntax/expressions/readings.ts';
@@ -69,7 +70,7 @@ export function callAt(
 export function calleesOf(body: JoinedBody, maker: CallingNode): readonly Callee[] {
   return distinctItems<Callee>(
     [...body.callsAt(maker), ...body.candidatesAt(maker)],
-    (first, second) => first.function === second.function,
+    (first, second) => writtenFunctionOf(first) === writtenFunctionOf(second),
   );
 }
 
@@ -88,12 +89,13 @@ export function argumentParameterAt(
     return undefined;
   }
   const [callee] = calleesOf(at.body, at.maker);
-  const slot = callee && writtenParameter(callee, at, at.argument);
-  const node = slot === undefined ? undefined : callee?.function.parameters[slot];
-  return (
-    callee &&
-    checked.checker.parametersOf(callee.function).find((parameter) => parameter.node === node)
-  );
+  if (callee === undefined) {
+    return undefined;
+  }
+  const slot = writtenParameter(callee, at, at.argument);
+  const declaration = writtenFunctionOf(callee);
+  const node = slot === undefined ? undefined : declaration.parameters[slot];
+  return checked.checker.parametersOf(declaration).find((parameter) => parameter.node === node);
 }
 
 /**
@@ -103,13 +105,11 @@ export function argumentParameterAt(
  */
 export function writtenParameter(callee: Callee, at: CallAt, argument: number): number | undefined {
   const { call } = at;
-  const offset = Number(callee.receiver !== undefined);
-  const bound =
-    'binding' in callee ? parameterOfArgument(callee.binding).get(argument + offset) : undefined;
+  const bound = 'binding' in callee ? parameterOfWrittenArgument(callee, argument) : undefined;
   if (bound !== undefined) {
     return bound;
   }
-  const { parameters } = callee.function;
+  const { parameters } = writtenFunctionOf(callee);
   const written = call.arguments[argument];
   if (written?.kind === 'NamedArgument') {
     const named = parameters.findIndex(
@@ -117,7 +117,7 @@ export function writtenParameter(callee: Callee, at: CallAt, argument: number): 
     );
     return named === -1 ? undefined : named;
   }
-  const position = argument + offset;
+  const position = argument + Number(callee.receiver !== undefined);
   const last = parameters.at(-1);
   if (position < parameters.length) {
     return position;

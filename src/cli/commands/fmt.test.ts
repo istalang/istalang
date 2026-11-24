@@ -110,3 +110,14 @@ describe('ista fmt', () => {
     expect(readFileSync(join(root, 'a.ista'), 'utf8')).toBe(unformatted);
   });
 });
+
+it('formats the standard Array alias and its argument label idempotently', async () => {
+  const text = 'fn f(xs: Array<Int>): xs.any(predicate: fn n: n == 2)\n';
+  const root = project({ 'main.ista': text });
+  expect((await ista(root, 'fmt', '--check')).code).toBe(1);
+  expect((await ista(root, 'fmt')).code).toBe(0);
+  expect(readFileSync(join(root, 'main.ista'), 'utf8')).toBe(
+    text.replace('any(predicate:', 'some(test:'),
+  );
+  expect((await ista(root, 'fmt', '--check')).code).toBe(0);
+});

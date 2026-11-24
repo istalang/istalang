@@ -27,6 +27,7 @@ import {
   callableThrough,
   staticCandidatesThrough,
 } from '../resolution/choosing/candidates.ts';
+import { candidateSignature } from '../resolution/choosing/choice.ts';
 import { keyedReadType, keyNamesOf } from '../resolution/choosing/keyed-indexes.ts';
 import { everyMember } from '../resolution/choosing/member-meaning.ts';
 import { selfInference } from '../resolution/choosing/receivers.ts';
@@ -94,7 +95,7 @@ function gettersOf(
   candidates: readonly Candidate[],
 ): readonly ReadMember[] {
   return uniqueFunctions(candidates).map((candidate) => {
-    const result = checker.resultOf(candidate.declaration);
+    const result = candidateSignature(checker, candidate).result();
     const taken = selfInference(checker, candidate, { type });
     const read =
       taken === undefined

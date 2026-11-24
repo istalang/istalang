@@ -183,6 +183,18 @@ describe('member completion offers only what resolves there', () => {
     memberSites(mainProgram(text)),
   );
 
+  it('shows a generic getter and its alias at the concrete receiver type', () => {
+    const { program, module, offset } = programAt(
+      'struct Box<T> { value: T }',
+      'fn get actual<T>(self: Box<T>) -> T: self.value',
+      '@AliasFor{"actual"} fn get old<U>(self: Box<U>) -> U',
+      'fn read(x: Box<Int>): x.‸',
+    );
+    const offered = completionsAt(program, module, offset);
+    expect(offered.find(({ name }) => name === 'actual')?.detail).toBe('Int');
+    expect(offered.find(({ name }) => name === 'old')?.detail).toBe('Int');
+  });
+
   it('at member accesses of the corpus', { timeout: slowTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...corpusSites), (site) => {

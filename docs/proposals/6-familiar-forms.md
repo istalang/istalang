@@ -1,16 +1,16 @@
 ---
-description: P6 language rules, post-P21 baseline and observable changes in calls, numeric literals, ranges, modules, fields and lifetimes. Read before approving or implementing familiar forms.
+description: P6 language rules, post-P21 baseline and observable changes in calls, numeric literals, ranges, modules, fields and lifetimes. Read when checking a P6 language rule or migrating older code.
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-23
+last_verified: 2026-11-24
 last_updated: 2026-11-24
 tags: [proposal, language, patterns, annotations, stdlib, literals, lifetimes]
 ---
 
 # Proposal: familiar forms
 
-Changes taken from forms that people and agents write from other languages and that Istalang refuses or reads otherwise today (`docs/review/guessed-forms.md`, and the traps of the 2026-11-18 spec audit; those still open are in `docs/review/spec-audit-2026-11-18.md`). The numbered decisions are linked below. The [independent post-P21 review](../work/familiar-forms/post-p21-review.md) records the findings and their dispositions under the consistency and least-surprise priorities. The behaviour table uses the integrated P21 compiler at `b0b5024d0` as its baseline. Rules 1 and 10 moved to proposal 19 (narrowing) and Rule 12 to proposal 20 (trailing lambdas) on 2026-11-20; their numbers stay, so references hold. Section numbers refer to the spec (`docs/spec/`).
+P6 implements familiar spellings drawn from the [FormBuilder examples](../review/guessed-forms.md) and the [spec audit](../review/spec-audit-2026-11-18.md). Comparisons with the old language use the P21 compiler at `b0b5024d0`. The [post-P21 review](../work/familiar-forms/post-p21-review.md) records how the design changed. Rules 1 and 10 moved to P19 (narrowing), and Rule 12 moved to P20 (trailing lambdas). Their numbers stay for existing references. Section numbers refer to the language spec.
 
 ```ista
 import Decimal from 'decimal'
@@ -37,29 +37,16 @@ Proposal 19 (narrowing) carries it: `x is not P`, a name read with the type a te
 
 ### 2. Two function annotations: `@AliasFor` and `@Warn`
 
-The annotations are ordinary prelude structs placed on function declarations in any module (§5.5). `@Warn` and the std additions below are implemented. `@AliasFor` follows in the aliases phase.
+The annotations are ordinary prelude structs placed on function declarations in any module (§5.5). Both annotations and the standard aliases are implemented (§5.5, §19.2).
 
 - **`@AliasFor{"name"}`** declares a function that is another name for a function of its module, its target:
   - **The declaration** is a header with no body: `@AliasFor{"some"} M fn any<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool`.
-  - **Its signature** must be one of the target's overloads exactly, or it is a compile error: the receiver and parameter types, passing modes, result, marks and generic constraints agree (type parameter names may be consistently renamed). Parameter labels may differ. An alias writes no defaults and takes its target's: calling it calls the target, so a default of its own would be written and never used. The header is written so the alias belongs to one receiver type (`contains` is `includes` on an `Array` and `has` on a `Map`), and the check keeps it from drifting from its target.
-  - **Calling it** calls that overload with the same witnesses, value and messages. Calling an alias of a `@Warn` target or taking it as a value emits the target’s warning once.
-  - **Naming it** as a value names the target.
-  - **Overloads:** aliases of one name overload each other as functions do (§6.3).
-  - **The formatter rewrites each use to the target's name**, `xs.any(f)` to `xs.some(f)`, so formatted code keeps one spelling. That needs the checked program, which knows what a name calls, and the formatter formats a tree and imports no checker. So `ista fmt` and the language server's formatting check the module and hand the formatter the renames as data; the formatter given a tree alone leaves names as written. On a syntactically valid module with checking errors, only resolved uses are eligible. The formatter already refuses a tree with syntax errors. Translate written argument labels by their bound parameter positions, preserving order and evaluation. For an alias with `predicate` targeting `test`, `xs.any(predicate: f)` becomes `xs.some(test: f)` only if the entire edited call resolves to the same target overload with the same argument bindings. A local shadow, an import alias or a competing overload can therefore keep the use as written.
-  - **The language server** shows a use with a hint naming the target and offers the same rewrite as a quick fix. Hover and go-to-definition reach the target. Completion offers an alias only once its prefix is typed.
+  - **The target** must be a single original function declared in the same module, on the same owner for a static function. A missing name, an overloaded name or another alias is an error (5916). Count the declarations before comparing signatures. Even if exactly one overload has the written types, the alias is refused.
+  - **Its signature** matches the one target’s receiver, passing modes, types, result, asyncness, mark and generic bounds, up to consistent type-parameter renaming. Calls use the alias’s written labels and the target’s defaults. A use selects the original function and witnesses, including when it is acquired as a value. The final function supplies its warning once. Declare runtime entry points, suites and disposers on their implementations.
+  - **Formatting.** A written method or qualified module call can take its canonical name when ordinary lookup on that receiver or module finds only the intended target. For example, `xs.any(predicate: f)` can become `xs.some(test: f)`, and `futures.some(fs)` can become `futures.any(fs)`. Map explicit labels by their parameter positions and keep the written argument order. When another overload competes, the formatter keeps the call as written. Function values, unqualified calls and uses lacking one accessible target keep their spelling too.
+  - **Editor.** Show the alias target in a hint, hover and go-to-definition. An explicit rewrite uses the same simple call rule as formatting. A competing overload produces a refusal and zero edits. An alias supplies a source-level spelling. The ordinary declaration owns any host start key, entry point, test suite or runtime disposal hook.
 - **`@Warn{"message"}`** marks a function whose every call, and every use as a value, is a warning carrying the message (5915). `ista check` reports it and the language server shows it, as every checker diagnostic is. The function itself is ordinary: calling it does what its body does.
-- **The std aliases**, from the names agents reached for (`docs/review/guessed-forms.md`), each with the language it comes from:
-
-| Type | Alias | Target | From |
-| --- | --- | --- | --- |
-| `Array<T>` | `any(f)` | `some(f)` | Python, Kotlin, Rust, Swift |
-| `Array<T>` | `all(f)` | `every(f)` | Python, Kotlin, Rust |
-| `Array<T>`, `String` | `contains(x)` | `includes(x)` | Kotlin, Java, Swift, Rust |
-| `Map<K, V>` | `contains(k)`, `containsKey(k)` | `has(k)` | Kotlin, Java, Swift |
-| `Map<K, V>`, `WeakMap<K, V>` | `includes(k)` | `has(k)` | the prelude's own: the name `in` calls (§10.2) |
-| `futures` | `some(fs)` | `any(fs)` | corresponding array spelling |
-| `futures` | `every(fs)` | `all(fs)` | corresponding array spelling |
-
+- **Standard aliases** are listed in [§19.2](../spec/19-standard-library/02-standard-modules.md#standard-function-aliases). The array and futures spellings below preserve each domain’s canonical operation.
   `Map.includes` stays the function `in` calls, now an alias of `has` instead of a function calling it, and `WeakMap.includes` alike. Because `in` calls it, the formatter leaves `in` as written; only a written call `m.includes(k)` is rewritten. On arrays, `any/all` are predicate aliases for `some/every`. In `futures`, `some/every` are aliases for the asynchronous combinators `any/all`. The formatter uses each domain’s canonical spelling when the rewrite preserves bindings.
 - **Std additions and warnings:**
   - **`unique()`** on an `Array<T>`: the items in their first order, each kept once by `==` (§10.2).
@@ -220,7 +207,7 @@ Every value holding a disposable, a future included, has an owner the code names
 ### 19. Operator functions are `op_` names
 
 - **The rule.** A function an operator's symbol calls is named `op_` and its name today, as C# compiles its operators to `op_Addition`: `op_add`, `op_subtract`, `op_multiply`, `op_divide`, `op_remainder`, `op_negate`, `op_power`, `op_bitAnd`, `op_bitOr`, `op_bitXor`, `op_bitNot`, `op_shiftLeft`, `op_shiftRight`, `op_compare`, `op_index` and `op_setIndex` (§10.2). The naming exception also admits `op_call`, whose call behavior comes with Rule 24. Their traits require those names (`Addable` requires `op_add`); conformance stays structural, and a type's module declares `fn op_add(a: Money, b: Money)`.
-- **So common names are free.** A user's `fn add(x: Int, y: Int)` or `fn compare(a: Int, b: Int)` is an ordinary function, clashing with nothing, and `+` stays the prelude's. Rule 19 removes the pre-P6 5105 declaration conflict and 5003 ambiguity at `+`.
+- **So common names are free.** A user's `fn add(x: Int, y: Int)` or `fn compare(a: Int, b: Int)` is an ordinary function, clashing with nothing, and integer `+` still calls `math.op_add`. Rule 19 removes the pre-P6 5105 declaration conflict and 5003 ambiguity at `+`.
 - **The `_` breaks camelCase on purpose:** it marks a function the syntax calls, as C#'s `op_` and Python's `__add__` do. Explicit `op_add(a, b)` uses ordinary overload resolution. A declaration taking `self` also supports method syntax, `a.op_add(b)` (§6.2).
 - **Functions a word or the runtime calls keep their names,** as code calls them by name too: `includes`, `iterate`, `from`, `toString`, `onAwait`, `dispose`.
 
@@ -264,10 +251,10 @@ Implemented. See §6.2 for the callable-struct contract.
 
 ## What changes in behaviour
 
-| Rule | Code | Today | Proposed |
+| Rule | Code | Before P6 (P21 baseline) | With P6 |
 | --- | --- | --- | --- |
 | 2 | `xs.any(fn(x): x > 0)` | error 5214: `Array<Int>` has no field or method 'any' | calls `some`, with a hint; `ista fmt` writes `xs.some(…)` |
-| 2 | `@AliasFor{"some"}` on a header whose signature isn't one of `some`'s | 2001 on the bodyless header, 4000 on the unknown annotation | a compile error naming the overloads |
+| 2 | `@AliasFor{"f"}` where the module declares two overloads of `f`, even if one signature matches | 2001 on the bodyless header, 4000 on the unknown annotation | error 5916 because the target name is overloaded |
 | 2 | `@AliasFor{"slice"} fn sub(self: String, start: Int = 1, …)` | 2001 on the bodyless header, 4000 on the unknown annotation | a compile error: an alias takes its target's defaults |
 | 2 | `xs.any(predicate: f)`, where the alias names its target’s `test` parameter `predicate` | no such array alias | format as `xs.some(test: f)` if the edited call has identical bindings |
 | 2 | `futures.some(fs)`, `futures.every(fs)` | error 4009: the module exports neither alias | call `futures.any(fs)` and `futures.all(fs)` respectively; safe formatting uses the target names |
@@ -411,7 +398,7 @@ Implemented. See §6.2 for the callable-struct contract.
 
 ## Implementation notes
 
-The [batch contracts and acceptance cases](../work/familiar-forms/research.md) identify the compiler, standard library and tooling changes. The [post-P21 checks](../work/familiar-forms/revalidation.md) distinguish the current language from P6.
+The [batch contracts and acceptance cases](../work/familiar-forms/research.md) identify the compiler, standard library and tooling changes. The [post-P21 checks](../work/familiar-forms/revalidation.md) record the pre-P6 behavior for comparison.
 
 ## Decisions (the human's)
 

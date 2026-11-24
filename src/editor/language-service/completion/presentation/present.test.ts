@@ -133,6 +133,16 @@ describe('what accepting an item writes', () => {
     expect(fitting('const r: fn(String) -> Choice = ‸')).not.toContain('count');
   });
 
+  it('ranks an alias and its target alike when a function value uses a default', () => {
+    const choices = listed(
+      'fn current(first: Int, second: Int = 1) -> Int: first + second',
+      '@AliasFor{"current"} fn old(value: Int, add: Int) -> Int',
+      'fn example() -> fn(Int) -> Int: ‸',
+    );
+    const fitting = choices.filter(({ rank }) => rank?.fitsExpected).map(({ name }) => name);
+    expect(fitting).toEqual(expect.arrayContaining(['current', 'old']));
+  });
+
   it('ranks a function value as checking fits it: by its mark, its result into a future', () => {
     const decls = [
       'enum Wrap { W(n: Int) }',

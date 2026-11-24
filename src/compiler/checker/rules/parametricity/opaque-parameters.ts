@@ -31,7 +31,6 @@ import type { FlowFunction } from '../../surface/flow-ir.ts';
 import { reachedCalls } from '../../surface/reach.ts';
 import { instantiatingTypesOf, type ResolvedCall } from '../../surface/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';
-import { annotationNamed } from '../annotations/named.ts';
 import { flowOpaque, type Judge } from './flow-uses.ts';
 import { isConstrained, names, opaquelyNamed } from './opaque-types.ts';
 
@@ -104,7 +103,7 @@ function opaqueParametersOf(
 
 /** Whether `declaration` is marked as a native reading none of its type arguments. */
 function isParametric(checker: Reader, declaration: FunctionDeclaration): boolean {
-  return annotationNamed(checker, declaration, wellKnown.parametric) !== undefined;
+  return checker.annotations.namedOn(declaration, wellKnown.parametric) !== undefined;
 }
 
 /** What one function's code does with its type parameters. */

@@ -25,18 +25,19 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import type { WellKnownDeclaration } from '../../../../foundation/language/well-known/index.ts';
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type {
   Declaration,
+  ExternStructDeclaration,
   Field,
   FunctionDeclaration,
 } from '../../../syntax/declarations/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
-import { nodesUnder } from '../../../syntax/tree/index.ts';
 import type { Invalid, NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { AnnotationChecks, CheckerContext, CheckerNote } from '../../contexts/context.ts';
@@ -49,13 +50,21 @@ import {
   statementPlace,
 } from '../../surface/checked-annotation.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
-import { sameForm, typesIn } from '../../surface/constant-form.ts';
-import { openKeysIn, sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { sameForm } from '../../surface/constant-form.ts';
+import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/declared-fields.ts';
 import { computeConstant, refusalOf } from '../computation/index.ts';
-import { type Known, known, type Placed, placements, placeText } from './placements.ts';
+import { annotationTypeHead } from './named.ts';
+import {
+  instanceDependent,
+  type Known,
+  known,
+  type Placed,
+  placements,
+  placeText,
+} from './placements.ts';
 
 /** What ProgramChecker gives the unit: how to check an annotation's value as a value of its own. */
 interface AnnotationSeams {
@@ -71,6 +80,7 @@ export class Annotations implements AnnotationChecks {
     readonly CheckedAnnotation[],
     { readonly module: ModuleId; readonly place: AnnotationPlace }
   >;
+  readonly #values: EntryTable<CheckerNote, Annotation, CheckedAnnotation | undefined, ModuleId>;
   readonly #bodies: EntryTable<CheckerNote, Annotation, CheckedBody, ModuleId>;
 
   constructor(seams: AnnotationSeams) {
@@ -85,6 +95,13 @@ export class Annotations implements AnnotationChecks {
           sameForm(first.form, second.form),
       ),
     });
+    this.#values = seams.checker.entries.table<Annotation, CheckedAnnotation | undefined, ModuleId>(
+      {
+        name: 'annotation values',
+        compute: (node, module) => this.#value(module, node),
+        cyclic: { standIn: () => undefined },
+      },
+    );
     this.#bodies = seams.checker.entries.table({
       name: 'annotation bodies',
       compute: (annotation, module) => seams.checkValue(module, annotation.value),
@@ -101,6 +118,8 @@ export class Annotations implements AnnotationChecks {
   }
 
   bodyOf(module: ModuleId, annotation: Annotation): CheckedBody {
+    // Make the value the first dependency even when an editor asks for its body first.
+    this.#values.get(annotation, module);
     return this.#bodies.get(annotation, module);
   }
 
@@ -135,8 +154,20 @@ export class Annotations implements AnnotationChecks {
     return this.#textOf(this.of(module, statement, statementPlace(statement)), 'waypoint');
   }
 
-  suiteTitleOf(module: ModuleId, declaration: FunctionDeclaration): string | undefined {
-    return this.#functionText(module, declaration, 'suite');
+  suiteTitleOf(_module: ModuleId, declaration: FunctionDeclaration): string | undefined {
+    return textField(this.namedOn(declaration, known.suite));
+  }
+
+  aliasOf(declaration: FunctionDeclaration) {
+    const alias = this.namedOn(declaration, known.aliasFor);
+    const name = textField(alias);
+    return alias !== undefined && name !== undefined
+      ? {
+          name,
+          node: alias.node,
+          warned: this.namedOn(declaration, known.warn) !== undefined,
+        }
+      : undefined;
   }
 
   checkWarnedUses(module: ModuleId): void {
@@ -144,7 +175,11 @@ export class Annotations implements AnnotationChecks {
     for (const note of checker.entries.notesReached()) {
       if (note.kind === 'annotatedUse' && note.module === module) {
         const { declaration } = note;
-        const message = this.#functionText(checker.moduleOf(declaration), declaration, 'warn');
+        // Only invalid headers can survive here as aliases; reporting their own warning would cascade.
+        const message =
+          this.aliasOf(declaration) === undefined
+            ? textField(this.namedOn(declaration, known.warn))
+            : undefined;
         if (message !== undefined) {
           checker.report(
             module,
@@ -155,19 +190,43 @@ export class Annotations implements AnnotationChecks {
     }
   }
 
-  #functionText(
-    module: ModuleId,
-    declaration: FunctionDeclaration,
-    name: 'suite' | 'warn',
-  ): string | undefined {
-    return this.#textOf(this.of(module, declaration, functionPlace(declaration)), name);
+  /** Only evaluate annotations whose known type permits the requested declaration. */
+  namedOn(
+    declaration: FunctionDeclaration | ExternStructDeclaration,
+    knownType: WellKnownDeclaration,
+  ): CheckedAnnotation | undefined {
+    if (declaration.annotations === undefined) {
+      return undefined;
+    }
+    const { checker } = this.#seams;
+    const wanted = checker.wellKnownEntity(knownType);
+    if (wanted === undefined) {
+      return undefined;
+    }
+    const module = checker.moduleOf(declaration);
+    const place =
+      declaration.kind === 'FunctionDeclaration'
+        ? functionPlace(declaration)
+        : ({ kind: 'struct', isExtern: true } as const);
+    for (const node of declaration.annotations) {
+      const head = annotationTypeHead(checker, module, node.value);
+      if (head === undefined || head === wanted) {
+        const annotation = this.#values.get(node, module);
+        if (
+          annotation?.type.entity === wanted &&
+          this.#problem(annotation, [], place, module) === undefined
+        ) {
+          return annotation;
+        }
+      }
+    }
+    return undefined;
   }
 
   /** The one string field of the annotation `name` among `annotations`, if it is there. */
   #textOf(annotations: readonly CheckedAnnotation[], name: Known): string | undefined {
     const found = annotations.find((annotation) => this.knownOf(annotation) === name);
-    const text = found?.form.kind === 'struct' ? found.form.fields[0] : undefined;
-    return text?.kind === 'primitive' && typeof text.value === 'string' ? text.value : undefined;
+    return textField(found);
   }
 
   /** Whether a field carries the toolchain's annotation `name`. */
@@ -206,7 +265,7 @@ export class Annotations implements AnnotationChecks {
       return found;
     }
     for (const node of item.annotations ?? []) {
-      const annotation = this.#value(module, node);
+      const annotation = this.#values.get(node, module);
       const problem =
         annotation === undefined ? undefined : this.#problem(annotation, found, placed, module);
       if (problem !== undefined) {
@@ -271,7 +330,7 @@ export class Annotations implements AnnotationChecks {
   /** `node`'s value as an annotation; undefined after reporting why it isn't one. */
   #value(module: ModuleId, node: Annotation): CheckedAnnotation | undefined {
     const { checker } = this.#seams;
-    const checked = this.bodyOf(module, node);
+    const checked = this.#bodies.get(node, module);
     const type = checked.result;
     if (type.kind === 'error') {
       return undefined;
@@ -295,36 +354,6 @@ export class Annotations implements AnnotationChecks {
 }
 
 /**
- * A field or function annotation is shared by all its instances. A callback can mention a
- * declaration parameter only inside its code, even when its signature is already concrete.
- */
-function instanceDependent(
-  checker: CheckerContext,
-  module: ModuleId,
-  annotation: CheckedAnnotation,
-): boolean {
-  if (typesIn(annotation.form).some((part) => openKeysIn(part).length > 0)) {
-    return true;
-  }
-  // A type test such as `1 is T` can read T without making any value or call of type T.
-  // Inspect bound references in the deferred code, ignoring parameters it declares itself.
-  const nodes = nodesUnder(checker.inputs.treeOf(module), annotation.node);
-  if (!nodes.some((node) => node.kind === 'Lambda')) {
-    return false;
-  }
-  const declaredHere = new Set(nodes.filter((node) => node.kind === 'TypeParameter'));
-  return nodes.some((node) => {
-    const bound = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
-    return (
-      bound?.kind === 'self' ||
-      (bound?.kind === 'type' &&
-        bound.declaration.kind === 'TypeParameter' &&
-        !declaredHere.has(bound.declaration))
-    );
-  });
-}
-
-/**
  * Whether `item` declares the field `node`: a struct's own, one of its variants', or a trait's;
  * a shape's fields are no item's.
  */
@@ -345,4 +374,10 @@ function declaresField(
     default:
       return false;
   }
+}
+
+/** A toolchain annotation carrying a single String argument. */
+function textField(found: CheckedAnnotation | undefined): string | undefined {
+  const text = found?.form.kind === 'struct' ? found.form.fields[0] : undefined;
+  return text?.kind === 'primitive' && typeof text.value === 'string' ? text.value : undefined;
 }

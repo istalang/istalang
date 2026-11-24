@@ -24,6 +24,7 @@ fn suite() -> Array<Test>: [
     test("includes, startsWith and endsWith", fn(): {
       assert("a😀b".includes("😀") and "😀" in "a😀b")
       assert(not "ab".includes("c") and "c" not in "ab")
+      assert("a😀b".contains("😀"))
       assert(strings.startsWith("😀ab", "😀"))
       assert(not strings.startsWith("ab", "b"))
       assert(strings.endsWith("ab😀", "😀"))
