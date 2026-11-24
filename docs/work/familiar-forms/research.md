@@ -10,7 +10,7 @@ tags: [proposal-6, research, familiar-forms]
 
 # P6 implementation contracts
 
-The [baseline](revalidation.md) was checked at `b0b5024d0`. The [original investigations](research-raw/) and two earlier reviews used the pre-P21 compiler. Their line estimates and paths are historical. Rule numbers below refer to the [proposal](../../proposals/6-familiar-forms.md).
+The [baseline](revalidation.md) was checked at `b0b5024d0`. The [original investigations](research-raw/) and two earlier reviews used the pre-P21 compiler. Their line estimates and paths are historical. Rule numbers below refer to the [proposal](../../proposals/done/6-familiar-forms.md).
 
 ## Rules 3, 13 and 20 · Numbers and constants
 
