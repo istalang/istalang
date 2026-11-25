@@ -1,5 +1,5 @@
 # error: 5644 at 38:17
-# error: 5641 at 39:7
+# error: 5642 at 39:7
 # error: 5120 at 40:7
 # error: 5642 at 42:8
 # A deferred call (§6.5), `g f(args)`, is the short form of a trailing lambda, `g { f(args) }`,
