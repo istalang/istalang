@@ -131,7 +131,6 @@ export class LocalBinder {
   readonly #paths: QualifiedPath[] = [];
   readonly #diagnostics: Diagnostic<AnchoredSpan>[] = [];
   readonly #ownCalls = new Map<FunctionDeclaration | Lambda, VariableEntity>();
-  readonly #implicitParameters = new Map<BlockLambda, VariableEntity>();
   readonly #linkedHeads: Identifier[] = [];
   readonly #notes = new VisibilityNotes();
 
@@ -146,7 +145,6 @@ export class LocalBinder {
     return {
       entities: this.#entities,
       ownCalls: this.#ownCalls,
-      implicitParameters: this.#implicitParameters,
       linkedHeads: this.#linkedHeads,
       free: this.#free,
       patternBindings: this.#patternBindings,
@@ -170,7 +168,6 @@ export class LocalBinder {
    */
   implicitParameter(block: BlockLambda): void {
     const entity = implicitParameterEntity(this.module, block);
-    this.#implicitParameters.set(block, entity);
     this.record(entity.name, entity);
   }
 

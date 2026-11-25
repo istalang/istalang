@@ -5,7 +5,7 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import type { BlockLambda, Lambda } from '../../syntax/expressions/lambdas.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Identifier, QualifiedName } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { VariableEntity, VariantsEntity } from '../entities.ts';
@@ -60,8 +60,6 @@ export interface LocalResult {
    * The variable each async function holds its own call in, when its name before a `.` reads it.
    */
   readonly ownCalls: ReadonlyMap<FunctionDeclaration | Lambda, VariableEntity>;
-  /** The variable each block lambda's `it` declares where it takes one parameter (§6.5). */
-  readonly implicitParameters: ReadonlyMap<BlockLambda, VariableEntity>;
   /**
    * Names before a `.` that only linking can tell name functions, imported or the prelude's, which
    * then denote no call (`useBeforeMember`).

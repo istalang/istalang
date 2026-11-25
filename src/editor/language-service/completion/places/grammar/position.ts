@@ -18,7 +18,6 @@
  *   kind of name: a label, or a place a call's argument passes by reference.
  */
 
-import type { Expression } from '../../../../../compiler/syntax/expressions/index.ts';
 import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/readings.ts';
 import { moduleItemWords } from '../../../../../compiler/syntax/items.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
@@ -128,27 +127,16 @@ function positionAfter(
 
 /**
  * Whether the operand the cursor follows on its line may take a trailing lambda, whose short form
- * a name there starts (§6.5): the outermost expression ending at the token before the cursor.
+ * a name there starts (§6.5): an expression ending at the token before the cursor may.
  */
 function followsTrailingHead({ tree, before }: Cursor): boolean {
   if (before === undefined) {
     return false;
   }
-  const heads = nodesAt(tree, before.span.start).filter(
-    (node): node is Expression =>
-      trailingHeadKinds.has(node.kind) && extentIn(tree, node).end === before.span.end,
+  return nodesAt(tree, before.span.start).some(
+    (node) => extentIn(tree, node).end === before.span.end && canTakeTrailing(node),
   );
-  const [outermost] = heads.toSorted((a, b) => extentIn(tree, a).start - extentIn(tree, b).start);
-  return outermost !== undefined && canTakeTrailing(outermost);
 }
-
-/** The kinds of expression a trailing lambda may follow (`canTakeTrailing`). */
-const trailingHeadKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
-  'Identifier',
-  'MemberAccess',
-  'TypeApplication',
-  'Call',
-]);
 
 /** Whether `node` is the iterable of `parent`, a `for` loop or a comprehension. */
 function iteratesOver(parent: SyntaxNode, node: SyntaxNode): boolean {

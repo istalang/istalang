@@ -101,7 +101,7 @@ export function endsInTrailingLambda(node: NodeOf<string>): boolean {
  * named so of anything, or either given type arguments. After a PascalCase one, a `{` opens a
  * struct literal instead (§5.2): the last segment's case decides; a name cut short is neither.
  */
-export function isCamelHead(expression: Expression): boolean {
+export function isCamelHead(expression: SyntaxNode): boolean {
   switch (expression.kind) {
     case 'Identifier':
       return !(isMissingName(expression) || casedAsType(expression.text));
@@ -118,8 +118,8 @@ export function isCamelHead(expression: Expression): boolean {
  * Whether a trailing lambda may follow `expression` (§6.5): a camelCase head, or any call, which
  * one without a trailing lambda takes, and one with one calls the function it gives.
  */
-export function canTakeTrailing(expression: Expression): boolean {
-  return expression.kind === 'Call' || isCamelHead(expression);
+export function canTakeTrailing(node: SyntaxNode): node is Expression {
+  return node.kind === 'Call' || isCamelHead(node);
 }
 
 /** `node` without the parentheses written around it, which change nothing about it. */

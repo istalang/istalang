@@ -30,6 +30,7 @@ import { binderDiagnostics } from '../diagnostics.ts';
 import {
   type Entity,
   type FunctionsEntity,
+  implicitParameterEntity,
   type NamespaceEntity,
   namesType,
   type Qualifier,
@@ -80,7 +81,8 @@ export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindi
     functionsNamed: (module, name) => linker.functionsNamed(module, name),
     candidatesOf: ({ name }) => linker.variantsNamed(name),
     ownCallOf: (module, node) => linker.local(module)?.ownCalls.get(node),
-    implicitParameterOf: (module, node) => linker.local(module)?.implicitParameters.get(node),
+    // Made once per block, when binding met it (`LocalBinder.implicitParameter`).
+    implicitParameterOf: (module, node) => implicitParameterEntity(module, node),
     topLevelNamed: (module, name) => linker.topLevelNamed(module, name),
     topLevelNames: (module) => linker.topLevelNames(module),
     transientsOf: (module) => linker.transientsOf(module),
