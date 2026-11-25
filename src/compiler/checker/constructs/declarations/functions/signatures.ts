@@ -41,13 +41,9 @@ import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { takesTrailing } from '../../../resolution/choosing/binding.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import {
-  isFunctionTyped,
-  isPack,
-  packRestSlot,
-  type RestSlot,
-} from '../../../types/type/function-types.ts';
+import { isPack, packRestSlot, type RestSlot } from '../../../types/type/function-types.ts';
 import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement, awaitedOf } from '../../../types/type/well-known.ts';
@@ -71,22 +67,22 @@ export function declaredParameters(
 ): readonly SignatureParameter[] {
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
-  const callback = callbackLast(checker, module, declaration);
   const parameters = declaration.parameters.filter((node) => node.kind === 'Parameter');
+  const declaredTypes = parameters.map((node) => {
+    const written = writtenTypeOf(checker, module, node);
+    return written === undefined ? undefined : checker.resolveType(module, written);
+  });
+  const callback = callbackLast(declaration, parameters, declaredTypes);
   // Only a callback may follow an array's rest, which is then last but for it (§6.1).
   const restAt = parameters.length - (callback === undefined ? 1 : 2);
-  return declaration.parameters.flatMap((node) => {
-    if (node.kind === 'Invalid') {
-      return [];
-    }
+  return parameters.flatMap((node, index) => {
     const site = {
       checker,
       module,
       report: (found: Diagnostic<AnchoredSpan>) => checker.report(module, found),
     };
     checkPatternParameter(site, node, writtenByReference(node));
-    const written = writtenTypeOf(checker, module, node);
-    const declared = written === undefined ? undefined : checker.resolveType(module, written);
+    const declared = declaredTypes[index];
     if (node.isRest) {
       const isLast =
         node === parameters.at(-1) ||
@@ -108,23 +104,23 @@ export function declaredParameters(
 }
 
 /**
- * The last parameter of `declaration` where it is a callback, which parameters with defaults and an
- * array's rest may come before (§6.1), so a trailing lambda gives it after the options (§6.5):
- * function-typed, of a function taking its arguments in order, not a variant's or a struct's
- * fields. Undefined for any other.
+ * The last of `parameters`, of types `declaredTypes`, where it is a callback, which parameters with
+ * defaults and an array's rest may come before (§6.1), so a trailing lambda gives it after the
+ * options (§6.5): where a call takes a trailing lambda for it (`takesTrailing`). A struct's or a
+ * variant's fields keep their order, a field with a default trailing: a literal gives a struct's
+ * by name, and a call pattern takes a variant's by position (§11.3), with no trailing lambda.
  */
 function callbackLast(
-  checker: CheckerContext,
-  module: ModuleId,
   declaration: FunctionDeclaration,
+  parameters: readonly Parameter[],
+  declaredTypes: readonly (Type | undefined)[],
 ): Parameter | undefined {
-  const last = declaration.parameters.at(-1);
-  if (last?.kind !== 'Parameter' || last.isRest || isFieldsFunction(declaration)) {
-    return undefined;
-  }
-  const written = writtenTypeOf(checker, module, last);
-  const declared = written === undefined ? undefined : checker.resolveType(module, written);
-  return declared !== undefined && isFunctionTyped(declared) ? last : undefined;
+  const slots = parameters.map((node, index) => ({
+    hasDefault: node.defaultValue !== undefined,
+    rest: node.isRest ? ({ kind: 'array' } as const) : undefined,
+    type: declaredTypes[index],
+  }));
+  return isFieldsFunction(declaration) || !takesTrailing(slots) ? undefined : parameters.at(-1);
 }
 
 /**
