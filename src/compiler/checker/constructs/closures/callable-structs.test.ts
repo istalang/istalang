@@ -11,7 +11,7 @@ fn Scale.from(n: Int) -> Scale: Scale{n + 1}
 struct Box { scale: Scale }
 fn get viaGetter(self: Box) -> Scale: self.scale`;
 
-it('resolves named, defaulted, generic, optional and deferred calls of imported structs', async () => {
+it('resolves named, defaulted, generic, optional and short forms of imported structs', async () => {
   const source = `import Scale, Box from 'lib'
 fn apply(f: fn() -> String) -> String: f()
 fn optional(s: Scale?) -> Int?: s?.(n: 4)

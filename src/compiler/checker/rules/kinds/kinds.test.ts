@@ -28,7 +28,7 @@ describe('calls between kinds', () => {
     expect(codesOf(...source)).toEqual(Array.from({ length: 4 }, () => codes.kindsMeet.code));
   });
 
-  it('holds a deferred call of the other kind, which only its taker calls', () => {
+  it('holds a short form of the other kind, which only its taker calls', () => {
     expect(
       codesOf(
         'live async fn charge(a: Int) -> Int: a',

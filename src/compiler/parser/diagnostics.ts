@@ -350,7 +350,7 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   shortFormOneCall: {
     code: 2140,
     message: () =>
-      "A deferred call makes one call later, all of it then: what it calls on and passes holds no call, 'await' or '?', and nothing follows the call. Write the code in braces, 'g { … }', or compute the value first in a 'const' (§6.5).",
+      "A short form makes one call later, all of it then: what it calls on and passes holds no call, 'await' or '?', and nothing follows the call. Write the code in braces, 'g { … }', or compute the value first in a 'const' (§6.5).",
   },
   trailingFnWithoutParameters: {
     code: 2141,

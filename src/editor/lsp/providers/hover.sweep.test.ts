@@ -4,7 +4,7 @@
  * somewhere: where it is the innermost node holding the offset that has a name or a type, or, for a
  * written type, at its last name. There, a name shows each of its types, and any other node its
  * own, or those of the node it shows as (hover.ts `shownAs`): the `x->` of `x->f` none, being the
- * member read's link, as `.` is, and a deferred call's block none, its call showing. A node holding no offset
+ * member read's link, as `.` is, and a short form's block none, its call showing. A node holding no offset
  * (a `Missing` one) has nothing to hover over.
  */
 

@@ -10,7 +10,7 @@
 # A suite function only builds its list (§18), in an instance: an fn or ista fn, not async, taking
 # nothing and returning Array<Test>, whose own body calls no extern and makes no shared struct or
 # slot. What the tests it builds do runs later, so a test's body may do any of it, and so may a
-# deferred call's call, though not what that call computes now (§6.5).
+# short form's call, all of which runs later too (§6.5).
 
 import Suite, Test, test from 'testing'
 
@@ -58,7 +58,7 @@ ista async fn check(n: Int): _ = n
 
 ista async fn checkFetched(): _ = fetch()
 
-@Suite{"a deferred call makes its call later"}
+@Suite{"a short form makes its call later"}
 ista fn callsLater() -> Array<Test>: [test("t") checkFetched()]
 
 @Suite{"live"}

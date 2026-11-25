@@ -209,7 +209,7 @@ function extend(
   // A trailing `fn` binds as the short form does, though its words are no infix operator's (§6.5):
   // an annotation's value, read at the postfix level, never takes one.
   const declared =
-    bindingPower(operatorLevels.deferredCall) >= bindingPower(minLevel)
+    bindingPower(operatorLevels.shortForm) >= bindingPower(minLevel)
       ? parseDeclaredTrailing(parser, left)
       : undefined;
   if (declared !== undefined) {

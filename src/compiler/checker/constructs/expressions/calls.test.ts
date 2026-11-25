@@ -1,6 +1,6 @@
 /**
  * What a call's callee may name (§6.2, §8.2): a trait names no type, so nothing converts into it,
- * and calling one is refused, whether written as a call or as the head of a deferred call (§6.5).
+ * and calling one is refused, whether written as a call or as the head of a short form (§6.5).
  */
 
 import { describe, expect, it } from 'vitest';

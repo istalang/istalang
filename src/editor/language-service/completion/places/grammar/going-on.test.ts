@@ -1,7 +1,7 @@
 /**
  * Completion after what is written offers the words that go on there: infix words after an
  * operand, a clause's words where its construct reads them, and, after a head a trailing lambda may
- * follow, the names starting a deferred call's call besides (§6.5).
+ * follow, the names starting a short form's call besides (§6.5).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -38,22 +38,17 @@ describe('completion offers the words that go on after what is written', () => {
     ['a block, a name spelled `shared`', ['fn f(shared: Int) -> Int:', '  shared ‸', '  0']],
     ['a head written with arguments', ['fn f(n: Int):', '  _ = retry(times: 5) ‸']],
     ["a method's head", ['fn f(n: Int):', '  _ = n.submit ‸']],
-  ])(
-    "after a deferred call's head in %s, the names starting its call too (§6.5)",
-    (_title, lines) => {
-      const declared = [
-        'fn plus(a: Int) -> Int: a',
-        'fn retry(f: fn() -> Int, times: Int) -> Int: f()',
-      ];
-      const offered = completionNamesAt(...declared, ...lines);
-      expect(offered).toEqual(expect.arrayContaining([...infix, 'plus', 'retry']));
-      expect(offered.filter((name) => (keywords as readonly string[]).includes(name))).toEqual(
-        infix,
-      );
-    },
-  );
+  ])("after a short form's head in %s, the names starting its call too (§6.5)", (_title, lines) => {
+    const declared = [
+      'fn plus(a: Int) -> Int: a',
+      'fn retry(f: fn() -> Int, times: Int) -> Int: f()',
+    ];
+    const offered = completionNamesAt(...declared, ...lines);
+    expect(offered).toEqual(expect.arrayContaining([...infix, 'plus', 'retry']));
+    expect(offered.filter((name) => (keywords as readonly string[]).includes(name))).toEqual(infix);
+  });
 
-  it("offers nothing right against a deferred call's head, which a name would join", () => {
+  it("offers nothing right against a short form's head, which a name would join", () => {
     expect(completionNamesAt('fn plus(a: Int) -> Int: a', 'fn f():', '  _ = plus(1)‸')).toEqual([]);
   });
 

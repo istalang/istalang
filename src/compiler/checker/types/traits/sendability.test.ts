@@ -79,7 +79,7 @@ describe("a closure's sendability, inferred from its captures", () => {
     ['sendable arguments', [], 'addOne(1)', 'sendable fn() -> Int'],
     ['an inert handle', ['const m = new Model{}'], 'readCount(m)', 'inert fn() -> Int'],
     ['a disposable', ['const l = new Lease{}'], 'readLease(l)', 'fn() -> Int'],
-  ])("is a deferred call's, by what it captures (%s)", (_title, declared, call, expected) => {
+  ])("is a short form's, by what it captures (%s)", (_title, declared, call, expected) => {
     expect(bumpType([...declared, `const bump = deferOf ${call}`])).toBe(expected);
   });
 

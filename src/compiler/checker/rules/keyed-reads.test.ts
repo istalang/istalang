@@ -115,7 +115,7 @@ describe('a keyed read (§10.2)', () => {
     });
   });
 
-  it('calls the function a per-key read gives, with its own signature and as a deferred call', async () => {
+  it('calls the function a per-key read gives, with its own signature and as a short form', async () => {
     const declarations = [
       'struct Ops:',
       '  greet: fn(String) -> String',

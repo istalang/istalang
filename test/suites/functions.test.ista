@@ -195,7 +195,7 @@ fn suite() -> Array<Test>: [
     fn(): assertEq(defaultAfterArguments(), "given a body 1 5")
   )
   test(
-    "a default left out of a deferred call is computed when it runs, reading what it reads then"
+    "a default left out of a short form is computed when it runs, reading what it reads then"
     fn(): assertEq(deferredDefault(), 5)
   )
   test(

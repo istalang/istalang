@@ -17,7 +17,7 @@
  *   operator is spelled once.
  * - Clause words a single construct expects at a fixed point (`elif`, `case`, `by`, `from`) are
  *   that construct's own, not a position's; the contextual ones read after an operand are listed,
- *   since a name there may start a deferred call's call.
+ *   since a name there may start a short form's call.
  */
 
 import {
@@ -126,7 +126,7 @@ export type InfixWord = (typeof infixWords)[number];
 
 /**
  * The contextual words a construct reads after an operand on its line, each a clause of that
- * construct's: a range's `by` (§3.1). A name there would otherwise start a deferred call's call
+ * construct's: a range's `by` (§3.1). A name there would otherwise start a short form's call
  * (§6.5), so the parser leaves the word to its construct.
  */
 export const clauseWordsAfterOperand = ['by'] as const satisfies readonly ContextualWord[];

@@ -26,7 +26,7 @@
  *
  * A postfix bracket, `(`, `[`, `{` or type arguments' `<`, attaches only to an operand on its own
  * line (`atPostfix`): on the next line it starts an item, or for `<`, continues as the operator. A
- * deferred call's call follows its head only on the head's line, in any region (`onOperandLine`),
+ * short form's call follows its head only on the head's line, in any region (`onOperandLine`),
  * so a name on the next line of a list starts an item.
  * Outside lists none of this applies: blocks decide line breaks by their columns (index.ts), and
  * `${…}` and other brackets read past them.
@@ -108,7 +108,7 @@ export function atPostfix(parser: Parser, kind: CursorKind): boolean {
 
 /**
  * Whether `kind` comes next on the line the operand before it ends on, in any region: brackets read
- * past a line break, and so does a list, which `atPostfix` alone decides by. A deferred call's call
+ * past a line break, and so does a list, which `atPostfix` alone decides by. A short form's call
  * follows its head only there (§6.5).
  */
 export function onOperandLine(parser: Parser, kind: CursorKind): boolean {

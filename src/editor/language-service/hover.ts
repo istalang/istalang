@@ -68,7 +68,7 @@ interface Found extends Omit<Hover, 'links'> {
  *
  * Some nodes show as another (`showsAs`): `x->f` is written as a field of the dereference `x->`
  * (syntax: `Dereference`), but `->` reads a member as `.` does, so it shows the member read, never
- * the value behind the shared struct; a deferred call's block none, its call showing (§6.5).
+ * the value behind the shared struct; a short form's block none, its call showing (§6.5).
  */
 export function hoverAt(program: Program, module: ModuleId, offset: number): Hover | undefined {
   const checked = checkedModule(program, module);

@@ -67,7 +67,7 @@ export const braceParselet: InfixParselet = {
 
 /** `g f(args)`: the short form, the one call after a head on its line. */
 export const shortFormParselet: InfixParselet = {
-  level: operatorLevels.deferredCall,
+  level: operatorLevels.shortForm,
   onOperandLine: true,
   parse(parser, left) {
     if (
@@ -128,7 +128,7 @@ function parseBlock(parser: Parser): BlockLambda {
  */
 function parseShortOperand(parser: Parser): Expression | undefined {
   let starts = false;
-  const parse = () => parser.expression(operatorLevels.deferredCall);
+  const parse = () => parser.expression(operatorLevels.shortForm);
   const operand =
     parser.speculate(() => {
       const parsed = parse();

@@ -19,7 +19,7 @@ export interface InfixParselet {
   readonly parse: (parser: Parser, left: Expression) => Expression | undefined;
   /**
    * Whether it applies only on the line its left operand ends on, though its level isn't postfix:
-   * a deferred call's call (§6.5). A postfix one applies only there inside a list.
+   * a short form's call (§6.5). A postfix one applies only there inside a list.
    */
   readonly onOperandLine?: true;
 }
