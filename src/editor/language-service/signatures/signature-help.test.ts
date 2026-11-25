@@ -70,7 +70,7 @@ describe('signature help', () => {
     expect(help(declared, 'fn f() -> Int: g(1, 2, 3, ‸4)')?.parameter).toBe('...rest: Array<Int>');
   });
 
-  it("helps inside a deferred call's head, with what the deferred call calls (§6.5)", () => {
+  it("helps inside a short form's head, with what the short form calls (§6.5)", () => {
     const declared = [
       'fn retry(f: fn() -> Int, times: Int = 3) -> Int: f()',
       'fn count(n: Int) -> Int: n',

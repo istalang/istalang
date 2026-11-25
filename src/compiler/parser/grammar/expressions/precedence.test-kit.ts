@@ -7,9 +7,9 @@
  *   operator refuses without parentheses, `**`'s right-associativity and its refusal of a prefix
  *   before it (§10.3), comparisons in a row chaining so a comparison under another is wrapped, and
  *   `name < name > (…)` reading as a generic call (§8.1) so its comparison is wrapped.
- * A deferred call, `g f(…)` (§6.5), is an operator at the prefix level whose operand is a call, or
- * another deferred call, read from the right; the operator tree stands in the call's argument,
- * which holds no call and no `await`, since a deferred call refuses them.
+ * A short form, `g f(…)` (§6.5), is an operator at the prefix level whose operand is a call, or
+ * another short form, read from the right; the operator tree stands in the call's argument,
+ * which holds no call and no `await`, since a short form refuses them.
  * `shapeOf` turns a parsed expression back into a tree, ignoring parentheses, so the printed text
  * can be compared with the tree it came from.
  */
@@ -44,7 +44,7 @@ export type OperatorTree =
   | { readonly prefix: Prefix; readonly operand: OperatorTree }
   | { readonly range: boolean; readonly start: OperatorTree; readonly end: OperatorTree }
   | { readonly isSubject: OperatorTree }
-  | { readonly deferring: OperatorTree };
+  | { readonly shortForm: OperatorTree };
 
 const binaryOperatorList = Object.keys(binaryOperators) as BinaryOperator[];
 
@@ -64,20 +64,20 @@ export const operatorTree: fc.Arbitrary<OperatorTree> = fc.letrec<{ tree: Operat
       }),
       fc.record({ range: fc.boolean(), start: tie('tree'), end: tie('tree') }),
       fc.record({ isSubject: tie('tree') }),
-      fc.record({ deferring: tie('tree') }).filter(({ deferring }) => computesNothing(deferring)),
+      fc.record({ shortForm: tie('tree') }).filter(({ shortForm }) => computesNothing(shortForm)),
     ),
   }),
 ).tree;
 
-/** Whether `deferring`, a deferred call's operand, writes no call or `await` in the call's argument. */
-function computesNothing(deferring: OperatorTree): boolean {
-  if ('deferring' in deferring) {
-    return computesNothing(deferring.deferring);
+/** Whether `shortForm`, a short form's operand, writes no call or `await` in the call's argument. */
+function computesNothing(shortForm: OperatorTree): boolean {
+  if ('shortForm' in shortForm) {
+    return computesNothing(shortForm.shortForm);
   }
-  return !writesCall(deferring);
+  return !writesCall(shortForm);
 }
 
-/** Whether `tree` writes a call or an `await`: a deferred call or the prefix `await`. */
+/** Whether `tree` writes a call or an `await`: a short form or the prefix `await`. */
 function writesCall(tree: OperatorTree): boolean {
   if ('atom' in tree) {
     return false;
@@ -91,7 +91,7 @@ function writesCall(tree: OperatorTree): boolean {
   if ('range' in tree) {
     return writesCall(tree.start) || writesCall(tree.end);
   }
-  return 'deferring' in tree || writesCall(tree.isSubject);
+  return 'shortForm' in tree || writesCall(tree.isSubject);
 }
 
 function levelOf(tree: OperatorTree): PrecedenceLevel {
@@ -104,8 +104,8 @@ function levelOf(tree: OperatorTree): PrecedenceLevel {
   if ('range' in tree) {
     return operatorLevels.range;
   }
-  if ('deferring' in tree) {
-    return operatorLevels.deferredCall;
+  if ('shortForm' in tree) {
+    return operatorLevels.shortForm;
   }
   return 'isSubject' in tree ? operatorLevels.is : 'postfix';
 }
@@ -145,21 +145,21 @@ export function printFull(tree: OperatorTree): string {
   if ('range' in tree) {
     return `(${printFull(tree.start)}${rangeText(tree.range)}${printFull(tree.end)})`;
   }
-  if ('deferring' in tree) {
-    return `(${deferredText(tree.deferring, printFull)})`;
+  if ('shortForm' in tree) {
+    return `(${shortFormText(tree.shortForm, printFull)})`;
   }
   return `(${printFull(tree.isSubject)} is P)`;
 }
 
 /**
- * `g` given the call `deferring` stands for: another deferred call as it is, without the
+ * `g` given the call `shortForm` stands for: another short form as it is, without the
  * parentheses that would make it `g`'s argument, or `f` called with the tree.
  */
-function deferredText(deferring: OperatorTree, print: (tree: OperatorTree) => string): string {
-  if ('deferring' in deferring) {
-    return `g ${deferredText(deferring.deferring, print)}`;
+function shortFormText(shortForm: OperatorTree, print: (tree: OperatorTree) => string): string {
+  if ('shortForm' in shortForm) {
+    return `g ${shortFormText(shortForm.shortForm, print)}`;
   }
-  return `g f(${print(deferring)})`;
+  return `g f(${print(shortForm)})`;
 }
 
 /**
@@ -220,8 +220,8 @@ export function printMinimal(tree: OperatorTree): string {
     const start = operand(tree.start, operatorLevels.range);
     return start + rangeText(tree.range) + operand(tree.end, tighterLevel(operatorLevels.range));
   }
-  if ('deferring' in tree) {
-    return deferredText(tree.deferring, printMinimal);
+  if ('shortForm' in tree) {
+    return shortFormText(tree.shortForm, printMinimal);
   }
   return `${operand(tree.isSubject, operatorLevels.is)} is P`;
 }
@@ -259,15 +259,15 @@ export function shapeOf(expression: Expression): OperatorTree | { readonly unexp
       return { isSubject: shapeOf(expression.subject) as OperatorTree };
     case 'Call':
       return expression.trailing?.form === 'short'
-        ? { deferring: deferredShape(expression.trailing.body) as OperatorTree }
+        ? { shortForm: shortFormShape(expression.trailing.body) as OperatorTree }
         : { unexpected: 'Call' };
     default:
       return { unexpected: expression.kind };
   }
 }
 
-/** What a deferred call's block stands for: another deferred call's shape, or `f`'s argument's. */
-function deferredShape(body: Block): OperatorTree | { readonly unexpected: string } {
+/** What a short form's block stands for: another short form's shape, or `f`'s argument's. */
+function shortFormShape(body: Block): OperatorTree | { readonly unexpected: string } {
   const [statement] = body.statements;
   const call = statement?.kind === 'ExpressionStatement' ? statement.expression : undefined;
   if (call?.kind !== 'Call') {

@@ -8,35 +8,36 @@ import { textOf } from '../../src/foundation/text/span.ts';
 import { applyEdits } from './edits.ts';
 import { rewriteFile, rewritesOf } from './engine.ts';
 import { insertion, type Pass } from './pass.ts';
-import { deferredCalls } from './passes/deferred-calls/index.ts';
 import { embedIsta } from './sources/ista-file.ts';
 import { embedTypeScript } from './sources/typescript/index.ts';
+
+/** A pass renaming every `spawn` to `begin`, as long, one rewrite each. */
+const renaming: Pass = ({ source, tokens }) =>
+  tokens
+    .filter((token) => token.kind === 'identifier' && textOf(source, token.span) === 'spawn')
+    .map((token) => ({ rule: 'rename', edits: [{ span: token.span, text: 'begin' }] }));
 
 describe('rewriteFile', () => {
   it('makes rewrites in a test file wherever its literals spell them', () => {
     const contents = [
-      "compiledEncoded(['fn f():', '  defer fn():', '    g()', '  h()'].join('\\n'));",
-      "run('fn main():\\n  defer fn(): log(\\'done\\')');",
-      'run(`await spawn ${name}().result()`);',
+      "compiledEncoded(['fn f():', '  spawn(g)', '  h()'].join('\\n'));",
+      "run('fn main():\\n  spawn(fn(): log(\\'done\\'))');",
+      'run(`await spawn(${name}).result()`);',
     ].join('\n');
     const { after, applied, refused } = rewriteFile(
       'a.test.ts',
       contents,
       embedTypeScript,
-      deferredCalls,
+      renaming,
     );
     expect(after).toBe(
       [
-        "compiledEncoded(['fn f():', '  _ = defer(fn():', '    g())', '  h()'].join('\\n'));",
-        "run('fn main():\\n  _ = defer(fn(): log(\\'done\\'))');",
-        'run(`await (spawn ${name}()).result()`);',
+        "compiledEncoded(['fn f():', '  begin(g)', '  h()'].join('\\n'));",
+        "run('fn main():\\n  begin(fn(): log(\\'done\\'))');",
+        'run(`await begin(${name}).result()`);',
       ].join('\n'),
     );
-    expect(applied.map(({ rule }) => rule)).toEqual([
-      'defer-statement',
-      'defer-statement',
-      'spawn-chain',
-    ]);
+    expect(applied.map(({ rule }) => rule)).toEqual(['rename', 'rename', 'rename']);
     expect(refused).toEqual([]);
   });
 
@@ -47,10 +48,10 @@ describe('rewriteFile', () => {
       ...(textOf(source.source, across.span) === ')\n.'
         ? [{ rule: 'across', edits: [insertion(0, '('), across] }]
         : []),
-      ...deferredCalls(source),
+      ...renaming(source),
     ];
     const { after, refused } = rewriteFile('a.test.ts', contents, embedTypeScript, pass);
-    expect(after).toBe("run(['spawn f()', '.x()', '(spawn g()).y'].join('\\n'));");
+    expect(after).toBe("run(['begin f()', '.x()', 'begin g().y'].join('\\n'));");
     expect(refused).toEqual([
       {
         rule: 'across',
@@ -62,8 +63,8 @@ describe('rewriteFile', () => {
   });
 
   it('counts the byte order mark the source text drops in its offsets', () => {
-    const { after } = rewriteFile('m.ista', '\uFEFFdefer f\n', embedIsta, deferredCalls);
-    expect(after).toBe('\uFEFF_ = defer(f)\n');
+    const { after } = rewriteFile('m.ista', '\uFEFFspawn f\n', embedIsta, renaming);
+    expect(after).toBe('\uFEFFbegin f\n');
   });
 });
 

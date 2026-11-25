@@ -122,14 +122,14 @@ describe('what a body handles', () => {
     ).toEqual([codes.kindsHeld.code]);
   });
 
-  it('handles deferred calls of function values, parenthesized calls, mark-generic callees and captured data', () => {
+  it('handles short forms of function values, parenthesized calls, mark-generic callees and captured data', () => {
     expect(
       codesOf(
         'ista fn runJob(j: sendable live async fn() -> Int): ()',
         'ista fn main(charge: sendable live async fn(Int) -> Int): runJob charge(10)',
       ),
     ).toEqual([]);
-    // A parenthesized call is no deferred call: it is made now, an argument.
+    // A parenthesized call is no short form: it is made now, an argument.
     expect(
       codesOf(
         'live async fn charge(a: Int) -> Int: a',
@@ -137,7 +137,7 @@ describe('what a body handles', () => {
         'ista fn main(): runJob (charge(10))',
       ),
     ).toContain(codes.kindsMeet.code);
-    // A deferred call's callee takes no mark from its taker's parameter yet: one is written.
+    // A short form's callee takes no mark from its taker's parameter yet: one is written.
     expect(
       codesOf(
         'K async fn work<K in Persistence>(x: Int) -> Int: x',
@@ -263,7 +263,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     ).toEqual([]);
   });
 
-  it("gives a deferred call's function a lambda's mark, the code's around it where its taker's is open", () => {
+  it("gives a short form's function a lambda's mark, the code's around it where its taker's is open", () => {
     const keep = [
       'live fn liveThing(): ()',
       'fn keep<M in Mark>(f: Fn<(), Unit, M>) -> Fn<(), Unit, M>: f',
@@ -275,7 +275,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     expect(codesOf(...keep, 'live fn s(): _ = keep liveThing()')).toEqual([]);
   });
 
-  it("refuses a deferred call's function holding a kind as simple code, which no head can mark", () => {
+  it("refuses a short form's function holding a kind as simple code, which no head can mark", () => {
     const source = [
       socket,
       'fn touch<T>(x: T): ()',
@@ -285,7 +285,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     expect(codesOf(...source)).toEqual([codes.unmarkableHolds.code]);
   });
 
-  it('refuses a deferred call capturing a struct of a kind into a function of the other', () => {
+  it('refuses a short form capturing a struct of a kind into a function of the other', () => {
     expect(
       codesOf(
         socket,
@@ -324,7 +324,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     ).toEqual([]);
   });
 
-  it('refuses a deferred call or function value whose generic instantiation handles the other kind', () => {
+  it('refuses a short form or function value whose generic instantiation handles the other kind', () => {
     expect(
       codesOf(
         ...liveResource,

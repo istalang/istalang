@@ -39,7 +39,7 @@ fn mocks() -> Array<Test>: [test("everywhere", everywhere)]
     expect(outcomesOf(await reportsOf(source))).toEqual(['mocks › everywhere: passed']);
   });
 
-  it("reach a spawned deferred call's call, not the function an instance starts with", async () => {
+  it("reach a spawned short form's call, not the function an instance starts with", async () => {
     const source = testModule(`
 import * as runtime from 'runtime'
 

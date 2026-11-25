@@ -51,7 +51,7 @@ export function operandCandidates(
 }
 
 /**
- * The visible names an operand may start with, whatever is expected of it: what a deferred call's
+ * The visible names an operand may start with, whatever is expected of it: what a short form's
  * call starts with too (§6.5).
  */
 export function operandNames(cursor: Cursor): readonly Candidate[] {

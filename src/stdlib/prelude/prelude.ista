@@ -594,7 +594,7 @@ extern ista fn _ended<T is Sendable>(self: Instance<T>) -> Future<(
 
 # Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
 # (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
-# a deferred call (§6.5), copies `req` into it now and calls `purchase` there, async or not.
+# the short form of a trailing lambda (§6.5), reads `req` and calls `purchase` there, async or not.
 extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
 
 # A slot (§15.1), empty or full: full, its one value is its contents' one item, so a value of any type,

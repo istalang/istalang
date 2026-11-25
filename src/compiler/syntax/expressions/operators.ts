@@ -164,11 +164,11 @@ export type CallingUnaryOperator = {
 
 /**
  * Where the operators without an entry above sit. `is` shares the comparison level, `..` the range
- * level, and a deferred call, `g f(x)`, prefix `await`'s (§6.5).
+ * level, and a short form, `g f(x)`, prefix `await`'s (§6.5).
  */
 export const operatorLevels = {
   await: 'prefix',
-  deferredCall: 'prefix',
+  shortForm: 'prefix',
   dereference: 'prefix',
   reference: 'prefix',
   is: 'comparison',

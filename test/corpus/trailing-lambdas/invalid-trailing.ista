@@ -2,7 +2,7 @@
 # error: 5642 at 39:7
 # error: 5120 at 40:7
 # error: 5642 at 42:8
-# A deferred call (§6.5), `g f(args)`, is the short form of a trailing lambda, `g { f(args) }`,
+# The short form of a trailing lambda (§6.5), `g f(args)`, is `g { f(args) }`,
 # so a `&` argument or a `&self` receiver is the lambda's, as in any lambda; a sendable function
 # taken needs each value it captures sendable. Its function takes it as the argument for its last
 # parameter, which must be function-typed, its other parameters given as for any call. A head that

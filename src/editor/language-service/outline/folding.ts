@@ -97,7 +97,7 @@ const introduced = (node: SyntaxNode, tree: SyntaxTree, tokens: readonly Token[]
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 const layoutStarts: LayoutStarts = {
   // An indented block starts where its first statement does, after its `:`; a braced one is a
-  // bracket pair, and a deferred call's block, its call after its head, folds as that call (§6.5).
+  // bracket pair, and a short form's block, its call after its head, folds as that call (§6.5).
   Block: (node, tree, tokens) => {
     const before = tokens[lastIndexAtMost(tokens, (token) => token.span.end, own(node, tree))];
     return node.statements[0]?.span.from === node.span.from && before?.kind === ':'

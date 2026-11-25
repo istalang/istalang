@@ -48,7 +48,7 @@ function layoutFoldables(
   return nodesUnder(tree, tree.root).flatMap((node) => {
     const named = itemLists.has(node.kind) && 'name' in node ? node.name : undefined;
     const { start } = spanIn(tree, node.span);
-    // A deferred call's block, its call after its head, is no indented block (§6.5).
+    // A short form's block, its call after its head, is no indented block (§6.5).
     const indented =
       node.kind === 'Block' &&
       tree.source.text[start] !== '{' &&
