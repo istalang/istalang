@@ -118,7 +118,7 @@ export function isCamelHead(expression: SyntaxNode): boolean {
  * Whether a trailing lambda may follow `expression` (§6.5): a camelCase head, or any call, which
  * one without a trailing lambda takes, and one with one calls the function it gives.
  */
-export function canTakeTrailing(node: SyntaxNode): node is Expression {
+export function canTakeTrailing(node: SyntaxNode): boolean {
   return node.kind === 'Call' || isCamelHead(node);
 }
 
