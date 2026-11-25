@@ -247,11 +247,14 @@ export function completeCall(
   const { checker } = context;
   // A closure capturing what its parameter can't send leaves what it gives unknown too: that is
   // the mistake, so it is reported instead (§6.4, §17.1).
-  const unsendable = request.arguments.filter(({ node }, index) => {
+  let unsendable = false;
+  for (const [index, { node }] of request.arguments.entries()) {
     const slot = application.slots.get(index);
-    return node !== undefined && slot !== undefined && explainedCaptures(context, node, slot.type);
-  });
-  if (unsendable.length > 0) {
+    if (node !== undefined && slot !== undefined && explainedCaptures(context, node, slot.type)) {
+      unsendable = true;
+    }
+  }
+  if (unsendable) {
     return undefined;
   }
   const site = bodySite(context, request.node, request.span);

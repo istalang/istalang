@@ -17,8 +17,9 @@
  *
  * The calls tried, for every number of arguments both take by position, counting defaults left out
  * and a rest's items (resolution/choosing/binding.ts), and where both take a trailing lambda, the
- * same before one (§6.5), so `f(x: Int = 0, cb: fn())` clashes with `f(cb: fn())`: both functions' type parameters are first
- * given what makes each position's two parameter types alike where type arguments can, the same
+ * same before one (§6.5), so `f(x: Int = 0, cb: fn())` clashes with `f(cb: fn())`: both functions'
+ * type parameters are first given what makes each position's two parameter types alike where type
+ * arguments can, the same
  * type, else one taking the other's values; then one call per way of taking each argument's type
  * from one function's parameter or the other's. A pack's items take any type by value (§8.1). One
  * function preferred by a short call may still clash with another at a longer one, a default's or a

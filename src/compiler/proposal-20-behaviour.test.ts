@@ -114,6 +114,18 @@ describe('the behaviour table', () => {
   });
 });
 
+it('reports a capture its sendability refuses once, though the call it is passed to misfits too', () => {
+  const text = [
+    ...declarations,
+    'fn spawnLike(f: sendable fn() -> Int) -> Int: f()',
+    'fn main():',
+    '  let n = 1',
+    '  const s: String = spawnLike save(n)',
+    '  n = 2',
+  ];
+  expect(reported(text.join('\n')).codes).toEqual([checkerDiagnostics.sharedLetSent.code]);
+});
+
 describe('parameter order (§6.1)', () => {
   it.each([
     ['defaults before a callback', 'fn f(a: Int = 1, cb: fn()): cb()'],
