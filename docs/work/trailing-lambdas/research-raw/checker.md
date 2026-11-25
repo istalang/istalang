@@ -11,7 +11,7 @@ probed_commit: a233f1502
 
 # Brief
 
-Read docs/proposals/20-trailing-lambdas.md. WHY: plan phase boundaries and touch points for the
+Read docs/proposals/done/20-trailing-lambdas.md. WHY: plan phase boundaries and touch points for the
 semantic side (checker and below): reusable machinery, hidden assumptions, duplication, risks
 (overloads, inference, async kinds, sendability, durable frames). Asked: what
 `desugaring/deferred-calls.ts` does and what must change; argument filling and where the

@@ -12,7 +12,7 @@ tags: [proposal-20, trailing-lambdas, named-tuples, decisions]
 
 The record of the questions asked while deferred calls and their block form were part of
 proposal 6 (familiar forms), 2026-11-19 and 2026-11-20, and of the plan review's findings on them.
-Every answer is folded into `docs/proposals/20-trailing-lambdas.md`, which is the contract; this
+Every answer is folded into `docs/proposals/done/20-trailing-lambdas.md`, which is the contract; this
 file keeps why. **The 2026-11-24 revision (last section) overrides** the parameter names, named
 tuples, `reduce`'s overload and the operand rule recorded before it.
 

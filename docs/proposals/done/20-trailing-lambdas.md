@@ -1,10 +1,10 @@
 ---
 description: "proposal 20 of docs/proposals, trailing lambdas — deferred calls as lambdas (`g f(args)`, one call, all of it later), the block form `g { … }` with `it` for a single parameter, the declared form `g fn(x): …`, which parameter a trailing lambda fills, and the `:` missing after a condition; split out of proposal 6 — read before specifying or implementing deferred calls or blocks after a call"
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-24
-last_updated: 2026-11-24
+last_updated: 2026-11-25
 tags: [proposal, language, functions, lambdas, deferred-calls]
 ---
 

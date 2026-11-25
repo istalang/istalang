@@ -11,7 +11,7 @@ probed_commit: a233f1502
 
 # Plan Review (Pass 2): Trailing Lambdas (Proposal 20)
 
-Reviewed the revised `docs/proposals/20-trailing-lambdas.md`, `docs/work/trailing-lambdas/design.md`, `docs/work/trailing-lambdas/plan.md`, `docs/work/trailing-lambdas/decisions.md`, and `docs/arch/architecture.md` against the codebase at `HEAD`.
+Reviewed the revised `docs/proposals/done/20-trailing-lambdas.md`, `docs/work/trailing-lambdas/design.md`, `docs/work/trailing-lambdas/plan.md`, `docs/work/trailing-lambdas/decisions.md`, and `docs/arch/architecture.md` against the codebase at `HEAD`.
 
 ---
 
@@ -89,7 +89,7 @@ Reviewed the revised `docs/proposals/20-trailing-lambdas.md`, `docs/work/trailin
 ### 3. [CRITICAL] Relaxing §6.1 (defaults and rest before a function-typed last parameter) breaks 7 compiler, lowering, and editor sites that assume defaults trail and rest is last
 
 - **Evidence:**
-  - `docs/proposals/20-trailing-lambdas.md` §3:
+  - `docs/proposals/done/20-trailing-lambdas.md` §3:
     > "**Parameters with defaults and a rest may come before a function-typed last parameter** (§6.1), so a callback with options stays last. Positional arguments fill parameters in order; a rest takes the remaining ones; a later parameter is given by name."
     > `fn log(level: String, ...parts: Array<String>, done: fn())`
   - `docs/work/trailing-lambdas/design.md` §3 mentions only: "§6.1 relaxed: parameters with defaults and a rest may precede a function-typed last parameter; positional arguments fill in order, a rest takes the remaining ones."
@@ -156,7 +156,7 @@ Reviewed the revised `docs/proposals/20-trailing-lambdas.md`, `docs/work/trailin
     - `src/compiler/syntax/tokens/grammar-words.ts:122-125` (`infixWords`)
     - `src/compiler/parser/grammar/expressions/branches.ts:45-65` (`parseMatch` calls `parser.expect(':')` directly, not `parseHeaderBody`)
     - `src/compiler/parser/grammar/expressions/deferred-calls.test.ts:39` (`spawn Job{a}.run()`)
-    - `docs/proposals/20-trailing-lambdas.md:104-108` (`repo?.save(x)`, indexes in receiver `items[0].save(x)`)
+    - `docs/proposals/done/20-trailing-lambdas.md:104-108` (`repo?.save(x)`, indexes in receiver `items[0].save(x)`)
 - **Problems:**
   1. **Direct contradiction between §2 and §4 on `f()() { … }`:** §2 defines `canTakeTrailing` to include **`or any Call`**. In `f()() { … }`, the outer call's `callee` IS `f()` (a `Call`), so `canTakeTrailing(node.callee)` is **true**! Dropping `()` rewrites `f()() { … }` into `f() { … }`, silently changing `(f())({ … })` into `f({ … })`! Split into:
      - `isCamelHead(expr)`: camelCase `Identifier`, `MemberAccess` (any target, optional or not) with camelCase `member`, or `TypeApplication` of one.
@@ -175,7 +175,7 @@ Reviewed the revised `docs/proposals/20-trailing-lambdas.md`, `docs/work/trailin
 ### 6. [LOW] Minor hygiene and doc leftovers
 
 - **400-line files if edited for `it`:** `src/compiler/checker/rules/flow/build/flow-builder.ts` (424 lines) and `src/compiler/checker/resolution/calls/places.ts` (467 lines) already exceed 400 lines. Include them in `plan.md` commit 1's structural splits if New Finding 2 edits them.
-- **Stale behaviour-table cell:** `docs/proposals/20-trailing-lambdas.md:180` (`retry:` then an indented block) still says "Today: a label" — `src/compiler/parser/grammar/statements/loops.ts:44-48` already emits error 2130 (`misplacedLabel`).
+- **Stale behaviour-table cell:** `docs/proposals/done/20-trailing-lambdas.md:180` (`retry:` then an indented block) still says "Today: a label" — `src/compiler/parser/grammar/statements/loops.ts:44-48` already emits error 2130 (`misplacedLabel`).
 
 ---
 

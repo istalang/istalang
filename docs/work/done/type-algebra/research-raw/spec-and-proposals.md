@@ -400,7 +400,7 @@ normalization of spreads is idempotent and commutes with substitution.
 - Interactions: proposal 12 facts and 19 share one region; proposal 6's decided constants share the
   one message.
 
-### 2.4 Proposal 20, trailing lambdas (`docs/proposals/20-trailing-lambdas.md`)
+### 2.4 Proposal 20, trailing lambdas (`docs/proposals/done/20-trailing-lambdas.md`)
 
 - **Named tuples:** "`(x: Int, y: Int)`, `(it: T,)`, or some of them, `(it: T, Int)`"; errors for a
   duplicate name or a name starting with `_`.
