@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-24
+last_updated: 2026-11-25
 tags: [language, guide]
 ---
 
@@ -379,4 +379,4 @@ Only `*.test.ista` files may import `'testing'` (`Suite`, `Test`, `test`, `group
 - **Loop lifetimes.** A variable declared in a loop releases its holdings at the end of the iteration. A holder declared outside the loop keeps them across iterations.
 - **Boundaries:** Handles and plain `fn` values are not `Sendable` and cannot cross `spawn` or `extern`. A `sendable fn` (all captures sendable) is what `spawn` takes, but has no JSON form and cannot cross `extern` or `json`.
 - **Cleanup timing.** `const cleanup = onExit f(x)` reads `x` when cleanup runs, as `onExit { f(x) }` does; a `const` declared before it keeps a value as it is when registering.
-- **Trailing lambdas.** A deferred call is one call: `retry f(g())` and `retry load(id).process()` are errors, written `retry { … }`. `if ready {` is an error, since a condition ends with `:`. A block binding `it` while another `it` is reachable is an error: write `fn(x): …`.
+- **Trailing lambdas.** A short form is one call: `retry f(g())` and `retry load(id).process()` are errors, written `retry { … }`. `if ready {` is an error, since a condition ends with `:`. A block binding `it` while another `it` is reachable is an error: write `fn(x): …`.

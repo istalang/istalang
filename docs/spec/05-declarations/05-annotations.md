@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-24
+last_updated: 2026-11-25
 tags: [language, spec]
 ---
 
@@ -46,4 +46,4 @@ fn answer() -> Int: advance(value: 41)
 
 The two signatures agree on the receiver, getter or static form, parameter types and modes, result, asyncness, mark and generic bounds. Type parameters can be renamed consistently. Calls accept the alias’s labels. The target supplies the defaults, body, witnesses and any `@Warn` message, including when the alias is acquired as a function value. Place `@Warn` on the implementation. An alias declares a source spelling only. The ordinary function owns its host start key, and `main`, `@Suite` and the runtime’s `dispose` must be declared on their implementations.
 
-For a written method or namespace-qualified call, the formatter and editor can change the name and corresponding labels when ordinary lookup identifies a single accessible target. For example, `xs.any(predicate: f)` can become `xs.some(test: f)`. A competing overload disables the explicit rewrite and formatting preserves the call. Unqualified calls, optional or deferred calls, calls inside a field loop, and function values keep their spelling. Method calls with reference or spread arguments also keep it. Syntax-only formatting preserves every spelling. Ordinary functions support editor rename through their references. The editor declines whole-symbol renames of linked alias declarations, targets and their argument labels.
+For a written method or namespace-qualified call, the formatter and editor can change the name and corresponding labels when ordinary lookup identifies a single accessible target. For example, `xs.any(predicate: f)` can become `xs.some(test: f)`. A competing overload disables the explicit rewrite and formatting preserves the call. Unqualified calls, optional calls, a trailing lambda's short form (§6.5), calls inside a field loop, and function values keep their spelling. Method calls with reference or spread arguments also keep it. Syntax-only formatting preserves every spelling. Ordinary functions support editor rename through their references. The editor declines whole-symbol renames of linked alias declarations, targets and their argument labels.

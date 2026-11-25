@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-25
 tags: [language, spec, index]
 ---
 
@@ -43,7 +43,7 @@ Cross-references are written `§n` or `§n.m`; each names the section of that nu
   - [6.2 Methods and static functions](06-functions/02-methods-and-static-functions.md)
   - [6.3 Overloading](06-functions/03-overloading.md)
   - [6.4 Function types and closures](06-functions/04-function-types-and-closures.md)
-  - [6.5 Deferred calls](06-functions/05-deferred-calls.md)
+  - [6.5 Trailing lambdas](06-functions/05-trailing-lambdas.md)
 - [7. Variables and references](07-variables-and-references/01-variables.md)
   - [7.1 Variables](07-variables-and-references/01-variables.md)
   - [7.2 Value semantics and handles](07-variables-and-references/02-value-semantics-and-handles.md)

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-24
+last_updated: 2026-11-25
 tags: [language, spec]
 ---
 
@@ -14,7 +14,7 @@ tags: [language, spec]
 | --- | --- |
 | 1 | postfix: calls, indexing, `.`, `?.`, `->`, `?->`, the propagating `?`, the unwrapping `!` |
 | 2 | `**`, grouping to the right |
-| 3 | prefix: `await`, unary `-`, `~`, `*`, `&`, and a deferred call, the short form of a trailing lambda, `g f(…)` (§6.5) |
+| 3 | prefix: `await`, unary `-`, `~`, `*`, `&`, and a trailing lambda's short form, `g f(…)` (§6.5) |
 | 4 | `*`, `/`, `%` |
 | 5 | `+`, `-` |
 | 6 | `<<`, `>>` |
