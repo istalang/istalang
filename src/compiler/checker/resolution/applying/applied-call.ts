@@ -24,6 +24,7 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import { directFunction } from '../../../binder/function-names.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { isBlockLambda } from '../../../syntax/expressions/lambdas.ts';
+import { endsInTrailingLambda } from '../../../syntax/expressions/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
@@ -103,11 +104,21 @@ export type CallChoice =
   | Extract<Choice, { kind: 'chosen' }>
   | { readonly kind: 'none' | 'several'; readonly report: () => void };
 
+/** What choosing for `request` takes beside its arguments: how they end, and where it stands. */
+function choosingOf(request: CallApplication): Parameters<typeof choose>[3] {
+  return {
+    endsInTrailing: endsInTrailingLambda(request.node),
+    written: request.typeArguments,
+    site: request.site,
+    scope: request.scope,
+  };
+}
+
 /** Chooses from the arguments alone. The caller decides when an unchosen call is reported. */
 export function chooseCall(context: BodyContext, request: CallApplication): CallChoice {
   const { checker } = context;
   const candidates = metThroughTraits(checker, request.candidates);
-  const given = { written: request.typeArguments, site: request.site, scope: request.scope };
+  const given = choosingOf(request);
   const argumentsGiven = request.arguments.map((argument) =>
     argument.type === undefined ||
     argument.node === undefined ||
@@ -167,7 +178,7 @@ function choseOnBudget(
   request: CallApplication,
   choice: Extract<Choice, { readonly kind: 'chosen' }>,
 ): boolean {
-  const given = { written: request.typeArguments, site: request.site, scope: request.scope };
+  const given = choosingOf(request);
   const again = chosenWithBudgetHolding(context.checker, candidates, request.arguments, given);
   return (
     again !== undefined &&
@@ -307,7 +318,7 @@ function ambiguity(
  * arities, which only its declared parameters could tell apart.
  */
 function blockAritiesDiffer(request: CallApplication, tied: readonly Application[]): boolean {
-  const index = request.arguments.findIndex(({ isTrailing }) => isTrailing === true);
+  const index = endsInTrailingLambda(request.node) ? request.arguments.length - 1 : -1;
   const block = request.arguments[index]?.node;
   if (block?.kind !== 'Lambda' || !isBlockLambda(block)) {
     return false;

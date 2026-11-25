@@ -30,7 +30,13 @@ import type { Substitution } from '../../types/parts/substitution.ts';
 import { fillsPack } from '../../types/type/function-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { type ArgumentSlot, argumentSlotsOf, type Binder, isBinding } from './binding.ts';
+import {
+  type ArgumentSlot,
+  argumentSlotsOf,
+  type Binder,
+  bindingInputs,
+  isBinding,
+} from './binding.ts';
 import type {
   ArgumentMatching,
   CallArgument,
@@ -45,6 +51,8 @@ import { packInapplicability, packItems } from './packs.ts';
  */
 export interface Given {
   readonly callArguments: readonly CallArgument[];
+  /** Whether the last of `callArguments` is the call's trailing lambda (§6.5). */
+  readonly endsInTrailing?: boolean | undefined;
   readonly written: readonly Type[] | undefined;
   readonly binder: Binder;
   /** The call's own site, which its variables stand at (types/inference/variables.ts). */
@@ -81,13 +89,20 @@ type Waiting = Pick<Taken, 'waiting'>;
 export function takenBy(
   checker: CheckerContext,
   takes: Takes,
-  { callArguments, written, binder, fitting = checker.fitting, ...at }: Given,
+  {
+    callArguments,
+    endsInTrailing = false,
+    written,
+    binder,
+    fitting = checker.fitting,
+    ...at
+  }: Given,
 ): Taken | Inapplicability {
   const counted = typeArgumentsInapplicability(takes, written);
   if (counted !== undefined) {
     return counted;
   }
-  const binding = binder(takes.parameters, callArguments);
+  const binding = binder(takes.parameters, ...bindingInputs(callArguments, endsInTrailing));
   if (!isBinding(binding)) {
     return binding;
   }

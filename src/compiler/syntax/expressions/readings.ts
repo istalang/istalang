@@ -8,7 +8,7 @@
 
 import { casedAsType } from '../../../foundation/language/naming.ts';
 import type { SyntaxNode } from '../tree/index.ts';
-import { type Identifier, isMissingName, type QualifiedName } from '../tree/node.ts';
+import { type Identifier, isMissingName, type NodeOf, type QualifiedName } from '../tree/node.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { Call, CallArgument } from './calls.ts';
 import type { Expression, FieldItem, Match, MatchCase, Select, SelectCase } from './index.ts';
@@ -81,6 +81,11 @@ export function callOfCallee(node: SyntaxNode, holders: readonly SyntaxNode[]): 
     return call?.kind === 'Call' && calledName(call) === node ? call : undefined;
   }
   return holder?.kind === 'Call' && holder.callee === node ? holder : undefined;
+}
+
+/** Whether `node` is a call ending in a trailing lambda, its last argument (§6.5). */
+export function endsInTrailingLambda(node: NodeOf<string>): boolean {
+  return node.kind === 'Call' && (node as Call).trailing !== undefined;
 }
 
 /**

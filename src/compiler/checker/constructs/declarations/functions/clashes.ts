@@ -178,29 +178,20 @@ function clashByPosition(
     // meet's variable is made the other slot itself (`instantiatedPairs`), the least it may be, so
     // a slot emptied so is empty at every instantiation of that variable; the other function's
     // variables are taken as matching first gives them, as for every pair tried.
-    const calls = mixedCalls(pairs)
-      .map((callArguments) => (last === undefined ? callArguments : withTrailing(callArguments)))
-      .filter((callArguments) =>
-        callArguments.every(({ type }) => type === undefined || !surelyEmpty(checker, type)),
-      );
-    if (calls.some((callArguments) => tiedIn(choose(checker, overloads, callArguments, given)))) {
+    const calls = mixedCalls(pairs).filter((callArguments) =>
+      callArguments.every(({ type }) => type === undefined || !surelyEmpty(checker, type)),
+    );
+    const asked = { ...given, endsInTrailing: last !== undefined };
+    if (calls.some((callArguments) => tiedIn(choose(checker, overloads, callArguments, asked)))) {
       return 'clash';
     }
     const tiedHolding = (callArguments: readonly CallArgument[]) =>
-      tiedIn(chosenWithBudgetHolding(checker, overloads, callArguments, given));
+      tiedIn(chosenWithBudgetHolding(checker, overloads, callArguments, asked));
     if (calls.some(tiedHolding)) {
       return 'tooLarge';
     }
   }
   return 'apart';
-}
-
-/** `callArguments`, the last a trailing lambda (§6.5). */
-function withTrailing(callArguments: readonly CallArgument[]): readonly CallArgument[] {
-  const last = callArguments.at(-1);
-  return last === undefined
-    ? callArguments
-    : [...callArguments.slice(0, -1), { ...last, isTrailing: true }];
 }
 
 /** The verdicts of `clash`, the first found among the calls tried winning. */

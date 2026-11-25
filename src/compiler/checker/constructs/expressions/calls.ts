@@ -106,8 +106,7 @@ function checkCallMade(
     if (argument === misplaced) {
       return { ...writtenArgument(context, argument, undefined), type: errorType };
     }
-    const checked = writtenArgument(context, argument, known[index]);
-    return argument === node.trailing ? { ...checked, isTrailing: true } : checked;
+    return writtenArgument(context, argument, known[index]);
   });
   const call: WrittenCall = { node, expected, typeArguments, written };
   const type = calledBy(context, call, value);

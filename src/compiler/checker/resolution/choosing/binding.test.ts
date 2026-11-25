@@ -245,7 +245,7 @@ describe('binding a trailing lambda (§6.5)', () => {
         (kinds, count) => {
           const before = Math.max(kinds.length - 1, 0);
           const given = Math.min(count, before);
-          const arguments_ = [...Array.from({ length: given }, () => ({})), { isTrailing: true }];
+          const arguments_ = Array.from({ length: given }, () => ({}));
           const takes = kinds.length > 0 && kinds.at(-1) !== 'value';
           const filled = kinds.map((_, index) => {
             if (index < given) {
@@ -255,7 +255,7 @@ describe('binding a trailing lambda (§6.5)', () => {
               ? { kind: 'argument', index: given }
               : { kind: 'default' };
           });
-          expect(bindArguments(typedSlots(kinds), arguments_)).toEqual(
+          expect(bindArguments(typedSlots(kinds), arguments_, {})).toEqual(
             takes ? filled : { kind: 'takesNoTrailing' },
           );
         },
@@ -280,7 +280,7 @@ describe('binding a trailing lambda (§6.5)', () => {
             : [];
           const callback = { name: 'cb', hasDefault: false, type: typeOfKind.call };
           const slots = [...typedSlots(front), ...rest, callback];
-          const trailing = bindArguments(slots, [...written, { isTrailing: true }]);
+          const trailing = bindArguments(slots, written, {});
           const named = bindArguments(slots, [...written, { name: 'cb' }]);
           // Both fail alike, though positions reaching `cb` fail them for different reasons.
           expect(isBinding(trailing) ? trailing : 'fails').toEqual(
@@ -293,12 +293,12 @@ describe('binding a trailing lambda (§6.5)', () => {
 
   it('counts a positional argument past the parameters before the last as one too many', () => {
     const slots = typedSlots(['value', 'call']);
-    expect(bindArguments(slots, [{}, {}, { isTrailing: true }])).toMatchObject({ kind: 'arity' });
+    expect(bindArguments(slots, [{}, {}], {})).toMatchObject({ kind: 'arity' });
   });
 
   it('refuses the last parameter given by name too', () => {
     const slots = typedSlots(['value', 'call']);
-    expect(bindArguments(slots, [{ name: 'p1' }, { isTrailing: true }])).toEqual({
+    expect(bindArguments(slots, [{ name: 'p1' }], {})).toEqual({
       kind: 'twice',
       name: 'p1',
     });
@@ -310,7 +310,7 @@ describe('binding a trailing lambda (§6.5)', () => {
       { name: 'parts', hasDefault: false, rest: { kind: 'array' }, type: intType },
       { name: 'done', hasDefault: false, type: typeOfKind.call },
     ];
-    expect(bindArguments(slots, [{}, {}, {}, { isTrailing: true }])).toEqual([
+    expect(bindArguments(slots, [{}, {}, {}], {})).toEqual([
       { kind: 'argument', index: 0 },
       {
         kind: 'rest',

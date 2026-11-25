@@ -61,8 +61,8 @@ import { expectWrittenArguments } from './written-expectations.ts';
  * constraint scope where the scope checks it once it knows what the call expects of it
  * (wiring/body/constraint-scope.ts); its name when named. A spread's node is what it spreads, its
  * type that of its items, which fit the rest parameter's element exactly: the items are copied or
- * iterated as they are (§6.1). A call's trailing lambda (`Call.trailing`, §6.5), its last, is one
- * the binding places itself (`isTrailing`).
+ * iterated as they are (§6.1). A call's trailing lambda (`Call.trailing`, §6.5) is its last, which
+ * binding takes apart from the others (`bindingInputs`).
  */
 export interface WrittenArgument extends Omit<CallArgument, 'name' | 'exact'> {
   readonly node: Expression;
