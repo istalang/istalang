@@ -8,7 +8,7 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { primitiveOnceSpelled } from '../../../../../foundation/language/primitives.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { calledName } from '../../../../syntax/expressions/readings.ts';
+import { calledName, endsInShortForm } from '../../../../syntax/expressions/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -143,10 +143,10 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
     case 'packNamed':
       return checkerDiagnostics.packNamed(namedAt(request, reason.name), reason.name);
     case 'takesNoTrailing': {
-      // A short form after a name taking none is likely a list missing its comma: `[a b(c)]`.
-      const short = isCalling(site) && site.trailing?.form === 'short';
       const at = isCalling(site) ? calledName(site).span : site.span;
-      return checkerDiagnostics.takesNoTrailing(at, name, short);
+      return endsInShortForm(site)
+        ? checkerDiagnostics.missingComma(at, name)
+        : checkerDiagnostics.takesNoTrailing(at, name);
     }
     default: {
       const unhandled: never = reason;

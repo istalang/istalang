@@ -21,6 +21,7 @@ import type { Call } from '../../../syntax/expressions/calls.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import {
   calledName,
+  endsInShortForm,
   endsInTrailingLambda,
   qualifiedPath,
   writtenArgumentsOf,
@@ -292,11 +293,11 @@ function valueNamed(callee: Expression): string {
 
 /**
  * Why a callee of `calleeType` can't be called: no function; or, before the short form of a
- * trailing lambda, likely a list missing its comma, `[a b(c)]` (§6.5).
+ * trailing lambda, the comma likely missing after it (§6.5), as after a function taking none.
  */
 function notFunctionReport(node: Call, callee: Expression, calleeType: Type) {
   const text = calleeText(callee);
-  return node.trailing?.form === 'short' && text !== undefined
+  return endsInShortForm(node) && text !== undefined
     ? checkerDiagnostics.missingComma(callee.span, text)
     : checkerDiagnostics.notFunction(callee.span, typeText(calleeType));
 }

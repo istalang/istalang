@@ -26,13 +26,13 @@ export const concurrencyTemplates = {
   },
   takesNoTrailing: {
     code: 5641,
-    message: (name: string, comma: boolean) =>
-      `'${name}' takes no trailing lambda: its last parameter isn't a function (§6.5).${comma ? " Is a ',' missing after it?" : ''}`,
+    message: (name: string) =>
+      `'${name}' takes no trailing lambda: its last parameter isn't a function (§6.5).`,
   },
   missingComma: {
     code: 5642,
     message: (name: string) =>
-      `'${name}' is no function, so it takes no trailing lambda: is a ',' missing after it (§6.5)?`,
+      `'${name}' takes no trailing lambda, so the call after it reads as none: is a ',' missing after it (§6.5)?`,
   },
   itHides: {
     code: 5649,

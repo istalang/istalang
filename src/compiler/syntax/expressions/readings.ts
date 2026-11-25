@@ -83,6 +83,14 @@ export function callOfCallee(node: SyntaxNode, holders: readonly SyntaxNode[]): 
   return holder?.kind === 'Call' && holder.callee === node ? holder : undefined;
 }
 
+/**
+ * Whether `node` ends in the short form of a trailing lambda, `g f(x)` (§6.5): after a head taking
+ * none, likely a list missing its comma, `[a b(c)]`.
+ */
+export function endsInShortForm(node: NodeOf<string>): boolean {
+  return node.kind === 'Call' && (node as Call).trailing?.form === 'short';
+}
+
 /** Whether `node` is a call ending in a trailing lambda, its last argument (§6.5). */
 export function endsInTrailingLambda(node: NodeOf<string>): boolean {
   return node.kind === 'Call' && (node as Call).trailing !== undefined;

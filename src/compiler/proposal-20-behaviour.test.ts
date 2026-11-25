@@ -77,6 +77,11 @@ describe('the behaviour table', () => {
       checkerDiagnostics.missingComma,
     ],
     [
+      'a function taking none before the short form, alike',
+      ['_ = [twice twice(1)]'],
+      checkerDiagnostics.missingComma,
+    ],
+    [
       'a `let` sent',
       ['let n = 1', 'spawnLike save(n)'],
       checkerDiagnostics.sharedLetSent,
