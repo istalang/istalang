@@ -10,7 +10,7 @@ tags: [proposal-20, trailing-lambdas, plan]
 
 # Trailing lambdas — plan
 
-Contract: `docs/proposals/20-trailing-lambdas.md`. Design: `design.md`. Evidence: `research.md`,
+Contract: `docs/proposals/done/20-trailing-lambdas.md`. Design: `design.md`. Evidence: `research.md`,
 `research-raw/`.
 
 ## Process

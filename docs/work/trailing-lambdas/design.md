@@ -10,7 +10,7 @@ tags: [proposal-20, trailing-lambdas, design]
 
 # Trailing lambdas — design
 
-The contract is `docs/proposals/20-trailing-lambdas.md`; evidence is in `research.md` and
+The contract is `docs/proposals/done/20-trailing-lambdas.md`; evidence is in `research.md` and
 `research-raw/` (`plan-review.md` and `plan-review-2.md` hold the seam evidence behind §2–§4).
 
 ## 1. One trailing lambda in the tree, a bound argument after the checker

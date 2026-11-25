@@ -1,5 +1,5 @@
 /**
- * Proposal 20's behaviour table (docs/proposals/20-trailing-lambdas.md), row by row, through the
+ * Proposal 20's behaviour table (docs/proposals/done/20-trailing-lambdas.md), row by row, through the
  * whole compiler: what each form compiles to, refuses, and runs as. The short form, the block and
  * the lambda passed in parentheses run alike, reading what they name when they run (fast-check).
  */

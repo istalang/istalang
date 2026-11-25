@@ -11,7 +11,7 @@ probed_commit: a233f1502
 
 # Brief
 
-Read docs/proposals/20-trailing-lambdas.md. WHY: plan phase boundaries and touch points for the
+Read docs/proposals/done/20-trailing-lambdas.md. WHY: plan phase boundaries and touch points for the
 syntax side (parser, `compiler/syntax/`, formatter, editor, VS Code grammar): reuse vs rewrite,
 hidden coupling on today's deferred-call node, duplication, parse ambiguities. Asked: how `g f(args)`
 parses (starts, wording table, 5640); `{` after a name and heads' missing `:`; `name:` + indented

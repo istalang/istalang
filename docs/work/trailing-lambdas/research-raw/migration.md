@@ -11,7 +11,7 @@ probed_commit: a233f1502
 
 # Brief
 
-Read docs/proposals/20-trailing-lambdas.md. WHY: size the migration and std/spec/doc edits, to
+Read docs/proposals/done/20-trailing-lambdas.md. WHY: size the migration and std/spec/doc edits, to
 decide whether migration is its own phase and how to split. Findings that change the plan: sites
 whose meaning silently changes, std functions that can't take a trailing lambda but are used with
 deferred calls, tests pinning today's semantics. Asked: deferred-call sites by head (errors under

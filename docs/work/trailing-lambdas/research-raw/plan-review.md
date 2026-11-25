@@ -11,7 +11,7 @@ probed_commit: a233f1502
 
 # Plan Review: Trailing Lambdas (Proposal 20)
 
-Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `research-raw/{parser,checker,migration}.md`, `decisions.md`, and `docs/proposals/20-trailing-lambdas.md` against the codebase at `HEAD` (`AGENTS.md`, `docs/arch/architecture.md`, `docs/reuse/*.md`, and `clean-dev`).
+Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `research-raw/{parser,checker,migration}.md`, `decisions.md`, and `docs/proposals/done/20-trailing-lambdas.md` against the codebase at `HEAD` (`AGENTS.md`, `docs/arch/architecture.md`, `docs/reuse/*.md`, and `clean-dev`).
 
 ---
 
@@ -23,7 +23,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
   - `docs/work/trailing-lambdas/design.md` §3:
     > "**`it`**: the binder declares an implicit `it` in each block lambda; a use where an outer `it` is reachable (scope chain, then the linker's module, imports and prelude) is an error at the use. The checker reports a use of `it` when the arity isn't one."
     > "**Arity**: ... Its parameters are synthesized `Parameter` nodes (`it`, or anonymous), so closures lower with the right arity."
-  - `docs/proposals/20-trailing-lambdas.md` §2:
+  - `docs/proposals/done/20-trailing-lambdas.md` §2:
     > "`it` is the parameter when the function type it is expected as takes exactly one ... With none or several, `it` isn't bound, and a use says how many the callee passes and suggests `fn(…)`."
     > "`it` hides nothing. A use of `it` where a name `it` is reachable from outside (a local, a parameter, an enclosing trailing lambda's `it`, ...) is a compile error at the use"
   - Code verified:
@@ -74,7 +74,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
     > "`{` after a camelCase path, its type arguments, or a call, on its line: a trailing block; after a PascalCase one, a struct literal. One postfix parselet decides by `casedAsType` on the last segment."
     > "An infix `fn` after a call head on its line parses a lambda (`parseLambda`) as the trailing lambda; it must declare at least one parameter."
     > "The short form's operand is one call: a path callee, receiver and arguments with no call, `await` or `?` (lambda literals excepted), or a nested short form. Anything else is a parser error suggesting braces; `[a b]` no longer starts a short form, so it is a plain missing comma."
-  - `docs/proposals/20-trailing-lambdas.md` lines 24, 158, 159:
+  - `docs/proposals/done/20-trailing-lambdas.md` lines 24, 158, 159:
     > `hold onExit { if not shipped: release(item) }`
     > `hold start { await a() ⏎ await b() }`
   - Code verified:
@@ -104,7 +104,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
   - `docs/work/trailing-lambdas/design.md` §1 & §2:
     > "`DeferredCall` goes. ... How it was spelled is kept only for the formatter. ... `checker/desugaring/deferred-calls.ts` and its hoisting helpers are deleted, with no desugaring left for trailing lambdas."
     > "5640 and 5642 leave the checker for the parser's catalog."
-  - `docs/proposals/20-trailing-lambdas.md` §4:
+  - `docs/proposals/done/20-trailing-lambdas.md` §4:
     > "**A missing comma.** `[a b(c)]` reads as a deferred call; where `a` takes no lambda, the error points at the comma likely missing after it."
   - Code verified:
     - `src/compiler/checker/diagnostics/concurrency.ts:32-36`: 5642 `missingComma` (`'${taker}' is no function, so it takes no call to run later: is a ',' missing after it (§6.5)?`)
@@ -251,7 +251,7 @@ Verified directly in code; none of these are accounted for in `design.md`:
 - **Problems:**
   1. `plan.md` plans structural splits only for `lambdas.ts`, yet its own acceptance criterion says "no file passes 400 lines". Several other edited files already exceed 400 or have 1–2 lines of headroom.
   2. `research.md` (Risks) and `plan.md` say to delete `isDeferred` as a duplicate, but `binding.ts` **still requires** a trailing-argument marker (`isTrailing?: boolean` on `BoundArgument` / `CallArgument`) to separate positional parens arguments (`< trailingIndex`) from the trailing lambda (`trailingIndex`). That is a semantic rename (`clean-dev:e`), not a removal. Also `takesNothing` (slot predicate) and `lambdaAccepts` (placeholder admission) were distinct roles, not duplicates.
-  3. Minor: `docs/proposals/20-trailing-lambdas.md:169` ("Today" column for `retry:` + indented block) still says "a label", though `src/compiler/parser/grammar/statements/loops.ts:44-48` already reports 2130 `misplacedLabel`.
+  3. Minor: `docs/proposals/done/20-trailing-lambdas.md:169` ("Today" column for `retry:` + indented block) still says "a label", though `src/compiler/parser/grammar/statements/loops.ts:44-48` already reports 2130 `misplacedLabel`.
 - **Recommended fix:** Add the over/at-limit files Phase 2 touches (`syntax/expressions/index.ts`, `checked-body.ts`, `calls.ts`, `local-binder.ts`, `binder/link/index.ts`) to the structural-first commits, place new trailing-lambda parser and formatter logic in dedicated modules (`trailing-lambdas.ts`), and clarify `isDeferred` → `isTrailing`.
 
 ---
