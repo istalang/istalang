@@ -173,6 +173,7 @@ export function choose(
   candidates: readonly Candidate[],
   callArguments: readonly CallArgument[],
   {
+    endsInTrailing,
     written,
     site,
     scope,
@@ -180,6 +181,8 @@ export function choose(
     notesConflictingUses,
     preferring,
   }: {
+    /** Whether the last of `callArguments` is the call's trailing lambda (§6.5). */
+    readonly endsInTrailing?: boolean | undefined;
     readonly written?: readonly Type[] | undefined;
     readonly site?: NodeOf<string> | undefined;
     /** The constraint scope's inference each candidate's system starts as a copy of. */
@@ -197,6 +200,7 @@ export function choose(
     candidates,
     {
       callArguments,
+      endsInTrailing,
       written,
       binder: bindArguments,
       site,

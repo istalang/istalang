@@ -23,6 +23,7 @@
  *   collects into it too. Which arguments a pack takes is choosing's to judge (choice.ts).
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import {
   type Binding,
   type PartialBinding,
@@ -42,14 +43,10 @@ export interface BoundSlot {
   readonly type?: Type | undefined;
 }
 
-/**
- * What binding needs to know of an argument: its name, when named, whether it spreads, and whether
- * it is a trailing lambda (§6.5).
- */
+/** What binding needs to know of an argument: its name, when named, and whether it spreads. */
 export interface BoundArgument {
   readonly name?: string | undefined;
   readonly isSpread?: boolean | undefined;
-  readonly isTrailing?: boolean | undefined;
 }
 
 /** Why arguments can't fill a function's parameters. */
@@ -69,11 +66,27 @@ export type BindingFailure =
   /** A trailing lambda is given, and the last parameter isn't function-typed (§6.5). */
   | { readonly kind: 'takesNoTrailing' };
 
-/** How arguments are bound: as a call passes them, or as a function value's type does. */
+/**
+ * How arguments are bound: as a call passes them, or as a function value's type does. A call's
+ * trailing lambda (§6.5) comes apart from the others, numbered after them, so it is the last and the
+ * only one.
+ */
 export type Binder = (
   slots: readonly BoundSlot[],
   callArguments: readonly BoundArgument[],
+  trailing?: BoundArgument,
 ) => Binding | BindingFailure;
+
+/**
+ * `written`, a call's arguments as numbered, taken apart for a binder: the others, and the last
+ * where it is the call's trailing lambda (`endsInTrailing`, §6.5).
+ */
+export function bindingInputs<Argument>(
+  written: readonly Argument[],
+  endsInTrailing: boolean,
+): readonly [readonly Argument[], Argument | undefined] {
+  return endsInTrailing ? [written.slice(0, -1), written.at(-1)] : [written, undefined];
+}
 
 /**
  * How many arguments a call may pass `slots` by position: one per fixed parameter without a
@@ -91,8 +104,8 @@ export function positionalCounts(slots: readonly BoundSlot[]): {
 }
 
 /** The binding of `callArguments` to `slots` as a call passes them, or why they don't fit. */
-export const bindArguments: Binder = (slots, callArguments) => {
-  const bound = boundSoFar(slots, callArguments);
+export const bindArguments: Binder = (slots, callArguments, trailing) => {
+  const bound = boundSoFar(slots, callArguments, trailing);
   return isBinding(bound.sources)
     ? filled(slots, bound.sources, bound.unpositioned)
     : bound.sources;
@@ -105,8 +118,9 @@ export const bindArguments: Binder = (slots, callArguments) => {
 export function bindWrittenSoFar(
   slots: readonly BoundSlot[],
   callArguments: readonly BoundArgument[],
+  trailing?: BoundArgument,
 ): PartialBinding | BindingFailure {
-  return boundSoFar(slots, callArguments).sources;
+  return boundSoFar(slots, callArguments, trailing).sources;
 }
 
 /**
@@ -116,12 +130,11 @@ export function bindWrittenSoFar(
 function boundSoFar(
   slots: readonly BoundSlot[],
   callArguments: readonly BoundArgument[],
+  trailingArgument: BoundArgument | undefined,
 ): { readonly sources: Sources | BindingFailure; readonly unpositioned: boolean } {
   const numbered = callArguments.map((argument, index) => ({ argument, index }));
-  const trailing = numbered.find(({ argument }) => argument.isTrailing === true);
-  const positional = numbered.filter(
-    ({ argument }) => argument.name === undefined && argument.isTrailing !== true,
-  );
+  const trailing = trailingArgument === undefined ? undefined : { index: callArguments.length };
+  const positional = numbered.filter(({ argument }) => argument.name === undefined);
   const named = numbered.flatMap(({ argument, index }) =>
     argument.name === undefined ? [] : [{ name: argument.name, index }],
   );
@@ -163,20 +176,20 @@ export function takesTrailing(slots: readonly BoundSlot[]): boolean {
  * The binding of a function value's arguments, all by position, an array's rest parameter one
  * array, a pack's collecting what is left.
  */
-export const bindValue: Binder = (slots, callArguments) => {
+export const bindValue: Binder = (slots, callArguments, trailing) => {
   if (slots.some((slot) => slot.rest?.kind === 'pack')) {
-    return bindArguments(slots, callArguments);
+    return bindArguments(slots, callArguments, trailing);
   }
-  if (callArguments.some(({ isTrailing }) => isTrailing === true) && !takesTrailing(slots)) {
+  if (trailing !== undefined && !takesTrailing(slots)) {
     return { kind: 'takesNoTrailing' };
   }
-  return callArguments.length > slots.length
+  // A trailing lambda is the last argument by position (§6.5).
+  const count = callArguments.length + (trailing === undefined ? 0 : 1);
+  return count > slots.length
     ? arityOf(slots)
     : filled(
         slots,
-        slots.map((_, index) =>
-          index < callArguments.length ? { kind: 'argument', index } : undefined,
-        ),
+        slots.map((_, index) => (index < count ? { kind: 'argument', index } : undefined)),
         false,
       );
 };
@@ -252,7 +265,8 @@ function bindTrailing(
   const last = slots.length - 1;
   const name = slots[last]?.name;
   if (sources[last] !== undefined) {
-    return { kind: 'twice', name: name ?? '' };
+    // Only a parameter with a name is given both by name and by a trailing lambda.
+    return { kind: 'twice', name: name ?? unreachable('An unnamed parameter is given by name.') };
   }
   return sources.with(last, { kind: 'argument', index: trailing.index });
 }

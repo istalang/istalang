@@ -12,13 +12,19 @@
  *   whose parameter's type is still open expects nothing.
  */
 
+import { endsInTrailingLambda } from '../../../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import type { CallApplication } from '../../applying/applied-call.ts';
 import { matchArgumentType, writtenFor } from '../../choosing/applicability.ts';
-import { argumentSlotsOf, bindWrittenSoFar, isBinding } from '../../choosing/binding.ts';
+import {
+  argumentSlotsOf,
+  bindingInputs,
+  bindWrittenSoFar,
+  isBinding,
+} from '../../choosing/binding.ts';
 import { candidateSignature } from '../../choosing/choice.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
 
@@ -31,7 +37,10 @@ export function expectWrittenArguments(context: BodyContext, request: CallApplic
   const { checker } = context;
   const signature = candidateSignature(checker, candidate);
   const callArguments = request.arguments;
-  const binding = bindWrittenSoFar(signature.parameters, callArguments);
+  const binding = bindWrittenSoFar(
+    signature.parameters,
+    ...bindingInputs(callArguments, endsInTrailingLambda(request.node)),
+  );
   if (!isBinding(binding)) {
     return;
   }

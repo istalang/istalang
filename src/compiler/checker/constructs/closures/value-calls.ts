@@ -21,6 +21,7 @@ import type { Call } from '../../../syntax/expressions/calls.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import {
   calledName,
+  endsInTrailingLambda,
   qualifiedPath,
   writtenArgumentsOf,
 } from '../../../syntax/expressions/readings.ts';
@@ -246,6 +247,7 @@ function takenFor(
 ): Taken | Inapplicability {
   return takenBy(context.checker, call.takes, {
     callArguments: given.map(appliedArgumentOf),
+    endsInTrailing: endsInTrailingLambda(call.node),
     written: call.typeArguments,
     binder: bindArguments,
     scope,
