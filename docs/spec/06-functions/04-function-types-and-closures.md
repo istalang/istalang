@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-21
+last_updated: 2026-11-25
 tags: [language, spec]
 ---
 
@@ -39,7 +39,7 @@ fn makeCounter(start: Int) -> fn() -> Int:
 - **No `&` references** can be captured, because references can't be stored.
 - **Copying a closure shares its state.** The struct is copied, but the cells inside it are the same storage, so `const g = next` is a second name for the same counter.
 - **Calling through a `const` binding is allowed,** since immutability stops at handles (§7.1).
-- **Lambdas** are written with `fn` and no name: `fn(x): x * 2`, `fn(x: Int, y: Int) -> Int: x * y`, `async fn(msg): await handle(msg)`. With exactly one untyped parameter, the parentheses may be dropped, as in Python's `lambda`: `xs.filter(fn a: a > 0)`; that form takes a name only. Parameter types may be omitted when the expected function type gives them. A parameter may be a pattern (§6.1), which takes each argument apart: `ps.map(fn(struct{x, y}): x + y)`, `pairs.map(fn((k, v)): k)`. The body after `:` is an expression, which ends at the next `,` or `)`. Written on its line after a function's name or call, a lambda is a trailing lambda, which may also be a block, `xs.map { it * 2 }`, or a deferred call (§6.5).
+- **Lambdas** are written with `fn` and no name: `fn(x): x * 2`, `fn(x: Int, y: Int) -> Int: x * y`, `async fn(msg): await handle(msg)`. With exactly one untyped parameter, the parentheses may be dropped, as in Python's `lambda`: `xs.filter(fn a: a > 0)`; that form takes a name only. Parameter types may be omitted when the expected function type gives them. A parameter may be a pattern (§6.1), which takes each argument apart: `ps.map(fn(struct{x, y}): x + y)`, `pairs.map(fn((k, v)): k)`. The body after `:` is an expression, which ends at the next `,` or `)`. Written on its line after a function's name or call, a lambda is a trailing lambda, which may also be a block, `xs.map { it * 2 }`, or a short form, `retry save(order)` (§6.5).
 - **Named lambdas.** A lambda may carry a name that is visible only inside its own body, so it can call itself: in `const fact = fn f(n: Int) -> Int: { … }`, the body can call `f`, while outside it the function is only `fact`.
 - **Several statements** go in a block expression (§10.1): `fn(msg): { log(msg); save(msg); msg.id }`, or the same block spread over several indented lines. There is no brace-less form with `;`.
 - **Overloaded names** passed as values, like `xs.map(add)`, need an expected function type to choose the overload; otherwise they are a compile error.

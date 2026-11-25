@@ -1,16 +1,16 @@
 ---
-description: trailing lambdas — the block form g { … } and its `it`, the declared form g fn(x): …, the short form g f(args) (a deferred call: one call, all of it later), which parameter a trailing lambda fills, and how a `{` after a name is parsed; read before changing trailing lambdas, deferred calls, callable structs or their syntax
+description: trailing lambdas — the block form g { … } and its `it`, the declared form g fn(x): …, the short form g f(args) (one call, all of it later), which parameter a trailing lambda fills, and how a `{` after a name is parsed; read before changing trailing lambdas, their short form, callable structs or their syntax
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-24
-last_updated: 2026-11-24
+last_verified: 2026-11-25
+last_updated: 2026-11-25
 tags: [language, spec]
 ---
 
-# 6.5 Deferred calls
+# 6.5 Trailing lambdas
 
-**Trailing lambdas.** A lambda written on its line after a function's name or call is an argument of that call, as Kotlin's trailing lambda and Swift's trailing closure are. It has three forms: a block, `g { … }`; a declared lambda, `g fn(x): …`; and the short form, `g f(args)`, a deferred call, which is `g { f(args) }`. Each runs when `g` calls it.
+A lambda written on its line after a function's name or call is an argument of that call, as Kotlin's trailing lambda and Swift's trailing closure are. It has three forms: a block, `g { … }`; a declared lambda, `g fn(x): …`; and the short form, `g f(args)`, which is `g { f(args) }`, the call deferred as Go's `defer` defers one. Each runs when `g` calls it.
 
 ```ista statements
 retry { save(order)?; ship(order) }        # a block retry calls, at once and again on failure
@@ -78,9 +78,9 @@ retry f(load()?)                   # error: the `?` would return from a lambda n
 ```
 
 - **Why one call.** Go's `defer f(g())` runs `g` now; refusing the nested call keeps a Go reader from guessing wrong. A `?` or an `await` with no braces around it would belong to a lambda nobody sees.
-- **Nesting** reads from the right: `hold onExit cleanup()` is `hold { onExit { cleanup() } }`, a deferred call counting as one call.
+- **Nesting** reads from the right: `hold onExit cleanup()` is `hold { onExit { cleanup() } }`, a short form counting as one call.
 - **Precedence** is prefix `await`'s (§10.3): `await retry fetch(id)` is `await (retry fetch(id))`, and `(g f()).x` needs its parentheses.
-- **A missing comma.** `[a b(c)]` reads as a deferred call. Where `a` takes no trailing lambda, the error points at the comma likely missing after it; `[a b]` and `[a 1]` are plain missing commas.
+- **A missing comma.** `[a b(c)]` reads as a short form. Where `a` takes no trailing lambda, the error points at the comma likely missing after it; `[a b]` and `[a 1]` are plain missing commas.
 - **No call needs a keyword.** `spawn`, `onExit`, `runtime.delegate`, `rt.call` and `runtime.run` are functions called this way (§14, §16, §17.1): `await runtime.delegate fetch(x)` reads `x` inside the job, after the commit. Those sending their lambda to another instance or a job, all but `onExit`, take a sendable one (§7.4).
 
 **Parsing.** The text alone decides, never what a name means.

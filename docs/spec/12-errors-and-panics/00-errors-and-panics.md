@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-24
+last_updated: 2026-11-25
 tags: [language, spec]
 ---
 
@@ -63,7 +63,7 @@ fn maybe(r: Result<Int, String>) -> Int?:
 **Panic.** `panic(message: String) -> Never` stops the instance at once:
 
 - **Nothing is committed.** The current segment is discarded, so the instance stays at its last snapshot. Effects of `extern fn` calls already made in that segment remain (§14).
-- **The instance is frozen,** marked as panicked. Nothing it holds is disposed and no deferred function runs: its revertible messages stay in their inboxes, and the instances it spawned keep running.
+- **The instance is frozen,** marked as panicked. Nothing it holds is disposed and no `onExit` cleanup runs: its revertible messages stay in their inboxes, and the instances it spawned keep running.
 - **The panic is recorded** with its message and the trace of the frames it happened in, in the format of `Error`'s `trace`. `ista run` prints both and exits with a non-zero code.
 - **An operator decides what happens next.** Through the host, an operator can inspect the instance, retry it from its last snapshot, or terminate it. Terminating disposes everything it holds (§16), and the terminated instance keeps the panic's message and trace. An instance `runtime.isolate` started needs no operator: its panic terminates it at once (§17.1).
 - **A result from the host that doesn't match its declared type** panics the instance at the `extern fn` call, since it's a bug in the host (§17.4).
