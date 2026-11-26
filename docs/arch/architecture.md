@@ -81,7 +81,9 @@ src/
                                                                  names they bind (synthesized.ts), where a check reports (use-site.ts), and what a construct
                                                                  asks of the constraint scopes a body's calls and literals infer in
                                                                  (scopes.ts), what the tests holding where checking stands prove of
-                                                                 the values they test (narrowing.ts: facts, outcomes, paths; proposal 19),
+                                                                 the values they test (narrowing.ts: facts, outcomes, paths, and the
+                                                                 three roles a body's narrowing plays, how facts flow through its routes,
+                                                                 what a change teaches or forgets, what its reads recorded; proposal 19),
                                                                  and of the locals its uses still decide (locals.ts;
                                                                  the scopes and locals themselves, settled on every path, and the protocol
                                                                  placing each expression in them: wiring/body/; which expressions a scope
@@ -182,7 +184,10 @@ src/
                                                                  assignment changes
       rules/                                                     semantic rules shared by constructs, one folder per feature: producers agreeing on a type,
                                                                  narrowing/ (a body's facts carried forward as it is checked, the values
-                                                                 they can know of, and the reads they narrowed, which flow projects),
+                                                                 they can know of, what changing a place reaches, one rule the pre-scan
+                                                                 of a `let`'s changes and the checked change share (paths.ts `reachOf`;
+                                                                 past an index, its container's parts), the outcomes deciding a condition
+                                                                 (`decidedBy`), and the reads they narrowed, which flow projects),
                                                                  annotations/, tests' rules (testing.ts) and getters' (getters.ts: what `fn get` asks
                                                                  of a function, its read resolved as a method call is) at its root; computation/ (compile-time computation),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
