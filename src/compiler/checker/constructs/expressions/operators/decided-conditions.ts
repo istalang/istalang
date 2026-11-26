@@ -27,6 +27,7 @@ import type { NotedTest } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { DecidedWording } from '../../../diagnostics/patterns.ts';
 import { type EqualitySide, equalityOf } from '../../../resolution/calls/equality.ts';
+import { decidedBy } from '../../../rules/narrowing/index.ts';
 import { differenceOf, meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue } from '../../../types/traits/struct-keys.ts';
@@ -103,8 +104,9 @@ function noneTestOf(
 
 /**
  * Notes `noted` of `node`, a comparison or `is`, just checked (narrowing's `recordTest`); where it
- * always has one value, records that and warns of it there, always true suggesting `else:` where
- * `elseInstead` says that drops nothing (`writesElse`).
+ * always has one value, by its operands' types or by what narrowing proved of them, records that
+ * and warns of it there, always true suggesting `else:` where `elseInstead` says that drops nothing
+ * (`writesElse`). What a test leaves never running is decided here alone, and warned of.
  */
 export function noteTest(
   context: BodyContext,
@@ -112,8 +114,9 @@ export function noteTest(
   noted: NotedTest,
   elseInstead: () => boolean,
 ): void {
-  context.narrowing.recordTest(node, noted);
-  const { decided } = noted;
+  const outcomes = context.narrowing.recordTest(node, noted);
+  // Its types decide it wherever it stands, an unreachable route too; else what narrowing proved.
+  const decided = noted.decided ?? decidedBy(outcomes);
   if (decided === undefined) {
     return;
   }

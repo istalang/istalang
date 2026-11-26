@@ -243,7 +243,7 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
     return withEvidence({ rules, declaredOf, paths: this.#paths }, facts, { path, evidence });
   }
 
-  recordTest(test: Expression, { proven, decided }: NotedTest): void {
+  recordTest(test: Expression, { proven, decided }: NotedTest): Outcomes {
     const facts = this.#current;
     const whenTrue =
       proven === undefined ? facts : this.holding(facts, proven.subject, proven.proof.whenTrue);
@@ -254,10 +254,12 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
             learned: proven.proof.whenFalse,
             rules: this.#reads.rules,
           });
-    this.recordOutcomes(test, {
+    const outcomes = {
       whenTrue: decided === false ? unreachable(whenTrue) : whenTrue,
       whenFalse: decided === true ? unreachable(whenFalse) : whenFalse,
-    });
+    };
+    this.recordOutcomes(test, outcomes);
+    return outcomes;
   }
 
   outcomes(condition: Expression, check: () => void): Outcomes {
