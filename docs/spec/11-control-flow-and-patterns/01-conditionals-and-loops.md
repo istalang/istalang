@@ -33,7 +33,7 @@ The rules:
 - The cases of a `match` and of a `select` (§15.4) stand one per line, with nothing after a case on its line: neither `;` nor `,` separates them (§2.1).
 - A `case` may have a guard: `case Verdict{ok == false} as v if v.role == "cfo":`. A guarded case matches only when its condition is true, so guarded cases don't count toward exhaustiveness.
 - `x is Pattern` tests a value against a pattern outside `match`, as in `if r is Ok(y):` (§11.3).
-- `while` and `for x in xs` are statements of type `Unit`, but for a `while true` no `break` leaves, which never completes, so it is `Never`: `fn f() -> Int: while true: return 1` compiles, as in Kotlin, Swift and TypeScript. `for` works on any type that satisfies `Iterable` (§8.4). `break` and `continue` work as in Python, on the innermost loop.
+- `while` and `for x in xs` are statements of type `Unit`, but for a loop nothing that runs leaves, which never completes, so it is `Never`: a `while true` with no `break` that runs. `fn f() -> Int: while true: return 1` compiles, as in Kotlin, Swift and TypeScript. `for` works on any type that satisfies `Iterable` (§8.4). `break` and `continue` work as in Python, on the innermost loop.
 
 - **Labels.** A label written on its loop's line, `outer: for x in xs:`, names the loop: `break outer` and `continue outer` leave or go on with it from any depth inside it, as in Java or JavaScript. A label belongs to its loop and is visible inside that loop in the same function. Nested loops must use distinct labels. A label nothing names is warned about, and one before anything but a loop is a compile error; `retry:` before an indented block suggests `retry { … }` (§6.5).
 - `return expr` exits the enclosing function; `expr` must have the function's return type.
