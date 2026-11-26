@@ -1,9 +1,9 @@
 ---
 description: proposal 19 of docs/proposals, narrowing — `x is not P`, a name read with the type a test leaves it (in the test's branch, after an early exit, through `not`, `and` and `or`), variant facts, and `??`, `?.` and `x?` on a non-optional as warnings; split out of proposal 6 — read before specifying or implementing narrowing, `is not` or what a test teaches a name
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
-last_verified: 2026-11-25
+last_verified: 2026-11-26
 last_updated: 2026-11-26
 tags: [proposal, language, patterns, flow, narrowing]
 ---
@@ -15,7 +15,7 @@ Split out of proposal 6 (familiar forms) on 2026-11-20 with its decisions. The q
 answers are in `docs/work/narrowing/decisions.md`, and the research in
 `docs/work/narrowing/research.md`. Section numbers refer to the spec (`docs/spec/`).
 
-The [plan](../work/narrowing/plan.md) and [design](../work/narrowing/design.md) implement it.
+The [plan](../../work/narrowing/plan.md) and [design](../../work/narrowing/design.md) implement it.
 
 ```ista
 fn label(x: Int?) -> String:

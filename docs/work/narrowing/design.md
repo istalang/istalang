@@ -10,7 +10,7 @@ tags: [proposal-19, narrowing, planning]
 
 # Narrowing design
 
-[Proposal 19](../../proposals/19-narrowing.md) is the contract; [decisions.md](decisions.md) keeps why. Code references are to `main` at `fca298f0c` (after P6, P20 and P21). P6 Rule 11 (optional `?` propagation) shipped at `69bea17fb`.
+[Proposal 19](../../proposals/done/19-narrowing.md) is the contract; [decisions.md](decisions.md) keeps why. Code references are to `main` at `fca298f0c` (after P6, P20 and P21). P6 Rule 11 (optional `?` propagation) shipped at `69bea17fb`.
 
 ## Facts flow forward
 

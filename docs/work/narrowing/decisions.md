@@ -11,7 +11,7 @@ tags: [proposal-19, narrowing, decisions]
 # Narrowing — questions and answers
 
 The record of the questions asked while narrowing was part of proposal 6 (familiar forms),
-2026-11-19 and 2026-11-20. Every answer is folded into `docs/proposals/19-narrowing.md`, which is
+2026-11-19 and 2026-11-20. Every answer is folded into `docs/proposals/done/19-narrowing.md`, which is
 the contract; this file keeps why.
 
 **Does an early exit narrow? Answered: yes, with one rule for both proposals.** Proposal 6

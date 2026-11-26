@@ -15,7 +15,7 @@ Note: Treat this review as a second witness and set of engineering ideas, not au
 
 ### 1. Pull-based ancestor walking (`factsAt(use, pass)`) + 4-key caching solves an already-solved problem and breaks on desugared core trees
 - **Principles:** Contain complexity, DRY, No double standards, Single source of truth
-- **Docs & sections:** `docs/work/narrowing/design.md` §"Fact contract" & §"Computing facts at a use"; `docs/proposals/19-narrowing.md` §"Implementation notes" (#2); `docs/work/narrowing/research.md` §"Mechanism at the original baseline"
+- **Docs & sections:** `docs/work/narrowing/design.md` §"Fact contract" & §"Computing facts at a use"; `docs/proposals/done/19-narrowing.md` §"Implementation notes" (#2); `docs/work/narrowing/research.md` §"Mechanism at the original baseline"
 - **What is wrong:**
   1. `design.md` specifies a pull-based `factsAt(use, pass) -> Region` that walks enclosing syntax regions and preceding exits on demand, backed by a 4-key cache `(checked snapshot, occurrence, pass, incoming facts)` plus rollback recomputation for speculative reads.
   2. **Breaks on desugared core trees:** `ChainedComparison` (`none != n < 3`) desugars in `src/compiler/checker/desugaring/chained-comparisons.ts:32-87` into `{ const $1 = n; none != $1 and $1 < 3 }` using synthesized nodes that do **not** exist in the module's `SyntaxTree` (`parentOf(tree, node)` is `undefined`), and the comparison tests synthesized `$1`, not `n`. Ancestor walking cannot climb out of `$1 < 3`, and walking from `n + 1` in the `if` body sees a test on `$1`, not `n`.
@@ -47,7 +47,7 @@ Note: Treat this review as a second witness and set of engineering ideas, not au
 
 ### 3. Un-annotated `let y = x` widening and dropping literal exclusions (`[n]` -> `Array<Int>`) are omitted from `design.md` and collide with `OpenLocals` and `widening.ts`
 - **Principles:** Fix cause, not symptom; No double standards; Step back
-- **Docs & sections:** `docs/proposals/19-narrowing.md` §"Rules" #2 ("A narrowed type flowing into inference"); `docs/work/narrowing/decisions.md` §"Settled 2026-11-25"; `docs/work/narrowing/phases.md` (N2a); `docs/work/narrowing/design.md` (entirely absent)
+- **Docs & sections:** `docs/proposals/done/19-narrowing.md` §"Rules" #2 ("A narrowed type flowing into inference"); `docs/work/narrowing/decisions.md` §"Settled 2026-11-25"; `docs/work/narrowing/phases.md` (N2a); `docs/work/narrowing/design.md` (entirely absent)
 - **What is wrong:**
   1. `design.md` contains zero design for `let y = x` widening up to `x`'s declared type or dropping literal exclusions in inferred destinations, despite both being N2a acceptance items.
   2. **`let y = x` vs `OpenLocals` (`wiring/body/open-locals.ts`) and `joinOf` (`types/fitting/join.ts`):**
@@ -66,7 +66,7 @@ Note: Treat this review as a second witness and set of engineering ideas, not au
 
 ### 4. Positive/negative pattern evidence duplicates what `WalkedPattern` already computes and leaves nested-pattern narrowing ambiguous
 - **Principles:** DRY, Single source of truth, Step back
-- **Docs & sections:** `docs/work/narrowing/design.md` §"Positive evidence, exclusions and budgets"; `docs/proposals/19-narrowing.md` §"Rules" #2 & §"Implementation notes" (#3)
+- **Docs & sections:** `docs/work/narrowing/design.md` §"Positive evidence, exclusions and budgets"; `docs/proposals/done/19-narrowing.md` §"Rules" #2 & §"Implementation notes" (#3)
 - **What is wrong:**
   - `design.md:31` warns that `surelyOf` yields `Never` for `Rejected(by, ...)`, tuples with tested children, and structs with tested fields (`constructs/patterns/walk/takes.ts:86-90,151-152`), and says *"Apply the same rule to a tuple with a tested child and to an opaque struct with a tested field"* without defining the positive-evidence formula or stating whether nested patterns (`if b is Box{v: Int}:`, `if t is (Int, _):`) narrow child paths (`b.v`, `t.0`) or only the root (`b: Box`, `t: (Int?, String)`).
   - Meanwhile, `walk/index.ts:207-211` **already computes the exact positive type** (`matched.part.type` — what `case P as x:` binds!) for every pattern form (literals, unions, `any`, undecided generics `T & String`, ranges, structs, variants, or-patterns), and `remainingOf` (`exhaustiveness/remaining.ts`) already computes the exact negative type.
@@ -77,7 +77,7 @@ Note: Treat this review as a second witness and set of engineering ideas, not au
 
 ### 5. Variant facts (`N3`) omit `AsPattern` binding facts, call-site member plumbing, collision rules, and interaction with 5421/5422/exhaustiveness
 - **Principles:** No double standards, Local reasoning, Contain complexity
-- **Docs & sections:** `docs/work/narrowing/design.md` §"Fact contract" & §"Reading a narrowed value"; `docs/work/narrowing/phases.md` (N3); `docs/proposals/19-narrowing.md` Rule 3
+- **Docs & sections:** `docs/work/narrowing/design.md` §"Fact contract" & §"Reading a narrowed value"; `docs/work/narrowing/phases.md` (N3); `docs/proposals/done/19-narrowing.md` Rule 3
 - **What is wrong:**
   1. **`case Rejected(...) as r: r.by`** (`19-narrowing.md:32`): `r` is bound by `AsPattern`, never tested by `if`/`match` as a subject. `design.md` never specifies how `AsPattern` (including nested `case Ok(Rejected(...) as r):` and `or`-patterns `case Rejected(by: "a", ...) | Rejected(by: "b", ...) as r:` vs mixed variants) attaches variant facts to the bound variable `r`.
   2. **Method calls on function-typed variant fields & collision rules:** `phases.md` N3 asks to check *"field/method collisions"*, but `design.md` never states the rule (presumably matching structs: `r.by` prefers field over method, `r.by()` reports `fieldOrMethod`, field+getter / field+keyed report `fieldOrGetter` / `keyedOrMember`). Also `membersNamed` (`resolution/choosing/member-meaning.ts:62-75`) and `readReceiver` (`constructs/expressions/callee-reads.ts:69`) take only the receiver's `Type`, not a per-expression variant fact — hooking only `checkMemberAccess` misses `r.cb()` and `callClash`!
@@ -95,7 +95,7 @@ Note: Treat this review as a second witness and set of engineering ideas, not au
 
 ### 6. N1 optional operators on unconstrained `T` (`fn choose<T>(x: T, y: T) -> T: x ?? y`) and provably present values (`5 ?? y`, `5?.f`, `5?`, `5!`) crash lowering and miscompile under parametricity
 - **Principles:** Contracts carry semantics; Fix cause, not symptom; DRY
-- **Docs & sections:** `docs/proposals/19-narrowing.md` Rule 4 & behaviour table; `docs/work/narrowing/design.md` (intro & §"Reading a narrowed value"); `docs/work/narrowing/phases.md` (N1)
+- **Docs & sections:** `docs/proposals/done/19-narrowing.md` Rule 4 & behaviour table; `docs/work/narrowing/design.md` (intro & §"Reading a narrowed value"); `docs/work/narrowing/phases.md` (N1)
 - **What is wrong:**
   1. **Type-checking gap:** `src/compiler/checker/types/fitting/unwrapped.ts:19-30` checks `admitsNone` (not `mayBeNone`), so `unwrapped(T)` returns `undefined`; `docs/spec/10-expressions-and-operators/04-optionals.md:19` currently rejects `??` on bare `T`.
   2. **Lowering crash:** `src/compiler/lowering/values/optionals.ts:66-72` (`optionalType`) throws `unreachable` for any concrete type other than `union`, `any`, or `None`. Instantiating `choose<Int>` (or lowering `5 ?? y`, `5?.f`, or an over-budget non-optional through `presentOr`) crashes lowering.
@@ -124,7 +124,7 @@ Note: Treat this review as a second witness and set of engineering ideas, not au
 
 ### 8. Five unpinned semantic edge cases across `19-narrowing.md`, `design.md`, and `phases.md`
 - **Principles:** Local reasoning, No double standards, Readability
-- **Docs & sections:** `docs/proposals/19-narrowing.md` Rules 2 & 4; `docs/work/narrowing/design.md`; `docs/work/narrowing/phases.md`
+- **Docs & sections:** `docs/proposals/done/19-narrowing.md` Rules 2 & 4; `docs/work/narrowing/design.md`; `docs/work/narrowing/phases.md`
 - **What is wrong:**
   1. **Reads in an `unreachable` region** (`design.md:23`): Dead statements after `return`/`panic`/`break` are still type-checked in Istalang (`statements.ts:75`). `design.md` does not specify what `x` reads as inside an `unreachable` region (returning `Never` would silently swallow real errors in dead code; keeping `reachable: false` alongside the last-known/declared facts so only `join` ignores the route avoids this).
   2. **`while true:` loop exit** (`design.md:43`): `decidedValue` treats bare `true` as undecided (`decided-conditions.ts:12-13`). State whether `while true: if x is not None: break` narrows `x` after the loop (no guard-false route) or joins an un-narrowed guard-false route.
@@ -138,7 +138,7 @@ Note: Treat this review as a second witness and set of engineering ideas, not au
   - **N0 process sizing (`plan.md:16`, `phases.md:17`):** N0 is a behavior-preserving refactor (Q123); a cold reviewer + `npm run verify` + parity replay against N0's parent commit suffice — a separate cold QA agent authoring spec e2e tests adds ceremony without value. Also `phases.md:17` points to `../type-algebra-shrink/verification.md`, whose SHA-256 digests and `$GIT_COMMON_DIR/.../ce74b76a` cache target an older commit before P6 and trailing lambdas; N0 must compare against its own parent on `main` (`fca298f0c`+), not `ce74b76a`.
   - **Stale/contradictory doc items in this uncommitted diff:**
     - `docs/work/tracker.md:41` links to `narrowing/design.md#open-questions` (deleted heading; now `#settled-questions`).
-    - `docs/proposals/19-narrowing.md:194` still claims *"inlay hints show the narrowed type at the use"*, contradicting settled `review-findings.md:44`.
+    - `docs/proposals/done/19-narrowing.md:194` still claims *"inlay hints show the narrowed type at the use"*, contradicting settled `review-findings.md:44`.
     - `docs/work/narrowing/phases.md:28` says *"Pin ... code actions"*, contradicting `decisions.md:105` and `phases.md:21` (*"with no code action"*).
     - `docs/work/narrowing/phases.md:31` still lists *"the integration of P6's optional propagation"* as end-of-branch work even though `design.md:56` notes it shipped at `69bea17fb`.
     - `docs/work/narrowing/research.md:44` still references Proposal 20's dropped named tuples (`t.q`), and `design.md:21` cites baseline `b0b5024d0` instead of current `main` (`fca298f0c`, which added block lambdas `{ it + x }` — N2a should test block lambdas capturing narrowed names).

@@ -10,7 +10,7 @@ tags: [proposal-19, narrowing, planning]
 
 # Narrowing phase briefs
 
-These briefs accompany the [plan](plan.md). The language answers they test are in [proposal 19](../../proposals/19-narrowing.md).
+These briefs accompany the [plan](plan.md). The language answers they test are in [proposal 19](../../proposals/done/19-narrowing.md).
 
 | Phase | Owner and scope | Evidence for acceptance |
 | --- | --- | --- |
