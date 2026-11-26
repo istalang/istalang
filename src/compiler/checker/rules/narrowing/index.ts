@@ -49,15 +49,20 @@ import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { meetOf, membersHolding } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { widened } from '../../types/parts/widening.ts';
-import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../types/type/index.ts';
-import { literalType } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { type BodyOf, type ChangeSite, changeSitesIn } from './changes.ts';
 import { withEvidence } from './evidence.ts';
 import { assume, forgettingPath, joinFacts, knownOf, noFacts, unreachable } from './facts.ts';
 import type { NarrowedReads } from './narrowed-reads.ts';
-import { changedPath, type PathReads, pathOf, variablePath, writtenPathOf } from './paths.ts';
+import {
+  changedPath,
+  declaredAt,
+  type PathReads,
+  pathOf,
+  variablePath,
+  writtenPathOf,
+} from './paths.ts';
 
 /** What the facts of a body read of it. */
 export interface NarrowingReads extends Pick<PathReads, 'entityOf' | 'storedField'> {
@@ -309,7 +314,10 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
         if (picks(site, root)) {
           const { steps, partsOnly, method } = site.reach;
           const path = { root, steps };
-          const declared = method === undefined ? undefined : this.#declaredAt(path);
+          const declared =
+            method === undefined
+              ? undefined
+              : declaredAt(path, this.#reads.declaredOf(root), this.#reads.rules);
           const whole =
             method !== undefined &&
             (declared === undefined || this.#reads.namesMember(method, declared));
@@ -318,23 +326,6 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
       }
     }
     return kept;
-  }
-
-  /**
-   * The type the value `path` reaches is declared with: its root's declared type, then each field's
-   * and item's in it; undefined where a step reaches none.
-   */
-  #declaredAt({ root, steps }: ValuePath): Type | undefined {
-    const { rules } = this.#reads;
-    let type: Type | undefined = this.#reads.declaredOf(root);
-    for (const step of steps) {
-      type =
-        type &&
-        (step.kind === 'field'
-          ? rules.fieldType(type, literalType(step.name))
-          : laidOutTupleOf(type, rules)?.elements[step.index]);
-    }
-    return type;
   }
 
   /** Where `variable`, a `let`, may change (./changes.ts); nowhere for any other variable. */

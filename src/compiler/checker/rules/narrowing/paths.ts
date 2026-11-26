@@ -24,6 +24,11 @@ import type { Expression, MemberAccess } from '../../../syntax/expressions/index
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { PathStep, ValuePath } from '../../contexts/narrowing.ts';
 import { originOf } from '../../contexts/synthesized.ts';
+import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
+import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
+import type { Type } from '../../types/type/index.ts';
+import { literalType } from '../../types/type/primitives.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
 
 /** What finding a value's path reads of the body. */
 export interface PathReads {
@@ -190,4 +195,24 @@ function isStable(owner: VariableOwner): boolean {
     default:
       return true;
   }
+}
+
+/**
+ * The type the value `path` reaches is declared with, its root declared as `declared`: then each
+ * field's and item's in it; undefined where a step reaches none.
+ */
+export function declaredAt(
+  { steps }: ValuePath,
+  declared: Type,
+  rules: AlgebraRules & TypeRules,
+): Type | undefined {
+  let type: Type | undefined = declared;
+  for (const step of steps) {
+    type =
+      type &&
+      (step.kind === 'field'
+        ? rules.fieldType(type, literalType(step.name))
+        : laidOutTupleOf(type, rules)?.elements[step.index]);
+  }
+  return type;
 }
