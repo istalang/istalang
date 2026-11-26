@@ -12,7 +12,10 @@
  */
 
 import type { VariableEntity } from '../../binder/entities.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
+import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+import type { Loop } from '../../syntax/statements/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Type } from '../types/type/index.ts';
 
@@ -59,6 +62,8 @@ export interface Narrowing {
    * what the facts know of it, the read recorded as narrowed, else `declared`.
    */
   readonly readAs: (read: Identifier, variable: VariableEntity, declared: Type) => Type;
+  /** `facts`, knowing that `subject`, where narrowing can know of its value, holds `type`. */
+  readonly holding: (facts: Facts, subject: Expression, type: Type) => Facts;
   /** Notes that `test`, just checked, proves `proof` of `subject`, where it tests a known value. */
   readonly recordTest: (test: Expression, subject: Expression, proof: Proof) => void;
   /**
@@ -71,4 +76,44 @@ export interface Narrowing {
   readonly recordOutcomes: (condition: Expression, outcomes: Outcomes) => void;
   /** What holds wherever any of `routes` leads: the routes that run, joined. */
   readonly join: (routes: readonly Facts[]) => Facts;
+  /** What follows, where checking stands, runs where `facts` hold. */
+  readonly advance: (facts: Facts) => void;
+  /** Runs `work` where `facts` hold, as `within` does, and gives what holds where it ends. */
+  readonly flow: <Result>(facts: Facts, work: () => Result) => Flowed<Result>;
+  /** Notes that a `break` leaves `loop` where `facts` hold. */
+  readonly exitTo: (loop: Loop, facts: Facts) => void;
+  /** Checks `loop`'s body by `check`, and gives the facts at each `break` leaving it. */
+  readonly exitsOf: (loop: Loop, check: () => void) => readonly Facts[];
+  /**
+   * The facts at a loop's start where they hold before it: none of a `let` that `loop` changes, as
+   * its later turns see it.
+   */
+  readonly loopStart: (loop: Loop, facts: Facts) => Facts;
+  /**
+   * The facts a nested function `node` written here sees: the current ones, but of a captured `let`
+   * changed after it, or in a loop around it, which may change before it runs.
+   */
+  readonly capturedBy: (node: Lambda | FunctionDeclaration) => Facts;
+  /** The type the variable `read` names was declared with, where narrowing narrowed the read. */
+  readonly narrowedFrom: (read: Expression) => Type | undefined;
+  /** Whether the facts where checking stand know something of the value `read` reads. */
+  readonly knows: (read: Expression) => boolean;
+  /**
+   * Notes that the value `target` names, a place of type `declared`, now holds a value of `type`
+   * assigned to it, met with `declared`.
+   */
+  readonly assigned: (target: Expression, type: Type, declared: Type) => void;
+  /** Forgets what is known of the value `target` names, which may now hold any of its type's. */
+  readonly forget: (target: Expression) => void;
+  /**
+   * Notes that `read`, a narrowed variable, is passed whole, as declared, to a callee that may change
+   * it: it reads as declared, and nothing is known of it from here on.
+   */
+  readonly passWhole: (read: Expression) => void;
+}
+
+/** What a piece of work gave, and the facts where it ended. */
+export interface Flowed<Result> {
+  readonly result: Result;
+  readonly end: Facts;
 }

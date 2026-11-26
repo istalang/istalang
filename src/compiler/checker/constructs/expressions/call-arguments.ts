@@ -61,14 +61,30 @@ function spreadArgument(
   return { node: expression, passing: 'value', type: items, isSpread: true };
 }
 
+/**
+ * `place` passed by `&`: its type as it reads, and, where narrowing narrowed the variable it names,
+ * its declared type, which the function chosen may take instead (proposal 19, Rule 2); applying the
+ * call then passes it whole (resolution/applying/argument-fit.ts).
+ */
+function referencedPlace(
+  context: BodyContext,
+  place: Expression,
+): Pick<WrittenArgument, 'type' | 'stored'> {
+  const type = checkChangedPlace(context, place, 'referenced');
+  return { type, stored: context.narrowing.narrowedFrom(place) };
+}
+
 function valueArgument(
   context: BodyContext,
   argument: Expression,
   known: Type | undefined,
 ): WrittenArgument {
   if (argument.kind === 'Reference') {
-    const type = checkChangedPlace(context, argument.expression, 'referenced');
-    return { node: argument, passing: 'reference', type };
+    return {
+      node: argument,
+      passing: 'reference',
+      ...referencedPlace(context, argument.expression),
+    };
   }
   const literal = writtenLiteral(unparenthesized(argument));
   if (known !== undefined) {

@@ -104,6 +104,12 @@ export function startTogether(first: AnchoredSpan, second: AnchoredSpan): boolea
   return first.segment === second.segment && first.from === second.from;
 }
 
+/** Whether `first` starts before `second` does; they must share a segment. */
+export function precedes(first: AnchoredSpan, second: AnchoredSpan): boolean {
+  segmentOf(first, second);
+  return first.from < second.from;
+}
+
 /** Whether `inner` lies wholly within `outer`; never, for spans of different segments. */
 export function encloses(outer: AnchoredSpan, inner: AnchoredSpan): boolean {
   return outer.segment === inner.segment && outer.from <= inner.from && inner.to <= outer.to;

@@ -38,11 +38,15 @@ export function checkComprehension(
 ): Type {
   const { checker } = context;
   checkLoopOver(context, node);
-  if (node.condition !== undefined) {
-    context.expect(node.condition, boolType);
-  }
+  const { narrowing } = context;
+  const { condition } = node;
+  // The element is produced where the filter holds (proposal 19, Rule 2).
+  const filtered =
+    condition === undefined
+      ? narrowing.current
+      : narrowing.outcomes(condition, () => context.expect(condition, boolType)).whenTrue;
   const expectedElement = expectedArrayItem(context, expected);
-  const element = context.expect(node.body, expectedElement);
+  const element = narrowing.within(filtered, () => context.expect(node.body, expectedElement));
   return arrayOf(checker, expectedElement ?? element);
 }
 

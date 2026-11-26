@@ -46,7 +46,7 @@ import {
   chooseCall,
   completeCall,
 } from '../../applying/applied-call.ts';
-import { withSolvedTypes } from '../../applying/argument-fit.ts';
+import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
 import { judgedCall } from '../../applying/call-kinds.ts';
 import type { CallArgument } from '../../choosing/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
@@ -148,13 +148,33 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
   }
   const { application: chosen } = choice;
   const settling = settlingAt(bodySite(context, site), chosen.signature);
+  const viewed = viewedBy(context, { request, applying }, chosen);
   return context.scopes.join({
     node: request.recorded,
     inference: chosen.inference,
     type: chosen.inference.open(chosen.signature.result()),
     settling,
-    complete: () => completeResolved(context, request, applying, chosen),
+    complete: () => completeResolved(context, viewed.request, viewed.applying, chosen),
   });
+}
+
+/**
+ * `request` and its application, each `&` of a narrowed variable passed as `chosen` takes it
+ * (argument-fit.ts `passedViews`): decided here, where the call stands, and read by both from now on.
+ */
+function viewedBy(
+  context: BodyContext,
+  { request, applying }: { readonly request: CallRequest; readonly applying: CallApplication },
+  chosen: Application,
+): { readonly request: CallRequest; readonly applying: CallApplication } {
+  const viewed = passedViews(context, request.arguments, (index) => {
+    const slot = chosen.slots.get(index);
+    return slot === undefined ? undefined : chosen.inference.substituted(slot.type);
+  });
+  return {
+    request: { ...request, arguments: viewed },
+    applying: { ...applying, arguments: viewed.map(appliedArgumentOf) },
+  };
 }
 
 /**

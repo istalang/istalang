@@ -19,9 +19,11 @@ import type { Is, Match } from '../../../../syntax/expressions/index.ts';
 import { casesOf } from '../../../../syntax/expressions/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { Facts } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { cantMatch } from '../../../surface/checked-pattern.ts';
+import { meetOf } from '../../../types/algebra/index.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -37,6 +39,9 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   const subject = context.settled(node.subject);
   const branches = new Branches(context, node, expected);
   const cases: CoveringCase[] = [];
+  const { narrowing } = context;
+  const before = narrowing.current;
+  const ends: Facts[] = [];
   let refused = false;
   for (const matchCase of casesOf(node)) {
     const remaining = remainingOf(context.checker, unfolded(subject), cases);
@@ -45,10 +50,22 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
     refused ||= walked.refused;
     recordPatternKeys(context, matchCase.pattern, keyOwnerOfValue(context, node.subject));
     const ruledOut = cantMatch(tests);
+    // The case's guard and body read the subject as what its pattern took of what the cases
+    // before it left (proposal 19, Rule 2); the body, the guard holding too.
+    const matching = walked.refused
+      ? before
+      : narrowing.holding(
+          before,
+          node.subject,
+          meetOf(walked.matched, remaining, context.checker.typeRules),
+        );
     const { guard } = matchCase;
-    if (guard !== undefined && !ruledOut) {
-      context.expectSettled(guard, boolType);
-    }
+    const guarded =
+      guard !== undefined && !ruledOut
+        ? narrowing.within(matching, () =>
+            narrowing.outcomes(guard, () => context.expectSettled(guard, boolType)),
+          ).whenTrue
+        : matching;
     if (ruledOut) {
       // A case its subject's type rules out matches no value, so it covers none.
       context.report(checkerDiagnostics.heldNoValue(matchCase.pattern.span));
@@ -62,9 +79,10 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
         surely: covers ? surely : neverType,
         at: matchCase.pattern.span,
       });
-      branches.add(matchCase.body);
+      ends.push(narrowing.flow(guarded, () => branches.add(matchCase.body)).end);
     }
   }
+  narrowing.advance(narrowing.join(ends));
   if (subject.kind === 'error') {
     return branches.agreedType();
   }

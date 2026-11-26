@@ -7,6 +7,9 @@
  * statement's expression sees the type the block is expected to have, and only it joins the
  * constraint scope the block stands in (wiring/body/constraint-scope.ts); every other statement is
  * checked on its own.
+ *
+ * A statement of type `Never` never completes, so what follows it runs nowhere (proposal 19,
+ * Rule 2): it is still checked, reading the facts it had, but no route through it joins others.
  */
 
 import type { Handlers } from '../../../../foundation/structures/kind-table.ts';
@@ -14,9 +17,10 @@ import type { Block, Statement } from '../../../syntax/statements/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkDiscarded, checkDrop } from '../../rules/disposal/must-use.ts';
+import { unreachable } from '../../rules/narrowing/facts.ts';
 import { statementPlace } from '../../surface/checked-annotation.ts';
 import type { Type } from '../../types/type/index.ts';
-import { neverType, unitType } from '../../types/type/primitives.ts';
+import { isPrimitive, neverType, unitType } from '../../types/type/primitives.ts';
 import { checkLocalFunction } from '../closures/nested-functions.ts';
 import { checkFunctionHeader } from '../declarations/functions/function-aliases.ts';
 import { checkAssignment } from './assignments.ts';
@@ -80,6 +84,9 @@ export function checkBlock(context: BodyContext, block: Block, use: BlockUse): T
     } else {
       type = context.statement(statement);
       checkDiscarded(context, statement, type);
+    }
+    if (isPrimitive(type, 'Never')) {
+      context.narrowing.advance(unreachable(context.narrowing.current));
     }
   });
   return type;

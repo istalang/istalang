@@ -77,6 +77,19 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
   takeTargets(assigning, targets, whole, node.span);
   checkDistinctPlaces(context, assigning.parts);
   recordWritten(context, node, assigning.parts);
+  for (const part of assigning.parts) {
+    teach(context, part.target, part.type, part.place);
+  }
+}
+
+/**
+ * Notes what assigning a value of `type` to `target`, of type `place`, teaches (proposal 19,
+ * Rule 2): a variable assigned whole holds that value from here on. A type a local's uses still
+ * decide is known only once the scope settles, after what follows is checked, so it teaches
+ * nothing: the place reads as declared.
+ */
+function teach(context: BodyContext, target: Expression, type: Type, place: Type): void {
+  context.narrowing.assigned(target, context.scopes.holds(type) ? place : type, place);
 }
 
 /** `x op= v`: one place, read and written. */
@@ -88,7 +101,7 @@ function checkCompound(
 ): void {
   const place = assignedPlace(context, target);
   const operands = [
-    { node: target, type: place },
+    { node: target, type: compoundOperand(context, target, place) },
     { node: node.value, type: context.expression(node.value) },
   ];
   const result =
@@ -110,6 +123,17 @@ function checkCompound(
       source: undefined,
     },
   ]);
+  teach(context, target, result, place);
+}
+
+/**
+ * The type `target`, a compound assignment's place of type `place`, is read with: a variable
+ * narrowing narrowed as it reads where it stands (proposal 19, Rule 2), written back to its place.
+ */
+function compoundOperand(context: BodyContext, target: Expression, place: Type): Type {
+  return place.kind !== 'error' && context.narrowing.knows(target)
+    ? context.expression(target)
+    : place;
 }
 
 /**

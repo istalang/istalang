@@ -33,6 +33,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {
   filledTypes,
   fitArguments,
+  passedViews,
   withSolvedTypes,
 } from '../../resolution/applying/argument-fit.ts';
 import { checkCallKind } from '../../resolution/applying/call-kinds.ts';
@@ -271,11 +272,11 @@ function completeValueCall(
     return undefined;
   }
   const { typeRules } = context.checker;
-  fitArguments(
-    context,
-    given.map(appliedArgumentOf),
-    filledTypes(typeRules, taken, noSubstitution, given.length),
-  );
+  const viewed = passedViews(context, given.map(appliedArgumentOf), (index) => {
+    const slot = taken.slots.get(index);
+    return slot === undefined ? undefined : taken.inference.substituted(slot.type);
+  });
+  fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
   checkReferencedPlaces(context, given, {
     name,
     // A function value is async wherever its call gives a future: its type is all that is known.

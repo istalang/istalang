@@ -15,12 +15,12 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Expression, Index } from '../../../../syntax/expressions/index.ts';
 import { type PlaceStep, placePath } from '../../../../syntax/expressions/places.ts';
-import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
 import type { Argument, Part, Place, ValueId } from '../../../surface/flow-ir.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall, resolvedCall, valueAt } from './implicit-calls.ts';
+import { narrowedStep } from './parts.ts';
 
 /** Runs a change on a place as it stands now, given that place. */
 type Changing = (change: (now: Place) => void) => void;
@@ -53,10 +53,14 @@ export function enterPlace(
   return { place, leave };
 }
 
-/** The place `node` names, entered. */
-function enteredAt(builder: FlowBuilder, node: Expression): EnteredPlace {
+/**
+ * The place `node` names, entered: where a variable is the place itself and `whole`, the variable,
+ * whatever narrowing knew of it, as an assignment writes it whole.
+ */
+function enteredAt(builder: FlowBuilder, node: Expression, whole = false): EnteredPlace {
   const { root, steps } = placePath(node);
-  let entered: EnteredPlace = { place: rootPlace(builder, root), changing: undefined };
+  const place = rootPlace(builder, root, whole && steps.length === 0);
+  let entered: EnteredPlace = { place, changing: undefined };
   for (const step of steps) {
     entered = stepInto(builder, entered, step);
   }
@@ -152,7 +156,7 @@ export function enterAssigned(builder: FlowBuilder, target: Expression): Assigne
         changed(container, (now) => writeElement(builder, last, { container: now, key, element })),
     };
   }
-  const entered = enteredAt(builder, target);
+  const entered = enteredAt(builder, target, true);
   const { place } = entered;
   return {
     read: () => valueAt(builder, place),
@@ -168,12 +172,21 @@ export function enterAssigned(builder: FlowBuilder, target: Expression): Assigne
   };
 }
 
-/** The place `root` names: a variable (or a global), what is behind a handle, or a value. */
-function rootPlace(builder: FlowBuilder, root: Expression): Place {
+/**
+ * The place `root` names: a variable (or a global), what is behind a handle, or a value. A variable
+ * narrowing narrowed is changed where its value holds the member it was read as (proposal 19,
+ * Rule 2), unless it is entered `whole`.
+ */
+function rootPlace(builder: FlowBuilder, root: Expression, whole: boolean): Place {
   const entity = root.kind === 'Identifier' ? builder.entityOf(root) : undefined;
-  if (entity !== undefined) {
-    const named = builder.named(entity, builder.body.typeOf(root));
-    return { root: named, path: [], site: root, name: root as Identifier };
+  if (root.kind === 'Identifier' && entity !== undefined) {
+    const step = narrowedStep(builder, root);
+    const type = builder.body.typeOf(root);
+    if (step === undefined || whole) {
+      return { root: builder.named(entity, step?.union ?? type), path: [], site: root, name: root };
+    }
+    const named = builder.named(entity, step.union);
+    return { root: named, path: [{ kind: 'step', step }], site: root, name: root };
   }
   if (root.kind === 'Dereference') {
     const handle = builder.expression(root.operand);
