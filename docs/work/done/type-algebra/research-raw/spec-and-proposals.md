@@ -373,7 +373,7 @@ Laws assumed: tuple/struct constraint stands "for one product, never a union or 
 instantiation decides the pattern"; equal-keys relation is an equivalence closed under facts;
 normalization of spreads is idempotent and commutes with substitution.
 
-### 2.3 Proposal 19, narrowing (`docs/proposals/19-narrowing.md`)
+### 2.3 Proposal 19, narrowing (`docs/proposals/done/19-narrowing.md`)
 
 - **`select(T, P)` and `remaining(T, P)`** as the single source: implementation note 3 says narrowing
   reads `checker/constructs/patterns/walk/members.ts` (what a pattern selects) and

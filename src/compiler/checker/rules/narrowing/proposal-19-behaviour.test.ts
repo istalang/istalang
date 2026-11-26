@@ -1,5 +1,5 @@
 /**
- * End-to-end verification of docs/proposals/19-narrowing.md: one test per row of its 'What
+ * End-to-end verification of docs/proposals/done/19-narrowing.md: one test per row of its 'What
  * changes in behaviour' table, compiled, diagnosed and, where it compiles, run. The rules the table
  * doesn't spell out are in proposal-19-rules.test.ts, the `match` equivalence in
  * proposal-19-equivalence.test.ts.

@@ -116,7 +116,7 @@ Flags: two ways of answering one question (five). Punning on `Never` (bottom typ
 - `build/expressions.ts:57`/`literalForm(node, type)`: constant form of a literal given its recorded type.
 - `build/parts.ts` converts `PatternTest` to branches: reads `test.kind` (`never`, `or`, `equal`, `compare`, `member`, `downcast`, `variant`); no type questions.
 
-Narrowing: there is none for variables. `constructs/expressions/operators/decided-conditions.ts` banner: "Nothing narrows: an undecided condition leaves its operands' types as they are." The only narrowing is a pattern binder's type (`ValuePart.narrowedFrom`, `leftOf`, `remainingType`), which applies to `match` cases, `is` bindings, and or-pattern alternatives. Files mentioning narrowing: `surface/checked-pattern.ts`, `wiring/body/facts/instantiation.ts`, `constructs/patterns/walk/*`, `exhaustiveness/remaining.ts`, `resolution/choosing/choice.ts` (comment only). A narrowing proposal exists in `docs/proposals/19-narrowing.md` (not read; out of scope).
+Narrowing: there is none for variables. `constructs/expressions/operators/decided-conditions.ts` banner: "Nothing narrows: an undecided condition leaves its operands' types as they are." The only narrowing is a pattern binder's type (`ValuePart.narrowedFrom`, `leftOf`, `remainingType`), which applies to `match` cases, `is` bindings, and or-pattern alternatives. Files mentioning narrowing: `surface/checked-pattern.ts`, `wiring/body/facts/instantiation.ts`, `constructs/patterns/walk/*`, `exhaustiveness/remaining.ts`, `resolution/choosing/choice.ts` (comment only). A narrowing proposal exists in `docs/proposals/done/19-narrowing.md` (not read; out of scope).
 
 ## 3. Decided tests: "always true / always false" (`decisions.ruleOut`)
 

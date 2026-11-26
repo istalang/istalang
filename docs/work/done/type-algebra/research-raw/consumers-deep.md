@@ -392,7 +392,7 @@ What `substitutedFit` does is a semantic substitution, not a layout patch:
 
 ## 4. Query → consumers → what proposals 19 and 12 add
 
-Proposal 19 (`docs/proposals/19-narrowing.md`) and proposal 12 (`docs/proposals/12-variadic-tuples.md`) are cited by rule.
+Proposal 19 (`docs/proposals/done/19-narrowing.md`) and proposal 12 (`docs/proposals/12-variadic-tuples.md`) are cited by rule.
 
 | Query (algebra) | Consumers today | Engine today | Proposal 19 adds | Proposal 12 adds |
 |---|---|---|---|---|

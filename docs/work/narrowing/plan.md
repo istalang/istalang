@@ -1,7 +1,7 @@
 ---
 description: P19 narrowing — process, phases, waves and acceptance gates; read before forking or examining a narrowing phase
 owner: compiler
-status: active           # approved 2026-11-26
+status: done             # approved and completed 2026-11-26
 applies_to: istalang
 last_verified: 2026-11-26
 last_updated: 2026-11-26
@@ -10,7 +10,7 @@ tags: [proposal-19, narrowing, planning]
 
 # Narrowing plan
 
-Contract: [proposal 19](../../proposals/19-narrowing.md). Design: [design.md](design.md). Scope and
+Contract: [proposal 19](../../proposals/done/19-narrowing.md). Design: [design.md](design.md). Scope and
 acceptance per phase: [phases.md](phases.md). Answers: [decisions.md](decisions.md).
 
 **Process.** Six phases, each in its own worktree with a cold reviewer and QA (N0: reviewer only,
