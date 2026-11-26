@@ -24,12 +24,13 @@ import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 
-/** How ProgramChecker checks a value of its own in `module` against `declared`, `within` what. */
+/** How ProgramChecker checks `value`, a value of its own in `module`, against `declared`, `within` what. */
 type ValueBody = (
   module: ModuleId,
   declared: Type | undefined,
   within: FunctionDeclaration | ContextConstantDeclaration,
-) => { readonly checkValue: (node: Expression) => CheckedBody };
+  value: Expression,
+) => CheckedBody;
 
 export class ContextConstantChecks implements ContextConstantQueries {
   readonly #checker: CheckerContext;
@@ -42,7 +43,10 @@ export class ContextConstantChecks implements ContextConstantQueries {
     this.#bodies = checker.entries.table({
       name: 'context constant bodies',
       compute: (declaration, module) =>
-        valueBody(module, this.#declared(declaration, module), declaration).checkValue(
+        valueBody(
+          module,
+          this.#declared(declaration, module),
+          declaration,
           declaration.initializer,
         ),
     });

@@ -145,6 +145,21 @@ export class Entries<Note> {
     this.#current().notes.push(note);
   }
 
+  /**
+   * What `work` gives, the notes the entry computing now makes meanwhile kept only where `keeps`
+   * says so once it is done: a try whose findings stand only if it is the one kept. What it read
+   * stays read, as what any try read decides which one is kept.
+   */
+  tentatively<Result>(work: () => Result, keeps: () => boolean): Result {
+    const { notes } = this.#current();
+    const before = notes.length;
+    const result = work();
+    if (!keeps()) {
+      notes.length = before;
+    }
+    return result;
+  }
+
   /** The notes the entry computing now has made itself, so far. */
   notesMade(): readonly Note[] {
     return this.#current().notes;

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-26
+last_updated: 2026-11-27
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -187,7 +187,10 @@ src/
                                                                  they can know of, what changing a place reaches, one rule the pre-scan
                                                                  of a `let`'s changes and the checked change share (paths.ts `reachOf`;
                                                                  past an index, its container's parts), the outcomes deciding a condition
-                                                                 (`decidedBy`), and the reads they narrowed, which flow projects),
+                                                                 (`decidedBy`), a loop's head joining what its turns bring back, which
+                                                                 checks a body again until they settle (loop-turns.ts, each check a
+                                                                 BodyChecker of its own, its notes kept only once settled,
+                                                                 `Entries.tentatively`), and the reads they narrowed, which flow projects),
                                                                  annotations/, tests' rules (testing.ts) and getters' (getters.ts: what `fn get` asks
                                                                  of a function, its read resolved as a method call is) at its root; computation/ (compile-time computation),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),

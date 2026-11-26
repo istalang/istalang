@@ -69,8 +69,11 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
 
 interface ParameterUnit {
   readonly checker: CheckerContext;
-  /** A fresh body to check `declaration`'s defaults in. */
-  readonly defaultsBody: (declaration: FunctionDeclaration) => DefaultsBody;
+  /** What `check` gives of a fresh body checking `declaration`'s defaults. */
+  readonly withDefaults: <Result>(
+    declaration: FunctionDeclaration,
+    check: (body: DefaultsBody) => Result,
+  ) => Result;
 }
 
 interface Checked {
@@ -131,9 +134,10 @@ export class Parameters {
       name: 'parameters with defaults',
       compute: (declaration) => {
         const module = checker.moduleOf(declaration);
-        const body = this.#unit.defaultsBody(declaration);
-        const parameters = declaredParameters(checker, module, declaration, body);
-        return { parameters, defaults: body.checked(defaultValuesOf(declaration.parameters)) };
+        return this.#unit.withDefaults(declaration, (body) => {
+          const parameters = declaredParameters(checker, module, declaration, body);
+          return { parameters, defaults: body.checked(defaultValuesOf(declaration.parameters)) };
+        });
       },
     });
   }
@@ -166,15 +170,17 @@ export class Parameters {
   /** The defaults of a function whose parameters all declare their types, checked against them. */
   #checkDefaults(declaration: FunctionDeclaration): CheckedBody {
     const values = defaultValuesOf(declaration.parameters);
-    const body = this.#unit.defaultsBody(declaration);
-    for (const parameter of this.parametersOf(declaration)) {
-      const { defaultValue } = parameter.node;
-      if (defaultValue !== undefined) {
-        body.check(defaultValue, parameter.type);
+    const parameters = this.parametersOf(declaration);
+    return this.#unit.withDefaults(declaration, (body) => {
+      for (const parameter of parameters) {
+        const { defaultValue } = parameter.node;
+        if (defaultValue !== undefined) {
+          body.check(defaultValue, parameter.type);
+        }
+        body.declare(parameter.node, parameter.type);
       }
-      body.declare(parameter.node, parameter.type);
-    }
-    return body.checked(values);
+      return body.checked(values);
+    });
   }
 }
 

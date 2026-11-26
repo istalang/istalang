@@ -35,6 +35,7 @@ import type {
   RequiredAssociatedType,
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
@@ -70,6 +71,7 @@ import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { Expansion } from '../../rules/expansion/functions.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/externs.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
+import { settledChecks } from '../../rules/narrowing/loop-turns.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
@@ -208,14 +210,14 @@ export class ProgramChecker implements CheckerContext {
       checker: this,
       moduleOfItem: (node) => this.bindings.itemModuleOf(node),
       checkConstant: (module, declaration, declared) =>
-        this.#valueBody(module, declared).checkConstant(declaration),
+        this.#valueBody(module, declared, undefined, (roots) => roots.checkConstant(declaration)),
     });
-    this.contextConstants = new ContextConstantChecks(this, (module, declared, within) =>
-      this.#valueBody(module, declared, within),
+    this.contextConstants = new ContextConstantChecks(this, (module, declared, within, value) =>
+      this.#checkValue(module, value, declared, within),
     );
     this.#parameters = new Parameters({
       checker: this,
-      defaultsBody: (declaration) => this.#defaultsBody(declaration),
+      withDefaults: (declaration, check) => this.#withDefaults(declaration, check),
     });
     this.#statics = new StaticFunctions(this);
     this.#typeParameters = new TypeParameters(this, (node) =>
@@ -229,7 +231,7 @@ export class ProgramChecker implements CheckerContext {
     });
     this.annotations = new Annotations({
       checker: this,
-      checkValue: (module, value) => this.#valueBody(module, undefined).checkValue(value),
+      checkValue: (module, value) => this.#checkValue(module, value),
     });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
@@ -253,27 +255,53 @@ export class ProgramChecker implements CheckerContext {
       return unreachable('A function with no body had its body checked.');
     }
     const kind: BodyKind = { kind: 'function', declaration, isAsync, declaredResult };
-    return new BodyChecker(this, module, kind).roots.checkFunction(
-      body,
-      this.parametersOf(declaration),
+    const parameters = this.parametersOf(declaration);
+    return this.#checked(module, kind, (roots) => roots.checkFunction(body, parameters));
+  }
+
+  /**
+   * What `check` gives of a body checking a value of its own: a constant's, an annotation's, or
+   * one checked `within` a function, its defaults or a context constant's initializer.
+   */
+  #valueBody<Result>(
+    module: ModuleId,
+    declaredResult: Type | undefined,
+    within: FunctionDeclaration | ContextConstantDeclaration | undefined,
+    check: (roots: BodyRoots) => Result,
+  ): Result {
+    return this.#checked(module, { kind: 'value', declaredResult, within }, check);
+  }
+
+  /** `value`, a value of its own in `module`, checked as `#valueBody` says against `declared`. */
+  #checkValue(
+    module: ModuleId,
+    value: Expression,
+    declared?: Type,
+    within?: FunctionDeclaration | ContextConstantDeclaration,
+  ): CheckedBody {
+    return this.#valueBody(module, declared, within, (roots) => roots.checkValue(value));
+  }
+
+  /** What `check` gives of the body a function's defaults are checked in, each seeing those before it. */
+  #withDefaults<Result>(
+    declaration: FunctionDeclaration,
+    check: (body: DefaultsBody) => Result,
+  ): Result {
+    return this.#valueBody(this.moduleOf(declaration), undefined, declaration, (roots) =>
+      check(roots.parameterDefaults()),
     );
   }
 
   /**
-   * A body checking a value of its own: a constant's, an annotation's, or one checked `within` a
-   * function, its defaults or a context constant's initializer.
+   * What `check` gives of a body of `kind` in `module`, checked from its roots by a body checker of
+   * its own, again until its loops' turns settle (rules/narrowing/loop-turns.ts).
    */
-  #valueBody(
-    module: ModuleId,
-    declaredResult: Type | undefined,
-    within?: FunctionDeclaration | ContextConstantDeclaration,
-  ): BodyRoots {
-    return new BodyChecker(this, module, { kind: 'value', declaredResult, within }).roots;
-  }
-
-  /** The body a function's parameter defaults are checked in, each seeing those before it. */
-  #defaultsBody(declaration: FunctionDeclaration): DefaultsBody {
-    return this.#valueBody(this.moduleOf(declaration), undefined, declaration).parameterDefaults();
+  #checked<Result>(module: ModuleId, kind: BodyKind, check: (roots: BodyRoots) => Result): Result {
+    return settledChecks(
+      this.typeRules,
+      (work, keeps) => this.entries.tentatively(work, keeps),
+      (turns) => check(new BodyChecker(this, module, kind, turns).roots),
+    );
   }
 
   report(module: ModuleId, diagnostic: Diagnostic<AnchoredSpan, ModuleId>): void {

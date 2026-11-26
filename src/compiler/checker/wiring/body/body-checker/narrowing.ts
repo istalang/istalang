@@ -10,6 +10,7 @@ import type { FieldReadRecord, Variables } from '../../../contexts/body-context.
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { meansSomething, membersOfAccess } from '../../../resolution/choosing/member-meaning.ts';
 import { BodyNarrowing, type NarrowingReads } from '../../../rules/narrowing/index.ts';
+import type { LoopTurns } from '../../../rules/narrowing/loop-turns.ts';
 import type { NarrowedReads } from '../../../rules/narrowing/narrowed-reads.ts';
 import { storedFieldName } from '../../../surface/checked-field.ts';
 
@@ -21,11 +22,12 @@ interface NarrowedBody extends Pick<NarrowingReads, 'entityOf' | 'recordType'> {
   readonly fieldReads: Pick<FieldReadRecord, 'of'>;
 }
 
-/** The facts of `body`, a body of `module`, as `checker` checks it. */
+/** The facts of `body`, a body of `module`, as `checker` checks it, its loops' as `turns` says. */
 export function bodyNarrowing(
   checker: CheckerContext,
   module: ModuleId,
   body: NarrowedBody,
+  turns: LoopTurns,
 ): BodyNarrowing {
   const { inputs } = checker;
   return new BodyNarrowing(
@@ -46,5 +48,6 @@ export function bodyNarrowing(
         meansSomething(membersOfAccess(checker, module, access, { type })),
     },
     body.narrowedReads,
+    turns,
   );
 }

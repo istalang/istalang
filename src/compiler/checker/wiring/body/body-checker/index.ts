@@ -66,6 +66,7 @@ import { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
 import type { BodyNarrowing } from '../../../rules/narrowing/index.ts';
+import type { LoopTurns } from '../../../rules/narrowing/loop-turns.ts';
 import { NarrowedReads } from '../../../rules/narrowing/narrowed-reads.ts';
 import { freshPartOf } from '../../../rules/placeholders.ts';
 import { statementPlace } from '../../../surface/checked-annotation.ts';
@@ -128,14 +129,15 @@ export class BodyChecker implements BodyContext {
   readonly narrowedReads = new NarrowedReads(this.#passes);
   readonly narrowing: BodyNarrowing;
 
-  constructor(checker: CheckerContext, module: ModuleId, kind: BodyKind) {
+  /** A check of a body of `kind` in `module`, its loops' heads holding what `turns` says. */
+  constructor(checker: CheckerContext, module: ModuleId, kind: BodyKind, turns: LoopTurns) {
     this.checker = checker;
     this.module = module;
     ({ recordField: this.recordField, recordKey: this.recordKey } = writtenFieldNames(
       this,
       this.#records,
     ));
-    this.narrowing = bodyNarrowing(checker, module, this);
+    this.narrowing = bodyNarrowing(checker, module, this, turns);
     const here = (): Here => {
       const { frames } = this.functions;
       const words = this.sugars.here();

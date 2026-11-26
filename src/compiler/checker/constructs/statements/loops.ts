@@ -2,11 +2,11 @@
  * A loop label names one enclosing loop in the current function (§11.1). Checking records its
  * target once for break and continue; a label unused when its loop ends gets a warning.
  *
- * What a loop teaches (proposal 19, Rule 2): each turn starts knowing nothing of a `let` the loop
- * changes, its body sees its condition hold, and what follows it joins where the condition fails
- * with each `break` leaving it; a `for` or field loop may run no turn, so its start joins too. A
- * loop nothing leaves never completes: `while true` is left only by its `break`s, so with none it
- * is `Never`.
+ * What a loop teaches (proposal 19, Rule 2): each turn starts from its head, where what holds
+ * before it joins what its turns bring back, its body sees its condition hold, and what follows it
+ * joins where the condition fails with each `break` leaving it; a `for` or field loop may run no
+ * turn, so its head joins too. A loop nothing leaves never completes: `while true` is left only by
+ * its `break`s, so with none it is `Never`.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
@@ -19,7 +19,7 @@ import type {
   While,
 } from '../../../syntax/statements/index.ts';
 import type { BodyContext, LabelRecord } from '../../contexts/body-context.ts';
-import type { Facts } from '../../contexts/narrowing.ts';
+import type { Facts, LoopRoutes } from '../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkedCondition } from '../../rules/narrowing/index.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -33,9 +33,9 @@ export function checkWhile(context: BodyContext, node: While): Type {
     const outcomes = narrowing.outcomes(node.condition, () =>
       context.expect(node.condition, boolType),
     );
-    const breaks = narrowing.within(outcomes.whenTrue, () => checkScope(context, node));
-    // `while true` is left only by its `break`s (proposal 19, Rule 2).
-    return isWrittenTrue(context, node.condition) ? breaks : [outcomes.whenFalse, ...breaks];
+    const { end } = narrowing.flow(outcomes.whenTrue, () => checkScope(context, node));
+    const leaving = isWrittenTrue(context, node.condition) ? [] : [outcomes.whenFalse];
+    return { leaving, turning: [end] };
   });
 }
 
@@ -47,16 +47,21 @@ function isWrittenTrue(context: BodyContext, condition: Expression): boolean {
 
 export function checkFor(context: BodyContext, node: For): Type {
   checkLoopOver(context, node);
-  return inLoop(context, node, () => [context.narrowing.current, ...checkScope(context, node)]);
+  return inLoop(context, node, () => {
+    const { narrowing } = context;
+    const head = narrowing.current;
+    const { end } = narrowing.flow(head, () => checkScope(context, node));
+    return { leaving: [head], turning: [end] };
+  });
 }
 
 /**
- * Checks `loop` by `check`, from where each of its turns starts, which gives the routes leaving it;
+ * Checks `loop` by `check` from its head, which gives the routes leaving it but by its `break`s;
  * what follows it holds where any of them leads. A loop no route leaves never completes: `Never`.
  */
-function inLoop(context: BodyContext, loop: Loop, check: () => readonly Facts[]): Type {
+function inLoop(context: BodyContext, loop: Loop, check: () => LoopRoutes): Type {
   const { narrowing } = context;
-  const routes = narrowing.within(narrowing.loopStart(loop, narrowing.current), check);
+  const routes = narrowing.throughLoop(loop, check);
   narrowing.advance(narrowing.join(routes));
   return routes.length === 0 ? neverType : unitType;
 }
@@ -69,9 +74,7 @@ export function checkLoopExit(context: BodyContext, node: Break | Continue): Typ
     label === undefined ? context.enclosing.innermostLoop : context.enclosing.labelled(label);
   if (target !== undefined) {
     context.labels.recordExit(node, target);
-    if (node.kind === 'Break') {
-      context.narrowing.exitTo(target, context.narrowing.current);
-    }
+    context.narrowing.exitTo(target, keyword, context.narrowing.current);
   }
   if (label === undefined) {
     if (target === undefined) {
@@ -92,37 +95,35 @@ export function checkFieldLoop(context: BodyContext, node: FieldLoop): Type {
   const passes = checkedFieldPasses(context, header);
   return inLoop(context, node, () => {
     const { narrowing } = context;
-    const start = narrowing.current;
-    const ends = [start];
-    const breaks = checkScope(context, node, () => {
+    const head = narrowing.current;
+    const ends: Facts[] = [];
+    checkScope(context, node, () => {
       inFieldPasses(context, header, passes, () => {
         context.effectBlock(node.body);
         ends.push(narrowing.current);
       });
     });
-    return [...ends, ...breaks];
+    return { leaving: [head, ...ends], turning: ends };
   });
 }
 
 /**
  * Checks `scope`'s label and its body (`checkBody`, once unless a field loop's passes run it
- * more), and warns when nothing in the body named the label; gives the facts at each `break`
- * leaving it.
+ * more), and warns when nothing in the body named the label.
  */
 function checkScope(
   context: BodyContext,
   scope: Loop,
   checkBody = () => context.effectBlock(scope.body),
-): readonly Facts[] {
+): void {
   const { label } = scope;
   if (label !== undefined && context.enclosing.labelled(label) !== undefined) {
     context.report(checkerDiagnostics.repeatedLabel(label.span, label.text));
   }
-  const breaks = context.narrowing.exitsOf(scope, () => context.enclosing.inside(scope, checkBody));
+  context.enclosing.inside(scope, checkBody);
   if (label !== undefined && !context.labels.isNamed(scope)) {
     context.report(checkerDiagnostics.unusedLabel(label.span, label.text));
   }
-  return breaks;
 }
 
 /**
