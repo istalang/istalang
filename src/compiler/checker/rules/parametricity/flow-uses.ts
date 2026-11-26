@@ -79,7 +79,7 @@ const operations: OperationHandlers = {
     isExact(fit) ||
     !(judge.valueNamed(from) || judge.valueNamed(into)),
   read: (judge, { part }) => partOpaque(judge, part),
-  write: (judge, { place }) => place.path.every((part) => partOpaque(judge, part)),
+  write: (judge, { place }) => place.path.every(({ part }) => partOpaque(judge, part)),
   call: () => true,
   callValue: () => true,
   suspend: () => true,

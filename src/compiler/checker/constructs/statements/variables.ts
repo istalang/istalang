@@ -22,7 +22,6 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import { targetNames } from '../../../syntax/patterns.ts';
 import type { Assignment, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../syntax/statements/readings.ts';
@@ -232,9 +231,10 @@ export function initializedType(
 
 /**
  * The type `node` declares its names with, and what its one name starts narrowed to, if anything.
- * An un-annotated `let` initialized by a name narrowed where it stands declares that name's type
- * before narrowing, as C#'s `var` does (proposal 19, Rule 2), so it may later hold what the name
- * might have; it starts narrowed to what the name read. A type written is what its names hold.
+ * An un-annotated `let` initialized by a value narrowed where it stands (a name, or a part of one)
+ * declares that value's type before narrowing, as C#'s `var` does (proposal 19, Rule 2), so it may
+ * later hold what the value might have; it starts narrowed to what the value read, fitted to the
+ * type declared. A type written is what its names hold.
  */
 function initializing(
   context: BodyContext,
@@ -242,21 +242,18 @@ function initializing(
   declared: Type | undefined,
 ): { readonly held: Type; readonly starts: Type | undefined } {
   const { typeRules } = context.checker;
-  const stored = declared === undefined && node.isMutable ? storedBefore(context, node) : undefined;
-  const expected =
-    declared ?? (stored === undefined ? undefined : widened(stored, 'kept', typeRules));
-  const initial = context.expect(node.initializer, expected);
-  const held = expected ?? (node.isMutable ? widened(initial, 'kept', typeRules) : initial);
-  return { held, starts: stored === undefined ? undefined : initial };
-}
-
-/** The declared type of the local `node`'s initializer reads, where narrowing knows it narrower. */
-function storedBefore(context: BodyContext, node: VariableDeclaration): Type | undefined {
-  const read = unparenthesized(node.initializer);
-  const entity = read.kind === 'Identifier' ? context.entityOf(read) : undefined;
-  return entity?.kind === 'variable' && context.narrowing.knows(read)
-    ? context.variables.typeOf(entity)
-    : undefined;
+  const initial = context.expect(node.initializer, declared);
+  const stored =
+    declared === undefined && node.isMutable
+      ? context.narrowing.narrowedFrom(node.initializer)
+      : undefined;
+  if (stored === undefined) {
+    const held = declared ?? (node.isMutable ? widened(initial, 'kept', typeRules) : initial);
+    return { held, starts: undefined };
+  }
+  const held = widened(stored, 'kept', typeRules);
+  context.fit(initial, held, node.initializer);
+  return { held, starts: initial };
 }
 
 /** §7.1: a transient's place, and its one name, which lives in a cell. */

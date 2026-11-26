@@ -83,9 +83,8 @@ function assignment(builder: FlowBuilder, node: Assignment): void {
  */
 function compound(builder: FlowBuilder, node: Assignment, only: AssignedPart): void {
   const place = enterAssigned(builder, only.target);
-  const name = unparenthesized(only.target);
-  const step = name.kind === 'Identifier' ? narrowedStep(builder, name) : undefined;
-  // A variable narrowing narrowed is read as it reads there, and written whole.
+  const step = narrowedStep(builder, unparenthesized(only.target));
+  // A value narrowing narrowed is read as it reads there, and written whole.
   const current =
     step === undefined ? place.read() : readAlong(builder, place.read(), [step], only.target);
   const value = builder.expression(node.value);

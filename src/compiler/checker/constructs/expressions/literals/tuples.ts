@@ -64,5 +64,6 @@ export function checkTupleElement(context: BodyContext, node: TupleElement): Typ
     context.report(checkerDiagnostics.noTupleElement(node.span, text, node.element));
     return errorType;
   }
-  return element;
+  // As the tests known to hold here narrow it (proposal 19, Rule 2).
+  return context.narrowing.readPartAs(node, element);
 }

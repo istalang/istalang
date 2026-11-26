@@ -274,7 +274,9 @@ function completeValueCall(
   const { typeRules } = context.checker;
   const viewed = passedViews(context, given.map(appliedArgumentOf), (index) => {
     const slot = taken.slots.get(index);
-    return slot === undefined ? undefined : taken.inference.substituted(slot.type);
+    return slot === undefined
+      ? undefined
+      : { type: taken.inference.substituted(slot.type), reference: slot.reference };
   });
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
   checkReferencedPlaces(context, given, {

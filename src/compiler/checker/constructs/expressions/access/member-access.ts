@@ -8,7 +8,8 @@
  *   `op_index`, read as `x["k"]` (§10.2); one that is none is reported as unknown here, listing the
  *   keys where keyed indexes take the receiver, or, when it is a field of the value behind a
  *   handle, as to be read with `->` (§10.2); a call of one is a method call (../calls.ts). How each read reaches its field is recorded for lowering
- *   (`FieldReads`, checked-field.ts). A name on a type means one member (§5.2): a use finding a
+ *   (`FieldReads`, checked-field.ts), and a stored field reads as the tests known to hold there
+ *   narrow it (proposal 19, Rule 2). A name on a type means one member (§5.2): a use finding a
  *   getter beside a field, or beside a method taking the receiver, is reported where it is used
  *   (`readClash`, `callClash`), the getters and methods counted being those taking the receiver,
  *   and so is any member beside a keyed index taking the name.
@@ -65,7 +66,7 @@ export function checkMemberAccess(
     return checkFunctionValue(context, functions, expected);
   }
   if (qualified !== undefined) {
-    return entityValueType(context, node.member, qualified, expected);
+    return entityValueType(context, { name: node.member, read: node }, qualified, expected);
   }
   const owner = node.isOptional ? undefined : namedType(context, node.target);
   if (owner !== undefined) {
@@ -91,7 +92,7 @@ export function checkMemberAccess(
   const { field, getters, methods, keyed } = members;
   if (field !== undefined) {
     recordFieldRead(context, node, field);
-    return field.member.type;
+    return context.narrowing.readPartAs(node, field.member.type);
   }
   const read = { link: node, access: node, receiver: type, expected };
   if (getters.met.length > 0) {

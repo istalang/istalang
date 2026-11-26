@@ -7,15 +7,18 @@
  */
 
 import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
+import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Persistence } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { textOf } from '../../foundation/text/span.ts';
+import { type Span, textOf } from '../../foundation/text/span.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { ModuleId, Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
 import type { Checker } from './check.ts';
+import { checkerDiagnostics } from './diagnostics/index.ts';
+import type { DecidedWording } from './diagnostics/patterns.ts';
 import type { Type } from './types/type/index.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
 
@@ -30,6 +33,25 @@ export function relatedReported(text: string): readonly (readonly string[])[] {
   checkedAfterStd(program);
   const { source, diagnostics } = diagnosedAt(program, 'main.ista');
   return diagnostics.map(({ related = [] }) => related.map(({ span }) => textOf(source, span)));
+}
+
+/** How each of `diagnostics` that warns of a decided test (5421) is worded; undefined for others. */
+export function decidedWordingsOf(
+  diagnostics: readonly Diagnostic<Span, string>[],
+): readonly (DecidedWording | undefined)[] {
+  return diagnostics.map((each) => checkerDiagnostics.decidedCondition.argumentsOf(each)?.[0]);
+}
+
+/**
+ * What each of `diagnostics` that warns of a decided test (5421) says the test always is: `true`
+ * however it is worded, `false`; undefined for any other diagnostic.
+ */
+export function decidedValuesOf(
+  diagnostics: readonly Diagnostic<Span, string>[],
+): readonly (boolean | undefined)[] {
+  return decidedWordingsOf(diagnostics).map((wording) =>
+    wording === undefined ? undefined : wording !== 'alwaysFalse',
+  );
 }
 
 /** Everything reported for module `key` of `files`, beside the std modules. */

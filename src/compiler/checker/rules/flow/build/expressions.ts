@@ -49,7 +49,7 @@ import {
   structLiteral,
 } from './literals.ts';
 import { memberValue } from './member-values.ts';
-import { narrowedStep, readAlong } from './parts.ts';
+import { narrowedRead, narrowedStep, readAlong } from './parts.ts';
 import { partOfField } from './places.ts';
 import { propagateErr, propagateNone } from './propagation.ts';
 import { madeVariant } from './variants.ts';
@@ -103,7 +103,7 @@ function named(builder: FlowBuilder, name: Identifier, read: Identifier | Member
   if (entity?.kind !== 'variable') {
     return unknown(builder, read);
   }
-  const step = narrowedStep(builder, name, read);
+  const step = narrowedStep(builder, read);
   if (step === undefined) {
     const type = builder.body.typeOf(read);
     return builder.read(builder.named(entity, type), read, type);
@@ -134,12 +134,15 @@ function memberAccess(builder: FlowBuilder, node: MemberAccess): ValueId {
   );
 }
 
-/** The part `part` of what `node`'s step works on. */
+/** The part `part` of what `node`'s step works on, as narrowing narrowed it there. */
 function readPart(builder: FlowBuilder, node: TupleElement, part: Part): ValueId {
   const target = stepTarget(builder, node, node.target);
-  const into = builder.temporaryOf(node);
-  builder.emit({ op: 'read', site: node, into, from: target, part });
-  return into;
+  return narrowedRead(
+    builder,
+    node,
+    () => builder.temporaryOf(node),
+    (into) => builder.emit({ op: 'read', site: node, into, from: target, part }),
+  );
 }
 
 /** `a[k]`: the call of the container's `op_index`, or the field a key names. */

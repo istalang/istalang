@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { reported } from '../../src/compiler/checker/check.test-kit.ts';
+import { decidedValuesOf, reported } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
 import { reportedOnce } from '../../src/foundation/diagnostics/diagnostic.test-kit.ts';
@@ -43,7 +43,7 @@ function diagnosticsOf(...lines: readonly string[]): readonly Diagnostic<Span, s
 
 /** Whether each 5421 `lines` reports says "always true" (`true`) or "always false" (`false`). */
 function decidedOf(...lines: readonly string[]): readonly (boolean | undefined)[] {
-  return diagnosticsOf(...lines).map((each) => decidedCondition.argumentsOf(each)?.[0]);
+  return decidedValuesOf(diagnosticsOf(...lines));
 }
 
 describe('exhaustiveness splits a type as the algebra does', () => {

@@ -100,10 +100,7 @@ export const patternTemplates = {
   decidedCondition: {
     code: 5421,
     severity: 'warning',
-    message: (always: boolean) =>
-      always
-        ? "This is always true, by its operands' types: a branch it guards always runs (§11.1)."
-        : "This is always false, by its operands' types: a branch it guards never runs (§11.1).",
+    message: (decided: DecidedWording) => decidedWordings[decided],
   },
   takenApartUndecided: {
     code: 5435,
@@ -173,3 +170,18 @@ export const patternTemplates = {
       `${found} is optional: reach inside it with '${operator}' (§10.4).`,
   },
 } as const;
+
+/**
+ * How a decided test is warned of: always false; always true; or always true as the last `elif`
+ * of a chain with no `else`, which `else:` could be written in place of (proposal 19, Rule 4).
+ */
+export type DecidedWording = 'alwaysFalse' | 'alwaysTrue' | 'elseInstead';
+
+const decidedWordings = {
+  alwaysFalse:
+    "This is always false, by its operands' types: a branch it guards never runs (§11.1).",
+  alwaysTrue:
+    "This is always true, by its operands' types: a branch it guards always runs (§11.1).",
+  elseInstead:
+    "This is always true, by its operands' types: write 'else:' in place of this 'elif' (§11.1).",
+} satisfies Record<DecidedWording, string>;

@@ -80,10 +80,16 @@ export type Part =
   | { readonly kind: 'keyed'; readonly key: ValueId }
   | { readonly kind: 'item' };
 
+/** A part of a place, and the expression reading it there, whose type it has as stored. */
+interface PlacePart {
+  readonly part: Part;
+  readonly site: Expression;
+}
+
 /** A place, as an assignment writes it or `&` passes it: a value, and the parts into it. */
 export interface Place {
   readonly root: ValueId;
-  readonly path: readonly Part[];
+  readonly path: readonly PlacePart[];
   /** The expression naming the place; its root's name, where a variable is its root. */
   readonly site: Expression;
   readonly name: Identifier | undefined;
@@ -276,7 +282,7 @@ export function successorsOf(exit: Exit): readonly BlockId[] {
 
 /** The values `operation` reads: its operands, and the keys a part it reads or a place names. */
 export function valuesReadBy(operation: Operation): readonly ValueId[] {
-  const placeValues = ({ root, path }: Place) => [root, ...path.flatMap(keyOf)];
+  const placeValues = ({ root, path }: Place) => [root, ...path.flatMap(({ part }) => keyOf(part))];
   const argumentValues = (each: Argument) =>
     each.kind === 'value' ? [each.value] : placeValues(each.place);
   switch (operation.op) {

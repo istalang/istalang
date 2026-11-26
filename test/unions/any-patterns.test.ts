@@ -8,11 +8,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
+import { decidedValuesOf } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
 import { codesOf, joinedCalls, runMain } from '../written-types.test-kit.ts';
 
-const { decidedCondition, nonExhaustiveMatch } = checkerDiagnostics;
+const { nonExhaustiveMatch } = checkerDiagnostics;
 
 /** Two traits, and a struct meeting both (`A`), only `Shows` (`B`) and only `Sized` (`C`). */
 const shapes = [
@@ -86,12 +87,14 @@ describe('an any(X) pattern (§11.3)', () => {
 
   it("is decided by any other value's type, as always true or always false", () => {
     const decided = (type: string, traits: string) =>
-      diagnosedAt(
-        stdProgramOf({
-          'main.ista': [...shapes, `fn f(x: ${type}) -> Bool: x is any(${traits})`].join('\n'),
-        }),
-        'main.ista',
-      ).diagnostics.map((each) => decidedCondition.argumentsOf(each)?.[0]);
+      decidedValuesOf(
+        diagnosedAt(
+          stdProgramOf({
+            'main.ista': [...shapes, `fn f(x: ${type}) -> Bool: x is any(${traits})`].join('\n'),
+          }),
+          'main.ista',
+        ).diagnostics,
+      );
     expect(decided('A', 'Shows & Sized')).toEqual([true]);
     expect(decided('B', 'Sized')).toEqual([false]);
   });

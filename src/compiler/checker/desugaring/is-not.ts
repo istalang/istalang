@@ -8,6 +8,10 @@
  */
 
 import type { Is, IsNot, Unary } from '../../syntax/expressions/index.ts';
+import {
+  decidedWording,
+  writesElse,
+} from '../constructs/expressions/operators/decided-conditions.ts';
 import { synthesized } from '../contexts/synthesized.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
 import type { Desugar } from './index.ts';
@@ -25,9 +29,11 @@ export const isNots: Desugar<IsNot> = {
       const core = context.sugars.coreOf(sugar);
       const decided =
         core?.kind === 'Unary' ? context.decisions.decidedAt(core.operand) : undefined;
-      return decided === undefined
-        ? diagnostic
-        : checkerDiagnostics.decidedCondition(diagnostic.span, !decided);
+      if (decided === undefined) {
+        return diagnostic;
+      }
+      const wording = decidedWording(!decided, () => writesElse(context, sugar, [sugar.subject]));
+      return checkerDiagnostics.decidedCondition(diagnostic.span, wording);
     },
   },
 };

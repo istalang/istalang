@@ -66,7 +66,7 @@ export function writePlace(
 ): void {
   const { place, value, site } = operation;
   const { span } = site;
-  if (place.path.at(-1)?.kind === 'item') {
+  if (place.path.at(-1)?.part.kind === 'item') {
     appended(writer, place.root, writer.registerOf(value), span);
     return;
   }
@@ -210,7 +210,7 @@ function locate(writer: FlowWriter, { root, path }: Place, span: AnchoredSpan): 
     },
     type: writer.typeOf(root),
   };
-  return path.reduce((located, part) => stepped(writer, located, part, span), start);
+  return path.reduce((located, { part }) => stepped(writer, located, part, span), start);
 }
 
 /** `located`, then `part` into it: the value behind its handle, a field, an element of a tuple. */

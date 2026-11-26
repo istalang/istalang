@@ -88,27 +88,40 @@ export function fitArguments(
   });
 }
 
+/** A parameter a call's argument is passed to: its type, and whether it takes a reference. */
+export interface PassedSlot {
+  readonly type: Type;
+  readonly reference: boolean;
+}
+
 /**
- * `given`, the arguments of a call just chosen, each `&` of a variable narrowing narrowed as the
- * chosen function's parameter at it (`slotTypeAt`) takes it (`takesNarrowed`): as it reads, its
- * facts kept; else whole, as declared, which its callee may change, so nothing is known of it from
- * here on (proposal 19, Rule 2). Decided once, where the call stands, before what follows is checked.
+ * `given`, the arguments of a call just chosen, each `&` of a value narrowing narrowed as the chosen
+ * function's parameter at it (`slotAt`) takes it (`takesNarrowed`): as it reads, its facts kept but
+ * of its parts, which its callee may change, as any it takes by `&` (a receiver too); else whole, as
+ * declared, which its callee may change, so nothing is known of it from here on (proposal 19, Rule
+ * 2). Decided once, where the call stands, before what follows is checked.
  */
 export function passedViews<
-  Argument extends Pick<CallArgument, 'type' | 'stored'> & { readonly node: Expression },
+  Argument extends Pick<CallArgument, 'type' | 'stored' | 'passing'> & {
+    readonly node: Expression;
+  },
 >(
   context: BodyContext,
   given: readonly Argument[],
-  slotTypeAt: (index: number) => Type | undefined,
+  slotAt: (index: number) => PassedSlot | undefined,
 ): readonly Argument[] {
   return given.map((argument, index) => {
-    const slot = slotTypeAt(index);
+    const slot = slotAt(index);
     const { node, stored } = argument;
-    if (stored === undefined || slot === undefined || takesNarrowed(slot, argument)) {
-      return argument;
+    const place = node.kind === 'Reference' ? node.expression : node;
+    if (stored !== undefined && slot !== undefined && !takesNarrowed(slot.type, argument)) {
+      context.narrowing.passWhole(place);
+      return { ...argument, type: stored, stored: undefined };
     }
-    context.narrowing.passWhole(node.kind === 'Reference' ? node.expression : node);
-    return { ...argument, type: stored, stored: undefined };
+    if (slot?.reference === true && argument.passing !== 'value') {
+      context.narrowing.changedWithin(place);
+    }
+    return argument;
   });
 }
 
