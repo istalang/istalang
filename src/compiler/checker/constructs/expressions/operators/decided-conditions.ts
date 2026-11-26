@@ -1,16 +1,16 @@
 /**
- * Conditions decided by types (§11.1): an `==`, `!=` or `is` whose outcome the types of its operands
- * already fix (resolution/calls/equality.ts, and for `is` a pattern its subject can't match, §11.3),
+ * Decided conditions (§11.1): an `==`, `!=` or `is` whose outcome the types of its operands, or what
+ * narrowing knows of them, already fix (resolution/calls/equality.ts, and for `is` a pattern its
+ * subject can't match, §11.3),
  * and an `if`'s condition built of them, whose ruled-out branch never runs, so it is neither
  * checked nor lowered. This is what lets a field loop's pass (§11.2), the body written out for one
  * field, skip the code another field's key selects, and the generic loop, its instantiations and
  * the body written out by hand agree.
  *
- * - Each comparison and `is` decides itself where it is checked, recording its value and warning
- *   of it there, at the one place the types fix it, noting with what it proves that its other
- *   outcome never runs.
+ * - Each comparison and `is` decides itself where it is checked, from its types or from the
+ *   outcomes narrowing records for it, warning of it there: the one place a route is ruled out.
  *   A condition is decided by its outcomes, which `not`, `and` and `or` compose as they run
- *   (rules/narrowing/ `decidedBy`), so `false and x` is false whatever `x` is.
+ *   (rules/narrowing/ `decidedBy`), so `x and y` with `x` always false is false whatever `y` is.
  * - A bare `true` or `false` decides nothing: `if true:` is a block written as a branch, and
  *   nothing it holds is ruled out.
  * - A condition is read as checking checked it (rules/narrowing/ `checkedCondition`), so
