@@ -79,6 +79,10 @@ fn reason(d: Decision) -> String:
     part of it, or passing it by `&`, forgets what was known below it. A loop forgets, at its
     start, what it knows of every `let` its body assigns. A `let` that a lambda or local `fn`
     assigns never narrows, as in Kotlin: when the lambda runs is unknown.
+  - Writing through a narrowed `let` acts on the narrowed value and keeps what is known, as in
+    Kotlin, C# and Swift: after `if b != none`, `b.v = 2`, `b.grow()` (an `&self` method) and
+    `take(&b)` (a `&Box` parameter) work on the present `Box`. Passing `&b` where a `&Box?` is
+    expected forgets it.
   - An un-annotated `let y = x` takes `x`'s declared type and starts narrowed to what `x` reads
     as, like C#'s `var`: after `if x != none`, `let y = x` reads as an `Int`, and after
     `y = none` as `None`. `y = "s"` is an error.

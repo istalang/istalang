@@ -124,3 +124,6 @@ After the plan review (raw: `research-raw/plan-review-2026-11-25.md`):
 - **Defaults accepted:** a stable root's tested parts narrow (`b is Box{v: Int}` → `b.v`); the
   variants left decide exhaustiveness, 5421 and 5422; `while true` is left only by its `break`s;
   any operand typed `None` narrows `==`/`!=`.
+- **Writing through a narrowed `let`** acts on the narrowed value, as in Kotlin, C# and Swift
+  (`b.v = 2`, `b.grow()`, `take(&b)` after `if b != none`); passing it as `&` at its declared type
+  forgets what is known. Raised by the plan re-review (raw: `research-raw/plan-rereview-2026-11-26.md`).
