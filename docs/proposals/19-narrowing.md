@@ -84,6 +84,9 @@ fn reason(d: Decision) -> String:
     `take(&b)` (a `&Box` parameter) work on the present `Box`. Passing `&b` where a `&Box?` is
     expected forgets it. Where both views fit a generic `&T`, as `swap(&a, &b)` with both narrowed, the
     declared view is passed and what was known is forgotten, as C# does for `ref` arguments.
+  - A declaration starts narrowed by its initializer: `let x: Int? = 5` reads as an `Int`, and
+    its annotation stays the upper bound for later assignments (`x = none` compiles, `x = "s"`
+    doesn't).
   - An un-annotated `let y = x` takes `x`'s declared type and starts narrowed to what `x` reads
     as, like C#'s `var`: after `if x != none`, `let y = x` reads as an `Int`, and after
     `y = none` as `None`. `y = "s"` is an error.
@@ -109,6 +112,10 @@ fn reason(d: Decision) -> String:
 - A variant stays no type (§5.3): the name keeps its enum type; only its member reads gain the
   variant's fields, read-only as fields of a value are. What narrows is Rule 2's.
   `d is not Approved` on a `Decision | Int` exposes no field: `d` may be an `Int`.
+- A variant fact travels as Rule 2's facts do: a copy (`const e = d`) carries it, an assigned
+  constructor teaches it, a sub-pattern on a stable path proves it (`w is Has(Rejected(...))`
+  then `w.d.by`), and alternatives sharing a field of one type read it
+  (`case One(...) | Two(...): d.n`).
 - The variants left decide as types do: after `if d is not Approved`, `match d` needs no
   `case Approved`, one is unreachable (5422), and `d is Rejected(...)` is always true (5421).
 
