@@ -13,16 +13,25 @@
  * - An `any(X)` pattern covers its `any` type, surely: every value of a type meeting `X` (§11.3).
  * - A tuple, array or `struct{…}` pattern covers no type: what it selects of a union is the members
  *   of its kind (members.ts), and a referring constant, a range and a comparison test values.
+ *
+ * A head is resolved once per node walked (`resolveHead`), and every part of the walk reads that one
+ * head. Its name is read then, in walk order. What it covers is read when a selection, a member
+ * choice or the take of its contents asks, once per own type (`at`), and judged when asked
+ * (`judged()`). The laziness is part of what a check depends on: covering and judging read the
+ * declarations an enum or alias names, which a pattern's replayed reads record, so a `Never` part
+ * and a call or braces refused before selection depend on none of them. Copying a head or cover
+ * reads nothing.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../../foundation/structures/memo.ts';
 import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
-import type {
-  LiteralPattern,
-  NamePattern,
-  Pattern,
-  PatternPart,
+import {
+  type LiteralPattern,
+  type NamePattern,
+  type Pattern,
+  type PatternPart,
+  patternHead,
 } from '../../../../syntax/patterns.ts';
 import { type Identifier, lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
@@ -55,14 +64,19 @@ interface Cover {
 
 /** A pattern's cover, with what its one judge says of it against the part's own type. */
 export interface JudgedCover extends Cover {
-  readonly judged: CoverJudged;
+  /** What the one judge says, judged on the first call (the banner). */
+  readonly judged: () => CoverJudged;
 }
 
-/** A head's binding and coverage shared by selection and the walk of its contents. */
-export interface PatternHead {
-  readonly node: Pattern | PatternPart;
+/** What a head reads: its name, and what it covers of a part's own type (the banner). */
+export interface HeadReading {
   readonly name: HeadName | undefined;
   readonly at: (own: Type) => JudgedCover | undefined;
+}
+
+/** A pattern node with its head, resolved once for the whole walk of the node. */
+export interface PatternHead extends HeadReading {
+  readonly node: Pattern | PatternPart;
 }
 
 /** A written head may be unbound while its file is being edited. */
@@ -72,7 +86,7 @@ export interface HeadName {
   readonly binding: PatternName | undefined;
 }
 
-/** Reads the binding once for a pattern name or the type on a destructuring target. */
+/** Reads the binding of a pattern's head name or of the type a destructuring target names. */
 export function nameOfHead(
   context: BodyContext,
   written: HeadName['written'] | undefined,
@@ -89,15 +103,9 @@ export function nameOfHead(
   };
 }
 
-/** Interprets the head once selection can run; unreachable and refused parts leave it unread. */
-export function resolveHead(
-  context: BodyContext,
-  node: Pattern | PatternPart,
-  name: HeadName | undefined,
-): PatternHead {
-  if (node.kind !== 'LiteralPattern' && node.kind !== 'AnyPattern' && name?.binding === undefined) {
-    return { node, name, at: () => undefined };
-  }
+/** The head of `node`: its name read now, what it covers read when asked (the banner). */
+export function resolveHead(context: BodyContext, node: Pattern | PatternPart): PatternHead {
+  const name = nameOfHead(context, patternHead(node));
   const readings = new Map<Type, JudgedCover | undefined>();
   const rules = context.checker.typeRules;
   return {
@@ -114,7 +122,7 @@ export function resolveHead(
         let result: CoverJudged | undefined;
         return {
           ...cover,
-          get judged() {
+          judged: () => {
             result ??= coverJudged(own, cover.covers, rules);
             return result;
           },

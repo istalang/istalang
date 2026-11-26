@@ -8,7 +8,7 @@ import type { Pattern, PatternPart } from '../../../../syntax/patterns.ts';
 import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';
 import { anyShape, guardShape } from '../exhaustiveness/shape-forms.ts';
-import type { PatternHead } from './covers.ts';
+import type { HeadReading } from './covers.ts';
 import { takeArray } from './kinds/arrays.ts';
 import { comparison, literal } from './kinds/comparisons.ts';
 import { rangeLeaf } from './kinds/ranges.ts';
@@ -27,11 +27,14 @@ export interface KindWalk extends Refusing {
   readonly found: PatternTest[];
 }
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-/** Each kind of pattern taken at its part, as tested: what it takes, or what its head decides. */
+/**
+ * Each kind of pattern taken at its part, as tested, with what its head reads (covers.ts): what it
+ * takes, or what its head decides.
+ */
 export const patternHandlers: Handlers<
   KindWalk,
   Pattern | PatternPart,
-  [ValuePart, PatternHead],
+  [ValuePart, HeadReading],
   KindTake
 > = {
   WildcardPattern: (walk, node, part) => {

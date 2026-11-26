@@ -42,7 +42,7 @@ import type {
   PatternPart,
   StructPattern,
 } from '../../../../syntax/patterns.ts';
-import { patternHead, unparenthesizedPattern } from '../../../../syntax/patterns.ts';
+import { unparenthesizedPattern } from '../../../../syntax/patterns.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
@@ -59,7 +59,7 @@ import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import type { PatternName } from '../../../types/written/pattern-types.ts';
 import { anyShape, guardShape, nothingShape, type Shape } from '../exhaustiveness/shape-forms.ts';
-import { type HeadName, nameOfHead, type PatternHead, resolveHead } from './covers.ts';
+import { type PatternHead, resolveHead } from './covers.ts';
 import { partSelected, sameNames } from './kinds/alternatives.ts';
 import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
 import { type KindWalk, patternHandlers } from './pattern-kinds.ts';
@@ -200,7 +200,7 @@ function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart
   const node =
     written.kind === 'ParenthesizedPattern' ? unparenthesizedPattern(written.pattern) : written;
   walk.context.patterns.recordMatched(node, ownTypeOf(part));
-  const name = nameOfHead(walk.context, patternHead(node));
+  const head = resolveHead(walk.context, node);
   switch (node.kind) {
     case 'OrPattern':
       return takeAlternatives(walk, node, part);
@@ -210,46 +210,39 @@ function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart
       return matched;
     }
     case 'NamePattern':
-      if (binds(walk, node, name?.binding)) {
+      if (binds(walk, node, head.name?.binding)) {
         const [binding] = node.path;
         walk.bind(binding, part);
         return { take: takenWhole(part), part, anything: true };
       }
       break;
     case 'WildcardPattern':
-      return { ...takeSelecting(walk, node, part, name), anything: true };
+      return { ...takeSelecting(walk, head, part), anything: true };
     default:
       break;
   }
   const asTested = testedPart(part);
-  const refusal =
-    refusedCall(walk, node, asTested, name?.binding) ??
-    refusedBraces(walk, node, asTested, name?.binding);
+  const refusal = refusedCall(walk, head, asTested) ?? refusedBraces(walk, head, asTested);
   return refusal === undefined
-    ? takeSelecting(walk, node, part, name)
+    ? takeSelecting(walk, head, part)
     : { take: shapedTake(refusal.shape), part: refusal.part };
 }
 
 /**
- * `node`, no or-pattern, as-pattern or binding name, matched at `part`, what it selects of the part
- * first (selections.ts), each judged against the part's own type and taken apart past it. A part
- * already in error, or a selection refused, was reported where it arose; it takes anything, for
- * exhaustiveness, and a refused one still binds its names, at the error type (`bindAt`). A part of
- * type `Never` has no value (§4.1), so the pattern never runs: it takes anything and binds its
- * names at `Never`, testing and reporting nothing (resolution/calls/stopped-operations.ts).
+ * `head`'s node, no or-pattern, as-pattern or binding name, matched at `part`, what it selects of
+ * the part first (selections.ts), each judged against the part's own type and taken apart past it.
+ * A part already in error, or a selection refused, was reported where it arose; it takes anything,
+ * for exhaustiveness, and a refused one still binds its names, at the error type (`bindAt`). A
+ * part of type `Never` has no value (§4.1), so the pattern never runs: it takes anything and binds
+ * its names at `Never`, testing and reporting nothing (resolution/calls/stopped-operations.ts).
  */
-function takeSelecting(
-  walk: Walk,
-  node: Pattern | PatternPart,
-  part: ValuePart,
-  name: HeadName | undefined,
-): Matched {
+function takeSelecting(walk: Walk, head: PatternHead, part: ValuePart): Matched {
+  const { node } = head;
   const asTested = testedPart(part);
   if (isPrimitive(asTested.type, 'Never')) {
     bindAt(walk, node, asTested, neverType);
     return { take: shapedTake(anyShape), part };
   }
-  const head = resolveHead(walk.context, node, name);
   const selection = walk.refutable ? selectionOf(walk, head, part) : undefined;
   if (selection === 'refused') {
     bindAt(walk, node, asTested, errorType);
