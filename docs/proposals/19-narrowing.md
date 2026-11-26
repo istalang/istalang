@@ -82,7 +82,8 @@ fn reason(d: Decision) -> String:
   - Writing through a narrowed `let` acts on the narrowed value and keeps what is known, as in
     Kotlin, C# and Swift: after `if b != none`, `b.v = 2`, `b.grow()` (an `&self` method) and
     `take(&b)` (a `&Box` parameter) work on the present `Box`. Passing `&b` where a `&Box?` is
-    expected forgets it.
+    expected forgets it. Where both views fit a generic `&T`, as `swap(&a, &b)` with both narrowed, the
+    declared view is passed and what was known is forgotten, as C# does for `ref` arguments.
   - An un-annotated `let y = x` takes `x`'s declared type and starts narrowed to what `x` reads
     as, like C#'s `var`: after `if x != none`, `let y = x` reads as an `Int`, and after
     `y = none` as `None`. `y = "s"` is an error.
