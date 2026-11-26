@@ -11,6 +11,7 @@
  *   pattern's names are bound there, each a copy into its variable at its name.
  */
 
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type {
   Expression,
   MemberAccess,
@@ -31,10 +32,11 @@ import type {
 } from '../../../surface/checked-pattern.ts';
 import type { ConstantForm } from '../../../surface/constant-form.ts';
 import type { BlockId, BranchTest, ValueId } from '../../../surface/flow-ir.ts';
+import { type VariantFieldAt, variantFieldsOf } from '../../../surface/named-variants.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { boolType, errorType, intType, literalType } from '../../../types/type/primitives.ts';
+import { boolType, intType, literalType } from '../../../types/type/primitives.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall } from './implicit-calls.ts';
 
@@ -152,9 +154,30 @@ export function readAlong(
   return part;
 }
 
-/** The step to the one field of the variant `variant`, of `type`: an `Ok`'s, a `Next`'s. */
-export function payload(variant: string, type: Type | undefined): PartStep {
-  return { kind: 'variantField', variant, index: 0, type: type ?? errorType };
+/** The step to the field `at` reaches in a value of the enum `on` holding its variant. */
+export function variantFieldStep(builder: FlowBuilder, on: Type, at: VariantFieldAt): PartStep {
+  const { variant, index } = at;
+  const field =
+    variantFieldsOf(builder.inputs.checker, on, variant)[index] ??
+    unreachable(`No field ${index} of the variant '${variant}' a read reaches.`);
+  return { kind: 'variantField', variant, name: field.name, index, type: field.type };
+}
+
+/**
+ * The one field of the variant `variant` that `from`, a value of its enum, holds, read at `site`:
+ * an `Ok`'s, a `Next`'s, as the value's instance of the enum declares it. A value whose type has no
+ * such variant was reported where it was checked, so this flow is never lowered: `from` stands.
+ */
+export function readPayload(
+  builder: FlowBuilder,
+  { from, variant }: { readonly from: ValueId; readonly variant: string },
+  site: NodeOf<string>,
+): ValueId {
+  const { type } = builder.valueOf(from);
+  const fields = type === undefined ? [] : variantFieldsOf(builder.inputs.checker, type, variant);
+  return type === undefined || fields.length === 0
+    ? from
+    : readAlong(builder, from, [variantFieldStep(builder, type, { variant, index: 0 })], site);
 }
 
 /** The type of the part `step` reaches in a value of type `within`. */

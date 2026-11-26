@@ -36,6 +36,7 @@ import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../syntax/tr
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
+import type { Variants } from '../contexts/narrowing.ts';
 import type { FieldPassType, PassRecords } from '../contexts/passes.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';
@@ -326,10 +327,10 @@ export interface BodyFacts {
    */
   readonly narrowedFrom: (read: Expression) => Type | undefined;
   /**
-   * The variant of an enum tests proved the value `read` reads holds (proposal 19, Rule 3), whose
-   * fields it has; undefined where none was proved.
+   * The variants of an enum the value `read` reads may hold, where its tests ruled others out
+   * (proposal 19, Rule 3), whose shared fields it has; undefined where it may hold any.
    */
-  readonly provenVariantOf: (read: Expression) => string | undefined;
+  readonly variantsOf: (read: Expression) => Variants | undefined;
   /** What the body produces: `T` for an async function returning `Future<T>`. */
   readonly result: Type;
 }

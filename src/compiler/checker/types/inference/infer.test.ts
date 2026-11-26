@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { binderDiagnostics } from '../../../binder/diagnostics.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { diagnosedAt, heldDeclaration } from '../../../compile.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 /** Arguments of different types, some fitting each other only by the implicit wrap (§4.1). */
@@ -19,8 +19,9 @@ function reportedCodes(argumentsText: readonly string[]): readonly number[] {
   return reportedErrors(
     [
       'fn same<T>(a: T, b: T, c: T) -> T: a',
+      heldDeclaration,
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      '  const maybe: Int? = 3',
+      '  const maybe = held<Int?>(3)',
       `  const result = same(${argumentsText.join(', ')})`,
     ].join('\n'),
   );
@@ -103,8 +104,9 @@ describe('a type found where a value must have it exactly', () => {
   ])('never widens to an optional, for %s', (_case, call) => {
     const main = [
       ...declarations,
+      heldDeclaration,
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      '  const maybe: Int? = 3',
+      '  const maybe = held<Int?>(3)',
       '  const ns = [1, 2]',
       '  let n = 1',
       `  ${call}`,
@@ -131,6 +133,7 @@ describe('never where a value must have its type exactly', () => {
       'fn runLast<T>(fallback: T, f: fn() -> T) -> T: fallback',
       'fn runAlone<T>(f: fn() -> T) -> Int: 0',
       'fn fail() -> Never: panic("x")',
+      heldDeclaration,
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       '  const empty: Array<Never> = []',
       '  const failing = fail',
@@ -163,6 +166,7 @@ describe('a parameter only never gives', () => {
       'fn wrapped<T>(f: fn() -> T) -> Array<T>: [f()]',
       'fn shown<T is Stringable>(f: fn() -> T) -> T: f()',
       'fn fail() -> Never: panic("x")',
+      heldDeclaration,
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       '  const failing = fail',
       `  ${statement}`,
@@ -214,6 +218,7 @@ describe('a parameter the error type met', () => {
       'fn rows() -> Array<Missing>: []',
       'fn first<T>(xs: Array<T>) -> T: xs[0]',
       'fn same<T>(a: T, b: T) -> T: a',
+      heldDeclaration,
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       `  const value = ${call}`,
     ].join('\n');
@@ -232,6 +237,7 @@ describe('a recursive type inside what is given', () => {
     const main = [
       'type List<T> = { head: T, tail: List<T>? }',
       declaration,
+      heldDeclaration,
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       '  const l: List<Int> = struct{head: 1, tail: none}',
       '  const maybe: List<Int>? = l',

@@ -60,9 +60,3 @@ export function joinVariants(each: readonly (Variants | undefined)[]): Variants 
   }
   return new Set(names);
 }
-
-/** The one variant of `variants`, where there is one: the variant tests proved a value holds. */
-export function provenVariantOf(variants: Variants | undefined): string | undefined {
-  const [only, ...others] = variants ?? [];
-  return others.length === 0 ? only : undefined;
-}

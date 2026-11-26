@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { reportedNothing, reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../compile.test-kit.ts';
+import { diagnosedAt, heldDeclaration } from '../compile.test-kit.ts';
 import { reported } from './check.test-kit.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
@@ -267,8 +267,11 @@ describe('optional operators', () => {
   });
 
   it("refuses '??' giving a plain value where its right side is optional", () => {
-    const lines = ['  const fallback: Int? = 1', '  const v: Int = outer?.inner?.zip ?? fallback'];
-    expect(reported([...chained, ...lines, '  v'].join('\n')).codes).toEqual([
+    const lines = [
+      '  const fallback = held<Int?>(1)',
+      '  const v: Int = outer?.inner?.zip ?? fallback',
+    ];
+    expect(reported([heldDeclaration, ...chained, ...lines, '  v'].join('\n')).codes).toEqual([
       reports.typeMismatch.code,
     ]);
   });

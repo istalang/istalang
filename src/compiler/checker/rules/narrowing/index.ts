@@ -29,6 +29,7 @@ import { nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses, precedes } from '../../../syntax/tree/positions.ts';
 import type {
+  AssignedValue,
   Evidence,
   Facts,
   Flowed,
@@ -41,7 +42,7 @@ import type {
 } from '../../contexts/narrowing.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
-import { meetOf } from '../../types/algebra/index.ts';
+import { meetOf, membersHolding } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { widened } from '../../types/parts/widening.ts';
 import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
@@ -155,10 +156,6 @@ export class BodyNarrowing implements Narrowing {
     return this.#narrowed.variantsOf(read);
   }
 
-  provenVariantOf(read: Expression): string | undefined {
-    return this.#narrowed.provenVariantOf(read);
-  }
-
   isStable(read: Expression): boolean {
     return pathOf(this.#paths, read) !== undefined;
   }
@@ -169,19 +166,20 @@ export class BodyNarrowing implements Narrowing {
     return path !== undefined && knownOf(this.#current, path) !== undefined;
   }
 
-  assigned(target: Expression, type: Type, declared: Type): void {
+  assigned(target: Expression, { type, variants }: AssignedValue, declared: Type): void {
     const path = pathOf(this.#paths, target);
     if (path === undefined) {
       return;
     }
     const { rules } = this.#reads;
-    const held = meetOf(declared, widened(type, 'kept', rules), rules);
+    const held = membersHolding(declared, widened(type, 'kept', rules), rules);
     // Its parts are what was assigned; a value as wide as its place teaches nothing.
     const forgotten = forgettingPath(this.#current, path);
+    const teaches = variants !== undefined || !sameNormalForm(held, declared);
     this.#current =
-      type.kind === 'error' || sameNormalForm(held, declared)
+      type.kind === 'error' || !teaches
         ? forgotten
-        : assume(forgotten, path, { learned: { type: held }, rules });
+        : assume(forgotten, path, { learned: { type: held, variants }, rules });
   }
 
   forget(target: Expression): void {

@@ -16,7 +16,11 @@
  */
 
 import { fieldsFunctionOf } from '../../../../syntax/declarations/field-defaults.ts';
-import { isDeclaredStruct } from '../../../../syntax/declarations/index.ts';
+import {
+  type DeclaredStruct,
+  isDeclaredStruct,
+  typeParametersOf,
+} from '../../../../syntax/declarations/index.ts';
 import type { FieldsLiteral, StructLiteral } from '../../../../syntax/expressions/index.ts';
 import { itemValue } from '../../../../syntax/expressions/readings.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
@@ -126,7 +130,7 @@ function namedLiteralType(
   if (shape.fields.length === 0 && built.struct.kind === 'StructDeclaration') {
     context.report(checkerDiagnostics.bareStruct(node.span, name.text));
     checkValuesAlone(context, node);
-    return shape.typeOf([]);
+    return bareType(shape, built.struct);
   }
   return checkLiteralFields(context, node, shape, {
     spread: leadingSpread(node),
@@ -211,6 +215,17 @@ function unionHolding(expected: Type | undefined, entity: NominalEntity): Type |
     expected.members.some((member) => member.kind === 'nominal' && member.entity === entity)
     ? expected
     : undefined;
+}
+
+/**
+ * The type of a literal of `struct`, which has no field: its type arguments as written, where it
+ * takes any; with none written, no field gives them, so it has none, as a literal not inferred.
+ */
+function bareType(shape: LiteralShape, struct: DeclaredStruct): Type {
+  const given = shape.known ?? [];
+  return given.length === typeParametersOf(struct.typeParameters).length
+    ? shape.typeOf(given)
+    : errorType;
 }
 
 /** How a literal builds the declared struct `entity` names, from its declared fields. */

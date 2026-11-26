@@ -53,11 +53,12 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   const { narrowing } = context;
   const before = narrowing.current;
   const possible = narrowing.variantsOf(node.subject);
+  const declared = narrowing.narrowedFrom(node.subject);
   const ends: Facts[] = [];
   let refused = false;
   for (const matchCase of casesOf(node)) {
     const remaining = remainingOf(context.checker, unfolded(subject), cases);
-    const walked = checkPattern(context, matchCase.pattern, subject, remaining);
+    const walked = checkPattern(context, matchCase.pattern, { subject, remaining, declared });
     const { shape, tests, surely } = walked;
     refused ||= walked.refused;
     recordPatternKeys(context, matchCase.pattern, keyOwnerOfValue(context, node.subject));
@@ -112,7 +113,8 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
  */
 export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
-  const walked = checkPattern(context, node.pattern, subject);
+  const declared = context.narrowing.narrowedFrom(node.subject);
+  const walked = checkPattern(context, node.pattern, { subject, declared });
   const { tests, surely, shape, takesAnything, refused, matched, parts, bindings } = walked;
   recordPatternKeys(context, node.pattern, keyOwnerOfValue(context, node.subject));
   const stopped = stoppedOperation(context, node, [{ node: node.subject, type: subject }]);

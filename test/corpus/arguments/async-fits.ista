@@ -11,13 +11,16 @@ ista async fn twice(f: ista async fn(Int) -> Int, x: Int) -> Int:
 
 ista async fn generic<T>(f: ista async fn() -> T) -> T: await f()
 
+# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
+fn held<T>(x: T) -> T: x
+
 live async fn main() -> Array<Int>:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> Array<Int>:
   const plain = fn(x: Int) -> Int: x + 1
   const g: ista async fn(Int) -> Int = double
-  const h: (ista async fn(Int) -> Int)? = plain
+  const h = held<(ista async fn(Int) -> Int)?>(plain)
   [
     await twice(double, 3)
     await twice(plain, 3)

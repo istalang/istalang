@@ -70,7 +70,12 @@ import { type KindWalk, patternHandlers } from './pattern-kinds.ts';
 import type { Selection } from './pattern-tests.ts';
 import { noteBound, partProofOf } from './proofs.ts';
 import { bindAt, refused, refusedBraces, refusedCall } from './refusals.ts';
-import { refuseTypeArguments, selectionOf } from './selections.ts';
+import {
+  refuseTypeArguments,
+  refuseUnwritten,
+  selectionOf,
+  writesAnotherMember,
+} from './selections.ts';
 import {
   headedTake,
   rowOf,
@@ -112,13 +117,16 @@ export interface WalkedPattern {
   readonly refused: boolean;
 }
 
-/** Walks `pattern`, a `match` case's or an `is`'s, which may fail to match, over a value of `part`. */
+/**
+ * Walks `pattern`, a `match` case's or an `is`'s, which may fail to match, over a value of `part`,
+ * `declared` as its type before narrowing where narrowing narrowed it (`Walk.declared`).
+ */
 export function walkPattern(
   context: BodyContext,
   pattern: Pattern,
-  part: ValuePart,
+  { part, declared }: { readonly part: ValuePart; readonly declared?: Type | undefined },
 ): WalkedPattern {
-  const walk = newWalk(context, true, { site: pattern, typed: undefined });
+  const walk = newWalk(context, true, { site: pattern, typed: undefined, declared });
   // Which values a pattern takes is chosen by its subject's type now (Rule 2).
   const subject = { ...part, type: context.locals.choosing(part.type, pattern) };
   const { take, anything, part: matched } = takeMatched(walk, pattern, subject);
@@ -166,6 +174,8 @@ export function walkTargets(
 interface Walk extends KindWalk {
   /** The struct pattern whose written type arguments are its value's type's (`walkTargets`). */
   readonly typed: StructPattern | undefined;
+  /** The subject's type before narrowing narrowed it (selections.ts `refuseUnwritten`). */
+  readonly declared?: Type | undefined;
   /** What the parts walked so far prove of their values (`WalkedPattern.parts`). */
   readonly parts: PartProof[];
   /** The names bound so far, with what they prove (`WalkedPattern.bound`). */
@@ -184,7 +194,11 @@ interface Matched {
   readonly anything?: true;
 }
 
-function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site' | 'typed'>): Walk {
+function newWalk(
+  context: BodyContext,
+  refutable: boolean,
+  at: Pick<Walk, 'site' | 'typed' | 'declared'>,
+): Walk {
   const walk: Walk = {
     ...at,
     context,
@@ -288,19 +302,15 @@ function takeSelecting(walk: Walk, head: PatternHead, part: ValuePart): Matched 
   }
 
   if (selection === undefined) {
-    refuseUnwritten(walk, node);
+    if (writesAnotherMember(walk, head, part)) {
+      return takeRuledOut(walk, node, part);
+    }
+    refuseUnwritten(walk, node, part);
     return takeRest(walk, head, part);
   }
   return selection === 'ruledOut'
     ? takeRuledOut(walk, node, part)
     : takeSelected(walk, head, selection);
-}
-
-/** Refuses type arguments `node` gives, unless they write its value's own type (`typed`). */
-function refuseUnwritten(walk: Walk, node: Pattern | PatternPart): void {
-  if (node !== walk.typed) {
-    refuseTypeArguments(walk, node);
-  }
 }
 
 /**

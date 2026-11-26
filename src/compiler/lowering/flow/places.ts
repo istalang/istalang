@@ -13,6 +13,9 @@
  * - A place passed by `&` that no cell or reference roots, or that is behind a handle and passed to
  *   code, is copied into a cell of its own and written back once the call returns (copy-in/copy-
  *   out, §7.3): code could read the handle's value meanwhile, which still holds the old one.
+ * - A narrowed variable's place steps into the member its union holds; a member with one value, a
+ *   literal or `none`, holds nothing there, so its place is a temporary of that value, which is all
+ *   a write through it can write.
  * - Appending an item to an array or a `Map` being built changes it in place where nothing else
  *   holds it (`append`, `appendEntry`).
  */
@@ -28,7 +31,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { PartStep } from '../../checker/surface/checked-pattern.ts';
 import type { Argument, Operation, Part, Place, ValueId } from '../../checker/surface/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { tupleElements } from '../../checker/types/type/primitives.ts';
+import { isLiteralOrNone, tupleElements } from '../../checker/types/type/primitives.ts';
 import { keyedFieldType } from '../../checker/types/type/type-rules.ts';
 import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
@@ -37,7 +40,9 @@ import { referenceTo } from '../calls/emit-call.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { eachKeyedField, type KeyedField, writeKeyed } from '../values/keyed-fields.ts';
 import { heldSteps } from '../values/members/holdings.ts';
+import { oneValueIn } from '../values/members/index.ts';
 import { laidOutFieldOf } from './parts.ts';
+import { concreteType } from './variables.ts';
 import type { FlowWriter } from './writer.ts';
 
 /**
@@ -251,14 +256,19 @@ function stepped(
           };
     }
     case 'step':
-      return steppedInto(writer, { location, type }, part.step);
+      return steppedInto(writer, { location, type }, part.step, span);
     default:
       return unreachable(`A place reaches a part '${part.kind}' into it.`);
   }
 }
 
 /** `located`, then `step` into it: an element of a tuple, a field, or a union's member. */
-function steppedInto(writer: FlowWriter, located: Located, step: PartStep): Located {
+function steppedInto(
+  writer: FlowWriter,
+  located: Located,
+  step: PartStep,
+  span: AnchoredSpan,
+): Located {
   const { location, type } = located;
   if (typeof step === 'number') {
     const element = tupleElements(type)?.[step] ?? unreachable(`No element ${step}.`);
@@ -269,6 +279,12 @@ function steppedInto(writer: FlowWriter, located: Located, step: PartStep): Loca
       return fieldOf(writer, located, step.name);
     case 'member': {
       // A narrowed variable changed where it is: into the member its storage holds.
+      const member = concreteType(writer.context, step.member);
+      if (isLiteralOrNone(member)) {
+        const register = oneValueIn(writer.context, member, member, span);
+        const place: DefinitionPlace = { root: { kind: 'register', register }, path: [] };
+        return { location: { kind: 'place', place, behind: false }, type: member };
+      }
       const steps =
         heldSteps(writer.context, type, step.member) ??
         unreachable('A place steps into a value converted out of an `any` one.');

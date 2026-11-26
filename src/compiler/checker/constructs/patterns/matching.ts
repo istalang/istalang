@@ -58,20 +58,27 @@ export class CheckedPatterns implements PatternRecord {
   }
 }
 
+/** A pattern's subject: its type, what earlier cases left of it, and its type before narrowing. */
+export interface CheckedSubject {
+  readonly subject: Type;
+  readonly remaining?: Type | undefined;
+  readonly declared?: Type | undefined;
+}
+
 /**
  * Checks `pattern` against a value of `subject`, declaring the names it binds, which a `match` case
  * binds of what earlier cases left of it (`remaining`, exhaustiveness/remaining.ts), its tests
  * still judged against `subject`; its shape is undefined when it acts as a guard for
- * exhaustiveness.
+ * exhaustiveness. A subject narrowing narrowed is `declared` as its type before (proposal 19),
+ * which the type arguments a pattern writes of it are judged against.
  */
 export function checkPattern(
   context: BodyContext,
   pattern: Pattern,
-  subject: Type,
-  remaining: Type = subject,
+  { subject, remaining = subject, declared }: CheckedSubject,
 ): WalkedPattern {
   const whole = knownAs([], unfolded(remaining), unfolded(subject));
-  const walked = walkPattern(context, pattern, whole);
+  const walked = walkPattern(context, pattern, { part: whole, declared });
   for (const { name, type } of namesBound(walked)) {
     context.variables.declare(name, type);
   }

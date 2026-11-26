@@ -8,20 +8,19 @@
 import { boundTypeEntity, type VariantEntity } from '../../binder/entities.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import { type FunctionDeclaration, typeParametersOf } from '../../syntax/declarations/index.ts';
-import type { Call, TypeApplication } from '../../syntax/expressions/calls.ts';
-import type { MemberAccess } from '../../syntax/expressions/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import { calledName } from '../../syntax/expressions/readings.ts';
-import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Checker, VariantMember } from '../check.ts';
+import { sameNormalForm } from '../types/identity/identity.ts';
 import { outerLayoutOf } from '../types/type/computed-types.ts';
 import { type FieldMember, nominalType, parameterType, type Type } from '../types/type/index.ts';
 import { entityInBody, type NameScope } from './chosen-names.ts';
 
-/** The variant a bare or qualified read or direct call names, including an expected-type choice. */
-export function variantOfName(
-  scope: NameScope,
-  read: Call | Identifier | MemberAccess | TypeApplication,
-): VariantEntity | undefined {
+/**
+ * The variant a bare or qualified read or direct call names, including an expected-type choice;
+ * undefined for any other expression.
+ */
+export function variantOfName(scope: NameScope, read: Expression): VariantEntity | undefined {
   if (read.kind === 'Call' && read.isOptional) {
     return undefined;
   }
@@ -68,7 +67,7 @@ export function variantFieldsOf(
 /**
  * The field `label` of the variant `variant` of `instance`, and its position among the variant's
  * fields: the field the label of a constructor call selects in one instantiation (a field loop can
- * have several), or a read of a proven variant reads (proposal 19, Rule 3).
+ * have several).
  */
 export function variantFieldAt(
   checker: Pick<Checker, 'variantsOf'>,
@@ -79,6 +78,48 @@ export function variantFieldAt(
   const index = fields.findIndex((field) => field.name === label);
   const member = fields[index];
   return member === undefined ? undefined : { member, index };
+}
+
+/** Where a field lies in a variant: the variant, and the field's position among its fields. */
+export interface VariantFieldAt {
+  readonly variant: string;
+  readonly index: number;
+}
+
+/** A field every one of some variants has, with one type, and where it lies in each. */
+export interface SharedField {
+  readonly member: FieldMember;
+  readonly at: readonly VariantFieldAt[];
+}
+
+/**
+ * The fields every variant of `variants` of the enum `instance` has, by name, with one type: what a
+ * value tests proved holds one of them reads (proposal 19, Rule 3), each where it lies in each
+ * variant, the variants in their declaration's order; none for a variant `instance` has not.
+ */
+export function fieldsSharedBy(
+  checker: Pick<Checker, 'variantsOf'>,
+  instance: Type,
+  variants: ReadonlySet<string>,
+): readonly SharedField[] {
+  const enumType = outerLayoutOf(instance);
+  const declared = enumType.kind === 'nominal' ? (checker.variantsOf(enumType) ?? []) : [];
+  const [first, ...others] = declared.filter(({ name }) => variants.has(name));
+  if (first === undefined || others.length + 1 < variants.size) {
+    return [];
+  }
+  return first.fields.flatMap((member, index) => {
+    const at = [{ variant: first.name, index }];
+    for (const other of others) {
+      const found = other.fields.findIndex(({ name }) => name === member.name);
+      const same = other.fields[found];
+      if (same === undefined || !sameNormalForm(same.type, member.type)) {
+        return [];
+      }
+      at.push({ variant: other.name, index: found });
+    }
+    return [{ member, at }];
+  });
 }
 
 /** A written argument on a constructor selects a field. Completion can read the still-open row. */

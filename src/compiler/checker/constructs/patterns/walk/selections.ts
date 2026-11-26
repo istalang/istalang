@@ -35,9 +35,11 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import type { CoverJudged } from '../../../types/algebra/coverage.ts';
+import { meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
-import type { AnyType, Type } from '../../../types/type/index.ts';
+import type { AnyType, Type, UnionType } from '../../../types/type/index.ts';
+import { isPrimitive } from '../../../types/type/primitives.ts';
 import { literalMembers, namesOwnType } from '../../../types/written/pattern-types.ts';
 import type { JudgedCover, PatternHead } from './covers.ts';
 import { downcastType } from './kinds/downcasts.ts';
@@ -45,6 +47,51 @@ import { memberTaken } from './members.ts';
 import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
 import type { Selection } from './pattern-tests.ts';
 import type { Reporting } from './taking.ts';
+
+/**
+ * Where a walk judges type arguments: the struct pattern naming its value's own type, if any
+ * (`walkTargets`), and its subject's type before narrowing (proposal 19).
+ */
+interface Judging extends Reporting {
+  readonly typed: StructPattern | undefined;
+  readonly declared?: Type | undefined;
+}
+
+/**
+ * Refuses type arguments `node` gives, unless they write its value's own type (`typed`) or the
+ * union its subject was declared as (`declaredUnionAt`).
+ */
+export function refuseUnwritten(walk: Judging, node: Pattern | PatternPart, part: ValuePart): void {
+  if (node !== walk.typed && declaredUnionAt(walk.declared, part) === undefined) {
+    refuseTypeArguments(walk, node);
+  }
+}
+
+/**
+ * Whether `head`'s type arguments, written on a subject narrowing narrowed out of its declared
+ * union, select a member of it other than one the subject holds (`part`), so it matches none of
+ * its values: `case Box<String>{v}` on a subject known to hold a `Box<Int>`.
+ */
+export function writesAnotherMember(walk: Judging, head: PatternHead, part: ValuePart): boolean {
+  const declared = declaredUnionAt(walk.declared, part);
+  if (declared === undefined || (patternHead(head.node)?.typeArguments.length ?? 0) === 0) {
+    return false;
+  }
+  const selection = selectionOf(walk, head, { type: declared, path: [] });
+  if (selection === undefined || selection === 'refused') {
+    return false;
+  }
+  const rules = walk.context.checker.typeRules;
+  return (
+    selection === 'ruledOut' ||
+    isPrimitive(meetOf(selection.selects, ownTypeOf(part), rules), 'Never')
+  );
+}
+
+/** The union the subject narrowing narrowed was declared as, where `part` is that subject. */
+function declaredUnionAt(declared: Type | undefined, part: ValuePart): UnionType | undefined {
+  return part.path.length === 0 && declared?.kind === 'union' ? declared : undefined;
+}
 
 /**
  * What `node`, a pattern that may fail and doesn't bind, selects of `part`: a selection, `refused`

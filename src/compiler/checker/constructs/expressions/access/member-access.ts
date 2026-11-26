@@ -9,11 +9,11 @@
  *   keys where keyed indexes take the receiver, or, when it is a field of the value behind a
  *   handle, as to be read with `->` (§10.2); a call of one is a method call (../calls.ts). How each read reaches its field is recorded for lowering
  *   (`FieldReads`, checked-field.ts), and a stored field reads as the tests known to hold there
- *   narrow it (proposal 19, Rule 2). A value of an enum tests proved holds one variant has its
- *   fields, read-only (Rule 3). A name on a type means one member (§5.2): a use finding a
- *   getter beside a field, or beside a method taking the receiver, is reported where it is used
- *   (`readClash`, `callClash`), the getters and methods counted being those taking the receiver,
- *   and so is any member beside a keyed index taking the name.
+ *   narrow it (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the
+ *   fields all of those have with one type, read-only (Rule 3). A name on a type means one member
+ *   (§5.2): a use finding a getter beside a field, or beside a method taking the receiver, is
+ *   reported where it is used (`readClash`, `callClash`), the getters and methods counted being
+ *   those taking the receiver, and so is any member beside a keyed index taking the name.
  * - A member qualified by a namespace or a type is what it names there: a variant, a function as
  *   a value, a constant; a type's member naming nothing is no static function of it. One cut
  *   short or not exported was reported already, so it reads as nothing (`readsNothing`).
@@ -79,11 +79,11 @@ export function checkMemberAccess(
   if (stopped !== undefined) {
     return stopped;
   }
-  const variant = context.narrowing.provenVariantOf(node.target);
+  const variants = context.narrowing.variantsOf(node.target);
   const producer = context.checker.producerOf(context.module, node.target, type);
   const members = membersNamed(context.checker, context.module, node.member.text, {
     ...producer,
-    variant,
+    variants,
   });
   const clash = readClash(node.member, type, members);
   if (clash !== undefined) {

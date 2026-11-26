@@ -26,6 +26,9 @@ fn leaves(t: Tree<Int?>) -> Int:
       total
     case _: 1
 
+# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
+fn held<T>(x: T) -> T: x
+
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const ints: Array<Int> = [1, 2, 3]
@@ -34,7 +37,7 @@ ista async fn _main():
   const maybe: Map<String, Int?> = counts
   const named: Box<"s"> = Box{value: "s"}
   const plain: Box<String> = named
-  const result: Result<Int, String> = Ok(4)
+  const result = held<Result<Int, String>>(Ok(4))
   const wider: Result<Int?, String> = result
   const pair: (Int, String) = (5, "p")
   const loose: (Int?, String) = pair

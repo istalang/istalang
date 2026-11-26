@@ -20,7 +20,7 @@ import type { Checker } from '../check.ts';
 import type { KeysUse } from '../types/type/alias-uses.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
 import { askLaidOut } from '../types/type/value-guarantees.ts';
-import { variantFieldAt } from './named-variants.ts';
+import { fieldsSharedBy, type VariantFieldAt } from './named-variants.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 
 /**
@@ -39,17 +39,16 @@ export interface RequiredField {
  * type parameter, or a type computed from one), whose own type meets it with a field it stores or
  * a getter (§8.2), which lowering decides once it knows the type; on a type known only per
  * instantiation, as a struct constraint names it, which only a struct meets (§8.1); or as the
- * field at `index` of the variant `variant` of the enum `on`, which tests proved the value holds
- * (proposal 19, Rule 3).
+ * field `name` each variant of the enum `on` that tests left the value has, `at` its position in
+ * each (proposal 19, Rule 3), which lowering reads through the variant the value holds.
  */
 export type FieldRead =
   | { readonly kind: 'position'; readonly on: Type; readonly name: string; readonly index: number }
   | {
       readonly kind: 'variant';
       readonly on: Type;
-      readonly variant: string;
       readonly name: string;
-      readonly index: number;
+      readonly at: readonly VariantFieldAt[];
     }
   | { readonly kind: 'required'; readonly on: Type; readonly required: RequiredField }
   | { readonly kind: 'named'; readonly on: Type; readonly name: string }
@@ -94,21 +93,16 @@ export function structFieldOf(
 }
 
 /**
- * The field `name` of the variant `variant` that tests proved a value of the enum `type` holds
- * (proposal 19, Rule 3); undefined where the variant has none of the name.
+ * The field `name` every variant of `variants`, those tests left a value of the enum `type`, has
+ * with one type (proposal 19, Rule 3); undefined where one has none of the name, or another type.
  */
 export function variantFieldOf(
   checker: Pick<Checker, 'variantsOf'>,
   type: Type,
-  { variant, name }: { readonly variant: string; readonly name: string },
+  { variants, name }: { readonly variants: ReadonlySet<string>; readonly name: string },
 ): FoundField | undefined {
-  const found = variantFieldAt(checker, type, { variant, label: name });
-  return (
-    found && {
-      member: found.member,
-      read: { kind: 'variant', on: type, variant, name, index: found.index },
-    }
-  );
+  const found = fieldsSharedBy(checker, type, variants).find(({ member }) => member.name === name);
+  return found && { member: found.member, read: { kind: 'variant', on: type, name, at: found.at } };
 }
 
 /** The stored declaration selecting this key, including a concrete part of a meet or difference. */

@@ -18,6 +18,7 @@ import type { TypeNode } from '../../syntax/types/index.ts';
 import { valuedMember } from '../constructs/expressions/access/member-access.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/holding-body.ts';
+import type { Variants } from '../contexts/narrowing.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries, TypeMembers } from '../surface/denotation.ts';
@@ -64,9 +65,9 @@ export class Lookup implements LookupQueries {
     module: ModuleId,
     type: Type,
     access?: MemberAccess,
-    variant?: string,
+    variants?: Variants,
   ): TypeMembers {
-    return accessibleMembersOf(this.#checker, module, { type, variant }, access);
+    return accessibleMembersOf(this.#checker, module, { type, variants }, access);
   }
 
   memberCallTargets(

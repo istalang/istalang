@@ -278,6 +278,18 @@ export function membersSharing(part: Type, taking: Type, rules: AlgebraRules): r
 }
 
 /**
+ * The members of `declared` a value of `value` assigned to it may be, as in TypeScript: of a
+ * union, those it shares a value with, each whole, since the value is converted into the member it
+ * lands in (`let x: Int? = 5` holds an `Int`). Of any other type, or where no member shares a value
+ * with it, so that it was converted into one no type says (`const x: Float? = 3`), the type
+ * itself (`const u: U = fn() -> Int: 1` holds a `U`).
+ */
+export function membersHolding(declared: Type, value: Type, rules: AlgebraRules): Type {
+  const sharing = declared.kind === 'union' ? membersSharing(value, declared, rules) : [];
+  return sharing.length === 0 ? declared : unionOf(sharing, rules);
+}
+
+/**
  * Whether a test of a value can tell the values of `type` apart on their own, so a difference may
  * leave them out (Rule 6, §11.3): a literal, a primitive, a nominal type by its name with no type
  * arguments, as a pattern names it, a type parameter, tested for the type each instantiation gives

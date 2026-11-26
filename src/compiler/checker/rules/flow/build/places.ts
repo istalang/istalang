@@ -17,11 +17,10 @@ import type { Expression, Index } from '../../../../syntax/expressions/index.ts'
 import { type PlaceStep, placePath } from '../../../../syntax/expressions/places.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
 import type { Argument, Part, Place, ValueId } from '../../../surface/flow-ir.ts';
-import { variantFieldsOf } from '../../../surface/named-variants.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall, resolvedCall, valueAt } from './implicit-calls.ts';
-import { narrowedStep } from './parts.ts';
+import { narrowedStep, variantFieldStep } from './parts.ts';
 
 /** Runs a change on a place as it stands now, given that place. */
 type Changing = (change: (now: Place) => void) => void;
@@ -216,8 +215,8 @@ function within(place: Place, part: Part, site: Expression): Place {
 }
 
 /**
- * The part a field read reaches: a field by name or position, a proven variant's field, or the one
- * `key`, a key of several names an index reads with, names.
+ * The part a field read reaches: a field by name or position, the field of the variant tests left
+ * (the case's comment), or the one `key`, a key of several names an index reads with, names.
  */
 export function partOfField(builder: FlowBuilder, read: FieldRead, key?: ValueId): Part {
   switch (read.kind) {
@@ -226,11 +225,12 @@ export function partOfField(builder: FlowBuilder, read: FieldRead, key?: ValueId
     case 'named':
       return { kind: 'step', step: { kind: 'field', of: read.on, name: read.name } };
     case 'variant': {
-      const { variant, index } = read;
-      const field =
-        variantFieldsOf(builder.inputs.checker, read.on, variant)[index] ??
-        unreachable(`No field ${index} of the variant '${variant}' a read reaches.`);
-      return { kind: 'step', step: { kind: 'variantField', variant, index, type: field.type } };
+      // A field several variants share is read through the variant held (`memberValue`); as a
+      // place it was refused (read-only, 5153), so its flow is never lowered: its first stands in.
+      const [first] = read.at;
+      return first === undefined
+        ? unreachable('A variant field read reaches no variant.')
+        : { kind: 'step', step: variantFieldStep(builder, read.on, first) };
     }
     case 'required':
       return { kind: 'required', on: read.on, required: read.required };

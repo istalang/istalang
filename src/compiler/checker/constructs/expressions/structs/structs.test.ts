@@ -1,6 +1,7 @@
 /**
  * A `struct{…}` naming no type (structs.ts): built once what is expected of it is known, so of an
- * expected union it builds the one member its fields give, defaults filling the rest.
+ * expected union it builds the one member its fields give, defaults filling the rest. A literal of
+ * a struct with no field (5206) has its type arguments only where they are written.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -25,5 +26,17 @@ describe('a struct{…} expected as a union', () => {
         declarations,
       ),
     ).toBe(2);
+  });
+});
+
+describe('a literal of a struct with no field', () => {
+  const marker =
+    'struct Pair { a: Int, b: Int }\nstruct Marker<S is struct, K in keyof(S)> {}\nfn f():';
+  it.each([
+    ['without type arguments, its type is unknown', 'Marker{}'],
+    ['with them, it is the struct they give', 'Marker<Pair, "a">{}'],
+  ])('%s', (_, literal) => {
+    const text = `${marker}\n  const m: Marker<Pair, "a"> | Marker<Pair, "b"> = ${literal}`;
+    expect(reported(text).codes).toEqual([5206]);
   });
 });

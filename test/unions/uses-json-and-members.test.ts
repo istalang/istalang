@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
+import { heldDeclaration } from '../../src/compiler/compile.test-kit.ts';
 import { formatText } from '../../src/formatter/format.ts';
 import {
   codesOf,
@@ -157,12 +158,13 @@ describe('using a union: traits, overloads, clashes, equality, sendability, must
       await runMain(
         'String',
         [
-          'const a: Int | String = 1',
-          'const b: Int | String = "1"',
-          'const c: Int | String = 1',
+          'const a = held<Int | String>(1)',
+          'const b = held<Int | String>("1")',
+          'const c = held<Int | String>(1)',
           'const m: Map<Int | String, String> = [a: "num", b: "str"]',
           '`${a == c}:${a == b}:${m[1]}:${m["1"]}`',
         ].join('\n  '),
+        [heldDeclaration],
       ),
     ).toBe('true:false:num:str');
 

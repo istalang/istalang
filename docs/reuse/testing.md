@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-18
+last_updated: 2026-11-26
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -12,6 +12,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 
 ## Units
 
+- hold a value of an optional or a union at the type written in a test program, so narrowing (proposal 19) knows nothing of it, as a parameter would: `held<Int?>(5)` → `heldDeclaration` (`src/compiler/compile.test-kit.ts`); a corpus program declares the same `fn held<T>(x: T) -> T: x` itself
 - assert reported diagnostic codes and span texts in any phase test → `reportedIn`, `reportedNothing`, `reportedOnce` (`src/foundation/diagnostics/diagnostic.test-kit.ts`)
 - scan source text in tests or list non-`end` tokens → `scanText`, `lexemes`, `kindsAndTexts`, `soleToken` (`src/compiler/scanner/scan.test-kit.ts`)
 - check scanner losslessness or malformed-line recovery → `losslessnessViolations`, `scanMalformed`, `scannedPast` (`src/compiler/scanner/scan.test-kit.ts`)

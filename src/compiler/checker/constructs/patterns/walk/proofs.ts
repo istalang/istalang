@@ -2,11 +2,12 @@
  * What a pattern proves for narrowing (proposal 19), as its walk takes each part
  * (../../../contexts/narrowing.ts `PartProof`, `BoundPart`).
  *
- * - A part reached by fields and tuple items alone, a member or downcast selected on the way being
- *   the same value, is known by those steps from the value; past any other step (a variant's
- *   field, an array's item) narrowing knows no part of it. Where the pattern matches, such a part
- *   holds what it took of it, where that is less than its type, or of an enum, some of its
- *   variants alone (Rules 2 and 3).
+ * - A part reached by fields, a variant's fields and tuple items alone, a member or downcast
+ *   selected on the way being the same value, is known by those steps from the value: a variant's
+ *   field by its name, as a read of the variant a test proved names it (`w.d` after
+ *   `w is Has(...)`); past any other step (an array's item) narrowing knows no part of it. Where the
+ *   pattern matches, such a part holds what it took of it, where that is less than its type, or of
+ *   an enum, some of its variants alone (Rules 2 and 3).
  * - A name the pattern binds is a value of its own, whatever step reaches its part: it holds the
  *   variants the pattern proves of that part (`case Ok(Rejected(...) as r)`), and where it binds
  *   the whole value, those the test proves of the value too (`case _ as r` after other cases).
@@ -86,7 +87,7 @@ function stepsAlong(path: readonly PartStep[]): readonly PathStep[] | undefined 
   for (const step of path) {
     if (typeof step === 'number') {
       steps.push({ kind: 'position', index: step });
-    } else if (step.kind === 'field') {
+    } else if (step.kind === 'field' || step.kind === 'variantField') {
       steps.push({ kind: 'field', name: step.name });
     } else if (step.kind !== 'member' && step.kind !== 'downcast') {
       return undefined;

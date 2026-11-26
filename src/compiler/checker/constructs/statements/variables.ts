@@ -37,6 +37,7 @@ import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { declareTargets } from '../patterns/targets.ts';
+import { teach, variantsHeldBy } from './assignments.ts';
 
 /**
  * What a body recorded of its variables, read without the scope that recorded them: a checked
@@ -209,8 +210,10 @@ export function checkVariableDeclaration(context: BodyContext, node: VariableDec
     declared === undefined ? context.locals.declaringLocal(node.initializer, infer) : infer();
   declareTargets(context, node, held);
   const name = wholeBindingName(node);
-  if (starts !== undefined && name !== undefined) {
-    context.narrowing.assigned(name, starts, held);
+  if (name !== undefined && starts !== undefined) {
+    // Its one name starts as an assignment of its initializer leaves it (proposal 19, Rule 2).
+    const variants = variantsHeldBy(context, node.initializer);
+    teach(context, name, { type: starts, variants }, held);
   }
   if (node.isTransient) {
     checkTransient(context, node);
@@ -230,17 +233,17 @@ export function initializedType(
 }
 
 /**
- * The type `node` declares its names with, and what its one name starts narrowed to, if anything.
- * An un-annotated `let` initialized by a value narrowed where it stands (a name, or a part of one)
- * declares that value's type before narrowing, as C#'s `var` does (proposal 19, Rule 2), so it may
- * later hold what the value might have; it starts narrowed to what the value read, fitted to the
- * type declared. A type written is what its names hold.
+ * The type `node` declares its names with, and the type of the value its one name starts holding,
+ * its initializer's as read. An un-annotated `let` initialized by a value narrowed where it stands
+ * (a name, or a part of one) declares that value's type before narrowing, as C#'s `var` does
+ * (proposal 19, Rule 2), so it may later hold what the value might have, fitted to the type
+ * declared. A type written is the upper bound of what its names hold, as their declared type.
  */
 function initializing(
   context: BodyContext,
   node: VariableDeclaration,
   declared: Type | undefined,
-): { readonly held: Type; readonly starts: Type | undefined } {
+): { readonly held: Type; readonly starts: Type } {
   const { typeRules } = context.checker;
   const initial = context.expect(node.initializer, declared);
   const stored =
@@ -249,7 +252,7 @@ function initializing(
       : undefined;
   if (stored === undefined) {
     const held = declared ?? (node.isMutable ? widened(initial, 'kept', typeRules) : initial);
-    return { held, starts: undefined };
+    return { held, starts: initial };
   }
   const held = widened(stored, 'kept', typeRules);
   context.fit(initial, held, node.initializer);

@@ -78,15 +78,16 @@ function assignment(builder: FlowBuilder, node: Assignment): void {
 }
 
 /**
- * `x op= v` at its one place: read before `v` is computed, the operator's function called on the
- * two, its result written back as checking fitted it.
+ * `x op= v` at its one place: read before `v` is computed and fitted to the operator's parameter,
+ * the operator's function called on the two, its result written back as checking fitted it.
  */
 function compound(builder: FlowBuilder, node: Assignment, only: AssignedPart): void {
   const place = enterAssigned(builder, only.target);
   const step = narrowedStep(builder, unparenthesized(only.target));
   // A value narrowing narrowed is read as it reads there, and written whole.
-  const current =
+  const read =
     step === undefined ? place.read() : readAlong(builder, place.read(), [step], only.target);
+  const current = builder.fit(only.target, read);
   const value = builder.expression(node.value);
   const call = builder.body.resolved.get(node);
   const into = builder.temporary(node, only.type);

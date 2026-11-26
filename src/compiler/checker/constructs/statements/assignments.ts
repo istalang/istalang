@@ -34,6 +34,7 @@ import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { Assignment } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
+import type { AssignedValue, Variants } from '../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkDistinctPlaces } from '../../resolution/calls/distinct-places.ts';
 import { binaryApplied, resolveOperator } from '../../resolution/calls/operators.ts';
@@ -46,6 +47,7 @@ import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
 import { checkExplicitDiscard } from '../../rules/disposal/must-use.ts';
 import type { AssignedPart } from '../../surface/checked-fit.ts';
 import type { FieldStep } from '../../surface/checked-pattern.ts';
+import { variantOfName } from '../../surface/named-variants.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -77,19 +79,39 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
   takeTargets(assigning, targets, whole, node.span);
   checkDistinctPlaces(context, assigning.parts);
   recordWritten(context, node, assigning.parts);
+  // A value assigned whole to one target holds the variants the value written does.
+  const variants = more.length === 0 ? variantsHeldBy(context, node.value) : undefined;
   for (const part of assigning.parts) {
-    teach(context, part.target, part.type, part.place);
+    const value = { type: part.type, variants: part.target === only ? variants : undefined };
+    teach(context, part.target, value, part.place);
   }
 }
 
 /**
- * Notes what assigning a value of `type` to `target`, of type `place`, teaches (proposal 19,
- * Rule 2): a variable assigned whole holds that value from here on. A type a local's uses still
- * decide is known only once the scope settles, after what follows is checked, so it teaches
- * nothing: the place reads as declared.
+ * The variants of an enum the value `from` holds (proposal 19, Rule 3): those its read was
+ * recorded to hold (a copy), or the one a variant's constructor builds, called or named alone.
  */
-function teach(context: BodyContext, target: Expression, type: Type, place: Type): void {
-  context.narrowing.assigned(target, context.scopes.holds(type) ? place : type, place);
+export function variantsHeldBy(context: BodyContext, from: Expression): Variants | undefined {
+  const read = context.narrowing.variantsOf(from);
+  const scope = { checker: context.checker, module: context.module, body: context };
+  const built = read === undefined ? variantOfName(scope, unparenthesized(from)) : undefined;
+  return read ?? (built === undefined ? undefined : new Set([built.variant.name.text]));
+}
+
+/**
+ * Notes what assigning `value` to `target`, of type `place`, teaches (proposal 19, Rules 2 and 3):
+ * a variable assigned whole holds that value from here on, its type and the variant of an enum it
+ * holds. A type a local's uses still decide is known only once the scope settles, after what
+ * follows is checked, so it teaches nothing: the place reads as declared.
+ */
+export function teach(
+  context: BodyContext,
+  target: Expression,
+  value: AssignedValue,
+  place: Type,
+): void {
+  const settled = context.scopes.holds(value.type) ? { type: place } : value;
+  context.narrowing.assigned(target, settled, place);
 }
 
 /** `x op= v`: one place, read and written. */
@@ -123,7 +145,7 @@ function checkCompound(
       source: undefined,
     },
   ]);
-  teach(context, target, result, place);
+  teach(context, target, { type: result }, place);
 }
 
 /**

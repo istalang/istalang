@@ -5,7 +5,8 @@
  * - A `const`, a module constant (named bare or through its module's namespace, `lib.limit`, as
  *   in TypeScript), a by-value parameter, `it`, a loop's or a pattern's name, and a `let` no
  *   nested function changes (`isNarrowable`). Not a `&` parameter, nor a constant read through an
- *   accessor, an extern or a context one, nor a function's name.
+ *   accessor, an extern or a context one, nor a function's name, nor a transient, which every call
+ *   nested in the outermost one shares (§7.1), so any call may change it.
  * - A `const` a sugar holds an operand in (checker/desugaring/core-nodes.ts `heldConstant`) is that
  *   operand, which changes no more than the constant does: `none != n < 3` teaches of `n` what it
  *   tests of the constant holding it, and a read of either reads it.
@@ -141,6 +142,8 @@ export function variablePath(reads: PathReads, variable: VariableEntity): ValueP
 /** Whether a variable `owner` declares holds one value wherever it is read. */
 function isStable(owner: VariableOwner): boolean {
   switch (owner.kind) {
+    case 'VariableDeclaration':
+      return !owner.isTransient;
     case 'ExternConstantDeclaration':
     case 'ContextConstantDeclaration':
     case 'OwnCall':

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, mainDefinition } from '../../../compile.test-kit.ts';
+import { checkedAfterStd, heldDeclaration, mainDefinition } from '../../../compile.test-kit.ts';
 import { diagnose, mainOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { Program } from '../../../program/program.ts';
@@ -100,8 +100,9 @@ const writingGeneric = [
   '  match x:',
   '    case None: "none"',
   '    case v: json.stringify(v)',
+  heldDeclaration,
   'live async fn main() -> String:',
-  '  const absent: Int? = none',
+  '  const absent = held<Int?>(none)',
   '  [written(5), written<Int?>(6), written(absent), json.stringify(7)].join(" ")',
 ].join('\n');
 
@@ -111,8 +112,9 @@ const writingGeneric = [
  */
 const writingOptional = [
   "import * as json from 'json'",
+  heldDeclaration,
   'live async fn main() -> String:',
-  '  const present: Int? = 8',
+  '  const present = held<Int?>(8)',
   '  json.stringify(present)',
 ].join('\n');
 
