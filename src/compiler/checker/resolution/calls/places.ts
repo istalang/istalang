@@ -4,7 +4,8 @@
  *
  * - A place is a variable, or a field, tuple element or indexed element of one, at any depth
  *   (syntax `isPlace`, by which the parser reports a target or `&` argument that is none). A field
- *   or item whose write its value's type refuses is no place (types/traits/fields/writes.ts), nor
+ *   or item whose write its value's type, or the read reaching it, refuses is no place
+ *   (types/traits/fields/writes.ts), nor
  *   a getter, whose value is computed on each read (§5.2), nor a keyed read, a call of `op_index`
  *   (§10.2). Its root decides: a
  *   `let` may change, and so may a reference parameter, which changes the caller's place. A
@@ -215,7 +216,8 @@ function partWritten(
   switch (step.kind) {
     case 'MemberAccess': {
       const target = context.typeOf(step.target);
-      const write = fieldWriteOf(checker, target, step.member.text);
+      const read = context.fieldReads.of(step);
+      const write = fieldWriteOf(checker, { given: target, name: step.member.text, read });
       return { span: step.member.span, part: step.member.text, target, write };
     }
     case 'TupleElement': {

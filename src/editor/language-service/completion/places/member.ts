@@ -206,10 +206,12 @@ function valueMembers(
   if (value === undefined) {
     return [];
   }
+  // A value tests proved holds one variant of its enum has its fields (proposal 19, Rule 3).
   const { fields, getters, keys, methods } = checker.lookup.accessibleMembersOf(
     module,
     value,
     access,
+    body?.provenVariantOf(access.target),
   );
   return [
     ...fields.map((field): Candidate => ({ name: field.name, subject: { kind: 'field', field } })),

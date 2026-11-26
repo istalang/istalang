@@ -29,7 +29,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/holding-body.ts';
 import { entityInBody } from '../../surface/chosen-names.ts';
 import type { Denotation } from '../../surface/denotation.ts';
-import { variantFieldNamed } from '../../surface/named-variants.ts';
+import { variantFieldAt } from '../../surface/named-variants.ts';
 import { parameterOfWrittenArgument } from '../../surface/resolved-call.ts';
 import { associatedDeclarationsOn } from '../../types/traits/known-constraints.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
@@ -258,7 +258,10 @@ function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonl
     const built = constructedVariant(called);
     if (built !== undefined) {
       return fieldDenotation(
-        variantFieldNamed(checker, builtType(each), built.variant.name.text, name.text),
+        variantFieldAt(checker, builtType(each), {
+          variant: built.variant.name.text,
+          label: name.text,
+        })?.member,
       );
     }
     const position = parameterOfWrittenArgument(each, index);

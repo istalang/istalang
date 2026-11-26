@@ -117,6 +117,30 @@ export function memberShape(member: Type, inside: Shape): Shape {
   };
 }
 
+/**
+ * What `shape`, of a value of a union, takes of the value its `member` holds: inverse to
+ * `memberShape`; anything where it takes anything, nothing where it takes another member.
+ */
+export function shapeWithin(shape: Shape, member: Type): Shape {
+  switch (shape.kind) {
+    case 'any':
+    case 'guard':
+      return shape;
+    case 'constructor':
+      return sameConstructorKey(shape.key, memberKey(member))
+        ? (shape.arguments[0] ?? anyShape)
+        : eitherOf([]);
+    case 'or':
+      return eitherOf(shape.alternatives.map((alternative) => shapeWithin(alternative, member)));
+    case 'array':
+      return eitherOf([]);
+    default: {
+      const unhandled: never = shape;
+      return unhandled;
+    }
+  }
+}
+
 /** The row a type selects, or undefined when no constructor can be proved covered. */
 export function selectedShape(rules: AlgebraRules, part: Type, taking: Type): Shape | undefined {
   return constructorsTaken<Shape>(part, taking, rules, {

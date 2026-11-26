@@ -42,7 +42,8 @@ export function bodyNarrowing(
       bodyOf: (declaration) => inputs.bodyOf(module, declaration),
       coreOf: (node) => body.sugars.coreOf(node),
       recordType: (read, type) => body.recordType(read, type),
-      namesMember: (access, type) => meansSomething(membersOfAccess(checker, module, access, type)),
+      namesMember: (access, type) =>
+        meansSomething(membersOfAccess(checker, module, access, { type })),
     },
     body.narrowedReads,
   );

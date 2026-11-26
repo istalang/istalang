@@ -20,6 +20,7 @@ import type { Checker } from '../check.ts';
 import type { KeysUse } from '../types/type/alias-uses.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
 import { askLaidOut } from '../types/type/value-guarantees.ts';
+import { variantFieldAt } from './named-variants.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 
 /**
@@ -36,11 +37,20 @@ export interface RequiredField {
  * order, which lowering reads, the field's `name` naming it for what reads the field itself; as
  * a trait requires it of a value of `on`, an `any` type or a type known only per instantiation (a
  * type parameter, or a type computed from one), whose own type meets it with a field it stores or
- * a getter (§8.2), which lowering decides once it knows the type; or, on a type known only per
- * instantiation, as a struct constraint names it, which only a struct meets (§8.1).
+ * a getter (§8.2), which lowering decides once it knows the type; on a type known only per
+ * instantiation, as a struct constraint names it, which only a struct meets (§8.1); or as the
+ * field at `index` of the variant `variant` of the enum `on`, which tests proved the value holds
+ * (proposal 19, Rule 3).
  */
 export type FieldRead =
   | { readonly kind: 'position'; readonly on: Type; readonly name: string; readonly index: number }
+  | {
+      readonly kind: 'variant';
+      readonly on: Type;
+      readonly variant: string;
+      readonly name: string;
+      readonly index: number;
+    }
   | { readonly kind: 'required'; readonly on: Type; readonly required: RequiredField }
   | { readonly kind: 'named'; readonly on: Type; readonly name: string }
   | { readonly kind: 'keyed'; readonly on: Type; readonly key: Type };
@@ -83,6 +93,24 @@ export function structFieldOf(
       };
 }
 
+/**
+ * The field `name` of the variant `variant` that tests proved a value of the enum `type` holds
+ * (proposal 19, Rule 3); undefined where the variant has none of the name.
+ */
+export function variantFieldOf(
+  checker: Pick<Checker, 'variantsOf'>,
+  type: Type,
+  { variant, name }: { readonly variant: string; readonly name: string },
+): FoundField | undefined {
+  const found = variantFieldAt(checker, type, { variant, label: name });
+  return (
+    found && {
+      member: found.member,
+      read: { kind: 'variant', on: type, variant, name, index: found.index },
+    }
+  );
+}
+
 /** The stored declaration selecting this key, including a concrete part of a meet or difference. */
 export function declaredFieldAtKey(
   checker: Pick<Checker, 'fieldNamed'>,
@@ -109,12 +137,14 @@ export function namedStorage(type: Type, target?: Expression): SharedStructDecla
 }
 
 /**
- * The name of the field `read` reaches where the value surely stores it: by its position, or by
- * the name a struct constraint gives it, which only a struct meets; undefined for a field a trait
- * requires, which a getter may meet, and for a key.
+ * The name of the field `read` reaches where the value surely stores it: by its position, by the
+ * name a struct constraint gives it, which only a struct meets, or as a proven variant's;
+ * undefined for a field a trait requires, which a getter may meet, and for a key.
  */
 export function storedFieldName(read: FieldRead): string | undefined {
-  return read.kind === 'position' || read.kind === 'named' ? read.name : undefined;
+  return read.kind === 'position' || read.kind === 'named' || read.kind === 'variant'
+    ? read.name
+    : undefined;
 }
 
 /** A contextual type at a literal, or the actual receiver of a field lookup. */

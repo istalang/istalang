@@ -99,7 +99,7 @@ describe('proposal 7 behaviour table: row by row', () => {
     expect(await mainGives('Int', body)).toBe(7);
   });
 
-  it("row 11: `as` binds the enum, so a variant's field doesn't read through it", () => {
+  it('row 11: `as` binds the enum, through which the variant its pattern proved reads its field', () => {
     const text = lines(
       verdict,
       'fn f(v: Verdict) -> String:',
@@ -108,7 +108,7 @@ describe('proposal 7 behaviour table: row by row', () => {
       '    case _: ""',
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     );
-    expect(reported(text).spanTexts).toEqual(['by']);
+    expect(reported(text).spanTexts).toEqual([]);
   });
 
   it('row 12: a bare variant with fields matches any of its values, warned of with its call', async () => {

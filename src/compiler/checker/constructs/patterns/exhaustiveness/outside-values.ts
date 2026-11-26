@@ -12,8 +12,11 @@
  * - A type is read once on each path, by its key, so shaping a recursive one ends. Its declarations
  *   are read through the checker, which records each read in the entry asking, so nothing is kept
  *   apart from them.
+ * - An enum's value its tests left some variants alone (`possible`, proposal 19 Rule 3) holds no
+ *   value of the others, which cover first alike (variant-evidence.ts).
  */
 
+import type { Variants } from '../../../contexts/narrowing.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { laidOutThrough, unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -21,15 +24,22 @@ import { arrayElement } from '../../../types/type/well-known.ts';
 import { type Analysis, analyze, type CaseShape } from './exhaustiveness.ts';
 import { anyShape, eitherOf, isNothing, nothingShape, type Shape } from './shape-forms.ts';
 import { keyedConstructorsOf, type ShapeChecker, selectedShape, signatureOf } from './shapes.ts';
+import { ruledOutShape } from './variant-evidence.ts';
 
-/** `analyze` of `cases` on `subject`, the values outside it covering first (the banner). */
+/**
+ * `analyze` of `cases` on `subject`, the values outside it covering first, and those of the
+ * variants outside `possible` where tests left the subject only those (the banner).
+ */
 export function analyzedCases(
   checker: ShapeChecker,
   subject: Type,
   cases: readonly CaseShape[],
+  possible?: Variants,
 ): Analysis {
+  const ruledOut =
+    possible === undefined ? [] : [ruledOutShape(checker.typeRules, subject, possible)];
   return analyze(signatureOf(checker), subject, cases, (longer) =>
-    outsideShape(checker, subject, { longer, seen: new Set() }),
+    eitherOf([outsideShape(checker, subject, { longer, seen: new Set() }), ...ruledOut]),
   );
 }
 

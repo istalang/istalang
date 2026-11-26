@@ -13,15 +13,20 @@
  *   are neither checked nor lowered.
  * - `x is Pattern` is a boolean; the binder decides where its bindings are visible, and the names
  *   are declared here with their parts' types.
+ * - Of a subject of an enum whose tests left it some variants alone (proposal 19, Rule 3), the
+ *   others' values cover first, as values outside its type do: a case only they reach is ruled out,
+ *   none is asked for, and an `is` only they reach is always false; one taking every variant left
+ *   always true.
  */
 
 import type { Expression, Is, Match } from '../../../../syntax/expressions/index.ts';
 import { casesOf } from '../../../../syntax/expressions/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
-import type { Facts } from '../../../contexts/narrowing.ts';
+import type { Facts, Variants } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
+import { meetVariants, normalizedKnown } from '../../../rules/narrowing/variants.ts';
 import { cantMatch } from '../../../surface/checked-pattern.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/struct-keys.ts';
@@ -29,8 +34,13 @@ import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
-import { remainingOf, type TakingCase } from '../../patterns/exhaustiveness/remaining.ts';
+import {
+  remainingOf,
+  type TakingCase,
+  variantsLeft,
+} from '../../patterns/exhaustiveness/remaining.ts';
 import { witnessText } from '../../patterns/exhaustiveness/shapes.ts';
+import { variantsMatched } from '../../patterns/exhaustiveness/variant-evidence.ts';
 import { checkPattern } from '../../patterns/matching.ts';
 import type { WalkedPattern } from '../../patterns/walk/index.ts';
 import { decideComparison, writesElse } from '../operators/decided-conditions.ts';
@@ -42,6 +52,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   const cases: CoveringCase[] = [];
   const { narrowing } = context;
   const before = narrowing.current;
+  const possible = narrowing.variantsOf(node.subject);
   const ends: Facts[] = [];
   let refused = false;
   for (const matchCase of casesOf(node)) {
@@ -52,7 +63,13 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
     recordPatternKeys(context, matchCase.pattern, keyOwnerOfValue(context, node.subject));
     const ruledOut = cantMatch(tests);
     // The body reads what the guard does, the guard holding too.
-    const matching = caseFacts(context, before, node.subject, { walked, remaining });
+    const whole = unfolded(subject);
+    const left = {
+      subject: whole,
+      type: remaining,
+      variants: () => variantsLeft(context.checker, whole, possible, cases),
+    };
+    const matching = caseFacts(context, before, node.subject, { walked, left });
     const { guard } = matchCase;
     const guarded =
       guard !== undefined && !ruledOut
@@ -84,7 +101,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   if (stopped !== undefined) {
     return stopped;
   }
-  reportCoverage(context, { node, subject, refused }, cases);
+  reportCoverage(context, { node, subject, refused, possible }, cases);
   return branches.agreedType();
 }
 
@@ -95,11 +112,8 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
  */
 export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
-  const { tests, surely, shape, takesAnything, refused, matched, parts, bindings } = checkPattern(
-    context,
-    node.pattern,
-    subject,
-  );
+  const walked = checkPattern(context, node.pattern, subject);
+  const { tests, surely, shape, takesAnything, refused, matched, parts, bindings } = walked;
   recordPatternKeys(context, node.pattern, keyOwnerOfValue(context, node.subject));
   const stopped = stoppedOperation(context, node, [{ node: node.subject, type: subject }]);
   if (stopped !== undefined) {
@@ -110,41 +124,74 @@ export function checkIs(context: BodyContext, node: Is): Type {
   }
   const taking = { shape, guarded: false, surely };
   const whole = unfolded(subject);
-  const left = remainingOf(context.checker, whole, [taking]);
+  const { checker } = context;
+  const possible = context.narrowing.variantsOf(node.subject);
+  // What it leaves of its subject's type and its enum's variants, the variants left saying it too.
+  const left = normalizedKnown(checker.typeRules, {
+    type: remainingOf(checker, whole, [taking]),
+    variants: variantsLeft(checker, whole, possible, [taking]),
+  });
   // Always false where only values outside the subject's type reach the pattern, as a case would.
   const never =
-    cantMatch(tests) || analyzedCases(context.checker, whole, [taking]).ruledOut.length > 0;
+    cantMatch(tests) || analyzedCases(checker, whole, [taking], possible).ruledOut.length > 0;
   // `else:` in place of an `is` binding a name would lose the name.
   const elseInstead = () => bindings.length === 0 && writesElse(context, node, [node.subject]);
   if (never) {
     decideComparison(context, node, false, elseInstead);
-  } else if (!takesAnything && isPrimitive(left, 'Never')) {
+  } else if (!takesAnything && isPrimitive(left.type, 'Never')) {
     // Always true where the pattern leaves nothing of its subject, as a case would.
     decideComparison(context, node, true, elseInstead);
   }
-  // Where it holds, the subject is what the pattern took of it, and its parts what the pattern
-  // tested them to be; where it fails, what it left.
-  const whenTrue = never ? neverType : matched;
-  context.narrowing.recordTest(node, node.subject, { whenTrue, whenFalse: left, parts });
+  // Where it holds, the subject is what the pattern took of it, its variants those it may take,
+  // and its parts what the pattern tested them to be; where it fails, what it left.
+  const variants = variantsMatched(checker.typeRules, { subject: whole, matched }, shape);
+  const whenTrue = { type: never ? neverType : matched, variants };
+  context.narrowing.recordTest(node, node.subject, {
+    whenTrue: { known: whenTrue, parts, bound: walked.bound },
+    whenFalse: left,
+  });
   return boolType;
 }
 
 /**
- * The facts a case's guard reads where `before` held before the `match`: its subject, and its
- * parts, as its pattern, `walked`, took them of what the cases before it left, `remaining`
- * (proposal 19, Rule 2); `before` where the pattern was refused.
+ * The facts a case's guard reads where `before` held before the `match`: its subject, its parts
+ * and the names it binds, as its pattern, `walked`, took them of what the cases before it left,
+ * `left` (proposal 19, Rules 2 and 3); `before` where the pattern was refused. The variants left
+ * are asked only where something can know of them: the subject is a value narrowing knows, or the
+ * pattern binds names.
  */
 function caseFacts(
   context: BodyContext,
   before: Facts,
   subject: Expression,
-  { walked, remaining }: { readonly walked: WalkedPattern; readonly remaining: Type },
+  { walked, left }: { readonly walked: WalkedPattern; readonly left: CaseLeft },
 ): Facts {
   if (walked.refused) {
     return before;
   }
-  const taken = meetOf(walked.matched, remaining, context.checker.typeRules);
-  return context.narrowing.holding(before, subject, taken, walked.parts);
+  const { narrowing, checker } = context;
+  const rules = checker.typeRules;
+  const type = meetOf(walked.matched, left.type, rules);
+  const { bound } = walked;
+  const asked = narrowing.isStable(subject) || bound.length > 0;
+  const variants = asked
+    ? meetVariants(
+        left.variants(),
+        variantsMatched(rules, { subject: left.subject, matched: walked.matched }, walked.shape),
+      )
+    : undefined;
+  return narrowing.holding(before, subject, {
+    known: { type, variants },
+    parts: walked.parts,
+    bound,
+  });
+}
+
+/** What the cases before a case leave of its subject: its type, and the variants it may hold. */
+interface CaseLeft {
+  readonly subject: Type;
+  readonly type: Type;
+  readonly variants: () => Variants | undefined;
 }
 
 /** A case as exhaustiveness and later cases see it, and where its pattern is written. */
@@ -163,11 +210,17 @@ function reportCoverage(
     node,
     subject,
     refused,
-  }: { readonly node: Match; readonly subject: Type; readonly refused: boolean },
+    possible,
+  }: {
+    readonly node: Match;
+    readonly subject: Type;
+    readonly refused: boolean;
+    readonly possible: Variants | undefined;
+  },
   cases: readonly CoveringCase[],
 ): void {
   const { checker } = context;
-  const { missing, unreachable, ruledOut } = analyzedCases(checker, subject, cases);
+  const { missing, unreachable, ruledOut } = analyzedCases(checker, subject, cases, possible);
   if (missing.length > 0 && !refused) {
     const text = missing.map((shape) => witnessText(checker, shape, subject)).join(', ');
     context.report(checkerDiagnostics.nonExhaustiveMatch(node.subject.span, text));

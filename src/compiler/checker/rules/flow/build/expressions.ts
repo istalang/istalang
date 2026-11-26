@@ -152,7 +152,7 @@ function index(builder: FlowBuilder, node: Index): ValueId {
   const read = builder.body.fieldReadOf(node);
   const into = builder.temporaryOf(node);
   if (read !== undefined) {
-    const part = partOfField(read, key);
+    const part = partOfField(builder, read, key);
     builder.emit({ op: 'read', site: node, into, from: container, part });
     return into;
   }

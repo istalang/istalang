@@ -11,8 +11,13 @@
  * reads: one past its budget stays among what is left, even asked again with the budget holding,
  * so the retry never changes what a match leaves. What is left only narrows a binder and decides
  * an `is` true, so the wider answer is sound and reports nothing.
+ *
+ * Of an enum's value, what earlier cases leave is also which variants it may still hold
+ * (`variantsLeft`, proposal 19 Rule 3): those a value of which still reaches a later case, asked as
+ * a member is (`isTakenWhole`).
  */
 
+import type { Variants } from '../../../contexts/narrowing.ts';
 import { differenceOf, isTestable, unionOf } from '../../../types/algebra/index.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
 import { mustHold } from '../../../types/type/answers.ts';
@@ -20,8 +25,9 @@ import { membersOf, type Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import type { CaseShape } from './exhaustiveness.ts';
 import { analyzedCases } from './outside-values.ts';
-import { anyShape } from './shape-forms.ts';
+import { anyShape, type Shape } from './shape-forms.ts';
 import { memberShape, type ShapeChecker } from './shapes.ts';
+import { variantProbesOf } from './variant-evidence.ts';
 
 /**
  * A case as a later case's remaining type reads it: beside its shape, what it surely matches,
@@ -49,7 +55,14 @@ export function remainingOf(
     members.filter(
       (member) =>
         !mustHold(isBelow(member, taken, rules), 'fails') &&
-        (taking.length === 0 || !isTakenWhole(checker, subject, taking, member)),
+        (taking.length === 0 ||
+          !isTakenWhole(
+            checker,
+            { subject, taking },
+            {
+              shape: subject.kind === 'union' ? memberShape(member, anyShape) : anyShape,
+            },
+          )),
     ),
     rules,
   );
@@ -60,18 +73,39 @@ export function remainingOf(
 }
 
 /**
- * Whether no value of `member`, of `subject` or the subject itself, reaches a case after `taking`.
+ * Whether no value of `subject` of the shape `probe`, a member's or a variant's every value, reaches
+ * a case after `taking`, which cover after the variants outside `possible` where given.
  */
 function isTakenWhole(
   checker: ShapeChecker,
-  subject: Type,
-  taking: readonly CaseShape[],
-  member: Type,
+  { subject, taking }: { readonly subject: Type; readonly taking: readonly CaseShape[] },
+  probe: { readonly shape: Shape; readonly possible?: Variants | undefined },
 ): boolean {
-  const probe = {
-    shape: subject.kind === 'union' ? memberShape(member, anyShape) : anyShape,
-    guarded: false,
-  };
-  const { unreachable } = analyzedCases(checker, subject, [...taking, probe]);
+  const cases = [...taking, { shape: probe.shape, guarded: false }];
+  const { unreachable } = analyzedCases(checker, subject, cases, probe.possible);
   return unreachable.includes(taking.length);
+}
+
+/**
+ * The variants of the enum `subject` is of, of `possible` (any where undefined), a value of which
+ * still reaches a case after `cases`, those of them without a guard counting; undefined for a
+ * subject of no enum.
+ */
+export function variantsLeft(
+  checker: ShapeChecker,
+  subject: Type,
+  possible: Variants | undefined,
+  cases: readonly CaseShape[],
+): Variants | undefined {
+  const probes = variantProbesOf(checker.typeRules, subject);
+  if (probes === undefined) {
+    return undefined;
+  }
+  const taking = cases.filter(({ guarded }) => !guarded);
+  const left = probes.filter(
+    ({ name, whole }) =>
+      (possible === undefined || possible.has(name)) &&
+      !isTakenWhole(checker, { subject, taking }, { shape: whole, possible }),
+  );
+  return new Set(left.map(({ name }) => name));
 }

@@ -125,12 +125,14 @@ export interface LookupQueries {
   readonly typeOfNode: (module: ModuleId, node: TypeNode) => Type | undefined;
   /**
    * What a value of `type` has, as `module` sees it; read through `access`, only the methods a
-   * call through it may choose (a method taking `&self` needs a place, §7.3).
+   * call through it may choose (a method taking `&self` needs a place, §7.3); of an enum's value
+   * tests proved holds `variant`, that variant's fields (proposal 19, Rule 3).
    */
   readonly accessibleMembersOf: (
     module: ModuleId,
     type: Type,
     access?: MemberAccess,
+    variant?: string,
   ) => TypeMembers;
   /** The functions visible under a member name at this call, or undefined for an unqualified call. */
   readonly memberCallTargets: (
@@ -170,6 +172,7 @@ export const joinedFacts = [
   'patternFieldsOf',
   'chainOf',
   'fieldReadOf',
+  'provenVariantOf',
   'declaredTypeOf',
   'fieldGivenBy',
   'keyFieldsOf',

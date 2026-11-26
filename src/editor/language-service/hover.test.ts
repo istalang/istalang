@@ -34,6 +34,15 @@ describe('hover', () => {
     expect(tested('  if val‸ue != none: value + 1 else: 0')).toEqual(['(variable) value: Int?']);
   });
 
+  it('shows the field a value tests proved holds one variant reads (proposal 19, Rule 3)', () => {
+    const shown = hover(
+      'enum Decision { Approved, Rejected(by: String) }',
+      'fn f(d: Decision) -> String:',
+      '  if d is Rejected(...): d.b‸y else: ""',
+    );
+    expect(shown?.code).toEqual(['(field) by: String']);
+  });
+
   it("shows a variable's type, at its uses and where it is declared", () => {
     expect(hover('fn f() -> Int:', '  let co‸unt = 1', '  count')?.code).toEqual([
       '(variable) count: Int',

@@ -17,6 +17,7 @@ import type { Expression, Index } from '../../../../syntax/expressions/index.ts'
 import { type PlaceStep, placePath } from '../../../../syntax/expressions/places.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
 import type { Argument, Part, Place, ValueId } from '../../../surface/flow-ir.ts';
+import { variantFieldsOf } from '../../../surface/named-variants.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall, resolvedCall, valueAt } from './implicit-calls.ts';
@@ -120,11 +121,11 @@ function partAt(builder: FlowBuilder, step: PlaceStep): Part {
     // A member checking found no field for names the field all the same.
     const of = builder.body.typeOf(step.target) ?? errorType;
     const named: Part = { kind: 'step', step: { kind: 'field', of, name: step.member.text } };
-    return read === undefined ? named : partOfField(read);
+    return read === undefined ? named : partOfField(builder, read);
   }
   return read === undefined
     ? unreachable('An element is no part of its container.')
-    : partOfField(read, builder.expression(step.index));
+    : partOfField(builder, read, builder.expression(step.index));
 }
 
 /** Runs `change` on `entered` as it stands now: through its containers, or where it is. */
@@ -215,15 +216,22 @@ function within(place: Place, part: Part, site: Expression): Place {
 }
 
 /**
- * The part a field read reaches: a field by name or position, or the one `key`, a key of several
- * names an index reads with, names.
+ * The part a field read reaches: a field by name or position, a proven variant's field, or the one
+ * `key`, a key of several names an index reads with, names.
  */
-export function partOfField(read: FieldRead, key?: ValueId): Part {
+export function partOfField(builder: FlowBuilder, read: FieldRead, key?: ValueId): Part {
   switch (read.kind) {
     case 'position':
       return { kind: 'step', step: { kind: 'field', of: read.on, name: read.name } };
     case 'named':
       return { kind: 'step', step: { kind: 'field', of: read.on, name: read.name } };
+    case 'variant': {
+      const { variant, index } = read;
+      const field =
+        variantFieldsOf(builder.inputs.checker, read.on, variant)[index] ??
+        unreachable(`No field ${index} of the variant '${variant}' a read reaches.`);
+      return { kind: 'step', step: { kind: 'variantField', variant, index, type: field.type } };
+    }
     case 'required':
       return { kind: 'required', on: read.on, required: read.required };
     case 'keyed':

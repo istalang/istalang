@@ -8,7 +8,8 @@ import { entityOfName, stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import type { VariableEntity } from '../../../binder/entities.ts';
 import type { PathStep } from '../../contexts/narrowing.ts';
 import { intType } from '../../types/type/primitives.ts';
-import { assume, forgettingPath, knownType, noFacts } from './facts.ts';
+import { noProgramRules } from '../../types/type/type-rules.test-kit.ts';
+import { assume, forgettingPath, knownOf, noFacts } from './facts.ts';
 
 /** A variable to root paths at: `b`, of a module declaring it. */
 function root(): VariableEntity {
@@ -26,9 +27,13 @@ const position = (index: number): PathStep => ({ kind: 'position', index });
 describe('facts on paths', () => {
   const b = root();
   const knowing = (...paths: (readonly PathStep[])[]) =>
-    paths.reduce((facts, steps) => assume(facts, { root: b, steps }, intType), noFacts);
+    paths.reduce(
+      (facts, steps) =>
+        assume(facts, { root: b, steps }, { learned: { type: intType }, rules: noProgramRules }),
+      noFacts,
+    );
   const knows = (facts: ReturnType<typeof knowing>, steps: readonly PathStep[]) =>
-    knownType(facts, { root: b, steps }) !== undefined;
+    knownOf(facts, { root: b, steps }) !== undefined;
 
   it('tells a field named 0 from the item at position 0', () => {
     const facts = knowing([field('0')]);
