@@ -15,7 +15,7 @@
  *   are declared here with their parts' types.
  */
 
-import type { Is, Match } from '../../../../syntax/expressions/index.ts';
+import type { Expression, Is, Match } from '../../../../syntax/expressions/index.ts';
 import { casesOf } from '../../../../syntax/expressions/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
@@ -32,7 +32,8 @@ import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
 import { remainingOf, type TakingCase } from '../../patterns/exhaustiveness/remaining.ts';
 import { witnessText } from '../../patterns/exhaustiveness/shapes.ts';
 import { checkPattern } from '../../patterns/matching.ts';
-import { decideComparison } from '../operators/decided-conditions.ts';
+import type { WalkedPattern } from '../../patterns/walk/index.ts';
+import { decideComparison, writesElse } from '../operators/decided-conditions.ts';
 import { Branches } from './branches.ts';
 
 export function checkMatch(context: BodyContext, node: Match, expected: Type | undefined): Type {
@@ -50,15 +51,8 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
     refused ||= walked.refused;
     recordPatternKeys(context, matchCase.pattern, keyOwnerOfValue(context, node.subject));
     const ruledOut = cantMatch(tests);
-    // The case's guard and body read the subject as what its pattern took of what the cases
-    // before it left (proposal 19, Rule 2); the body, the guard holding too.
-    const matching = walked.refused
-      ? before
-      : narrowing.holding(
-          before,
-          node.subject,
-          meetOf(walked.matched, remaining, context.checker.typeRules),
-        );
+    // The body reads what the guard does, the guard holding too.
+    const matching = caseFacts(context, before, node.subject, { walked, remaining });
     const { guard } = matchCase;
     const guarded =
       guard !== undefined && !ruledOut
@@ -101,7 +95,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
  */
 export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
-  const { tests, surely, shape, takesAnything, refused, matched } = checkPattern(
+  const { tests, surely, shape, takesAnything, refused, matched, parts, bindings } = checkPattern(
     context,
     node.pattern,
     subject,
@@ -120,16 +114,37 @@ export function checkIs(context: BodyContext, node: Is): Type {
   // Always false where only values outside the subject's type reach the pattern, as a case would.
   const never =
     cantMatch(tests) || analyzedCases(context.checker, whole, [taking]).ruledOut.length > 0;
+  // `else:` in place of an `is` binding a name would lose the name.
+  const elseInstead = () => bindings.length === 0 && writesElse(context, node, [node.subject]);
   if (never) {
-    decideComparison(context, node, false);
+    decideComparison(context, node, false, elseInstead);
   } else if (!takesAnything && isPrimitive(left, 'Never')) {
     // Always true where the pattern leaves nothing of its subject, as a case would.
-    decideComparison(context, node, true);
+    decideComparison(context, node, true, elseInstead);
   }
-  // Where it holds, the subject is what the pattern took of it; where it fails, what it left.
+  // Where it holds, the subject is what the pattern took of it, and its parts what the pattern
+  // tested them to be; where it fails, what it left.
   const whenTrue = never ? neverType : matched;
-  context.narrowing.recordTest(node, node.subject, { whenTrue, whenFalse: left });
+  context.narrowing.recordTest(node, node.subject, { whenTrue, whenFalse: left, parts });
   return boolType;
+}
+
+/**
+ * The facts a case's guard reads where `before` held before the `match`: its subject, and its
+ * parts, as its pattern, `walked`, took them of what the cases before it left, `remaining`
+ * (proposal 19, Rule 2); `before` where the pattern was refused.
+ */
+function caseFacts(
+  context: BodyContext,
+  before: Facts,
+  subject: Expression,
+  { walked, remaining }: { readonly walked: WalkedPattern; readonly remaining: Type },
+): Facts {
+  if (walked.refused) {
+    return before;
+  }
+  const taken = meetOf(walked.matched, remaining, context.checker.typeRules);
+  return context.narrowing.holding(before, subject, taken, walked.parts);
 }
 
 /** A case as exhaustiveness and later cases see it, and where its pattern is written. */

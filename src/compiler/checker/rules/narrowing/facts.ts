@@ -6,6 +6,8 @@
  *   position), so a field `"0"` and position 0 never meet.
  * - A route a test proves no value takes (its type `Never`) runs nowhere; it keeps what it knew,
  *   so code checked there reads as it would have, and joins ignore it.
+ * - A path's facts lie beside its parts': forgetting a value forgets its parts with it, and a part
+ *   is one whose key extends the value's by whole steps (`.v` is no part of `.vw`).
  * - Where routes meet, a value keeps a fact only when every route that runs knows it: the union of
  *   what each knows. A route knowing nothing of it reads it as declared, which no fact narrows.
  */
@@ -51,10 +53,36 @@ export function unreachable(facts: Facts): Facts {
   return facts.reachable ? { reachable: false, known: facts.known } : facts;
 }
 
-/** `facts`, knowing nothing of the values `forgets` says may have changed, nor of their parts. */
-export function forgetting(facts: Facts, forgets: (root: VariableEntity) => boolean): Facts {
-  const kept = [...facts.known].filter(([root]) => !forgets(root));
-  return kept.length === facts.known.size ? facts : { ...facts, known: new Map(kept) };
+/**
+ * `facts`, knowing nothing of the value `path` reaches and its parts; with `partsOnly`, of its
+ * parts alone, the value keeping what is known of it.
+ */
+export function forgettingPath(facts: Facts, path: ValuePath, partsOnly = false): Facts {
+  const paths = facts.known.get(path.root);
+  if (paths === undefined) {
+    return facts;
+  }
+  const base = stepsKey(path.steps);
+  const kept = [...paths].filter(([key]) => !reaches(base, key, partsOnly));
+  if (kept.length === paths.size) {
+    return facts;
+  }
+  const known = new Map(facts.known);
+  if (kept.length === 0) {
+    known.delete(path.root);
+  } else {
+    known.set(path.root, new Map(kept));
+  }
+  return { ...facts, known };
+}
+
+/** Whether the value keyed `key` is the one keyed `base`, unless `partsOnly`, or a part of it. */
+function reaches(base: string, key: string, partsOnly: boolean): boolean {
+  if (key === base) {
+    return !partsOnly;
+  }
+  const next = key[base.length];
+  return key.startsWith(base) && (next === '.' || next === '#');
 }
 
 /** What holds wherever any of `routes` leads (the module's banner). */

@@ -26,6 +26,10 @@
  *   its shape for exhaustiveness are both read. It acts as a guard for exhaustiveness where it
  *   compares by more than `==` against a literal or variant, tests one field twice, or is a range
  *   (§11.3).
+ * - What a pattern's parts prove of their own values is gathered as it walks them (`parts`): a part
+ *   reached by fields and tuple items alone, tested to hold less than its type, holds that where
+ *   the pattern matches (proposal 19). An or-pattern's alternatives each walk on their own, so no
+ *   part of one proves anything of the whole.
  * - What tools read of a pattern being written is recorded as the walk takes it (../matching.ts):
  *   the type each pattern and part is matched against, and the fields a struct or call pattern
  *   names, so no tool walks a pattern again.
@@ -46,15 +50,18 @@ import { unparenthesizedPattern } from '../../../../syntax/patterns.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { PartProof, PathStep } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkExplicitDiscard } from '../../../rules/disposal/must-use.ts';
 import {
   cantMatch,
   neverTest,
   type PartBinding,
+  type PartStep,
   type PatternTest,
   type TargetBinding,
 } from '../../../surface/checked-pattern.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import type { PatternName } from '../../../types/written/pattern-types.ts';
@@ -89,6 +96,8 @@ export interface WalkedPattern {
   readonly surely: Type;
   /** What of its subject it takes where it matches: what `case P as x` binds `x` to. */
   readonly matched: Type;
+  /** What it proves of its subject's parts where it matches (the module's banner). */
+  readonly parts: readonly PartProof[];
   /**
    * Whether it takes any value of any type: `_`, or a name it binds, through `as` too; or a pattern
    * refused after a report, taken as anything so its one mistake is reported once.
@@ -121,6 +130,7 @@ export function walkPattern(
     shape: rowOf(rules, own, take),
     surely: surelyOf(rules, take, { own, left: subject.type }),
     matched: matched.type,
+    parts: walk.parts,
     takesAnything: anything === true,
     refused: walk.refused,
   };
@@ -155,6 +165,8 @@ export function walkTargets(
 interface Walk extends KindWalk {
   /** The struct pattern whose written type arguments are its value's type's (`walkTargets`). */
   readonly typed: StructPattern | undefined;
+  /** What the parts walked so far prove of their values (`WalkedPattern.parts`). */
+  readonly parts: PartProof[];
 }
 
 /**
@@ -176,6 +188,7 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
     refutable,
     found: [],
     bindings: [],
+    parts: [],
     bind: (target, part) => {
       if (target.kind === 'Identifier' && !isUnnamed(target.text)) {
         walk.bindings.push({ name: target, ...part });
@@ -193,13 +206,42 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
   return walk;
 }
 
+/** `node` matched at `part`, noting what it proves of the part (`WalkedPattern.parts`). */
+function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart): Matched {
+  const matched = takeMatchedAt(walk, written, part);
+  const steps = walk.refutable && part.path.length > 0 ? stepsAlong(part.path) : undefined;
+  const { type } = matched.part;
+  if (steps !== undefined && !sameNormalForm(type, ownTypeOf(part))) {
+    walk.parts.push({ steps, type });
+  }
+  return matched;
+}
+
+/**
+ * The steps narrowing knows a part by, from the value it is part of: its fields and tuple items, a
+ * member or downcast selected on the way the same value; undefined past any other step.
+ */
+function stepsAlong(path: readonly PartStep[]): readonly PathStep[] | undefined {
+  const steps: PathStep[] = [];
+  for (const step of path) {
+    if (typeof step === 'number') {
+      steps.push({ kind: 'position', index: step });
+    } else if (step.kind === 'field') {
+      steps.push({ kind: 'field', name: step.name });
+    } else if (step.kind !== 'member' && step.kind !== 'downcast') {
+      return undefined;
+    }
+  }
+  return steps;
+}
+
 /**
  * `node` matched at `part`: an or-pattern's alternatives each on its own, a name binding the part
  * and an as-pattern's inner pattern, each binding what earlier cases left of it (Rule 14.4), a call
  * pattern naming no variant, or braces after a variant's name, refused before anything else is
  * asked of them (`refusedCall`, `refusedBraces`), any other pattern as `takeSelecting` takes it.
  */
-function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart): Matched {
+function takeMatchedAt(walk: Walk, written: Pattern | PatternPart, part: ValuePart): Matched {
   const node =
     written.kind === 'ParenthesizedPattern' ? unparenthesizedPattern(written.pattern) : written;
   walk.context.patterns.recordMatched(node, ownTypeOf(part));

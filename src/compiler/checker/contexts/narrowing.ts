@@ -13,7 +13,7 @@
 
 import type { VariableEntity } from '../../binder/entities.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
+import type { Expression, MemberAccess, TupleElement } from '../../syntax/expressions/index.ts';
 import type { Lambda } from '../../syntax/expressions/lambdas.ts';
 import type { Loop } from '../../syntax/statements/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
@@ -45,10 +45,21 @@ export interface Outcomes {
   readonly whenFalse: Facts;
 }
 
-/** What a test proves of the value it tests: its type where the test holds, and where it fails. */
+/**
+ * What a test proves of the value it tests: its type where the test holds, and where it fails; and
+ * of its parts a pattern tested, each by its steps from the value, the type each holds where it
+ * holds (`b is Box{v is Int}`: `.v` holds an `Int`).
+ */
 export interface Proof {
   readonly whenTrue: Type;
   readonly whenFalse: Type;
+  readonly parts?: readonly PartProof[] | undefined;
+}
+
+/** A part of a tested value, by its steps from it, and the type it holds where the test holds. */
+export interface PartProof {
+  readonly steps: readonly PathStep[];
+  readonly type: Type;
 }
 
 /** The facts of the body being checked, as its constructs read and extend them. */
@@ -61,9 +72,27 @@ export interface Narrowing {
    * The type `read`, a read of `variable`, declared as `declared`, reads as where checking stands:
    * what the facts know of it, the read recorded as narrowed, else `declared`.
    */
-  readonly readAs: (read: Identifier, variable: VariableEntity, declared: Type) => Type;
-  /** `facts`, knowing that `subject`, where narrowing can know of its value, holds `type`. */
-  readonly holding: (facts: Facts, subject: Expression, type: Type) => Facts;
+  readonly readAs: (
+    read: Identifier | MemberAccess,
+    variable: VariableEntity,
+    declared: Type,
+  ) => Type;
+  /**
+   * The type `read`, a stored field's or a tuple item's read of a value narrowing may know of,
+   * `declared` as its target reads, reads as where checking stands: what the facts know of it,
+   * the read recorded as narrowed, else `declared`.
+   */
+  readonly readPartAs: (read: MemberAccess | TupleElement, declared: Type) => Type;
+  /**
+   * `facts`, knowing that `subject`, where narrowing can know of its value, holds `type`, and each
+   * of its `parts` the type it gives.
+   */
+  readonly holding: (
+    facts: Facts,
+    subject: Expression,
+    type: Type,
+    parts?: readonly PartProof[],
+  ) => Facts;
   /** Notes that `test`, just checked, proves `proof` of `subject`, where it tests a known value. */
   readonly recordTest: (test: Expression, subject: Expression, proof: Proof) => void;
   /**
@@ -96,6 +125,8 @@ export interface Narrowing {
   readonly capturedBy: (node: Lambda | FunctionDeclaration) => Facts;
   /** The type the variable `read` names was declared with, where narrowing narrowed the read. */
   readonly narrowedFrom: (read: Expression) => Type | undefined;
+  /** Whether narrowing can know of the value `read`, checked already, reads: a stable path. */
+  readonly isStable: (read: Expression) => boolean;
   /** Whether the facts where checking stand know something of the value `read` reads. */
   readonly knows: (read: Expression) => boolean;
   /**
@@ -110,6 +141,11 @@ export interface Narrowing {
    * it: it reads as declared, and nothing is known of it from here on.
    */
   readonly passWhole: (read: Expression) => void;
+  /**
+   * Notes that `place` is passed by `&`, as a receiver or an argument, to a callee that may change
+   * its parts, though not what it is: nothing is known of them from here on.
+   */
+  readonly changedWithin: (place: Expression) => void;
 }
 
 /** What a piece of work gave, and the facts where it ended. */

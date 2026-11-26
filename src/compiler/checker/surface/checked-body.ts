@@ -324,7 +324,7 @@ export interface BodyFacts {
    * The type the value `read` reads was declared with, where narrowing narrowed the read (proposal
    * 19, Rule 2): its type is then what the value holds there; undefined for any other read.
    */
-  readonly narrowedFrom: (read: Identifier) => Type | undefined;
+  readonly narrowedFrom: (read: Expression) => Type | undefined;
   /** What the body produces: `T` for an async function returning `Future<T>`. */
   readonly result: Type;
 }

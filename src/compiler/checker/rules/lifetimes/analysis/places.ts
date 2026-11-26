@@ -29,7 +29,7 @@ interface PlaceTarget {
 
 export function placeTarget(analysis: BodyAnalysis, state: FlowState, place: Place): PlaceTarget {
   const root = analysis.canonOf(state, place.root) ?? place.root;
-  const through = place.path.findLastIndex((part) => readKindOf(part) === 'through');
+  const through = place.path.findLastIndex(({ part }) => readKindOf(part) === 'through');
   const type = analysis.nodes.typeOf(root);
   if (through >= 0 && type !== undefined) {
     return {

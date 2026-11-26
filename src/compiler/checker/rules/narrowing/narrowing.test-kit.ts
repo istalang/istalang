@@ -5,10 +5,19 @@ import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts
 import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
-/** The codes a narrowed operand's operator, or a value's fit, is refused with. */
-export const operatorTypes = 5016;
-export const typeMismatch = 5001;
+/**
+ * The codes narrowing's tests expect: an operand's operator or a value's fit refused, a test
+ * decided, a case no value reaches.
+ */
+export const {
+  operatorTypes: { code: operatorTypes },
+  typeMismatch: { code: typeMismatch },
+  decidedCondition: { code: decidedCondition },
+  heldNoValue: { code: heldNoValue },
+  unreachableCase: { code: unreachableCase },
+} = checkerDiagnostics;
 
 /** The codes `source`, a module, is reported with. */
 export function codes(source: string): readonly number[] {

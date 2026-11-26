@@ -10,6 +10,7 @@
  */
 
 import type { ModuleId } from '../../../program/program.ts';
+import type { MemberAccess } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FoundField } from '../../surface/checked-field.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
@@ -56,6 +57,20 @@ export function meansSomething({ field, methods, getters, keyed }: NamedMembers)
     [methods, getters].some(({ met, unmet }) => met.length + unmet.length > 0) ||
     keyed.length > 0
   );
+}
+
+/**
+ * What `access`, `x.name` written in `module`, may mean on its target read as `type`: what a method
+ * call's receiver looks its member up by (§6.2).
+ */
+export function membersOfAccess(
+  checker: CheckerContext,
+  module: ModuleId,
+  access: MemberAccess,
+  type: Type,
+): NamedMembers {
+  const producer = checker.producerOf(module, access.target, type);
+  return membersNamed(checker, module, access.member.text, producer);
 }
 
 /** What `x.name` may mean on a receiver of type `receiver`, written in `module`. */

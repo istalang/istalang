@@ -5,10 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { reported } from '../../check.test-kit.ts';
-import { gives } from './narrowing.test-kit.ts';
-
-const operatorTypes = 5016;
-const decidedCondition = 5421;
+import { decidedCondition, gives, operatorTypes } from './narrowing.test-kit.ts';
 
 describe('a test runs as the match taking its value apart', () => {
   it.each([

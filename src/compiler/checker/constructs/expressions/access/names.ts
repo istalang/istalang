@@ -37,7 +37,7 @@ export function checkName(
   node: Identifier,
   expected: Type | undefined,
 ): Type {
-  return entityValueType(context, node, context.useEntity(node), expected);
+  return entityValueType(context, { name: node, read: node }, context.useEntity(node), expected);
 }
 
 /**
@@ -83,18 +83,25 @@ function bareStructAccepts(context: BodyContext, name: Identifier): Admits | und
     );
 }
 
-/** The type of the value `entity` denotes where `node` names it. */
+/** A name naming a variable, and the read it names it in: itself, or a namespace member's access. */
+interface NamedRead {
+  readonly name: Identifier;
+  readonly read: Identifier | MemberAccess;
+}
+
+/** The type of the value `entity` denotes where `named.name` names it, in `named.read`. */
 export function entityValueType(
   context: BodyContext,
-  node: Identifier,
+  named: NamedRead,
   entity: Entity | undefined,
   expected: Type | undefined,
 ): Type {
+  const node = named.name;
   switch (entity?.kind) {
     case undefined:
       return errorType;
     case 'variable':
-      return readVariable(context, node, entity);
+      return readVariable(context, named, entity);
     case 'functions': {
       const functions = namedFunctions(context, node);
       return functions === undefined ? errorType : checkFunctionValue(context, functions, expected);
@@ -139,7 +146,11 @@ function contextConstantRead(
 }
 
 /** Reading a local named function acquires a closure, or selects the callee of a value call. */
-function readVariable(context: BodyContext, name: Identifier, variable: VariableEntity): Type {
+function readVariable(
+  context: BodyContext,
+  { name, read }: NamedRead,
+  variable: VariableEntity,
+): Type {
   if (variable.owner.kind === 'ContextConstantDeclaration') {
     return contextConstantRead(context, name, variable.owner);
   }
@@ -148,7 +159,7 @@ function readVariable(context: BodyContext, name: Identifier, variable: Variable
     const declared =
       declaredOutsideBodies(context.checker, variable) ?? context.variables.typeOf(variable);
     // As the tests known to hold here narrow it (proposal 19, Rule 2).
-    return context.narrowing.readAs(name, variable, declared);
+    return context.narrowing.readAs(read, variable, declared);
   }
   const type = context.functions.typeOfFunction(context, name, variable);
   if (type.kind !== 'error' && local.kind === 'FunctionDeclaration') {

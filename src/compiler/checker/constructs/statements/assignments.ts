@@ -287,7 +287,9 @@ function assignPart(
 function assignedPlace(context: BodyContext, written: Expression): Type {
   const target = unparenthesized(written);
   if (target.kind !== 'Identifier') {
-    return checkChangedPlace(context, target, 'assigned');
+    const type = checkChangedPlace(context, target, 'assigned');
+    // A part narrowing narrowed is written whole, as declared, as a variable is (proposal 19).
+    return type.kind === 'error' ? type : (context.narrowing.narrowedFrom(target) ?? type);
   }
   const entity = context.useEntity(target);
   if (entity === undefined) {

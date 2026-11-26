@@ -9,12 +9,19 @@
  * - A `const` a sugar holds an operand in (checker/desugaring/core-nodes.ts `heldConstant`) is that
  *   operand, which changes no more than the constant does: `none != n < 3` teaches of `n` what it
  *   tests of the constant holding it, and a read of either reads it.
+ * - A path goes on through a stored field, by its name, and a tuple's item, by its position (§7.2:
+ *   a value is copied whole, so its parts change only where it does). A getter and a keyed member
+ *   are calls, so a path ends before them, as at an index, a call, a handle and an optional chain.
+ *   Which read a member is, checking says (`storedField`), so `pathOf` reads checked nodes only.
+ * - Before a node is checked, its path as written (`writtenPath`, `writtenPathOf`) reads its
+ *   members as fields: facts only ever know of stored ones, so asking them by it is safe, and what
+ *   may change a value is read off the source by it (changes.ts).
  */
 
 import type { Entity, VariableEntity, VariableOwner } from '../../../binder/entities.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Expression, MemberAccess } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { ValuePath } from '../../contexts/narrowing.ts';
+import type { PathStep, ValuePath } from '../../contexts/narrowing.ts';
 import { originOf } from '../../contexts/synthesized.ts';
 
 /** What finding a value's path reads of the body. */
@@ -22,21 +29,93 @@ export interface PathReads {
   readonly entityOf: (name: Identifier) => Entity | undefined;
   /** Whether only the code in view changes `variable`, so what a test there proves of it holds. */
   readonly isNarrowable: (variable: VariableEntity) => boolean;
+  /** The name of the stored field `access`, checked, reads; undefined for any other read. */
+  readonly storedField: (access: MemberAccess) => string | undefined;
 }
 
-/** The value `node` reads, where narrowing can know of it; undefined for any other expression. */
-export function pathOf(reads: PathReads, node: Expression): ValuePath | undefined {
+/** The name of the field `access` reads, as a path's step; undefined where it reads none. */
+type StepReading = (access: MemberAccess) => string | undefined;
+
+/** A member read as written, a field: what a path as written reads every member as. */
+const asWritten: StepReading = (access) => access.member.text;
+
+/**
+ * A path as written: the name it starts at, a variable's or a namespace's member, and its steps; one
+ * ending at an index (`indexed`) reaches the container's path, past which no path goes.
+ */
+export interface WrittenPath {
+  readonly root: Identifier;
+  readonly steps: readonly PathStep[];
+  readonly indexed: boolean;
+}
+
+/**
+ * `node`'s path as written, each member read by `fieldOf` (as written, by default), one naming an
+ * entity (`entityOf`) being a namespace's, so the path's root; undefined past an optional chain, a
+ * call, a handle or a member `fieldOf` reads no field of.
+ */
+export function writtenPath(
+  node: Expression,
+  entityOf: (name: Identifier) => Entity | undefined,
+  fieldOf: StepReading = asWritten,
+): WrittenPath | undefined {
+  const along = (inner: Expression) => writtenPath(inner, entityOf, fieldOf);
   switch (node.kind) {
     case 'Parenthesized':
-      return pathOf(reads, node.expression);
+      return along(node.expression);
     case 'Identifier':
-      return namedPath(reads, node);
-    case 'MemberAccess':
+      return { root: node, steps: [], indexed: false };
+    case 'MemberAccess': {
+      if (node.isOptional) {
+        return undefined;
+      }
       // A member naming an entity is a namespace's or a type's, never a field (which names none).
-      return namedPath(reads, node.member);
+      if (entityOf(node.member) !== undefined) {
+        return { root: node.member, steps: [], indexed: false };
+      }
+      const name = fieldOf(node);
+      return name === undefined ? undefined : stepped(along(node.target), { kind: 'field', name });
+    }
+    case 'TupleElement':
+      return node.isOptional
+        ? undefined
+        : stepped(along(node.target), { kind: 'position', index: node.element });
+    case 'Index': {
+      const container = node.isOptional ? undefined : along(node.target);
+      return container === undefined ? undefined : { ...container, indexed: true };
+    }
     default:
       return undefined;
   }
+}
+
+/** The value `node`, checked, reads, where narrowing can know of it; undefined otherwise. */
+export function pathOf(reads: PathReads, node: Expression): ValuePath | undefined {
+  return valuePath(reads, writtenPath(node, reads.entityOf, reads.storedField));
+}
+
+/**
+ * The value `node` reads as written, its members read as fields whether checked or not (the
+ * module's banner); undefined where it reads none narrowing can know of.
+ */
+export function writtenPathOf(reads: PathReads, node: Expression): ValuePath | undefined {
+  return valuePath(reads, writtenPath(node, reads.entityOf));
+}
+
+/** The value `written` reaches, from a variable narrowing can know of, and through no index. */
+function valuePath(reads: PathReads, written: WrittenPath | undefined): ValuePath | undefined {
+  if (written === undefined || written.indexed) {
+    return undefined;
+  }
+  const root = namedPath(reads, written.root);
+  return root === undefined
+    ? undefined
+    : { root: root.root, steps: [...root.steps, ...written.steps] };
+}
+
+/** `path` stepped on by `step`, unless it ended at an index already. */
+function stepped(path: WrittenPath | undefined, step: PathStep): WrittenPath | undefined {
+  return path === undefined || path.indexed ? path : { ...path, steps: [...path.steps, step] };
 }
 
 /** The value `name` names, where it names a variable narrowing can know of. */

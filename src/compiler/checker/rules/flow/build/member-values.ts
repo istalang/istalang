@@ -4,7 +4,8 @@
  * getter's or a keyed index's read (§5.2, §10.2), the call checking resolved at the access, on that
  * value; so a read inside an optional chain reads, or calls the getter, on the value inside. Such a
  * read is one call, its value typed by what the function gives: a getter is passed the receiver
- * alone, a keyed index the member's name after it, as the key its call takes.
+ * alone, a keyed index the member's name after it, as the key its call takes. A field narrowing
+ * narrowed is read as stored, then into the member it holds there (parts.ts `narrowedRead`).
  */
 
 import type { Expression, MemberAccess } from '../../../../syntax/expressions/index.ts';
@@ -14,6 +15,7 @@ import { stringType } from '../../../types/type/primitives.ts';
 import { stepTarget } from './chains.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { resolvedCall } from './implicit-calls.ts';
+import { narrowedRead } from './parts.ts';
 import { partOfField } from './places.ts';
 
 /**
@@ -36,9 +38,9 @@ export function memberValue(
     return undefined;
   }
   const from = stepTarget(builder, link, access.target);
-  const value = into();
-  builder.emit({ op: 'read', site: access, into: value, from, part: partOfField(read) });
-  return value;
+  return narrowedRead(builder, access, into, (value) =>
+    builder.emit({ op: 'read', site: access, into: value, from, part: partOfField(read) }),
+  );
 }
 
 /** Whether a member read's call takes an argument after its receiver: a keyed index's key. */

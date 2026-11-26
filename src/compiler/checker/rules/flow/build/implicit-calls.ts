@@ -5,8 +5,6 @@
  * by `&` read where it stands (`valueAt`), and gives what is unknown.
  */
 
-import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { placePath } from '../../../../syntax/expressions/places.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Argument, Place, ValueId } from '../../../surface/flow-ir.ts';
 import type { ImplicitRole, ResolvedCall } from '../../../surface/resolved-call.ts';
@@ -67,18 +65,20 @@ function asArgument(passed: ValueId | Argument): Argument {
 
 /**
  * The value `place` holds now, read: a variable read at its name, then the part its path reaches,
- * each read of the type of the expression it ends at, its place's last parts being the last levels
- * of the place its site names.
+ * each read of the type its site has as stored; a step into the member a narrowed value holds, of
+ * that member (places.ts).
  */
 export function valueAt(builder: FlowBuilder, place: Place): ValueId {
   let value = place.root;
   if (builder.valueOf(value).kind === 'variable') {
     value = builder.read(place.root, place.name ?? place.site, builder.valueOf(place.root).type);
   }
-  const { root, steps } = placePath(place.site);
-  const levels = [root, ...steps].slice(-place.path.length);
-  for (const [index, part] of place.path.entries()) {
-    const read = builder.temporary(place.site, builder.body.typeOf(levels[index] as Expression));
+  for (const { part, site } of place.path) {
+    const type =
+      part.kind === 'step' && typeof part.step === 'object' && part.step.kind === 'member'
+        ? part.step.member
+        : (builder.body.narrowedFrom(site) ?? builder.body.typeOf(site));
+    const read = builder.temporary(place.site, type);
     builder.emit({ op: 'read', site: place.site, into: read, from: value, part });
     value = read;
   }

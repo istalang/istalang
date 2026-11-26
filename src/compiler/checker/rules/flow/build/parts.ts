@@ -11,9 +11,13 @@
  *   pattern's names are bound there, each a copy into its variable at its name.
  */
 
-import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type {
+  Expression,
+  MemberAccess,
+  TupleElement,
+} from '../../../../syntax/expressions/index.ts';
 import type { Pattern } from '../../../../syntax/patterns.ts';
-import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../../check.ts';
 import type {
   ArrayStep,
@@ -91,22 +95,35 @@ interface Matching {
 type MemberStep = Extract<PartStep, { readonly kind: 'member' }>;
 
 /**
- * The step `read`, a read naming a variable by `name` (itself, or a namespace's member), takes into
- * the member the variable's value holds where narrowing narrowed it (proposal 19, Rule 2): from the
- * declared type to the type read; none where it read as declared. The one home of how flow reads
- * a narrowed name, as a value or a place.
+ * The step `read` (a name, a namespace's member, a stored field's or a tuple item's read) takes
+ * into the member its value holds where narrowing narrowed it (proposal 19, Rule 2): from the
+ * declared type to the type read; none where it read as declared. The one home of how flow reads a
+ * narrowed value, as a value or a place.
  */
-export function narrowedStep(
-  builder: FlowBuilder,
-  name: Identifier,
-  read: Expression = name,
-): MemberStep | undefined {
-  const declared = builder.body.narrowedFrom(name);
+export function narrowedStep(builder: FlowBuilder, read: Expression): MemberStep | undefined {
+  const declared = builder.body.narrowedFrom(read);
   const type = builder.body.typeOf(read);
   // A read as wide as declared narrows nothing: one a call took whole (narrowing's `passWhole`).
   return declared === undefined || type === undefined || sameNormalForm(declared, type)
     ? undefined
     : { kind: 'member', union: declared, member: type };
+}
+
+/**
+ * The value `read`, a stored field's or a tuple item's, reads, as `readInto` reads the part into a
+ * value: into `into()` where narrowing left it as stored; else as stored, then into the member it
+ * holds there (`narrowedStep`).
+ */
+export function narrowedRead(
+  builder: FlowBuilder,
+  read: MemberAccess | TupleElement,
+  into: () => ValueId,
+  readInto: (value: ValueId) => void,
+): ValueId {
+  const step = narrowedStep(builder, read);
+  const value = step === undefined ? into() : builder.temporary(read, step.union);
+  readInto(value);
+  return step === undefined ? value : readAlong(builder, value, [step], read);
 }
 
 /**

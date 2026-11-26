@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
+import { decidedValuesOf } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
 import { mainGives } from '../../src/stdlib/prelude/prelude.test-kit.ts';
@@ -106,7 +107,6 @@ describe('a difference matched and taken apart (Rule 6)', () => {
   });
 
   it('decides `is` a pattern only the values it takes out would match always false (§11.1)', () => {
-    const { decidedCondition } = checkerDiagnostics;
     for (const [subject, taken] of [
       ['(Bool, Bool) - (true, true)', '(true, true)'],
       ['(Int, Int) - (0, 0)', '(0, 0)'],
@@ -114,7 +114,7 @@ describe('a difference matched and taken apart (Rule 6)', () => {
     ]) {
       const text = `fn f(d: ${subject}) -> Bool: d is ${taken}`;
       const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
-      const decided = diagnostics.map((each) => decidedCondition.argumentsOf(each)?.[0]);
+      const decided = decidedValuesOf(diagnostics);
       expect([subject, decided]).toEqual([subject, [false]]);
     }
   });

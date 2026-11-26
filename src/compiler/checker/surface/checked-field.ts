@@ -108,6 +108,15 @@ export function namedStorage(type: Type, target?: Expression): SharedStructDecla
     : undefined;
 }
 
+/**
+ * The name of the field `read` reaches where the value surely stores it: by its position, or by
+ * the name a struct constraint gives it, which only a struct meets; undefined for a field a trait
+ * requires, which a getter may meet, and for a key.
+ */
+export function storedFieldName(read: FieldRead): string | undefined {
+  return read.kind === 'position' || read.kind === 'named' ? read.name : undefined;
+}
+
 /** A contextual type at a literal, or the actual receiver of a field lookup. */
 export type KeySource = Type | KeysUse;
 

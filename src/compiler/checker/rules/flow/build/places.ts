@@ -54,30 +54,41 @@ export function enterPlace(
 }
 
 /**
- * The place `node` names, entered: where a variable is the place itself and `whole`, the variable,
- * whatever narrowing knew of it, as an assignment writes it whole.
+ * The place `node` names, entered: with `whole`, the place itself as stored, whatever narrowing knew
+ * of it, as an assignment writes it whole; what holds it, as narrowing narrowed it.
  */
 function enteredAt(builder: FlowBuilder, node: Expression, whole = false): EnteredPlace {
   const { root, steps } = placePath(node);
   const place = rootPlace(builder, root, whole && steps.length === 0);
   let entered: EnteredPlace = { place, changing: undefined };
-  for (const step of steps) {
-    entered = stepInto(builder, entered, step);
+  for (const [index, step] of steps.entries()) {
+    entered = stepInto(builder, entered, step, whole && index === steps.length - 1);
   }
   return { ...entered, place: { ...entered.place, site: node } };
 }
 
 /**
- * `entered` stepped into by `step`, the place it then names: a part of it, or an element its
- * container's `op_index` reads, changed by reading it anew and writing it back.
+ * `entered` stepped into by `step`, the place it then names: a part of it, into the member it holds
+ * where narrowing narrowed the part's read, unless entered `whole`; or an element its container's
+ * `op_index` reads, changed by reading it anew and writing it back.
  */
-function stepInto(builder: FlowBuilder, entered: EnteredPlace, step: PlaceStep): EnteredPlace {
+function stepInto(
+  builder: FlowBuilder,
+  entered: EnteredPlace,
+  step: PlaceStep,
+  whole: boolean,
+): EnteredPlace {
   const { place, changing } = entered;
   if (step.kind !== 'Index' || builder.body.fieldReadOf(step) !== undefined) {
-    const part = partAt(builder, step);
+    const member = whole || step.kind === 'Index' ? undefined : narrowedStep(builder, step);
+    const parts: readonly Part[] = [
+      partAt(builder, step),
+      ...(member === undefined ? [] : [{ kind: 'step', step: member } as const]),
+    ];
+    const into = (from: Place) => parts.reduce((at, part) => within(at, part, step), from);
     return {
-      place: within(place, part, step),
-      changing: changing && ((change) => changing((now) => change(within(now, part, step)))),
+      place: into(place),
+      changing: changing && ((change) => changing((now) => change(into(now)))),
     };
   }
   const index = step;
@@ -183,21 +194,24 @@ function rootPlace(builder: FlowBuilder, root: Expression, whole: boolean): Plac
     const step = narrowedStep(builder, root);
     const type = builder.body.typeOf(root);
     if (step === undefined || whole) {
-      return { root: builder.named(entity, step?.union ?? type), path: [], site: root, name: root };
+      const stored = builder.named(entity, step?.union ?? type);
+      return { root: stored, path: [], site: root, name: root };
     }
     const named = builder.named(entity, step.union);
-    return { root: named, path: [{ kind: 'step', step }], site: root, name: root };
+    const path = [{ part: { kind: 'step', step }, site: root } as const];
+    return { root: named, path, site: root, name: root };
   }
   if (root.kind === 'Dereference') {
     const handle = builder.expression(root.operand);
-    return { root: handle, path: [{ kind: 'behind' }], site: root, name: undefined };
+    const path = [{ part: { kind: 'behind' }, site: root } as const];
+    return { root: handle, path, site: root, name: undefined };
   }
   return { root: builder.expression(root), path: [], site: root, name: undefined };
 }
 
 /** `place` stepped into its `part`, the place `site` names. */
 function within(place: Place, part: Part, site: Expression): Place {
-  return { ...place, path: [...place.path, part], site };
+  return { ...place, path: [...place.path, { part, site }], site };
 }
 
 /**

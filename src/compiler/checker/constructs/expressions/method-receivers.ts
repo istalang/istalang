@@ -17,7 +17,7 @@ import type { WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import type { Candidate } from '../../resolution/choosing/candidates.ts';
 import {
   meansSomething,
-  membersNamed,
+  membersOfAccess,
   methodsNamed,
   type NamedMembers,
 } from '../../resolution/choosing/member-meaning.ts';
@@ -41,13 +41,7 @@ export function readReceiver(
   link: Call,
   access: MemberAccess,
 ): { readonly receiver: Type; readonly given: Type; readonly members: NamedMembers } {
-  const named = (type: Type) =>
-    membersNamed(
-      context.checker,
-      context.module,
-      access.member.text,
-      context.checker.producerOf(context.module, access.target, type),
-    );
+  const named = (type: Type) => membersOfAccess(context.checker, context.module, access, type);
   const literals = context.chains.continues(link) ? undefined : literalsWrittenAs(access.target);
   if (literals === undefined) {
     const target = context.chains.target(context, link);

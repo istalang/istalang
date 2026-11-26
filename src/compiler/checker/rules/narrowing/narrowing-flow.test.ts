@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { reported } from '../../check.test-kit.ts';
-import { gives, givesImporting } from './narrowing.test-kit.ts';
+import { decidedCondition, gives, givesImporting } from './narrowing.test-kit.ts';
 
 describe('a tested operand runs once', () => {
   // `next` counts its calls in `count`, a `let` the body reads after the condition.
@@ -236,7 +236,6 @@ describe('opposite outcomes of one test in different passes of a field loop', ()
 describe('is not binds nothing', () => {
   const bindsNothing = 4026;
   const bindsOverConstant = 4025;
-  const decided = 5421;
 
   it('refuses each name its pattern binds, once, and shows no use of it', () => {
     expect(reported('fn f(x: Int | String) -> Bool: x is not Int as n').codes).toEqual([
@@ -256,10 +255,10 @@ describe('is not binds nothing', () => {
   });
 
   it('warns of a decided test as the value written', () => {
-    expect(reported('fn f(x: Int) -> Bool: x is not Int').codes).toEqual([decided]);
+    expect(reported('fn f(x: Int) -> Bool: x is not Int').codes).toEqual([decidedCondition]);
     expect(
       reported('fn f(x: Int?) -> Int:\n  if x != none: (if x == none: 1 else: 2) else: 3').codes,
-    ).toEqual([decided]);
+    ).toEqual([decidedCondition]);
   });
 });
 
