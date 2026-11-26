@@ -324,6 +324,13 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
         units.decisions.decidedAt(condition, pass),
     instantiated: asChecked,
   },
+  narrowedFrom: {
+    at:
+      ({ units }, pass) =>
+      (read) =>
+        units.narrowedReads.narrowedFrom(read, pass),
+    instantiated: (narrowedFrom, by) => readThrough(narrowedFrom, by.concrete),
+  },
   result: {
     at: ({ result }) => result,
     instantiated: (result, by) => by.concrete(result),

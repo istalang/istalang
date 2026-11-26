@@ -8,8 +8,8 @@
  * a `*` and the prelude, is reported there (index.ts). An unused one costs nothing, so a module
  * adding an export breaks no importer that doesn't use it. Two ways to one entity are one, and a
  * function a `*` brings joins the prelude's overloads of its name, as one imported by name does
- * (top-level-rules.ts). A bare testing pattern also consults these candidates: hiding a module
- * constant must remain an error if another star export makes its spelling ambiguous (§11.3).
+ * (top-level-rules.ts). A bare testing pattern also consults these candidates
+ * (testing-patterns.ts).
  *
  * Only exports are brought, never a private name, even into a test module, which names a private
  * declaration only by importing it by name (§18).
@@ -102,40 +102,8 @@ export function refuseAmbiguousUses(links: ModuleLinks): void {
   }
 }
 
-/** A testing binder must not hide a unique or ambiguously visible module constant (§11.3). */
-export function checkPatternConstants(
-  links: ModuleLinks,
-  beyond: (name: string) => readonly Entity[] | undefined,
-): void {
-  for (const name of links.local.patternBindings) {
-    const candidates = patternCandidates(links, name.text, beyond);
-    if (candidates.some((entity) => entity.kind === 'variable')) {
-      links.diagnostics.push(
-        candidates.length > 1
-          ? binderDiagnostics.ambiguousName(name.span, name.text, 'pattern')
-          : binderDiagnostics.patternHidesConstant(name.span, name.text),
-      );
-      links.refused.add(name);
-    }
-  }
-}
-
-/** Ordinary reads of a local declaration or named import also check competing star exports. */
-function patternCandidates(
-  links: ModuleLinks,
-  text: string,
-  beyond: (name: string) => readonly Entity[] | undefined,
-): readonly Entity[] {
-  const local = links.local.topLevel.get(text)?.entity;
-  if (local === undefined) {
-    return beyond(text) ?? [];
-  }
-  const own = resolvedImport(links, local);
-  return own === undefined ? [] : including(links.starred.get(text) ?? [], own);
-}
-
 /** Paths to one declaration count once, regardless of how it came into scope. */
-function including(entities: readonly Entity[], entity: Entity): readonly Entity[] {
+export function including(entities: readonly Entity[], entity: Entity): readonly Entity[] {
   return entities.includes(entity) ? entities : [...entities, entity];
 }
 

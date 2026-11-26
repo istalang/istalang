@@ -72,6 +72,7 @@ import type { FieldMember, FunctionType, Type } from '../types/type/index.ts';
 import type { CheckedModule } from './context.ts';
 import type { Enclosing, Functions, Returns } from './function-frames.ts';
 import type { Locals } from './locals.ts';
+import type { Narrowing } from './narrowing.ts';
 import type { FieldPassType } from './passes.ts';
 import type { Scopes } from './scopes.ts';
 
@@ -100,6 +101,8 @@ export interface BodyContext extends CheckedModule {
   readonly scopes: Scopes;
   /** The body's locals whose uses still decide their types (locals.ts). */
   readonly locals: Locals;
+  /** What the tests holding where checking stands prove of the values they test (narrowing.ts). */
+  readonly narrowing: Narrowing;
   /**
    * What `node` can be a value of, when a constraint scope checks it only once it knows what is
    * expected of it (constructs/expressions/postponed.ts); undefined for one with a type of its own.
@@ -328,10 +331,7 @@ export interface DecisionRecord {
   readonly decidedAt: (node: Expression) => boolean | undefined;
 }
 
-/**
- * The calls the language makes for constructs with no call written
- * (resolution/applying/implicit.ts).
- */
+/** Calls the language makes where none is written (resolution/applying/implicit.ts). */
 export interface ImplicitRecord {
   readonly record: (node: NodeOf<string>, role: ImplicitRole, call: ResolvedCall) => void;
   readonly of: (node: NodeOf<string>, role: ImplicitRole) => ResolvedCall | undefined;

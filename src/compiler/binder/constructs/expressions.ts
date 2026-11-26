@@ -27,7 +27,7 @@ import {
 } from '../module/flow.ts';
 import { bindRejected, holdsNoNames, type LocalBinder } from '../module/local-binder.ts';
 import type { Role } from '../module/local-result.ts';
-import type { Scope } from '../module/scope.ts';
+import { Scope } from '../module/scope.ts';
 
 /**
  * An expression that may name what it means, used as `role` says: a name, or one given type
@@ -118,6 +118,12 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   },
   Binary: bindConditionValue,
   Is: bindConditionValue,
+  IsNot: (binder, node, scope) => {
+    bindExpression(binder, node.subject, scope);
+    // The names it binds are refused (link/star-imports.ts) and seen nowhere.
+    const refused = { into: Scope.nested(scope), negated: true } as const;
+    binder.walk.pattern(binder, node.pattern, scope, refused);
+  },
   StructLiteral: bindLiteral,
   NewStructLiteral: bindLiteral,
   IndentedValue: bindLiteral,

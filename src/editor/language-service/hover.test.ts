@@ -28,6 +28,12 @@ describe('hover', () => {
     ]);
   });
 
+  it('shows a name narrowing narrowed as it reads there, and as declared where it is tested', () => {
+    const tested = (line: string) => hover('fn f(value: Int?) -> Int:', line)?.code;
+    expect(tested('  if value != none: val‸ue + 1 else: 0')).toEqual(['(variable) value: Int']);
+    expect(tested('  if val‸ue != none: value + 1 else: 0')).toEqual(['(variable) value: Int?']);
+  });
+
   it("shows a variable's type, at its uses and where it is declared", () => {
     expect(hover('fn f() -> Int:', '  let co‸unt = 1', '  count')?.code).toEqual([
       '(variable) count: Int',

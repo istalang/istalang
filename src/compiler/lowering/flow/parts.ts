@@ -152,11 +152,8 @@ function stepRead(
     }
     case 'downcast':
       return readHeld(context, value, concreteType(context, step.to), span);
-    case 'member': {
-      const union = concreteType(context, step.union);
-      const member = concreteType(context, step.member);
-      return outOfUnion(context, { register: value.register, type: union }, member, span);
-    }
+    case 'member':
+      return memberRead(context, value.register, step, span);
     case 'fieldRest':
       return step.to.kind === 'nominal' || step.to.kind === 'anonymous'
         ? rebuiltAs(context, value.register, { from: step.from, to: step.to }, span)
@@ -170,6 +167,23 @@ function stepRead(
       return unhandled;
     }
   }
+}
+
+/**
+ * What `register`, a value of `step`'s union, holds of its member, which a test made sure it is;
+ * itself where an instantiation emptied the member, `T & Int` at `T = String`, never there to read.
+ */
+function memberRead(
+  context: FlowWriter['context'],
+  register: Register,
+  step: Extract<PartStep, { readonly kind: 'member' }>,
+  span: AnchoredSpan,
+): Register {
+  const union = concreteType(context, step.union);
+  const member = concreteType(context, step.member);
+  return isPrimitive(member, 'Never')
+    ? register
+    : outOfUnion(context, { register, type: union }, member, span);
 }
 
 /**

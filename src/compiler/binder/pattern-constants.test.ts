@@ -1,6 +1,6 @@
 /** A testing pattern's bare bindings see constants through the same scope as expressions. */
 
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { idOf, programOf } from '../program/program.test-kit.ts';
 import { boundReport, entityOfName } from './bind.test-kit.ts';
 import { bindProgram } from './bind.ts';
@@ -82,4 +82,26 @@ it('keeps a constant pattern an error when a star import gains and loses a compe
     expect(entityOfName(edited, 'main', 'limit', 1)).toBeUndefined();
     previous = edited;
   }
+});
+
+describe('is not', () => {
+  it('refuses each name its pattern binds, which no use can see', () => {
+    const main =
+      'enum E { A(n: Int) }\nfn f(e: E, p: (Int, Int)) -> Bool: e is not A(n) and p is not (a, _ as b)';
+    expect(boundReport({ main })).toEqual({
+      codes: [4026, 4026, 4026],
+      spanTexts: ['n', 'a', 'b'],
+    });
+  });
+
+  it('reports a name over a constant once, as binding over the constant', () => {
+    const main = 'const limit = 2\nfn f(x: Int) -> Bool: x is not limit';
+    expect(boundReport({ main })).toEqual({ codes: [4025], spanTexts: ['limit'] });
+  });
+
+  it('refuses nothing in a pattern that binds nothing', () => {
+    const main =
+      'enum E { A(n: Int), B }\nfn f(e: E, x: Int?) -> Bool: e is not A(_) and x is not None';
+    expect(boundReport({ main }).codes).toEqual([]);
+  });
 });

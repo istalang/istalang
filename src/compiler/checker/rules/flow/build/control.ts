@@ -63,7 +63,10 @@ export function ifFlow(builder: FlowBuilder, node: If): ValueId {
     }
   }
   const otherwise = node.elseClause?.body;
-  if (otherwise !== undefined && !builder.body.isRuledOut(otherwise)) {
+  if (always >= 0) {
+    // A condition always true never fails, so nothing runs past it: no `else`, no `Unit`.
+    builder.end({ kind: 'stop' });
+  } else if (otherwise !== undefined && !builder.body.isRuledOut(otherwise)) {
     giveInto(builder, given, otherwise);
   } else {
     builder.compute(given.result, node, { kind: 'constant', form: unitForm });

@@ -263,6 +263,12 @@ export interface Is extends NodeOf<'Is'> {
   readonly pattern: Pattern;
 }
 
+/** `x is not Pattern`: `not (x is Pattern)`, binding nothing. */
+export interface IsNot extends NodeOf<'IsNot'> {
+  readonly subject: Expression;
+  readonly pattern: Pattern;
+}
+
 /** `a..b`, `a..=b`, the open forms `..b`, `a..`, `..`, and any of them with `by step`. */
 export interface Range extends NodeOf<'Range'> {
   readonly start: Expression | undefined;
@@ -364,6 +370,7 @@ export type Expression =
   | Binary
   | ChainedComparison
   | Is
+  | IsNot
   | Range
   | TemplateLiteral
   | BlockExpression

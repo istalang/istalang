@@ -23,6 +23,7 @@
 
 import { parse, scan } from '../../../compiler/parser/parse.ts';
 import { isModuleDirective } from '../../../compiler/syntax/declarations/module-directives.ts';
+import type { Is, IsNot } from '../../../compiler/syntax/expressions/index.ts';
 import {
   buildsShared,
   literalNaming,
@@ -293,7 +294,11 @@ function isTested({ chain }: PlaceholderParse, pattern: SyntaxNode): boolean {
   return owner !== undefined && testers.has(owner.kind);
 }
 
-const testers: ReadonlySet<string> = new Set(['MatchCase', 'Is']);
+const testers: ReadonlySet<string> = new Set(['MatchCase', 'Is', 'IsNot']);
+
+/** An `is`'s or `is not`'s pattern, which tests rather than declares. */
+const testedPattern: Role<Is | IsNot> = ({ node, child }) =>
+  child === node.pattern ? 'pattern' : undefined;
 
 /** A target a declaration, a loop or a parameter declares, where a new name is written. */
 const holdsTargets: Role<Extract<SyntaxNode, TargetOwner>> = ({ node, child }) =>
@@ -307,7 +312,8 @@ const roles: { readonly [Kind in SyntaxNode['kind']]?: Role<Extract<SyntaxNode, 
     Call: ({ node, child, innermost }) => (innermost ? argumentRole(node, child) : undefined),
     NamedArgument: ({ node, child }) => (child === node.name ? 'callArgument' : 'grammar'),
     MatchCase: caseRole,
-    Is: ({ node, child }) => (child === node.pattern ? 'pattern' : undefined),
+    Is: testedPattern,
+    IsNot: testedPattern,
     SelectCase: ({ node, child }) => (child === node.binding ? 'declaredName' : 'grammar'),
     VariableDeclaration: holdsTargets,
     For: holdsTargets,

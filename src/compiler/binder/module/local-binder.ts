@@ -95,6 +95,8 @@ export interface PatternBindings {
   readonly into: Scope | undefined;
   /** The declaration the pattern is a target of; undefined for a `match` case or `is`. */
   readonly declaration?: TargetOwner;
+  /** Whether the pattern is an `is not`'s, which binds nothing: each name it binds is refused. */
+  readonly negated?: true;
 }
 
 /** The entry point of each syntax category, wired in by bind-module.ts. */
@@ -127,6 +129,7 @@ export class LocalBinder {
   readonly #entities = new Map<Identifier, LocalEntity>();
   readonly #free: FreeName[] = [];
   readonly #patternBindings: Identifier[] = [];
+  readonly #negatedBindings: Identifier[] = [];
   readonly #topLevelUses: Identifier[] = [];
   readonly #paths: QualifiedPath[] = [];
   readonly #diagnostics: Diagnostic<AnchoredSpan>[] = [];
@@ -148,6 +151,7 @@ export class LocalBinder {
       linkedHeads: this.#linkedHeads,
       free: this.#free,
       patternBindings: this.#patternBindings,
+      negatedBindings: this.#negatedBindings,
       topLevelUses: this.#topLevelUses,
       paths: this.#paths,
       diagnostics: this.#diagnostics,
@@ -185,6 +189,11 @@ export class LocalBinder {
     if (scope.bindingLevel(name.text) !== 'local') {
       this.#patternBindings.push(name);
     }
+  }
+
+  /** Notes that `name` is bound by an `is not`'s pattern, which binds nothing. */
+  negatedBinding(name: Identifier): void {
+    this.#negatedBindings.push(name);
   }
 
   /** Resolves a use of `name`, or leaves it free for linking. */

@@ -83,7 +83,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
  */
 export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
-  const { tests, surely, shape, takesAnything, refused } = checkPattern(
+  const { tests, surely, shape, takesAnything, refused, matched } = checkPattern(
     context,
     node.pattern,
     subject,
@@ -98,16 +98,19 @@ export function checkIs(context: BodyContext, node: Is): Type {
   }
   const taking = { shape, guarded: false, surely };
   const whole = unfolded(subject);
+  const left = remainingOf(context.checker, whole, [taking]);
   // Always false where only values outside the subject's type reach the pattern, as a case would.
-  if (cantMatch(tests) || analyzedCases(context.checker, whole, [taking]).ruledOut.length > 0) {
+  const never =
+    cantMatch(tests) || analyzedCases(context.checker, whole, [taking]).ruledOut.length > 0;
+  if (never) {
     decideComparison(context, node, false);
-  } else if (
-    !takesAnything &&
-    isPrimitive(remainingOf(context.checker, whole, [taking]), 'Never')
-  ) {
+  } else if (!takesAnything && isPrimitive(left, 'Never')) {
     // Always true where the pattern leaves nothing of its subject, as a case would.
     decideComparison(context, node, true);
   }
+  // Where it holds, the subject is what the pattern took of it; where it fails, what it left.
+  const whenTrue = never ? neverType : matched;
+  context.narrowing.recordTest(node, node.subject, { whenTrue, whenFalse: left });
   return boolType;
 }
 

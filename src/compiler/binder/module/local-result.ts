@@ -68,6 +68,8 @@ export interface LocalResult {
   readonly free: readonly FreeName[];
   /** Bare testing-pattern bindings with no intervening local declaration. */
   readonly patternBindings: readonly Identifier[];
+  /** The names `is not` patterns bind, which they may not (../link/testing-patterns.ts). */
+  readonly negatedBindings: readonly Identifier[];
   /**
    * Uses of what the module's top level declares or imports, which a `*` import's name of theirs
    * makes ambiguous (../link/star-imports.ts).

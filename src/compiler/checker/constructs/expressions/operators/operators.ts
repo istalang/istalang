@@ -12,14 +12,16 @@
  *   The left side's type is what the right one is expected to have, so `x == none` reads naturally.
  *   One whose sides' types fix its value is decided
  *   (constructs/expressions/operators/decided-conditions.ts).
- * - `and`, `or` and `not` take and give `Bool`; they short-circuit, so they are never calls.
+ * - `and`, `or` and `not` take and give `Bool`; they short-circuit, so they are never calls. The
+ *   right side of `and` runs where its left holds, of `or` where it fails, and each reads the
+ *   facts that teaches (proposal 19, Rule 2): its outcomes are its sides' composed.
  * - `??` works on optionals (access/optionals.ts).
  * - An operator that calls a function gives it the type expected of its result, as a call does.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { type Comparison, isComparison } from '../../../../syntax/expressions/comparisons.ts';
-import type { Binary, Unary } from '../../../../syntax/expressions/index.ts';
+import type { Binary, Expression, Unary } from '../../../../syntax/expressions/index.ts';
 import {
   type BinaryMeaning,
   binaryOperators,
@@ -51,8 +53,7 @@ export function checkBinary(context: BodyContext, node: Binary, expected: Type |
   const { operator } = node;
   const { meaning }: { readonly meaning: BinaryMeaning } = binaryOperators[operator];
   if (meaning.kind === 'logic') {
-    context.expect(node.left, boolType);
-    context.expect(node.right, boolType);
+    checkLogic(context, node, operator === 'and');
     return boolType;
   }
   if (meaning.kind === 'coalesce') {
@@ -75,7 +76,9 @@ export function checkBinary(context: BodyContext, node: Binary, expected: Type |
 
 export function checkUnary(context: BodyContext, node: Unary, expected?: Type): Type {
   if (node.operator === 'not') {
-    context.expect(node.operand, boolType);
+    const { narrowing } = context;
+    const operand = narrowing.outcomes(node.operand, () => context.expect(node.operand, boolType));
+    narrowing.recordOutcomes(node, { whenTrue: operand.whenFalse, whenFalse: operand.whenTrue });
     return boolType;
   }
   const operands = [{ node: node.operand, type: context.expression(node.operand) }];
@@ -89,6 +92,26 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type): 
     });
   const written = writtenLiteral(node);
   return written === undefined ? type : literalAt(context, node, written.value, expected);
+}
+
+/**
+ * `node`, `and` where `all`, else `or`: its right side checked where its left decides nothing yet,
+ * and its outcomes noted: holding where both hold, for `and`, failing where either fails.
+ */
+function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
+  const { narrowing } = context;
+  const outcomesOf = (side: Expression) =>
+    narrowing.outcomes(side, () => context.expect(side, boolType));
+  const left = outcomesOf(node.left);
+  const right = narrowing.within(all ? left.whenTrue : left.whenFalse, () =>
+    outcomesOf(node.right),
+  );
+  narrowing.recordOutcomes(
+    node,
+    all
+      ? { whenTrue: right.whenTrue, whenFalse: narrowing.join([left.whenFalse, right.whenFalse]) }
+      : { whenTrue: narrowing.join([left.whenTrue, right.whenTrue]), whenFalse: right.whenFalse },
+  );
 }
 
 /**

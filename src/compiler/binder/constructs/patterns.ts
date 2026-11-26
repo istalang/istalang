@@ -172,6 +172,9 @@ function define(
   name: Identifier,
   node: VariableOwner,
 ): void {
+  if (bindings.negated === true) {
+    binder.negatedBinding(name);
+  }
   if (bindings.into !== undefined) {
     binder.declareVariable(bindings.into, name, bindings.declaration ?? node);
   }
