@@ -331,7 +331,12 @@ describe('completion', () => {
     expect(names('fn f() -> Int:', '  nope.‸', '  1')).toEqual([]);
     expect(names('fn f() -> Int:', '  let x = nope', '  x.‸', '  1')).toEqual([]);
     expect(names('struct Opaque', 'fn f(o: Opaque?) -> Int:', '  o.‸', '  1')).toEqual([]);
-    expect(names('fn f(o: Int) -> Int:', '  o?.‸', '  1')).toEqual([]);
+  });
+
+  it("offers a non-optional's members after `?.`, which is only warned of there", () => {
+    const chained = names('fn f(o: Int) -> Int:', '  o?.‸', '  1');
+    expect(chained).not.toEqual([]);
+    expect(chained).toEqual(names('fn f(o: Int) -> Int:', '  o.‸', '  1'));
   });
 
   it('offers toString on an optional with Stringable members', () => {

@@ -12,16 +12,17 @@
  *   value is always absent, and with `T = Int?` is `Int?`, which a value of `T` is already, so it
  *   goes in as it is; with `T = any(Sendable)`, which takes `None` whole (§4.2), it is that `any`
  *   type, holding `none` as any other value (members/holdings.ts).
+ * - A type that holds no `none` is always present: an operator the checker warned of as doing
+ *   nothing, or a type parameter's (`T ?? x` with `T = Int`), so one rule serves every type.
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { unfolded } from '../../checker/types/type/computed-types.ts';
-import type { AnyType, Type, UnionType } from '../../checker/types/type/index.ts';
+import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive, noneType } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code-writer.ts';
+import { holdingOf } from './members/holdings.ts';
 import { oneValueIn, outOfUnion } from './members/index.ts';
 import { jumpIfHeld } from './members/tests.ts';
 
@@ -30,7 +31,7 @@ export function noneOf(context: CodeContext, type: Type, span: AnchoredSpan): Re
   return oneValueIn(context, type, noneType, span);
 }
 
-/** Jumps to `present` where the optional `value` holds a value, else to `none`. */
+/** Jumps to `present` where `value` holds a value, else to `none`. */
 export function branchOnPresent(
   context: CodeContext,
   value: TypedValue,
@@ -39,14 +40,15 @@ export function branchOnPresent(
 ): void {
   if (isPrimitive(value.type, 'None')) {
     context.code.jump(none, span);
-  } else {
-    const optional = { register: value.register, type: optionalType(value.type) };
-    jumpIfHeld(context, { value: optional, member: noneType }, none, span);
-    context.code.jump(present, span);
+    return;
   }
+  if (holdingOf(context, value.type, noneType) !== undefined) {
+    jumpIfHeld(context, { value, member: noneType }, none, span);
+  }
+  context.code.jump(present, span);
 }
 
-/** The value inside the optional `read` reads, where it isn't `none`, as `read.to`. */
+/** The value `read` reads, where it isn't `none`, as `read.to`. */
 export function insideOptional(
   context: CodeContext,
   read: TypedValue & { readonly to: Type },
@@ -55,18 +57,5 @@ export function insideOptional(
   if (isPrimitive(read.type, 'None')) {
     return read.register;
   }
-  const optional = { register: read.register, type: optionalType(read.type) };
-  return outOfUnion(context, optional, read.to, span);
-}
-
-/**
- * `type`, an optional the checker made sure of, not collapsed into `None`: a union holding it, or
- * the `any` type an instantiation collapsed it into.
- */
-function optionalType(given: Type): UnionType | AnyType {
-  const type = unfolded(given);
-  if (type.kind !== 'union' && type.kind !== 'any') {
-    unreachable(`Expected an optional, not a ${type.kind} type; the checker should have said so.`);
-  }
-  return type;
+  return outOfUnion(context, read, read.to, span);
 }

@@ -215,12 +215,15 @@ export const expressionFlows: Handlers<FlowBuilder, CoreExpression, [], ValueId>
   Index: index,
   Propagate: (builder, node) => {
     const operand = builder.expression(node.operand);
-    const exit = builder.body.propagationOf(node);
-    if (exit === undefined) {
+    const propagation = builder.body.propagationOf(node);
+    if (propagation === undefined) {
       return unknown(builder, node, [operand]);
     }
-    return exit.kind === 'err'
-      ? propagateErr(builder, node, operand, exit.error)
+    if (propagation.kind === 'present') {
+      return operand;
+    }
+    return propagation.kind === 'err'
+      ? propagateErr(builder, node, operand, propagation.error)
       : propagateNone(builder, node, operand);
   },
   Dereference: (builder, node) => {

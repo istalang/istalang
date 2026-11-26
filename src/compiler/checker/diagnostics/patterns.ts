@@ -47,10 +47,11 @@ export const patternTemplates = {
     code: 5410,
     message: () => "'return' leaves a function, but this value isn't in one.",
   },
-  needsOptional: {
+  redundantOptional: {
     code: 5406,
+    severity: 'warning',
     message: (operator: string, found: string) =>
-      `'${operator}' works on an optional, but this is ${found}.`,
+      `'${operator}' does nothing here: ${found} is never none.`,
   },
   forceUnwrap: {
     code: 5411,

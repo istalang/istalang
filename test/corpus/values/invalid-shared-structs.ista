@@ -1,17 +1,15 @@
-# error: 5026 at 24:17
-# error: 5026 at 25:17
-# error: 5218 at 31:16
-# error: 5219 at 32:21
-# error: 5644 at 33:14
-# error: 5221 at 34:35
-# error: 5406 at 35:19
-# error: 5220 at 37:17
-# error: 5210 at 39:3
+# error: 5026 at 22:17
+# error: 5026 at 23:17
+# error: 5218 at 29:16
+# error: 5219 at 30:21
+# error: 5644 at 31:14
+# error: 5221 at 32:35
+# error: 5220 at 34:17
+# error: 5210 at 36:3
 # A shared struct (§5.4) is built with `new`, and only one is; its fields are read through it
 # with `->`, never `.`; and its values have an identity, so they never leave their instance, nor
 # does compile time compute one into a top-level const, by itself or as a field's default (§5.1).
-# `?->` reads through an optional shared struct only, and a value read through it is a copy, so a
-# method taking `&self` isn't called through it (§10.4).
+# A value read through `?->` is a copy, so a method taking `&self` isn't called through it (§10.4).
 
 import * as runtime from 'runtime'
 
@@ -32,7 +30,6 @@ ista async fn _main():
   const plain = new Tally{count: 1}
   spawn keep(bare)
   const read = plain.count + bare.count
-  const missing = bare?->count
   const maybe: Tally? = plain
   const inner = maybe?->count
   const log: Shared<Array<Int>>? = new Shared{value: [1]}

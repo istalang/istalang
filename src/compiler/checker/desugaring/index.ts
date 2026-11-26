@@ -35,6 +35,8 @@ import { unwraps } from './unwrap.ts';
 export interface Desugar<Node extends Sugar> {
   /** The core tree `node` means where it stands; undefined after its own refusal, reported. */
   readonly core: (context: BodyContext, node: Node) => CoreExpression | undefined;
+  /** What the sugar reports of `node` itself once its core is checked, from what that found. */
+  readonly checked?: (context: BodyContext, node: Node) => void;
   /** How the core diagnostics `node` can cause read for it, by code. */
   readonly wording: { readonly [code: number]: Reword<Node> };
 }
@@ -80,12 +82,15 @@ export class Desugarings implements Sugars {
   }
 
   check(context: BodyContext, node: Sugar, expected: Type | undefined): Type {
-    const core = desugarOf(node).core(context, node);
+    const desugar = desugarOf(node);
+    const core = desugar.core(context, node);
     if (core === undefined) {
       return errorType;
     }
     this.#cores.set(node, core);
-    return context.expression(core, expected);
+    const type = context.expression(core, expected);
+    desugar.checked?.(context, node);
+    return type;
   }
 
   coreOf(node: NodeOf<string>, pass?: Pass): CoreExpression | undefined {
