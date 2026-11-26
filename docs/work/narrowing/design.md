@@ -69,7 +69,7 @@ A field step carries the field's name, never its offset: instantiation may lay t
 
 - **Positive:** the walked pattern's matched type, what `case P as x` binds (`constructs/patterns/walk/`). **Negative:** `remainingOf` (`patterns/exhaustiveness/remaining.ts`). `if` and `match` agree by construction; no second rule says what a pattern selects.
 - `==`/`!=` with an operand typed `None` gives `is None`/`is not None`'s outcomes, operands in either order.
-- A sub-pattern on a stable root's stored field or position gives that path its own evidence (`b is Box{v: Int}` narrows `b.v`).
+- A sub-pattern on a stable root's stored field or position gives that path its own evidence (`b is Box{v is Int}` narrows `b.v`).
 - A variant test gives a variant fact; the negative side removes a tag only when the whole variant was covered. Alternatives keep only what every alternative proves.
 - Budgets are P21's. A failed, refused or over-budget proof never invents an unreachable route. An undecided generic test keeps a symbolic fact on its success.
 

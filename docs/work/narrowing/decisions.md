@@ -121,7 +121,7 @@ After the plan review (raw: `research-raw/plan-review-2026-11-25.md`):
   `if n is 0: return`) is solved by `let` narrowing; the type algebra stays as P21 shipped it.
 - **Facts flow forward,** as an immutable value: no cache, no rollback, no performance gate. The
   pull model's cache was the stored-and-synced copy; see design.md.
-- **Defaults accepted:** a stable root's tested parts narrow (`b is Box{v: Int}` → `b.v`); the
+- **Defaults accepted:** a stable root's tested parts narrow (`b is Box{v is Int}` → `b.v`); the
   variants left decide exhaustiveness, 5421 and 5422; `while true` is left only by its `break`s;
   any operand typed `None` narrows `==`/`!=`.
 - **Writing through a narrowed `let`** acts on the narrowed value, as in Kotlin, C# and Swift
