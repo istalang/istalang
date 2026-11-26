@@ -140,10 +140,10 @@ export interface NarrowingRoutes {
   readonly holding: (facts: Facts, subject: Expression, evidence: Evidence) => Facts;
   /**
    * Notes what `test`, just checked, proves (`noted.proven`) and, where its operands' types fix
-   * its value, that its other outcome never runs (`noted.decided`): in one step, so a condition
-   * composing it is decided by its outcomes (`decidedBy`).
+   * its value, that its other outcome never runs (`noted.decided`), and gives the outcomes noted,
+   * by which it and a condition composing it are decided (`decidedBy`).
    */
-  readonly recordTest: (test: Expression, noted: NotedTest) => void;
+  readonly recordTest: (test: Expression, noted: NotedTest) => Outcomes;
   /**
    * Checks `condition` by `check` where the current facts hold, and gives its outcomes: what its
    * tests, or the `not`, `and` and `or` composing them, noted; the current facts both ways where

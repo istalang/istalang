@@ -7,6 +7,7 @@
  * with each `break` leaving it; a `for` or field loop may run no turn, so its start joins too.
  */
 
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import type {
   Break,
   Continue,
@@ -18,6 +19,7 @@ import type {
 import type { BodyContext, LabelRecord } from '../../contexts/body-context.ts';
 import type { Facts } from '../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { checkedCondition } from '../../rules/narrowing/index.ts';
 import type { Type } from '../../types/type/index.ts';
 import { boolType, neverType, unitType } from '../../types/type/primitives.ts';
 import { checkedFieldPasses, inFieldPasses } from '../loops/field-passes.ts';
@@ -30,9 +32,16 @@ export function checkWhile(context: BodyContext, node: While): Type {
       context.expect(node.condition, boolType),
     );
     const breaks = narrowing.within(outcomes.whenTrue, () => checkScope(context, node));
-    return [outcomes.whenFalse, ...breaks];
+    // `while true` is left only by its `break`s (proposal 19, Rule 2).
+    return isWrittenTrue(context, node.condition) ? breaks : [outcomes.whenFalse, ...breaks];
   });
   return unitType;
+}
+
+/** Whether `condition`, as checking checked it, is the literal `true`. */
+function isWrittenTrue(context: BodyContext, condition: Expression): boolean {
+  const checked = checkedCondition(condition, (node) => context.sugars.coreOf(node));
+  return checked.kind === 'BooleanLiteral' && checked.value;
 }
 
 export function checkFor(context: BodyContext, node: For): Type {

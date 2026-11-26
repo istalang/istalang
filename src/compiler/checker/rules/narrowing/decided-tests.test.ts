@@ -2,14 +2,21 @@
  * A test narrowing decides (proposal 19, Rule 4): warned of as any decided test (5421), suggesting
  * `else:` in place of the last `elif` of a chain with no `else` where that drops no call and no
  * name; a value-typed chain whose `elif` is decided runs its branch; and a case narrowing leaves no
- * value for (5422) apart from one the cases before took (5401), over names and parts alike.
+ * value for (5422) apart from one the cases before took (5401), over names and parts alike; a
+ * test decided by what narrowing proved of its parts is warned of too.
  */
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { decidedWordingsOf, reported } from '../../check.test-kit.ts';
-import { gives, heldNoValue, unreachableCase } from './narrowing.test-kit.ts';
+import {
+  decidedCondition,
+  gives,
+  heldNoValue,
+  typeMismatch,
+  unreachableCase,
+} from './narrowing.test-kit.ts';
 
 const declarations = [
   'type Status = "draft" | "sent"',
@@ -60,6 +67,29 @@ describe('the else: a decided last elif suggests', () => {
     ['a call tested by is', '  if c: pr("a")\n  elif nn() is None: pr("b")'],
   ])('is not given for %s', (_, body) => {
     expect(wordings(body)).toEqual(['alwaysTrue']);
+  });
+});
+
+describe('a test what narrowing proved of its parts decides', () => {
+  it('is warned of, its branch ruled out', () => {
+    const bag = 'struct Bag { cache: Int?, value: Int }';
+    const f = `fn f(b: Bag) -> Int:\n  if b.cache == none: return 0\n  if b is Bag{cache is None}:\n    return "oops"\n  2`;
+    expect(reported(`${bag}\n${f}`).codes).toEqual([decidedCondition]);
+  });
+
+  it('is worded as always false', () => {
+    expect(wordings('  if b.v == none: return\n  if b is Item{v is None}: pr("x")')).toEqual([
+      'alwaysFalse',
+    ]);
+  });
+});
+
+describe('a condition holding a literal', () => {
+  it.each([
+    ['an and', 'fn f(c: Bool) -> Int:\n  if c and false:\n    return "oops"\n  2'],
+    ['a not', 'fn f() -> Int:\n  if not true:\n    return "oops"\n  2'],
+  ])('decides nothing, its branch checked, through %s', (_, f) => {
+    expect(reported(f).codes).toEqual([typeMismatch]);
   });
 });
 
