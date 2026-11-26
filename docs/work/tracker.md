@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-25
+last_updated: 2026-11-26
 tags: [tracker]
 ---
 
@@ -210,7 +210,6 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q134 | Completion doesn't offer `for` at the start of an indented value, which the parser takes: `completion/places/grammar/index.test.ts` "at the declared values of the corpus" fails when its seed lands on `test/corpus/computed/form-schema.ista` offset 2044 (`const validOrder: Order =`), reporting "for not offered". Fails at 0b45f76df too. | small | none | trailing-lambdas phase 2 QA 2026-11-24 |
 | Q140 | Overload choice still carries a trailing lambda as a flag on the flat argument list (`endsInTrailing` through `Given`, `choose` and specificity), though the binder takes it as its own input. Pass the call's written arguments and its trailing lambda apart through choosing too. | small | none | Merge re-review of proposal 20 (residual of Q136). |
 | Q141 | Whether an optional operator is redundant is decided twice: `??` decides it on the chosen left type (`optionalOperand`, `access/optionals.ts`), and `!`'s sugar decides it again to drop 5411 (`unwraps.checked`, `besidePossibleNone(context.typeOf(operand))`, the type before `locals.choosing`). "5406 alone, no 5411" holds only while both agree. Read the one decision (e.g. `!`'s `checked` asks what its core's `??` decided) instead of re-deriving it. | small | none; can be done now | P19 N1 phase review 2026-11-26 |
-| Q142 | Two representations of "this route never runs": `FlowDecisions.decide`/`decidedAt` and narrowing's `Facts.reachable`, computed by parallel recursions over `not`/`and`/`or` (`decidedValue`/`decidedLogic` and `checkUnary`/`checkLogic`). A decision is derivable from outcomes (whenFalse unreachable: true; whenTrue unreachable: false), but for `takesAnything` and a bare `true`/`false`, which decide nothing by policy. Deriving it would also delete `is-not.ts`'s reworded 5421. | medium | P19 N2c | P19 N2a review |
 | Q143 | A method or call on a captured `let` inside any nested function counts as changing it (`rules/narrowing/changes.ts`), since it may take the `let` by `&self` at its declared type, which nothing there narrows. So `xs.push(it)` in a callback stops `xs` narrowing anywhere in the function declaring it. Counting only calls whose resolved function takes `&self` at a type wider than a fact would narrow more, but the pre-scan runs before checking resolves them. Measure how often it bites, then decide whether resolving earlier is worth it. | medium | none | P19 N2b review |
 
 ### Behaviour and correctness (B)

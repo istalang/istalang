@@ -88,15 +88,9 @@ export function fitArguments(
   });
 }
 
-/** A parameter a call's argument is passed to: its type, and whether it takes a reference. */
-export interface PassedSlot {
-  readonly type: Type;
-  readonly reference: boolean;
-}
-
 /**
  * `given`, the arguments of a call just chosen, each `&` of a value narrowing narrowed as the chosen
- * function's parameter at it (`slotAt`) takes it (`takesNarrowed`): as it reads, its facts kept but
+ * function's parameter at it (`taken`) takes it (`takesNarrowed`): as it reads, its facts kept but
  * of its parts, which its callee may change, as any it takes by `&` (a receiver too); else whole, as
  * declared, which its callee may change, so nothing is known of it from here on (proposal 19, Rule
  * 2). Decided once, where the call stands, before what follows is checked.
@@ -108,13 +102,17 @@ export function passedViews<
 >(
   context: BodyContext,
   given: readonly Argument[],
-  slotAt: (index: number) => PassedSlot | undefined,
+  taken: Pick<Taken, 'slots' | 'inference'>,
 ): readonly Argument[] {
   return given.map((argument, index) => {
-    const slot = slotAt(index);
+    const slot = taken.slots.get(index);
     const { node, stored } = argument;
     const place = node.kind === 'Reference' ? node.expression : node;
-    if (stored !== undefined && slot !== undefined && !takesNarrowed(slot.type, argument)) {
+    if (
+      stored !== undefined &&
+      slot !== undefined &&
+      !takesNarrowed(taken.inference.substituted(slot.type), argument)
+    ) {
       context.narrowing.passWhole(place);
       return { ...argument, type: stored, stored: undefined };
     }

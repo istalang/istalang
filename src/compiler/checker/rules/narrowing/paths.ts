@@ -90,6 +90,43 @@ export function writtenPath(
   }
 }
 
+/**
+ * What changing a place changes: the value its steps reach, and what lies below it; with
+ * `partsOnly`, below it alone. Past an index, what changes is an element, which no path reaches, so
+ * only its container's parts (proposal 19, Rule 2: an element write passes its container by `&`).
+ */
+export interface Reach {
+  readonly steps: readonly PathStep[];
+  readonly partsOnly: boolean;
+}
+
+/** What changing the place `written` changes, whole or with `partsOnly` its parts alone. */
+export function reachOf(written: WrittenPath, partsOnly: boolean): Reach {
+  return { steps: written.steps, partsOnly: partsOnly || written.indexed };
+}
+
+/**
+ * What changing the place `node`, checked, changes of a value narrowing can know of, whole or with
+ * `partsOnly` its parts alone: the value, and whether only its parts change; undefined where it
+ * reaches none.
+ */
+export function changedPath(
+  reads: PathReads,
+  node: Expression,
+  partsOnly: boolean,
+): { readonly path: ValuePath; readonly partsOnly: boolean } | undefined {
+  const written = writtenPath(node, reads.entityOf, reads.storedField);
+  const root = written === undefined ? undefined : namedPath(reads, written.root);
+  if (written === undefined || root === undefined) {
+    return undefined;
+  }
+  const reach = reachOf(written, partsOnly);
+  return {
+    path: { root: root.root, steps: [...root.steps, ...reach.steps] },
+    partsOnly: reach.partsOnly,
+  };
+}
+
 /** The value `node`, checked, reads, where narrowing can know of it; undefined otherwise. */
 export function pathOf(reads: PathReads, node: Expression): ValuePath | undefined {
   return valuePath(reads, writtenPath(node, reads.entityOf, reads.storedField));

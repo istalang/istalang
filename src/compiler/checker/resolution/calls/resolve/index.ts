@@ -167,12 +167,7 @@ function viewedBy(
   { request, applying }: { readonly request: CallRequest; readonly applying: CallApplication },
   chosen: Application,
 ): { readonly request: CallRequest; readonly applying: CallApplication } {
-  const viewed = passedViews(context, request.arguments, (index) => {
-    const slot = chosen.slots.get(index);
-    return slot === undefined
-      ? undefined
-      : { type: chosen.inference.substituted(slot.type), reference: slot.reference };
-  });
+  const viewed = passedViews(context, request.arguments, chosen);
   return {
     request: { ...request, arguments: viewed },
     applying: { ...applying, arguments: viewed.map(appliedArgumentOf) },

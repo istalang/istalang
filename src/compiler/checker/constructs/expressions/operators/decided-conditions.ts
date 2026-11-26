@@ -7,8 +7,10 @@
  * the body written out by hand agree.
  *
  * - Each comparison and `is` decides itself where it is checked, recording its value and warning
- *   of it there, at the one place the types fix it; a condition combines what its parts decided:
- *   `not`, and `and` and `or` as they run, so `false and x` is false whatever `x` is.
+ *   of it there, at the one place the types fix it, noting with what it proves that its other
+ *   outcome never runs.
+ *   A condition is decided by its outcomes, which `not`, `and` and `or` compose as they run
+ *   (rules/narrowing/ `decidedBy`), so `false and x` is false whatever `x` is.
  * - A bare `true` or `false` decides nothing: `if true:` is a block written as a branch, and
  *   nothing it holds is ruled out.
  * - A condition is read as checking checked it (rules/narrowing/ `checkedCondition`), so
@@ -21,35 +23,15 @@ import type { Comparison } from '../../../../syntax/expressions/comparisons.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { NotedTest } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { DecidedWording } from '../../../diagnostics/patterns.ts';
 import { type EqualitySide, equalityOf } from '../../../resolution/calls/equality.ts';
-import { checkedCondition } from '../../../rules/narrowing/index.ts';
 import { differenceOf, meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue } from '../../../types/traits/struct-keys.ts';
 import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
 import { isWrittenLiteralOrNone } from '../../../types/written/written-literals.ts';
-
-/** The value `condition` always has, by its operands' types; undefined when they don't fix it. */
-export function decidedValue(context: BodyContext, written: Expression): boolean | undefined {
-  const condition = checkedCondition(written, (node) => context.sugars.coreOf(node));
-  switch (condition.kind) {
-    case 'Unary': {
-      const operand =
-        condition.operator === 'not' ? decidedValue(context, condition.operand) : undefined;
-      return operand === undefined ? undefined : !operand;
-    }
-    case 'Binary':
-      return condition.operator === 'and' || condition.operator === 'or'
-        ? decidedLogic(context, condition)
-        : context.decisions.decidedAt(condition);
-    case 'Is':
-      return context.decisions.decidedAt(condition);
-    default:
-      return undefined;
-  }
-}
 
 /**
  * Checks that `==` takes `left` and `right`, `comparison`'s sides (resolution/calls/equality.ts),
@@ -82,54 +64,62 @@ export function checkEquality(
   if (!taken) {
     const types = [typeText(first.type), typeText(second.type)];
     context.report(checkerDiagnostics.operatorTypes(span, operator, types));
-  } else if (decided !== undefined) {
-    // `else:` needs both operands written, so it drops no call.
-    const operands = [left.node, right.node].filter((node) => node !== undefined);
-    decideComparison(context, comparison, decided === (operator === '=='), () =>
-      operands.length === 2 ? writesElse(context, comparison, operands) : false,
-    );
+    return;
   }
-  if (taken) {
-    noteNoneTest(context, comparison, [first, second]);
-  }
+  const value = decided === undefined ? undefined : decided === (operator === '==');
+  // `else:` needs both operands written, so it drops no call.
+  const operands = [left.node, right.node].filter((node) => node !== undefined);
+  const proven = noneTestOf(context, comparison, [first, second]);
+  noteTest(context, comparison, { proven, decided: value }, () =>
+    operands.length === 2 ? writesElse(context, comparison, operands) : false,
+  );
 }
 
 /**
- * Notes what `comparison`, `==` or `!=` with a side whose type is `None`, teaches of the other:
- * holding `none` where it says equal, its other values where it says unequal.
+ * What `comparison`, `==` or `!=` with a side whose type is `None`, proves of the other: holding
+ * `none` where it says equal, its other values where it says unequal; undefined for another.
  */
-function noteNoneTest(
+function noneTestOf(
   context: BodyContext,
   comparison: Comparison,
   [first, second]: readonly [EqualitySide, EqualitySide],
-): void {
+): NotedTest['proven'] {
   const [tested, other] = isPrimitive(second.type, 'None') ? [first, second] : [second, first];
   if (!isPrimitive(other.type, 'None') || tested.node === undefined) {
-    return;
+    return undefined;
   }
   const rules = context.checker.typeRules;
   const none = meetOf(tested.type, noneType, rules);
   const present = differenceOf(tested.type, noneType, rules);
   const equal = comparison.operator === '==';
-  context.narrowing.recordTest(comparison, tested.node, {
-    whenTrue: { known: { type: equal ? none : present } },
-    whenFalse: { type: equal ? present : none },
-  });
+  return {
+    subject: tested.node,
+    proof: {
+      whenTrue: { known: { type: equal ? none : present } },
+      whenFalse: { type: equal ? present : none },
+    },
+  };
 }
 
 /**
- * Records that `node`, a comparison or `is`, always has `value`, and warns of it there; always
- * true, suggesting `else:` where `elseInstead` says that drops nothing (`writesElse`).
+ * Notes `noted` of `node`, a comparison or `is`, just checked (narrowing's `recordTest`); where it
+ * always has one value, records that and warns of it there, always true suggesting `else:` where
+ * `elseInstead` says that drops nothing (`writesElse`).
  */
-export function decideComparison(
+export function noteTest(
   context: BodyContext,
   node: Expression,
-  value: boolean,
+  noted: NotedTest,
   elseInstead: () => boolean,
 ): void {
-  context.decisions.decide(node, value);
+  context.narrowing.recordTest(node, noted);
+  const { decided } = noted;
+  if (decided === undefined) {
+    return;
+  }
+  context.decisions.decide(node, decided);
   context.report(
-    checkerDiagnostics.decidedCondition(node.span, decidedWording(value, elseInstead)),
+    checkerDiagnostics.decidedCondition(node.span, decidedWording(decided, elseInstead)),
   );
 }
 
@@ -167,17 +157,4 @@ export function writesElse(
     chain.branches.length > 1 &&
     chain.branches.at(-1) === branch
   );
-}
-
-function decidedLogic(
-  context: BodyContext,
-  node: Extract<Expression, { kind: 'Binary' }>,
-): boolean | undefined {
-  const left = decidedValue(context, node.left);
-  const right = decidedValue(context, node.right);
-  const deciding = node.operator === 'or';
-  if (left === deciding || right === deciding) {
-    return deciding;
-  }
-  return left === undefined || right === undefined ? undefined : !deciding;
 }

@@ -34,7 +34,7 @@ import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { Assignment } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
-import type { AssignedValue, Variants } from '../../contexts/narrowing.ts';
+import type { Known, Variants } from '../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkDistinctPlaces } from '../../resolution/calls/distinct-places.ts';
 import { binaryApplied, resolveOperator } from '../../resolution/calls/operators.ts';
@@ -104,12 +104,7 @@ export function variantsHeldBy(context: BodyContext, from: Expression): Variants
  * holds. A type a local's uses still decide is known only once the scope settles, after what
  * follows is checked, so it teaches nothing: the place reads as declared.
  */
-export function teach(
-  context: BodyContext,
-  target: Expression,
-  value: AssignedValue,
-  place: Type,
-): void {
+export function teach(context: BodyContext, target: Expression, value: Known, place: Type): void {
   const settled = context.scopes.holds(value.type) ? { type: place } : value;
   context.narrowing.assigned(target, settled, place);
 }

@@ -200,17 +200,14 @@ export class VariableScope implements Variables {
 
 export function checkVariableDeclaration(context: BodyContext, node: VariableDeclaration): void {
   const declared = node.type === undefined ? undefined : context.resolveType(node.type);
-  let starts: Type | undefined;
-  const infer = () => {
-    const initialized = initializing(context, node, declared);
-    ({ starts } = initialized);
-    return initialized.held;
-  };
-  const held =
-    declared === undefined ? context.locals.declaringLocal(node.initializer, infer) : infer();
+  const initialize = () => initializing(context, node, declared);
+  const { held, starts } =
+    declared === undefined
+      ? context.locals.declaringLocal(node.initializer, initialize)
+      : initialize();
   declareTargets(context, node, held);
   const name = wholeBindingName(node);
-  if (name !== undefined && starts !== undefined) {
+  if (name !== undefined) {
     // Its one name starts as an assignment of its initializer leaves it (proposal 19, Rule 2).
     const variants = variantsHeldBy(context, node.initializer);
     teach(context, name, { type: starts, variants }, held);

@@ -6,15 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mainGives } from '../stdlib/prelude/prelude.test-kit.ts';
-
-/** What `main` gives for `body` (as a `String`) beside `declarations`. */
-const gives = (body: string, declarations = ''): Promise<unknown> =>
-  mainGives('String', body, declarations);
-
-/** The lines of `fn f(<params>) -> <result>` with `body` indented under it. */
-const fn = (params: string, result: string, ...body: readonly string[]): string =>
-  `fn f(${params}) -> ${result}:\n${body.map((line) => `  ${line}`).join('\n')}\n`;
+import { fn, gives } from './narrowing.test-kit.ts';
 
 interface Shape {
   readonly pattern: string;

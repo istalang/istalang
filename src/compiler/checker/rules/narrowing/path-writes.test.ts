@@ -1,8 +1,8 @@
 /**
  * A `let`'s parts after what writes them (proposal 19, Rule 2): an assignment teaches what it
- * assigns; a callee taking any of it by `&`, a loop or a lambda forget what they may change, a
- * receiver passed whole forgetting the value too; and a write through a narrowed part reaches the
- * stored value.
+ * assigns; a callee taking any of it by `&` (an element's write, its container), a loop or a lambda
+ * forget what they may change, a receiver passed whole forgetting the value too; and a write
+ * through a narrowed part reaches the stored value.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -17,6 +17,8 @@ const box = [
   'fn clrBox(x: &Box):\n  x.v = none',
   'fn inc(x: &Int):\n  x += 1',
   'fn set(x: &Int?):\n  x = 100',
+  'fn op_index(self: Box, key: Int) -> Int: key',
+  'fn op_setIndex(self: &Box, key: Int, value: Int):\n  self.v = none',
 ].join('\n');
 
 describe('an assignment teaches what it assigns', () => {
@@ -70,6 +72,9 @@ describe('a part is forgotten after a change that may reach it', () => {
     ['a local fn assigning it, called', 'fn m():\n    b.v = none\n  m()'],
     ['a loop writing the part', 'for i in 0..2:\n    b.v = none'],
     ['a lambda written before a later write', 'const g = fn() -> Int: b.v + 1\n  b.v = none'],
+    ['an element written, its container passed by &', 'b[0] = 9\n  o.b[0] = 3'],
+    ['an element written by a compound assignment', 'b[0] += 1\n  o.b[0] += 1'],
+    ['an element passed by &', 'inc(&b[0])\n  inc(&o.b[0])'],
   ])('%s', (_, change) => {
     expect(codes(changed(change))).toContain(operatorTypes);
   });

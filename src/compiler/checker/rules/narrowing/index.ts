@@ -7,13 +7,16 @@
  *   further: `outcomes` forgets any noted before the check, so a node checked again in another pass
  *   or a node noting none never reads another check's.
  * - A condition is read as what checking checked for it (`checkedCondition`), as deciding it is.
+ * - A test its types fix notes its other outcome never runs (`decided`), so a condition is decided
+ *   by the outcomes `not`, `and` and `or` compose (`decidedBy`), with no second composition.
  * - A statement teaches what follows it by `advance`, within the frame the construct around it ran
  *   it in (`within`, `flow`), which ends with the facts where its work ended.
  * - A `let` narrows unless a nested function changes it (./changes.ts): what changes it elsewhere
  *   is known only where checking reaches it, so a loop's start and a nested function's capture
  *   forget what a change may reach where it may come before what they read.
  * - A value's parts change with it: assigning it, or passing it whole, forgets them too; a callee
- *   taking it by `&` as it reads may change its parts only (`changedWithin`).
+ *   taking it by `&` as it reads may change its parts only (`changedWithin`), as an element's write
+ *   does its container's (./paths.ts `changedPath`).
  * - What a pattern proves where it matches is taught by ./evidence.ts.
  * - A read records the variants of an enum it may hold, as it records a narrowed type, and only
  *   then: what reads it after reads that record (`variantsOf`), never the facts.
@@ -29,14 +32,15 @@ import { nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses, precedes } from '../../../syntax/tree/positions.ts';
 import type {
-  AssignedValue,
   Evidence,
   Facts,
   Flowed,
   Known,
-  Narrowing,
+  NarrowingChanges,
+  NarrowingQueries,
+  NarrowingRoutes,
+  NotedTest,
   Outcomes,
-  Proof,
   ValuePath,
   Variants,
 } from '../../contexts/narrowing.ts';
@@ -51,9 +55,9 @@ import { literalType } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { type BodyOf, type ChangeSite, changeSitesIn } from './changes.ts';
 import { withEvidence } from './evidence.ts';
-import { assume, forgettingPath, joinFacts, knownOf, noFacts } from './facts.ts';
+import { assume, forgettingPath, joinFacts, knownOf, noFacts, unreachable } from './facts.ts';
 import type { NarrowedReads } from './narrowed-reads.ts';
-import { type PathReads, pathOf, variablePath, writtenPathOf } from './paths.ts';
+import { changedPath, type PathReads, pathOf, variablePath, writtenPathOf } from './paths.ts';
 
 /** What the facts of a body read of it. */
 export interface NarrowingReads extends Pick<PathReads, 'entityOf' | 'storedField'> {
@@ -74,7 +78,7 @@ export interface NarrowingReads extends Pick<PathReads, 'entityOf' | 'storedFiel
   readonly namesMember: (access: MemberAccess, type: Type) => boolean;
 }
 
-export class BodyNarrowing implements Narrowing {
+export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, NarrowingQueries {
   readonly #reads: NarrowingReads;
   readonly #narrowed: NarrowedReads;
   #current: Facts = noFacts;
@@ -166,11 +170,14 @@ export class BodyNarrowing implements Narrowing {
     return path !== undefined && knownOf(this.#current, path) !== undefined;
   }
 
-  assigned(target: Expression, { type, variants }: AssignedValue, declared: Type): void {
-    const path = pathOf(this.#paths, target);
-    if (path === undefined) {
+  assigned(target: Expression, { type, variants }: Known, declared: Type): void {
+    const changed = changedPath(this.#paths, target, false);
+    if (changed === undefined || changed.partsOnly) {
+      // An element written changes its container's parts, by `&` (./paths.ts `reachOf`).
+      this.#changed(target, false);
       return;
     }
+    const { path } = changed;
     const { rules } = this.#reads;
     const held = membersHolding(declared, widened(type, 'kept', rules), rules);
     // Its parts are what was assigned; a value as wide as its place teaches nothing.
@@ -182,26 +189,25 @@ export class BodyNarrowing implements Narrowing {
         : assume(forgotten, path, { learned: { type: held, variants }, rules });
   }
 
-  forget(target: Expression): void {
-    const path = pathOf(this.#paths, target);
-    if (path !== undefined) {
-      this.#current = forgettingPath(this.#current, path);
-    }
-  }
-
   passWhole(read: Expression): void {
     const declared = this.#narrowed.narrowedFrom(read);
     if (declared !== undefined) {
       // It reads as declared after all: so hover shows it, and flow reads its value whole.
       this.#reads.recordType(unparenthesized(read), declared);
+      this.#narrowed.passedWhole(read);
     }
-    this.forget(read);
+    this.#changed(read, false);
   }
 
   changedWithin(place: Expression): void {
-    const path = pathOf(this.#paths, place);
-    if (path !== undefined) {
-      this.#current = forgettingPath(this.#current, path, true);
+    this.#changed(place, true);
+  }
+
+  /** Forgets what changing `place`, whole or with `partsOnly` its parts alone, may reach. */
+  #changed(place: Expression, partsOnly: boolean): void {
+    const changed = changedPath(this.#paths, place, partsOnly);
+    if (changed !== undefined) {
+      this.#current = forgettingPath(this.#current, changed.path, changed.partsOnly);
     }
   }
 
@@ -237,14 +243,20 @@ export class BodyNarrowing implements Narrowing {
     return withEvidence({ rules, declaredOf, paths: this.#paths }, facts, { path, evidence });
   }
 
-  recordTest(test: Expression, subject: Expression, proof: Proof): void {
+  recordTest(test: Expression, { proven, decided }: NotedTest): void {
     const facts = this.#current;
+    const whenTrue =
+      proven === undefined ? facts : this.holding(facts, proven.subject, proven.proof.whenTrue);
+    const whenFalse =
+      proven === undefined
+        ? facts
+        : assume(facts, pathOf(this.#paths, proven.subject), {
+            learned: proven.proof.whenFalse,
+            rules: this.#reads.rules,
+          });
     this.recordOutcomes(test, {
-      whenTrue: this.holding(facts, subject, proof.whenTrue),
-      whenFalse: assume(facts, pathOf(this.#paths, subject), {
-        learned: proof.whenFalse,
-        rules: this.#reads.rules,
-      }),
+      whenTrue: decided === false ? unreachable(whenTrue) : whenTrue,
+      whenFalse: decided === true ? unreachable(whenFalse) : whenFalse,
     });
   }
 
@@ -345,6 +357,14 @@ export class BodyNarrowing implements Narrowing {
   #noted(): { readonly node: Expression; readonly outcomes: Outcomes } | undefined {
     return this.#last;
   }
+}
+
+/**
+ * The value a condition whose outcomes are `outcomes` always has: true where only its holding runs,
+ * false where only its failing does; undefined where both may, or neither, its route never running.
+ */
+export function decidedBy({ whenTrue, whenFalse }: Outcomes): boolean | undefined {
+  return whenTrue.reachable === whenFalse.reachable ? undefined : whenTrue.reachable;
 }
 
 /**
