@@ -1,12 +1,13 @@
 /**
  * Optional operators read the value beside none from its checked form (§10.4, §12). An explicit
  * `T?` gives `T` for every instantiation. A boxed type may exclude values, so its layout alone
- * cannot establish that it admits None.
+ * cannot establish that it admits None. An operator works on any type that may hold none, and is
+ * only warned of on one that provably never does, which narrowing makes common.
  */
 
-import { admitsNone, presentPart } from '../algebra/index.ts';
+import { admitsNone, mayBeNone, presentPart } from '../algebra/index.ts';
 import { optionalInner } from '../identity/identity.ts';
-import { budgetReadingOf, mustHold } from '../type/answers.ts';
+import { budgetReadingOf, mayHold, mustHold } from '../type/answers.ts';
 import { outerLayoutOf, unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
@@ -27,6 +28,20 @@ export function unwrapped(type: Type, rules: TypeRules): Type | undefined {
     (outerLayoutOf(member).kind === 'any' &&
       mustHold(admitsNone(member, rules), budgetReadingOf(rules)));
   return membersOf(type).some(takesNone) ? unfolded(presentPart(type, rules)) : undefined;
+}
+
+/**
+ * What an optional operator (`??`, `?.`, `?`, `!`) works on in a value of `type`: `unwrapped`'s,
+ * or what `type` holds beside `none` where it may hold it without provably doing so (a type
+ * parameter, a question past its budget); undefined where it provably never holds `none`, which
+ * makes the operator redundant (proposal 19, Rule 4).
+ */
+export function besidePossibleNone(type: Type, rules: TypeRules): Type | undefined {
+  const inner = unwrapped(type, rules);
+  if (inner !== undefined || !mayHold(mayBeNone(type, rules), 'holds')) {
+    return inner;
+  }
+  return unfolded(presentPart(type, rules));
 }
 
 /**

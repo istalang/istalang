@@ -9,27 +9,27 @@ import type { Expression, Propagate } from '../../../syntax/expressions/index.ts
 import type { Assignment, Block } from '../../../syntax/statements/index.ts';
 import type { DecisionRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
-import { mappedExit, type PropagationExit } from '../../surface/propagation.ts';
+import { mappedPropagation, type Propagation } from '../../surface/propagation.ts';
 
 /** What checking one body decided of the code that runs in it. */
 export class FlowDecisions implements DecisionRecord {
   readonly #ruledOut: PassTable<Block, true>;
-  readonly #propagated: PassTable<Propagate, PropagationExit>;
+  readonly #propagated: PassTable<Propagate, Propagation>;
   readonly #stops: PassTable<Expression | Assignment, readonly Expression[]>;
   readonly #decided: PassTable<Expression, boolean>;
 
   constructor(passes: Passes) {
     this.#ruledOut = passes.table();
     this.#stops = passes.table();
-    this.#propagated = passes.table((exit, by) => mappedExit(exit, by.type));
+    this.#propagated = passes.table((propagation, by) => mappedPropagation(propagation, by.type));
     this.#decided = passes.table();
   }
 
-  recordPropagation(node: Propagate, exit: PropagationExit): void {
-    this.#propagated.set(node, exit);
+  recordPropagation(node: Propagate, propagation: Propagation): void {
+    this.#propagated.set(node, propagation);
   }
 
-  propagationOf(node: Propagate, pass?: Pass): PropagationExit | undefined {
+  propagationOf(node: Propagate, pass?: Pass): Propagation | undefined {
     return this.#propagated.get(node, pass);
   }
 

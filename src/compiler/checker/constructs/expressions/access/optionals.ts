@@ -11,8 +11,10 @@
  *   assigned to, and a method taking `&self` isn't called through it.
  * - `a ?? b` is the value inside `a`, else `b`, evaluated only then. `b` may be a `T`, giving a
  *   `T`, or a `T?`, giving a `T?`, so `a ?? b ?? c` reads left to right.
- * - Both take a type that may hold `none` (`presentType`): an optional, or a type whose `any`
- *   member took `None` whole, such as `any(Sendable)`; anything else is reported.
+ * - Both work on a type that may hold `none` (`besidePossibleNone`): an optional, a type whose `any`
+ *   member took `None` whole, such as `any(Sendable)`, or a type parameter. On one that never does
+ *   they do nothing, and are warned of (proposal 19, Rule 4): `5 ?? f()` is `5`, never calling `f`,
+ *   and a chain's value is still optional.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -25,15 +27,18 @@ import type { Binary, Expression } from '../../../../syntax/expressions/index.ts
 import type { BodyContext, Chains } from '../../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
+import {
+  type StoppingOperand,
+  stoppedOperation,
+} from '../../../resolution/calls/stopped-operations.ts';
 import type { ChainLink } from '../../../surface/checked-body.ts';
 import { optionalOf } from '../../../types/algebra/index.ts';
 import { type Joining, joinOf } from '../../../types/fitting/join.ts';
 import { numericEvidence, type TypedProducer } from '../../../types/fitting/producer.ts';
-import { unwrapped } from '../../../types/fitting/unwrapped.ts';
+import { besidePossibleNone, unwrapped } from '../../../types/fitting/unwrapped.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { errorType, isPrimitive } from '../../../types/type/primitives.ts';
+import { isPrimitive } from '../../../types/type/primitives.ts';
 
 /**
  * The links of optional chains in one body: what each one's step works on, and the value it
@@ -103,15 +108,25 @@ export class OptionalChains implements Chains {
     if (!isOptionalStep(step) || carried.kind === 'error' || isPrimitive(carried, 'Never')) {
       return carried;
     }
-    const inner = unwrapped(carried, context.checker.typeRules);
-    if (inner === undefined) {
-      context.report(
-        checkerDiagnostics.needsOptional(step.target.span, step.operator, typeText(carried)),
-      );
-      return errorType;
-    }
-    return inner;
+    return optionalOperand(context, { node: step.target, type: carried }, step.operator) ?? carried;
   }
+}
+
+/**
+ * What the optional operator `operator` works on in `operand`: the value beside `none`; undefined
+ * where `operand` never holds `none`, reported as redundant, so the operator gives it as it is.
+ */
+export function optionalOperand(
+  context: BodyContext,
+  operand: StoppingOperand,
+  operator: string,
+): Type | undefined {
+  const inner = besidePossibleNone(operand.type, context.checker.typeRules);
+  if (inner === undefined) {
+    const found = typeText(operand.type);
+    context.report(checkerDiagnostics.redundantOptional(operand.node.span, operator, found));
+  }
+  return inner;
 }
 
 /**
@@ -126,14 +141,13 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
   );
   // Whether the left side is an optional decides what `??` does: chosen now (Rule 2).
   const whole = context.locals.choosing(read, node);
-  const inner = unwrapped(whole, checker.typeRules);
-  if (inner === undefined) {
+  const left = { node: node.left, type: whole };
+  const stopped = stoppedOperation(context, node, [left]);
+  if (stopped !== undefined) {
     context.expression(node.right);
-    return (
-      stoppedOperation(context, node, [{ node: node.left, type: whole }]) ??
-      reportedNeedsOptional(context, node.left, node.operator, whole)
-    );
+    return stopped;
   }
+  const inner = optionalOperand(context, left, node.operator) ?? whole;
   const right = context.expression(node.right, expected ?? inner);
   const producer = checker.producerOf(context.module, node.right, right);
   const decided =
@@ -179,15 +193,4 @@ function beside(inner: Type, whole: Type, right: TypedProducer, checker: Joining
     return whole;
   }
   return joinOf([{ type: inner }, right], checker) ?? inner;
-}
-
-/** Reports that `operand`, of `type`, is no optional for `operator` to work on; the error type. */
-function reportedNeedsOptional(
-  context: BodyContext,
-  operand: Expression,
-  operator: string,
-  type: Type,
-): Type {
-  context.report(checkerDiagnostics.needsOptional(operand.span, operator, typeText(type)));
-  return errorType;
 }

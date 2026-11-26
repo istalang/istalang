@@ -150,10 +150,10 @@ describe('a function named as a value with type arguments', () => {
   it('is the value an optional call calls, its type arguments the value’s, not the call’s', () => {
     const declared =
       'fn listed<T>(value: T) -> Array<T>: [value]\nfn plain(value: Int) -> Int: value';
-    const applied = reported(`${declared}\nfn main():\n  drop listed<Int>?.(1)\n`).codes;
-    const bare = reported(`${declared}\nfn main():\n  drop plain?.(1)\n`).codes;
+    const applied = reported(`${declared}\nfn main():\n  _ = listed<Int>?.(1)\n`).codes;
+    const bare = reported(`${declared}\nfn main():\n  _ = plain?.(1)\n`).codes;
     expect(applied).toEqual(bare);
-    expect(applied).toHaveLength(1);
+    expect(applied).toEqual([5406]);
   });
 
   it('is shown on hover as the function it instantiates', () => {

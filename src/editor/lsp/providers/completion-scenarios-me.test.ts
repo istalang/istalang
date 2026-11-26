@@ -56,10 +56,10 @@ const scenarios: readonly Scenario[] = [
   {
     id: 'ME-05',
     place: 'member',
-    title: 'Optional chain on a non-optional',
+    title: 'Optional chain on a non-optional, warned of but still reading its members',
     src: ['  p?.‸'],
     trigger: '.',
-    expect: { none: true },
+    expect: { has: ['first', 'second', 'sum'] },
   },
   {
     id: 'ME-05b',

@@ -291,18 +291,15 @@ describe('optional operators', () => {
     expect(spanTexts.at(-1)).toBe(spanText);
   });
 
-  it("refuses '!' on a value that isn't optional, naming the '!' written", () => {
+  it("warns of '!' on a value that isn't optional only as doing nothing, naming the '!'", () => {
     const lines = [...chained, '  const n = 1', '  n!'];
-    expect(reported(lines.join('\n')).codes).toEqual([
-      reports.needsOptional.code,
-      reports.forceUnwrap.code,
-    ]);
+    expect(reported(lines.join('\n')).codes).toEqual([reports.redundantOptional.code]);
     const { diagnostics } = diagnosedAt(
       stdProgramOf({ 'main.ista': lines.join('\n') }),
       'main.ista',
     );
-    const refused = diagnostics.find(({ code }) => code === reports.needsOptional.code);
-    expect(refused?.message).toContain("'!'");
+    const warned = diagnostics.find(({ code }) => code === reports.redundantOptional.code);
+    expect(warned?.message).toContain("'!'");
   });
 
   it.each([

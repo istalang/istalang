@@ -165,10 +165,6 @@ describe('a meet over a difference, read through both', () => {
 });
 
 describe('an optional read of a value whose layout an instance decides', () => {
-  it('refuses `??` on a type parameter, which may be no optional (5406)', () => {
-    expect(codesOf('fn f<T>(x: T) -> T: x ?? x')).toEqual([5406]);
-  });
-
   it('takes `??` apart on an optional type parameter', () => {
     expect(codesOf('fn f<T>(x: T?, y: T) -> T: x ?? y')).toEqual([]);
   });

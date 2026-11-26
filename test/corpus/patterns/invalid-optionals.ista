@@ -1,20 +1,14 @@
-# error: 5406 at 32:3
-# error: 5406 at 38:16
-# error: 5406 at 39:20
-# error: 5210 at 41:3
-# error: 2018 at 42:3
-# error: 5409 at 44:31
-# error: 5409 at 46:18
-# error: 5406 at 47:18
-# error: 5506 at 49:18
-# error: 5406 at 50:19
-# error: 5406 at 51:19
-# error: 5220 at 52:20
-# `?.` and `??` work on optionals (§10.4). A value read through `?.` is a copy, so a chain is never
-# assigned to, not even an element of it, and calls no method taking `&self`. A `?.` or `?->`
-# reaches inside one optional only: an optional read further along the chain needs its own. A
-# function's name before `?.(` or `->` is its value, never the call of an enclosing async fn,
-# which only a `.` reads (§16).
+# error: 5004 at 26:3
+# error: 5210 at 32:3
+# error: 2018 at 33:3
+# error: 5409 at 35:31
+# error: 5409 at 37:18
+# error: 5506 at 39:18
+# error: 5220 at 40:20
+# A value read through `?.` is a copy (§10.4), so a chain is never assigned to, not even an element
+# of it, and calls no method taking `&self`. A `?.` or `?->` reaches inside one optional only: an
+# optional read further along the chain needs its own. A function's name before `?.(` or `->` is
+# its value, never the call of an enclosing async fn, which only a `.` reads (§16).
 
 struct Address { city: String, tags: Array<String> }
 
@@ -34,9 +28,6 @@ ista async fn worker() -> Int:
 import * as runtime from 'runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
-  const count = 5
-  const city = count?.city
-  const fallback = count ?? 1
   const person = Person{address: none}
   person.address?.rename("y")
   person.address?.tags[0] = "x"
@@ -44,9 +35,6 @@ ista async fn _main():
   const town = maybe?.address.city
   const head = new Node{value: 1}
   const second = head->next->value
-  const called = count?.()
   const seven: Int? = 7
   const result = seven?.()
-  const element = count?.[0]
-  const viaCall = plain?.(1)
   const viaArrow = plain->count

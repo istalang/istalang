@@ -57,7 +57,7 @@ import type {
   TargetBinding,
   TargetOwner,
 } from '../surface/checked-pattern.ts';
-import type { PropagationExit } from '../surface/propagation.ts';
+import type { Propagation } from '../surface/propagation.ts';
 import type {
   Binding,
   CallCandidate,
@@ -309,7 +309,7 @@ export interface CallRecord {
 
 /** What checking decides of which code of a body runs (rules/flow/flow-decisions.ts). */
 export interface DecisionRecord {
-  readonly recordPropagation: (node: Propagate, exit: PropagationExit) => void;
+  readonly recordPropagation: (node: Propagate, propagation: Propagation) => void;
   /**
    * Records that `body`, a branch or a case, never runs: a condition decided by types rules it out
    * (constructs/expressions/operators/decided-conditions.ts), so it is neither checked nor lowered.
