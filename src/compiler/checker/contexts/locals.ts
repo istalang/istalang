@@ -19,7 +19,7 @@ export interface Locals {
    * Checks `initializer`, a local's declared with no annotation, by `check`, leaving open what
    * nothing decides of its type, for the local's uses to settle (proposal 21, Rule 3): its type.
    */
-  readonly declaringLocal: (initializer: Expression, check: () => Type) => Type;
+  readonly declaringLocal: <Result>(initializer: Expression, check: () => Result) => Result;
   /**
    * Holds `inference`'s variables open for the uses of the local `node`, an empty literal, is the
    * initializer of; false where it is none, and `inference` stays the literal's own.

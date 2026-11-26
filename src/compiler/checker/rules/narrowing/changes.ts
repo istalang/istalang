@@ -3,9 +3,8 @@
  * loop and lambda rules of narrowing need of code checking hasn't reached yet.
  *
  * - A change reaches a value: the `let` whole, or a path of fields and tuple items from it, as
- *   written (paths.ts `writtenPath`), and what lies below it. An assignment to it or `&` of it may
- *   change it to any value of its type. Past an index, what changes is a container's element, which
- *   no path reaches, so the change reaches the container's parts only.
+ *   written (paths.ts `writtenPath`), and what lies below it, as a checked change reaches it
+ *   (paths.ts `reachOf`). An assignment to it or `&` of it may change it to any value of its type.
  * - A method call on a path may take it by `&self`: as it reads where the call stands, so changing
  *   its parts only, or whole, where only its declared type names the method (method-receivers.ts).
  *   Which, only checking knows, so the change keeps its access (`method`) for what asks before
@@ -24,15 +23,14 @@ import { destructures, targetParts } from '../../../syntax/statements/targets.ts
 import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { PathStep } from '../../contexts/narrowing.ts';
-import { writtenPath } from './paths.ts';
+import { type Reach, reachOf, writtenPath } from './paths.ts';
 
 /** A place in the source a `let` may change at. */
 export interface ChangeSite {
   /** Where it is written: in the one body segment it shares with the `let` (positions.ts). */
   readonly at: AnchoredSpan;
   /** What of the `let` it may change. */
-  readonly reach: Reach;
+  readonly reach: ChangeReach;
   /** The loops around it, within the function declaring the `let`. */
   readonly loops: readonly Loop[];
   /** Whether it stands in a function nested in the one declaring the `let`. */
@@ -40,12 +38,10 @@ export interface ChangeSite {
 }
 
 /**
- * What a change may change: the value its steps reach from the `let`, and what lies below it; with
- * `partsOnly`, below it alone, unless the method call `method` takes it whole (the module's banner).
+ * What a change may change of the `let` (paths.ts `Reach`), unless the method call `method` takes
+ * it whole (the module's banner).
  */
-interface Reach {
-  readonly steps: readonly PathStep[];
-  readonly partsOnly: boolean;
+interface ChangeReach extends Reach {
   readonly method?: MemberAccess | undefined;
 }
 
@@ -84,7 +80,7 @@ export function changeSitesIn(
 /** A change `node` itself makes to a `let`: the name naming it, and what it may change. */
 interface Change {
   readonly name: Identifier;
-  readonly reach: Reach;
+  readonly reach: ChangeReach;
 }
 
 /** The changes `node` itself makes, of the `let`s `names` accepts. */
@@ -125,8 +121,7 @@ function reached(place: Expression, names: NamesLet, partsOnly: boolean): readon
   if (path === undefined || !names(path.root)) {
     return [];
   }
-  const { root, steps, indexed } = path;
-  return [{ name: root, reach: { steps, partsOnly: partsOnly || indexed } }];
+  return [{ name: path.root, reach: reachOf(path, partsOnly) }];
 }
 
 function isLoop(node: SyntaxNode): node is Loop {

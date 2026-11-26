@@ -5,18 +5,19 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from './binder/bind.test-kit.ts';
-import { decidedWordingsOf } from './checker/check.test-kit.ts';
-import { checkerDiagnostics } from './checker/diagnostics/index.ts';
+import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { decidedWordingsOf } from '../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {
+  codesButUnassigned,
   decidedCondition,
   decision,
+  fn,
   gives,
   heldNoValue,
   operatorTypes,
-} from './checker/rules/narrowing/narrowing.test-kit.ts';
-import { diagnosedAt } from './compile.test-kit.ts';
-import { codes, fn } from './proposal-19.test-kit.ts';
+} from './narrowing.test-kit.ts';
 
 const {
   redundantOptional: { code: redundantOptional },
@@ -46,7 +47,7 @@ describe('proposal 19 rules beyond the table', () => {
       '  case Rejected(...): 1',
       '  case Pending(...): 2',
     )}`;
-    expect(codes(f)).toEqual([]);
+    expect(codesButUnassigned(f)).toEqual([]);
     const withCase = `${decision}${fn(
       'd: Decision',
       'Int',
@@ -56,7 +57,7 @@ describe('proposal 19 rules beyond the table', () => {
       '  case Rejected(...): 1',
       '  case Pending(...): 2',
     )}`;
-    expect(codes(withCase)).toEqual([heldNoValue]);
+    expect(codesButUnassigned(withCase)).toEqual([heldNoValue]);
   });
 
   it('variant fact: `x is Rejected(...)` reads the field; the name keeps the enum type', async () => {
@@ -66,7 +67,7 @@ describe('proposal 19 rules beyond the table', () => {
       'if d is Rejected(...): return d.by',
       '"-"',
     )}`;
-    expect(codes(f)).toEqual([]);
+    expect(codesButUnassigned(f)).toEqual([]);
     expect(await gives('f(Rejected("a", "b")) + f(Approved)', f)).toBe('a-');
   });
 
@@ -79,14 +80,14 @@ describe('proposal 19 rules beyond the table', () => {
       '  return e.reason',
       '"-"',
     )}`;
-    expect(codes(copy)).toEqual([]);
+    expect(codesButUnassigned(copy)).toEqual([]);
     const only = `${decision}${fn(
       'd: Decision',
       'String',
       'if d is Approved or d is Pending(...): return "-"',
       'd.by',
     )}`;
-    expect(codes(only)).toEqual([]);
+    expect(codesButUnassigned(only)).toEqual([]);
     expect(await gives('f(Rejected("a", "b")) + f(Approved)', only)).toBe('a-');
   });
 
@@ -98,7 +99,7 @@ describe('proposal 19 rules beyond the table', () => {
       '  Three',
       fn('d: E', 'Int', 'match d:', '  case One(...) | Two(...): d.n', '  case Three: 0'),
     ].join('\n');
-    expect(codes(f)).toEqual([]);
+    expect(codesButUnassigned(f)).toEqual([]);
     expect(await gives('`${f(One(3))}${f(Two(4, 5))}${f(Three)}`', f)).toBe('340');
   });
 
@@ -108,7 +109,7 @@ describe('proposal 19 rules beyond the table', () => {
       'struct Has { d: Decision }',
       fn('w: Has', 'String', 'if w is Has{d is Rejected(...)}: return w.d.by', '"-"'),
     ].join('\n');
-    expect(codes(f)).toEqual([]);
+    expect(codesButUnassigned(f)).toEqual([]);
   });
 
   it('variant fields are read-only', () => {
@@ -119,26 +120,28 @@ describe('proposal 19 rules beyond the table', () => {
       '  d.by = "x"',
       '0',
     )}`;
-    expect(codes(f)).not.toEqual([]);
+    expect(codesButUnassigned(f)).not.toEqual([]);
   });
 
   it('`?.` and `x?` on a non-optional warn; `!` on a present value warns once', () => {
-    expect(codes(fn('x: Int', 'Int?', 'x?.toString()', '0'))).toContain(redundantOptional);
-    expect(codes(fn('x: Int', 'Int', 'x!'))).toEqual([redundantOptional]);
+    expect(codesButUnassigned(fn('x: Int', 'Int?', 'x?.toString()', '0'))).toContain(
+      redundantOptional,
+    );
+    expect(codesButUnassigned(fn('x: Int', 'Int', 'x!'))).toEqual([redundantOptional]);
   });
 
   it('a tuple position and a stored field narrow as names do; a getter and an index do not', async () => {
     const f = fn('t: (Int?, Int)', 'Int', 'if t.0 != none: t.0 + 1 else: 0');
-    expect(codes(f)).toEqual([]);
+    expect(codesButUnassigned(f)).toEqual([]);
     expect(await gives('`${f((1, 2))}`', f)).toBe('2');
-    expect(codes(fn('xs: Array<Int?>', 'Int', 'if xs[0] != none: xs[0] + 1 else: 0'))).toContain(
-      operatorTypes,
-    );
+    expect(
+      codesButUnassigned(fn('xs: Array<Int?>', 'Int', 'if xs[0] != none: xs[0] + 1 else: 0')),
+    ).toContain(operatorTypes);
   });
 
   it('a narrowed type flows into inference: [x] is an Array<Int>, so push(none) fails', () => {
     const f = fn('x: Int?', 'Int', 'if x != none:', '  let xs = [x]', '  xs.push(none)', '0');
-    expect(codes(f)).not.toEqual([]);
+    expect(codesButUnassigned(f)).not.toEqual([]);
   });
 
   it('a `let` loop forgets what its body assigns, at its start', () => {
@@ -151,12 +154,14 @@ describe('proposal 19 rules beyond the table', () => {
       '  x = none',
       '0',
     );
-    expect(codes(f)).toContain(operatorTypes);
+    expect(codesButUnassigned(f)).toContain(operatorTypes);
   });
 
   it('a declaration starts narrowed and its annotation stays the bound', async () => {
-    expect(codes(fn('', 'Int', 'let x: Int? = 5', 'x = none', '(x ?? 0) + 0'))).toEqual([]);
-    expect(codes(fn('', 'Int', 'let x: Int? = 5', 'x = "s"', '0'))).not.toEqual([]);
+    expect(
+      codesButUnassigned(fn('', 'Int', 'let x: Int? = 5', 'x = none', '(x ?? 0) + 0')),
+    ).toEqual([]);
+    expect(codesButUnassigned(fn('', 'Int', 'let x: Int? = 5', 'x = "s"', '0'))).not.toEqual([]);
     expect(await gives('`${f()}`', fn('', 'Int', 'let x: Int? = 5', 'x + 1'))).toBe('6');
   });
 
@@ -178,28 +183,28 @@ describe('proposal 19 rules beyond the table', () => {
       '  return b.v',
       '0',
     )}`;
-    expect(codes(f)).toEqual([]);
+    expect(codesButUnassigned(f)).toEqual([]);
     expect(await gives('`${f(1)}`', f)).toBe('13');
   });
 
   it('a while true loop is left by its breaks: their facts hold after it', async () => {
     const f = fn('x: Int?', 'Int', 'while true:', '  if x != none: break', '  return 0', 'x + 1');
-    expect(codes(f)).toEqual([]);
+    expect(codesButUnassigned(f)).toEqual([]);
     expect(await gives('`${f(3)} ${f(none)}`', f)).toBe('4 0');
   });
 
   it('a case guard narrows its body; a match subject narrows inside each case', async () => {
     const guard = fn('x: Int?', 'Int', 'match 1:', '  case _ if x != none: x + 1', '  case _: 0');
-    expect(codes(guard)).toEqual([]);
+    expect(codesButUnassigned(guard)).toEqual([]);
     expect(await gives('`${f(1)} ${f(none)}`', guard)).toBe('2 0');
     const subject = fn('x: Int?', 'Int', 'match x:', '  case None: 0', '  case _: x + 1');
-    expect(codes(subject)).toEqual([]);
+    expect(codesButUnassigned(subject)).toEqual([]);
     expect(await gives('`${f(1)} ${f(none)}`', subject)).toBe('2 0');
   });
 
   it('a comprehension filter narrows its produced expression', async () => {
     const f = fn('xs: Array<Int?>', 'Array<String>', '[for x in xs if x != none: `${x + 1}`]');
-    expect(codes(f)).toEqual([]);
+    expect(codesButUnassigned(f)).toEqual([]);
     expect(await gives('`${f([1, none, 3]).join(",")}`', f)).toBe('2,4');
   });
 
@@ -212,7 +217,7 @@ describe('proposal 19 rules beyond the table', () => {
       '  return g()',
       '0',
     );
-    expect(codes(seen)).toEqual([]);
+    expect(codesButUnassigned(seen)).toEqual([]);
     const later = fn(
       'x0: Int?',
       'Int',
@@ -223,11 +228,11 @@ describe('proposal 19 rules beyond the table', () => {
       '  return g()',
       '0',
     );
-    expect(codes(later)).toContain(operatorTypes);
+    expect(codesButUnassigned(later)).toContain(operatorTypes);
   });
 
   it('a test narrowing is decided as a constant is: `x is Int` on an Int is always true', () => {
-    expect(codes(fn('x: Int', 'Bool', 'x is Int'))).toEqual([decidedCondition]);
+    expect(codesButUnassigned(fn('x: Int', 'Bool', 'x is Int'))).toEqual([decidedCondition]);
   });
 
   it('an overload is chosen by the narrowed type', async () => {

@@ -18,11 +18,11 @@ import type { Expression, If } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { Facts, Outcomes } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { checkedCondition, decidedBy } from '../../../rules/narrowing/index.ts';
 import { fitsAsIs } from '../../../types/fitting/as-is.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, unitType } from '../../../types/type/primitives.ts';
-import { decidedValue } from '../operators/decided-conditions.ts';
 import { Branches } from './branches.ts';
 
 export function checkIf(context: BodyContext, node: If, expected: Type | undefined): Type {
@@ -90,7 +90,9 @@ function checkCondition(context: BodyContext, condition: Expression): CheckedCon
   const outcomes = context.narrowing.outcomes(condition, () =>
     context.expectSettled(condition, boolType),
   );
-  const decided = decidedValue(context, condition);
+  // A bare `true` or `false` decides nothing: `if true:` is a block written as a branch.
+  const bare = checkedCondition(condition, (node) => context.sugars.coreOf(node));
+  const decided = bare.kind === 'BooleanLiteral' ? undefined : decidedBy(outcomes);
   if (decided !== undefined) {
     context.decisions.decide(condition, decided);
   }

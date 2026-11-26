@@ -19,6 +19,7 @@ export const {
   unreachableCase: { code: unreachableCase },
   unknownField: { code: unknownField },
   readOnlyPart: { code: readOnlyPart },
+  letNeverReassigned: { code: letNeverReassigned },
 } = checkerDiagnostics;
 
 /** An enum variant facts are tested on (proposal 19, Rule 3), and a struct holding one. */
@@ -38,13 +39,25 @@ export const decision = [
  */
 export function decisionReported(parameter: string, ...body: readonly string[]): readonly number[] {
   const callees = 'fn take(x: &Decision): x = Approved\nfn reset(self: &Decision): self = Approved';
-  const lines = body.map((line) => `  ${line}`).join('\n');
-  return codes(`${decision}${callees}\nfn f(${parameter}) -> String:\n${lines}\n`);
+  return codes(`${decision}${callees}\n${fn(parameter, 'String', ...body)}`);
 }
 
 /** The codes `source`, a module, is reported with. */
 export function codes(source: string): readonly number[] {
   return reported(source).codes;
+}
+
+/**
+ * The codes `source` is reported with but 5009, a `let` never reassigned, which programs written to
+ * test a `let`'s narrowing don't mean to avoid.
+ */
+export function codesButUnassigned(source: string): readonly number[] {
+  return codes(source).filter((code) => code !== letNeverReassigned);
+}
+
+/** The lines of `fn f(<params>) -> <result>` with `body` indented under it. */
+export function fn(params: string, result: string, ...body: readonly string[]): string {
+  return `fn f(${params}) -> ${result}:\n${body.map((line) => `  ${line}`).join('\n')}\n`;
 }
 
 /** What `main` gives for `body` beside `declarations`, run as a `String`. */

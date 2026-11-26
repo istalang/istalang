@@ -33,7 +33,6 @@ import type {
 import type { ConstantForm } from '../../../surface/constant-form.ts';
 import type { BlockId, BranchTest, ValueId } from '../../../surface/flow-ir.ts';
 import { type VariantFieldAt, variantFieldsOf } from '../../../surface/named-variants.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, intType, literalType } from '../../../types/type/primitives.ts';
@@ -105,8 +104,7 @@ type MemberStep = Extract<PartStep, { readonly kind: 'member' }>;
 export function narrowedStep(builder: FlowBuilder, read: Expression): MemberStep | undefined {
   const declared = builder.body.narrowedFrom(read);
   const type = builder.body.typeOf(read);
-  // A read as wide as declared narrows nothing: one a call took whole (narrowing's `passWhole`).
-  return declared === undefined || type === undefined || sameNormalForm(declared, type)
+  return declared === undefined || type === undefined
     ? undefined
     : { kind: 'member', union: declared, member: type };
 }

@@ -55,7 +55,7 @@ export class BodyLocals implements Locals {
     return node === this.#declaring;
   }
 
-  declaringLocal(initializer: Expression, check: () => Type): Type {
+  declaringLocal<Result>(initializer: Expression, check: () => Result): Result {
     const outer = this.#declaring;
     this.#declaring = unparenthesized(initializer);
     try {

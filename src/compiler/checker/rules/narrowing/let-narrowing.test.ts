@@ -267,6 +267,13 @@ describe('a let narrows', () => {
       'fn clear(self: &"draft"): self = "draft"\nfn clear(self: &Int): self = 0\nfn f() -> String:\n  let x: "draft" | Int = "draft"\n  x.clear()\n  `${x}`',
       'draft',
     ],
+    [
+      // A generic `&T` takes a member of one value whole, as declared: its write lands in the union.
+      'a narrowed literal or none member passed to a generic `&T` is written whole',
+      '`${f()}`',
+      'fn put<T>(x: &T, v: T): x = v\nfn f() -> String:\n  let x: "draft" | Int = "draft"\n  put(&x, 3)\n  let n: Int? = none\n  put(&n, 4)\n  `${x} ${n ?? 0}`',
+      '3 4',
+    ],
   ])('runs: %s', async (_, body, declarations, result) => {
     expect(await gives(body, declarations)).toBe(result);
   });
