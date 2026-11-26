@@ -38,7 +38,7 @@ tags: [tracker]
 | Type-algebra shrink ([plan](type-algebra-shrink/plan.md), [actual line counts](type-algebra-shrink/ledger.md#measured-phase-results)) | Integrated on local `main` at `b0b5024d0`. Six phases removed 420 net production lines. |
 | M8 Packages | planned |
 | [Proposal 6, familiar forms](../proposals/done/6-familiar-forms.md) ([plan](familiar-forms/plan.md)) | All twelve implementation batches integrated. P19 can take optional propagation independently at `69bea17fb`. Enum constants resolved B195 and the qualified-pattern case of B183. Lifetimes resolved B154. Rules 1 and 10 belong to P19, and Rule 12 belongs to P20. |
-| Proposal 19, narrowing ([plan](narrowing/plan.md), [design](narrowing/design.md)) | Plan approved 2026-11-26; N0–N2c merged, N3 next. P6 Rule 11 (`69bea17fb`) supplies optional propagation; P19 owns redundancy warnings. |
+| Proposal 19, narrowing ([plan](narrowing/plan.md), [design](narrowing/design.md)) | Plan approved 2026-11-26; N0–N3 merged; follow-ups and merge review next. P6 Rule 11 (`69bea17fb`) supplies optional propagation; P19 owns redundancy warnings. |
 | Proposal 12, variadic tuples ([plan](variadic-tuples/plan.md), [design and open questions](variadic-tuples/design.md#open-questions)) | WIP. Independent plan for products, rests, brackets and pattern refinement. |
 | [Proposal 20, trailing lambdas](../proposals/done/20-trailing-lambdas.md) ([plan](trailing-lambdas/plan.md)) | Done 2026-11-25: both phases, merge review and its fixes integrated at `3fc2c1276`. |
 
