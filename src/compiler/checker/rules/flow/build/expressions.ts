@@ -233,7 +233,7 @@ export const expressionFlows: Handlers<FlowBuilder, CoreExpression, [], ValueId>
       return operand;
     }
     return propagation.kind === 'err'
-      ? propagateErr(builder, node, operand, propagation.error)
+      ? propagateErr(builder, node, operand)
       : propagateNone(builder, node, operand);
   },
   Dereference: (builder, node) => {

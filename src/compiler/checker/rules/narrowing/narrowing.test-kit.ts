@@ -17,7 +17,30 @@ export const {
   decidedCondition: { code: decidedCondition },
   heldNoValue: { code: heldNoValue },
   unreachableCase: { code: unreachableCase },
+  unknownField: { code: unknownField },
+  readOnlyPart: { code: readOnlyPart },
 } = checkerDiagnostics;
+
+/** An enum variant facts are tested on (proposal 19, Rule 3), and a struct holding one. */
+export const decision = [
+  'enum Decision:',
+  '  Approved',
+  '  Rejected(by: String, reason: String)',
+  '  Pending(since: Int, note: Int?)',
+  'struct Case:',
+  '  d: Decision',
+  '',
+].join('\n');
+
+/**
+ * The codes `body`, the lines of a function taking `parameter` and giving a `String`, reports
+ * beside `decision` and two callees that may change a `Decision` (`take(&x)`, `x.reset()`).
+ */
+export function decisionReported(parameter: string, ...body: readonly string[]): readonly number[] {
+  const callees = 'fn take(x: &Decision): x = Approved\nfn reset(self: &Decision): self = Approved';
+  const lines = body.map((line) => `  ${line}`).join('\n');
+  return codes(`${decision}${callees}\nfn f(${parameter}) -> String:\n${lines}\n`);
+}
 
 /** The codes `source`, a module, is reported with. */
 export function codes(source: string): readonly number[] {

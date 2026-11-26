@@ -9,14 +9,17 @@
  */
 
 import type { Expression, MemberAccess } from '../../../../syntax/expressions/index.ts';
-import type { ValueId } from '../../../surface/flow-ir.ts';
+import type { FieldRead } from '../../../surface/checked-field.ts';
+import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
+import type { VariantFieldAt } from '../../../surface/named-variants.ts';
 import type { ResolvedCall } from '../../../surface/resolved-call.ts';
 import { stringType } from '../../../types/type/primitives.ts';
 import { stepTarget } from './chains.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { resolvedCall } from './implicit-calls.ts';
-import { narrowedRead } from './parts.ts';
+import { narrowedRead, variantFieldStep } from './parts.ts';
 import { partOfField } from './places.ts';
+import { variantTest } from './variants.ts';
 
 /**
  * The value `access` reads on what `link`'s step works on (`access`'s own, or its call's): a
@@ -39,8 +42,52 @@ export function memberValue(
   }
   const from = stepTarget(builder, link, access.target);
   return narrowedRead(builder, access, into, (value) =>
-    builder.emit({ op: 'read', site: access, into: value, from, part: partOfField(builder, read) }),
+    read.kind === 'variant'
+      ? readVariantField(builder, { site: access, into: value, from }, read)
+      : builder.emit({
+          op: 'read',
+          site: access,
+          into: value,
+          from,
+          part: partOfField(builder, read),
+        }),
   );
+}
+
+/**
+ * Reads into `into` the field of `from` that `read` reaches through the variants tests left it
+ * (proposal 19, Rule 3): through the one, or through whichever of several it holds, testing each
+ * in turn, the last needing no test.
+ */
+function readVariantField(
+  builder: FlowBuilder,
+  {
+    site,
+    into,
+    from,
+  }: { readonly site: MemberAccess; readonly into: ValueId; readonly from: ValueId },
+  read: Extract<FieldRead, { readonly kind: 'variant' }>,
+): void {
+  const end = builder.newBlock();
+  const reading = (at: VariantFieldAt) => {
+    const step = variantFieldStep(builder, read.on, at);
+    builder.emit({ op: 'read', site, into, from, part: { kind: 'step', step } });
+    builder.end({ kind: 'goto', to: end });
+  };
+  const last = read.at.at(-1);
+  for (const at of read.at.slice(0, -1)) {
+    const [held, other] = builder.branch(variantTest(builder, from, at.variant)) as [
+      BlockId,
+      BlockId,
+    ];
+    builder.resumeIn(held);
+    reading(at);
+    builder.resumeIn(other);
+  }
+  if (last !== undefined) {
+    reading(last);
+  }
+  builder.resumeIn(end);
 }
 
 /** Whether a member read's call takes an argument after its receiver: a keyed index's key. */

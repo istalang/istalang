@@ -54,6 +54,9 @@ ista async fn eventually(f: ista async fn() -> Int) -> Int:
 
 fn apply(run: fn(fn() -> Int) -> Int) -> Int: run encode("abcd")
 
+# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
+fn held<T>(x: T) -> T: x
+
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
@@ -71,7 +74,7 @@ ista async fn _main() -> String:
   const wrapped = optional pick() ?? 0
   const awaited = await eventually pick()
   const applied = apply(fn(f: fn() -> Int): f() * 2)
-  const maybe: Box? = Box{n: 2}
+  const maybe = held<Box?>(Box{n: 2})
   const chained = optional maybe?.process() ?? 0
   const users = String(first.id + second.id)
   const fits = [submitted, wrapped, awaited, applied, chained].map(fn(n: Int): String(n)).join(" ")

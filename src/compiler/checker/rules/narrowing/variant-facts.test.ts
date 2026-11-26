@@ -15,37 +15,23 @@ import { answered, checkedRevision, everyModule } from '../../revisions.test-kit
 import {
   codes,
   decidedCondition,
+  decision,
+  decisionReported,
   gives,
   givesImporting,
   heldNoValue,
+  readOnlyPart,
+  unknownField,
 } from './narrowing.test-kit.ts';
 
 const {
-  unknownField: { code: unknownField },
   nonExhaustiveMatch: { code: nonExhaustive },
-  readOnlyPart: { code: readOnlyPart },
   fieldOrMethod: { code: fieldOrMethod },
   privateField: { code: privateField },
 } = checkerDiagnostics;
 
-const decision = [
-  'enum Decision:',
-  '  Approved',
-  '  Rejected(by: String, reason: String)',
-  '  Pending(since: Int, note: Int?)',
-  'struct Case:',
-  '  d: Decision',
-  '',
-].join('\n');
-
-/** The codes `body`, the lines of a function taking `parameter` and giving a `String`, reports. */
-const reportedIn = (parameter: string, ...body: readonly string[]) =>
-  codes(
-    `${decision}fn take(x: &Decision): x = Approved\nfn reset(self: &Decision): self = Approved\nfn f(${parameter}) -> String:\n${body.map((line) => `  ${line}`).join('\n')}\n`,
-  );
-
 /** The codes `body`, the lines of a function taking `d: Decision` and giving a `String`, reports. */
-const reportedBy = (...body: readonly string[]) => reportedIn('d: Decision', ...body);
+const reportedBy = (...body: readonly string[]) => decisionReported('d: Decision', ...body);
 
 describe('a value proved to hold one variant reads its fields', () => {
   it.each([
@@ -125,7 +111,7 @@ describe('a name a pattern binds learns the variant it proves of its part', () =
       '  case _: "-"',
     ],
   ])('%s', (_, ...body) => {
-    expect(reportedIn('o: Result<Decision, String>', ...body)).toEqual([]);
+    expect(decisionReported('o: Result<Decision, String>', ...body)).toEqual([]);
   });
 
   it('and, binding the whole subject, what the cases before it left', () => {
@@ -152,10 +138,10 @@ describe('the variant left of a union holding the enum, whatever order its tests
   it.each([...tests('Decision?', 'None'), ...tests('Decision | Int', 'Int')])(
     '%s (%s)',
     (_, parameter, ...exits) => {
-      expect(reportedIn(parameter, ...exits, 'd.by')).toEqual([]);
-      expect(reportedIn(parameter, ...exits, 'if d is Rejected(...): return "r"', '"-"')).toEqual([
-        decidedCondition,
-      ]);
+      expect(decisionReported(parameter, ...exits, 'd.by')).toEqual([]);
+      expect(
+        decisionReported(parameter, ...exits, 'if d is Rejected(...): return "r"', '"-"'),
+      ).toEqual([decidedCondition]);
     },
   );
 
@@ -165,7 +151,7 @@ describe('the variant left of a union holding the enum, whatever order its tests
   ])('leaves no case for another to a match on %s', (_, type, member) => {
     const left = 'if d is Approved or d is Pending(...): return "a"';
     expect(
-      reportedIn(
+      decisionReported(
         `d: ${type}`,
         left,
         'match d:',
@@ -174,7 +160,7 @@ describe('the variant left of a union holding the enum, whatever order its tests
       ),
     ).toEqual([]);
     expect(
-      reportedIn(
+      decisionReported(
         `d: ${type}`,
         'if d is Approved: return "a"',
         'match d:',
@@ -204,9 +190,13 @@ describe('a proof on a union of two enums', () => {
 describe('no variant left of a union’s enum member leaves its other members', () => {
   it('so a test taking the whole member decides nothing, and what fails is the rest', () => {
     expect(
-      reportedIn('d: Decision?', 'if d is Decision: return "d"', 'if d == none: "n" else: "-"'),
+      decisionReported(
+        'd: Decision?',
+        'if d is Decision: return "d"',
+        'if d == none: "n" else: "-"',
+      ),
     ).toEqual([decidedCondition]);
-    expect(reportedIn('d: Decision?', 'if d is Decision: return "d"', '"n"')).toEqual([]);
+    expect(decisionReported('d: Decision?', 'if d is Decision: return "d"', '"n"')).toEqual([]);
   });
 });
 
@@ -234,8 +224,8 @@ describe('a callee that may change a proven value forgets its variant', () => {
 describe('an optional proved to hold one variant of its enum', () => {
   it('reads the field through ?., and not without it', () => {
     const left = 'if d is Approved or d is Pending(...): return "-"';
-    expect(reportedIn('d: Decision?', left, 'd?.by ?? "n"')).toEqual([]);
-    expect(reportedIn('d: Decision?', left, 'd.by')).not.toEqual([]);
+    expect(decisionReported('d: Decision?', left, 'd?.by ?? "n"')).toEqual([]);
+    expect(decisionReported('d: Decision?', left, 'd.by')).not.toEqual([]);
   });
 });
 

@@ -21,7 +21,7 @@ import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
 import { tupleType } from '../../../types/type/primitives.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall } from './implicit-calls.ts';
-import { bindTargets, payload, readAlong } from './parts.ts';
+import { bindTargets, readPayload } from './parts.ts';
 import { variantTest } from './variants.ts';
 
 /** A loop's passes: the scope its exits name, if any, and what each pass runs. */
@@ -43,7 +43,6 @@ export function itemLoop(
   iterable: ValueId,
   { scope, pass }: Passes<(item: ValueId) => void>,
 ): void {
-  const form = builder.body.iterationOf(node);
   const cursor = implicitCall(builder, 'iterate', { site: node, passed: [iterable] });
   loop(builder, scope, (top) => {
     const { type } = builder.valueOf(cursor);
@@ -62,7 +61,7 @@ export function itemLoop(
       exit: done,
       passes: () => {
         builder.resumeIn(next);
-        pass(readAlong(builder, step, [payload(stepVariants.next, form?.item)], node));
+        pass(readPayload(builder, { from: step, variant: stepVariants.next }, node));
         builder.end({ kind: 'goto', to: top });
       },
     };

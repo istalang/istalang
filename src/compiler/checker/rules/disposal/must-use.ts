@@ -65,7 +65,10 @@ function advice({ checker }: BodyContext, type: Type, held: Type): string | unde
 export function checkDrop(context: BodyContext, node: Drop): Type {
   const name = droppedName(node);
   const entity = name === undefined ? undefined : context.entityOf(name);
-  const type = context.expression(node.value);
+  const read = context.expression(node.value);
+  // A drop releases the variable whole, as declared, whatever narrowing knows of what it holds.
+  const type = context.narrowing.narrowedFrom(node.value) ?? read;
+  context.narrowing.passWhole(node.value);
   if (name !== undefined && entity?.kind === 'variable') {
     const reason = undroppable(context, entity);
     if (reason === undefined) {

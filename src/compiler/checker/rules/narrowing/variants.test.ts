@@ -1,11 +1,11 @@
 /**
  * What sets of variants mean (variants.ts): undefined allows any; two facts meet in what both
- * allow, routes join in what any allows, and one variant left is the one proved.
+ * allow, and routes join in what any allows.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { joinVariants, meetVariants, provenVariantOf } from './variants.ts';
+import { joinVariants, meetVariants } from './variants.ts';
 
 const names = fc.constantFrom('A', 'B', 'C', 'D');
 const variants = fc.option(
@@ -33,11 +33,5 @@ describe('variants', () => {
         expect(allows(joinVariants(each), name)).toBe(each.some((set) => allows(set, name)));
       }),
     );
-  });
-
-  it('prove the one left, and none of several or of any', () => {
-    expect(provenVariantOf(new Set(['A']))).toBe('A');
-    expect(provenVariantOf(new Set(['A', 'B']))).toBeUndefined();
-    expect(provenVariantOf(undefined)).toBeUndefined();
   });
 });

@@ -14,7 +14,7 @@ import { corpusDirectory } from '../../../../test/corpus/programs.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import { startToEnd, testRuntime } from '../../../runtime/runtime.test-kit.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { compiledDefinition, compiledEncoded } from '../../compile.test-kit.ts';
+import { compiledDefinition, compiledEncoded, heldDeclaration } from '../../compile.test-kit.ts';
 
 const named = [
   'trait Named:',
@@ -58,8 +58,9 @@ describe('lowering trait objects', () => {
 
   it("dispatches a call on a union over the union's members, and converts it member by member", () => {
     const definition = compiled([
+      heldDeclaration,
       "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      '  const contact: Email | Sms = Sms{number: "1"}',
+      '  const contact = held<Email | Sms>(Sms{number: "1"})',
       '  const named: any(Named) = contact',
       '  (contact.name(), named.name())',
     ]);

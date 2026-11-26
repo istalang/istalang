@@ -24,6 +24,7 @@ import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/program.ts';
+import { chainStepOf } from '../../../../syntax/expressions/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
@@ -32,7 +33,7 @@ import type { SignatureParameter } from '../../../check.ts';
 import { type CheckedBody, type FlowChecker, isSugar } from '../../../surface/checked-body.ts';
 import type { NestedFunction } from '../../../surface/checked-function.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
-import { closeChain, openChain } from './chains.ts';
+import { closeChain, openChain, stepTarget } from './chains.ts';
 import { coreFlow, expressionFlows, unitAt } from './expressions.ts';
 import { FlowBuilder } from './flow-builder.ts';
 import type { Constructs, FlowInputs } from './flow-inputs.ts';
@@ -125,20 +126,34 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
 
 /** `node`'s value as computed, a temporary of its own node. */
 function computed(builder: FlowBuilder, node: Expression): ValueId {
+  const chain = openChain(builder, node);
   const stops = builder.body.stopsAt(node);
-  if (stops !== undefined) {
-    for (const operand of stops) {
+  const value = stops === undefined ? handled(builder, node) : stopped(builder, node, stops);
+  return closeChain(builder, node, chain, value);
+}
+
+/** `node`'s value as its construct's handler computes it, sugar through the core it stands for. */
+function handled(builder: FlowBuilder, node: Expression): ValueId {
+  return isSugar(node) ? coreFlow(builder, node) : handlerOf(expressionFlows, node)(builder, node);
+}
+
+/**
+ * `node`, an operation stopped by the last of `operands`: they run, then the route stops. Its step
+ * target runs as a chain link, so a `?.` over a value that is only ever `none` still goes to the
+ * chain's end, and only the path past it stops.
+ */
+function stopped(builder: FlowBuilder, node: Expression, operands: readonly Expression[]): ValueId {
+  const target = chainStepOf(node)?.target;
+  for (const operand of operands) {
+    if (operand === target) {
+      stepTarget(builder, node, operand);
+    } else {
       builder.expression(operand);
     }
-    builder.end({ kind: 'stop' });
-    // Past the stop, no path reaches: no operation computes its value.
-    return builder.temporaryOf(node);
   }
-  const chain = openChain(builder, node);
-  const value = isSugar(node)
-    ? coreFlow(builder, node)
-    : handlerOf(expressionFlows, node)(builder, node);
-  return closeChain(builder, node, chain, value);
+  builder.end({ kind: 'stop' });
+  // Past the stop, no path reaches: no operation computes its value.
+  return builder.temporaryOf(node);
 }
 
 const constructs: Constructs = {

@@ -18,6 +18,9 @@ shared struct Box<T> { value: T }
 
 fn bump(self: Counter): self->count = self->count + 1
 
+# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
+fn held<T>(x: T) -> T: x
+
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
@@ -42,9 +45,9 @@ fn nodes() -> String:
   const head = new Node{value: 1, next: new Node{value: 2}}
   const second = head->next?->value ?? 0
   const third = head->next?->next?->value ?? 0
-  const spot: Spot? = Spot{node: head}
+  const spot = held<Spot?>(Spot{node: head})
   const fromSpot = spot?.node->next?->value ?? 0
-  const kept: Shared<Array<Int>>? = new Shared{value: [4, 5]}
+  const kept = held<Shared<Array<Int>>?>(new Shared{value: [4, 5]})
   const size = kept?->value.length() ?? 0
   [String(head->value), String(second), String(third), String(fromSpot), String(size)].join(" ")
 

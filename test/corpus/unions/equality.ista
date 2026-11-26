@@ -6,14 +6,17 @@ import * as runtime from 'runtime'
 
 type Status = "draft" | "sent"
 struct Email { to: String }
+# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
+fn held<T>(x: T) -> T: x
+
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
   const s: Status = "sent"
   const name = "sent"
-  const a: Int | String = 1
-  const b: Int | String | None = none
+  const a = held<Int | String>(1)
+  const b = held<Int | String | None>(none)
   const e: Email | Int = Email{to: "x"}
   const m: Map<Status, Int> = ["draft": 1, "sent": 2]
   const k: Map<Email | Int, String> = [e: "mail", 3: "three"]

@@ -15,7 +15,6 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { Variants } from '../../contexts/narrowing.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
 import type { Type } from '../../types/type/index.ts';
-import { provenVariantOf } from './variants.ts';
 
 /** A read narrowing may narrow: a name, a namespace's member's access, or a part's read. */
 type NarrowedRead = Identifier | MemberAccess | TupleElement;
@@ -43,11 +42,6 @@ export class NarrowedReads {
   variantsOf(read: Expression, pass?: Pass): Variants | undefined {
     const bare = narrowedRead(read);
     return bare === undefined ? undefined : this.#variants.get(bare, pass);
-  }
-
-  /** The one variant tests proved the value `read` reads holds, where it records one. */
-  provenVariantOf(read: Expression, pass?: Pass): string | undefined {
-    return provenVariantOf(this.variantsOf(read, pass));
   }
 
   /**

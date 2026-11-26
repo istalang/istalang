@@ -331,11 +331,11 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
         units.narrowedReads.narrowedFrom(read, pass),
     instantiated: (narrowedFrom, by) => readThrough(narrowedFrom, by.concrete),
   },
-  provenVariantOf: {
+  variantsOf: {
     at:
       ({ units }, pass) =>
       (read) =>
-        units.narrowedReads.provenVariantOf(read, pass),
+        units.narrowedReads.variantsOf(read, pass),
     instantiated: asChecked,
     joined: firstFound,
   },

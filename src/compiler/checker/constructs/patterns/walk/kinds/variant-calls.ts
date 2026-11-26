@@ -234,7 +234,10 @@ function fieldPart(
 ): ValuePart {
   return {
     type: field.type,
-    path: [...part.path, { kind: 'variantField', variant, index, type: field.type }],
+    path: [
+      ...part.path,
+      { kind: 'variantField', variant, name: field.name, index, type: field.type },
+    ],
   };
 }
 

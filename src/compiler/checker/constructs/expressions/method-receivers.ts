@@ -13,6 +13,7 @@ import type { Call } from '../../../syntax/expressions/calls.ts';
 import type { Expression, MemberAccess } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
+import type { Variants } from '../../contexts/narrowing.ts';
 import type { WrittenArgument } from '../../resolution/calls/resolve/index.ts';
 import type { Candidate } from '../../resolution/choosing/candidates.ts';
 import {
@@ -41,13 +42,13 @@ export function readReceiver(
   link: Call,
   access: MemberAccess,
 ): { readonly receiver: Type; readonly given: Type; readonly members: NamedMembers } {
-  const named = (type: Type, variant?: string) =>
-    membersOfAccess(context.checker, context.module, access, { type, variant });
+  const named = (type: Type, variants?: Variants) =>
+    membersOfAccess(context.checker, context.module, access, { type, variants });
   const literals = context.chains.continues(link) ? undefined : literalsWrittenAs(access.target);
   if (literals === undefined) {
     const target = context.chains.target(context, link);
-    // A receiver tests proved holds one variant of its enum has that variant's fields (proposal 19).
-    const members = named(target, context.narrowing.provenVariantOf(access.target));
+    // A receiver its tests left some variants of its enum has their shared fields (proposal 19).
+    const members = named(target, context.narrowing.variantsOf(access.target));
     // A variable narrowing narrowed is still its declared type's receiver where the narrowed one
     // names nothing (`self: &Box?`): passed whole, so nothing is known of it after (proposal 19).
     const stored = context.narrowing.narrowedFrom(access.target);

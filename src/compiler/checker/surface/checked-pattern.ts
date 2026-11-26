@@ -56,6 +56,7 @@ export type PartStep =
   | {
       readonly kind: 'variantField';
       readonly variant: string;
+      readonly name: string;
       readonly index: number;
       readonly type: Type;
     }

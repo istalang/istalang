@@ -1,7 +1,8 @@
 /**
- * A `let` narrows by what is assigned to it, and by tests, until something may change it (proposal
- * 19, Rule 2): a loop, a nested function, `&`. A type written is what it holds, so every program
- * here assigns before it reads narrowed.
+ * A `let` narrows by what is assigned to it, its initializer too, and by tests, until something may
+ * change it (proposal 19, Rule 2): a loop, a nested function, `&`. A type written is the upper
+ * bound of what it holds: a declaration starts narrowed to the members of a union its initializer
+ * may be, as an assignment does, and a type no union keeps what it is. A transient never narrows.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -24,13 +25,41 @@ describe('a let narrows', () => {
     ).toBe(String(result));
   });
 
-  it('not by the initializer of a type written, which is what it holds', () => {
-    expect(codes('fn f() -> Int:\n  let x: Int? = 5\n  x = 6\n  x = none\n  x + 1')).toEqual([
-      operatorTypes,
-    ]);
+  it('by its initializer, the type written its upper bound', () => {
+    expect(codes('fn f() -> Int:\n  let x: Int? = 5\n  const y = x + 1\n  x = none\n  y')).toEqual(
+      [],
+    );
+    expect(codes('fn f() -> Int:\n  let x: Int? = 5\n  x = "s"\n  0')).toEqual([typeMismatch]);
     expect(codes('fn f(c: Bool) -> Int:\n  let x: Int? = 5\n  if c: x = none\n  x + 1')).toEqual([
       operatorTypes,
     ]);
+  });
+
+  it('to the members of a union its initializer may be, a type no union keeping what it is', () => {
+    expect(codes('fn f() -> Int:\n  const x: Int | String = 1\n  x + 1')).toEqual([]);
+    expect(
+      codes('fn f() -> Int:\n  let xs: Array<Int?> = [1]\n  xs.push(none)\n  xs.length()'),
+    ).toEqual([]);
+    // The lambda converted into the type written holds that type: its result stays optional.
+    const converted =
+      'fn f() -> Int:\n  const g: fn(Int) -> Int? = fn(x: Int) -> Int: x\n  g(1) ?? 0';
+    expect(codes(converted)).toEqual([]);
+  });
+
+  it('not by a value converted into a member no type says, which leaves what follows as it was', () => {
+    const body = [
+      'fn id(x: Int?) -> Int?: x',
+      'fn f() -> Int:',
+      '  const x: Float? = 3',
+      '  const z = id(1)',
+      '  if z != none: z + 1 else: 0',
+    ].join('\n');
+    expect(codes(body)).toEqual([]);
+  });
+
+  it('never as a transient, which every call nested in the outermost one shares', () => {
+    const body = 'fn f() -> Int:\n  transient let x: Int? = none\n  if x == none: x = 1\n  x ?? 0';
+    expect(codes(body)).toEqual([]);
   });
 
   it('not when a lambda assigns it', () => {
@@ -219,6 +248,24 @@ describe('a let narrows', () => {
       '`${f(1)}${f(none)}`',
       'fn f(x: Int?) -> Int:\n  let r = 0\n  while true:\n    if x == none: return -1\n    r = x\n    break\n  x + r',
       '2-1',
+    ],
+    [
+      'a chain over a let narrowed to none gives none',
+      '`${f()}`',
+      'struct Count { n: Int }\nfn f() -> Int:\n  let c: Count? = none\n  c?.n ?? 9',
+      '9',
+    ],
+    [
+      'a compound assignment passes its narrowed value as the operator takes it',
+      '`${f()}`',
+      'struct Count { n: Int }\nfn op_add(left: Count?, right: Int) -> Count: Count{n: (left?.n ?? 0) + right}\nfn f() -> Int:\n  let c: Count? = none\n  c += 5\n  let d = Count{n: 1}\n  d += 2\n  c.n * 10 + d.n',
+      '53',
+    ],
+    [
+      'a narrowed literal member is passed by `&`',
+      '`${f()}`',
+      'fn clear(self: &"draft"): self = "draft"\nfn clear(self: &Int): self = 0\nfn f() -> String:\n  let x: "draft" | Int = "draft"\n  x.clear()\n  `${x}`',
+      'draft',
     ],
   ])('runs: %s', async (_, body, declarations, result) => {
     expect(await gives(body, declarations)).toBe(result);

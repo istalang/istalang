@@ -157,21 +157,15 @@ export interface Narrowing {
    * ruled some out; undefined where it may hold any.
    */
   readonly variantsOf: (read: Expression) => Variants | undefined;
-  /**
-   * The variant of an enum tests proved the value `read`, checked already, holds, whatever type it
-   * reads as: only a receiver that is the enum itself finds that variant's fields
-   * (resolution/choosing/member-meaning.ts `membersNamed`), so a union's or an optional's reads none.
-   */
-  readonly provenVariantOf: (read: Expression) => string | undefined;
   /** Whether narrowing can know of the value `read`, checked already, reads: a stable path. */
   readonly isStable: (read: Expression) => boolean;
   /** Whether the facts where checking stand know something of the value `read` reads. */
   readonly knows: (read: Expression) => boolean;
   /**
-   * Notes that the value `target` names, a place of type `declared`, now holds a value of `type`
-   * assigned to it, met with `declared`.
+   * Notes that the value `target` names, a place of type `declared`, now holds `value`: of the
+   * members of `declared` a value of its type may be, and of the variants of an enum it holds.
    */
-  readonly assigned: (target: Expression, type: Type, declared: Type) => void;
+  readonly assigned: (target: Expression, value: AssignedValue, declared: Type) => void;
   /** Forgets what is known of the value `target` names, which may now hold any of its type's. */
   readonly forget: (target: Expression) => void;
   /**
@@ -184,6 +178,12 @@ export interface Narrowing {
    * its parts, though not what it is: nothing is known of them from here on.
    */
   readonly changedWithin: (place: Expression) => void;
+}
+
+/** A value assigned: its type, and of an enum, the variants it may hold (Rule 3). */
+export interface AssignedValue {
+  readonly type: Type;
+  readonly variants?: Variants | undefined;
 }
 
 /** What a piece of work gave, and the facts where it ended. */

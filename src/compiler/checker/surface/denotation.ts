@@ -36,6 +36,7 @@ import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { VariantMember } from '../check.ts';
+import type { Variants } from '../contexts/narrowing.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
 import type { BodyFacts } from './checked-body.ts';
 import type { CheckedFunction } from './checked-function.ts';
@@ -126,13 +127,13 @@ export interface LookupQueries {
   /**
    * What a value of `type` has, as `module` sees it; read through `access`, only the methods a
    * call through it may choose (a method taking `&self` needs a place, §7.3); of an enum's value
-   * tests proved holds `variant`, that variant's fields (proposal 19, Rule 3).
+   * its tests left `variants` alone, the fields those share (proposal 19, Rule 3).
    */
   readonly accessibleMembersOf: (
     module: ModuleId,
     type: Type,
     access?: MemberAccess,
-    variant?: string,
+    variants?: Variants,
   ) => TypeMembers;
   /** The functions visible under a member name at this call, or undefined for an unqualified call. */
   readonly memberCallTargets: (
@@ -172,7 +173,7 @@ export const joinedFacts = [
   'patternFieldsOf',
   'chainOf',
   'fieldReadOf',
-  'provenVariantOf',
+  'variantsOf',
   'declaredTypeOf',
   'fieldGivenBy',
   'keyFieldsOf',

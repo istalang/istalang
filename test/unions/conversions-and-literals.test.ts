@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
+import { heldDeclaration } from '../../src/compiler/compile.test-kit.ts';
 import { codesOf, hoverCodeAt, runMain } from '../written-types.test-kit.ts';
 
 const baseDecls = [
@@ -226,12 +227,13 @@ describe('conversions into a union (§2)', () => {
         [
           'const a = unwrapOr(5, 0)',
           'const b = unwrapOr(none, 9)',
-          'const c: Int? = 12',
+          'const c = held<Int?>(12)',
           'const d = unwrapOr(c, 0)',
           'const e = fromUnion(4)',
           'a + b + d + e',
         ].join('\n  '),
         [
+          heldDeclaration,
           'fn unwrapOr<T>(x: T?, fallback: T) -> T: x ?? fallback',
           'fn fromUnion<T>(x: T | String) -> T:',
           '  match x:',
@@ -245,17 +247,17 @@ describe('conversions into a union (§2)', () => {
       await runMain(
         'String',
         [
-          'const s: Status = "sent"',
-          'const so: Status? = "draft"',
-          'const u: Int | String = "ok"',
-          'const uo: (Int | String)? = 7',
+          'const s = held<Status>("sent")',
+          'const so = held<Status?>("draft")',
+          'const u = held<Int | String>("ok")',
+          'const uo = held<(Int | String)?>(7)',
           'const r1: Status? = keepOpt(s)',
           'const r2: Status? = keepOpt(so)',
           'const r3: (Int | String)? = keepOpt(u)',
           'const r4: (Int | String)? = keepOpt(uo)',
           '`${r1 ?? "failed"}:${r2 ?? "failed"}:${r3 ?? "n"}:${r4 ?? "n"}`',
         ].join('\n  '),
-        [...baseDecls, 'fn keepOpt<T>(x: T?) -> T?: x'],
+        [...baseDecls, 'fn keepOpt<T>(x: T?) -> T?: x', heldDeclaration],
       ),
     ).toBe('sent:draft:ok:7');
 

@@ -42,6 +42,9 @@ struct Place { city: String, zip: Int }
 struct Wrapped { a: Wrap }
 struct Person { name: Field<String>, company: Field<String> }
 
+# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
+fn held<T>(x: T) -> T: x
+
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
@@ -51,8 +54,8 @@ ista async fn _main() -> String:
     m: Person:
       name: Field{value: "Ada"}
       company: Field{value: "ACME"}
-  const some: Reads<Person>? = d
-  const maybe: Reads<Person>? = none
+  const some = held<Reads<Person>?>(d)
+  const maybe = held<Reads<Person>?>(none)
   const parts = [
     text(scopeOf(Field{value: "x"}))
     text(fieldOf(place, "city"))
