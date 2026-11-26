@@ -41,7 +41,6 @@ completion needs a per-receiver variant fact.
   whichever lands second keeps one message.
 - **Proposal 6's `?` on optionals** (Rule 11) makes `x?` on a non-optional an error; narrowing
   turns it into the warning `??` gets.
-- **Proposal 20's named tuples:** `t.q` narrows where `t.0` does, once both exist.
 - **Proposal 12** changes its early-exit sentence with this proposal.
 
 ## Risks
@@ -54,7 +53,7 @@ completion needs a per-receiver variant fact.
 
 ## Baseline probes
 
-A second investigation on local `main` at `b0b5024d0` checked the earlier research against the shipped algebra and pattern walk. The observations below are from the compiler, and model the proposed narrowing with existing explicit types where needed. Four independent reviewers requested changes before implementation. Their unresolved findings are consolidated in the [WIP design](design.md#open-questions). The [plan](plan.md) draws on both investigations.
+A second investigation on local `main` at `b0b5024d0` checked the earlier research against the shipped algebra and pattern walk. The observations below are from the compiler, and model the proposed narrowing with existing explicit types where needed. Four independent reviewers requested changes before implementation. Their findings were settled on 2026-11-25 ([decisions.md](decisions.md#settled-2026-11-25)). The [plan](plan.md) draws on both investigations.
 
 | Probe | Observation |
 | --- | --- |

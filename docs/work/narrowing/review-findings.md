@@ -1,16 +1,16 @@
 ---
-description: review findings on proposal 19 from the 2026-11-20 review of the split, not yet decided — read when settling and planning proposal 19
+description: review findings on proposal 19 from the 2026-11-20 review of the split, settled 2026-11-25 (decisions.md) — read when settling and planning proposal 19
 owner: tech-lead
-status: active
+status: archived
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-23
+last_updated: 2026-11-25
 tags: [review, proposal-19, narrowing]
 ---
 
 # Narrowing — open review findings
 
-The [design open questions](design.md#open-questions) consolidate this review with the later compiler probes and plan review.
+Settled on 2026-11-25; the answers are in [decisions.md](decisions.md#settled-2026-11-25).
 
 Found by the 2026-11-20 review of proposal 6's split into proposals 6, 19 and 20 (raw report:
 `../familiar-forms/research-raw/second-review-split.md`). Each item says what was found and what the
