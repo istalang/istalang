@@ -67,7 +67,9 @@ fn reason(d: Decision) -> String:
   - **After an early exit.** After an `if` whose body always leaves (`return`, `break`,
     `continue`, `panic`, anything of type `Never`), the rest of the block reads what the failing
     test leaves; so does the code after an `if`/`else` whose every branch but one leaves. A
-    `while true` loop is left only by its `break`s, so after it the facts at those `break`s hold.
+    loop is left when its condition fails or by a `break`, so after it hold the facts its failed
+    condition leaves joined with those at its `break`s; a `while true` is left only by its
+    `break`s.
     Proposal 12's facts follow the same rule (its "an early exit teaches nothing after
     it" goes), so one test means one thing wherever it stands.
 - **What narrows.** A name only the code in view can change: a `const`, a module constant, a
@@ -76,7 +78,9 @@ fn reason(d: Decision) -> String:
   keyed member (§10.2) are calls, so they don't.
   - **A `let` narrows as in C#, TypeScript and Kotlin.** An assignment teaches its value's type:
     `y = 5` reads `y` as an `Int` after it, `y = none` as `None`. Assigning a path's root or a
-    part of it, or passing it by `&`, forgets what was known below it. A loop forgets, at its
+    part of it, or passing it by `&`, forgets what was known below it. An element write
+    (`xs[i] = v`, `xs[i] += v`, `&xs[i]`) passes its container by `&` (`op_setIndex`), so it
+    forgets what was known of the container's parts. A loop forgets, at its
     start, what it knows of every `let` its body assigns. A `let` that a lambda or local `fn`
     assigns never narrows, as in Kotlin: when the lambda runs is unknown.
   - Writing through a narrowed `let` acts on the narrowed value and keeps what is known, as in
@@ -114,8 +118,8 @@ fn reason(d: Decision) -> String:
   `d is not Approved` on a `Decision | Int` exposes no field: `d` may be an `Int`.
 - A variant fact travels as Rule 2's facts do: a copy (`const e = d`) carries it, an assigned
   constructor teaches it, a sub-pattern on a stable path proves it (`w is Has(Rejected(...))`
-  then `w.d.by`), and alternatives sharing a field of one type read it
-  (`case One(...) | Two(...): d.n`).
+  then `w.d.by`), and when several variants are left, a field they all have with one type reads:
+  `case One(...) | Two(...): d.n`, or `e.n` after `if e is C: return` on `A(n: Int) | B(n: Int) | C`.
 - The variants left decide as types do: after `if d is not Approved`, `match d` needs no
   `case Approved`, one is unreachable (5422), and `d is Rejected(...)` is always true (5421).
 
