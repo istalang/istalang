@@ -85,6 +85,33 @@ describe('loops', () => {
     expect(await gives(`\`\${${body}}\``, declarations)).toBe(String(result));
   });
 
+  it.each([
+    ['a while true no break leaves is Never', 'fn f() -> Int:\n  while true:\n    return 1', []],
+    [
+      'one its own break leaves completes',
+      'fn f(c: Bool) -> Int:\n  while true:\n    if c: break\n    return 1',
+      [typeMismatch],
+    ],
+    [
+      'one an outer label breaks out of completes',
+      'fn f(c: Bool) -> Int:\n  outer: while true:\n    while true:\n      if c: break outer\n      return 1',
+      [typeMismatch],
+    ],
+    [
+      'a while whose condition may fail completes',
+      'fn f(c: Bool) -> Int:\n  while c:\n    return 1',
+      [typeMismatch],
+    ],
+  ])('%s', (_, source, expected) => {
+    expect(codes(source)).toEqual(expected);
+  });
+
+  it('a while true no break leaves runs as checked', async () => {
+    const declarations =
+      'fn f(n: Int) -> Int:\n  let i = 0\n  while true:\n    i += 1\n    if i > n: return i';
+    expect(await gives('`${f(3)}`', declarations)).toBe('4');
+  });
+
   it('a break does not teach that the guard failed', () => {
     expect(
       codes('fn f(x: Int?, c: Bool) -> Int:\n  while x == none:\n    if c: break\n  x + 1'),
