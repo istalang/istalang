@@ -25,6 +25,7 @@ function operationLevel(node: SyntaxNode): PrecedenceLevel | undefined {
       return binaryOperators[node.operator].level;
     case 'ChainedComparison':
     case 'Is':
+    case 'IsNot':
       return 'comparison';
     default:
       return;

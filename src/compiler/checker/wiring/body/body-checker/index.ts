@@ -65,6 +65,8 @@ import { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
+import { BodyNarrowing } from '../../../rules/narrowing/index.ts';
+import { NarrowedReads } from '../../../rules/narrowing/narrowed-reads.ts';
 import { freshPartOf } from '../../../rules/placeholders.ts';
 import { statementPlace } from '../../../surface/checked-annotation.ts';
 import { type CheckedBody, type CoreExpression, isSugar } from '../../../surface/checked-body.ts';
@@ -123,6 +125,8 @@ export class BodyChecker implements BodyContext {
   readonly roots: BodyRoots;
   readonly locals: BodyLocals;
   readonly scopes: BodyScopes;
+  readonly narrowedReads = new NarrowedReads(this.#passes);
+  readonly narrowing: BodyNarrowing;
 
   constructor(checker: CheckerContext, module: ModuleId, kind: BodyKind) {
     this.checker = checker;
@@ -131,10 +135,21 @@ export class BodyChecker implements BodyContext {
       this,
       this.#records,
     ));
+    this.narrowing = new BodyNarrowing(
+      {
+        rules: checker.typeRules,
+        entityOf: (name) => this.entityOf(name),
+        isChangeable: (variable) => this.variables.isChangeable(variable),
+        coreOf: (node) => this.sugars.coreOf(node),
+      },
+      this.narrowedReads,
+    );
     const here = (): Here => {
       const { frames } = this.functions;
       const words = this.sugars.here();
-      return (work) => words(() => this.functions.within(frames, work));
+      const facts = this.narrowing.current;
+      return (work) =>
+        words(() => this.functions.within(frames, () => this.narrowing.within(facts, work)));
     };
     this.locals = new BodyLocals({ checker, module, here });
     this.scopes = new BodyScopes({

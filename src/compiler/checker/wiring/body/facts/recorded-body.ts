@@ -22,6 +22,7 @@ import type { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import type { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';
 import type { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
+import type { NarrowedReads } from '../../../rules/narrowing/narrowed-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { bodyRecords } from '../body-records.ts';
 import type { WrittenTypes } from '../written-types.ts';
@@ -48,6 +49,7 @@ export interface BodyUnits {
   readonly fieldReads: FieldReads;
   readonly labels: LabelTargets;
   readonly sugars: Desugarings;
+  readonly narrowedReads: NarrowedReads;
 }
 
 /**
@@ -64,6 +66,7 @@ export function unitsRecorded(
   const { variables, writtenTypes, functions, literals, implicit, calls, decisions } = units;
   const { collections, valueCalls, iterations, patterns, chains, fieldReads, labels, sugars } =
     units;
+  const { narrowedReads } = units;
   return {
     variables: variables.recorded,
     writtenTypes,
@@ -80,6 +83,7 @@ export function unitsRecorded(
     fieldReads,
     labels,
     sugars,
+    narrowedReads,
   };
 }
 

@@ -107,6 +107,11 @@ export const binderDiagnostics = defineDiagnostics('binder', {
     message: (name: string) =>
       `'${name}' is no module's namespace or enum, so no name follows its '.'.`,
   },
+  negatedPatternBinds: {
+    code: 4026,
+    message: (name: string) =>
+      `'is not' binds nothing, so its pattern can't bind '${name}'. Test with 'is' to bind it (§11.3).`,
+  },
   patternHidesConstant: {
     code: 4025,
     message: (name: string) => `The pattern would bind over constant '${name}'. ${patternAdvice}`,

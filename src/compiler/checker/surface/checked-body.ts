@@ -71,6 +71,7 @@ import type {
 const sugarKinds = [
   'ChainedComparison',
   'IndentedValue',
+  'IsNot',
   'Range',
   'RegexLiteral',
   'TemplateLiteral',
@@ -319,6 +320,11 @@ export interface BodyFacts {
   readonly propagationOf: (node: Propagate) => Propagation | undefined;
   /** The value an `if`'s condition always has, by its operands' types; undefined when not fixed. */
   readonly decidedOf: (condition: Expression) => boolean | undefined;
+  /**
+   * The type the value `read` reads was declared with, where narrowing narrowed the read (proposal
+   * 19, Rule 2): its type is then what the value holds there; undefined for any other read.
+   */
+  readonly narrowedFrom: (read: Identifier) => Type | undefined;
   /** What the body produces: `T` for an async function returning `Future<T>`. */
   readonly result: Type;
 }

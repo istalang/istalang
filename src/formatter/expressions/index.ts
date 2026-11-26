@@ -13,6 +13,8 @@ import type {
   Binary,
   Expression,
   ExpressionPart,
+  Is,
+  IsNot,
 } from '../../compiler/syntax/expressions/index.ts';
 import { type DeclaredLambda, isBlockLambda } from '../../compiler/syntax/expressions/lambdas.ts';
 import { modifiersText } from '../../compiler/syntax/tokens/modifiers.ts';
@@ -129,6 +131,16 @@ function operationChain(printer: Printer, node: Binary): readonly [Expression, .
     current = current.left;
   }
   return [current, ...operations];
+}
+
+/** `x is P` or `x is not P`. */
+function patternTest(printer: Printer, node: Is | IsNot): builders.Doc {
+  const keyword = node.kind === 'Is' ? ' is ' : ' is not ';
+  return clarified(printer, node, [
+    printer.print(node.subject),
+    keyword,
+    printer.print(node.pattern),
+  ]);
 }
 
 /** `doc`, `node`'s, in the parentheses it takes as an operand of its parent, if any. */
@@ -363,8 +375,8 @@ export const expressionPrinters: Printers<ExpressionKind> = {
     );
     return clarified(printer, node, operatorRun(printer, node, first ?? node, operations));
   },
-  Is: (printer, node) =>
-    clarified(printer, node, [printer.print(node.subject), ' is ', printer.print(node.pattern)]),
+  Is: patternTest,
+  IsNot: patternTest,
   Range: (printer, node) => [
     node.start === undefined ? '' : printer.print(node.start),
     node.isInclusive ? '..=' : '..',

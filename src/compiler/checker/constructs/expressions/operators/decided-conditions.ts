@@ -11,7 +11,10 @@
  *   `not`, and `and` and `or` as they run, so `false and x` is false whatever `x` is.
  * - A bare `true` or `false` decides nothing: `if true:` is a block written as a branch, and
  *   nothing it holds is ruled out.
- * - Nothing narrows: an undecided condition leaves its operands' types as they are.
+ * - A condition is read as checking checked it (rules/narrowing/ `checkedCondition`), so
+ *   `x is not P` decides as `not (x is P)`.
+ * - `==` and `!=` with a side whose type is `None` test the other for `none`, as `is None` does,
+ *   and teach it so where they hold and where they fail (proposal 19, Rule 2).
  */
 
 import type { Comparison } from '../../../../syntax/expressions/comparisons.ts';
@@ -19,14 +22,16 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { type EqualitySide, equalityOf } from '../../../resolution/calls/equality.ts';
+import { checkedCondition } from '../../../rules/narrowing/index.ts';
+import { differenceOf, meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue } from '../../../types/traits/struct-keys.ts';
+import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
 
 /** The value `condition` always has, by its operands' types; undefined when they don't fix it. */
-export function decidedValue(context: BodyContext, condition: Expression): boolean | undefined {
+export function decidedValue(context: BodyContext, written: Expression): boolean | undefined {
+  const condition = checkedCondition(written, (node) => context.sugars.coreOf(node));
   switch (condition.kind) {
-    case 'Parenthesized':
-      return decidedValue(context, condition.expression);
     case 'Unary': {
       const operand =
         condition.operator === 'not' ? decidedValue(context, condition.operand) : undefined;
@@ -77,6 +82,32 @@ export function checkEquality(
   } else if (decided !== undefined) {
     decideComparison(context, comparison, decided === (operator === '=='));
   }
+  if (taken) {
+    noteNoneTest(context, comparison, [first, second]);
+  }
+}
+
+/**
+ * Notes what `comparison`, `==` or `!=` with a side whose type is `None`, teaches of the other:
+ * holding `none` where it says equal, its other values where it says unequal.
+ */
+function noteNoneTest(
+  context: BodyContext,
+  comparison: Comparison,
+  [first, second]: readonly [EqualitySide, EqualitySide],
+): void {
+  const [tested, other] = isPrimitive(second.type, 'None') ? [first, second] : [second, first];
+  if (!isPrimitive(other.type, 'None') || tested.node === undefined) {
+    return;
+  }
+  const rules = context.checker.typeRules;
+  const none = meetOf(tested.type, noneType, rules);
+  const present = differenceOf(tested.type, noneType, rules);
+  const equal = comparison.operator === '==';
+  context.narrowing.recordTest(comparison, tested.node, {
+    whenTrue: equal ? none : present,
+    whenFalse: equal ? present : none,
+  });
 }
 
 /** Records that `node`, a comparison or `is`, always has `value`, and warns of it there. */

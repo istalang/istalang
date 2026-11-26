@@ -256,6 +256,7 @@ export function shapeOf(expression: Expression): OperatorTree | { readonly unexp
             end: shapeOf(expression.end) as OperatorTree,
           };
     case 'Is':
+    case 'IsNot':
       return { isSubject: shapeOf(expression.subject) as OperatorTree };
     case 'Call':
       return expression.trailing?.form === 'short'

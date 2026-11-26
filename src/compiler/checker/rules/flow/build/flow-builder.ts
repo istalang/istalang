@@ -279,7 +279,10 @@ export class FlowBuilder {
     return moved;
   }
 
-  /** What `entity` names: a variable the body declares, or a global, of `type` if one. */
+  /**
+   * What `entity` names: a variable the body declares, or a global, of `type` if one: the type it
+   * was declared with, which a read narrowing narrowed gives as its own (expressions.ts).
+   */
   named(entity: VariableEntity, type: Type | undefined): ValueId {
     if (this.#variables.has(entity) || this.#body.declaredTypeOf(entity.name) !== undefined) {
       return this.variable(entity);

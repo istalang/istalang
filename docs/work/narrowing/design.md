@@ -26,21 +26,33 @@ A postponed check captures the facts with everything else through the body check
 
 ## Contract
 
-The shapes and a narrow `Narrowing` interface live in `checker/contexts/narrowing.ts`, beside `scopes.ts` and `locals.ts`, since the body contract can't import above inference. `assume`, `forget`, `join` and the state live in `checker/rules/narrowing/`; pattern evidence is extracted in `constructs/patterns/` and calls down into it; `wiring/body/` composes them. The body context holds the current `Facts`; `here()` captures it. Shapes, which N2a may refine and must report:
+As shipped in N2a. The shapes and the `Narrowing` interface are `checker/contexts/narrowing.ts`, beside `scopes.ts` and `locals.ts`, since the body contract can't import above inference. The operations and the state are `checker/rules/narrowing/`: `facts.ts` (`assume`, `joinFacts`), `paths.ts` (which values have a path), `index.ts` (`BodyNarrowing`, and `checkedCondition`, the one home of what a condition is checked as, which `decidedValue` shares), `narrowed-reads.ts` (the record flow reads). `wiring/body/` composes them; `here()` captures the current facts.
 
 ```ts
 type PathStep = { kind: 'field'; name: string } | { kind: 'position'; index: number };
-interface ValuePath { root: Entity; steps: readonly PathStep[] }   // keyed canonically
-interface Known { type: Type; variants?: VariantSet }               // VariantSet: N3
-interface Facts { reachable: boolean; known: ReadonlyMap<PathKey, Known> }
-interface Outcomes { whenTrue: Facts; whenFalse: Facts }            // a condition's result
+interface ValuePath { root: VariableEntity; steps: readonly PathStep[] }
+interface Facts { reachable: boolean; known: ReadonlyMap<VariableEntity, ReadonlyMap<string, Type>> }
+interface Outcomes { whenTrue: Facts; whenFalse: Facts }   // a condition's result
+interface Proof { whenTrue: Type; whenFalse: Type }        // what one test proves of its subject
 
-assume(facts, path, known): Facts      // meet with what is known
-forget(facts, path): Facts             // the path and everything below it
-join(routes: readonly Facts[]): Facts  // reachable routes only; a path missing on one is dropped
+interface Narrowing {
+  current: Facts;
+  within(facts, work)                  // run `work` where `facts` hold
+  readAs(read, variable, declared)     // a name's type here; records the read when narrowed
+  recordTest(test, subject, proof)     // a test notes what it proves of its subject's path
+  outcomes(condition, check)           // check a condition, take the outcomes it noted
+  recordOutcomes(condition, outcomes)  // `not`, `and`, `or` note their composition
+  join(routes): Facts                  // reachable routes only; a path missing on one is dropped
+}
 ```
 
-A field step carries the field's name, never its offset: instantiation may lay the struct out differently. A position and a field named `"0"` are distinct steps. Paths are built through the checked access, so only stored fields and tuple positions qualify; a getter, a keyed member, an index, a handle read and a call end the path. N2a builds paths of length zero; N2c lengthens them without changing the shapes.
+- `known` is keyed by root, then by the steps spelled apart (`.name`, `#n`), so a field `"0"` and position `0` never meet. N3 adds variant evidence to the inner map's value.
+- `assume` **replaces** a path's type: sound because every proof is computed from the subject as read where it is tested, which is already narrowed. N2b (`y = e`, met with the declared type) and N2c (sub-pattern evidence) must keep that invariant or meet explicitly. A `Never` type makes the route unreachable; it keeps its incoming facts for code still checked there.
+- `forget` is N2b's to add, with assignments.
+- Outcomes pass from the node noting them to the construct that checked it through one slot, forgotten before each check: a condition that notes nothing gives the current facts both ways (no narrowing, never a wrong one).
+- A narrowed read is recorded per pass (`NarrowedReads`) and read by flow as `CheckedBody.narrowedFrom(name)`: the declared type, from which flow reads the value and projects it with the `member` step. A global's flow value is built at that declared type.
+
+A field step carries the field's name, never its offset: instantiation may lay the struct out differently. Paths are built through the checked access, so only stored fields and tuple positions qualify; a getter, a keyed member, an index, a handle read and a call end the path. N2a builds paths of length zero; N2c lengthens them without changing the shapes.
 
 ## Evidence
 
@@ -55,7 +67,7 @@ A field step carries the field's name, never its offset: instantiation may lay t
 | Construct | Facts |
 | --- | --- |
 | `not`, `and`, `or` | `not` swaps outcomes. `and`'s right side sees the left true; its false outcome joins left-false with left-true-right-false. `or` is dual. Joins stay local, so nesting is linear. |
-| Chained comparison | The `and` it desugars to. Its held temporary aliases the operand's path (temporary entity → `ValuePath`), so `none != n < 3` narrows `n`, and `none != b.v < 3` narrows `b.v`. Forgetting a path drops the aliases on it. |
+| Chained comparison | The `and` it desugars to. Its held `const` resolves to the operand's path, read off the tree (`paths.ts`), so `none != n < 3` narrows `n`, and `none != b.v < 3` will narrow `b.v`. No alias is stored, so nothing needs forgetting. |
 | `if`/`elif`/`else` | Each test sees the failures before it. After the chain, the routes that complete normally join. A test decided true by narrowing rules out what follows it, so `ifFlow` must not write `Unit` into a value-typed result (N2a audit). |
 | Exits | A branch typed `Never` (`return`, `break`, `continue`, `panic`, a `Never` call) completes abnormally. Code after it is unreachable but still checked; it reads the incoming facts, and joins ignore it. Labelled `break`/`continue` go to their own target. A nested function's `return` exits only it. |
 | Loops | The body sees the guard true. The exit joins guard-false with every `break` to that loop; `while true` has no guard-false route. A `while` forgets, before its condition, every `let` its condition or body may change; a `for` checks its iterable once, then forgets before its body. |

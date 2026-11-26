@@ -52,13 +52,8 @@ import { localBinding, type ModuleLinks, resolvedImport } from './module-links.t
 import { primitiveDeclarations } from './primitive-homes.ts';
 import { type AliasLookup, declaresAssociated, qualifierOf } from './qualifiers.ts';
 import { linkExports } from './re-exports.ts';
-import {
-  beyondTopLevel,
-  checkPatternConstants,
-  outerBinding,
-  refuseAmbiguousUses,
-  unambiguous,
-} from './star-imports.ts';
+import { beyondTopLevel, outerBinding, refuseAmbiguousUses, unambiguous } from './star-imports.ts';
+import { checkNegatedBindings, checkPatternConstants } from './testing-patterns.ts';
 import { linkTopLevel, scopeFunctions } from './top-level.ts';
 import { intrinsicNames } from './top-level-rules.ts';
 import { unseenFunction } from './unseen-functions.ts';
@@ -250,6 +245,7 @@ class Linker {
     }
     refuseAmbiguousUses(links);
     checkPatternConstants(links, (text) => this.#beyondTopLevel(id).get(text));
+    checkNegatedBindings(links);
     for (const head of links.local.linkedHeads) {
       this.#refuseFunctionHead(id, links, head);
     }

@@ -87,6 +87,8 @@ export interface WalkedPattern {
   readonly bindings: readonly PartBinding[];
   readonly shape: Shape;
   readonly surely: Type;
+  /** What of its subject it takes where it matches: what `case P as x` binds `x` to. */
+  readonly matched: Type;
   /**
    * Whether it takes any value of any type: `_`, or a name it binds, through `as` too; or a pattern
    * refused after a report, taken as anything so its one mistake is reported once.
@@ -110,7 +112,7 @@ export function walkPattern(
   const walk = newWalk(context, true, { site: pattern, typed: undefined });
   // Which values a pattern takes is chosen by its subject's type now (Rule 2).
   const subject = { ...part, type: context.locals.choosing(part.type, pattern) };
-  const { take, anything } = takeMatched(walk, pattern, subject);
+  const { take, anything, part: matched } = takeMatched(walk, pattern, subject);
   const rules = context.checker.typeRules;
   const own = ownTypeOf(subject);
   return {
@@ -118,6 +120,7 @@ export function walkPattern(
     bindings: walk.bindings,
     shape: rowOf(rules, own, take),
     surely: surelyOf(rules, take, { own, left: subject.type }),
+    matched: matched.type,
     takesAnything: anything === true,
     refused: walk.refused,
   };

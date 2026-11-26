@@ -181,8 +181,9 @@ export const isParselet: InfixParselet = {
   level: operatorLevels.is,
   parse(parser, left) {
     parser.cursor.advance();
+    const kind = parser.cursor.eat('not') === undefined ? 'Is' : 'IsNot';
     const pattern = parser.pattern();
-    return { kind: 'Is', span: parser.spanFrom(parser.startOf(left)), subject: left, pattern };
+    return { kind, span: parser.spanFrom(parser.startOf(left)), subject: left, pattern };
   },
 };
 

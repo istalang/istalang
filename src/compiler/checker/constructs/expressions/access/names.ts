@@ -145,7 +145,10 @@ function readVariable(context: BodyContext, name: Identifier, variable: Variable
   }
   const local = localFunctionOf(variable);
   if (local === undefined) {
-    return declaredOutsideBodies(context.checker, variable) ?? context.variables.typeOf(variable);
+    const declared =
+      declaredOutsideBodies(context.checker, variable) ?? context.variables.typeOf(variable);
+    // As the tests known to hold here narrow it (proposal 19, Rule 2).
+    return context.narrowing.readAs(name, variable, declared);
   }
   const type = context.functions.typeOfFunction(context, name, variable);
   if (type.kind !== 'error' && local.kind === 'FunctionDeclaration') {
