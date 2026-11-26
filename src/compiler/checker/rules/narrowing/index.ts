@@ -14,6 +14,9 @@
  *   forget what a change may reach where it may come before what they read.
  * - A value's parts change with it: assigning it, or passing it whole, forgets them too; a callee
  *   taking it by `&` as it reads may change its parts only (`changedWithin`).
+ * - What a pattern proves where it matches is taught by ./evidence.ts.
+ * - A read records the variants of an enum it may hold, as it records a narrowed type, and only
+ *   then: what reads it after reads that record (`variantsOf`), never the facts.
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
@@ -26,13 +29,15 @@ import { nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses, precedes } from '../../../syntax/tree/positions.ts';
 import type {
+  Evidence,
   Facts,
   Flowed,
+  Known,
   Narrowing,
   Outcomes,
-  PartProof,
   Proof,
   ValuePath,
+  Variants,
 } from '../../contexts/narrowing.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
@@ -44,7 +49,8 @@ import type { Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { type BodyOf, type ChangeSite, changeSitesIn } from './changes.ts';
-import { assume, forgettingPath, joinFacts, knownType, noFacts } from './facts.ts';
+import { withEvidence } from './evidence.ts';
+import { assume, forgettingPath, joinFacts, knownOf, noFacts } from './facts.ts';
 import type { NarrowedReads } from './narrowed-reads.ts';
 import { type PathReads, pathOf, variablePath, writtenPathOf } from './paths.ts';
 
@@ -65,12 +71,6 @@ export interface NarrowingReads extends Pick<PathReads, 'entityOf' | 'storedFiel
   readonly declaredOf: (variable: VariableEntity) => Type;
   /** Whether `access`'s member names something on its target read as `type`, as a receiver. */
   readonly namesMember: (access: MemberAccess, type: Type) => boolean;
-}
-
-/** A part a test proves something of, at its own path. */
-interface ProvedPart {
-  readonly path: ValuePath;
-  readonly type: Type;
 }
 
 export class BodyNarrowing implements Narrowing {
@@ -151,6 +151,14 @@ export class BodyNarrowing implements Narrowing {
     return this.#narrowed.narrowedFrom(read);
   }
 
+  variantsOf(read: Expression): Variants | undefined {
+    return this.#narrowed.variantsOf(read);
+  }
+
+  provenVariantOf(read: Expression): string | undefined {
+    return this.#narrowed.provenVariantOf(read);
+  }
+
   isStable(read: Expression): boolean {
     return pathOf(this.#paths, read) !== undefined;
   }
@@ -158,7 +166,7 @@ export class BodyNarrowing implements Narrowing {
   knows(read: Expression): boolean {
     // Facts know only of stored fields, so asking them as written, before checking, is safe.
     const path = writtenPathOf(this.#paths, read);
-    return path !== undefined && knownType(this.#current, path) !== undefined;
+    return path !== undefined && knownOf(this.#current, path) !== undefined;
   }
 
   assigned(target: Expression, type: Type, declared: Type): void {
@@ -173,7 +181,7 @@ export class BodyNarrowing implements Narrowing {
     this.#current =
       type.kind === 'error' || sameNormalForm(held, declared)
         ? forgotten
-        : assume(forgotten, path, held);
+        : assume(forgotten, path, { learned: { type: held }, rules });
   }
 
   forget(target: Expression): void {
@@ -201,23 +209,23 @@ export class BodyNarrowing implements Narrowing {
 
   readAs(read: Identifier | MemberAccess, variable: VariableEntity, declared: Type): Type {
     const path = variablePath(this.#paths, variable);
-    const known = path === undefined ? undefined : knownType(this.#current, path);
+    const known = path === undefined ? undefined : this.#readKnown(read, path);
     // Routes joined back to every value declared narrow nothing, so flow projects nothing.
-    if (known === undefined || sameNormalForm(known, declared)) {
+    if (known === undefined || sameNormalForm(known.type, declared)) {
       return declared;
     }
     this.#narrowed.record(read, declared);
-    return known;
+    return known.type;
   }
 
   readPartAs(read: MemberAccess | TupleElement, declared: Type): Type {
     const path = pathOf(this.#paths, read);
-    const known = path === undefined ? undefined : knownType(this.#current, path);
+    const known = path === undefined ? undefined : this.#readKnown(read, path);
     if (known === undefined) {
       return declared;
     }
     // What the part was known to hold, of what its target, narrowed since perhaps, says it may.
-    const holds = meetOf(declared, known, this.#reads.rules);
+    const holds = meetOf(declared, known.type, this.#reads.rules);
     if (sameNormalForm(holds, declared)) {
       return declared;
     }
@@ -225,18 +233,20 @@ export class BodyNarrowing implements Narrowing {
     return holds;
   }
 
-  holding(facts: Facts, subject: Expression, type: Type, parts?: readonly PartProof[]): Facts {
-    const holds = assume(facts, pathOf(this.#paths, subject), type);
-    return this.#withParts(holds, this.#partsOf(subject, parts));
+  holding(facts: Facts, subject: Expression, evidence: Evidence): Facts {
+    const path = pathOf(this.#paths, subject);
+    const { rules, declaredOf } = this.#reads;
+    return withEvidence({ rules, declaredOf, paths: this.#paths }, facts, { path, evidence });
   }
 
   recordTest(test: Expression, subject: Expression, proof: Proof): void {
-    const path = pathOf(this.#paths, subject);
     const facts = this.#current;
-    const whenTrue = assume(facts, path, proof.whenTrue);
     this.recordOutcomes(test, {
-      whenTrue: this.#withParts(whenTrue, this.#partsOf(subject, proof.parts)),
-      whenFalse: assume(facts, path, proof.whenFalse),
+      whenTrue: this.holding(facts, subject, proof.whenTrue),
+      whenFalse: assume(facts, pathOf(this.#paths, subject), {
+        learned: proof.whenFalse,
+        rules: this.#reads.rules,
+      }),
     });
   }
 
@@ -258,28 +268,16 @@ export class BodyNarrowing implements Narrowing {
     return joinFacts(routes, this.#reads.rules);
   }
 
-  /** The parts `parts` proves of `subject`, each at its own path; none where it has no path. */
-  #partsOf(subject: Expression, parts: readonly PartProof[] | undefined): readonly ProvedPart[] {
-    const path = parts === undefined ? undefined : pathOf(this.#paths, subject);
-    if (path === undefined || parts === undefined) {
-      return [];
-    }
-    return parts.map(({ steps, type }) => ({
-      path: { root: path.root, steps: [...path.steps, ...steps] },
-      type,
-    }));
-  }
-
   /**
-   * `facts`, knowing each of `parts` holds its type too: a part's proof meets what was known of
-   * it, which a proof of its whole, read as narrowed already, never says.
+   * What the facts know of `path`, which `read` reads, its variants recorded for what reads it
+   * after (`variantsOf`).
    */
-  #withParts(facts: Facts, parts: readonly ProvedPart[]): Facts {
-    const { rules } = this.#reads;
-    return parts.reduce((known, { path, type }) => {
-      const before = knownType(known, path);
-      return assume(known, path, before === undefined ? type : meetOf(before, type, rules));
-    }, facts);
+  #readKnown(read: Identifier | MemberAccess | TupleElement, path: ValuePath): Known | undefined {
+    const known = knownOf(this.#current, path);
+    if (known?.variants !== undefined) {
+      this.#narrowed.recordVariants(read, known.variants);
+    }
+    return known;
   }
 
   /**

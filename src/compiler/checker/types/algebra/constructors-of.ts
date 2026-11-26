@@ -140,3 +140,20 @@ export function constructorsTaken<R extends object>(
       return undefined;
   }
 }
+
+/**
+ * The enum a value of `type` is of: `type` itself where it is one, else its one member that is;
+ * undefined for any other type.
+ */
+export function enumOf(rules: AlgebraRules, type: Type): Type | undefined {
+  const constructors = constructorsOf(type, rules);
+  if (constructors.kind === 'variants') {
+    return type;
+  }
+  const enums =
+    constructors.kind === 'members'
+      ? constructors.members.filter((member) => constructorsOf(member, rules).kind === 'variants')
+      : [];
+  const [only, ...others] = enums;
+  return others.length === 0 ? only : undefined;
+}

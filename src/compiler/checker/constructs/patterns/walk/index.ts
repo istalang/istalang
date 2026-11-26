@@ -26,10 +26,9 @@
  *   its shape for exhaustiveness are both read. It acts as a guard for exhaustiveness where it
  *   compares by more than `==` against a literal or variant, tests one field twice, or is a range
  *   (§11.3).
- * - What a pattern's parts prove of their own values is gathered as it walks them (`parts`): a part
- *   reached by fields and tuple items alone, tested to hold less than its type, holds that where
- *   the pattern matches (proposal 19). An or-pattern's alternatives each walk on their own, so no
- *   part of one proves anything of the whole.
+ * - What a pattern's parts prove of their own values is gathered as it walks them (`parts`,
+ *   proofs.ts, proposal 19). An or-pattern's alternatives each walk on their own, so no part of one
+ *   proves anything of the whole.
  * - What tools read of a pattern being written is recorded as the walk takes it (../matching.ts):
  *   the type each pattern and part is matched against, and the fields a struct or call pattern
  *   names, so no tool walks a pattern again.
@@ -50,18 +49,16 @@ import { unparenthesizedPattern } from '../../../../syntax/patterns.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
-import type { PartProof, PathStep } from '../../../contexts/narrowing.ts';
+import type { BoundPart, PartProof } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkExplicitDiscard } from '../../../rules/disposal/must-use.ts';
 import {
   cantMatch,
   neverTest,
   type PartBinding,
-  type PartStep,
   type PatternTest,
   type TargetBinding,
 } from '../../../surface/checked-pattern.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import type { PatternName } from '../../../types/written/pattern-types.ts';
@@ -71,6 +68,7 @@ import { partSelected, sameNames } from './kinds/alternatives.ts';
 import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
 import { type KindWalk, patternHandlers } from './pattern-kinds.ts';
 import type { Selection } from './pattern-tests.ts';
+import { noteBound, partProofOf } from './proofs.ts';
 import { bindAt, refused, refusedBraces, refusedCall } from './refusals.ts';
 import { refuseTypeArguments, selectionOf } from './selections.ts';
 import {
@@ -98,6 +96,8 @@ export interface WalkedPattern {
   readonly matched: Type;
   /** What it proves of its subject's parts where it matches (the module's banner). */
   readonly parts: readonly PartProof[];
+  /** The names it binds, with what it proves of the parts they bind (proofs.ts). */
+  readonly bound: readonly BoundPart[];
   /**
    * Whether it takes any value of any type: `_`, or a name it binds, through `as` too; or a pattern
    * refused after a report, taken as anything so its one mistake is reported once.
@@ -131,6 +131,7 @@ export function walkPattern(
     surely: surelyOf(rules, take, { own, left: subject.type }),
     matched: matched.type,
     parts: walk.parts,
+    bound: walk.bound,
     takesAnything: anything === true,
     refused: walk.refused,
   };
@@ -167,6 +168,8 @@ interface Walk extends KindWalk {
   readonly typed: StructPattern | undefined;
   /** What the parts walked so far prove of their values (`WalkedPattern.parts`). */
   readonly parts: PartProof[];
+  /** The names bound so far, with what they prove (`WalkedPattern.bound`). */
+  readonly bound: BoundPart[];
 }
 
 /**
@@ -189,6 +192,7 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
     found: [],
     bindings: [],
     parts: [],
+    bound: [],
     bind: (target, part) => {
       if (target.kind === 'Identifier' && !isUnnamed(target.text)) {
         walk.bindings.push({ name: target, ...part });
@@ -209,30 +213,13 @@ function newWalk(context: BodyContext, refutable: boolean, at: Pick<Walk, 'site'
 /** `node` matched at `part`, noting what it proves of the part (`WalkedPattern.parts`). */
 function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart): Matched {
   const matched = takeMatchedAt(walk, written, part);
-  const steps = walk.refutable && part.path.length > 0 ? stepsAlong(part.path) : undefined;
-  const { type } = matched.part;
-  if (steps !== undefined && !sameNormalForm(type, ownTypeOf(part))) {
-    walk.parts.push({ steps, type });
+  const proof = walk.refutable
+    ? partProofOf(walk.context.checker.typeRules, part, matched)
+    : undefined;
+  if (proof !== undefined) {
+    walk.parts.push(proof);
   }
   return matched;
-}
-
-/**
- * The steps narrowing knows a part by, from the value it is part of: its fields and tuple items, a
- * member or downcast selected on the way the same value; undefined past any other step.
- */
-function stepsAlong(path: readonly PartStep[]): readonly PathStep[] | undefined {
-  const steps: PathStep[] = [];
-  for (const step of path) {
-    if (typeof step === 'number') {
-      steps.push({ kind: 'position', index: step });
-    } else if (step.kind === 'field') {
-      steps.push({ kind: 'field', name: step.name });
-    } else if (step.kind !== 'member' && step.kind !== 'downcast') {
-      return undefined;
-    }
-  }
-  return steps;
 }
 
 /**
@@ -252,13 +239,16 @@ function takeMatchedAt(walk: Walk, written: Pattern | PatternPart, part: ValuePa
     case 'AsPattern': {
       const matched = takeMatched(walk, node.pattern, part);
       walk.bind(node.name, matched.part);
+      noteBound(walk, node.name, { part, matched: matched.part.type, take: matched.take });
       return matched;
     }
     case 'NamePattern':
       if (binds(walk, node, head.name?.binding)) {
         const [binding] = node.path;
         walk.bind(binding, part);
-        return { take: takenWhole(part), part, anything: true };
+        const take = takenWhole(part);
+        noteBound(walk, binding, { part, matched: part.type, take });
+        return { take, part, anything: true };
       }
       break;
     case 'WildcardPattern':

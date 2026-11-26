@@ -112,8 +112,8 @@ function noteNoneTest(
   const present = differenceOf(tested.type, noneType, rules);
   const equal = comparison.operator === '==';
   context.narrowing.recordTest(comparison, tested.node, {
-    whenTrue: equal ? none : present,
-    whenFalse: equal ? present : none,
+    whenTrue: { known: { type: equal ? none : present } },
+    whenFalse: { type: equal ? present : none },
   });
 }
 

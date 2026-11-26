@@ -39,7 +39,7 @@ export function memberValue(
   }
   const from = stepTarget(builder, link, access.target);
   return narrowedRead(builder, access, into, (value) =>
-    builder.emit({ op: 'read', site: access, into: value, from, part: partOfField(read) }),
+    builder.emit({ op: 'read', site: access, into: value, from, part: partOfField(builder, read) }),
   );
 }
 

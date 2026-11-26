@@ -6,13 +6,14 @@
  * parameters that decides meeting their constraints (`met`), or not (`unmet`), which a use finding
  * nothing else reports as their call would (receivers.ts `selfTaking`). Beside them, the keyed
  * indexes taking the receiver (keyed-indexes.ts), which serve the names their keys are (§10.2). A
- * read or a call looks up one name, a listing every one, from the same sources.
+ * read or a call looks up one name, a listing every one, from the same sources. A receiver of an
+ * enum that tests proved holds one variant has that variant's fields (proposal 19, Rule 3).
  */
 
 import type { ModuleId } from '../../../program/program.ts';
 import type { MemberAccess } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { FoundField } from '../../surface/checked-field.ts';
+import { type FoundField, variantFieldOf } from '../../surface/checked-field.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { fieldOf } from '../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -43,6 +44,16 @@ export interface TakingMembers {
 }
 
 /**
+ * A receiver as a member's name is looked up on it: its type, as a producer, and the variant of an
+ * enum tests proved it holds, whose fields it has where its type is that enum itself, and no other
+ * (`variantFieldsOf` finds no variant of a union): this is where Rule 3's "a value whose type is the
+ * enum alone" holds, after a `?.` has unwrapped its receiver.
+ */
+export interface Receiver extends TypedProducer {
+  readonly variant?: string | undefined;
+}
+
+/**
  * What `x.name` may mean on a receiver: its field of the name, its methods and getters, and the
  * keyed indexes taking the name as a key.
  */
@@ -60,28 +71,32 @@ export function meansSomething({ field, methods, getters, keyed }: NamedMembers)
 }
 
 /**
- * What `access`, `x.name` written in `module`, may mean on its target read as `type`: what a method
- * call's receiver looks its member up by (§6.2).
+ * What `access`, `x.name` written in `module`, may mean on its target read as `type`, holding
+ * `variant` where tests proved it: what a method call's receiver looks its member up by (§6.2).
  */
 export function membersOfAccess(
   checker: CheckerContext,
   module: ModuleId,
   access: MemberAccess,
-  type: Type,
+  { type, variant }: Pick<Receiver, 'type' | 'variant'>,
 ): NamedMembers {
   const producer = checker.producerOf(module, access.target, type);
-  return membersNamed(checker, module, access.member.text, producer);
+  return membersNamed(checker, module, access.member.text, { ...producer, variant });
 }
 
-/** What `x.name` may mean on a receiver of type `receiver`, written in `module`. */
+/** What `x.name` may mean on `receiver`, written in `module`. */
 export function membersNamed(
   checker: CheckerContext,
   module: ModuleId,
   name: string,
-  receiver: TypedProducer,
+  receiver: Receiver,
 ): NamedMembers {
+  const { type, variant } = receiver;
   return {
-    field: fieldOf(checker, receiver.type, name),
+    field:
+      variant === undefined
+        ? fieldOf(checker, type, name)
+        : variantFieldOf(checker, type, { variant, name }),
     ...calledTaking(checker, topLevelCandidates(checker, module, name, [receiver.type]), receiver),
     keyed: keyedIndexes(checker, module, receiver.type).filter((each) =>
       servesName(checker, each, name),

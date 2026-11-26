@@ -12,6 +12,10 @@
  *   leaving it open holds, so `y.a = 2` on `T & U`, `T is struct { a: Int }`, would store `2`
  *   where `U = { a: 1 }` holds a `1`, and `y.1 = none` on `(Int, Int?) & T` an item `T` holds.
  *
+ * - For a variant's field, read where tests proved the value holds the variant (proposal 19,
+ *   Rule 3): a variant is no type (§5.3), so its fields are read-only, as a value's are. Which read
+ *   reaches a field, the read checking found says, so a write is asked of it too.
+ *
  * The rule reads how the value is laid out (`valueLayoutOf`) and the field type every instance
  * fixes (`fixedFieldTypeOf`, §8.1), as a struct constraint does
  * (resolution/conformance/shortfalls/index.ts): a direct write has the meet's field type, the
@@ -19,16 +23,32 @@
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type { FieldRead } from '../../../surface/checked-field.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { type ValueLayout, valueLayoutOf } from '../../type/value-guarantees.ts';
 import { fixedFieldTypeOf } from './field-reads.ts';
 
 /** Whether a field or tuple item read may be written, and why not (the banner). */
-export type PartWrite = 'allowed' | { readonly refused: 'meet' | 'difference' | 'required' };
+export type PartWrite =
+  | 'allowed'
+  | { readonly refused: 'meet' | 'difference' | 'required' | 'variant' };
 
-/** Whether the field `name` of a value of `given` may be written (the banner). */
-export function fieldWriteOf(checker: CheckerContext, given: Type, name: string): PartWrite {
+/**
+ * Whether the field `name` of a value of `given` may be written (the banner), as `read`, the read
+ * checking found it by, reaches it.
+ */
+export function fieldWriteOf(
+  checker: CheckerContext,
+  {
+    given,
+    name,
+    read,
+  }: { readonly given: Type; readonly name: string; readonly read?: FieldRead | undefined },
+): PartWrite {
+  if (read?.kind === 'variant') {
+    return { refused: 'variant' };
+  }
   const layout = valueLayoutOf(given);
   if (takesOutTuples(layout)) {
     return { refused: 'difference' };

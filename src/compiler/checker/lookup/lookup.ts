@@ -60,8 +60,13 @@ export class Lookup implements LookupQueries {
     );
   }
 
-  accessibleMembersOf(module: ModuleId, type: Type, access?: MemberAccess): TypeMembers {
-    return accessibleMembersOf(this.#checker, module, type, access);
+  accessibleMembersOf(
+    module: ModuleId,
+    type: Type,
+    access?: MemberAccess,
+    variant?: string,
+  ): TypeMembers {
+    return accessibleMembersOf(this.#checker, module, { type, variant }, access);
   }
 
   memberCallTargets(

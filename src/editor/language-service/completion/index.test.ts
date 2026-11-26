@@ -154,6 +154,23 @@ describe('completion', () => {
     expect(offered.map(({ name }) => name)).toContain('label');
   });
 
+  it("offers the fields of the variant tests proved a value holds, as its enum's module has them", () => {
+    const main =
+      'import Decision from \'lib\'\nfn f(d: Decision) -> String:\n  if d is Rejected(...): d.\n  else: ""\n';
+    const at = main.indexOf('d.') + 2;
+    const offered = (program: ReturnType<typeof stdProgramOf>) =>
+      completionsAt(program, idOf('main'), at)
+        .filter(({ kind }) => kind === 'field')
+        .map(({ name }) => name);
+    const before = stdProgramOf({ main, lib: 'enum Decision { Approved, Rejected(by: String) }' });
+    const after = stdProgramOf(
+      { main, lib: 'enum Decision { Approved, Rejected(who: String, why: String) }' },
+      before,
+    );
+    expect(offered(before)).toEqual(['by']);
+    expect(offered(after)).toEqual(['who', 'why']);
+  });
+
   it("offers an async function's own call's members after its name, but none for main", () => {
     expect(names('ista async fn worker() -> Int:', '  worker.‸', '  1')).toContain('disposing');
     expect(names('live async fn main() -> Int:', '  main.‸', '  1')).toEqual([]);

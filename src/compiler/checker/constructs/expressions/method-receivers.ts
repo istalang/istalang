@@ -41,11 +41,13 @@ export function readReceiver(
   link: Call,
   access: MemberAccess,
 ): { readonly receiver: Type; readonly given: Type; readonly members: NamedMembers } {
-  const named = (type: Type) => membersOfAccess(context.checker, context.module, access, type);
+  const named = (type: Type, variant?: string) =>
+    membersOfAccess(context.checker, context.module, access, { type, variant });
   const literals = context.chains.continues(link) ? undefined : literalsWrittenAs(access.target);
   if (literals === undefined) {
     const target = context.chains.target(context, link);
-    const members = named(target);
+    // A receiver tests proved holds one variant of its enum has that variant's fields (proposal 19).
+    const members = named(target, context.narrowing.provenVariantOf(access.target));
     // A variable narrowing narrowed is still its declared type's receiver where the narrowed one
     // names nothing (`self: &Box?`): passed whole, so nothing is known of it after (proposal 19).
     const stored = context.narrowing.narrowedFrom(access.target);

@@ -13,6 +13,7 @@ import type { MemberAccess } from '../../syntax/expressions/index.ts';
 import { calledName } from '../../syntax/expressions/readings.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Checker, VariantMember } from '../check.ts';
+import { outerLayoutOf } from '../types/type/computed-types.ts';
 import { type FieldMember, nominalType, parameterType, type Type } from '../types/type/index.ts';
 import { entityInBody, type NameScope } from './chosen-names.ts';
 
@@ -52,17 +53,32 @@ export function variantNamedIn(
   return variant === undefined ? undefined : { index, variant };
 }
 
-/** The field selected by the label of a constructor call in one instantiation; a field loop can have several. */
-export function variantFieldNamed(
+/**
+ * The fields of the variant `variant` of the enum `instance` is, as that instance has them, read
+ * through a recursive type's layout; none where it has no such variant.
+ */
+export function variantFieldsOf(
+  checker: Pick<Checker, 'variantsOf'>,
+  instance: Type,
+  variant: string,
+): readonly FieldMember[] {
+  return variantNamedIn(checker, outerLayoutOf(instance), variant)?.variant.fields ?? [];
+}
+
+/**
+ * The field `label` of the variant `variant` of `instance`, and its position among the variant's
+ * fields: the field the label of a constructor call selects in one instantiation (a field loop can
+ * have several), or a read of a proven variant reads (proposal 19, Rule 3).
+ */
+export function variantFieldAt(
   checker: Pick<Checker, 'variantsOf'>,
   instance: Type | undefined,
-  variant: string,
-  label: string,
-): FieldMember | undefined {
-  return (
-    instance &&
-    variantNamedIn(checker, instance, variant)?.variant.fields.find((field) => field.name === label)
-  );
+  { variant, label }: { readonly variant: string; readonly label: string },
+): { readonly member: FieldMember; readonly index: number } | undefined {
+  const fields = instance === undefined ? [] : variantFieldsOf(checker, instance, variant);
+  const index = fields.findIndex((field) => field.name === label);
+  const member = fields[index];
+  return member === undefined ? undefined : { member, index };
 }
 
 /** A written argument on a constructor selects a field. Completion can read the still-open row. */
@@ -82,5 +98,5 @@ export function constructorField(
       boundTypeEntity(built.enumeration),
       typeParametersOf(built.enumeration.typeParameters).map(parameterType),
     );
-  return variantFieldNamed(checker, owner, built.variant.name.text, name);
+  return variantFieldAt(checker, owner, { variant: built.variant.name.text, label: name })?.member;
 }

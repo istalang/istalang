@@ -11,7 +11,8 @@
  * call needn't know them yet.
  *
  * Read through a member access, a method taking `&self` counts only where the access is a place,
- * as for a call (resolution/choosing/candidates.ts `callableThrough`).
+ * as for a call (resolution/choosing/candidates.ts `callableThrough`). A value of an enum tests
+ * proved holds one variant has that variant's fields (proposal 19, Rule 3), as a read finds them.
  *
  * The error type has no members: what a value of it is isn't known, and a call on it resolves to
  * nothing, so offering any member would mislead.
@@ -29,10 +30,11 @@ import {
 } from '../resolution/choosing/candidates.ts';
 import { candidateSignature } from '../resolution/choosing/choice.ts';
 import { keyedReadType, keyNamesOf } from '../resolution/choosing/keyed-indexes.ts';
-import { everyMember } from '../resolution/choosing/member-meaning.ts';
+import { everyMember, type Receiver } from '../resolution/choosing/member-meaning.ts';
 import { selfInference } from '../resolution/choosing/receivers.ts';
 import { nameableField, namedStorage } from '../surface/checked-field.ts';
 import type { ReadMember, TypeMembers } from '../surface/denotation.ts';
+import { variantFieldsOf } from '../surface/named-variants.ts';
 import { substitute } from '../types/parts/substitution.ts';
 import { fieldMembersOf } from '../types/traits/fields/field-reads.ts';
 import { associatedDeclarationsOn } from '../types/traits/known-constraints.ts';
@@ -51,7 +53,7 @@ const noMembers: TypeMembers = {
 export function accessibleMembersOf(
   checker: CheckerContext,
   module: ModuleId,
-  type: Type,
+  { type, variant }: Pick<Receiver, 'type' | 'variant'>,
   access: MemberAccess | undefined,
 ): TypeMembers {
   if (type.kind === 'error') {
@@ -60,8 +62,10 @@ export function accessibleMembersOf(
   const { methods, getters, keyed } = everyMember(checker, module, type);
   const callable = (candidates: readonly Candidate[]) =>
     access === undefined ? candidates : callableThrough(checker, access, candidates);
+  const fields =
+    variant === undefined ? fieldMembersOf(checker, type) : variantFieldsOf(checker, type, variant);
   return {
-    fields: fieldMembersOf(checker, type).filter((field) =>
+    fields: fields.filter((field) =>
       nameableField(checker, module, field, namedStorage(type, access?.target)),
     ),
     variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],

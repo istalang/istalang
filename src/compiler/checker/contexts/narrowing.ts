@@ -8,7 +8,10 @@
  *   check postponed captures them with the rest of its place (`here`).
  * - A value is a path from a variable: its stored fields by name and tuple items by position, never
  *   by where they lie, which an instantiation may change. A field `"0"` and position 0 differ.
- * - Facts are never kept past the check; a read records only the type it read.
+ * - Of a value of an enum, what is known is also which of its variants it may hold (`Known`): a
+ *   variant is no type (§5.3), so this rides beside the type, which stays the enum.
+ * - Facts are never kept past the check; a read records only what it read: its type, and the
+ *   variants it may hold.
  */
 
 import type { VariableEntity } from '../../binder/entities.ts';
@@ -30,13 +33,25 @@ export interface ValuePath {
   readonly steps: readonly PathStep[];
 }
 
+/** The variants, by name, a value of an enum may hold. */
+export type Variants = ReadonlySet<string>;
+
 /**
- * What is known where checking stands: whether code there runs at all, and the type each known
- * value holds, by its root and then its steps' key (rules/narrowing/facts.ts).
+ * What is known of a value: the type it holds, and where that is an enum, the variants it may hold
+ * (proposal 19, Rule 3); any of them where `variants` is undefined.
+ */
+export interface Known {
+  readonly type: Type;
+  readonly variants?: Variants | undefined;
+}
+
+/**
+ * What is known where checking stands: whether code there runs at all, and what is known of each
+ * value, by its root and then its steps' key (rules/narrowing/facts.ts).
  */
 export interface Facts {
   readonly reachable: boolean;
-  readonly known: ReadonlyMap<VariableEntity, ReadonlyMap<string, Type>>;
+  readonly known: ReadonlyMap<VariableEntity, ReadonlyMap<string, Known>>;
 }
 
 /** The facts after a condition: where it holds, and where it fails. */
@@ -46,22 +61,39 @@ export interface Outcomes {
 }
 
 /**
- * What a test proves of the value it tests: its type where the test holds, and where it fails; and
- * of its parts a pattern tested, each by its steps from the value, the type each holds where it
- * holds (`b is Box{v is Int}`: `.v` holds an `Int`).
+ * What a test proves of the value it tests where it holds (`whenTrue`), and where it fails
+ * (`whenFalse`).
  */
 export interface Proof {
-  readonly whenTrue: Type;
-  readonly whenFalse: Type;
+  readonly whenTrue: Evidence;
+  readonly whenFalse: Known;
+}
+
+/**
+ * What a pattern proves of a value where it matches: what is known of the value; of its parts it
+ * tested, each by its steps from the value (`b is Box{v is Int}`: `.v` holds an `Int`); and the
+ * names it binds to the value or a part of it, which hold what is known there (`as r`).
+ */
+export interface Evidence {
+  readonly known: Known;
   readonly parts?: readonly PartProof[] | undefined;
+  readonly bound?: readonly BoundPart[] | undefined;
 }
 
-/** A part of a tested value, by its steps from it, and the type it holds where the test holds. */
-export interface PartProof {
+/** A part of a tested value, by its steps from it, and what is known of it where the test holds. */
+export interface PartProof extends Known {
   readonly steps: readonly PathStep[];
-  readonly type: Type;
 }
 
+/**
+ * A name a pattern binds where it matches: the variants it proves the part the name binds holds,
+ * and whether that part is the whole value, so that what the test proves of it holds of the name.
+ */
+export interface BoundPart {
+  readonly name: Identifier;
+  readonly variants?: Variants | undefined;
+  readonly whole: boolean;
+}
 /** The facts of the body being checked, as its constructs read and extend them. */
 export interface Narrowing {
   /** The facts where checking stands. */
@@ -84,15 +116,10 @@ export interface Narrowing {
    */
   readonly readPartAs: (read: MemberAccess | TupleElement, declared: Type) => Type;
   /**
-   * `facts`, knowing that `subject`, where narrowing can know of its value, holds `type`, and each
-   * of its `parts` the type it gives.
+   * `facts`, knowing what `evidence` proves of `subject`, where narrowing can know of its value,
+   * and of the names it binds.
    */
-  readonly holding: (
-    facts: Facts,
-    subject: Expression,
-    type: Type,
-    parts?: readonly PartProof[],
-  ) => Facts;
+  readonly holding: (facts: Facts, subject: Expression, evidence: Evidence) => Facts;
   /** Notes that `test`, just checked, proves `proof` of `subject`, where it tests a known value. */
   readonly recordTest: (test: Expression, subject: Expression, proof: Proof) => void;
   /**
@@ -125,6 +152,17 @@ export interface Narrowing {
   readonly capturedBy: (node: Lambda | FunctionDeclaration) => Facts;
   /** The type the variable `read` names was declared with, where narrowing narrowed the read. */
   readonly narrowedFrom: (read: Expression) => Type | undefined;
+  /**
+   * The variants the value `read`, checked already, read as of an enum may hold, where its tests
+   * ruled some out; undefined where it may hold any.
+   */
+  readonly variantsOf: (read: Expression) => Variants | undefined;
+  /**
+   * The variant of an enum tests proved the value `read`, checked already, holds, whatever type it
+   * reads as: only a receiver that is the enum itself finds that variant's fields
+   * (resolution/choosing/member-meaning.ts `membersNamed`), so a union's or an optional's reads none.
+   */
+  readonly provenVariantOf: (read: Expression) => string | undefined;
   /** Whether narrowing can know of the value `read`, checked already, reads: a stable path. */
   readonly isStable: (read: Expression) => boolean;
   /** Whether the facts where checking stand know something of the value `read` reads. */

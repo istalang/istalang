@@ -325,6 +325,11 @@ export interface BodyFacts {
    * 19, Rule 2): its type is then what the value holds there; undefined for any other read.
    */
   readonly narrowedFrom: (read: Expression) => Type | undefined;
+  /**
+   * The variant of an enum tests proved the value `read` reads holds (proposal 19, Rule 3), whose
+   * fields it has; undefined where none was proved.
+   */
+  readonly provenVariantOf: (read: Expression) => string | undefined;
   /** What the body produces: `T` for an async function returning `Future<T>`. */
   readonly result: Type;
 }

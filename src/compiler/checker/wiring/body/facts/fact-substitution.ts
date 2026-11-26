@@ -245,6 +245,8 @@ function mappedRead(
   switch (read.kind) {
     case 'position':
       return { ...read, on: concrete(read.on) };
+    case 'variant':
+      return { ...read, on: concrete(read.on) };
     case 'required': {
       const constraint = substituted.constraint(read.required.constraint);
       return { ...read, on: concrete(read.on), required: { ...read.required, constraint } };

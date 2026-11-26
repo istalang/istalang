@@ -298,10 +298,20 @@ export const genericTemplates = {
   },
   readOnlyPart: {
     code: 5153,
-    message: (part: string, type: string, through: 'meet' | 'difference') =>
-      through === 'meet'
-        ? `'${part}' is read through a part of ${type}, so it can't change: a part leaving it open may be narrowed by its instance, and a field changes through a meet only where every part names it (§8.1).`
-        : `'${part}' of ${type} can't change: a write could make the value one the difference takes out (§4.2).`,
+    message: (part: string, type: string, through: 'meet' | 'difference' | 'variant') => {
+      switch (through) {
+        case 'meet':
+          return `'${part}' is read through a part of ${type}, so it can't change: a part leaving it open may be narrowed by its instance, and a field changes through a meet only where every part names it (§8.1).`;
+        case 'difference':
+          return `'${part}' of ${type} can't change: a write could make the value one the difference takes out (§4.2).`;
+        case 'variant':
+          return `'${part}' is a field of a variant of ${type}, read where a test proved the variant, so it can't change: a variant's fields are read-only (§5.3).`;
+        default: {
+          const unhandled: never = through;
+          return unhandled;
+        }
+      }
+    },
   },
 
   // Type `match`es, 5170–5179 (§8.1, §4.6): a use no case matches, reductions without end,
