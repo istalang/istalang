@@ -15,3 +15,7 @@ simplifications if they make the plan tighter and smaller work."
 
 **How to apply:** when reviewing a design or planning, cut every part not forced by the spec, and
 present the cuts as the default rather than as an option. Related: [[build-on-constructs]].
+
+**Limit:** it cuts speculative machinery, not correctness machinery. On P19 narrowing (2026-11-25)
+the user rejected dropping completed-read caching and perf gates as a mere simplification; they
+went only when a better design (forward facts) made them unnecessary. Change the design, don't cut.

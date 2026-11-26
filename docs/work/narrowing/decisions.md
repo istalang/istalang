@@ -1,10 +1,10 @@
 ---
 description: the questions narrowing (proposal 19) raised while it was part of proposal 6, each with its example and the human's answer — read for why proposal 19 says what it says
 owner: tech-lead
-status: archived
+status: active
 applies_to: istalang
 last_verified: 2026-11-20
-last_updated: 2026-11-20
+last_updated: 2026-11-26
 tags: [proposal-19, narrowing, decisions]
 ---
 
@@ -77,3 +77,50 @@ The review was of proposal 6's plan, while narrowing was part of it. Its raw rep
 
 **Split out of proposal 6 (2026-11-20).** The human moved narrowing into a proposal of its own:
 its design is almost final, its plan not yet made.
+
+## Settled 2026-11-25
+
+The design's open questions, answered by the human. The rule for every answer: no surprise for a
+developer from a common language.
+
+- **`??`, `?.`, `x?` on an unknown generic.** They warn only where the type provably can't hold
+  `none`. `fn choose<T>(x: T, y: T) -> T: x ?? y` neither warns nor errors, since `T` may be
+  optional; a proof over budget doesn't warn either. `!` on a present value warns once.
+- **Narrowed types flowing into inference.** `if x != none: let y = x` gives `y` the narrowed
+  `Int`, and `y` widens with its assignments up to `x`'s declared type: `y = none` compiles and makes
+  `y` an `Int?`, `y = "s"` is an error. C#'s `var` behaves this way; TypeScript and mypy reject
+  `y = none`, and Pyright widens without bound. Other inferred destinations drop literal exclusions:
+  `[n]` with `n: Int - 0` is an `Array<Int>`. An overload chosen by the narrowed type is intended,
+  as `match` already chooses it.
+- **What narrows.** Module constants, pattern binders, `const`s, by-value parameters and their `.`
+  paths. Not `ista const` or extern constants (accessor reads), a destructured `let`, or `t[0]`. A
+  sendable closure is checked against the declared type.
+- **Where a test holds,** besides Rule 2's places: comprehension filters, `case` guards, a `match`
+  subject's name inside its case, after an `else` that exits, and local `fn`s as lambdas. A chained
+  comparison narrows as the `and` it stands for: `none != n < 3` narrows `n`, which runs once.
+- **Variant fields** only from positive proof (`case Rejected(...)`, a successful
+  `is Rejected(...)`), or with exactly one tag left on a receiver that is purely the enum.
+  `Decision | Int` minus `Approved` exposes no field.
+- **The final `elif`.** A value-typed `if` still needs its `else`. The always-true warning suggests
+  `else:` as text, with no code action, and only for an `is` or `==` that binds nothing. For
+  `x is not limit` over a constant `limit`, P6's error wins: it names the fix, `==`.
+- **The design stays whole:** completed-read caching, performance gates and symbolic facts on
+  undecided generic tests are kept.
+- **Stale reference:** proposal 20 became trailing lambdas and dropped named tuples, so `t.q` goes.
+
+## Settled 2026-11-26
+
+After the plan review (raw: `research-raw/plan-review-2026-11-25.md`):
+
+- **A `let` narrows,** reversing decision 1: being like C#, TypeScript and Kotlin is what makes
+  `let y = x` intuitive. `let y = x` declares `x`'s declared type and starts narrowed, as C#'s
+  `var`. A `let` a lambda assigns never narrows (Kotlin); a lambda keeps a captured `let`'s facts
+  only if nothing assigns it later (TypeScript 5.4). This replaces 2026-11-25's "widen up to the
+  source type".
+- **No literal exclusion is dropped.** The countdown case it served (`let i = n` after
+  `if n is 0: return`) is solved by `let` narrowing; the type algebra stays as P21 shipped it.
+- **Facts flow forward,** as an immutable value: no cache, no rollback, no performance gate. The
+  pull model's cache was the stored-and-synced copy; see design.md.
+- **Defaults accepted:** a stable root's tested parts narrow (`b is Box{v: Int}` → `b.v`); the
+  variants left decide exhaustiveness, 5421 and 5422; `while true` is left only by its `break`s;
+  any operand typed `None` narrows `==`/`!=`.
