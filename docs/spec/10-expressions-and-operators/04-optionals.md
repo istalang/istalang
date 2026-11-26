@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-23
+last_updated: 2026-11-26
 tags: [language, spec]
 ---
 
@@ -18,7 +18,7 @@ tags: [language, spec]
 
 A difference over a boxed type keeps its presence test when its exclusions leave `None` in the type. For example, `any(Sendable) - Int` still admits `none`. Reading a present value also preserves the exclusion of `Int`. A type parameter whose instantiations can exclude `None` requires an explicit optional such as `T?`.
 
-All three work only on such types; using one on any other value is an error. A `?.` or `?->` starts an **optional chain**: the links after it, such as `.c`, `.0`, `[i]`, `.m()` and `->c` in `a?.b.c`, `a?.b.0`, `a?.b[i]`, `a?.b.m()` and `a?.b->c`, work on the value inside, and when a `?.` or `?->` meets `none` the whole chain is `none`. Each reaches inside the one optional before it, so an optional read further along needs its own: `a?.b?.c` when `b` is optional too. Parentheses end a chain, and so does a prefix `*`. The chain's value is converted into `T?` once, at its end, and `T??` is `T?` (§4.2), so results never nest. A value read through `?.` or `?->` is a copy (§7.2), not a place (§7.3), so a chain can't be assigned to, nor be the receiver of a method taking `&self`.
+On a value whose type provably never holds `none` they do nothing and are warned of (5406), as in Kotlin and Swift, since a test before them commonly rules `none` out (§11.3): `x ?? f()` is `x`, never calling `f`, `x?.b` reads `b` as `x.b` does, its value still optional, and `x!` is `x`, warned of once. A type parameter may hold `none`, so `x ?? y` on a `T` is neither warned of nor an error. A `?.` or `?->` starts an **optional chain**: the links after it, such as `.c`, `.0`, `[i]`, `.m()` and `->c` in `a?.b.c`, `a?.b.0`, `a?.b[i]`, `a?.b.m()` and `a?.b->c`, work on the value inside, and when a `?.` or `?->` meets `none` the whole chain is `none`. Each reaches inside the one optional before it, so an optional read further along needs its own: `a?.b?.c` when `b` is optional too. Parentheses end a chain, and so does a prefix `*`. The chain's value is converted into `T?` once, at its end, and `T??` is `T?` (§4.2), so results never nest. A value read through `?.` or `?->` is a copy (§7.2), not a place (§7.3), so a chain can't be assigned to, nor be the receiver of a method taking `&self`.
 
 `??` can't be mixed with `and` or `or` without parentheses, as in JavaScript. Postfix `a?` uses the same presence test as `??` and returns early on `none` (§12). `a?.b` starts a chain. Write `(a?).b` to propagate first and then read `b`.
 

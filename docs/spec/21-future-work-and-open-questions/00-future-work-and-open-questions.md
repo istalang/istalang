@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-26
 tags: [language, spec]
 ---
 
@@ -22,7 +22,7 @@ Features deliberately left out of v0.1:
 - **Indented maps with keys other than Strings,** written today as a bracket literal, `[1: v]` (§3.2).
 - **Struct comprehensions in compile-time constants** (§5.1).
 
-- **Narrowing from function results.** Type predicates, as in TypeScript, so that `fn isOk(x): x is Ok` can narrow a value's type for later code, for example a `map` after a `filter`. Inside one function, `x is Pattern as y` in an `if` or `and` already binds `y` at the narrower type, while `x` keeps its own (§11.1).
+- **Type predicates returned by functions,** as in TypeScript, so that `fn isOk(x): x is Ok` narrows its argument in the caller's later code, for example a `map` after a `filter`. Within one function, a test already narrows the names it tests (§11.3).
 - **Codecs written in the language,** and with them JSON for any union, deciding how a codec reads a member without a tag (§17.4).
 - **Inferred unions,** if ever wanted: an `if` whose branches differ, typed as their union instead of an error (§4.2).
 

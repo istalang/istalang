@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-24
+last_updated: 2026-11-26
 tags: [language, spec]
 ---
 
@@ -26,7 +26,8 @@ const verdictText: String = match v:
 The rules:
 
 - `if` without `else` must have type `Unit`.
-- **Conditions decided by types.** A comparison or `is` whose outcome its operands' types fix is decided: `==` or `!=` of two literals, or of two values whose types each hold one and the same value (`None`, `Unit`, a struct with no field or whose fields each hold one, an enum of one such variant, and tuples and shapes of these); of a literal and a value whose type can't hold it (a literal type, a union of literals, a member parameter, a struct's keys not known yet but those its constraint names, §5.2, §8.1); of a literal or `none` and a value of a type known where it is checked that never compares with it (`u == true` against an `Int | String`); and `x is` a pattern its subject's type rules out (§11.3). It is that value, its operands still run, and it is warned of where it stands, in a field loop only when every pass decides it so. A condition built of decided ones with `not`, `and` and `or` rules out the branch that never runs, which is neither checked nor run; a bare `true` or `false` decides nothing. Always false, its own branch is ruled out; always true, every branch after it and the `else`. Nothing narrows: an undecided condition leaves its operands' types as they are.
+- **Conditions decided by types.** A comparison or `is` whose outcome its operands' types fix is decided: `==` or `!=` of two literals, or of two values whose types each hold one and the same value (`None`, `Unit`, a struct with no field or whose fields each hold one, an enum of one such variant, and tuples and shapes of these); of a literal and a value whose type can't hold it (a literal type, a union of literals, a member parameter, a struct's keys not known yet but those its constraint names, §5.2, §8.1); of a literal or `none` and a value of a type known where it is checked that never compares with it (`u == true` against an `Int | String`); and `x is` a pattern its subject's type rules out (§11.3). It is that value, its operands still run, and it is warned of where it stands, in a field loop only when every pass decides it so. A condition built of decided ones with `not`, `and` and `or` rules out the branch that never runs, which is neither checked nor run; a `true` or `false` literal decides nothing, alone or composed. Always false, its own branch is ruled out; always true, every branch after it and the `else`. A test narrowing decides (§11.3) is decided and warned of alike: where it makes the last test of an `if`/`elif` chain with no `else` always true, and that test is an `is`, `is not`, `==` or `!=` over stable names and literals binding nothing, so dropping it drops no call, the warning suggests writing `else:` in its place. A chain giving a value still needs its `else`.
+- **Narrowing.** Where a test on a name holds, and where it fails, the name reads with the type the test leaves it, its parts and an enum's variants too (§11.3): `if x is not None: x + 1` reads `x` as an `Int`, and so does the code after `if x is None: return 0`.
 - A head's expression ends at its `:`, and may hold a trailing lambda, `if xs.some { it > 0 }: go()`; one missing its `:` is a compile error (§6.5).
 - `match` must be exhaustive. Use `case _:` for the rest. Patterns are described in §11.3.
 - The cases of a `match` and of a `select` (§15.4) stand one per line, with nothing after a case on its line: neither `;` nor `,` separates them (§2.1).

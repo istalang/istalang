@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-25
+last_updated: 2026-11-26
 tags: [language, spec]
 ---
 
@@ -22,7 +22,7 @@ tags: [language, spec]
 | 8 | `^` |
 | 9 | `\|` |
 | 10 | `..`, `..=`, and `by` |
-| 11 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in`, `not in`, which chain; `is` |
+| 11 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in`, `not in`, which chain; `is`, `is not` |
 | 12 | `not` |
 | 13 | `and` |
 | 14 | `or` |
