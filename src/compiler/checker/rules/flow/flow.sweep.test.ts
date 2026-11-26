@@ -194,12 +194,12 @@ function neverMade(body: CheckedBody, root: SyntaxNode, local: Local, held: Held
 }
 
 /**
- * The nodes whose value `node` gives, where it stands for another: parentheses' expression, a block
- * expression's block or its tail, a sugar's core.
+ * The nodes whose value `node` gives, where it stands for another: parentheses' and an upcast's
+ * expression, fitted to the upcast's type, a block expression's block or its tail, a sugar's core.
  */
 function standsFor(body: CheckedBody, node: SyntaxNode): readonly SyntaxNode[] {
   const expression = node as Expression;
-  if (expression.kind === 'Parenthesized') {
+  if (expression.kind === 'Parenthesized' || expression.kind === 'Upcast') {
     return [expression.expression];
   }
   if (expression.kind === 'BlockExpression') {

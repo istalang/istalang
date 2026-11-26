@@ -15,14 +15,11 @@ fn countOf(node: Node) -> Int:
     case Node.Group(children: children, ...): children.length()
     case _: 0
 
-# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
-fn held<T>(x: T) -> T: x
-
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const group = held<Node>(Node.Group(title: "t", children: [Node.Text("a"), Node.Empty]))
+  const group = Node.Group(title: "t", children: [Node.Text("a"), Node.Empty]) as Node
   const empty = Node.Group(title: "u", children: [])
   match group:
     case Node.Group(title, open):

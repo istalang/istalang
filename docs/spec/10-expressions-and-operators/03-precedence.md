@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-26
+last_updated: 2026-11-27
 tags: [language, spec]
 ---
 
@@ -22,10 +22,11 @@ tags: [language, spec]
 | 8 | `^` |
 | 9 | `\|` |
 | 10 | `..`, `..=`, and `by` |
-| 11 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in`, `not in`, which chain; `is`, `is not` |
-| 12 | `not` |
-| 13 | `and` |
-| 14 | `or` |
-| 15 | `??`, which can't be mixed with `and` or `or` without parentheses |
+| 11 | `as` (§10.2) |
+| 12 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in`, `not in`, which chain; `is`, `is not` |
+| 13 | `not` |
+| 14 | `and` |
+| 15 | `or` |
+| 16 | `??`, which can't be mixed with `and` or `or` without parentheses |
 
 Binary operators on the same level associate to the left, but for `**`, and comparisons, which chain.

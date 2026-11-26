@@ -376,12 +376,19 @@ export const expressionPrinters: Printers<ExpressionKind> = {
     return clarified(printer, node, operatorRun(printer, node, first ?? node, operations));
   },
   Is: patternTest,
+  Upcast: (printer, node) =>
+    clarified(printer, node, [printer.print(node.expression), ' as ', printer.print(node.type)]),
   IsNot: patternTest,
-  Range: (printer, node) => [
-    node.start === undefined ? '' : printer.print(node.start),
-    node.isInclusive ? '..=' : '..',
-    node.end === undefined ? '' : printer.print(node.end),
-    node.step === undefined ? '' : [' by ', printer.print(node.step)],
-  ],
+  Range: (printer, node) => {
+    const start = node.start === undefined ? '' : printer.print(node.start);
+    const operator = node.isInclusive ? '..=' : '..';
+    return [
+      start,
+      // A `?` ending the start (`f()?`, `x as Int?`) and `..` would scan as `?.`.
+      lastCodeText(start)?.endsWith('?') === true ? [' ', operator, ' '] : operator,
+      node.end === undefined ? '' : printer.print(node.end),
+      node.step === undefined ? '' : [' by ', printer.print(node.step)],
+    ];
+  },
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.

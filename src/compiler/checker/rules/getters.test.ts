@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeJson } from '../../../definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../../../runtime/runtime.test-kit.ts';
 import { mainGives } from '../../../stdlib/prelude/prelude.test-kit.ts';
-import { compiledEncoded, heldDeclaration } from '../../compile.test-kit.ts';
+import { compiledEncoded } from '../../compile.test-kit.ts';
 import { reported, reportedAt } from '../check.test-kit.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
 
@@ -53,11 +53,8 @@ describe('reading a getter (§5.2)', () => {
   });
 
   it('reads inside an optional chain on the value inside', async () => {
-    const body = `let p = held<Person?>(none)\nconst before = p?.full\np = held<Person?>(${ada})\n[before ?? "none", p?.full ?? "none"]`;
-    expect(await mainGives('Array<String>', body, `${person}\n${heldDeclaration}`)).toEqual([
-      'none',
-      'Ada Lovelace',
-    ]);
+    const body = `let p = none as Person?\nconst before = p?.full\np = ${ada} as Person?\n[before ?? "none", p?.full ?? "none"]`;
+    expect(await mainGives('Array<String>', body, person)).toEqual(['none', 'Ada Lovelace']);
   });
 
   it("reads with '.' on a shared struct's handle, as its methods are called", async () => {
@@ -127,13 +124,12 @@ describe('reading a getter (§5.2)', () => {
       '  fn(x): {',
       '    log->sum += x + n',
       '  }',
-      heldDeclaration,
     ].join('\n');
     const body = [
       'const log = new Log{}',
       'const a = Adder{n: 2, log}',
-      'const someAdder = held<Adder?>(a)',
-      'const noneAdder = held<Adder?>(none)',
+      'const someAdder = a as Adder?',
+      'const noneAdder = none as Adder?',
       '{',
       '  const cleanup = onExit a.record(10)',
       '}',
@@ -262,7 +258,6 @@ describe('a getter whose constraints a receiver fails', () => {
       'struct Plain:\n  label: String',
       'struct Other:\n  n: Int',
       'fn label(self: Other) -> String: "other"',
-      heldDeclaration,
     ].join('\n\n');
     const body = '[Plain{label: "plain"}.label, Other{n: 1}.label()]';
     expect(await mainGives('Array<String>', body, declarations)).toEqual(['plain', 'other']);
@@ -276,10 +271,9 @@ describe('a getter whose constraints a receiver fails', () => {
       'shared struct Lease:\n  label: String',
       'struct Other:\n  n: Int',
       'fn label(self: Other) -> String: "other"',
-      heldDeclaration,
     ].join('\n\n');
     const body = [
-      'const p = held<Plain?>(Plain{label: "p"})',
+      'const p = Plain{label: "p"} as Plain?',
       '_ = p.label',
       '_ = new Lease{label: "l"}.label',
       '_ = Other{n: 1}.label',

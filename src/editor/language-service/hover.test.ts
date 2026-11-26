@@ -34,6 +34,14 @@ describe('hover', () => {
     expect(tested('  if val‸ue != none: value + 1 else: 0')).toEqual(['(variable) value: Int?']);
   });
 
+  it('shows an upcast as the type it reads, on its `as`, and its operand as narrowed', () => {
+    const upcast = (...lines: readonly string[]) =>
+      hover('fn f() -> Int:', '  const x: Int? = 5', ...lines, '  0')?.code;
+    expect(upcast('  const y = x a‸s Int?')).toEqual(['Int?']);
+    expect(upcast('  const y = ‸x as Int?')).toEqual(['(variable) x: Int']);
+    expect(upcast('  const y = x as Int?', '  _ = ‸y')).toEqual(['(variable) y: Int?']);
+  });
+
   it('shows the field a value tests proved holds one variant reads (proposal 19, Rule 3)', () => {
     const shown = hover(
       'enum Decision { Approved, Rejected(by: String) }',

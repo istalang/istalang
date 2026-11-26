@@ -100,6 +100,7 @@ const standings: Handlers<ScopeHolding, CoreExpression, [Type | undefined], Stan
   Binary: boundary,
   Unary: boundary,
   Is: boundary,
+  Upcast: boundary,
   TupleElement: boundary,
   Reference: boundary,
   Dereference: boundary,

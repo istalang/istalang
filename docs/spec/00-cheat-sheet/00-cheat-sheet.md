@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-26
+last_updated: 2026-11-27
 tags: [language, spec]
 ---
 
@@ -149,6 +149,7 @@ match score:
     case _: ...
 if r is Ok(y) and y > 0: use(y)
 if x is not None: x + 1                           # x: Int? reads as an Int where the test holds
+x as Int?                                         # x read at a wider type it fits, never a narrower one
 
 user?.name    name ?? "anonymous"    found!    chargeCard(id)?    # optional chaining, fallback, unwrap or panic, propagate Err
 { const t = a * b; t + 1 }                        # block expression

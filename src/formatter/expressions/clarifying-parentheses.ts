@@ -5,7 +5,8 @@
  * - a bitwise operator or a shift beside an operator of another level: `(a & b) == c`, which C
  *   reads as `a & (b == c)`, `(a & b) | c`, `a << (b + c)`;
  * - `%` beside `*` or `/`: `(a * b) % c`;
- * - `not` over a comparison: `not (a == b)`, never `(not a) == b`.
+ * - `not` over a comparison: `not (a == b)`, never `(not a) == b`; a bitwise operation under `as`:
+ *   `(a | b) as T`, where `|` could be read as the type's.
  * Each wraps an operand that binds tighter than its operator, so the parentheses change nothing
  * the program means. Parentheses written in the source are kept as any node is (Parenthesized).
  */
@@ -27,6 +28,8 @@ function operationLevel(node: SyntaxNode): PrecedenceLevel | undefined {
     case 'Is':
     case 'IsNot':
       return 'comparison';
+    case 'Upcast':
+      return 'upcast';
     default:
       return;
   }

@@ -27,13 +27,6 @@ import { type Files, idOf } from './program/program.test-kit.ts';
 import type { ModuleId, Program } from './program/program.ts';
 import { nodesUnder } from './syntax/tree/index.ts';
 
-/**
- * A function giving its argument at the type written for it, `held<Int?>(5)`, whatever value that
- * is: a program holds a value of an optional or a union through it where narrowing must know
- * nothing of what it holds (proposal 19), as a parameter would be.
- */
-export const heldDeclaration = 'fn held<T>(x: T) -> T: x';
-
 let stdChecked: Program | undefined;
 
 /**

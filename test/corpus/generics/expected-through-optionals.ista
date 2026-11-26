@@ -11,17 +11,14 @@ struct Bag<T> { items: Array<T> }
 
 fn kind(t: Tag<Int>) -> String: "Int"
 
-# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
-fn held<T>(x: T) -> T: x
-
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const expected = held<Tag<Int>?>(Tag)
+  const expected = Tag as Tag<Int>?
   const defaulted = Tag
-  const empty = held<Bag<Int>?>(Bag{items: []})
-  const region = held<Bag<String>?>(Bag{items: ["eu"]})
+  const empty = Bag{items: []} as Bag<Int>?
+  const region = Bag{items: ["eu"]} as Bag<String>?
   const lengths = empty?.items.length() ?? -1
   const first = region?.items[0] ?? "none"
   `${kind(expected ?? Tag)}|${kind(defaulted)}|${lengths}|${first}`

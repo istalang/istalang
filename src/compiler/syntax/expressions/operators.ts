@@ -19,6 +19,7 @@ const precedenceLevels = [
   'and',
   'not',
   'comparison',
+  'upcast',
   'range',
   'bitwiseOr',
   'bitwiseXor',
@@ -164,7 +165,8 @@ export type CallingUnaryOperator = {
 
 /**
  * Where the operators without an entry above sit. `is` shares the comparison level, `..` the range
- * level, and a short form, `g f(x)`, prefix `await`'s (§6.5).
+ * level, and a short form, `g f(x)`, prefix `await`'s (§6.5). `as` has its own, between them, so
+ * `a + b as T` upcasts the sum and `x as T == y` compares the upcast value, as in Swift.
  */
 export const operatorLevels = {
   await: 'prefix',
@@ -172,6 +174,7 @@ export const operatorLevels = {
   dereference: 'prefix',
   reference: 'prefix',
   is: 'comparison',
+  upcast: 'upcast',
   range: 'range',
 } as const satisfies Record<string, PrecedenceLevel>;
 

@@ -28,8 +28,6 @@ fn neverCalled() -> Int:
   panic("'??' evaluated its right side")
 
 import * as runtime from 'runtime'
-# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
-fn held<T>(x: T) -> T: x
 
 live async fn main() -> String: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> String:
@@ -38,20 +36,20 @@ ista async fn _main() -> String:
   const counted: Int? = someone.address?.length()
   const zip: Int? = someone.address?.zip
   const missingZip: Int? = nobody.address?.zip
-  const seven = held<Int?>(7)
-  const first = held<Int?>(none)
-  const second = held<Int?>(9)
-  const chained = held<Int?>(first ?? second ?? 3)
+  const seven = 7 as Int?
+  const first = none as Int?
+  const second = 9 as Int?
+  const chained = (first ?? second ?? 3) as Int?
   const both: Int? = first ?? none
-  const team = held<Team?>(Team{members: ["ada", "bo"]})
-  const noTeam = held<Team?>(none)
+  const team = Team{members: ["ada", "bo"]} as Team?
+  const noTeam = none as Team?
   const hooks = Hooks{onDone: fn(n): n * 2}
   const noHooks = Hooks{onDone: none}
-  const maybeHooks = held<Hooks?>(hooks)
-  const names = held<Array<String>?>(["x", "y"])
-  const noNames = held<Array<String>?>(none)
-  const pair = held<(Int, Int)?>((1, 2))
-  const noPair = held<(Int, Int)?>(none)
+  const maybeHooks = hooks as Hooks?
+  const names = ["x", "y"] as Array<String>?
+  const noNames = none as Array<String>?
+  const pair = (1, 2) as (Int, Int)?
+  const noPair = none as (Int, Int)?
   (roleOf(Verdict{role: "legal"}) + "|" + roleOf(none) + "|" + String(counted ?? 0)
     + "|" + (nobody.address?.city ?? "-") + "|" + String(zip ?? 0)
     + "|" + String(seven ?? neverCalled()) + "|" + String(chained ?? 0)

@@ -47,21 +47,18 @@ fn fromUnion<T>(x: T | String) -> T:
     case String: panic("unexpected string")
     case v: v
 
-# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
-fn held<T>(x: T) -> T: x
-
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
   const exactVsShape = which(Pixel{x: 3, y: 4}) + ":" + which(struct{x: 1, y: 2})
-  const a = held<(any(Stringable)) | Bool>(Email{to: "cfo"})
-  const b = held<Point | String>(Pixel{x: 2, y: 5})
-  const c = held<(ista async fn(Int) -> Int) | String>(fn(n: Int) -> Int: n + 1)
-  const d = held<Int | String>((9,))
-  const e = held<(Int,) | String>(4)
+  const a = Email{to: "cfo"} as (any(Stringable)) | Bool
+  const b = Pixel{x: 2, y: 5} as Point | String
+  const c = (fn(n: Int) -> Int: n + 1) as (ista async fn(Int) -> Int) | String
+  const d = (9,) as Int | String
+  const e = 4 as (Int,) | String
   const f: "draft" = "draft"
-  const g = held<String | Bool>(f)
+  const g = f as String | Bool
   const aText = match a:
     case Bool: "bool"
     case s: String(s)
@@ -83,16 +80,16 @@ ista async fn _main() -> String:
   const convs = `${aText}:${bText}:${cVal}:${dVal}:${eVal}:${gText}`
   const small: "draft" | "sent" = "sent"
   const wide: Status = small
-  const wider = held<String | Int>(wide)
+  const wider = wide as String | Int
   const wideText = match wider:
     case Int as n: String(n)
     case s: s
-  const pt = held<Point | String>(struct{x: 3, y: 4})
-  const arr = held<Array<Int>?>([])
-  const mp = held<Map<String, Int>?>([:])
-  const fnU = held<(fn(Int) -> Int) | String>(fn x: x * 3)
-  const col = held<Color | Int>(Red)
-  const lit = held<"draft" | Int>("draft")
+  const pt = struct{x: 3, y: 4} as Point | String
+  const arr = [] as Array<Int>?
+  const mp = [:] as Map<String, Int>?
+  const fnU = (fn x: x * 3) as (fn(Int) -> Int) | String
+  const col = Red as Color | Int
+  const lit = "draft" as "draft" | Int
   const pSum = match pt:
     case Point{x, y}: x + y
     case _: 0
@@ -105,6 +102,6 @@ ista async fn _main() -> String:
     case Int: "i"
   const built = `${pSum}:${arr?.length() ?? -1}:${mp?.size() ?? -1}:${fRes}:${cRes}:${lit}`
   const prop = `${showResult(both(true, true))}:${showResult(both(false, true))}:${showResult(both(true, false))}`
-  const cOpt = held<Int?>(12)
+  const cOpt = 12 as Int?
   const inferred = unwrapOr(5, 0) + unwrapOr(none, 9) + unwrapOr(cOpt, 0) + fromUnion(4)
   `${exactVsShape}|${convs}|${wideText}|${built}|${prop}|${inferred}`

@@ -119,8 +119,11 @@ function firstWordOf<Spelling extends string>(spelling: Spelling): FirstWord<Spe
   return spelling.split(' ')[0] as FirstWord<Spelling>;
 }
 
-/** What goes on after an operand, spelled as a word: a binary operator, and `is` (§11.3, §11.1). */
-export const infixWords = [...binaryWords, 'is'] as const satisfies readonly Word[];
+/**
+ * What goes on after an operand, spelled as a word: a binary operator, `is` and `as` (§11.3,
+ * §11.1, §10.2).
+ */
+export const infixWords = [...binaryWords, 'is', 'as'] as const satisfies readonly Word[];
 
 export type InfixWord = (typeof infixWords)[number];
 

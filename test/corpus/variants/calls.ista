@@ -107,18 +107,15 @@ fn inferred() -> String:
     case (Err(error), Ok(value)): `${error} ${value}`
     case _: ""
 
-# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
-fn held<T>(x: T) -> T: x
-
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const pair = held<Pair<Int>>(Both(1, 2))
+  const pair = Both(1, 2) as Pair<Int>
   const both = match pair:
     case Both(first, second): `${first} ${second}`
     case Neither: ""
-  const group = held<Node>(Node.Group("t", true, Node.Text("a"), Node.Empty, ...[Node.Text("b")]))
+  const group = Node.Group("t", true, Node.Text("a"), Node.Empty, ...[Node.Text("b")]) as Node
   const shown = match group:
     case Node.Group(title, open):
       `${count(group)} ${title} ${open}`

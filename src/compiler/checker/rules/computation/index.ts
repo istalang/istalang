@@ -85,6 +85,7 @@ class Computation {
         return form === undefined ? unknown : computed(form);
       }
       case 'Parenthesized':
+      case 'Upcast':
         return this.of(node.expression);
       case 'Unary': {
         const number = signedNumberOf(node);

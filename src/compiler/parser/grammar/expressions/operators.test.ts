@@ -1,5 +1,5 @@
 /**
- * Operators at their §10.3 levels: grouping and associativity spot checks, `is`, ranges, and the
+ * Operators at their §10.3 levels: grouping and associativity spot checks, `is`, `as`, ranges, and the
  * reports for `??` mixed with `and`/`or` and for loose prefix operators in tight positions.
  */
 
@@ -31,6 +31,23 @@ describe('levels and associativity', () => {
     ['a ?? (b or c)', '(Binary a ?? (Parenthesized (Binary b or c)))'],
     ['a < b == c', '(ChainedComparison [a b c] [< ==])'],
   ])('groups %s', (text, tree) => {
+    expect(dumpClean('expression', text)).toBe(tree);
+  });
+});
+
+describe('as', () => {
+  it.each([
+    ['a + b as T', '(Upcast (Binary a + b) (NamedType [T] []))'],
+    ['a..b as T', '(Upcast (Range a b _) (NamedType [T] []))'],
+    ['x as T == y', '(Binary (Upcast x (NamedType [T] [])) == y)'],
+    ['x as T is P', '(Is (Upcast x (NamedType [T] [])) (NamePattern [P] []))'],
+    ['x as T as U', '(Upcast (Upcast x (NamedType [T] [])) (NamedType [U] []))'],
+    ['not x as T', '(Unary not (Upcast x (NamedType [T] [])))'],
+    ['x as Int | String', '(Upcast x (UnionType [(NamedType [Int] []) (NamedType [String] [])]))'],
+    ['x as Int? ?? 0', '(Binary (Upcast x (OptionalType (NamedType [Int] []))) ?? 0)'],
+    ['x as T ?? y', '(Binary (Upcast x (NamedType [T] [])) ?? y)'],
+    ['(x as T) < y', '(Binary (Parenthesized (Upcast x (NamedType [T] []))) < y)'],
+  ])('parses %s', (text, tree) => {
     expect(dumpClean('expression', text)).toBe(tree);
   });
 });
@@ -79,6 +96,8 @@ describe('reports', () => {
     ['a // b', parserDiagnostics.removedFloorDivision.code, '//'],
     ['1 + )', expected.code, ')'],
     ['a +\nb', expected.code, ''],
+    // A `<` after an upcast's type opens its type arguments, as in TypeScript (§10.2).
+    ['x as Int < 2', parserDiagnostics.unclosedBracket.code, '<'],
   ])('reports %j once', (text, code, spanText) => {
     expect(reported('expression', text)).toEqual(reportedOnce(code, spanText));
   });

@@ -72,6 +72,16 @@ describe('select', () => {
     );
   });
 
+  it("binds after its future's `as`, an upcast future written in parentheses", () => {
+    const text = lines('select:', '    case f ?? g as v: v', '    case (f as T) as w: w');
+    const upcast = '(Parenthesized (Upcast f (NamedType [T] [])))';
+    expect(dumpClean('statement', text)).toBe(
+      expressionStatement(
+        `(Select [(SelectCase (Binary f ?? g) v ${body('v')}) (SelectCase ${upcast} w ${body('w')})] _)`,
+      ),
+    );
+  });
+
   it('reports an else before another case once', () => {
     const text = lines('select:', '    else: 1', '    case a: 2');
     expect(reported('statement', text)).toEqual(reportedOnce(elseNotLast.code, 'else: 1'));
