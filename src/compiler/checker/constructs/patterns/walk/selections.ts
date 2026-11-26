@@ -67,17 +67,20 @@ export function selectionOf(
   if (node.kind === 'AnyPattern' && cover === undefined) {
     return 'refused';
   }
-  const judged = cover === undefined ? undefined : judgedSelection(walk, node, part, cover);
-  if (judged !== undefined) {
-    return judged;
+  const decided = cover === undefined ? undefined : judgedSelection(walk, node, part, cover);
+  if (decided !== undefined) {
+    return decided;
   }
   // The rest of an `any` type is laid out as the `any` type, which a downcast tests (Rule 6).
   const laidOut = outerLayoutOf(own);
   if (laidOut.kind === 'any' && node.kind === 'LiteralPattern') {
     return literalThroughAny(context, cover?.covers, part, laidOut);
   }
-  if (laidOut.kind === 'any' && node.kind === 'AnyPattern' && cover?.judged.kind === 'met') {
-    return traitsWithin(part, laidOut, cover.judged, context.checker.typeRules);
+  if (laidOut.kind === 'any' && node.kind === 'AnyPattern') {
+    const judged = cover?.judged();
+    if (judged?.kind === 'met') {
+      return traitsWithin(part, laidOut, judged, context.checker.typeRules);
+    }
   }
   if (laidOut.kind === 'any') {
     return isDowncasting(head, laidOut) ? downcastSelection(walk, head, part, laidOut) : undefined;
@@ -100,7 +103,7 @@ function judgedSelection(
   cover: JudgedCover,
 ): Selection | 'ruledOut' | 'refused' | undefined {
   const { context } = walk;
-  const { judged } = cover;
+  const judged = cover.judged();
   switch (judged.kind) {
     case 'none':
       return 'ruledOut';

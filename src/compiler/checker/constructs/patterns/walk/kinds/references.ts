@@ -14,7 +14,7 @@ import { unitType } from '../../../../types/type/primitives.ts';
 import { needsInstance, selectionRefused } from '../../../../types/written/named-selection.ts';
 import { namesOwnType, type PatternName } from '../../../../types/written/pattern-types.ts';
 import { anyShape, guardShape } from '../../exhaustiveness/shape-forms.ts';
-import type { JudgedCover, PatternHead } from '../covers.ts';
+import type { HeadReading, JudgedCover } from '../covers.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';
 import type { Leaf } from '../pattern-tests.ts';
 import { byHead, shapedTake } from '../takes.ts';
@@ -26,7 +26,7 @@ export function reference(
   walk: Reporting,
   node: NamePattern,
   part: ValuePart,
-  head: PatternHead,
+  head: HeadReading,
 ): Leaf | 'refused' {
   const { context } = walk;
   const name = lastName(node.path);
@@ -77,7 +77,7 @@ function typeLeaf(
     );
     return 'refused';
   }
-  const judged = part.cover?.judged;
+  const judged = part.cover?.judged();
   if (namesOwnType(name.type, part.type) || (judged?.kind === 'met' && judged.whole)) {
     return { tests: [], take: byHead(() => anyShape) };
   }

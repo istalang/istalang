@@ -12,8 +12,9 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PartBinding } from '../../../surface/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { namesOwnType, type PatternName } from '../../../types/written/pattern-types.ts';
+import { namesOwnType } from '../../../types/written/pattern-types.ts';
 import { anyShape, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
+import type { PatternHead } from './covers.ts';
 import type { ItemTaking } from './kinds/arrays.ts';
 import { takeVariantBraces, variantBraced } from './kinds/variant-calls.ts';
 import type { ValuePart } from './parts.ts';
@@ -35,19 +36,19 @@ interface Refused {
 }
 
 /**
- * `node`, a call pattern naming no variant, reported; undefined for any other
- * pattern. Its arguments are each taken over the error type, so their names bind and what they
- * compare with is checked, in a target only bound, which must always match. Naming its value's own
- * type, it meant the value whole, so it covers it and nothing more is reported of its `match`;
- * naming any other, it covers nothing.
+ * `head`'s node, a call pattern naming no variant, reported; undefined for any other pattern. Its
+ * arguments are each taken over the error type, so their names bind and what they compare with is
+ * checked, in a target only bound, which must always match. Naming its value's own type, it meant
+ * the value whole, so it covers it and nothing more is reported of its `match`; naming any other,
+ * it covers nothing.
  */
 export function refusedCall(
   walk: Refusing,
-  node: Pattern | PatternPart,
+  { node, name }: PatternHead,
   part: ValuePart,
-  name: PatternName | undefined,
 ): Refused | undefined {
-  const entity = name?.entity;
+  const binding = name?.binding;
+  const entity = binding?.entity;
   if (
     node.kind !== 'VariantCallPattern' ||
     entity?.kind === 'variant' ||
@@ -67,21 +68,21 @@ export function refusedCall(
   } else {
     bindAt(walk, node, part, errorType);
   }
-  const covers = name !== undefined && namesOwnType(name.type, part.type);
+  const covers = binding !== undefined && namesOwnType(binding.type, part.type);
   return { shape: covers ? anyShape : guardShape, part };
 }
 
 /**
- * `node`, braces after a variant's name, reported (§11.3), nothing selected of its part first;
- * undefined for any other pattern. A target's binds at the error type (kinds/variant-calls.ts).
+ * `head`'s node, braces after a variant's name, reported (§11.3), nothing selected of its part
+ * first; undefined for any other pattern. A target's binds at the error type
+ * (kinds/variant-calls.ts).
  */
 export function refusedBraces(
   walk: Refusing,
-  node: Pattern | PatternPart,
+  { node, name }: PatternHead,
   part: ValuePart,
-  name: PatternName | undefined,
 ): Refused | undefined {
-  const braced = variantBraced(name?.entity, node);
+  const braced = variantBraced(name?.binding?.entity, node);
   if (braced === undefined) {
     return undefined;
   }
