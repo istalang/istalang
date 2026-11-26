@@ -53,7 +53,7 @@ fn reason(d: Decision) -> String:
     `any(Stringable) - Int`.
   - `x == none` and `x != none` narrow as `x is None` and `x is not None` do, and so does `==`
     or `!=` with any operand typed `None`, such as a constant `empty: None`.
-  - A pattern that tests a stable path's parts narrows them too: after `b is Box{v: Int}`, `b.v`
+  - A pattern that tests a stable path's parts narrows them too: after `b is Box{v is Int}`, `b.v`
     reads as an `Int`.
 - **Where a test holds** is where its bindings exist today (§11.3, **`is` outside `match`**): the
   body of an `if` or `elif` and of a `while`, and the right-hand side of an `and`.
