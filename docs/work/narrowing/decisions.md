@@ -127,3 +127,14 @@ After the plan review (raw: `research-raw/plan-review-2026-11-25.md`):
 - **Writing through a narrowed `let`** acts on the narrowed value, as in Kotlin, C# and Swift
   (`b.v = 2`, `b.grow()`, `take(&b)` after `if b != none`); passing it as `&` at its declared type
   forgets what is known. Raised by the plan re-review (raw: `research-raw/plan-rereview-2026-11-26.md`).
+
+## Settled 2026-11-26, after N3
+
+- **A variant fact travels as a type fact does:** a copy (`const e = d`) carries it, an assigned
+  constructor (`e = Rejected(...)`) teaches it, a sub-pattern on a stable path's payload
+  (`w is Has(Rejected(...))`) proves `w.d`'s, and alternatives sharing a field of one type
+  (`case One(...) | Two(...): d.n`) read it. A read-only `&` callee still forgets (conservative).
+- **An annotated declaration starts narrowed** by its initializer, as in TypeScript, Kotlin and
+  C#: `let x: Int? = 5` reads as an `Int`. The annotation stays the upper bound: `x = none`
+  compiles, `x = "s"` doesn't. 5419 (type arguments only on a union) is judged on the subject's
+  declared type; tests decided by the initializer warn (5421, 5422) as in Kotlin.
