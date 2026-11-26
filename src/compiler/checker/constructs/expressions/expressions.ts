@@ -8,6 +8,7 @@
 import type { Handlers } from '../../../../foundation/structures/kind-table.ts';
 import type { Reference } from '../../../syntax/expressions/calls.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
+import { unreachable } from '../../rules/narrowing/facts.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, floatType } from '../../types/type/primitives.ts';
@@ -50,7 +51,16 @@ export const expressionHandlers: Handlers<BodyContext, CoreExpression, [Type | u
   IntegerLiteral: (context, node, expected) => literalAt(context, node, node.value, expected),
   FloatLiteral: () => floatType,
   StringLiteral: (context, node, expected) => literalAt(context, node, node.value, expected),
-  BooleanLiteral: (context, node, expected) => literalAt(context, node, node.value, expected),
+  BooleanLiteral: (context, node, expected) => {
+    // `true` never fails, so `while true` is left only by its `break`s (proposal 19, Rule 2).
+    const { narrowing } = context;
+    const never = unreachable(narrowing.current);
+    narrowing.recordOutcomes(node, {
+      whenTrue: node.value ? narrowing.current : never,
+      whenFalse: node.value ? never : narrowing.current,
+    });
+    return literalAt(context, node, node.value, expected);
+  },
   Parenthesized: (context, node, expected) => context.expression(node.expression, expected),
   Binary: checkBinary,
   Unary: checkUnary,

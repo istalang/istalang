@@ -11,8 +11,9 @@
  *   pattern's names are bound there, each a copy into its variable at its name.
  */
 
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Pattern } from '../../../../syntax/patterns.ts';
-import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../../check.ts';
 import type {
   ArrayStep,
@@ -26,6 +27,7 @@ import type {
 } from '../../../surface/checked-pattern.ts';
 import type { ConstantForm } from '../../../surface/constant-form.ts';
 import type { BlockId, BranchTest, ValueId } from '../../../surface/flow-ir.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, errorType, intType, literalType } from '../../../types/type/primitives.ts';
@@ -83,6 +85,28 @@ interface Matching {
   readonly failed: BlockId;
   readonly pattern: NodeOf<string>;
   readonly choices: Map<PatternTest, ValueId>;
+}
+
+/** A step into the member a union holds. */
+type MemberStep = Extract<PartStep, { readonly kind: 'member' }>;
+
+/**
+ * The step `read`, a read naming a variable by `name` (itself, or a namespace's member), takes into
+ * the member the variable's value holds where narrowing narrowed it (proposal 19, Rule 2): from the
+ * declared type to the type read; none where it read as declared. The one home of how flow reads
+ * a narrowed name, as a value or a place.
+ */
+export function narrowedStep(
+  builder: FlowBuilder,
+  name: Identifier,
+  read: Expression = name,
+): MemberStep | undefined {
+  const declared = builder.body.narrowedFrom(name);
+  const type = builder.body.typeOf(read);
+  // A read as wide as declared narrows nothing: one a call took whole (narrowing's `passWhole`).
+  return declared === undefined || type === undefined || sameNormalForm(declared, type)
+    ? undefined
+    : { kind: 'member', union: declared, member: type };
 }
 
 /**

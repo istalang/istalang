@@ -46,6 +46,17 @@ export function assume(facts: Facts, path: ValuePath | undefined, type: Type): F
   return { reachable: true, known };
 }
 
+/** `facts`, where no code runs: what follows a `return`, a `break` or a call that never returns. */
+export function unreachable(facts: Facts): Facts {
+  return facts.reachable ? { reachable: false, known: facts.known } : facts;
+}
+
+/** `facts`, knowing nothing of the values `forgets` says may have changed, nor of their parts. */
+export function forgetting(facts: Facts, forgets: (root: VariableEntity) => boolean): Facts {
+  const kept = [...facts.known].filter(([root]) => !forgets(root));
+  return kept.length === facts.known.size ? facts : { ...facts, known: new Map(kept) };
+}
+
 /** What holds wherever any of `routes` leads (the module's banner). */
 export function joinFacts(routes: readonly Facts[], rules: AlgebraRules): Facts {
   const live = routes.filter((route) => route.reachable);

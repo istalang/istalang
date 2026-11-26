@@ -43,12 +43,19 @@ interface Narrowing {
   outcomes(condition, check)           // check a condition, take the outcomes it noted
   recordOutcomes(condition, outcomes)  // `not`, `and`, `or` note their composition
   join(routes): Facts                  // reachable routes only; a path missing on one is dropped
+  advance(facts)                       // N2b: what follows, in the current frame, runs where `facts` hold
+  flow(facts, work): { result, end }   // N2b: `within`, also giving the facts where `work` ended
+  exitTo(loop, facts); exitsOf(loop, check): Facts[]  // N2b: a `break`'s facts, gathered per loop
+  loopStart(loop, facts): Facts        // N2b: `facts`, forgetting each `let` the loop changes
+  capturedBy(fn): Facts                // N2b: the current facts a nested function written here reads
+  holding(facts, subject, type): Facts // N2b: a `match` case's subject
+  knows(read); assigned(target, type, declared); forget(target)  // N2b: by the value an expression names (`pathOf`)
 }
 ```
 
 - `known` is keyed by root, then by the steps spelled apart (`.name`, `#n`), so a field `"0"` and position `0` never meet. N3 adds variant evidence to the inner map's value.
 - `assume` **replaces** a path's type: sound because every proof is computed from the subject as read where it is tested, which is already narrowed. N2b (`y = e`, met with the declared type) and N2c (sub-pattern evidence) must keep that invariant or meet explicitly. A `Never` type makes the route unreachable; it keeps its incoming facts for code still checked there.
-- `forget` is N2b's to add, with assignments.
+- A statement of type `Never` advances to an unreachable route; an `if`, a `match` and a loop advance to the join of the routes leaving them. `true` notes an unreachable `whenFalse`, so `while true` is left by its `break`s alone. A field loop's or field comprehension's passes each start where the loop does (field-passes.ts).
 - Outcomes pass from the node noting them to the construct that checked it through one slot, forgotten before each check: a condition that notes nothing gives the current facts both ways (no narrowing, never a wrong one).
 - A narrowed read is recorded per pass (`NarrowedReads`) and read by flow as `CheckedBody.narrowedFrom(name)`: the declared type, from which flow reads the value and projects it with the `member` step. A global's flow value is built at that declared type.
 
@@ -76,10 +83,12 @@ A field step carries the field's name, never its offset: instantiation may lay t
 
 ## `let`
 
-- **What changes a `let`:** an assignment (`=`, compound, a destructuring target) to it or a path below it, and passing it or a path below it as `&` where the declared type is expected. All are visible in the source, so one pre-scan per body finds them: which `let`s a lambda or local `fn` changes (those never narrow), and where each change stands, for the loop and lambda rules above.
-- **Writing through a narrowed `let`** acts on the narrowed value and keeps what is known: `b.v = 2`, an `&self` method (resolved on the narrowed type, so it can only write a value of it), `x += 1`, and `&x` where the narrowed type is expected. Lowering needs a place step into a union's member (Definition has `tuple`, `field` and `variant` only). (The human's decision, 2026-11-26, as Kotlin, C# and Swift.)
-- An assignment `y = e` gives `y` the type `e` reads as (met with `y`'s declared type) after it, and forgets `y`'s paths. Passing it as `&` at its declared type forgets it. `drop x` checks the declared type.
-- **`let y = x`, un-annotated,** declares `widened(before, 'kept')`, where `before` is the initializer's type before narrowing, so `const c = 1; let y = c; y = 2` still compiles. The initializer is checked as usual (hover shows it narrowed) and fitted to the declared type, so the flow copies through the existing fit (re-wrapping an optional, re-boxing an `any`). `y` starts with the initializer's narrowed type as its fact. `let y = (x)` and `let y = b.v` behave the same; a destructuring `let` declares each part from the un-narrowed type. No literal exclusion is dropped.
+- **What changes a `let`** (`rules/narrowing/changes.ts`, a pre-scan of the function declaring it, read through `holdersOf` and `bodyOf` so an edit elsewhere re-checks nothing): an assignment to it whole (`=`, compound, a destructuring target) and `&x`; in a nested function, also a method or call on it, which may take it by `&self` at its declared type. A `let` a nested function changes never narrows; a loop's start and a nested function's capture forget a `let` changed where it may run first (`precedes` compares the spans, which share the body's segment).
+- **Writing through a narrowed `let`** acts on the narrowed value and keeps what is known: `b.v = 2`, an `&self` method (resolved on the narrowed type, so it can only write a value of it), `x += 1` (read narrowed, written whole). Flow reads and places reach a narrowed variable through one `narrowedStep` (`rules/flow/build/parts.ts`), and an assignment enters the variable whole; lowering reaches the member with the held variant's place step (`heldSteps`), so Definition needed no new step. (The human's decision, 2026-11-26, as Kotlin, C# and Swift.)
+- **`&x` takes either view:** its argument carries its narrowed type and, as `stored`, its declared one (`CallArgument.stored`). Matching tries the views in one order (`passedViewsOf`, `resolution/choosing/call-arguments.ts`): a parameter no type parameter decides, the narrowed view first; one a type parameter decides, the declared view first, inferred as before P19 (`swap<T>(a: &T, b: &T)`), then the narrowed one (`add<T>(xs: &Array<T>, …)`). Once the call is chosen, where it stands, `passedViews` (`resolution/applying/argument-fit.ts`) reads which one the solved parameter is (`takesNarrowed`): a whole pass forgets the facts and records the read as reading its declared type, so flow (`narrowedStep`: a read as wide as declared narrows nothing) passes the variable itself and hover shows what is passed; the request and its application both carry the chosen view. Overloads of both views choose the narrowed one. A receiver whose narrowed type names no member its declared type names (`self: &Box?`) is passed whole the same way (`readReceiver`). Receivers decide their view at member lookup, which comes before the call is chosen, and arguments once it is: two deciders by design, each where its question is answered; N2c's paths reuse them rather than adding a third.
+- An assignment `y = e` gives `y` the type `e` reads as, met with `y`'s declared type, after it; a value as wide as the place teaches nothing. `drop x` checks the declared type.
+- **A type written is what a declaration's names hold:** `let x: Int? = 5` doesn't start narrowed. Narrowing every annotated initializer made a union-typed `let` initialized by one member refuse its own patterns (5419) and decide tests across the corpus. *Deviation, N2b: only an assignment and `let y = x` teach.*
+- **`let y = x`, un-annotated,** declares `widened(before, 'kept')`, where `before` is the initializer's type before narrowing, so `const c = 1; let y = c; y = 2` still compiles. The initializer is checked as usual (hover shows it narrowed) and fitted to the declared type, so the flow copies through the existing fit (re-wrapping an optional, re-boxing an `any`). `y` starts with the initializer's narrowed type as its fact. `let y = (x)` behaves the same, and `let y = b.v` will once N2c narrows paths; a destructuring `let` declares each part from the un-narrowed type. No literal exclusion is dropped.
 
 ## Reading a narrowed value
 
@@ -100,7 +109,7 @@ Reads narrower than their storage, and optional operators on non-optionals, brea
 - `rules/flow/build/flow-builder.ts` caches a global's flow value with its first read's type; `FlowChecker` needs the constant's declared type (`constantNamed`) to build it (N2a).
 - `lowering/flow/parts.ts`: a `member` step lacks the `Never` guard the source has, for a member made `Never` by substitution (N2a). A narrowed field or position reads its un-narrowed part, then the `member` step, since `stepRead`'s fit only widens (N2c).
 - `rules/flow/build/control.ts` `ifFlow` writes `Unit` into the result after a test decided true (N2a).
-- `checkChangedPlace` and `readReceiver` read a place's type; under narrowing they need the place's narrowed view and its storage (N2b).
+- `checkChangedPlace` and `readReceiver` read a place's narrowed view; flow roots the place at the variable's storage and steps into its member, a whole assignment writing the variable itself (N2b, `rules/flow/build/places.ts`).
 
 ## Settled questions
 

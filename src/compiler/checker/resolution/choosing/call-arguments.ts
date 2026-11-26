@@ -8,7 +8,9 @@
 
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import type { ExactMatch, Inference } from '../../types/inference/infer.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../types/type/function-types.ts';
 import type { LiteralType, Type } from '../../types/type/index.ts';
 import type { ArgumentSlot, BindingFailure } from './binding.ts';
@@ -61,6 +63,43 @@ export interface CallArgument {
   readonly exact?: boolean;
   readonly name?: string | undefined;
   readonly isSpread?: boolean | undefined;
+  /**
+   * A `&` argument naming a variable narrowing narrowed: its declared type, which a parameter of it
+   * takes instead of the narrowed one, the variable then passed whole (proposal 19, Rule 2).
+   */
+  readonly stored?: Type | undefined;
+}
+
+/**
+ * The types `argument`, `&` of a variable narrowing narrowed, may be passed as to a parameter of
+ * `slot`, in the order tried (proposal 19, Rule 2): a parameter no type parameter decides takes the
+ * narrowed view where it is of that type; one a type parameter decides is inferred from the
+ * declared view as it was before narrowing (`swap<T>(a: &T, b: &T)`), else from the narrowed one
+ * (`add<T>(xs: &Array<T>, …)`). Any other argument is passed as it reads.
+ */
+export function passedViewsOf(
+  slot: Type,
+  { type, stored }: { readonly type: Type; readonly stored: Type | undefined },
+): readonly Type[] {
+  if (stored === undefined) {
+    return [type];
+  }
+  return openKeysIn(slot).length === 0 ? [type, stored] : [stored, type];
+}
+
+/**
+ * Whether `argument`, `&` of a variable narrowing narrowed, passes it as it reads to a parameter of
+ * `type`, solved: one of the narrowed type. Else it passes it whole, as declared (`stored`).
+ */
+export function takesNarrowed(
+  type: Type,
+  argument: Pick<CallArgument, 'type' | 'stored'>,
+): boolean {
+  return (
+    argument.stored !== undefined &&
+    argument.type !== undefined &&
+    sameNormalForm(type, argument.type)
+  );
 }
 
 /** An argument that doesn't fit, by position, with its parameter's type as found so far. */

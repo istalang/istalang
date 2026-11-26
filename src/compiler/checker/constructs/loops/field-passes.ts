@@ -83,13 +83,18 @@ export function inFieldPasses(
   passes: readonly FieldPassType[],
   each: (pass: FieldPassType) => void,
 ): CheckedPasses {
+  // Each pass reads its own field under the one name, so none reads what another's checking learned.
+  const { narrowing } = context;
+  const start = narrowing.current;
   return context.fieldPasses(header, passes, (pass) => {
-    if (header.kind === 'FieldHeader') {
-      declareTargets(context, header, tupleType([pass.key, pass.value]));
-    } else {
-      context.recordWritten(header.name, pass.key);
-    }
-    each(pass);
+    narrowing.within(start, () => {
+      if (header.kind === 'FieldHeader') {
+        declareTargets(context, header, tupleType([pass.key, pass.value]));
+      } else {
+        context.recordWritten(header.name, pass.key);
+      }
+      each(pass);
+    });
   });
 }
 

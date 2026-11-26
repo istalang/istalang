@@ -25,6 +25,7 @@ import type {
 import type { Register } from '../../../definition/operands.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { PartStep } from '../../checker/surface/checked-pattern.ts';
 import type { Argument, Operation, Part, Place, ValueId } from '../../checker/surface/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { tupleElements } from '../../checker/types/type/primitives.ts';
@@ -35,6 +36,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { referenceTo } from '../calls/emit-call.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { eachKeyedField, type KeyedField, writeKeyed } from '../values/keyed-fields.ts';
+import { heldSteps } from '../values/members/holdings.ts';
 import { laidOutFieldOf } from './parts.ts';
 import type { FlowWriter } from './writer.ts';
 
@@ -219,13 +221,6 @@ function stepped(
   span: AnchoredSpan,
 ): Located {
   const { checker } = writer.context;
-  const field = (name: string) => {
-    const { member, read } = laidOutFieldOf(writer, type, name);
-    return {
-      location: deeper(location, [{ kind: 'field', field: read.index }]),
-      type: member.type,
-    };
-  };
   switch (part.kind) {
     case 'behind': {
       if (location.kind !== 'place') {
@@ -249,25 +244,45 @@ function stepped(
     case 'keyed': {
       const key = writer.typed(part.key);
       return key.type.kind === 'literal' && typeof key.type.value === 'string'
-        ? field(key.type.value)
+        ? fieldOf(writer, { location, type }, key.type.value)
         : {
             location: { kind: 'keyed', within: location, keyed: { on: type, key }, path: [] },
             type: keyedFieldType(checker.typeRules, type, key.type),
           };
     }
-    case 'step': {
-      const { step } = part;
-      if (typeof step === 'number') {
-        const element = tupleElements(type)?.[step] ?? unreachable(`No element ${step}.`);
-        return { location: deeper(location, [{ kind: 'tuple', index: step }]), type: element };
-      }
-      return step.kind === 'field'
-        ? field(step.name)
-        : unreachable(`A place steps into a ${step.kind}.`);
-    }
+    case 'step':
+      return steppedInto(writer, { location, type }, part.step);
     default:
       return unreachable(`A place reaches a part '${part.kind}' into it.`);
   }
+}
+
+/** `located`, then `step` into it: an element of a tuple, a field, or a union's member. */
+function steppedInto(writer: FlowWriter, located: Located, step: PartStep): Located {
+  const { location, type } = located;
+  if (typeof step === 'number') {
+    const element = tupleElements(type)?.[step] ?? unreachable(`No element ${step}.`);
+    return { location: deeper(location, [{ kind: 'tuple', index: step }]), type: element };
+  }
+  switch (step.kind) {
+    case 'field':
+      return fieldOf(writer, located, step.name);
+    case 'member': {
+      // A narrowed variable changed where it is: into the member its storage holds.
+      const steps =
+        heldSteps(writer.context, type, step.member) ??
+        unreachable('A place steps into a value converted out of an `any` one.');
+      return { location: deeper(location, steps), type: step.member };
+    }
+    default:
+      return unreachable(`A place steps into a ${step.kind}.`);
+  }
+}
+
+/** `located`, then its field `name`, where the field is laid out. */
+function fieldOf(writer: FlowWriter, { location, type }: Located, name: string): Located {
+  const { member, read } = laidOutFieldOf(writer, type, name);
+  return { location: deeper(location, [{ kind: 'field', field: read.index }]), type: member.type };
 }
 
 /** `location`, `steps` deeper. */

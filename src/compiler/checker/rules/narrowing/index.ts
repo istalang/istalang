@@ -7,25 +7,48 @@
  *   further: `outcomes` forgets any noted before the check, so a node checked again in another pass
  *   or a node noting none never reads another check's.
  * - A condition is read as what checking checked for it (`checkedCondition`), as deciding it is.
+ * - A statement teaches what follows it by `advance`, within the frame the construct around it ran
+ *   it in (`within`, `flow`), which ends with the facts where its work ended.
+ * - A `let` narrows unless a nested function changes it (./changes.ts): what changes it elsewhere
+ *   is known only where checking reaches it, so a loop's start and a nested function's capture
+ *   forget it where a change may come before what they read.
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Lambda } from '../../../syntax/expressions/lambdas.ts';
+import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { Loop } from '../../../syntax/statements/index.ts';
+import { nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { Facts, Narrowing, Outcomes, Proof } from '../../contexts/narrowing.ts';
+import { encloses, precedes } from '../../../syntax/tree/positions.ts';
+import type { Facts, Flowed, Narrowing, Outcomes, Proof } from '../../contexts/narrowing.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
+import { meetOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
+import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
-import { assume, joinFacts, knownType, noFacts } from './facts.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
+import { type BodyOf, type ChangeSite, changeSitesIn } from './changes.ts';
+import { assume, forgetting, joinFacts, knownType, noFacts } from './facts.ts';
 import type { NarrowedReads } from './narrowed-reads.ts';
 import { type PathReads, pathOf, variablePath } from './paths.ts';
 
 /** What the facts of a body read of it. */
-export interface NarrowingReads extends PathReads {
-  readonly rules: AlgebraRules;
+export interface NarrowingReads extends Pick<PathReads, 'entityOf'> {
+  readonly rules: AlgebraRules & TypeRules;
   /** The core `node` was checked as, where it is a sugar. */
   readonly coreOf: (node: Expression) => CoreExpression | undefined;
+  /** Records `type` as what `read` gives, a read found to give it after it was checked. */
+  readonly recordType: (read: Identifier, type: Type) => void;
+  /** Whether `variable` is a parameter taking a reference, which its caller may change. */
+  readonly isReference: (variable: VariableEntity) => boolean;
+  /** `node` and the nodes holding it, innermost first, up to its item. */
+  readonly holdersOf: (node: SyntaxNode) => readonly SyntaxNode[];
+  /** A function's body, which its declaration holds apart. */
+  readonly bodyOf: BodyOf;
 }
 
 export class BodyNarrowing implements Narrowing {
@@ -33,11 +56,19 @@ export class BodyNarrowing implements Narrowing {
   readonly #narrowed: NarrowedReads;
   #current: Facts = noFacts;
   #last: { readonly node: Expression; readonly outcomes: Outcomes } | undefined;
+  readonly #exits = new Map<Loop, Facts[]>();
+  readonly #changes = new Map<VariableEntity, readonly ChangeSite[]>();
+  readonly #paths: PathReads;
 
   /** The facts of a body read as `reads` says, recording the reads they narrow in `narrowed`. */
   constructor(reads: NarrowingReads, narrowed: NarrowedReads) {
     this.#reads = reads;
     this.#narrowed = narrowed;
+    this.#paths = {
+      entityOf: reads.entityOf,
+      isNarrowable: (variable) =>
+        !(reads.isReference(variable) || this.#changesOf(variable).some((site) => site.nested)),
+    };
   }
 
   get current(): Facts {
@@ -45,17 +76,102 @@ export class BodyNarrowing implements Narrowing {
   }
 
   within<Result>(facts: Facts, work: () => Result): Result {
+    return this.flow(facts, work).result;
+  }
+
+  flow<Result>(facts: Facts, work: () => Result): Flowed<Result> {
     const before = this.#current;
     this.#current = facts;
     try {
-      return work();
+      const result = work();
+      return { result, end: this.#current };
     } finally {
       this.#current = before;
     }
   }
 
+  advance(facts: Facts): void {
+    this.#current = facts;
+  }
+
+  exitTo(loop: Loop, facts: Facts): void {
+    this.#exits.get(loop)?.push(facts);
+  }
+
+  exitsOf(loop: Loop, check: () => void): readonly Facts[] {
+    const exits: Facts[] = [];
+    this.#exits.set(loop, exits);
+    try {
+      check();
+      return exits;
+    } finally {
+      this.#exits.delete(loop);
+    }
+  }
+
+  loopStart(loop: Loop, facts: Facts): Facts {
+    return forgetting(facts, (root) =>
+      this.#changesOf(root).some((site) => site.loops.includes(loop)),
+    );
+  }
+
+  capturedBy(node: Lambda | FunctionDeclaration): Facts {
+    // A `let`, its changes and the functions capturing it share one body's segment (positions.ts).
+    const at = node.span;
+    return forgetting(this.#current, (root) =>
+      this.#changesOf(root).some(
+        (site) =>
+          precedes(at, site.at) ||
+          site.loops.some(
+            (loop) => encloses(loop.span, at) && !encloses(loop.span, root.name.span),
+          ),
+      ),
+    );
+  }
+
+  narrowedFrom(read: Expression): Type | undefined {
+    const name = unparenthesized(read);
+    return name.kind === 'Identifier' ? this.#narrowed.narrowedFrom(name) : undefined;
+  }
+
+  knows(read: Expression): boolean {
+    const path = pathOf(this.#paths, read);
+    return path !== undefined && knownType(this.#current, path) !== undefined;
+  }
+
+  assigned(target: Expression, type: Type, declared: Type): void {
+    const path = pathOf(this.#paths, target);
+    if (path === undefined) {
+      return;
+    }
+    const { rules } = this.#reads;
+    const held = meetOf(declared, widened(type, 'kept', rules), rules);
+    // A value as wide as its place teaches nothing, so no fact is kept of it.
+    this.#current =
+      type.kind === 'error' || sameNormalForm(held, declared)
+        ? forgetting(this.#current, (root) => root === path.root)
+        : assume(this.#current, path, held);
+  }
+
+  forget(target: Expression): void {
+    const path = pathOf(this.#paths, target);
+    if (path !== undefined) {
+      this.#current = forgetting(this.#current, (root) => root === path.root);
+    }
+  }
+
+  passWhole(read: Expression): void {
+    const name = unparenthesized(read);
+    const declared = name.kind === 'Identifier' ? this.#narrowed.narrowedFrom(name) : undefined;
+    if (name.kind === 'Identifier' && declared !== undefined) {
+      // It reads as declared after all: so hover shows it, and flow reads its variable whole.
+      this.#reads.recordType(name, declared);
+    }
+    this.forget(read);
+  }
+
   readAs(read: Identifier, variable: VariableEntity, declared: Type): Type {
-    const path = variablePath(this.#reads, variable);
+    const path = variablePath(this.#paths, variable);
     const known = path === undefined ? undefined : knownType(this.#current, path);
     // Routes joined back to every value declared narrow nothing, so flow projects nothing.
     if (known === undefined || sameNormalForm(known, declared)) {
@@ -65,8 +181,12 @@ export class BodyNarrowing implements Narrowing {
     return known;
   }
 
+  holding(facts: Facts, subject: Expression, type: Type): Facts {
+    return assume(facts, pathOf(this.#paths, subject), type);
+  }
+
   recordTest(test: Expression, subject: Expression, proof: Proof): void {
-    const path = pathOf(this.#reads, subject);
+    const path = pathOf(this.#paths, subject);
     const facts = this.#current;
     this.recordOutcomes(test, {
       whenTrue: assume(facts, path, proof.whenTrue),
@@ -90,6 +210,24 @@ export class BodyNarrowing implements Narrowing {
 
   join(routes: readonly Facts[]): Facts {
     return joinFacts(routes, this.#reads.rules);
+  }
+
+  /** Where `variable`, a `let`, may change (./changes.ts); nowhere for any other variable. */
+  #changesOf(variable: VariableEntity): readonly ChangeSite[] {
+    const { owner } = variable;
+    if (owner.kind !== 'VariableDeclaration' || !owner.isMutable) {
+      return [];
+    }
+    let sites = this.#changes.get(variable);
+    if (sites === undefined) {
+      const { holdersOf, bodyOf, entityOf } = this.#reads;
+      const holders = holdersOf(owner);
+      const scope =
+        holders.find((node) => node !== owner && nestsFunction(node)) ?? holders.at(-1) ?? owner;
+      sites = changeSitesIn(bodyOf, scope, (name) => entityOf(name) === variable);
+      this.#changes.set(variable, sites);
+    }
+    return sites;
   }
 
   /** The outcomes noted last, read past `check`, which may have noted them (a field TS narrows). */

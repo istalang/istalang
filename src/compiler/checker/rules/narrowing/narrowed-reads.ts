@@ -20,7 +20,11 @@ export class NarrowedReads {
     this.#declared.set(read, declared);
   }
 
-  /** The type the value `read` reads was declared with, where narrowing narrowed the read. */
+  /**
+   * The type the value `read` reads was declared with, where narrowing narrowed the read. A read a
+   * call then took whole reads its declared type after all (narrowing's `passWhole`), which flow
+   * reads as narrowing nothing.
+   */
   narrowedFrom(read: Identifier, pass?: Pass): Type | undefined {
     return this.#declared.get(read, pass);
   }

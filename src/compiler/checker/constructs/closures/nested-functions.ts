@@ -103,13 +103,17 @@ export function checkNested(
     reach: header.reach,
     block: header.block,
   });
-  const result = context.functions.inside(scope, () => {
-    for (const parameter of parameters) {
-      declareParameter(context, parameter);
-    }
-    declareOwnCall(context);
-    return scope.returns.result(context, () => header.tail(declaredResult));
-  });
+  // Its body reads what holds where it is written, of what nothing changes before it runs.
+  const { narrowing } = context;
+  const result = narrowing.within(narrowing.capturedBy(node), () =>
+    context.functions.inside(scope, () => {
+      for (const parameter of parameters) {
+        declareParameter(context, parameter);
+      }
+      declareOwnCall(context);
+      return scope.returns.result(context, () => header.tail(declaredResult));
+    }),
+  );
   // What the scope it stands in judges later inside it may capture more, and what its body gave
   // and its parameters' types settle with the scope (wiring/body/constraint-scope.ts): it is
   // recorded again then.

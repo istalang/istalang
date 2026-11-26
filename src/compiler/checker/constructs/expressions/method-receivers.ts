@@ -51,7 +51,16 @@ export function readReceiver(
   const literals = context.chains.continues(link) ? undefined : literalsWrittenAs(access.target);
   if (literals === undefined) {
     const target = context.chains.target(context, link);
-    return { receiver: target, given: target, members: named(target) };
+    const members = named(target);
+    // A variable narrowing narrowed is still its declared type's receiver where the narrowed one
+    // names nothing (`self: &Box?`): passed whole, so nothing is known of it after (proposal 19).
+    const stored = context.narrowing.narrowedFrom(access.target);
+    const whole = stored === undefined || meansSomething(members) ? undefined : named(stored);
+    if (stored === undefined || whole === undefined || !meansSomething(whole)) {
+      return { receiver: target, given: target, members };
+    }
+    context.narrowing.passWhole(access.target);
+    return { receiver: stored, given: stored, members: whole };
   }
   const given = context.expression(access.target);
   const bases = widened(literals, 'built', context.checker.typeRules);

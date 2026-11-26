@@ -3,9 +3,9 @@
  * between a test and a use, and the paths from it.
  *
  * - A `const`, a module constant (named bare or through its module's namespace, `lib.limit`, as
- *   in TypeScript), a by-value parameter, `it`, a loop's or a pattern's name. Not a
- *   `let` or a `&` parameter (`isChangeable`), nor a constant read through an accessor, an extern
- *   or a context one, nor a function's name.
+ *   in TypeScript), a by-value parameter, `it`, a loop's or a pattern's name, and a `let` no
+ *   nested function changes (`isNarrowable`). Not a `&` parameter, nor a constant read through an
+ *   accessor, an extern or a context one, nor a function's name.
  * - A `const` a sugar holds an operand in (checker/desugaring/core-nodes.ts `heldConstant`) is that
  *   operand, which changes no more than the constant does: `none != n < 3` teaches of `n` what it
  *   tests of the constant holding it, and a read of either reads it.
@@ -20,8 +20,8 @@ import { originOf } from '../../contexts/synthesized.ts';
 /** What finding a value's path reads of the body. */
 export interface PathReads {
   readonly entityOf: (name: Identifier) => Entity | undefined;
-  /** Whether `variable` may change: a `let`, or a parameter taking a reference. */
-  readonly isChangeable: (variable: VariableEntity) => boolean;
+  /** Whether only the code in view changes `variable`, so what a test there proves of it holds. */
+  readonly isNarrowable: (variable: VariableEntity) => boolean;
 }
 
 /** The value `node` reads, where narrowing can know of it; undefined for any other expression. */
@@ -54,7 +54,7 @@ export function variablePath(reads: PathReads, variable: VariableEntity): ValueP
       return held;
     }
   }
-  return isStable(owner) && !reads.isChangeable(variable)
+  return isStable(owner) && reads.isNarrowable(variable)
     ? { root: variable, steps: [] }
     : undefined;
 }

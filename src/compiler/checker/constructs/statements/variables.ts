@@ -22,9 +22,11 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
+import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import { targetNames } from '../../../syntax/patterns.ts';
 import type { Assignment, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../syntax/statements/readings.ts';
+import { wholeBindingName } from '../../../syntax/statements/targets.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext, Variables } from '../../contexts/body-context.ts';
@@ -198,10 +200,19 @@ export class VariableScope implements Variables {
 
 export function checkVariableDeclaration(context: BodyContext, node: VariableDeclaration): void {
   const declared = node.type === undefined ? undefined : context.resolveType(node.type);
-  const infer = () => initializedType(context, node, declared);
+  let starts: Type | undefined;
+  const infer = () => {
+    const initialized = initializing(context, node, declared);
+    ({ starts } = initialized);
+    return initialized.held;
+  };
   const held =
     declared === undefined ? context.locals.declaringLocal(node.initializer, infer) : infer();
   declareTargets(context, node, held);
+  const name = wholeBindingName(node);
+  if (starts !== undefined && name !== undefined) {
+    context.narrowing.assigned(name, starts, held);
+  }
   if (node.isTransient) {
     checkTransient(context, node);
   }
@@ -216,10 +227,36 @@ export function initializedType(
   node: VariableDeclaration,
   declared: Type | undefined,
 ): Type {
-  const initial = context.expect(node.initializer, declared);
-  return (
-    declared ?? (node.isMutable ? widened(initial, 'kept', context.checker.typeRules) : initial)
-  );
+  return initializing(context, node, declared).held;
+}
+
+/**
+ * The type `node` declares its names with, and what its one name starts narrowed to, if anything.
+ * An un-annotated `let` initialized by a name narrowed where it stands declares that name's type
+ * before narrowing, as C#'s `var` does (proposal 19, Rule 2), so it may later hold what the name
+ * might have; it starts narrowed to what the name read. A type written is what its names hold.
+ */
+function initializing(
+  context: BodyContext,
+  node: VariableDeclaration,
+  declared: Type | undefined,
+): { readonly held: Type; readonly starts: Type | undefined } {
+  const { typeRules } = context.checker;
+  const stored = declared === undefined && node.isMutable ? storedBefore(context, node) : undefined;
+  const expected =
+    declared ?? (stored === undefined ? undefined : widened(stored, 'kept', typeRules));
+  const initial = context.expect(node.initializer, expected);
+  const held = expected ?? (node.isMutable ? widened(initial, 'kept', typeRules) : initial);
+  return { held, starts: stored === undefined ? undefined : initial };
+}
+
+/** The declared type of the local `node`'s initializer reads, where narrowing knows it narrower. */
+function storedBefore(context: BodyContext, node: VariableDeclaration): Type | undefined {
+  const read = unparenthesized(node.initializer);
+  const entity = read.kind === 'Identifier' ? context.entityOf(read) : undefined;
+  return entity?.kind === 'variable' && context.narrowing.knows(read)
+    ? context.variables.typeOf(entity)
+    : undefined;
 }
 
 /** §7.1: a transient's place, and its one name, which lives in a cell. */

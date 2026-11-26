@@ -49,7 +49,7 @@ import {
   structLiteral,
 } from './literals.ts';
 import { memberValue } from './member-values.ts';
-import { readAlong } from './parts.ts';
+import { narrowedStep, readAlong } from './parts.ts';
 import { partOfField } from './places.ts';
 import { propagateErr, propagateNone } from './propagation.ts';
 import { madeVariant } from './variants.ts';
@@ -103,15 +103,14 @@ function named(builder: FlowBuilder, name: Identifier, read: Identifier | Member
   if (entity?.kind !== 'variable') {
     return unknown(builder, read);
   }
-  const type = builder.body.typeOf(read);
-  const declared = builder.body.narrowedFrom(name);
-  const value = builder.named(entity, declared ?? type);
-  if (declared === undefined || type === undefined) {
-    return builder.read(value, read, type);
+  const step = narrowedStep(builder, name, read);
+  if (step === undefined) {
+    const type = builder.body.typeOf(read);
+    return builder.read(builder.named(entity, type), read, type);
   }
   // A name narrowing narrowed reads what its value holds there (proposal 19, Rule 2).
-  const whole = builder.read(value, read, declared);
-  return readAlong(builder, whole, [{ kind: 'member', union: declared, member: type }], read);
+  const whole = builder.read(builder.named(entity, step.union), read, step.union);
+  return readAlong(builder, whole, [step], read);
 }
 
 /** A struct without fields written bare, with type arguments or not (§5.2): a value of its own. */

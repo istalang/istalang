@@ -135,6 +135,42 @@ export function readHeld(
   }
 }
 
+/**
+ * The steps of a place into the value of `member` a value of `given` holds where `holdingOf` says,
+ * which a test made sure it does: a variable narrowed, changed where it is (proposal 19, Rule 2).
+ * None for a conversion into another `any` type, which builds a value rather than reaching one.
+ */
+export function heldSteps(
+  context: CodeContext,
+  given: Type,
+  member: Type,
+): readonly PlaceStep[] | undefined {
+  const { types } = context.tables;
+  const holding = holdingOf(context, given, member);
+  const inAny = (any: AnyType) =>
+    member.kind === 'any' ? undefined : heldStep(types.anyVariant(any, member).variant);
+  switch (holding?.kind) {
+    case undefined:
+    case 'itself':
+      return [];
+    case 'inAny': {
+      const step = inAny(holding.any);
+      return step === undefined ? undefined : [step];
+    }
+    case 'variant':
+      return [heldStep(types.unionVariant(holding.union, holding.variant))];
+    case 'variantInAny': {
+      const step = inAny(holding.variant);
+      const variant = heldStep(types.unionVariant(holding.union, holding.variant));
+      return step === undefined ? undefined : [variant, step];
+    }
+    default: {
+      const unhandled: never = holding;
+      return unhandled;
+    }
+  }
+}
+
 /** A value of a type, which `inside` gives once asked, with its type. */
 interface HeldValue {
   readonly member: Type;

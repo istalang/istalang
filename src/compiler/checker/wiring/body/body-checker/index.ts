@@ -65,7 +65,7 @@ import { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
-import { BodyNarrowing } from '../../../rules/narrowing/index.ts';
+import type { BodyNarrowing } from '../../../rules/narrowing/index.ts';
 import { NarrowedReads } from '../../../rules/narrowing/narrowed-reads.ts';
 import { freshPartOf } from '../../../rules/placeholders.ts';
 import { statementPlace } from '../../../surface/checked-annotation.ts';
@@ -87,8 +87,8 @@ import { unitsRecorded } from '../facts/recorded-body.ts';
 import { reportedFit } from '../reported-fits.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
 import { WrittenTypes } from '../written-types.ts';
-
 import { diagnoseBody } from './diagnose.ts';
+import { bodyNarrowing } from './narrowing.ts';
 import { BodyRoots } from './roots.ts';
 
 export class BodyChecker implements BodyContext {
@@ -135,15 +135,7 @@ export class BodyChecker implements BodyContext {
       this,
       this.#records,
     ));
-    this.narrowing = new BodyNarrowing(
-      {
-        rules: checker.typeRules,
-        entityOf: (name) => this.entityOf(name),
-        isChangeable: (variable) => this.variables.isChangeable(variable),
-        coreOf: (node) => this.sugars.coreOf(node),
-      },
-      this.narrowedReads,
-    );
+    this.narrowing = bodyNarrowing(checker, module, this);
     const here = (): Here => {
       const { frames } = this.functions;
       const words = this.sugars.here();

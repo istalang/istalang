@@ -37,12 +37,13 @@ import {
   bindingInputs,
   isBinding,
 } from './binding.ts';
-import type {
-  ArgumentMatching,
-  CallArgument,
-  Inapplicability,
-  Misfit,
-  Takes,
+import {
+  type ArgumentMatching,
+  type CallArgument,
+  type Inapplicability,
+  type Misfit,
+  passedViewsOf,
+  type Takes,
 } from './call-arguments.ts';
 import { packInapplicability, packItems } from './packs.ts';
 
@@ -285,7 +286,9 @@ export function matchArgumentType(
     return inference.matchReceiver(slot.type, type, exact, equal);
   }
   if (exact) {
-    return equal(slot.type, type);
+    return passedViewsOf(slot.type, { type, stored: argument.stored }).some((view) =>
+      equal(slot.type, view),
+    );
   }
   return inference.matchArgument(slot.type, { ...argument, type });
 }

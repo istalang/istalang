@@ -17,7 +17,7 @@ import type { LiteralType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { givenKeyType } from '../../types/written/key-types.ts';
 import type { Taken } from '../choosing/applicability.ts';
-import type { CallArgument } from '../choosing/call-arguments.ts';
+import { type CallArgument, takesNarrowed } from '../choosing/call-arguments.ts';
 import type { Application } from '../choosing/choice.ts';
 import type { Instantiation } from '../conformance/conformance.ts';
 
@@ -85,6 +85,30 @@ export function fitArguments(
       const checked = own === undefined || argument.literal !== undefined;
       context.fit(checked ? context.expression(node, parameter) : own, parameter, node);
     }
+  });
+}
+
+/**
+ * `given`, the arguments of a call just chosen, each `&` of a variable narrowing narrowed as the
+ * chosen function's parameter at it (`slotTypeAt`) takes it (`takesNarrowed`): as it reads, its
+ * facts kept; else whole, as declared, which its callee may change, so nothing is known of it from
+ * here on (proposal 19, Rule 2). Decided once, where the call stands, before what follows is checked.
+ */
+export function passedViews<
+  Argument extends Pick<CallArgument, 'type' | 'stored'> & { readonly node: Expression },
+>(
+  context: BodyContext,
+  given: readonly Argument[],
+  slotTypeAt: (index: number) => Type | undefined,
+): readonly Argument[] {
+  return given.map((argument, index) => {
+    const slot = slotTypeAt(index);
+    const { node, stored } = argument;
+    if (stored === undefined || slot === undefined || takesNarrowed(slot, argument)) {
+      return argument;
+    }
+    context.narrowing.passWhole(node.kind === 'Reference' ? node.expression : node);
+    return { ...argument, type: stored, stored: undefined };
   });
 }
 

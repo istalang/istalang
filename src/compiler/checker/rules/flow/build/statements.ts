@@ -5,6 +5,7 @@
  */
 
 import type { Handlers } from '../../../../../foundation/structures/kind-table.ts';
+import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
 import type {
   Assignment,
   Block,
@@ -21,7 +22,7 @@ import { closureOf, unitAt } from './expressions.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { resolvedCall } from './implicit-calls.ts';
 import { fieldLoop, targetsLoop } from './loops.ts';
-import { bindTargets, readAlong } from './parts.ts';
+import { bindTargets, narrowedStep, readAlong } from './parts.ts';
 import { enterAssigned } from './places.ts';
 
 function declaration(builder: FlowBuilder, node: VariableDeclaration): void {
@@ -82,7 +83,11 @@ function assignment(builder: FlowBuilder, node: Assignment): void {
  */
 function compound(builder: FlowBuilder, node: Assignment, only: AssignedPart): void {
   const place = enterAssigned(builder, only.target);
-  const current = place.read();
+  const name = unparenthesized(only.target);
+  const step = name.kind === 'Identifier' ? narrowedStep(builder, name) : undefined;
+  // A variable narrowing narrowed is read as it reads there, and written whole.
+  const current =
+    step === undefined ? place.read() : readAlong(builder, place.read(), [step], only.target);
   const value = builder.expression(node.value);
   const call = builder.body.resolved.get(node);
   const into = builder.temporary(node, only.type);

@@ -37,4 +37,4 @@ ista async fn _main():
   c += 5
   const stopped = early(true) is none
   const ran = finished() is none
-  "" + (a ?? 0) + " " + b + " | " + (p.first ?? 0) + " " + p.second + " | " + (c?.n ?? 0) + " | " + stopped + " " + ran + " | " + (kept(7) ?? 0)
+  "" + (a ?? 0) + " " + b + " | " + (p.first ?? 0) + " " + p.second + " | " + c.n + " | " + stopped + " " + ran + " | " + (kept(7) ?? 0)
