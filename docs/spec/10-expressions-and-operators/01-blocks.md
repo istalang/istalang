@@ -4,13 +4,13 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-27
 tags: [language, spec]
 ---
 
 # 10.1 Blocks
 
-Every block is an expression whose value is its last expression. A block that ends in a statement has type `Unit`. All branching constructs (`if`, `match`, `select`) are expressions. **All their branches must agree on one type (§4.2), and the compiler checks this.** A branch that ends in `return`, `break` or `continue` has type `Never`, which fits any expected type. `return` gives the value on its line, or the indented value on the lines below it, deeper than its own (§3.2), built as the function's return type; with neither, it returns `Unit`.
+Every block is an expression whose value is its last expression. A block that ends in a statement has type `Unit`, or `Never` where that statement is of type `Never` (§4.1). All branching constructs (`if`, `match`, `select`) are expressions. **All their branches must agree on one type (§4.2), and the compiler checks this.** A branch whose last statement is of type `Never` (§4.1) has type `Never`, which fits any expected type. `return` gives the value on its line, or the indented value on the lines below it, deeper than its own (§3.2), built as the function's return type; with neither, it returns `Unit`.
 
 **Block expressions.** A bare `{ … }` in an expression position is always a block expression: its statements run in order, its variables are scoped to it, and its value is its last expression. Indentation still applies inside the braces. Written on one line, a block must contain at least one `;`, since braces around a single expression add nothing: write `if urgent: alert(msg)` rather than `if urgent: { alert(msg) }`. A trailing lambda's braces are the lambda's, not a block expression's, so `xs.map { it * 2 }` needs none (§6.5).
 

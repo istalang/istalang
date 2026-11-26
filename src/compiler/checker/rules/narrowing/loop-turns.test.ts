@@ -99,7 +99,7 @@ describe("a loop's head joins what its turns bring back", () => {
     expect(codes(source)).toEqual([]);
   });
 
-  it('settles a chain longer than the checks that may, forgetting what the loop changes', async () => {
+  it('settles a chain longer than its head may widen, that loop alone forgetting what it changes', async () => {
     const steps = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
     const arms = steps
       .slice(0, -1)
@@ -111,15 +111,41 @@ describe("a loop's head joins what its turns bring back", () => {
       `type Stage = ${steps.map((step) => `"${step}"`).join(' | ')}`,
       'fn f(n: Int) -> String:',
       '  let x: Stage = "a"',
+      '  let y: Int? = 0',
+      '  for j in [1]:',
+      '    y += j',
       '  let i = 0',
       '  while i < n:',
       ...arms,
-      '    i += 1',
+      '    i += y',
       '  x',
       '',
     ].join('\n');
     expect(codes(declarations)).toEqual([]);
     expect(await gives('f(6)', declarations)).toBe('g');
+  });
+
+  it.each([
+    ['keeps what a head widened five times knows', 5, [decidedCondition]],
+    ['forgets what a head widened six times knows', 6, []],
+  ])('%s', (_, widenings, expected) => {
+    const steps = Array.from({ length: widenings + 1 }, (_step, index) => `S${index}`);
+    const arms = steps
+      .slice(0, -1)
+      .map(
+        (step, index) => `    ${index === 0 ? 'if' : 'elif'} x is ${step}: x = ${steps[index + 1]}`,
+      );
+    const source = [
+      'enum Stage:',
+      ...[...steps, 'Z'].map((step) => `  ${step}`),
+      'fn f(c: Bool) -> Int:',
+      '  let x = Stage.S0',
+      '  while c:',
+      ...arms,
+      '  if x is Z: return 1',
+      '  0',
+    ].join('\n');
+    expect(codes(source)).toEqual(expected);
   });
 
   it('runs as checked', async () => {

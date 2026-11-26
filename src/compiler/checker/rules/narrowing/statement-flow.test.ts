@@ -4,7 +4,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codes, gives, operatorTypes, typeMismatch } from './narrowing.test-kit.ts';
+import {
+  codes,
+  decidedCondition,
+  gives,
+  operatorTypes,
+  typeMismatch,
+} from './narrowing.test-kit.ts';
 
 describe('what follows an exit reads what the exit ruled out', () => {
   it.each([
@@ -96,6 +102,16 @@ describe('loops', () => {
       'one an outer label breaks out of completes',
       'fn f(c: Bool) -> Int:\n  outer: while true:\n    while true:\n      if c: break outer\n      return 1',
       [typeMismatch],
+    ],
+    [
+      'one whose only break never runs is Never',
+      'fn f() -> Int:\n  while true:\n    return 1\n    break',
+      [],
+    ],
+    [
+      'one whose only break a decided test rules out is Never',
+      'fn f() -> Int:\n  const x = 1\n  while true:\n    if x == none: break\n    return 1',
+      [decidedCondition],
     ],
     [
       'a while whose condition may fail completes',

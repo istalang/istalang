@@ -5,8 +5,8 @@
  * What a loop teaches (proposal 19, Rule 2): each turn starts from its head, where what holds
  * before it joins what its turns bring back, its body sees its condition hold, and what follows it
  * joins where the condition fails with each `break` leaving it; a `for` or field loop may run no
- * turn, so its head joins too. A loop nothing leaves never completes: `while true` is left only by
- * its `break`s, so with none it is `Never`.
+ * turn, so its head joins too. A loop nothing that runs leaves never completes: `while true` is
+ * left only by its `break`s, so with none that runs it is `Never`.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
@@ -57,13 +57,14 @@ export function checkFor(context: BodyContext, node: For): Type {
 
 /**
  * Checks `loop` by `check` from its head, which gives the routes leaving it but by its `break`s;
- * what follows it holds where any of them leads. A loop no route leaves never completes: `Never`.
+ * what follows it holds where any of them leads. A loop no route that runs leaves never completes:
+ * `Never`.
  */
 function inLoop(context: BodyContext, loop: Loop, check: () => LoopRoutes): Type {
   const { narrowing } = context;
-  const routes = narrowing.throughLoop(loop, check);
-  narrowing.advance(narrowing.join(routes));
-  return routes.length === 0 ? neverType : unitType;
+  const after = narrowing.join(narrowing.throughLoop(loop, check));
+  narrowing.advance(after);
+  return after.reachable ? unitType : neverType;
 }
 
 /** `break` or `continue`: `Never`, leaving the innermost loop or the one its label names. */
