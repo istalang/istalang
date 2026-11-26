@@ -4,7 +4,9 @@
  *
  * What a loop teaches (proposal 19, Rule 2): each turn starts knowing nothing of a `let` the loop
  * changes, its body sees its condition hold, and what follows it joins where the condition fails
- * with each `break` leaving it; a `for` or field loop may run no turn, so its start joins too.
+ * with each `break` leaving it; a `for` or field loop may run no turn, so its start joins too. A
+ * loop nothing leaves never completes: `while true` is left only by its `break`s, so with none it
+ * is `Never`.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
@@ -27,7 +29,7 @@ import { checkLoopOver } from '../loops/iteration.ts';
 
 export function checkWhile(context: BodyContext, node: While): Type {
   const { narrowing } = context;
-  inLoop(context, node, () => {
+  return inLoop(context, node, () => {
     const outcomes = narrowing.outcomes(node.condition, () =>
       context.expect(node.condition, boolType),
     );
@@ -35,7 +37,6 @@ export function checkWhile(context: BodyContext, node: While): Type {
     // `while true` is left only by its `break`s (proposal 19, Rule 2).
     return isWrittenTrue(context, node.condition) ? breaks : [outcomes.whenFalse, ...breaks];
   });
-  return unitType;
 }
 
 /** Whether `condition`, as checking checked it, is the literal `true`. */
@@ -46,18 +47,18 @@ function isWrittenTrue(context: BodyContext, condition: Expression): boolean {
 
 export function checkFor(context: BodyContext, node: For): Type {
   checkLoopOver(context, node);
-  inLoop(context, node, () => [context.narrowing.current, ...checkScope(context, node)]);
-  return unitType;
+  return inLoop(context, node, () => [context.narrowing.current, ...checkScope(context, node)]);
 }
 
 /**
  * Checks `loop` by `check`, from where each of its turns starts, which gives the routes leaving it;
- * what follows it holds where any of them leads.
+ * what follows it holds where any of them leads. A loop no route leaves never completes: `Never`.
  */
-function inLoop(context: BodyContext, loop: Loop, check: () => readonly Facts[]): void {
+function inLoop(context: BodyContext, loop: Loop, check: () => readonly Facts[]): Type {
   const { narrowing } = context;
   const routes = narrowing.within(narrowing.loopStart(loop, narrowing.current), check);
   narrowing.advance(narrowing.join(routes));
+  return routes.length === 0 ? neverType : unitType;
 }
 
 /** `break` or `continue`: `Never`, leaving the innermost loop or the one its label names. */
@@ -89,7 +90,7 @@ export function checkLoopExit(context: BodyContext, node: Break | Continue): Typ
 export function checkFieldLoop(context: BodyContext, node: FieldLoop): Type {
   const { header } = node;
   const passes = checkedFieldPasses(context, header);
-  inLoop(context, node, () => {
+  return inLoop(context, node, () => {
     const { narrowing } = context;
     const start = narrowing.current;
     const ends = [start];
@@ -101,7 +102,6 @@ export function checkFieldLoop(context: BodyContext, node: FieldLoop): Type {
     });
     return [...ends, ...breaks];
   });
-  return unitType;
 }
 
 /**
