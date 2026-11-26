@@ -17,10 +17,12 @@
  *   its type holds, the route runs nowhere.
  */
 
+import { sameEntries, sameMembers } from '../../../../foundation/structures/equality.ts';
 import type { VariableEntity } from '../../../binder/entities.ts';
 import type { Facts, Known, PathStep, ValuePath, Variants } from '../../contexts/narrowing.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { unionOf } from '../../types/algebra/index.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import { joinVariants, meetVariants, normalizedKnown, ofOneEnum } from './variants.ts';
 
@@ -160,6 +162,21 @@ function joinedKnown(each: readonly [Known, ...Known[]], rules: AlgebraRules): K
   const variants = ofOne ? joinVariants(each.map((known) => known.variants)) : undefined;
   return variants === undefined ? { type } : { type, variants };
 }
+
+/** Whether `one` and `other` know alike: both run, or neither, and the same of each value. */
+export function sameFacts(one: Facts, other: Facts): boolean {
+  return one.reachable === other.reachable && sameKnowledge(one.known, other.known);
+}
+
+const sameKnowledge = sameEntries<VariableEntity, ReadonlyMap<string, Known>>(
+  sameEntries<string, Known>(
+    (one, other) =>
+      sameNormalForm(one.type, other.type) &&
+      (one.variants === undefined || other.variants === undefined
+        ? one.variants === other.variants
+        : sameMembers(one.variants, other.variants)),
+  ),
+);
 
 function stepsKey(steps: readonly PathStep[]): string {
   return steps.map((step) => (step.kind === 'field' ? `.${step.name}` : `#${step.index}`)).join('');

@@ -12,8 +12,9 @@
  * - A statement teaches what follows it by `advance`, within the frame the construct around it ran
  *   it in (`within`, `flow`), which ends with the facts where its work ended.
  * - A `let` narrows unless a nested function changes it (./changes.ts): what changes it elsewhere
- *   is known only where checking reaches it, so a loop's start and a nested function's capture
- *   forget what a change may reach where it may come before what they read.
+ *   is known only where checking reaches it, so a nested function's capture forgets what a change
+ *   may reach where it may come before what it reads. A loop's head joins what holds before it
+ *   with what its turns bring back (./loop-turns.ts).
  * - A value's parts change with it: assigning it, or passing it whole, forgets them too; a callee
  *   taking it by `&` as it reads may change its parts only (`changedWithin`), as an element's write
  *   does its container's (./paths.ts `changedPath`).
@@ -36,6 +37,7 @@ import type {
   Facts,
   Flowed,
   Known,
+  LoopRoutes,
   NarrowingChanges,
   NarrowingQueries,
   NarrowingRoutes,
@@ -54,6 +56,7 @@ import type { TypeRules } from '../../types/type/type-rules.ts';
 import { type BodyOf, type ChangeSite, changeSitesIn } from './changes.ts';
 import { withEvidence } from './evidence.ts';
 import { assume, forgettingPath, joinFacts, knownOf, noFacts, unreachable } from './facts.ts';
+import type { LoopTurns } from './loop-turns.ts';
 import type { NarrowedReads } from './narrowed-reads.ts';
 import {
   changedPath,
@@ -88,14 +91,19 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
   readonly #narrowed: NarrowedReads;
   #current: Facts = noFacts;
   #last: { readonly node: Expression; readonly outcomes: Outcomes } | undefined;
-  readonly #exits = new Map<Loop, Facts[]>();
+  readonly #exits = new Map<Loop, LoopExits>();
+  readonly #turns: LoopTurns;
   readonly #changes = new Map<VariableEntity, readonly ChangeSite[]>();
   readonly #paths: PathReads;
 
-  /** The facts of a body read as `reads` says, recording the reads they narrow in `narrowed`. */
-  constructor(reads: NarrowingReads, narrowed: NarrowedReads) {
+  /**
+   * The facts of a body read as `reads` says, recording the reads they narrow in `narrowed`, its
+   * loops' heads holding what `turns` says their turns bring back.
+   */
+  constructor(reads: NarrowingReads, narrowed: NarrowedReads, turns: LoopTurns) {
     this.#reads = reads;
     this.#narrowed = narrowed;
+    this.#turns = turns;
     this.#paths = {
       entityOf: reads.entityOf,
       storedField: reads.storedField,
@@ -127,23 +135,23 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
     this.#current = facts;
   }
 
-  exitTo(loop: Loop, facts: Facts): void {
-    this.#exits.get(loop)?.push(facts);
+  exitTo(loop: Loop, exit: 'break' | 'continue', facts: Facts): void {
+    this.#exits.get(loop)?.[exit].push(facts);
   }
 
-  exitsOf(loop: Loop, check: () => void): readonly Facts[] {
-    const exits: Facts[] = [];
+  throughLoop(loop: Loop, check: () => LoopRoutes): readonly Facts[] {
+    const head = this.#turns.head(loop, this.#current, (entry) =>
+      this.#forgettingChanges(entry, (site) => site.loops.includes(loop)),
+    );
+    const exits: LoopExits = { break: [], continue: [] };
     this.#exits.set(loop, exits);
     try {
-      check();
-      return exits;
+      const { leaving, turning } = this.within(head, check);
+      this.#turns.turned(loop, head, [...turning, ...exits.continue]);
+      return [...leaving, ...exits.break];
     } finally {
       this.#exits.delete(loop);
     }
-  }
-
-  loopStart(loop: Loop, facts: Facts): Facts {
-    return this.#forgettingChanges(facts, (site) => site.loops.includes(loop));
   }
 
   capturedBy(node: Lambda | FunctionDeclaration): Facts {
@@ -351,6 +359,9 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
     return this.#last;
   }
 }
+
+/** The facts at the `break`s leaving a loop, and at the `continue`s ending its turns. */
+type LoopExits = Readonly<Record<'break' | 'continue', Facts[]>>;
 
 /**
  * The value a condition whose outcomes are `outcomes` always has: true where only its holding runs,

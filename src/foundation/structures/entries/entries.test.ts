@@ -356,4 +356,31 @@ describe('entries', () => {
     });
     expect(table.computed(0)).toBeUndefined();
   });
+
+  it("keep a try's notes only where it is kept, and the notes of entries it read either way", () => {
+    const entries = new Entries<string>();
+    const inner = entries.table<number, number>({
+      name: 'read by a try',
+      compute: (key) => {
+        entries.note(`inner ${key}`);
+        return key;
+      },
+    });
+    const outer = entries.table<number, number>({
+      name: 'trying',
+      compute: (key) => {
+        const attempt = (kept: boolean) =>
+          entries.tentatively(
+            () => {
+              entries.note(`try ${kept}`);
+              return inner.get(key);
+            },
+            () => kept,
+          );
+        return attempt(false) + attempt(true);
+      },
+    });
+    expect(outer.get(1)).toBe(2);
+    expect(outer.notesFrom(1)).toEqual(['try true', 'inner 1']);
+  });
 });

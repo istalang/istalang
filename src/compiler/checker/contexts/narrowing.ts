@@ -119,15 +119,14 @@ export interface NarrowingRoutes {
   readonly advance: (facts: Facts) => void;
   /** What holds wherever any of `routes` leads: the routes that run, joined. */
   readonly join: (routes: readonly Facts[]) => Facts;
-  /** Notes that a `break` leaves `loop` where `facts` hold. */
-  readonly exitTo: (loop: Loop, facts: Facts) => void;
-  /** Checks `loop`'s body by `check`, and gives the facts at each `break` leaving it. */
-  readonly exitsOf: (loop: Loop, check: () => void) => readonly Facts[];
+  /** Notes that a `break` leaves `loop`, or a `continue` ends its turn, where `facts` hold. */
+  readonly exitTo: (loop: Loop, exit: 'break' | 'continue', facts: Facts) => void;
   /**
-   * The facts at a loop's start where they hold before it: none of a `let` that `loop` changes, as
-   * its later turns see it.
+   * Checks `loop` by `check` from its head, where what holds before it joins what its turns bring
+   * back (rules/narrowing/loop-turns.ts), and gives the routes leaving it: `check`'s, and its
+   * `break`s'.
    */
-  readonly loopStart: (loop: Loop, facts: Facts) => Facts;
+  readonly throughLoop: (loop: Loop, check: () => LoopRoutes) => readonly Facts[];
   /**
    * The facts a nested function `node` written here sees: the current ones, but of a captured `let`
    * changed after it, or in a loop around it, which may change before it runs.
@@ -152,6 +151,15 @@ export interface NarrowingRoutes {
   readonly outcomes: (condition: Expression, check: () => void) => Outcomes;
   /** Notes `outcomes` as `condition`'s, just checked, which composes its parts' own. */
   readonly recordOutcomes: (condition: Expression, outcomes: Outcomes) => void;
+}
+
+/**
+ * The routes one check of a loop gives, but its `break`s and `continue`s: those leaving it, and
+ * those ending a turn, which go back to its head.
+ */
+export interface LoopRoutes {
+  readonly leaving: readonly Facts[];
+  readonly turning: readonly Facts[];
 }
 
 /** What a change to a value narrowing knows of teaches, or makes it forget. */
