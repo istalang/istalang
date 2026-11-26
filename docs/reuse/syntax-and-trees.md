@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-25
+last_updated: 2026-11-27
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -28,6 +28,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - check whether a word is a reserved or contextual keyword → `isKeyword`, `isContextualWord`, `keywords`, `punctuators` (`src/compiler/syntax/tokens/index.ts`)
 - know a head's modifiers (a function's, a function type's, a lambda's, an extern's, a shared struct's): their groups in print order, the groups each form takes, what may follow one, which of two words of a group a head writing both means (`sendable inert`), a function's qualifiers, whether a head is async (read it nowhere else), and their text in print order, a named mark (`M fn`) in its kind's place → `modifierGroups`, `ModifierWord`, `headForms`, `groupIn`, `followersIn`, `strongerOf`, `FunctionQualifiers`, `qualifiersOf`, `awaits`, `modifiersText` (`src/compiler/syntax/tokens/modifiers.ts`); a named type's path as written (`Self.Mode`) → `namedTypeText` (`src/compiler/syntax/types/index.ts`); parse one, a declared function's with the mark it names, or look past one to its keyword → `parseHead`, `parseFunctionHead`, `headAhead` (`src/compiler/parser/grammar/parts/heads.ts`)
 - list the words a grammar position dispatches on: a declaration's, a statement's, an operand's, a type's or a pattern's start, what goes on after an operand, and what follows each modifier → `declarationWords`, `statementWords`, `operandWords`, `infixWords`, `typeWords`, `PatternWord`, `followers` (`src/compiler/syntax/tokens/grammar-words.ts`); what a module's item starts with → `moduleItemWords` (`src/compiler/syntax/items.ts`)
+- end an operand before a word its construct reads next (a select case's `as`, a comprehension's `if`, `??` after an upcast's type), so neither the Pratt `extend` loop nor `leveledGrammar` takes it → `Cursor.beforeClause` (`src/compiler/parser/cursor/index.ts`)
 - key a parser table by those words, checked both ways by type, read a contextual word's parselet, or ask whether a modifier's follower comes next → `StartParselets`, `WordParselets`, `wordParseletAt`, `followsModifier` (`src/compiler/parser/grammar/word-parselets.ts`)
 - parse the `case` of a `match`, a `select` or a type `match`, a line not starting with one skipped whole → `parseCase` (`src/compiler/parser/grammar/parts/cases.ts`); an alias's or associated type's body, a type or a type `match` → `parseAliasBody` (`src/compiler/parser/grammar/declarations/type-matches.ts`); the `infer` variables a case's pattern declares → `inferTypesIn` (`src/compiler/syntax/types/type-matches.ts`)
 - where a node stands among type `match`es — in a case's pattern (the one place `infer` may stand, which the checker and completion both read), elsewhere inside one, or outside — and the `infer` types a pattern holds → `matchPlaceOf`, `inferTypesIn` (`src/compiler/syntax/types/type-matches.ts`)

@@ -1,5 +1,5 @@
 /**
- * Operator parselets: prefix, binary, `is` and ranges, at the levels of
+ * Operator parselets: prefix, binary, `is`, `as` and ranges, at the levels of
  * syntax/expressions/operators.ts.
  *
  * A prefix operator's operand parses at the operator's own level, so `not not a` and `- -a` nest. A
@@ -184,6 +184,19 @@ export const isParselet: InfixParselet = {
     const kind = parser.cursor.eat('not') === undefined ? 'Is' : 'IsNot';
     const pattern = parser.pattern();
     return { kind, span: parser.spanFrom(parser.startOf(left)), subject: left, pattern };
+  },
+};
+
+/**
+ * `x as T` (§10.2). The type reads as far as the type grammar goes, `x as A | B` a union, but for a
+ * `??` after it, which is the expression's (`x as Int? ?? 0`), never a doubled optional.
+ */
+export const upcastParselet: InfixParselet = {
+  level: operatorLevels.upcast,
+  parse(parser, left) {
+    parser.cursor.advance();
+    const type = parser.cursor.beforeClause('??', () => parser.type());
+    return { kind: 'Upcast', span: parser.spanFrom(parser.startOf(left)), expression: left, type };
   },
 };
 

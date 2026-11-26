@@ -34,14 +34,11 @@ fn flagged(pair: (Int, Bool)) -> Int:
     case (1 | 2, true): 2
     case _: 0
 
-# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
-fn held<T>(x: T) -> T: x
-
 live async fn main() -> (String, String, String, String, Int, Int, Int, Int, Int, Bool):
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> (String, String, String, String, Int, Int, Int, Int, Int, Bool):
-  const square = held<Shape>(Square(4))
+  const square = Square(4) as Shape
   (
     size(2)
     size(3)

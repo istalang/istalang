@@ -7,6 +7,7 @@
 
 import type { Handlers } from '../../../../foundation/structures/kind-table.ts';
 import type { Reference } from '../../../syntax/expressions/calls.ts';
+import type { Upcast } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -44,6 +45,16 @@ const misplacedReference = (context: BodyContext, node: Reference): Type => {
   return errorType;
 };
 
+/**
+ * `x as T` (§10.2): `x` fitted to `T`, and of type `T` whatever narrowing knows of `x`, so nothing
+ * known narrows the value read.
+ */
+const checkUpcast = (context: BodyContext, node: Upcast): Type => {
+  const type = context.resolveType(node.type);
+  context.expect(node.expression, type);
+  return type;
+};
+
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const expressionHandlers: Handlers<BodyContext, CoreExpression, [Type | undefined], Type> = {
   Identifier: checkName,
@@ -77,6 +88,7 @@ export const expressionHandlers: Handlers<BodyContext, CoreExpression, [Type | u
   Dereference: checkDereference,
   Await: checkAwait,
   Is: checkIs,
+  Upcast: checkUpcast,
   Match: checkMatch,
   Select: checkSelect,
   Missing: alreadyReported,

@@ -114,7 +114,7 @@ function parseSelectLine(parser: Parser): SelectCase | ElseClause | Invalid {
     return parseElse(parser);
   }
   return parseCase(parser, (start) => {
-    const future = parser.expression();
+    const future = cursor.beforeClause('as', () => parser.expression());
     const binding =
       cursor.eat('as') === undefined ? undefined : parser.identifier('a name to bind');
     const body = parseHeaderBody(parser, start);

@@ -9,7 +9,6 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { reportedNothing } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { heldDeclaration } from '../../../compile.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { type Program, programModule } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
@@ -128,7 +127,7 @@ describe('closures accept', () => {
     ],
     [
       'a lambda typed by the optional function type it is wrapped into',
-      `${heldDeclaration}\nfn f() -> Int:\n  const g = held<(fn(Int) -> Int)??>(fn(n): n * 2)\n  (g ?? fn(n): n)(1)`,
+      'fn f() -> Int:\n  const g = (fn(n): n * 2) as ((fn(Int) -> Int)?)?\n  (g ?? fn(n): n)(1)',
     ],
     [
       'a lambda passed for an optional function parameter',

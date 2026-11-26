@@ -8,7 +8,7 @@ import * as runtime from 'runtime'
 type Status = "draft" | "sent" | "failed"
 
 fn wide<S in Status>(s: S) -> String:
-  const w = held<String | Int>(s)
+  const w = s as String | Int
   match w:
     case String as t: t
     case Int: "int"
@@ -20,8 +20,8 @@ fn back<S in Status>(s: S) -> String:
     case _: "other"
 
 fn opt<S in Status>(s: S) -> String:
-  const o = held<S?>(s)
-  const p = held<Status?>(s)
+  const o = s as S?
+  const p = s as Status?
   const q: String = s
   `${o ?? s}:${p ?? "draft"}:${q}`
 
@@ -30,9 +30,6 @@ fn either<T in Int | String>(x: T) -> String:
   match both:
     case Int as n: `${n}`
     case String as t: t
-
-# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
-fn held<T>(x: T) -> T: x
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-24
+last_updated: 2026-11-27
 tags: [language, spec]
 ---
 
@@ -49,6 +49,14 @@ All four comparisons go through a single `op_compare(left, right) -> Int` (negat
 **Chains.** Comparisons in a row chain as in Python: `a < b <= c` is `a < b and b <= c`, and any mix of `<`, `<=`, `>`, `>=`, `==`, `!=`, `in` and `not in` chains the same way, each operand compared with the next, so `0 < x in xs` is `0 < x and x in xs`. Every operand is evaluated at most once, in order, and evaluation stops at the first comparison that fails; each comparison is checked as it would be written alone. A misreading of `x < y == flag` as `(x < y) == flag` fails to check, since it compares `y` with a `Bool`; parenthesize to mean that. `is` doesn't chain, since a pattern follows it.
 
 **Membership.** `x in c` calls `includes(c, x)`, and `x not in c` is `not (x in c)`. An `Array` includes its elements, compared by `==`; a `Map` its keys, as `has` says; a `String` its substrings; and a `Range` the ints it reaches (§19.3).
+
+**Upcasts.** `x as T` is `x` read as the type `T`, as in Swift and Kotlin: `x` must fit `T` (§4.1), is converted into it as an argument of type `T` would be, and the value is of type `T` whatever narrowing knows of `x` (§11.3). So `x as Int?` reads a `let x: Int? = 5`, which reads as an `Int`, at the type written for it. It never narrows: `"a" as Int?` is an error, and so is `x as Int` for an `x` that may be `none`; `x!`, `??` and `is` take a value apart (§10.4, §11.3). The type reads as far as the type grammar does, so `x as Int | String` is a union, and a `<` after it opens its type arguments, as in TypeScript, so `(x as T) < y` keeps its parentheses; a `??` after it is the expression's, `x as Int? ?? 0`. A `select` case's `as` binds its future's value (§15.4), so an upcast future there is written in parentheses.
+
+```ista statements
+const x: Int? = 5           # reads as an Int: what it is initialized with
+const y = x as Int?         # an Int?, whatever x holds
+const n = x as Int? ?? 0    # no warning that ?? does nothing
+```
 
 ```ista
 fn op_add(left: Duration, right: Duration) -> Duration:

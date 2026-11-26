@@ -1,7 +1,8 @@
 /**
  * Grammars whose operators bind at a few fixed levels, patterns' and types', parse through one
  * loop: a primary, then each operator after it whose level binds at least as tightly as the level
- * being parsed, up to a line break separating two items of a list (layout/item-breaks.ts). An
+ * being parsed, up to a line break separating two items of a list (layout/item-breaks.ts) or a
+ * clause of the construct holding the node (`Cursor.beforeClause`). An
  * operator parses what follows it one level tighter, or loops at its own level, as `A | B | C`
  * makes one node of every alternative. Expressions, whose levels are the operator table's
  * (syntax/expressions/operators.ts), have a Pratt engine of their own.
@@ -28,7 +29,9 @@ export function leveledGrammar<Level, Node>(
 ): (parser: Parser, minLevel: Level) => Node {
   return (parser, minLevel) => {
     const operatorNext = () =>
-      breakSeparatesItems(parser) ? undefined : operators[parser.cursor.kind];
+      breakSeparatesItems(parser) || parser.cursor.atFollowingClause
+        ? undefined
+        : operators[parser.cursor.kind];
     let node = primary(parser);
     for (
       let operator = operatorNext();

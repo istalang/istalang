@@ -6,7 +6,6 @@
 
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
-import { heldDeclaration } from '../../../../compile.test-kit.ts';
 import { reported } from '../../../check.test-kit.ts';
 
 const redundant = 5406;
@@ -139,7 +138,6 @@ describe('running a redundant chain', () => {
     'fn tick(count: &Int) -> Int:',
     '  count += 1',
     '  count',
-    heldDeclaration,
   ].join('\n');
 
   it('reads a copy: the chain keeps its value when its source changes', async () => {
@@ -178,7 +176,7 @@ describe('running a redundant chain', () => {
   it('skips the arguments where the chain reads none', async () => {
     const body = [
       'let count = 0',
-      'const absent = held<Int?>(none)',
+      'const absent = none as Int?',
       '[absent?.plus(tick(&count)) ?? -1, count]',
     ];
     expect(await mainGives('Array<Int>', body.join('\n'), declarations)).toEqual([-1, 0]);

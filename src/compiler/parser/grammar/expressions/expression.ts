@@ -54,6 +54,7 @@ import {
   rangeParselet,
   removedFloorDivision,
   unaryParselet,
+  upcastParselet,
 } from './operators.ts';
 import type { InfixParselet, PrefixParselet } from './parselet.ts';
 import {
@@ -157,6 +158,7 @@ const infixParselets: Partial<Record<CursorKind, InfixParselet>> = {
   '{': braceParselet,
   identifier: shortFormParselet,
   is: isParselet,
+  as: upcastParselet,
   not: notInParselet,
   '..': rangeParselet(false),
   '..=': rangeParselet(true),
@@ -197,7 +199,8 @@ function extend(
   left: Expression,
   minLevel: PrecedenceLevel,
 ): Expression | undefined {
-  if (breakSeparatesItems(parser)) {
+  // A clause of the construct holding the operand ends it, as `as` ends a select case's future.
+  if (breakSeparatesItems(parser) || parser.cursor.atFollowingClause) {
     return undefined;
   }
   if (atPostfix(parser, '<')) {

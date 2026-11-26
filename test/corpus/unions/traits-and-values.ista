@@ -30,22 +30,19 @@ ista async fn worker(v: Int | String) -> String:
     case Int as n: `spawned:${n}`
     case String as s: `spawned:${s}`
 
-# A value held at the type written, whatever it holds, so narrowing knows nothing of it.
-fn held<T>(x: T) -> T: x
-
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const c1 = held<Contact>(Email{to: "cfo"})
-  const c2 = held<Contact>(Sms{number: "555"})
-  const x = held<Int | Email>(42)
-  const y = held<Int | Email>(Email{to: "ops"})
+  const c1 = Email{to: "cfo"} as Contact
+  const c2 = Sms{number: "555"} as Contact
+  const x = 42 as Int | Email
+  const y = Email{to: "ops"} as Int | Email
   const anyStr: any(Stringable) = y
   const d: Int? = optDefault<Int?>()
-  const a = held<Int | String>(1)
-  const b = held<Int | String>("1")
-  const c = held<Int | String>(1)
+  const a = 1 as Int | String
+  const b = "1" as Int | String
+  const c = 1 as Int | String
   const m: Map<Int | String, String> = [a: "num", b: "str"]
   const inst = spawn worker(9)
   const sp = match await inst.result():

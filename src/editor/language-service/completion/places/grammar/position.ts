@@ -282,8 +282,8 @@ function readAsType(tree: SyntaxTree, word: Token): boolean {
 }
 
 /**
- * What may go on after the operand right before the cursor: an infix word, `by` after a range
- * with no step, `as` after a `select` case's future (§3.1, §19.1, §15.4).
+ * What may go on after the operand right before the cursor: an infix word, and `by` after a range
+ * with no step (§3.1, §19.1).
  */
 function goingOn({ tree, before }: Cursor): readonly Word[] {
   if (before === undefined) {
@@ -292,12 +292,10 @@ function goingOn({ tree, before }: Cursor): readonly Word[] {
   const holding = nodesAt(tree, before.span.start);
   const ending = holding.filter((node) => extentIn(tree, node).end === before.span.end);
   const stepless = ending.some((node) => node.kind === 'Range' && node.step === undefined);
-  const future = holding.some((node) => node.kind === 'SelectCase' && ending.includes(node.future));
-  return [...infixWords, ...(stepless ? rangeWords : []), ...(future ? selectCaseWords : [])];
+  return [...infixWords, ...(stepless ? rangeWords : [])];
 }
 
 const rangeWords: readonly Word[] = ['by'];
-const selectCaseWords: readonly Word[] = ['as'];
 
 /** Whether `item` of `block` follows an item ending in an `if` chain that has no `else` yet. */
 function continuesIf(tree: SyntaxTree, block: SyntaxNode, item: SyntaxNode): boolean {

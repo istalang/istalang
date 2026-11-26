@@ -100,6 +100,10 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   Await: (binder, node, scope) => bindExpression(binder, node.operand, scope),
   Index: (binder, node, scope) => bindAll(binder, [node.target, node.index], scope),
   Range: (binder, node, scope) => bindAll(binder, [node.start, node.end, node.step], scope),
+  Upcast: (binder, node, scope) => {
+    bindExpression(binder, node.expression, scope);
+    binder.walk.type(binder, node.type, scope);
+  },
   Call: (binder, node, scope) => {
     bindNamed(binder, node.callee, scope, 'callee');
     bindAll(binder, writtenArgumentsOf(node), scope);

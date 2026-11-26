@@ -22,7 +22,7 @@ import type { TypeParameter } from '../declarations/index.ts';
 import type { Pattern } from '../patterns.ts';
 import type { Block } from '../statements/index.ts';
 import type { Identifier, Invalid, Missing, NodeOf } from '../tree/node.ts';
-import type { NamedType } from '../types/index.ts';
+import type { NamedType, TypeNode } from '../types/index.ts';
 import type { Call, NamedArgument, Reference, TypeApplication } from './calls.ts';
 import type { Lambda } from './lambdas.ts';
 import type { Literal, RegexLiteral, StringLiteral } from './literals/literals.ts';
@@ -269,6 +269,15 @@ export interface IsNot extends NodeOf<'IsNot'> {
   readonly pattern: Pattern;
 }
 
+/**
+ * `x as T`: `x` read as the wider type `T` it fits (§10.2), so what is known of `x` doesn't narrow
+ * the value; it never narrows `x` to a type `x` doesn't already fit.
+ */
+export interface Upcast extends NodeOf<'Upcast'> {
+  readonly expression: Expression;
+  readonly type: TypeNode;
+}
+
 /** `a..b`, `a..=b`, the open forms `..b`, `a..`, `..`, and any of them with `by step`. */
 export interface Range extends NodeOf<'Range'> {
   readonly start: Expression | undefined;
@@ -371,6 +380,7 @@ export type Expression =
   | ChainedComparison
   | Is
   | IsNot
+  | Upcast
   | Range
   | TemplateLiteral
   | BlockExpression

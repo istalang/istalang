@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { completionNamesAt } from '../../../../../../test/written-types.test-kit.ts';
 import { keywords } from '../../../../../compiler/syntax/tokens/index.ts';
 
-const infix = ['or', 'and', 'in', 'not', 'is'];
+const infix = ['or', 'and', 'in', 'not', 'is', 'as'];
 
 describe('completion offers the words that go on after what is written', () => {
   it.each([
@@ -84,11 +84,15 @@ describe('completion offers the words that go on after what is written', () => {
     ['`ista` starting a lambda', ['fn f():', '  const g = ista ‸', '  1'], ['fn', 'async']],
     ['`live` starting an argument', ['fn f():', '  f(live ‸)', '  1'], ['fn', 'async']],
     ['`ista` in a trait', ['trait T:', '  ista ‸'], ['fn', 'async']],
-    ['a range', ['fn f():', '  let r = 0..10 ‸', '  1'], ['or', 'and', 'in', 'not', 'is', 'by']],
+    [
+      'a range',
+      ['fn f():', '  let r = 0..10 ‸', '  1'],
+      ['or', 'and', 'in', 'not', 'is', 'as', 'by'],
+    ],
     [
       'a range with its step',
       ['fn f():', '  let r = 0..10 by 2 ‸', '  1'],
-      ['or', 'and', 'in', 'not', 'is'],
+      ['or', 'and', 'in', 'not', 'is', 'as'],
     ],
   ])('after %s', (_title, lines, words) => {
     expect(completionNamesAt(...lines)).toEqual(words);

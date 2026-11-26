@@ -199,6 +199,8 @@ export const expressionFlows: Handlers<FlowBuilder, CoreExpression, [], ValueId>
     return into;
   },
   Parenthesized: (builder, node) => builder.expression(node.expression),
+  // Its operand is fitted to the type written, as checking fitted it (index.ts `expression`).
+  Upcast: (builder, node) => builder.expression(node.expression),
   StructLiteral: structLiteral,
   NewStructLiteral: structLiteral,
   Lambda: closureOf,

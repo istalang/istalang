@@ -144,12 +144,14 @@ describe('computed constants', () => {
       'const wrapped: Int? = 1',
       'const missing: Int? = none',
       'const mixed: Array<Int | String> = [1, "a"]',
+      'const upcast = [1 as Int? | String, none as Int? | String]',
       '',
       "import * as runtime from 'runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
       '  const localWrapped: Int? = 1',
       '  const localMissing: Int? = none',
       '  const localMixed: Array<Int | String> = [1, "a"]',
-      '  (wrapped, missing, mixed) == (localWrapped, localMissing, localMixed)',
+      '  const localUpcast = [1 as Int? | String, none as Int? | String]',
+      '  (wrapped, missing, mixed, upcast) == (localWrapped, localMissing, localMixed, localUpcast)',
     ].join('\n');
     expect(await startToEnd(testRuntime(), compiledEncoded(main))).toEqual({
       kind: 'finished',

@@ -11,11 +11,10 @@ import {
   reportedNothing,
   reportedOnce,
 } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { heldDeclaration } from '../../../compile.test-kit.ts';
 import { inFunction, reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics as reports } from '../../diagnostics/index.ts';
 
-const lease = `shared struct Lease\nfn dispose(self: Lease): ()\nfn size(self: Lease) -> Int: 1\n${heldDeclaration}\n`;
+const lease = 'shared struct Lease\nfn dispose(self: Lease): ()\nfn size(self: Lease) -> Int: 1\n';
 
 const lines = (...body: string[]) => body.join('\n');
 
@@ -54,7 +53,7 @@ describe('dropped variables', () => {
     [
       'bound afresh by a branch on each pass',
       lines(
-        'const r = held<Result<Lease, String>>(Ok(new Lease{}))',
+        'const r = Ok(new Lease{}) as Result<Lease, String>',
         'for i in 0..2:',
         '  if r is Ok(t):',
         '    drop t',
@@ -104,7 +103,7 @@ describe('dropped variables', () => {
       lines(
         'let t = new Lease{}',
         'drop t',
-        'const u = held<String?>(none)',
+        'const u = none as String?',
         'const k = u?.at({ t = new Lease{}; 0 })',
         'const j = t.size()',
       ),
