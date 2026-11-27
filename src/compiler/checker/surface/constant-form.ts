@@ -16,7 +16,7 @@ import type { Annotation } from '../../syntax/items.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { NumericValue } from '../types/fitting/fit/numeric/index.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
-import { sameNormalFormSpelled } from '../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../types/parts/spellings.ts';
 import { laidOut, namedValues } from '../types/type/field-order.ts';
 import type {
   FieldMember,

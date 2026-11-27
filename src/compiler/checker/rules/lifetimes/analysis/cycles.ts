@@ -10,7 +10,7 @@
  *   reach the holder, so neither their types nor what they hold decide anything.
  */
 
-import { lessRelevant } from '../../../types/traits/sendability.ts';
+import { lessRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { decidingType } from '../escaping.ts';
 import type { NodeId } from '../reach-state.ts';

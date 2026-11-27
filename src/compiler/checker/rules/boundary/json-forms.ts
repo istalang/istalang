@@ -64,10 +64,10 @@ import {
 import type { FunctionCall, ResolvedCall } from '../../surface/resolved-call.ts';
 import { admitsNone } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { unaliased } from '../../types/parts/type-parts.ts';
+import { unaliased } from '../../types/parts/spellings.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { wellKnownConstraint } from '../../types/traits/constraints.ts';
+import { wellKnownConstraint } from '../../types/traits/constraints/index.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import { declaresDefault } from '../../types/type/field-defaults.ts';

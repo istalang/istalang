@@ -429,7 +429,7 @@ instantiation, and TypeScript falls back to overloads.
 ## Implementation notes
 
 1. **Products by position (structural).**
-   - `types/traits/struct-keys.ts`, already the one home for keys, reads a tuple's keys as `Int`
+   - `types/traits/fields/struct-keys.ts`, already the one home for keys, reads a tuple's keys as `Int`
      literals in position order.
      - `KeysType`'s left-out names become keys, and its base (`union-members.ts`) is `Int` for a
        tuple and `String` for a struct.
@@ -445,7 +445,7 @@ instantiation, and TypeScript falls back to overloads.
 2. **The tuple constraint (structural, removes code).**
    - The constraint model (`type/struct-constraint.ts`, `traits/known-constraints.ts`) gains a
      tuple form.
-   - Derived traits of products both ways (`traits/sendability.ts`).
+   - Derived traits of products both ways (`traits/derived/sendability.ts`).
    - `isPack` and its special cases go: three copies of "fills a pack", two `packOf`s, three
      derivations of a rest's kind.
    - Runs in parallel with 1.

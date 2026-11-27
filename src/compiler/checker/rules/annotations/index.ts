@@ -49,7 +49,7 @@ import {
 } from '../../surface/checked-annotation.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { sameForm } from '../../surface/constant-form.ts';
-import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/declared-fields.ts';

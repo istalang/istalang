@@ -30,7 +30,7 @@ import { type EqualitySide, equalityOf } from '../../../resolution/calls/equalit
 import { decidedBy } from '../../../rules/narrowing/index.ts';
 import { differenceOf, meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { keyOwnerOfValue } from '../../../types/traits/struct-keys.ts';
+import { keyOwnerOfValue } from '../../../types/traits/fields/struct-keys.ts';
 import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
 import { isWrittenLiteralOrNone } from '../../../types/written/written-literals.ts';
 

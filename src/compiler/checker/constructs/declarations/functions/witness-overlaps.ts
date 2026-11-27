@@ -29,7 +29,10 @@ import { signatureOf } from '../../../resolution/choosing/choice.ts';
 import { chooseWitness, coveredUnion } from '../../../resolution/conformance/declared-witness.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/root-goals.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { constraintSubstitution, requiredFunctions } from '../../../types/traits/constraints.ts';
+import {
+  constraintSubstitution,
+  requiredFunctions,
+} from '../../../types/traits/constraints/index.ts';
 import { parameterType, type Type, type UnionType } from '../../../types/type/index.ts';
 
 /** A member two union functions of one trait both cover, and the other function, of `union`. */

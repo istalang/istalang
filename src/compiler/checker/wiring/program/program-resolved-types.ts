@@ -7,7 +7,7 @@ import type { EntryTable } from '../../../../foundation/structures/memo/entries/
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import type { Type } from '../../types/type/index.ts';
 import { resolveTypeNode } from '../../types/written/resolve-type.ts';
 

@@ -10,39 +10,28 @@
  *   order of functions (`RequirementOrigin`), which is how a call to one and the witness that
  *   satisfies it find each other per instantiation.
  * - What a type meets by what it is, its fields and requirements included, is
- *   known-constraints.ts's; struct constraints (§8.1) are resolved in struct-constraints.ts.
+ *   ../known-constraints.ts's; struct constraints (§8.1) are resolved in ../struct-constraints.ts.
  */
 
-import type { WellKnownDeclaration } from '../../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { namesTrait } from '../../../binder/entities/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
-import { lastName } from '../../../syntax/tree/node.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { FieldDeclaration } from '../../../syntax/types/structs.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { RequirementOrigin } from '../../surface/resolved-call.ts';
-import { kindOfFunction } from '../marks/function-kinds.ts';
-import {
-  type Substitution,
-  substitute,
-  substitutionFor,
-  traitAsAny,
-} from '../parts/substitution.ts';
-import { plainSend } from '../type/function-qualifiers.ts';
-import { functionType } from '../type/function-types.ts';
-import type { Constraint, FunctionType, OpenKey, Type } from '../type/index.ts';
-import { parameterType } from '../type/index.ts';
-import type { AssociatedBounds } from '../type/struct-constraint-model.ts';
-import { noteChecks, typeArgumentsFor } from '../written/type-arguments.ts';
+import type { WellKnownDeclaration } from '../../../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { namesTrait } from '../../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import { lastName } from '../../../../syntax/tree/node.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { RequirementOrigin } from '../../../surface/resolved-call.ts';
+import { kindOfFunction } from '../../marks/function-kinds.ts';
+import { type Substitution, substitutionFor, traitAsAny } from '../../parts/substitution.ts';
+import { plainSend } from '../../type/function-qualifiers.ts';
+import { functionType } from '../../type/function-types.ts';
+import type { Constraint, FunctionType, OpenKey, Type } from '../../type/index.ts';
+import { parameterType } from '../../type/index.ts';
+import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';
 
 /** The well-known trait `declaration` names, as a constraint with no type arguments. */
 export function wellKnownConstraint(
@@ -154,93 +143,6 @@ export function requiredFunctions(trait: TraitDeclaration): readonly FunctionDec
   return trait.members.filter((member) => member.kind === 'FunctionDeclaration');
 }
 
-/** The fields a trait requires (§8.2). */
-export function requiredFields(trait: TraitDeclaration): readonly FieldDeclaration[] {
-  return trait.members.filter((member) => member.kind === 'FieldDeclaration');
-}
-
-/**
- * What a trait's requirements hold (§8.2), in its own parameters and `Self`: each required function,
- * as the function type a call through the trait makes with the bounds of its own type parameters,
- * each required field's type, and each required associated type's bounds. The one list of a trait's
- * parts its readers walk.
- */
-export interface RequirementParts {
-  readonly functions: readonly {
-    readonly type: FunctionType;
-    readonly ownBounds: readonly AssociatedBounds[];
-  }[];
-  readonly fields: readonly Type[];
-  readonly associated: readonly AssociatedBounds[];
-}
-
-/**
- * What `trait`'s requirements are, in its own parameters and `Self`: each required function's type,
- * as a call through the trait makes it, beside its declaration, each required field's type, and each
- * required associated type's bounds. The one list variance and `RequirementParts` walk.
- */
-export function requiredTypes(
-  checker: Pick<
-    CheckerContext,
-    'associatedBoundsOf' | 'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
-  >,
-  trait: TraitDeclaration,
-): {
-  readonly functions: readonly {
-    readonly declaration: FunctionDeclaration;
-    readonly type: FunctionType;
-  }[];
-  readonly fields: readonly Type[];
-  readonly associated: readonly AssociatedBounds[];
-} {
-  return {
-    functions: requiredFunctions(trait).map((declaration) => ({
-      declaration,
-      type: requirementType(checker, declaration),
-    })),
-    fields: requiredFields(trait).map((field) => declaredFieldType(checker, trait, field)),
-    associated: requiredAssociatedTypes(trait).map((each) => checker.associatedBoundsOf(each)),
-  };
-}
-
-/** What `trait`'s requirements hold (`RequirementParts`). */
-export function requirementParts(
-  checker: Pick<
-    CheckerContext,
-    | 'associatedBoundsOf'
-    | 'constraintsOf'
-    | 'kindOf'
-    | 'memberUnionOf'
-    | 'moduleOf'
-    | 'parametersOf'
-    | 'resolveType'
-    | 'resultOf'
-    | 'structConstraintsOf'
-  >,
-  trait: TraitDeclaration,
-): RequirementParts {
-  const { functions, fields, associated } = requiredTypes(checker, trait);
-  return {
-    functions: functions.map(({ declaration, type }) => ({
-      type,
-      ownBounds: typeParametersOf(declaration.typeParameters).map((own) => ({
-        traits: checker.constraintsOf(own),
-        structs: checker.structConstraintsOf(own),
-        memberOf: checker.memberUnionOf(own),
-      })),
-    })),
-    fields,
-    associated,
-  };
-}
-
-/** The associated types a trait requires (§8.2). */
-export function requiredAssociatedTypes(
-  trait: TraitDeclaration,
-): readonly RequiredAssociatedType[] {
-  return trait.members.filter((member) => member.kind === 'RequiredAssociatedType');
-}
-
 /**
  * The `member`-th function of `constraint`'s trait, `declaration`, required on `on`, a type only an
  * instantiation decides (`awaitsInstantiation`): its witness is the one that type meets the trait
@@ -266,15 +168,6 @@ export function constraintSubstitution(constraint: Constraint, constrained: Type
   ]);
 }
 
-/** The type `trait` declares its required `field` to have, in its own parameters and `Self`. */
-export function declaredFieldType(
-  checker: Pick<CheckerContext, 'resolveType' | 'moduleOf'>,
-  trait: TraitDeclaration,
-  field: FieldDeclaration,
-): Type {
-  return checker.resolveType(checker.moduleOf(trait), field.type);
-}
-
 /**
  * `required`, a function a trait requires, as the function type a call through the trait makes, in
  * its own parameters and `Self` (§8.2): what it takes, its receiver first unless it is static, and
@@ -290,18 +183,4 @@ export function requirementType(
     parameters: checker.parametersOf(required).map(({ type, reference }) => ({ type, reference })),
     result: checker.resultOf(required),
   });
-}
-
-/** The type `constraint` requires its trait's `field` to have, for the type `constrained`. */
-export function requiredFieldType(
-  checker: CheckerContext,
-  constraint: Constraint,
-  field: FieldDeclaration,
-  constrained: Type,
-): Type {
-  return substitute(
-    declaredFieldType(checker, constraint.trait, field),
-    constraintSubstitution(constraint, constrained),
-    checker.typeRules,
-  );
 }

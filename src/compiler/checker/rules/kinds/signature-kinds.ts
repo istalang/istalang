@@ -31,12 +31,8 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { kindText } from '../../resolution/applying/call-kinds.ts';
 import { isHostExtern } from '../../surface/host-externs.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import {
-  isOneKind,
-  isSimpleMark,
-  kindOfFunction,
-  namedMarkOf,
-} from '../../types/marks/function-kinds.ts';
+import { kindOfFunction, namedMarkOf } from '../../types/marks/function-kinds.ts';
+import { isOneKind, isSimpleMark } from '../../types/marks/marks.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { persistenceOf } from '../../types/type/mark-orders.ts';

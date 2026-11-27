@@ -39,13 +39,13 @@ import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { LaidOutField, VariantMember } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { TypeExpansion } from '../../../rules/expansion/types.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import {
   noSubstitution,
   type Substitution,
   substitute,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
-import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/field-order.ts';
 import { mapRowFields, withFieldType } from '../../../types/type/field-projections.ts';

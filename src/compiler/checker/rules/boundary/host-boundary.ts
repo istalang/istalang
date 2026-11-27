@@ -22,8 +22,8 @@ import { meets } from '../../resolution/conformance/root-goals.ts';
 import { isHostExtern } from '../../surface/host-externs.ts';
 import { type JsonDirection, jsonTraits } from '../../surface/json-form.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { wellKnownConstraint } from '../../types/traits/constraints.ts';
-import { isSendable } from '../../types/traits/sendability.ts';
+import { wellKnownConstraint } from '../../types/traits/constraints/index.ts';
+import { isSendable } from '../../types/traits/derived/sendability.ts';
 import { outcomeOf } from '../../types/type/futures.ts';
 import type { Type } from '../../types/type/index.ts';
 

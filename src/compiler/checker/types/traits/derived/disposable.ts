@@ -6,13 +6,13 @@
  * rules that dispose read one answer.
  */
 
-import { disposeFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
-import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import type { Type } from '../type/index.ts';
-import { askGuaranteed, type Guaranteed } from '../type/value-guarantees.ts';
-import { requiredFunctions } from './constraints.ts';
-import { knownConstraints } from './known-constraints.ts';
+import { disposeFunction } from '../../../../../foundation/language/well-known/implicit-calls.ts';
+import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import type { Type } from '../../type/index.ts';
+import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
+import { requiredFunctions } from '../constraints/index.ts';
+import { knownConstraints } from '../known-constraints.ts';
 
 /** Whether a type known by its constraints requires a `dispose`, as `Disposable` does. */
 const requiresDispose = (checker: CheckerContext, type: Type): boolean =>

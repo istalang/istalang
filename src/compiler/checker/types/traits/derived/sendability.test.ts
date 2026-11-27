@@ -5,12 +5,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { lines } from '../../../parser/parse.test-kit.ts';
-import { reported } from '../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { checkedMain } from '../../lookup/lookup.test-kit.ts';
-import { typeText } from '../text/type-text.ts';
+import { reportedOnce } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { lines } from '../../../../parser/parse.test-kit.ts';
+import { reported } from '../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
+import { typeText } from '../../text/type-text.ts';
 
 const { captureBeyondSendability, notConforming } = checkerDiagnostics;
 

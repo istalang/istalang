@@ -78,9 +78,9 @@ import type { CheckedBody } from '../../surface/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
-import { resolveAnyType } from '../../types/traits/any-types.ts';
-import { boundKindsOf } from '../../types/traits/data-kind.ts';
-import { declaredMemberUnionOf } from '../../types/traits/struct-keys.ts';
+import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
+import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
+import { declaredMemberUnionOf } from '../../types/traits/fields/struct-keys.ts';
 import type { Constraint, NominalType, Type } from '../../types/type/index.ts';
 import type {
   AssociatedBounds,

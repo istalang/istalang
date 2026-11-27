@@ -10,11 +10,11 @@
  * - The function's own name, a local `fn`'s or a named lambda's, is declared before the body is
  *   checked when the result is known, so the body may call it; otherwise calling it is recursion
  *   needing a declared result (functions.ts).
- * - Its `Send` is the least its captures allow (types/traits/sendability.ts): sendable when every
- *   capture is a copy of a sendable value, inert when every one reaches no disposable. A captured
- *   `let` counts as its cell (§6.4), so a function capturing one is inert at best (§17.1). Inside its
- *   own body, its name has the plain type, since what it captures is known only once the body is
- *   checked.
+ * - Its `Send` is the least its captures allow (types/traits/derived/sendability.ts): sendable when
+ *   every capture is a copy of a sendable value, inert when every one reaches no disposable. A
+ *   captured `let` counts as its cell (§6.4), so a function capturing one is inert at best (§17.1).
+ *   Inside its own body, its name has the plain type, since what it captures is known only once the
+ *   body is checked.
  * - The type is recorded with the parameters and captures for lowering (`functionOf`).
  */
 
@@ -38,7 +38,8 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { blockTail, type Produced } from '../../rules/agreement.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/checked-function.ts';
-import { isOneKind, kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { isOneKind } from '../../types/marks/marks.ts';
 import { plainSend } from '../../types/type/function-qualifiers.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';

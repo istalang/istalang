@@ -22,7 +22,7 @@ import type { Variants } from '../contexts/narrowing.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries, TypeMembers } from '../surface/denotation.ts';
-import { isSimpleKindBound } from '../types/traits/data-kind.ts';
+import { isSimpleKindBound } from '../types/traits/derived/data-kind.ts';
 import { knownConstraints } from '../types/traits/known-constraints.ts';
 import type { Constraint, Type } from '../types/type/index.ts';
 import { readsThroughConstraints } from '../types/type/value-guarantees.ts';

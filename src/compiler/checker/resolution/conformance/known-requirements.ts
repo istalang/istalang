@@ -16,7 +16,7 @@ import {
   constraintSubstitution,
   type Requirement,
   requiredFunctions,
-} from '../../types/traits/constraints.ts';
+} from '../../types/traits/constraints/index.ts';
 import { knownConstraints } from '../../types/traits/known-constraints.ts';
 import type { ComputedType } from '../../types/type/computed-types.ts';
 import {

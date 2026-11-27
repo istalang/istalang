@@ -16,8 +16,8 @@ import { meets } from '../../resolution/conformance/root-goals.ts';
 import { jsonTraits } from '../../surface/json-form.ts';
 import type { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { typeText } from '../text/type-text.ts';
-import { wellKnownConstraint } from '../traits/constraints.ts';
-import { isDisposable } from '../traits/disposable.ts';
+import { wellKnownConstraint } from '../traits/constraints/index.ts';
+import { isDisposable } from '../traits/derived/disposable.ts';
 import type { Type } from '../type/index.ts';
 import { heldView, typesHeld } from './value-walk.ts';
 

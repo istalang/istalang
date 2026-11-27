@@ -24,13 +24,10 @@ import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { memberHolding } from '../../types/identity/identity.ts';
-import { isMarkVariable, isSimpleMark } from '../../types/marks/function-kinds.ts';
+import { isMarkVariable, isSimpleMark } from '../../types/marks/marks.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
-import {
-  constraintSubstitution,
-  requiredFieldType,
-  requiredFunctions,
-} from '../../types/traits/constraints.ts';
+import { constraintSubstitution, requiredFunctions } from '../../types/traits/constraints/index.ts';
+import { requiredFieldType } from '../../types/traits/constraints/required-members.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Constraint, Type, UnionType } from '../../types/type/index.ts';

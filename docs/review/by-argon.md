@@ -49,7 +49,7 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
 #### 1.4 Recursive Type-Graph Property Queries (`sendability.ts`, `json-forms/index.ts`, `struct-rules.ts`, `types/properties/held.ts`)
 
 - **Current narrow scope:** Four separate modules walk composite and nominal `Type` graphs:
-  - `isSendable` (`src/compiler/checker/types/traits/sendability.ts`, tracking cycles via `Set<string>` of `typeKey`)
+  - `isSendable` (`src/compiler/checker/types/traits/derived/sendability.ts`, tracking cycles via `Set<string>` of `typeKey`)
   - `JsonForms.problemOf` (`src/compiler/checker/rules/json-forms/index.ts`, tracking cycles via `Set<string>` of `typeKey`)
   - `checkFiniteFields` (`src/compiler/checker/constructs/declarations/layout/struct-rules.ts`, tracking cycles via `Set<StructDeclaration>`)
   - `heldType` (`src/compiler/checker/types/properties/held.ts`, taking no `CheckerContext`, keeping no cycle set, and **skipping declared `StructDeclaration` and `EnumDeclaration` fields**).

@@ -30,7 +30,7 @@ import {
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { isSimpleMark } from '../../../types/marks/function-kinds.ts';
+import { isSimpleMark } from '../../../types/marks/marks.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { AwaitedType } from '../../../types/type/futures.ts';
 import { futureOf, resolvedThrough } from '../../../types/type/futures.ts';

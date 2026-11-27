@@ -13,23 +13,23 @@
  *   (`withKindBound`), as simple is never written, so a type giving one data of another kind fails
  *   where it meets the trait or the constraint, naming the bound to widen; an associated type
  *   bounded to members instead is of their kinds, which the members say.
- * - A type known by its constraints is of the marks they allow (constraint-implication.ts); any
+ * - A type known by its constraints is of the marks they allow (../constraint-implication.ts); any
  *   other is of the kinds its values hold.
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import { unionOf } from '../algebra/index.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { isSimpleMark } from '../marks/function-kinds.ts';
-import { typeText } from '../text/type-text.ts';
-import type { Constraint, Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
-import { aboveBottom, simpleMark } from '../type/mark-orders.ts';
-import type { ConstraintSet, EntryRule } from '../type/struct-constraint-model.ts';
-import { isWellKnownTrait } from '../type/well-known.ts';
-import { marksAllowedBy } from './constraint-implication.ts';
-import { knownConstraints, structConstraintsOn } from './known-constraints.ts';
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { unionOf } from '../../algebra/index.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import { isSimpleMark } from '../../marks/marks.ts';
+import { typeText } from '../../text/type-text.ts';
+import type { Constraint, Type } from '../../type/index.ts';
+import { membersOf } from '../../type/index.ts';
+import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';
+import type { ConstraintSet, EntryRule } from '../../type/struct-constraint-model.ts';
+import { isWellKnownTrait } from '../../type/well-known.ts';
+import { marksAllowedBy } from '../constraint-implication.ts';
+import { knownConstraints, structConstraintsOn } from '../known-constraints.ts';
 
 /**
  * The kinds the values of `type`, a type known by its constraints, may hold: the marks its bounds
@@ -71,11 +71,11 @@ function boundMarksOf(checker: CheckerContext, type: Type): readonly Type[] | un
 
 /**
  * The marks a value meeting `constraints` may be of; undefined where nothing bounds them. Its
- * traits allow some (constraint-implication.ts). Its struct constraints say the kinds of the fields
- * they name or cover, a value holding kinded data at any depth being of its kind (§9.1), so it may
- * be of any of those, and simple only where every field they name may be. A struct constraint is
- * open, though: the fields it doesn't name may hold more, so it never narrows what the traits
- * allow, but takes simple from them where a field it names can't be simple.
+ * traits allow some (../constraint-implication.ts). Its struct constraints say the kinds of the
+ * fields they name or cover, a value holding kinded data at any depth being of its kind (§9.1), so
+ * it may be of any of those, and simple only where every field they name may be. A struct
+ * constraint is open, though: the fields it doesn't name may hold more, so it never narrows what
+ * the traits allow, but takes simple from them where a field it names can't be simple.
  */
 function marksMeeting(
   checker: CheckerContext,

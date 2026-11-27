@@ -15,7 +15,7 @@ import type { FieldPass, InstantiationReads } from '../../../surface/checked-bod
 import type { FitStep } from '../../../surface/checked-fit.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
-import { keyName } from '../../../types/traits/struct-keys.ts';
+import { keyName } from '../../../types/traits/fields/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/field-order.ts';
 import { membersOf, type ParameterKey, type Type } from '../../../types/type/index.ts';

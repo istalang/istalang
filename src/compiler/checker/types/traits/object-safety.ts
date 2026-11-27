@@ -12,7 +12,7 @@
  * A constraint is judged as written after `any`, its trait's own `Self` standing for each value's
  * type, so the trait's parameters count as `Self` where its arguments make them so (`C = Self`).
  * Its fields and functions are read through the constraint as conformance reads them
- * (constraints.ts).
+ * (constraints/index.ts).
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -22,12 +22,8 @@ import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { Constraint, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
-import {
-  constraintSubstitution,
-  requiredFields,
-  requiredFieldType,
-  requiredFunctions,
-} from './constraints.ts';
+import { constraintSubstitution, requiredFunctions } from './constraints/index.ts';
+import { requiredFields, requiredFieldType } from './constraints/required-members.ts';
 
 /**
  * Why `constraint`, written with its trait's own `Self` (as after `any`), can't be met through

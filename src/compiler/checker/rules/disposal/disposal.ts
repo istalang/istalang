@@ -1,9 +1,9 @@
 /**
  * Who disposes a disposable value (§16). A type is disposable when a `dispose` takes it as `self`:
- * structural conformance to `Disposable` (§8.4), with no list kept anywhere else; whether a type
- * is reads what this finds (types/traits/disposable.ts). Only a value with an identity of its own
- * can be, so only a shared struct (§5.4) or an extern type, whose values are objects the runtime
- * keeps.
+ * structural conformance to `Disposable` (§8.4), with no list kept anywhere else; whether a type is
+ * reads what this finds (types/traits/derived/disposable.ts). Only a value with an identity of its
+ * own can be, so only a shared struct (§5.4) or an extern type, whose values are objects the
+ * runtime keeps.
  *
  * - An extern `dispose` that a std module declares beside its type, as the prelude does for
  *   `Future` and `Slot`, is the runtime's to perform.
@@ -37,7 +37,8 @@ import { checkedChildrenOf } from '../../surface/checked-body.ts';
 import { isHostExtern, isHostType } from '../../surface/host-externs.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { isSimpleMark, kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { isSimpleMark } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';

@@ -49,11 +49,11 @@ import {
 } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { constraintText, typeText } from '../../../types/text/type-text.ts';
+import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
 import {
   declaredFieldType,
   requiredFields,
-  requiredFunctions,
-} from '../../../types/traits/constraints.ts';
+} from '../../../types/traits/constraints/required-members.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import { knownConstraints } from '../../../types/traits/known-constraints.ts';
 import {

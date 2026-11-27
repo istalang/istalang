@@ -18,7 +18,11 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import { declaredMemberUnionOf, isKeyWithin, keyName } from '../../types/traits/struct-keys.ts';
+import {
+  declaredMemberUnionOf,
+  isKeyWithin,
+  keyName,
+} from '../../types/traits/fields/struct-keys.ts';
 import { membersOf, type Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';

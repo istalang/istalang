@@ -14,7 +14,7 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { heldType } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isDisposable } from '../../types/traits/disposable.ts';
+import { isDisposable } from '../../types/traits/derived/disposable.ts';
 import { awaitedOf } from '../../types/type/futures.ts';
 import type { Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';

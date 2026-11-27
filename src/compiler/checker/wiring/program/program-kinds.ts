@@ -8,7 +8,7 @@ import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { functionKindOf } from '../../types/marks/function-kinds.ts';
-import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { qualifierParameterOf } from '../../types/properties/qualifiers.ts';
 import {
   composedKindsOf,

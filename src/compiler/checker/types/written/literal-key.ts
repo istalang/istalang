@@ -14,7 +14,7 @@ import {
   nameableField,
 } from '../../surface/checked-field.ts';
 import { unionOf } from '../algebra/index.ts';
-import { awaitsInstantiation } from '../parts/type-parts.ts';
+import { awaitsInstantiation } from '../parts/knowing.ts';
 import {
   type AssociatedUse,
   aliasedAs,

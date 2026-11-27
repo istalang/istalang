@@ -21,7 +21,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import { constraintSubstitution } from '../../types/traits/constraints.ts';
+import { constraintSubstitution } from '../../types/traits/constraints/index.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import { lacks, type Meeting } from './meetings.ts';
 import type { Failure } from './witness-outcomes.ts';

@@ -23,7 +23,7 @@ import type { Relevance } from '../../../contexts/context.ts';
 import type { WrittenFit } from '../../../surface/checked-fit.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
 import type { FunctionCall, RequirementCall } from '../../../surface/resolved-call.ts';
-import { moreRelevant } from '../../../types/traits/sendability.ts';
+import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { cycleRelevance } from '../escaping.ts';
 import type { Violation } from '../finding.ts';

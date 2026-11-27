@@ -7,14 +7,19 @@
  * read the rule `isOneMember` states.
  */
 
+import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
+import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import { parentOf } from '../../../syntax/tree/traversal.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { hasMember } from '../identity/identity.ts';
-import { isSimpleMark, kindHolderName, standsForOneKind } from '../marks/function-kinds.ts';
+import { isSimpleMark, standsForOneKind } from '../marks/marks.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
+import { membersOf, namesOneType } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
@@ -64,4 +69,72 @@ export function standsForMember(
         ),
   );
   return false;
+}
+
+/** How a message names what the kind parameter `parameter` is the kind of: its declaration. */
+function kindHolderName(
+  lookup: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
+  parameter: TypeParameter,
+): string {
+  const owner = declaringOf(lookup, parameter);
+  if (owner === undefined) {
+    return `'${parameter.name.text}'`;
+  }
+  return owner.kind === 'FunctionDeclaration'
+    ? `'${declaredFunctionName(owner)}'`
+    : `'${owner.name.text}'`;
+}
+
+/** The declarations that write type parameters. */
+type GenericDeclaration = Extract<
+  Declaration,
+  {
+    kind:
+      | 'FunctionDeclaration'
+      | 'StructDeclaration'
+      | 'SharedStructDeclaration'
+      | 'EnumDeclaration'
+      | 'ExternStructDeclaration'
+      | 'TraitDeclaration'
+      | 'TypeAliasDeclaration';
+  }
+>;
+
+const genericKinds: ReadonlySet<string> = new Set<GenericDeclaration['kind']>([
+  'FunctionDeclaration',
+  'StructDeclaration',
+  'SharedStructDeclaration',
+  'EnumDeclaration',
+  'ExternStructDeclaration',
+  'TraitDeclaration',
+  'TypeAliasDeclaration',
+]);
+
+function isGenericDeclaration(node: SyntaxNode): node is SyntaxNode & GenericDeclaration {
+  return genericKinds.has(node.kind);
+}
+
+/** The declaration whose type parameter `parameter` is. */
+function declaringOf(
+  lookup: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
+  parameter: TypeParameter,
+): GenericDeclaration | undefined {
+  const tree = lookup.inputs.treeOf(lookup.moduleOf(parameter));
+  for (let node = parentOf(tree, parameter); node !== undefined; node = parentOf(tree, node)) {
+    if (isGenericDeclaration(node)) {
+      return node;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Whether the member parameter `parameter` is written of a type standing for one type already
+ * (`S in S`, `A in B, B in A`, `K in W.Mode`): a mistake (§8.1).
+ */
+export function namesMemberParameter(checker: CheckerContext, parameter: TypeParameter): boolean {
+  return (
+    parameter.memberOf !== undefined &&
+    namesOneType(checker.resolveType(checker.moduleOf(parameter), parameter.memberOf))
+  );
 }

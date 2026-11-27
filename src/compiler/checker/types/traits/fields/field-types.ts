@@ -14,8 +14,8 @@ import { literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../type/primitives.ts';
 import { askLaidOut } from '../../type/value-guarantees.ts';
 import { entryRules, fieldBoundsOf } from '../known-constraints.ts';
-import { isKeyWithin, isStructType, keyName, rowKeys } from '../struct-keys.ts';
 import { mappedFields } from './mapped-fields.ts';
+import { isKeyWithin, isStructType, keyName, rowKeys } from './struct-keys.ts';
 
 interface RowValue {
   /** True when the selected key is a single name established in every instance. */

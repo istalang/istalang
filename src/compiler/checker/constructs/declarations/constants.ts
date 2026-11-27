@@ -29,7 +29,7 @@ import { computeConstant, refusalOf } from '../../rules/computation/index.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import type { TargetBinding } from '../../surface/checked-pattern.ts';
 import { formAt, sameForm } from '../../surface/constant-form.ts';
-import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 

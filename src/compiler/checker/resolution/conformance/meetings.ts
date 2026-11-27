@@ -15,11 +15,11 @@ import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { requiredFunctions } from '../../types/traits/constraints/index.ts';
 import {
   requiredFields,
   requiredFieldType,
-  requiredFunctions,
-} from '../../types/traits/constraints.ts';
+} from '../../types/traits/constraints/required-members.ts';
 import { fieldOf } from '../../types/traits/fields/field-reads.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import {

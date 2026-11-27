@@ -9,7 +9,7 @@
  * - A part's own level (`ownSendability`), apart from what it holds: a disposable's is `plain`; a
  *   function's is its `Send`; a handle's whose identity stays in its instance or process is
  *   `inert` (§5.4, properties/handles.ts); a type known by its constraints is what they imply
- *   (constraint-implication.ts); anything else's is `sendable`, below every other.
+ *   (../constraint-implication.ts); anything else's is `sendable`, below every other.
  * - A type's level joins its held parts', by `Sendability`'s order (type/mark-orders.ts): a struct,
  *   enum, tuple or extern value by its parts (an extern value's type arguments, since it crosses as
  *   JSON), a `sendable` handle by its type arguments. A recursive type is sendable unless something
@@ -30,18 +30,18 @@
  * a `dispose` makes disposable has one, yet isn't sendable: its values have an identity.
  */
 
-import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { CheckerContext, Relevance, ValueSendability } from '../../contexts/context.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { isConfined } from '../properties/handles.ts';
-import { foldValue, heldView } from '../properties/value-walk.ts';
-import { isOpaque } from '../type/computed-types.ts';
-import { inertSend, plainSend, sendableSend } from '../type/function-qualifiers.ts';
-import type { Type } from '../type/index.ts';
-import { qualifierMeet, sendabilityOrder } from '../type/mark-orders.ts';
-import { impliedSendability } from './constraint-implication.ts';
+import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+import type { CheckerContext, Relevance, ValueSendability } from '../../../contexts/context.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import { isConfined } from '../../properties/handles.ts';
+import { foldValue, heldView } from '../../properties/value-walk.ts';
+import { isOpaque } from '../../type/computed-types.ts';
+import { inertSend, plainSend, sendableSend } from '../../type/function-qualifiers.ts';
+import type { Type } from '../../type/index.ts';
+import { qualifierMeet, sendabilityOrder } from '../../type/mark-orders.ts';
+import { impliedSendability } from '../constraint-implication.ts';
+import { knownConstraints } from '../known-constraints.ts';
 import { isDisposable } from './disposable.ts';
-import { knownConstraints } from './known-constraints.ts';
 
 /** Whether values of `type` may leave an instance for another. */
 export function isSendable(checker: CheckerContext, type: Type): boolean {

@@ -15,7 +15,7 @@ import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts
 import {
   sameNormalFormSpelled,
   unaliased,
-} from '../../src/compiler/checker/types/parts/type-parts.ts';
+} from '../../src/compiler/checker/types/parts/spellings.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
 import { resolveWrittenTypes } from '../written-types.test-kit.ts';

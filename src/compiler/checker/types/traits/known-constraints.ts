@@ -27,10 +27,11 @@ import type { Constraint, Type, TypeParameterType, VariableType } from '../type/
 import { parameterType, typeParameterOf } from '../type/index.ts';
 import type { EntryRule, StructConstraintModel } from '../type/struct-constraint-model.ts';
 import { askGuaranteed, type Guaranteed } from '../type/value-guarantees.ts';
-import { constraintSubstitution, requiredAssociatedTypes } from './constraints.ts';
+import { constraintSubstitution } from './constraints/index.ts';
+import { requiredAssociatedTypes } from './constraints/required-members.ts';
 import { FieldBounds } from './fields/field-bounds.ts';
 import { mappedFields } from './fields/mapped-fields.ts';
-import { keyMembers } from './struct-keys.ts';
+import { keyMembers } from './fields/struct-keys.ts';
 
 /**
  * The constraints `type` meets by what it is, each with `Self` the type itself: a type parameter's,

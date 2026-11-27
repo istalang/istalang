@@ -59,8 +59,9 @@ import { preferringNumericBases, reshapesArguments, unsettledMisfit } from './ti
 
 /**
  * What a candidate takes and gives, with a requirement's trait mapped
- * (types/traits/constraints.ts). Choosing never looks at results (§6.3), and a result may only be
- * known by checking a body, so `result` is computed only when asked, for the function chosen.
+ * (types/traits/constraints/index.ts). Choosing never looks at results (§6.3), and a result may
+ * only be known by checking a body, so `result` is computed only when asked, for the function
+ * chosen.
  */
 export interface Signature {
   readonly declaration: FunctionDeclaration;
@@ -89,7 +90,7 @@ export type Choice =
 /**
  * The signature of `declaration`, with a requirement's trait mapped by `substitution`; a trait's
  * parameters it leaves `inferred` are found as the function's own are, after them, so type
- * arguments written at the call give the function's own (types/traits/constraints.ts
+ * arguments written at the call give the function's own (types/traits/constraints/index.ts
  * `Requirement`).
  */
 export function signatureOf(

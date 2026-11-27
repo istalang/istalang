@@ -33,8 +33,8 @@ import type {
   EntryRule,
   StructConstraintModel,
 } from '../type/struct-constraint-model.ts';
-import { type ConstraintSite, resolveConstraint } from './constraints.ts';
-import { withKindBound } from './data-kind.ts';
+import { type ConstraintSite, resolveConstraint } from './constraints/index.ts';
+import { withKindBound } from './derived/data-kind.ts';
 
 /**
  * The constraints `nodes` write after `is`, resolved in `module`, each trait's `Self` standing

@@ -7,8 +7,8 @@
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Type } from '../../type/index.ts';
 import type { EntryRule, StructConstraintModel } from '../../type/struct-constraint-model.ts';
-import { commonRules } from '../common-entry-rules.ts';
-import { keyMembers, keyName } from '../struct-keys.ts';
+import { commonRules } from './common-entry-rules.ts';
+import { keyMembers, keyName } from './struct-keys.ts';
 
 export class FieldBounds {
   readonly #models: readonly StructConstraintModel[];

@@ -14,7 +14,7 @@ import { type FieldMember, keyParameter, shapeType, type Type } from '../../type
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import type { EntryRule, StructConstraintModel } from '../../type/struct-constraint-model.ts';
 import { keyedFieldType } from '../../type/type-rules.ts';
-import { isKeyWithin, keyName, partitionKeys, rowKeys, withoutKeys } from '../struct-keys.ts';
+import { isKeyWithin, keyName, partitionKeys, rowKeys, withoutKeys } from './struct-keys.ts';
 
 /** Outer arguments and the selected key are substituted together, before resolving any index. */
 function fieldValue(

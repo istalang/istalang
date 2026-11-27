@@ -1,10 +1,11 @@
 /**
- * Why a closure doesn't fit where a sendable or inert function is taken (§6.4, §17.1): it captures a
- * value that sendability doesn't allow (types/traits/sendability.ts). Where a closure, a lambda or a
- * local `fn` named, doesn't fit the expected function type only for its sendability, each capture
- * of a type beyond the expected one is reported where the function first uses it, rather than the
- * two function types. A captured `let` is its cell, which no sendable function captures: where the
- * value it holds would be capturable, it is reported with the `const` copying it (§17.1).
+ * Why a closure doesn't fit where a sendable or inert function is taken (§6.4, §17.1): it captures
+ * a value that sendability doesn't allow (types/traits/derived/sendability.ts). Where a closure, a
+ * lambda or a local `fn` named, doesn't fit the expected function type only for its sendability,
+ * each capture of a type beyond the expected one is reported where the function first uses it,
+ * rather than the two function types. A captured `let` is its cell, which no sendable function
+ * captures: where the value it holds would be capturable, it is reported with the `const` copying
+ * it (§17.1).
  */
 
 import { localFunctionOf } from '../../../binder/entities/variables.ts';
@@ -15,7 +16,7 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { NestedFunction } from '../../surface/checked-function.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isCapturableBy } from '../../types/traits/sendability.ts';
+import { isCapturableBy } from '../../types/traits/derived/sendability.ts';
 import { modifiersOf } from '../../types/type/function-qualifiers.ts';
 import { functionType } from '../../types/type/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';

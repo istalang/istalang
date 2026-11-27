@@ -40,10 +40,10 @@ import {
 } from '../../resolution/type-matches/reduction-requirements.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
+import { sameConstraintSpelled } from '../../types/parts/spellings.ts';
 import { sameStructConstraint } from '../../types/parts/struct-constraint.ts';
-import { sameConstraintSpelled } from '../../types/parts/type-parts.ts';
-import { resolveConstraint } from '../../types/traits/constraints.ts';
-import { withKindBound } from '../../types/traits/data-kind.ts';
+import { resolveConstraint } from '../../types/traits/constraints/index.ts';
+import { withKindBound } from '../../types/traits/derived/data-kind.ts';
 import {
   resolveConstraintSet,
   resolveStructConstraint,
