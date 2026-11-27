@@ -20,13 +20,16 @@ Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audi
   Import syntax stays K2's. The canonical path (`/pkg/billing/invoice`, `/std/time`,
   `/lib/x/y`, `/lib/x:/lib/y/z`). Every consumer keys by it: compiled names (`qualifiedName`),
   extern and native keys, function keys, `sourceModule.id`, traces, hovers and completion details.
-- **`LocatedModule` = `{ id, package, source, label, read, isStd?, isTest? }`.**
-  - `source` is the file or `std:` URL, read only by the file seam and the editor.
-  - `label` is the diagnostic location.
-  - `package: CopyPath` is the module's package copy (`/std`, `/pkg`, `/lib/x`, `/lib/x:/lib/y`),
-    which the loader stamps once. Internal visibility, test privacy, path simplification and mount
-    lookup read this field and nothing else. K2 stamps `/std` and `/pkg`, and K5 adds the mounts.
-  - One `source` may back several modules, since copies share vendor folders.
+- **`LocatedModule` = `{ id, label, read, isTest? }`** (K1, `d2dad9164`).
+  - `isStd` and the module's package derive from the id's root (`stdRoot`, `packageRoot`,
+    `foundation/language/names/path-segments.ts`); K5 adds mount roots.
+  - Internal visibility, test privacy, path simplification and mount lookup all read that one
+    derivation.
+  - A file derives from the id plus the root (`fileOfModule`, the language server's
+    `projectDocuments`), and is never stored.
+  - One file may back several modules, since copies share vendor folders.
+  - An unsaved buffer keeps its editor URI as its id (`unnamedModuleId`).
+  - `/pkg/../x` (B213 in K1's review) is refused at construction by K2's path rules.
 - **Roles:** `languageModules`, `wellKnown` and the `primitives.ts` homes name their modules by
   `ModuleId`, each defined once.
 
