@@ -43,8 +43,8 @@ Kinds and keys as in tsm.json. "Rows" = R-numbers cleared (see §Row map).
 | N17 | unit | `$C/constructs/expressions/structs/literal-sources.ts` | R61 | Where a struct literal's fields come from, and its records. |
 | N18 | unit | `$C/constructs/expressions/structs/struct-comprehensions.ts` | R62 | Struct comprehensions, one construct; literal fields read its parts. |
 | N19 | unit | `$C/types/traits/fields/field-types.ts` | R63 | A struct's field types and keys. |
-| N20 | unit | `$C/types/traits/fields/field-reads.ts` | R80 | Field reads: one rule for checking and tools. |
-| N21 | unit | `$C/types/type/value-guarantees.ts` | R81 | What a value is guaranteed to hold, read through constraints. |
+| N20 | unit | `$C/types/traits/fields/field-reads.ts` | R80 | Already added by phase 2 (S27c): do not add again. |
+| N21 | unit | `$C/types/type/value-guarantees.ts` | R81 | Already added by phase 2 (S27c): do not add again. |
 | N22 | unit | `$C/types/written/keys/field-visibility.ts` (p2 S19b; today `types/written/field-visibility.ts`) | R85 | Field visibility (§13.1): one rule for names and keys. |
 | N23 | unit | `$C/rules/flow/build/index.ts` | R87 | Building a body's flow: its entry and the sources it reads. |
 | N24 | unit | `src/compiler/binder/function-names.ts` | R2 | NamedFunction operations: the binder's, read by the checker and tools. |

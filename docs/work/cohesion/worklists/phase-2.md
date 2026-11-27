@@ -198,6 +198,17 @@ tsm.json keys are the flag names (`unit`, `max-entries-for`, `max-exports-for`, 
 | — | Dead `checkerSurface` entry `types/identity/recursive-types.ts` | already gone (phase 0) |
 | — | Line cap: no file in scope is over 400 biome lines. conformance.ts is at 400, so no step may add an import line to it (S15c checked). Re-check type-matches.ts after S6. | check |
 
+## Executed differently (phase 2)
+
+- **Contracts per batch:** each batch added the E30 contract entries for the files it created (literals, tuples, function-qualifiers, futures; marks.ts; static-owners.ts), so depcruise's `checkerSurface` held after every commit. S27 added the rest.
+- **S14d:** `fixing-toward.ts` had a private `Fixing` that clashes with `system/fixing.ts`'s export. It was renamed `StuckFixing` before the merge.
+- **S14g:** `settlingViewOf` stays in `system-reading.ts`, because `waitsOn` there reads it and moving it made a runtime cycle with `system/reading.ts`. `reading.ts` has 9 exports.
+- **S22:** the `witnesses/` move pushed `conformance.ts` to 406 lines (lint). Its banner keeps the bare names it had (`declared-witness.ts`, `root-goals.ts`), and the `meetings.ts` import is split into a type import and a value import, so it ends at 399 or fewer.
+- **S27b (new):** `computedRequirement` moved from `types/traits/constraints/index.ts` to `resolution/conformance/known-requirements.ts`, whose only users are conformance.ts and known-requirements.ts after S5.
+- **S27c (new): 15 more `unit` entries.** The regroups left these modules serving sibling sub-folders: `traits/fields/field-reads.ts`, `type/value-guarantees.ts`, `conformance/witnesses/root-goals.ts`, `flow/build/{parts,places,variants}.ts`, `lifetimes/analysis/state/{bindings,value-change}.ts`, `lifetimes/analysis/captures.ts`, `algebra/{algebra-rules,keys}.ts`, `algebra/emptiness/basic-sets.ts`, `inference/matching.ts`, `inference/settling/fillings.ts` and `traits/constraints/index.ts`. Phase 3's N20 and N21 are among them.
+- **Docs:** `heldType` left the reuse line of value-walk.ts, since it is now must-use's private fold. must-use's banner names it.
+- **Scan** (tsm 5387423, the new `--root`): main 280 misplaced / 34 crowded / 50 wide; this branch 205 / 22 / 27. No (symbol, home) pair is new against main. Under `types/`, `resolution/` and `rules/`, no hit, no crowded folder and no wide file remains.
+
 ## To file
 
 - None behaviour-level from this scope.
