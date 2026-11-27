@@ -23,8 +23,8 @@ import type { HostBinding } from './binding.ts';
 import { recordExternSignatures } from './boundary/extern-signatures.ts';
 import { DurableWorld } from './durable-world.ts';
 import { type InstanceCalls, instanceCalls } from './instance-calls.ts';
+import type { WorldProgram } from './instances/resident.ts';
 import { type DeployedProgram, deployed, worldProgram } from './programs.ts';
-import type { WorldProgram } from './resident.ts';
 
 export interface Runtime extends InstanceCalls {
   readonly deploy: (encoded: EncodedDefinition) => DeployedProgram;

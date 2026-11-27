@@ -165,7 +165,7 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 - **Random source** (spec §19.2 `random`): each instance has a seed of its own, derived from the
   host's `seed` and what the instance is (`instanceSeed`, each kind under a prefix of its own): a
   context's from its key; a live run's, never persisted, from its name and the count of live runs
-  the host started before it (`host/live-runs.ts`), so the usual `main` and the context named
+  the host started before it (`host/live-runs/index.ts`), so the usual `main` and the context named
   after it (`runtime.id()`) draw apart, and so do two starts under one name; a spawned instance's
   a draw of its parent's (drawn as it spawns, so a rerun spawns it alike). A test's host seed is
   made from its title. Its snapshot keeps the seed and the draws made, so a
@@ -199,7 +199,7 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   followed by one of the caller's, which the holder lets go of once it settles or once the caller
   lets go of its own, so a mocked receive losing a `select` takes nothing.
 
-## Snapshots (`snapshot/`)
+## Snapshots (`host/instances/snapshot/`)
 
 - `format.ts`: the persisted shape. Objects by id (cells; futures, a pending one with what waits
   on it, `waiting`, as the prelude keeps it; executions; calls that ended, which a handle may
@@ -234,7 +234,7 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   the root without awaiting; the start's encoding entry runs the moment the root's outcome settles,
   and the live run finishes then: readied work never runs, suspended calls stop (spec §18). The
   instances it reached go on as far as they can without waiting.
-- **Runtimes over the store** (`open-runtimes.ts`, spec §17.1): opening the first one resumes the
+- **Runtimes over the store** (`host/live-runs/open-runtimes.ts`, spec §17.1): opening the first one resumes the
   store's work, every instance stored there that hasn't ended read back for the world to run on.
   The earliest one open serves the jobs (`runtime._served`) of every instance running its live
   code's program that began since: running then, made since, or run again by a retry, whose panic

@@ -5,16 +5,16 @@
  */
 
 import { hexToBytes } from '@noble/hashes/utils.js';
-import type { EmittedProgram } from '../../codegen/emit.ts';
-import type { KeyedDefinition } from '../../definition/definition.ts';
-import { copied } from '../../definition/values/replacing.ts';
-import type { Value } from '../../definition/values/values.ts';
-import type { LogRecord } from '../instance-state.ts';
-import type { InstanceEnd, InvocationEnd } from '../run/instances.ts';
-import { hearsNothing, type Invocation } from '../run/invocations.ts';
-import type { Run } from '../run/run.ts';
-import type { PersistedStatus, Replay, Snapshot } from '../snapshot/format.ts';
-import { rootInvocation } from '../snapshot/restore.ts';
+import type { EmittedProgram } from '../../../codegen/emit.ts';
+import type { KeyedDefinition } from '../../../definition/definition.ts';
+import { copied } from '../../../definition/values/replacing.ts';
+import type { Value } from '../../../definition/values/values.ts';
+import type { LogRecord } from '../../instance-state.ts';
+import type { InstanceEnd, InvocationEnd } from '../../run/instances.ts';
+import type { Invocation } from '../../run/invocations.ts';
+import type { Run } from '../../run/run.ts';
+import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
+import { hearsNothing, rootInvocation } from './snapshot/restore.ts';
 
 /** The program a world runs: its Definition, the hash the store keys it by, its emitted code. */
 export interface WorldProgram extends KeyedDefinition {

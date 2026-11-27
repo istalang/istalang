@@ -25,7 +25,7 @@ import { Future } from '../run/objects/future.ts';
 import { checkJsonOut, jsonIn, startOf } from './boundary/starts.ts';
 import type { DurableWorld } from './durable-world.ts';
 import { hostTurn } from './host-turns.ts';
-import type { WorldProgram } from './resident.ts';
+import type { WorldProgram } from './instances/resident.ts';
 import { runUntil } from './world-driving.ts';
 
 /** What a host asks a start for: which function, with what JSON arguments, and how it runs. */

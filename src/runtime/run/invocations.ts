@@ -28,9 +28,6 @@ export interface Invocation {
   readonly hears: () => boolean;
 }
 
-/** The `hears` of an invocation whose caller never hears the instance's panic. */
-export const hearsNothing = (): boolean => false;
-
 /** An invocation still running, by the future of the call it started, as a snapshot keeps it. */
 export interface RunningInvocation {
   readonly future: Future;

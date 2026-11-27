@@ -16,8 +16,8 @@
  */
 
 import { z } from 'zod';
-import { contentHashText } from '../../definition/formats/binary-format.ts';
-import { defineFormat } from '../../definition/formats/format.ts';
+import { contentHashText } from '../../../../definition/formats/binary-format.ts';
+import { defineFormat } from '../../../../definition/formats/format.ts';
 import {
   bindingId,
   count,
@@ -26,8 +26,8 @@ import {
   objectId,
   register as registerIndex,
   typeId,
-} from '../../definition/operands.ts';
-import { externPayload, integer, value } from '../../definition/values/values.ts';
+} from '../../../../definition/operands.ts';
+import { externPayload, integer, value } from '../../../../definition/values/values.ts';
 
 const step = z.tuple([z.enum(['elements', 'fields']), count]);
 

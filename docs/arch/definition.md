@@ -15,7 +15,7 @@ A **Definition** is the whole compiled program and the contract between lowering
 by index, the starts a host may run, and what the program is for (`src/definition/`). Lowering makes
 every decision; a backend (docs/arch/codegen.md) writes what each instruction says, and the run
 (docs/arch/runtime.md) executes it. A committed instance's **snapshot** is the run's
-(`src/runtime/snapshot/`, docs/arch/runtime.md).
+(`src/runtime/host/instances/snapshot/`, docs/arch/runtime.md).
 
 A Definition is persisted for an instance's whole life as avsc bytes in a version envelope
 (`formats/binary-format.ts`), keyed by their SHA-256. Its zod schema is the one description: the Avro

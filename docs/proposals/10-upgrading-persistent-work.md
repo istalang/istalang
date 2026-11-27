@@ -288,7 +288,7 @@ Release `r2` adds a tax id. Instances of `r1` wait inside `getLicense`, which ca
    - scans lines by their first column and checks the two projections against the sources;
    - turns blocks, added checkpoints and directives into entries checked by the normal checker;
    - generates files with holes.
-6. **Snapshot** (`src/runtime/snapshot/`): frames by meaning, each with its release, entry and point.
+6. **Snapshot** (`src/runtime/host/instances/snapshot/`): frames by meaning, each with its release, entry and point.
 7. **Runtime** (`src/runtime/scheduler/`):
    - moving at checkpoints, with conversions through codecs, and a failed conversion leaving the frame where it is;
    - restarts at load.

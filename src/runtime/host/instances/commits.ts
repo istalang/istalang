@@ -14,14 +14,14 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
-import type { InstanceEnd } from '../run/instances.ts';
-import type { Run } from '../run/run.ts';
-import { type PersistedStatus, type Snapshot, snapshotFormat } from '../snapshot/format.ts';
-import { restore } from '../snapshot/restore.ts';
-import { snapshotOf, TooDeep } from '../snapshot/write.ts';
-import type { InstanceStore } from '../store.ts';
-import type { HostReports } from './binding.ts';
+import type { InstanceEnd } from '../../run/instances.ts';
+import type { Run } from '../../run/run.ts';
+import type { InstanceStore } from '../../store.ts';
+import type { HostReports } from '../binding.ts';
 import type { Resident } from './resident.ts';
+import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
+import { restore } from './snapshot/restore.ts';
+import { snapshotOf, TooDeep } from './snapshot/write.ts';
 import { parkedAt } from './waiting.ts';
 
 /** What committing needs of the world. */

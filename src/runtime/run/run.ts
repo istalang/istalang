@@ -408,8 +408,8 @@ export class Run {
   }
 
   /**
-   * Resumes keeping what a snapshot read back kept (snapshot/restore.ts): its objects already made,
-   * each holder counted again; its watches asked of the world again.
+   * Resumes keeping what a snapshot read back kept (host/instances/snapshot/restore.ts): its
+   * objects already made, each holder counted again; its watches asked of the world again.
    */
   restored(state: PersistedRun): void {
     this.#objects = state.serial;

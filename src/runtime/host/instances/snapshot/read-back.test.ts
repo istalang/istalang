@@ -6,13 +6,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import { contentHash, defineBinaryFormat } from '../../definition/formats/binary-format.ts';
-import { FormatError } from '../../definition/formats/format.ts';
-import { tables } from '../../definition/tables/index.ts';
-import { Refusal } from '../refusal.ts';
-import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
+import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
+import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
+import { contentHash, defineBinaryFormat } from '../../../../definition/formats/binary-format.ts';
+import { FormatError } from '../../../../definition/formats/format.ts';
+import { tables } from '../../../../definition/tables/index.ts';
+import { Refusal } from '../../../refusal.ts';
+import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
 import { type PersistedObject, type Snapshot, snapshotFormat } from './format.ts';
 
 type PersistedExecution = Extract<PersistedObject, { readonly kind: 'execution' }>;
