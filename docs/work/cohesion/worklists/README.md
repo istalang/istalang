@@ -30,6 +30,7 @@ Each phase adds its list's ENCODE entries to `tsm.json` in the commit that makes
 
 ## Conventions
 
+- A phase that executes a step differently records it in its own list and updates every later list that names the paths involved, in the same commit.
 - Run every tsm call with `-q`, then review the `mention` rows it prints. Check `docs/reuse/*`, `docs/arch/architecture.md` and `src/compiler/AGENTS.md` too, plus whatever hand edits the step names.
 - `tsm.json` keeps `docs/work/**` and `docs/audit/**` out of the path rewrites that `move`, `move-symbol`, `merge` and `rename` make, so pass no `--mentions-exclude`.
 - Give every new file a `--banner` (each step gives its gist), or write one by hand after a `move-symbol`. Delete any file a `move-symbol` leaves empty.

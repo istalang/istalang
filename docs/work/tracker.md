@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-26
+last_updated: 2026-11-27
 tags: [tracker]
 ---
 
@@ -218,6 +218,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q148 | Narrowing learns of a change from each caller (`assigned`, `passedViews`, `readReceiver`, `checkDrop`), all through the one reach rule (`reachOf`), not from the place-change seam (`resolution/calls/places.ts` `checkChangedPlace`), so a new write form can skip it. The seam runs before the assigned value and later arguments are checked, which would forget too early (`b[0] = b.cache + 1`); give it a hook that fires where the change takes effect. | medium | none | P19 merge re-review, 2026-11-26 |
 | Q149 | `match` ignores what narrowing proved of its subject's parts: after `if b.cache == none: return 0`, `match b: case Bag{cache is None}: …` is checked (an error inside it reported) with no 5422, and `case Bag{cache is Int}` alone reports 5400; same for `match t: case (None, _)` after `t.0 == none` exits. `match b.cache` and variant subjects already give 5422. Rule 4 of proposal 19 asks for 5422. | small | none | P19 integration QA, 2026-11-26 |
 | Q153 | The formatter keeps two adjacent tokens from re-scanning as another by one ad hoc text check per pair (`src/formatter/expressions/index.ts`: `/` after `>` parenthesized, `..` after a `?` spaced, added for `x as Int?..y`), and a user writing `f()?..g` or `x as Int?..5` meets the scanner's `?.` munch. Let the scanner never read `?.` before a `.` (as JavaScript never reads it before a digit), deleting the `..` case, and give the formatter one rule for printed neighbours that would glue. | small | none | narrowing follow-ups merge review, 2026-11-27 |
+| Q154 | `encloses` is written twice: over `Span` in `foundation/text/span.ts`, and over `AnchoredSpan` in `syntax/tree/span-order.ts`. The second could compare through the first after its one-segment check. | small | none; can be done now | cohesion 2 phase 1 |
 
 ### Behaviour and correctness (B)
 

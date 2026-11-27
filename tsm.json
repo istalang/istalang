@@ -136,8 +136,6 @@
       "src/compiler/syntax/expressions/calls/index.ts",
       // Lambda nodes and their block form.
       "src/compiler/syntax/expressions/closures/lambdas.ts",
-      // The parameter node and how it reads (§6.1), for every phase.
-      "src/compiler/syntax/expressions/closures/parameters.ts",
       // Array and map literals, spreads, comprehensions.
       "src/compiler/syntax/expressions/collections/index.ts",
       // if, await and `?` nodes.
@@ -190,8 +188,6 @@
       "src/compiler/syntax/types/structs.ts",
       // Constraint and `any` nodes.
       "src/compiler/syntax/types/constraints.ts",
-      // Type match nodes and what a case declares.
-      "src/compiler/syntax/types/type-matches.ts",
       // The pattern union.
       "src/compiler/syntax/patterns/index.ts",
       // Struct and variant pattern nodes.
@@ -245,6 +241,10 @@
     ],
     "unit": [
       // Readings over nodes whose users span phases: one rule each, judged as one module.
+      // Type match nodes and what a case declares.
+      "src/compiler/syntax/types/type-matches.ts",
+      // The parameter node and how it reads (§6.1), for every phase.
+      "src/compiler/syntax/expressions/closures/parameters.ts",
       // Reading a call as the language means it (one rule, many phases).
       "src/compiler/syntax/expressions/calls/readings.ts",
       // How a written argument reads.
