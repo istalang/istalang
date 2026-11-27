@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { type TestRuntime, testRuntime } from '../runtime.test-kit.ts';
-import { snapshotFormat } from '../snapshot/format.ts';
+import { snapshotFormat } from './instances/snapshot/format.ts';
 
 /** A program whose live run `x` spawns `x/1`, which pings its host once its timer is due. */
 const pinging = compiledEncoded(

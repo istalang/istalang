@@ -5,10 +5,10 @@
  * (random-draws.ts `instanceSeed`), so two starts under one name draw apart.
  */
 
-import type { StartOptions } from '../instance-state.ts';
-import { instanceSeed } from '../random-draws.ts';
-import type { Run } from '../run/run.ts';
-import type { WorldProgram } from './resident.ts';
+import type { StartOptions } from '../../instance-state.ts';
+import { instanceSeed } from '../../random-draws.ts';
+import type { Run } from '../../run/run.ts';
+import type { WorldProgram } from '../instances/resident.ts';
 
 /** A live run a host's start is running: the program it runs, and its options. */
 export interface LiveStart {

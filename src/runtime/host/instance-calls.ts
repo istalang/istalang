@@ -14,12 +14,12 @@
 
 import type { Advanced, Inspection, InstanceState, LogRecord } from '../instance-state.ts';
 import { Refusal } from '../refusal.ts';
-import type { PersistedStatus } from '../snapshot/format.ts';
 import type { DurableWorld } from './durable-world.ts';
 import { hostTurn } from './host-turns.ts';
+import type { Resident } from './instances/resident.ts';
+import type { PersistedStatus } from './instances/snapshot/format.ts';
+import { waitingAt } from './instances/waiting.ts';
 import { type DeployedProgram, deployed } from './programs.ts';
-import type { Resident } from './resident.ts';
-import { waitingAt } from './waiting.ts';
 
 export interface InstanceCalls {
   readonly wake: (instance: string) => Promise<Advanced>;

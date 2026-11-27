@@ -7,7 +7,7 @@
  *   timer, another instance's end) and runs until it has nothing ready; then it commits. Its clock
  *   reads the time the segment started, and what it does to others (answering a call, ending, and
  *   the instances it spawned) and its log records leave it only at that commit (§14).
- * - **Commits** write the segment and let out what it did (commits.ts).
+ * - **Commits** write the segment and let out what it did (instances/commits.ts).
  * - **Crossings.** What crosses between runs is copied, and arrives in the receiving run as a turn
  *   of its own, on the object it concerns (world.ts).
  * - **Order.** Residents run in the order their waiting turns arrived across every run, so what
@@ -30,13 +30,9 @@ import type { RunSeams } from '../run/natives.ts';
 import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
 import type { Spawning, TestingWorld, World } from '../run/world.ts';
-import { type Snapshot, snapshotFormat } from '../snapshot/format.ts';
-import { restore } from '../snapshot/restore.ts';
 import type { HostBinding } from './binding.ts';
 import { withHost } from './boundary/host-natives.ts';
-import { atCommit, type CommitSeams, commit, commitTerminated } from './commits.ts';
-import { LiveRuns } from './live-runs.ts';
-import { OpenRuntimes } from './open-runtimes.ts';
+import { atCommit, type CommitSeams, commit, commitTerminated } from './instances/commits.ts';
 import {
   type CallInto,
   firstArrived,
@@ -44,7 +40,11 @@ import {
   Resident,
   type ResidentMade,
   type WorldProgram,
-} from './resident.ts';
+} from './instances/resident.ts';
+import { type Snapshot, snapshotFormat } from './instances/snapshot/format.ts';
+import { restore } from './instances/snapshot/restore.ts';
+import { LiveRuns } from './live-runs/index.ts';
+import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 
 export class DurableWorld implements World {
   readonly binding: HostBinding;
@@ -217,8 +217,9 @@ export class DurableWorld implements World {
   }
 
   /**
-   * Has the work persisted in the store begin, as the first runtime opens (open-runtimes.ts): every
-   * instance running already, and every one the store keeps that hasn't ended, read back.
+   * Has the work persisted in the store begin, as the first runtime opens
+   * (live-runs/open-runtimes.ts): every instance running already, and every one the store keeps
+   * that hasn't ended, read back.
    */
   #resume(): void {
     for (const resident of this.residents.values()) {
@@ -383,7 +384,7 @@ export class DurableWorld implements World {
     commitTerminated(resident, panic, this.#commits);
   }
 
-  /** A resident `made`, which begins a life if it runs (open-runtimes.ts). */
+  /** A resident `made`, which begins a life if it runs (live-runs/open-runtimes.ts). */
   #made(made: ResidentMade): Resident {
     const resident = new Resident(made, (each) => this.#runOf(each));
     this.residents.set(made.name, resident);

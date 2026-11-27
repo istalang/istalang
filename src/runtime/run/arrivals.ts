@@ -79,7 +79,7 @@ export class Arrivals {
     }
   }
 
-  /** Knows the objects a snapshot read back made, by id (snapshot/restore.ts). */
+  /** Knows the objects a snapshot read back made, by id (host/instances/snapshot/restore.ts). */
   restoredObjects(objects: ReadonlyMap<number, RunObject>): void {
     this.#restored = objects;
   }

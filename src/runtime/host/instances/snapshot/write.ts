@@ -11,18 +11,23 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
-import { replacingParts } from '../../definition/values/replacing.ts';
-import { depthOf, handleTo, maximumDepth, type Value } from '../../definition/values/values.ts';
-import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { Instance } from '../run/instances.ts';
-import { Cell } from '../run/objects/cell.ts';
-import { Execution } from '../run/objects/execution.ts';
-import { Future } from '../run/objects/future.ts';
-import { Reference } from '../run/objects/reference.ts';
-import { Resource } from '../run/objects/resource.ts';
-import { RunObject } from '../run/objects/run-object.ts';
-import { WeakReference } from '../run/objects/weak-reference.ts';
-import type { Run } from '../run/run.ts';
+import { replacingParts } from '../../../../definition/values/replacing.ts';
+import {
+  depthOf,
+  handleTo,
+  maximumDepth,
+  type Value,
+} from '../../../../definition/values/values.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { Instance } from '../../../run/instances.ts';
+import { Cell } from '../../../run/objects/cell.ts';
+import { Execution } from '../../../run/objects/execution.ts';
+import { Future } from '../../../run/objects/future.ts';
+import { Reference } from '../../../run/objects/reference.ts';
+import { Resource } from '../../../run/objects/resource.ts';
+import { RunObject } from '../../../run/objects/run-object.ts';
+import { WeakReference } from '../../../run/objects/weak-reference.ts';
+import type { Run } from '../../../run/run.ts';
 import type { PersistedObject, PersistedRegister, PersistedStatus, Snapshot } from './format.ts';
 
 /** A value nesting deeper than an instance can persist (§14). */

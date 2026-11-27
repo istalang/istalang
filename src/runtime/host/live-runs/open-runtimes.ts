@@ -2,10 +2,10 @@
  * The runtimes live code opens over the host's store (§17.1), and the instances whose jobs they
  * serve (runtime.ista `_served`, §14).
  *
- * - Opening one while none is open resumes the work persisted in the store (durable-world.ts): the
- *   instances there that haven't ended are read back, and the world runs them on while one is open.
- *   The live run opening one goes on once the world ran what that work had due by then; one letting
- *   go of its open first closes the runtime it was to get.
+ * - Opening one while none is open resumes the work persisted in the store (../durable-world.ts):
+ *   the instances there that haven't ended are read back, and the world runs them on while one is
+ *   open. The live run opening one goes on once the world ran what that work had due by then; one
+ *   letting go of its open first closes the runtime it was to get.
  * - **Lives.** What a runtime serves is the lives begun since then: each instance running then or
  *   made since, and each a retry runs again, whose panic ended the loop serving it, in the order
  *   they began. A loop serving one calls functions of its own program, so a runtime serves only the
@@ -16,9 +16,9 @@
  *   future; one let go of first is withdrawn.
  */
 
-import type { Value } from '../../definition/values/values.ts';
-import type { Future } from '../run/objects/future.ts';
-import type { Run } from '../run/run.ts';
+import type { Value } from '../../../definition/values/values.ts';
+import type { Future } from '../../run/objects/future.ts';
+import type { Run } from '../../run/run.ts';
 
 /** A live run opening a runtime: the future of its open, and how it makes the runtime it gets. */
 interface Opening {

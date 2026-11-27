@@ -1,14 +1,14 @@
 /**
- * Committing a segment (§14, commits.ts): a panicked segment never happened, so what it spawned
- * never starts and its log records never reach the host, while the call waiting on it hears its
- * panic.
+ * Committing a segment (§14, instances/commits.ts): a panicked segment never happened, so what it
+ * spawned never starts and its log records never reach the host, while the call waiting on it hears
+ * its panic.
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import type { LogRecord } from '../instance-state.ts';
-import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import type { LogRecord } from '../../instance-state.ts';
+import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 
 describe('a panicked segment', () => {
   it('lets out its end alone: no spawn, no log record', async () => {

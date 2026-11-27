@@ -11,7 +11,7 @@
  *   with, and an execution holds what it kept until it ends, so the cell is let go of as the last
  *   of them ends. A cell of uncounted type is never counted.
  * - **Snapshots** keep each execution's `kept`; its frame's own shares are its transient registers,
- *   which it is read back with (snapshot/restore.ts).
+ *   which it is read back with (host/instances/snapshot/restore.ts).
  */
 
 import type { FunctionId, Register } from '../../definition/operands.ts';
