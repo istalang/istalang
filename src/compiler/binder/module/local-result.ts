@@ -73,7 +73,7 @@ export interface LocalResult {
   readonly negatedBindings: readonly Identifier[];
   /**
    * Uses of what the module's top level declares or imports, which a `*` import's name of theirs
-   * makes ambiguous (../link/star-imports.ts).
+   * makes ambiguous (../link/top-level/star-imports.ts).
    */
   readonly topLevelUses: readonly Identifier[];
   readonly paths: readonly QualifiedPath[];

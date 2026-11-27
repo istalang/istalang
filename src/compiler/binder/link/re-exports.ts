@@ -4,16 +4,17 @@
  * settles diamonds and cycles alike. Keep conflicting contributors: dropping their name would
  * hide the conflict from a module that forwards them around a cycle.
  */
+import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { Program } from '../../program/program.ts';
-import { type ImportItem, reexportedAs } from '../../syntax/declarations/module-directives.ts';
+import { boundName, type ImportItem } from '../../syntax/declarations/module-directives.ts';
 import type { Bindings, NameBinding, Publication } from '../bindings.ts';
 import { type FunctionsEntity, functionsEntity } from '../entities/functions.ts';
 import type { Entity } from '../entities/index.ts';
-import type { ModuleBindings } from '../module/bind-module.ts';
+import type { ModuleBindings } from '../module/module-bindings.ts';
 
 interface Edge {
   readonly target: ModuleId;
@@ -179,4 +180,16 @@ function forwarder(module: ModuleId, item: ImportItem): (binding: NameBinding) =
   const spelling = { module, name: item.alias };
   const bindings = new Map<Entity, NameBinding>();
   return ({ entity }) => memo(bindings, entity, () => ({ entity, spelling }));
+}
+
+/** The public spelling a re-export gives a name offered by its source module. */
+function reexportedAs(item: ImportItem, name: string): string | undefined {
+  if (item.kind === 'ImportedAll') {
+    return name;
+  }
+  if (item.kind !== 'ImportedName' || item.name.text !== name) {
+    return undefined;
+  }
+  const exported = boundName(item).text;
+  return isPrivate(exported) ? undefined : exported;
 }

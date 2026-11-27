@@ -237,7 +237,15 @@
       // A module's identity.
       "src/compiler/program/module-ids.ts",
       // What a Program answers of a module: roles and privacy (§13.1).
-      "src/compiler/program/modules.ts"
+      "src/compiler/program/modules.ts",
+      // Bind's phase contract: the bindings its constructors build.
+      "src/compiler/binder/bindings.ts",
+      // Module binding's output to linking: a module's bindings and the declared stamps link reads.
+      "src/compiler/binder/module/module-bindings.ts",
+      // Bindings' NamedFunction vocabulary, read by the checker, the editor and link.
+      "src/compiler/binder/function-names.ts",
+      // The import and export directive nodes, which binding and formatting both read.
+      "src/compiler/syntax/declarations/module-directives.ts"
     ],
     "unit": [
       // Readings over nodes whose users span phases: one rule each, judged as one module.
@@ -288,7 +296,9 @@
       // Ordering anchored spans.
       "src/compiler/syntax/tree/span-order.ts",
       // Traversal derived from the node vocabulary.
-      "src/compiler/syntax/tree/traversal.ts"
+      "src/compiler/syntax/tree/traversal.ts",
+      // What linking found for one module, shared by the linker's parts.
+      "src/compiler/binder/link/module-links.ts"
     ]
   }
 }

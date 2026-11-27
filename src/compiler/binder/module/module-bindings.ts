@@ -1,7 +1,8 @@
 /**
- * What one module's bindings declared, fixed when bindModule makes them: the entities (each
- * stamped with its module as it is made, entities/index.ts), and its declaration nodes, items' and
- * local ones, by which the checker asks which module declares a node.
+ * A module's bindings, as module binding hands them to linking: its scope's top-level names, what
+ * local binding resolved and left free, and what it declared, fixed when bindModule makes them: the
+ * entities (each stamped with its module as it is made, entities/index.ts), and its declaration
+ * nodes, items' and local ones, by which the checker asks which module declares a node.
  *
  * - A node outlives its tree: an edit keeps the nodes it left alike, so the next tree of the module
  *   declares them too. A tree is bound only as its own module, so a node's module, stamped when
@@ -22,7 +23,7 @@ import type { LocalResult } from './local-result.ts';
 import type { ModuleScope } from './module-scope.ts';
 
 /** What one module's bindings declared. */
-export interface Declared {
+interface Declared {
   /** Every entity its tree made, locals and variants included. */
   readonly entities: ReadonlySet<Entity>;
   /** Of those, its top-level names'. */
@@ -108,4 +109,14 @@ function itemDeclarations(item: Declaration): readonly NodeOf<string>[] {
       : [];
   const associated = 'associatedTypes' in item ? item.associatedTypes : [];
   return [item, ...parameters, ...members, ...associated, ...fieldsFunctionsOf(item)];
+}
+
+/**
+ * A module bound on its own: its top level, what each name the tree resolved denotes (named
+ * imports still as placeholders), the names it left free, its qualified names, and what it
+ * declared, as the module it was bound as.
+ */
+export interface ModuleBindings extends Omit<ModuleScope, 'scope'>, LocalResult {
+  readonly module: ModuleId;
+  readonly declared: Declared;
 }

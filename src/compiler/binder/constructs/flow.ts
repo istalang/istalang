@@ -10,9 +10,9 @@
  * - Once a body is bound, its bindings end, so a use after the construct is told its block ended.
  *
  * Each rule lives here once, and every construct binds its body through it. So does where in the
- * construct its bindings start to be visible, which is noted on the construct (visibility.ts): a
- * spot inside it that no inner node holds, such as a blank line before its body's first statement,
- * still sees them.
+ * construct its bindings start to be visible, which is noted on the construct
+ * (../module/visibility.ts): a spot inside it that no inner node holds, such as a blank line before
+ * its body's first statement, still sees them.
  */
 
 import type { Comprehension } from '../../syntax/expressions/collections/index.ts';
@@ -25,8 +25,8 @@ import type { OverFields } from '../../syntax/statements/readings.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { endOf } from '../../syntax/tree/span-order.ts';
 import { typeEntity } from '../entities/types.ts';
-import type { LocalBinder } from './local-binder.ts';
-import { Scope } from './scope.ts';
+import type { LocalBinder } from '../module/local-binder.ts';
+import { Scope } from '../module/scope.ts';
 
 type Body = (scope: Scope) => void;
 

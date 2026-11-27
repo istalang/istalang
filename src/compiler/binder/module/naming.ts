@@ -6,17 +6,17 @@
  * the one it became.
  */
 
-import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
+import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import {
   type Convention,
   followsConvention,
   isBuiltInTypeName,
-} from '../../foundation/language/names/naming.ts';
-import { primitiveOnceSpelled } from '../../foundation/language/primitives.ts';
-import { type Identifier, isMissingName } from '../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../syntax/tree/positions.ts';
-import { binderDiagnostics } from './diagnostics.ts';
-import type { Miss } from './module/scope.ts';
+} from '../../../foundation/language/names/naming.ts';
+import { primitiveOnceSpelled } from '../../../foundation/language/primitives.ts';
+import { type Identifier, isMissingName } from '../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import { binderDiagnostics } from '../diagnostics.ts';
+import type { Miss } from './scope.ts';
 
 /** The diagnostic for a declared name that breaks the naming rules, if it does. */
 export function namingViolation(

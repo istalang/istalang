@@ -7,9 +7,9 @@
  * apart is what stops a pattern from seeing its own bindings.
  *
  * In a `match` case, a bare name binds a new variable when it is camelCase and refers to a variant
- * or a type when it is PascalCase (../naming.ts), and each binding is owned by the
- * pattern node that binds it. A declaration's or loop's target only binds, so there a bare name
- * always binds (../naming.ts then reports a PascalCase one), and every binding is owned by the
+ * or a type when it is PascalCase (../module/naming.ts), and each binding is owned by the pattern
+ * node that binds it. A declaration's or loop's target only binds, so there a bare name always
+ * binds (../module/naming.ts then reports a PascalCase one), and every binding is owned by the
  * declaration, which says whether it is a `let` or a `const`. A qualified name always refers.
  */
 
@@ -18,8 +18,9 @@ import { type Handlers, handlerOf } from '../../../foundation/structures/kind-ta
 import type { Pattern, PatternPart } from '../../syntax/patterns/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { VariableEntity, VariableOwner } from '../entities/variables.ts';
-import { holdsNoNames, type LocalBinder, type PatternBindings } from '../module/local-binder.ts';
+import type { LocalBinder, PatternBindings } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';
+import { holdsNoNames } from './shared-handlers.ts';
 
 interface Binding {
   readonly scope: Scope;

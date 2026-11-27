@@ -1,6 +1,6 @@
 /**
  * Binding names in expressions (§2–§11, §11.3, §6.4). Where the bindings of a condition, case or
- * comprehension are visible is module/flow.ts's rule.
+ * comprehension are visible is constructs/flow.ts's rule.
  *
  * `a.b.c` is bound as a qualified name only when its head may be a module namespace or an enum:
  * otherwise every part after the head is a member, which the checker resolves by type. A head
@@ -19,16 +19,17 @@ import type {
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { FieldsLiteral } from '../../syntax/expressions/structs/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
+import type { LocalBinder } from '../module/local-binder.ts';
+import type { Role } from '../module/local-result.ts';
+import { Scope } from '../module/scope.ts';
 import {
   bindConditionValue,
   underBindings,
   underCondition,
   underFields,
   underLoop,
-} from '../module/flow.ts';
-import { bindRejected, holdsNoNames, type LocalBinder } from '../module/local-binder.ts';
-import type { Role } from '../module/local-result.ts';
-import { Scope } from '../module/scope.ts';
+} from './flow.ts';
+import { bindRejected, holdsNoNames } from './shared-handlers.ts';
 
 /**
  * An expression that may name what it means, used as `role` says: a name, or one given type
@@ -125,7 +126,7 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   Is: bindConditionValue,
   IsNot: (binder, node, scope) => {
     bindExpression(binder, node.subject, scope);
-    // The names it binds are refused (link/star-imports.ts) and seen nowhere.
+    // The names it binds are refused (link/top-level/star-imports.ts) and seen nowhere.
     const refused = { into: Scope.nested(scope), negated: true } as const;
     binder.walk.pattern(binder, node.pattern, scope, refused);
   },

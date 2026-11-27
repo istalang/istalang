@@ -58,8 +58,8 @@ import {
   type VariableOwner,
   variableEntity,
 } from '../entities/variables.ts';
-import { namingViolation } from '../naming.ts';
 import type { FreeName, LocalResult, PathRole, QualifiedPath, Role } from './local-result.ts';
+import { namingViolation } from './naming.ts';
 import { functionsNamed, holdsOwnCall, noOwnCall } from './own-calls.ts';
 import { mayQualify, withoutMissingLast } from './qualified-paths.ts';
 import type { LocalEntity, Scope, ScopeSnapshot } from './scope.ts';
@@ -71,17 +71,6 @@ const variantsByModule = new SequenceMemo<Module['items'][number], Map<string, V
 function isInvalid(node: SyntaxNode): node is Invalid {
   return node.kind === 'Invalid';
 }
-
-/** The handler of a kind whose nodes hold no names. */
-export const holdsNoNames = (): void => undefined;
-
-/**
- * The handler of an Invalid node standing where one node goes: it holds only the annotations the
- * parser rejected there, bound where it stands (§5.5).
- */
-export const bindRejected = (binder: LocalBinder, node: Invalid, scope: Scope): void => {
-  binder.annotations(node, scope);
-};
 
 /**
  * A declaration whose targets are patterns, owning every name they bind (§4.5): a parameter

@@ -5,15 +5,15 @@
  * code can never install a mock.
  */
 
-import { isPrimitiveName, primitiveNames } from '../../../foundation/language/primitives.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import { isTestModule } from '../../program/modules.ts';
-import type { Program } from '../../program/program.ts';
-import type { Bindings } from '../bindings.ts';
-import { binderDiagnostics } from '../diagnostics.ts';
-import type { Entity } from '../entities/index.ts';
+import { isPrimitiveName, primitiveNames } from '../../../../foundation/language/primitives.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import { isTestModule } from '../../../program/modules.ts';
+import type { Program } from '../../../program/program.ts';
+import type { Bindings } from '../../bindings.ts';
+import { binderDiagnostics } from '../../diagnostics.ts';
+import type { Entity } from '../../entities/index.ts';
 
-import { type ModuleLinks, resolvedImport } from './module-links.ts';
+import { type ModuleLinks, resolvedImport } from '../module-links.ts';
 
 // Programs built without a standard environment still have the language's intrinsic types.
 export const intrinsicNames: ReadonlyMap<string, Entity> = new Map(
@@ -47,8 +47,8 @@ export function meetPrelude(
 /**
  * Whether binding `entity` as `text` at a module's top level reuses one of `prelude`'s names,
  * unless both are functions of that name. An overload set joins the prelude's by its own name
- * (index.ts `functionsNamed`), so a function an import renames to a prelude name joins nothing and
- * clashes.
+ * (../index.ts `functionsNamed`), so a function an import renames to a prelude name joins nothing
+ * and clashes.
  */
 export function reusesPrelude(
   text: string,

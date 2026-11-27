@@ -3,8 +3,8 @@
  *
  * - An import names an export of the module its path loaded. A private name (`_x`) is reported as
  *   private, anything else missing as not exported. `import *` binds every export
- *   (star-imports.ts), which a free name finds before the prelude's; a use it makes ambiguous is
- *   reported there.
+ *   (top-level/star-imports.ts), which a free name finds before the prelude's; a use it makes
+ *   ambiguous is reported there.
  * - Only a test module may import `testing`, or another test module (§18).
  * - The prelude is every module's outer scope. Reusing one of its names at the top level is an
  *   error, except for a function, declared or imported, which joins the prelude's overloads of its
@@ -35,25 +35,31 @@ import { type Entity, namesType, type Qualifier } from '../entities/index.ts';
 import type { NamespaceEntity } from '../entities/namespaces.ts';
 import type { VariantEntity } from '../entities/types.ts';
 import type { VariableEntity } from '../entities/variables.ts';
-import { type ModuleBindings, transientsOf } from '../module/bind-module.ts';
+import { transientsOf } from '../module/bind-module.ts';
 import type { FreeName, QualifiedPath } from '../module/local-result.ts';
+import type { ModuleBindings } from '../module/module-bindings.ts';
+import { unresolvedName } from '../module/naming.ts';
 import { noOwnCall } from '../module/own-calls.ts';
-import { unresolvedName } from '../naming.ts';
 import {
   declaresAtTopLevel,
   moduleDeclaring,
   moduleOfDeclarationNode,
   moduleOfItemNode,
 } from './declaring.ts';
-import { importedName, type LinkedModules, nameFrom } from './exported.ts';
 import { localBinding, type ModuleLinks, resolvedImport } from './module-links.ts';
 import { primitiveDeclarations } from './primitive-homes.ts';
 import { type AliasLookup, declaresAssociated, qualifierOf } from './qualifiers.ts';
 import { linkExports } from './re-exports.ts';
-import { beyondTopLevel, outerBinding, refuseAmbiguousUses, unambiguous } from './star-imports.ts';
 import { checkNegatedBindings, checkPatternConstants } from './testing-patterns.ts';
-import { linkTopLevel, scopeFunctions } from './top-level.ts';
-import { intrinsicNames } from './top-level-rules.ts';
+import { importedName, type LinkedModules, nameFrom } from './top-level/exported.ts';
+import { linkTopLevel, scopeFunctions } from './top-level/index.ts';
+import { intrinsicNames } from './top-level/rules.ts';
+import {
+  beyondTopLevel,
+  outerBinding,
+  refuseAmbiguousUses,
+  unambiguous,
+} from './top-level/star-imports.ts';
 import { unseenFunction } from './unseen-functions.ts';
 
 /** Every module's own bindings (`locals`), linked across `program`. */
@@ -146,8 +152,8 @@ class Linker {
   }
 
   /**
-   * What `module` sees past its own top level, per name (star-imports.ts `beyondTopLevel`): the
-   * one home of the order a free name resolves in, which every lookup reads.
+   * What `module` sees past its own top level, per name (top-level/star-imports.ts
+   * `beyondTopLevel`): the one home of the order a free name resolves in, which every lookup reads.
    */
   #beyondTopLevel(module: ModuleId): ReadonlyMap<string, readonly Entity[]> {
     return memo(this.#beyond, module, () =>

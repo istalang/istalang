@@ -10,7 +10,7 @@
  *   its entity, since the program records which module its path loaded. A renamed import binds
  *   its alias alone; the export's own name in it denotes the export too, so tools reach it there.
  * - `import *` defines nothing here: which names it binds is known only once the program is
- *   linked (../link/star-imports.ts), so it is kept for linking.
+ *   linked (../link/top-level/star-imports.ts), so it is kept for linking.
  * - A module's exports are its own declarations whose names don't start with `_`; imported names
  *   are never re-exported.
  * - Each enum's variants get their entities here, so a qualified variant (`Decision.Expired`) and

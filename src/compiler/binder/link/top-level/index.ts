@@ -1,14 +1,14 @@
 /** Re-exports have settled before imports resolve. Every module's imports settle before its free names (§13.1). */
 
-import type { Entity } from '../entities/index.ts';
-import { namedFunctions } from '../function-names.ts';
-import type { ModuleBindings } from '../module/bind-module.ts';
+import type { Entity } from '../../entities/index.ts';
+import { namedFunctions } from '../../function-names.ts';
+import type { ModuleBindings } from '../../module/module-bindings.ts';
+import type { ModuleLinks } from '../module-links.ts';
+import { localBinding } from '../module-links.ts';
 import { checkReExports } from './export-directives.ts';
 import { importedName, type LinkedModules } from './exported.ts';
-import type { ModuleLinks } from './module-links.ts';
-import { localBinding } from './module-links.ts';
+import { checkTestImports, meetPrelude } from './rules.ts';
 import { linkStarImports, outerBinding } from './star-imports.ts';
-import { checkTestImports, meetPrelude } from './top-level-rules.ts';
 
 export function linkTopLevel(
   modules: LinkedModules,
