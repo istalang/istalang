@@ -10,7 +10,7 @@ import type { EntryHeader } from '../tables/tables.ts';
 import type { CodeWriter } from './code-writer.ts';
 
 /** What makes written code an entry: where it is and how it is called. */
-export interface CodeEntryShape {
+interface CodeEntryShape {
   readonly header: EntryHeader;
   readonly mode: CodeMode;
   /** Whether each parameter has a default, which the entry's prologue computes (§6.1). */

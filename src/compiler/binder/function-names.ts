@@ -1,5 +1,10 @@
-/** Function lookup preserves the published name and the contributing aliases of each declaration.
- * Calls reached on several routes are one candidate; a listing retains distinct public names. */
+/**
+ * The operations on a NamedFunction (bindings.ts): a function as a name finds it, with the
+ * published name and the aliases that contributed it.
+ *
+ * Function lookup keeps the published name and the contributing aliases of each declaration. Calls
+ * reached on several routes are one candidate; a listing keeps distinct public names.
+ */
 import { distinctItems, sameItems } from '../../foundation/structures/equality.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';

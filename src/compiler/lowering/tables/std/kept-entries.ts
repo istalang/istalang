@@ -48,7 +48,7 @@ export interface LoweredFunction extends Lowered<FunctionDefinition> {
 }
 
 /** How a program numbers what the entries it lowered refer to: each number's key. */
-export interface ProgramKeys {
+interface ProgramKeys {
   readonly function: (index: FunctionId) => string;
   readonly type: (index: TypeId) => string;
   readonly constant: (index: number) => Value;

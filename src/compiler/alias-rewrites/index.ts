@@ -20,7 +20,7 @@ import type { SyntaxTree } from '../syntax/tree/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import { ancestorsOf, nodesUnder } from '../syntax/tree/traversal.ts';
 
-export interface AliasOccurrence {
+interface AliasOccurrence {
   readonly call: Call;
   readonly name: Identifier;
   readonly target: FunctionDeclaration;
