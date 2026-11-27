@@ -19,7 +19,7 @@ import { lastName } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesAt, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../compiler/syntax/types/index.ts';
-import { shownAs } from '../../language-service/hover.ts';
+import { shownAs } from '../../language-service/hover/index.ts';
 import {
   programDocuments as documents,
   corpusProgram as program,

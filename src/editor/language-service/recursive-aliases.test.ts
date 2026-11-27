@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverAt } from './hover.ts';
+import { hoverAt } from './hover/index.ts';
 import { programAt } from './language-service.test-kit.ts';
 
 function hover(...lines: readonly string[]) {

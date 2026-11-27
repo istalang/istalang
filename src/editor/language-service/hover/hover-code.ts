@@ -13,18 +13,18 @@
  * Code the formatter refuses, as where a type reads in a form no source writes, shows as built.
  */
 
-import type { TypeEntity } from '../../compiler/binder/entities/types.ts';
-import type { Checker } from '../../compiler/checker/check.ts';
-import { programModule } from '../../compiler/program/modules.ts';
-import { membersAsWritten } from '../../compiler/syntax/declarations/associated-types.ts';
-import type { FunctionDeclaration } from '../../compiler/syntax/declarations/functions.ts';
-import { typeParametersOf } from '../../compiler/syntax/declarations/type-parameters.ts';
-import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
-import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
-import { formatTextWithin } from '../../formatter/format.ts';
-import { lineMapOf } from '../../foundation/text/line-map.ts';
-import { textOf } from '../../foundation/text/span.ts';
-import { signatureOf } from './signatures/signatures.ts';
+import type { TypeEntity } from '../../../compiler/binder/entities/types.ts';
+import type { Checker } from '../../../compiler/checker/check.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
+import { membersAsWritten } from '../../../compiler/syntax/declarations/associated-types.ts';
+import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../../compiler/syntax/declarations/type-parameters.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
+import { formatTextWithin } from '../../../formatter/format.ts';
+import { lineMapOf } from '../../../foundation/text/line-map.ts';
+import { textOf } from '../../../foundation/text/span.ts';
+import { signatureOf } from '../signatures/signatures.ts';
 
 /** The width hover code keeps within: narrower than source's, as a hover's pane is. */
 const hoverWidth = 80;

@@ -1,5 +1,5 @@
 /**
- * Hovers (editor/language-service/hover.ts), as Markdown: the code in a fenced block, a line
+ * Hovers (editor/language-service/hover/index.ts), as Markdown: the code in a fenced block, a line
  * linking each declared type it names to its declaration, then what documents it.
  *
  * Text in a fenced block can't link, so the types link from a line of their own. Each runs the
@@ -10,8 +10,8 @@ import { MarkupKind } from 'vscode-languageserver/node';
 import { programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { hoverAt } from '../../language-service/hover.ts';
-import type { TypeLink } from '../../language-service/type-links.ts';
+import { hoverAt } from '../../language-service/hover/index.ts';
+import type { TypeLink } from '../../language-service/hover/type-links.ts';
 import { openLocationTarget } from '../client-protocol.ts';
 import { documentOffset, rangeOf, uriOf } from '../locations.ts';
 import type { Provider } from './provider.ts';
