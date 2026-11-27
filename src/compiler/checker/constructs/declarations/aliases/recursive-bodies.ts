@@ -1,6 +1,6 @@
 /**
  * The types recursive aliases close to (§4.6): each alias's group (alias-recursion.ts) closes
- * together, so mutually recursive aliases are one graph (types/identity/recursive-types.ts).
+ * together, so mutually recursive aliases are one graph (types/algebra/recursion/closing.ts).
  *
  * - A body is resolved for closing apart from the checker's own resolution of its nodes, each use
  *   of a group alias standing as a placeholder, a type parameter keyed by that alias, which nothing
@@ -24,7 +24,7 @@ import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { recursiveOf } from '../../../types/algebra/recursion.ts';
+import { recursiveOf } from '../../../types/algebra/recursion/index.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { mentionsError, sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';

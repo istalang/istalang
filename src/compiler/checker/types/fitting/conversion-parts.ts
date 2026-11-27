@@ -33,9 +33,9 @@ import type {
   Type,
   UnionType,
 } from '../type/index.ts';
-import { pairedParts } from '../type/paired-parts.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import { futuresOf, wellKnownArguments } from '../type/well-known.ts';
+import { pairedParts } from './fit/paired-parts.ts';
 
 /** What pairing parts reads of the program. */
 export type PartRules = Pick<Checker, 'fitOf' | 'fieldsOf' | 'variantsOf' | 'wellKnownType'>;

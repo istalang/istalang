@@ -1,7 +1,7 @@
 /**
  * Reducing a type computed from others (§8.1, §4.6) one level: the one place each computed kind is
  * handed to the program's rule building it, from its parts as the caller gives them. Rebuilding a
- * type (../parts/type-parts.ts) and closing a recursive type's graph (identity/recursive-types.ts)
+ * type (../parts/type-parts.ts) and closing a recursive type's graph (algebra/recursion/closing.ts)
  * both reduce through it, so a computed type reduces alike wherever its parts became known.
  */
 

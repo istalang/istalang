@@ -17,10 +17,10 @@ import type {
 } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { baseOf, singleElement, tupleType } from '../../type/primitives.ts';
-import type { NumericValue } from '../numeric/index.ts';
 import type { Matching } from './index.ts';
 import { adviseTupleLiterals } from './literal-advice.ts';
 import { asyncFitOf } from './made-async.ts';
+import type { NumericValue } from './numeric/index.ts';
 import { singleConversion } from './one-element-tuples.ts';
 import { fitsByParts } from './parts.ts';
 

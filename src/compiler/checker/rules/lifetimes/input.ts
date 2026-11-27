@@ -71,9 +71,3 @@ export function inputKey(input: Input): string {
       return `${input.kind}:${input.index}`;
   }
 }
-
-/** Two inputs a requirement names: what may not come to reach (or share with) what. */
-export interface InputPair {
-  readonly holder: Input;
-  readonly value: Input;
-}

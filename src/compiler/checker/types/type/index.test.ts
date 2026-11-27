@@ -8,12 +8,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
+import { matchFunctionParts, pairedParts } from '../fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
 import { functionType, plainSend } from './function-types.ts';
 import type { FunctionType, Type } from './index.ts';
 import { simpleMark } from './mark-orders.ts';
-import { matchFunctionParts, pairedParts } from './paired-parts.ts';
 import { boolType, intType, stringType, tupleType, unitType } from './primitives.ts';
 import { noProgramRules } from './type-rules.test-kit.ts';
 

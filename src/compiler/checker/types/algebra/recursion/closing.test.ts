@@ -1,17 +1,18 @@
 /**
  * Equi-recursive identity (§4.6, docs/work/done/proposals/p5-equi-recursive-identity.md): over
- * generated groups of recursive bodies (recursive-types.test-kit.ts), two closed types have one key
- * exactly when a reference bisimulation says their unfoldings hold the same values, a recursive
- * union in a union counting as its members, normalized as any union's (§4.2); and substituting into a
- * closed type is closing the substituted bodies.
+ * generated groups of recursive bodies (closing.test-kit.ts), two closed
+ * types have one key exactly when a reference bisimulation says their unfoldings hold the same
+ * values, a recursive union in a union counting as its members, normalized as any union's (§4.2);
+ * and substituting into a closed type is closing the substituted bodies.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { substitute } from '../parts/substitution.ts';
-import type { ParameterKey, Type } from '../type/index.ts';
-import { boolType, intType, stringType } from '../type/primitives.ts';
-import { bisimilar } from './recursive-bisimulation.test-kit.ts';
+import { bisimilar } from '../../identity/recursive-bisimulation.test-kit.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
+import { substitute } from '../../parts/substitution.ts';
+import type { ParameterKey, Type } from '../../type/index.ts';
+import { boolType, intType, stringType } from '../../type/primitives.ts';
 import {
   bodiesOf,
   closed,
@@ -21,8 +22,7 @@ import {
   type Spec,
   selfOf,
   showingRules,
-} from './recursive-types.test-kit.ts';
-import { typeKeys } from './type-keys.ts';
+} from './closing.test-kit.ts';
 
 /** The trait whose `Self` the parameter `self` is. */
 function traitOf(self: Type): ParameterKey {

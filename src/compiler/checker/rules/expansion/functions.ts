@@ -5,7 +5,7 @@
  * The expansion graph (edges.ts) takes its edges from calls here: a call inside generic `F` to
  * generic `G` gives `G`'s type parameters arguments built from `F`'s, and an expanding edge on a
  * cycle is reported at the call that makes it. Every call a function's code reaches counts
- * (surface/reach.ts): its body's and its parameters' defaults', the calls the language makes for a
+ * (rules/reach.ts): its body's and its parameters' defaults', the calls the language makes for a
  * construct, the defaults a struct literal leaves fields to, the calls a witness makes, and the
  * calls the type entries of the types it makes run. The functions a struct's fields read as (§5.2) are nodes too, so a
  * cycle through a field's default is one like any; so are the generic functions a trait requires:
@@ -31,10 +31,10 @@ import { typeParametersOf } from '../../../syntax/declarations/type-parameters.t
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { reachedCalls } from '../../surface/reach.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { requiredFunctions } from '../../types/traits/constraints.ts';
 import type { ParameterKey, Type } from '../../types/type/index.ts';
+import { reachedCalls } from '../reach.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom } from './edges.ts';
 
 /** An edge of the graph, made by a call in `caller`'s code to `callee`, wherever it stands. */

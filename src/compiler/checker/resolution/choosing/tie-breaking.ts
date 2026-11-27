@@ -3,11 +3,13 @@
  * one keeping more numeric bases, one taking an argument only reshaped, and why one takes an
  * argument it fits only as a relation not yet decided. Each reads how an argument fits its parameter
  * as the call instantiates it so far.
+ *
+ * Whether a fit changes a value's own shape (§6.2) lives here, apart from fitting itself, since only
+ * choosing among overloads asks it (§6.3): one taking every argument as it is beats one reshaping.
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
-import { reshapes } from '../../types/fitting/fit/reshaping.ts';
 import type { LowerBound } from '../../types/inference/variable-bounds.ts';
 import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -137,3 +139,24 @@ function instantiatedFitOf(
   const expected = inference.tentativeIn(declared) ?? declared;
   return { type, expected, fit: checker.fitValue({ type, numeric: argument?.numeric }, expected) };
 }
+
+/**
+ * Whether `fit` changes a value's own shape, as a call taking it as it is wouldn't (§6.2): made
+ * async, a one-element tuple and its element, a nominal struct's value as its shape, its parts
+ * converted (§8.1), or a product split by its union part.
+ */
+function reshapes(fit: Fit): boolean {
+  return reshapingKinds.has(fit.conversion.kind);
+}
+
+const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
+  'numeric',
+  'async',
+  'tupled',
+  'untupled',
+  'shape',
+  'parts',
+  'split',
+  // An instance decides how the value converts, so it may reshape it.
+  'undecided',
+]);

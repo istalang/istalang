@@ -12,7 +12,7 @@
  * - An argument of the error type was reported already, so a call nothing chosen for reports
  *   nothing more, while one chosen all the same judges its other arguments.
  * - A call through a union's trait is a candidate only where the union meets the trait (§8.2,
- *   conformance/trait-calls.ts); one that inferred the trait's arguments is judged once they are,
+ *   applying/trait-calls.ts); one that inferred the trait's arguments is judged once they are,
  *   and closed with them, or made through the function declared for the union whole instead.
  * - A call several candidates take alike is ambiguous, named as `name` says; several traits a
  *   union meets requiring the function called on it are reported as such.
@@ -47,7 +47,6 @@ import {
 } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { instantiate } from '../conformance/conformance.ts';
-import { closedThroughMembers, metThroughTraits } from '../conformance/trait-calls.ts';
 import { membersRequirementOf, traitMetBy } from '../conformance/union-traits.ts';
 import {
   argumentListText,
@@ -57,6 +56,7 @@ import {
   withSolvedTypes,
 } from './argument-fit.ts';
 import { explainedCaptures } from './captured-sends.ts';
+import { closedThroughMembers, metThroughTraits } from './trait-calls.ts';
 
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */
 export interface CallApplication {

@@ -1,9 +1,9 @@
 /**
- * Calls on a union through a trait (§8.2, union-traits.ts), kept only where the union meets the
- * trait: through its members, as such a call dispatches, or through a function declared for the
- * union whole, which is called in its place. Choosing a call (../applying/applied-call.ts) and what
- * tools offer after a union (lookup/members.ts) read candidates through here, so they agree on what
- * a call on a union may mean.
+ * Calls on a union through a trait (§8.2, ../conformance/union-traits.ts), kept only where the
+ * union meets the trait: through its members, as such a call dispatches, or through a function
+ * declared for the union whole, which is called in its place. Choosing a call (applied-call.ts) and
+ * the meaning of a member on a union (../choosing/member-meaning.ts) read candidates through here,
+ * so they agree on what a call on a union may mean.
  *
  * A trait's arguments the call infers (`Requirement.inferred`) are known only once it is chosen, so
  * such a candidate is kept for choosing, and `closedThroughMembers` judges it the same way once
@@ -21,8 +21,8 @@ import { constraintSubstitution } from '../../types/traits/constraints.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
-import { callWitnessesFor } from './root-goals.ts';
-import { membersRequirementOf, traitMetBy } from './union-traits.ts';
+import { callWitnessesFor } from '../conformance/root-goals.ts';
+import { membersRequirementOf, traitMetBy } from '../conformance/union-traits.ts';
 
 /**
  * `candidates`, each call through a union's trait kept where the union meets the trait through

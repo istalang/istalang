@@ -10,7 +10,7 @@ import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { comparisonOf } from '../../../surface/equality-fit.ts';
 import { areDisjoint } from '../../../types/algebra/questions.ts';
-import { numericDiagnostic } from '../../../types/fitting/numeric/diagnostics.ts';
+import { numericDiagnostic } from '../../../types/fitting/fit/numeric/diagnostics.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { mustHold } from '../../../types/type/answers.ts';

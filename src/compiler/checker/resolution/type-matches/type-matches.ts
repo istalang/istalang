@@ -23,7 +23,7 @@
  *   those are kept by type key. One reaching a use whose reduction is under way repeats it: a
  *   recursive type, which a struct holds (§5.2). The uses on that cycle whose case gives a struct
  *   type are recursive: each closes, with every recursive use its finding reached, through the one
- *   constructor of recursive types (types/identity/recursive-types.ts), their bodies reduced with
+ *   constructor of recursive types (types/algebra/recursion/closing.ts), their bodies reduced with
  *   each such use an unreduced placeholder, so a recursive type `match` use and a recursive alias
  *   with its structure are one type (§4.6). One whose values would hold themselves names no type:
  *   the error type, carrying why (types/properties/finiteness.ts).
@@ -44,21 +44,21 @@ import type { AliasDeclaration } from '../../../syntax/declarations/type-declara
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { StructType } from '../../../syntax/types/structs.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { recursiveOf } from '../../types/algebra/recursion.ts';
+import { recursiveOf } from '../../types/algebra/recursion/index.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { awaitsInstantiation, errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
+import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, mustHold, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
-import { type Type, typeParameterOf } from '../../types/type/index.ts';
+import { nominalType, type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { writtenUnion } from '../../types/written/literal-key.ts';
 import {
   type CaseForm,
   type CasePatternForm,
-  labelOf,
   rebuilt,
   type TypeMatchForm,
 } from '../../types/written/type-match.ts';
@@ -462,4 +462,17 @@ function mayBecomeUnion(checker: CheckerContext, type: Type): boolean {
     declaration.memberOf === undefined &&
     checker.structConstraintsOf(declaration).length === 0
   );
+}
+
+/**
+ * How the use `use` reads as a recursive type's label: its alias, or its owner's associated type.
+ */
+function labelOf(use: MatchType): RecursiveLabel | undefined {
+  const { declaration, arguments: typeArguments, owner } = use;
+  if (declaration.kind === 'TypeAliasDeclaration') {
+    return { kind: 'alias', declaration, arguments: typeArguments };
+  }
+  return owner === undefined
+    ? undefined
+    : { kind: 'associated', of: nominalType(owner, typeArguments), name: declaration.name.text };
 }

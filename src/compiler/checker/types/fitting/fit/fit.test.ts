@@ -15,8 +15,8 @@ import {
 } from '../../../../../foundation/language/well-known/marks.ts';
 import { reported } from '../../../check.test-kit.ts';
 import { optionalOf, unionOf } from '../../algebra/index.ts';
+import { shows } from '../../algebra/recursion/closing.test-kit.ts';
 import { optionalInner } from '../../identity/identity.ts';
-import { shows } from '../../identity/recursive-types.test-kit.ts';
 import { functionType, plainSend } from '../../type/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { simpleMark } from '../../type/mark-orders.ts';

@@ -5,7 +5,7 @@
  * - A place is a variable, or a field, tuple element or indexed element of one, at any depth
  *   (syntax `isPlace`, by which the parser reports a target or `&` argument that is none). A field
  *   or item whose write its value's type, or the read reaching it, refuses is no place
- *   (types/traits/fields/writes.ts), nor
+ *   (resolution/calls/part-writes.ts), nor
  *   a getter, whose value is computed on each read (§5.2), nor a keyed read, a call of `op_index`
  *   (§10.2). Its root decides: a
  *   `let` may change, and so may a reference parameter, which changes the caller's place. A
@@ -48,12 +48,12 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { fieldWriteOf, itemWriteOf, type PartWrite } from '../../types/traits/fields/writes.ts';
 import { keyMembers } from '../../types/traits/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Passing } from '../choosing/call-arguments.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
+import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
 
 /** Why a place is to change: assigned to, or passed by `&` (explicitly, or as `&self`). */
 type PlaceUse = 'assigned' | 'referenced';
@@ -182,7 +182,7 @@ function isSingleKey(checker: CheckerContext, key: Type): boolean {
 
 /**
  * The report for the first field or tuple item of `steps` whose write is refused
- * (types/traits/fields/writes.ts), a field a trait requires before the others; undefined where
+ * (resolution/calls/part-writes.ts), a field a trait requires before the others; undefined where
  * each may change.
  */
 function refusedWrite(

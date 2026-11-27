@@ -1,10 +1,10 @@
 /**
- * A value's fields and tuple items by what its type is (§4.2, §4.5, §8.1, §8.2; proposal 21, Rule 6):
- * a struct's field, or, on a type known only per instantiation or a meet, one it stores, else one a
- * trait of its constraints requires, and how a read reaches it (surface/checked-field.ts
+ * A value's fields and tuple items by what its type is (§4.2, §4.5, §8.1, §8.2; proposal 21, Rule
+ * 6): a struct's field, or, on a type known only per instantiation or a meet, one it stores, else
+ * one a trait of its constraints requires, and how a read reaches it (surface/checked-field.ts
  * `FieldRead`); the tuple it is laid out as, a meet's parts' met. Whether one may be written is
- * writes.ts'. One rule for a read, a call, conformance, a flow and what tools list. A union has no field
- * (§4.2): a value of it is a value of one member.
+ * ../../../resolution/calls/part-writes.ts'. One rule for a read, a call, conformance, a flow and
+ * what tools list. A union has no field (§4.2): a value of it is a value of one member.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';

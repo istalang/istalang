@@ -27,7 +27,7 @@ import {
   constructorsTaken,
 } from '../../../types/algebra/constructors-of.ts';
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
-import type { NumericValue } from '../../../types/fitting/numeric/index.ts';
+import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';

@@ -1,8 +1,9 @@
 /**
- * Folding (§4.6): the labelled recursive type a type holding recursion is equal to, when a graph
- * it reaches has one, so a union naming a recursive alias's members, or a recursive member with
- * more of its members, reads as that alias. Apart from building graphs (recursive-types.ts), so the
- * union constructor (../algebra/index.ts `unionOf`) folds its unions here.
+ * Folding (§4.6): the labelled recursive type a type holding recursion is equal to, when a graph it
+ * reaches has one, so a union naming a recursive alias's members, or a recursive member with more
+ * of its members, reads as that alias. Apart from building graphs
+ * (../algebra/recursion/closing.ts), so the union constructor (../algebra/index.ts `unionOf`) folds
+ * its unions here.
  */
 
 import { namedSpelling } from '../type/alias-uses.ts';

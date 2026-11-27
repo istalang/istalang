@@ -1,20 +1,19 @@
 /**
  * Recursive types merged by inclusion (proposal 21, Rule 4, design 2.3): inclusion needs a closed
- * graph, so a group closes first (../identity/recursive-types.ts), its graph's unions then merge
+ * graph, so a group closes first (closing.ts), its graph's unions then merge
  * every member below another, its meets and differences reduce through their constructors
- * (index.ts) as no rebuilder before closing could, and the group closes again where any did.
+ * (../index.ts) as no rebuilder before closing could, and the group closes again where any did.
  * Construction builds a recursive type through this, never by closing its group directly: a group
  * of aliases, and a recursive type whose parts substitution replaces (`mapRecursive`).
  */
 
-import { mappedItems } from '../../../../foundation/structures/equality.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { closeRecursive, type RecursiveGroup, rebuiltFrom } from '../identity/recursive-types.ts';
-import { mapAliasUse } from '../type/alias-uses.ts';
-import type { RecursiveType } from '../type/computed-types.ts';
-import type { DifferenceType, MeetType, ParameterKey, Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
+import { mappedItems } from '../../../../../foundation/structures/equality.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import { mapAliasUse } from '../../type/alias-uses.ts';
+import type { RecursiveType } from '../../type/computed-types.ts';
+import type { DifferenceType, MeetType, ParameterKey, Type } from '../../type/index.ts';
+import { membersOf } from '../../type/index.ts';
 import {
   boundWithin,
   graphParts,
@@ -22,13 +21,14 @@ import {
   isLeafType,
   typeChildren,
   withChildrenAsWritten,
-} from '../type/type-children.ts';
-import type { TypeRules } from '../type/type-rules.ts';
-import { mergedUnionOf } from './inclusion.ts';
-import { differenceOf, meetOfAll } from './index.ts';
+} from '../../type/type-children.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
+import { mergedUnionOf } from '../inclusion.ts';
+import { differenceOf, meetOfAll } from '../index.ts';
+import { closeRecursive, type RecursiveGroup, rebuiltFrom } from './closing.ts';
 
 /**
- * The types each body of `group` closes to (../identity/recursive-types.ts), its graph's unions
+ * The types each body of `group` closes to (closing.ts), its graph's unions
  * then merged by inclusion (Rule 4), which needs the graph closed, and closed again where any
  * merged: `type A = (Int, A) | (Int?, A) | None` is `(Int?, A) | None`.
  */
@@ -101,7 +101,7 @@ function reducedOnceClosed(
  * The recursive type `type` with each of its graph's parts and the types its labels name replaced
  * by what `map` gives, built again as the banner says; `type` itself when `map`
  * changes none. A label is how its node is written, never one of its parts, as an alias a type is
- * written through is (../type/index.ts), so a parameter only a label names, `T` of `Phantom<T> =
+ * written through is (../../type/index.ts), so a parameter only a label names, `T` of `Phantom<T> =
  * Int | Array<Phantom<T>>`, is replaced in the label alone.
  */
 export function mapRecursive(

@@ -11,13 +11,14 @@
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { LiteralType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { givenKeyType } from '../../types/written/key-types.ts';
 import type { Taken } from '../choosing/applicability.ts';
-import { type CallArgument, takesNarrowed } from '../choosing/call-arguments.ts';
+import type { CallArgument } from '../choosing/call-arguments.ts';
 import type { Application } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 
@@ -144,5 +145,17 @@ export function withSolvedTypes<Argument extends { readonly type: Type | undefin
 ): readonly Argument[] {
   return given.map((argument) =>
     argument.type === undefined ? argument : { ...argument, type: solved(argument.type) },
+  );
+}
+
+/**
+ * Whether `argument`, `&` of a variable narrowing narrowed, passes it as it reads to a parameter of
+ * `type`, solved: one of the narrowed type. Else it passes it whole, as declared (`stored`).
+ */
+function takesNarrowed(type: Type, argument: Pick<CallArgument, 'type' | 'stored'>): boolean {
+  return (
+    argument.stored !== undefined &&
+    argument.type !== undefined &&
+    sameNormalForm(type, argument.type)
   );
 }

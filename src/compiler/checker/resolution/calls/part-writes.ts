@@ -22,12 +22,12 @@
  * parts' met, so it stays within each.
  */
 
-import type { CheckerContext } from '../../../contexts/context.ts';
-import type { FieldRead } from '../../../surface/checked-field.ts';
-import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
-import { membersOf, type Type } from '../../type/index.ts';
-import { type ValueLayout, valueLayoutOf } from '../../type/value-guarantees.ts';
-import { fixedFieldTypeOf } from './field-reads.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import type { FieldRead } from '../../surface/checked-field.ts';
+import { fixedFieldTypeOf } from '../../types/traits/fields/field-reads.ts';
+import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
+import { membersOf, type Type } from '../../types/type/index.ts';
+import { type ValueLayout, valueLayoutOf } from '../../types/type/value-guarantees.ts';
 
 /** Whether a field or tuple item read may be written, and why not (the banner). */
 export type PartWrite =
