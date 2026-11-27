@@ -12,7 +12,7 @@ Istalang is one layered package in which each phase is a memoized function of an
 @source compile title="Phase coordinator" path=src/compiler/compile.ts lines=38:88
 @source cruiser title="Layer allow-list" path=.dependency-cruiser.mjs lines=22:124
 @source kindtable title="Exhaustive kind tables" path=src/foundation/structures/kind-table.ts lines=1:37
-@source program title="buildProgram: load, scan, parse, resolve imports" path=src/compiler/program/program.ts lines=133:153
+@source program title="buildProgram: load, scan, parse, resolve imports" path=src/compiler/program/program.ts lines=115:136
 @source bind title="bindProgram and per-module binding" path=src/compiler/binder/module/bind-module.ts lines=40:54
 @source link title="Linker: imports, prelude, overloads" path=src/compiler/binder/link/index.ts lines=65:105
 @source lower title="lower: start entries and the worklist" path=src/compiler/lowering/lower.ts lines=46:92
