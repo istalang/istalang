@@ -11,7 +11,7 @@
  *   (remote-calls.ts).
  * - **Where it hands over:** a code entry asks at its `rebound` instruction, past its prologue, so
  *   a bound function takes every parameter; a native is asked as its extern is called
- *   (../natives.ts).
+ *   (../externs.ts).
  * - **The start stays.** The function an instance or a context's call starts with is never
  *   replaced, so a test can mock the function it calls into; one widened is the function it wraps.
  *   The start is the first call of it to enter (`startsHere`), not the first to ask, as a call its

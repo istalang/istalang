@@ -13,7 +13,7 @@
  * - **The loop.** `drain` runs the ready queue empty, one item at a time in the order readied (§15.1);
  *   `takeArrivals` runs what arrived from outside, a turn at a time, each also told to the world as
  *   an input a segment run again applies again (§14).
- * - **Natives** are bound per extern when the program loads (natives.ts).
+ * - **Natives** are bound per extern when the program loads (externs.ts).
  */
 
 import type { EmittedProgram } from '../../codegen/emit.ts';
@@ -37,6 +37,7 @@ import { type PersistedReady, type Ready, ReadyQueue } from './executions/ready-
 import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
+import { bindNatives, type RunSeams } from './externs.ts';
 import { type DisposalSeams, disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes.ts';
 import { Resources } from './holders/resources.ts';
@@ -47,7 +48,6 @@ import type { Instance } from './instances/instances.ts';
 import { type Invocation, Invocations, type RunningInvocation } from './instances/invocations.ts';
 import { type Binding, NOT_REBOUND, Slots } from './instances/slots.ts';
 import type { World } from './instances/world.ts';
-import { bindNatives, type RunSeams } from './natives.ts';
 import type { Execution, Frame } from './objects/execution.ts';
 import { Future, watchFuture } from './objects/future.ts';
 import type { WeakReference } from './objects/weak-reference.ts';
