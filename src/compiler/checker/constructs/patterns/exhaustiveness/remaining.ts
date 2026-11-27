@@ -17,7 +17,7 @@
  * a member is (`isTakenWhole`).
  */
 
-import type { Variants } from '../../../contexts/narrowing.ts';
+import type { Variants } from '../../../contexts/narrowing-facts.ts';
 import { differenceOf, isTestable, unionOf } from '../../../types/algebra/index.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
 import { mustHold } from '../../../types/type/answers.ts';

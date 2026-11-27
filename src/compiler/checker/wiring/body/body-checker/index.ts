@@ -10,11 +10,12 @@
  *   the node giving the value, or, for a value an assignment writes, on its part
  *   (constructs/statements/assignments.ts). Nothing is recomputed later, so lowering sees what was
  *   checked.
- * - An expression checked in a constraint scope (wiring/body/constraint-scope.ts, body-scopes.ts)
- *   is recorded again once the scope settles, its type solved; one the scope postpones is its
- *   placeholder until then (constructs/expressions/postponed.ts). A value where a union is expected
- *   is checked as the member it is built as when that is decided before it is checked (§4.2,
- *   `memberBuilt`); otherwise it goes in as fitting puts it, converted where its parts need.
+ * - An expression checked in a constraint scope (wiring/body/scopes/constraint-scope.ts,
+ *   body-scopes.ts) is recorded again once the scope settles, its type solved; one the scope
+ *   postpones is its placeholder until then (constructs/expressions/postponed.ts). A value where a
+ *   union is expected is checked as the member it is built as when that is decided before it is
+ *   checked (§4.2, `memberBuilt`); otherwise it goes in as fitting puts it, converted where its
+ *   parts need.
  * - The facts the body's rules gather (variables, the functions it nests, struct literals) are
  *   units of their own, beside those rules; this class only composes them. What they record of a
  *   node is kept per pass of a field loop (passes.ts), so the body reads as each pass checked it. A
@@ -61,11 +62,11 @@ import { CheckedPatterns } from '../../../constructs/patterns/matching.ts';
 import { LabelTargets } from '../../../constructs/statements/loops.ts';
 import { checkBlock, statementHandlers } from '../../../constructs/statements/statements.ts';
 import { VariableScope } from '../../../constructs/statements/variables.ts';
-import type { BodyContext, CheckedPasses } from '../../../contexts/body-context.ts';
+import type { BodyContext, CheckedPasses } from '../../../contexts/body/body-context.ts';
+import type { Enclosing, Returns } from '../../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { Enclosing, Returns } from '../../../contexts/function-frames.ts';
-import type { FieldPassType, PassTable } from '../../../contexts/passes.ts';
-import { keyBinding, Passes } from '../../../contexts/passes.ts';
+import type { FieldPassType, PassTable } from '../../../contexts/passes/passes.ts';
+import { keyBinding, Passes } from '../../../contexts/passes/passes.ts';
 import { handledBy } from '../../../resolution/applying/call-kinds.ts';
 import { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import { CallRecords } from '../../../resolution/calls/call-records.ts';
@@ -81,13 +82,13 @@ import { unfolded } from '../../../types/type/computed-types.ts';
 import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { type BodyKind, ownScopeOf } from '../body-kinds.ts';
-import { BodyLocals, type Here } from '../body-locals.ts';
 import { bodyRecords } from '../body-records.ts';
-import { BodyScopes, closed } from '../body-scopes.ts';
 import { checkedAt } from '../facts/index.ts';
-import { settlingBy } from '../facts/record-settling.ts';
 import { unitsRecorded } from '../facts/recorded-body.ts';
+import { settlingBy } from '../facts/settling.ts';
 import { reportedFit } from '../reported-fits.ts';
+import { BodyLocals, type Here } from '../scopes/body-locals.ts';
+import { BodyScopes, closed } from '../scopes/body-scopes.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
 import { WrittenTypes } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';

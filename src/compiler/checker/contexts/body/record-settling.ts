@@ -1,10 +1,10 @@
 /**
  * How a body's records are written again once the type arguments its locals' uses decide have
- * settled (proposal 21, Rule 3; wiring/body/open-locals.ts): each kind of record with the settled
- * types in place, as it was recorded otherwise, never laid out as an instantiation reads it. Each
- * table of records says which kind it holds as it is made (passes.ts `table`), and the body writes
- * every table again at once (`Passes.settleBody`), so no fact keeps a variable once its body has
- * settled.
+ * settled (proposal 21, Rule 3; wiring/body/scopes/open-locals.ts): each kind of record with the
+ * settled types in place, as it was recorded otherwise, never laid out as an instantiation reads
+ * it. Each table of records says which kind it holds as it is made (../passes/passes.ts `table`),
+ * and the body writes every table again at once (`Passes.settleBody`), so no fact keeps a variable
+ * once its body has settled.
  *
  * A constraint scope's own variables are written out otherwise, record by record as each scope
  * settles (`Scopes.recorded`), since a scope settles while the body is still being checked and what
@@ -15,13 +15,13 @@
  * slots with concrete readers and supplies its own handling of fit steps.
  */
 
-import type { ChainLink, IterationForm } from '../surface/checked-body.ts';
-import type { FieldRead } from '../surface/checked-field.ts';
-import type { AssignedPart } from '../surface/checked-fit.ts';
-import type { CheckedFunction } from '../surface/checked-function.ts';
-import type { CheckedPattern, TargetBinding } from '../surface/checked-pattern.ts';
-import type { ResolvedCall } from '../surface/resolved-call.ts';
-import type { FieldMember, Type } from '../types/type/index.ts';
+import type { ChainLink, IterationForm } from '../../surface/checked-body.ts';
+import type { FieldRead } from '../../surface/checked-field.ts';
+import type { AssignedPart } from '../../surface/checked-fit.ts';
+import type { CheckedFunction } from '../../surface/checked-function.ts';
+import type { CheckedPattern, TargetBinding } from '../../surface/checked-pattern.ts';
+import type { ResolvedCall } from '../../surface/resolved-call.ts';
+import type { FieldMember, Type } from '../../types/type/index.ts';
 
 /** The type-bearing record families interpreted by settling and instantiation. */
 export interface FactSlots {

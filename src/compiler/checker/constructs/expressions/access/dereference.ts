@@ -9,7 +9,7 @@
 
 import { chainStepOf } from '../../../../syntax/expressions/access/chains.ts';
 import type { Dereference } from '../../../../syntax/expressions/access/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';

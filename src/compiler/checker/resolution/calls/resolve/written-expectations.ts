@@ -13,7 +13,7 @@
  */
 
 import { endsInTrailingLambda } from '../../../../syntax/expressions/calls/readings.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';

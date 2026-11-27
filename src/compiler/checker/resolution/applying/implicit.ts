@@ -27,8 +27,9 @@ import type { ImplicitOperator } from '../../../syntax/expressions/operators/cal
 import { binaryOperators } from '../../../syntax/expressions/operators/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext, ImplicitRecord } from '../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { ImplicitRecord } from '../../contexts/body/unit-records.ts';
+import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole, MadeCall, ResolvedCall } from '../../surface/resolved-call.ts';
 import { typeText } from '../../types/text/type-text.ts';

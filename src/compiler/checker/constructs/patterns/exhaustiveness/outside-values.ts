@@ -16,7 +16,7 @@
  *   value of the others, which cover first alike (variant-evidence.ts).
  */
 
-import type { Variants } from '../../../contexts/narrowing.ts';
+import type { Variants } from '../../../contexts/narrowing-facts.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { laidOutThrough, unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';

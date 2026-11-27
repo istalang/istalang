@@ -26,7 +26,7 @@ import { isTakingApart, patternHead } from '../../../../syntax/patterns/readings
 import type { StructPattern, VariantCallPattern } from '../../../../syntax/patterns/structs.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../types/algebra/index.ts';

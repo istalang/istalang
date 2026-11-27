@@ -9,7 +9,7 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { FactSlots } from '../../../contexts/record-settling.ts';
+import type { FactSlots } from '../../../contexts/body/record-settling.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';
 import type { FieldPass, InstantiationReads } from '../../../surface/checked-body.ts';
 import type { FitStep } from '../../../surface/checked-fit.ts';

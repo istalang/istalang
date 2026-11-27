@@ -25,7 +25,7 @@ import type {
   IndentedValue,
 } from '../../../syntax/expressions/indented-values/index.ts';
 import type { NewStructLiteral, StructLiteral } from '../../../syntax/expressions/structs/index.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { synthesized } from '../../contexts/synthesized.ts';
 import type { Desugar } from './index.ts';
 

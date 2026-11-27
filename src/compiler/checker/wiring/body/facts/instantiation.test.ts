@@ -31,7 +31,7 @@ import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
 import { instantiationBy } from './instantiation.ts';
-import { settlingBy } from './record-settling.ts';
+import { settlingBy } from './settling.ts';
 
 describe('an instantiated body', () => {
   it('retains a recursive declaration root while unfolding an instantiated expression slot', () => {

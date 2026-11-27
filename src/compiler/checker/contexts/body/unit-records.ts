@@ -1,0 +1,119 @@
+/** What each unit of a checked body records: the records its facts answer with (BodyContext’s tables). */
+
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
+import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections/index.ts';
+import type { Propagate } from '../../../syntax/expressions/control/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';
+import type { Assignment, Block, Break, Continue } from '../../../syntax/statements/index.ts';
+import type { Loop } from '../../../syntax/statements/loops.ts';
+import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
+import type {
+  CollectionForm,
+  Iteration,
+  IterationForm,
+  LabelResolution,
+} from '../../surface/checked-body.ts';
+import type { FieldRead, FieldReading } from '../../surface/checked-field.ts';
+import type { CheckedPattern, FieldsPattern } from '../../surface/checked-pattern.ts';
+import type { Propagation } from '../../surface/propagation.ts';
+import type {
+  Binding,
+  CallCandidate,
+  FunctionNaming,
+  ImplicitRole,
+  ResolvedCall,
+  ResolvedSite,
+} from '../../surface/resolved-call.ts';
+import type { FieldMember, Type } from '../../types/type/index.ts';
+
+/** The calls a body makes (resolution/calls/call-records.ts). */
+export interface CallRecord {
+  readonly record: (site: ResolvedSite, call: ResolvedCall) => void;
+  /** The call recorded at `site`; undefined for one not checked yet or that couldn't be made. */
+  readonly of: (site: ResolvedSite) => ResolvedCall | undefined;
+  /** Records the function `naming` names as a value (§6.4), which calls nothing yet. */
+  readonly recordValue: (naming: FunctionNaming, named: ResolvedCall) => void;
+  /** The function `naming` names as a value; undefined where it names none. */
+  readonly valueOf: (naming: FunctionNaming) => ResolvedCall | undefined;
+  /** Records the functions the call at `site` chooses among (resolution/calls/resolve/index.ts). */
+  readonly recordCandidates: (site: ResolvedSite, candidates: readonly CallCandidate[]) => void;
+}
+
+/** What checking decides of which code of a body runs (rules/flow/flow-decisions.ts). */
+export interface DecisionRecord {
+  readonly recordPropagation: (node: Propagate, propagation: Propagation) => void;
+  /**
+   * Records that `body`, a branch or a case, never runs: a condition decided by types rules it out
+   * (constructs/expressions/operators/decided-conditions.ts), so it is neither checked nor lowered.
+   */
+  readonly ruleOut: (body: Block) => void;
+  /** Records that `operation` never runs past `operands`, the last of which has no value (§4.1). */
+  readonly stopAt: (operation: Expression | Assignment, operands: readonly Expression[]) => void;
+  /**
+   * Records the value `condition` always has, by its operands' types
+   * (constructs/expressions/operators/decided-conditions.ts).
+   */
+  readonly decide: (condition: Expression, value: boolean) => void;
+  /**
+   * The value `node`, a comparison, `is` or condition, was decided to always have; else undefined.
+   */
+  readonly decidedAt: (node: Expression) => boolean | undefined;
+}
+
+/** Calls the language makes where none is written (resolution/applying/implicit.ts). */
+export interface ImplicitRecord {
+  readonly record: (node: NodeOf<string>, role: ImplicitRole, call: ResolvedCall) => void;
+  readonly of: (node: NodeOf<string>, role: ImplicitRole) => ResolvedCall | undefined;
+}
+
+/** What each collection literal builds (constructs/expressions/collections/collections.ts). */
+export interface CollectionRecord {
+  readonly record: (literal: ArrayLiteral | MapLiteral, form: CollectionForm) => void;
+}
+
+/** The calls of function values (constructs/expressions/calls/value-calls.ts, §6.4). */
+export interface ValueCallRecord {
+  /** Remembers a named local function for its use diagnostics once value calls have settled. */
+  readonly readLocal: (name: Identifier, declaration: FunctionDeclaration) => void;
+  /** Records that `node` calls a function value, its arguments not judged yet. */
+  readonly record: (node: Call) => void;
+  /** Records how `node`'s arguments fill the value's parameters, as judging them bound them. */
+  readonly bind: (node: Call, binding: Binding) => void;
+  readonly has: (node: Call) => boolean;
+}
+
+/** How each iteration runs (constructs/loops/iteration.ts). */
+export interface IterationRecord {
+  readonly record: (iteration: Iteration, form: IterationForm) => void;
+  /** The form recorded for `iteration`; undefined for one not checked to run, its value having none. */
+  readonly formOf: (iteration: Iteration) => IterationForm | undefined;
+}
+
+/**
+ * How each field read reaches its field (constructs/expressions/access/member-access.ts), which a
+ * place reaching it asks again: a field a key reads is a place's field, never an element
+ * (resolution/calls/places.ts).
+ */
+export interface FieldReadRecord {
+  readonly record: (reading: FieldReading, read: FieldRead) => void;
+  readonly of: (reading: FieldReading) => FieldRead | undefined;
+}
+
+/**
+ * Each pattern's tests and bindings, the type each pattern and part was matched against, and the
+ * fields a struct or call pattern names (constructs/patterns/matching.ts).
+ */
+export interface PatternRecord {
+  readonly record: (pattern: Pattern, checked: CheckedPattern) => void;
+  readonly recordMatched: (node: Pattern | PatternPart, type: Type) => void;
+  readonly recordFields: (pattern: FieldsPattern, fields: readonly FieldMember[]) => void;
+}
+
+/** The loop each exit names, recorded as constructs/statements/loops.ts resolves it. */
+export interface LabelRecord extends LabelResolution {
+  readonly recordExit: (exit: Break | Continue, target: Loop) => void;
+  /** Whether some exit names `scope` by its label. */
+  readonly isNamed: (scope: Loop) => boolean;
+}

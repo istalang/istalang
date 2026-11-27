@@ -20,7 +20,7 @@ import type { Select, SelectCase } from '../../../../syntax/expressions/control/
 import { selectCasesOf } from '../../../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkDiscarded } from '../../../rules/disposal/must-use.ts';
 import { typeText } from '../../../types/text/type-text.ts';

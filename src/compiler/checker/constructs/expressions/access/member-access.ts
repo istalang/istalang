@@ -26,8 +26,9 @@ import type { Index, MemberAccess } from '../../../../syntax/expressions/access/
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { type Identifier, isMissingName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext, FieldReadRecord } from '../../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { FieldReadRecord } from '../../../contexts/body/unit-records.ts';
+import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   candidatesOf,

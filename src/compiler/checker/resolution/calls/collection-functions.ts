@@ -15,7 +15,7 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole, ResolvedCall } from '../../surface/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';

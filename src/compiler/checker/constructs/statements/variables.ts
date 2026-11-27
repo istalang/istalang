@@ -5,7 +5,7 @@
  *   initializer's own type, widened for a `let`, which later values may replace
  *   (types/parts/widening.ts). Its targets take that value apart (constructs/patterns/targets.ts).
  *   What nothing decides of an initializer's type (an empty `[]`, a call no argument decides) is
- *   left open for the local's uses (proposal 21, Rule 3; wiring/body/open-locals.ts).
+ *   left open for the local's uses (proposal 21, Rule 3; wiring/body/scopes/open-locals.ts).
  * - A `let` that nothing reassigns or changes gets a warning once the whole body has been seen
  *   (§7.1), so the body's VariableScope keeps which ones were, as assignments and places note
  *   them (assignments.ts, resolution/calls/places.ts).
@@ -28,8 +28,8 @@ import { leadsFunctionBody } from '../../../syntax/statements/readings.ts';
 import { wholeBindingName } from '../../../syntax/statements/targets.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
-import type { BodyContext, Variables } from '../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
+import type { BodyContext, Variables } from '../../contexts/body/body-context.ts';
+import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/checked-fit.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/checked-pattern.ts';

@@ -31,28 +31,28 @@
  *   one of its variables.
  */
 
-import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { parentOf } from '../../../syntax/tree/traversal.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { Fitting } from '../../types/fitting/fit/index.ts';
-import { Inference } from '../../types/inference/infer.ts';
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { Fitting } from '../../../types/fitting/fit/index.ts';
+import { Inference } from '../../../types/inference/infer.ts';
 import {
   type Settling,
   type SettlingOf,
   settlesFreely,
-} from '../../types/inference/settling/settle.ts';
-import type { BoundUse } from '../../types/inference/variable-bounds.ts';
-import type { Substitution } from '../../types/parts/substitution.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
-import { typeText } from '../../types/text/type-text.ts';
-import type { OpenKey, ParameterKey, Type } from '../../types/type/index.ts';
-import { openKeyType } from '../../types/type/index.ts';
-import { baseOf } from '../../types/type/literals.ts';
-import { errorType, neverType } from '../../types/type/primitives.ts';
+} from '../../../types/inference/settling/settle.ts';
+import type { BoundUse } from '../../../types/inference/variable-bounds.ts';
+import type { Substitution } from '../../../types/parts/substitution.ts';
+import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import type { OpenKey, ParameterKey, Type } from '../../../types/type/index.ts';
+import { openKeyType } from '../../../types/type/index.ts';
+import { baseOf } from '../../../types/type/literals.ts';
+import { errorType, neverType } from '../../../types/type/primitives.ts';
 import { apartOnlyPastBudget, conflictingUses } from './conflicting-uses.ts';
 
 /** What the open locals report through. */

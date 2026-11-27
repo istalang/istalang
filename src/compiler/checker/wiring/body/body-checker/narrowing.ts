@@ -9,7 +9,8 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import { BodyNarrowing, type NarrowingReads } from '../../../constructs/narrowing/index.ts';
 import type { LoopTurns } from '../../../constructs/narrowing/loop-turns.ts';
 import type { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
-import type { FieldReadRecord, Variables } from '../../../contexts/body-context.ts';
+import type { Variables } from '../../../contexts/body/body-context.ts';
+import type { FieldReadRecord } from '../../../contexts/body/unit-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
   meansSomething,

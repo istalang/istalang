@@ -8,11 +8,11 @@
  * what checks a body imports it, never the type model (.dependency-cruiser.mjs).
  */
 
-import type { Expression } from '../../syntax/expressions/index.ts';
-import type { Admits } from '../types/fitting/expected.ts';
-import type { Inference } from '../types/inference/infer.ts';
-import type { Settling } from '../types/inference/settling/settle.ts';
-import type { Type } from '../types/type/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Admits } from '../../types/fitting/expected.ts';
+import type { Inference } from '../../types/inference/infer.ts';
+import type { Settling } from '../../types/inference/settling/settle.ts';
+import type { Type } from '../../types/type/index.ts';
 
 /** A generic call or literal joined to a scope, its inference open until the scope settles. */
 export interface ScopeMember {

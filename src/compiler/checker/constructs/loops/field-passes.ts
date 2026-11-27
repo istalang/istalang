@@ -3,8 +3,8 @@
  * comprehension each check what their header heads once per pass over the fields it visits
  * (`fieldPassesOver`). Over a value's fields, its subject is checked once, and the header's key and
  * value take apart the pair of the pass's key and value; over a type's keys, the key the header
- * declares stands for the pass's (contexts/passes.ts `keyBinding`). A subject with no fields to
- * visit is reported, and what the header heads checked once with nothing known of them, so each
+ * declares stands for the pass's (contexts/passes/passes.ts `keyBinding`). A subject with no fields
+ * to visit is reported, and what the header heads checked once with nothing known of them, so each
  * mistake in it is still found.
  */
 
@@ -13,9 +13,9 @@ import type {
   FieldHeader,
   FieldLoopHeader,
 } from '../../../syntax/expressions/collections/index.ts';
-import type { BodyContext, CheckedPasses } from '../../contexts/body-context.ts';
+import type { BodyContext, CheckedPasses } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { FieldPassType } from '../../contexts/passes.ts';
+import type { FieldPassType } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { typeText } from '../../types/text/type-text.ts';

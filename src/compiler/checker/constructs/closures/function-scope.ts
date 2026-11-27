@@ -8,8 +8,12 @@ import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
-import type { BlockFrame, CapturedUse, FunctionFrame } from '../../contexts/function-frames.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type {
+  BlockFrame,
+  CapturedUse,
+  FunctionFrame,
+} from '../../contexts/body/function-frames.ts';
 import type { Capture, NestedFunction } from '../../surface/checked-function.ts';
 import type { Type } from '../../types/type/index.ts';
 import { EnclosingScopes } from './enclosing-scopes.ts';

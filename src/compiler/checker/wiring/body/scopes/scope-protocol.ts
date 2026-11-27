@@ -27,10 +27,10 @@
  *   (checker/constructs/desugaring/), so one in parentheses joins.
  */
 
-import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import { type CoreExpression, isSugar } from '../../surface/checked-body.ts';
-import type { Type } from '../../types/type/index.ts';
+import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { type CoreExpression, isSugar } from '../../../surface/checked-body.ts';
+import type { Type } from '../../../types/type/index.ts';
 
 /** How an expression stands toward the current constraint scope. */
 type Standing =

@@ -15,7 +15,7 @@ import {
 } from '../../../constructs/declarations/functions/parameters.ts';
 import { declareParameter, declareTargets } from '../../../constructs/patterns/targets.ts';
 import { initializedType } from '../../../constructs/statements/variables.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';
 import type { Type } from '../../../types/type/index.ts';

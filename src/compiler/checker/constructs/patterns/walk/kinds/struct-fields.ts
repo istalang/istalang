@@ -16,7 +16,7 @@ import type { RestPattern } from '../../../../../syntax/patterns/index.ts';
 import type { StructPattern } from '../../../../../syntax/patterns/structs.ts';
 import type { FieldTarget } from '../../../../../syntax/statements/targets.ts';
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { declaredFieldAtKey } from '../../../../surface/checked-field.ts';
 import { typeText } from '../../../../types/text/type-text.ts';

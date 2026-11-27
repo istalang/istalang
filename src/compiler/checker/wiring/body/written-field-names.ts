@@ -1,7 +1,7 @@
 /** Binding a written field name both checks its nominal visibility and supplies the editor's denotation. */
 
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckedModule } from '../../contexts/context.ts';
 import { checkFieldName, checkKeyName } from '../../types/written/keys/field-visibility.ts';
 import type { bodyRecords } from './body-records.ts';

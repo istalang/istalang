@@ -6,7 +6,7 @@
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { variableAt } from '../../resolution/calls/places.ts';
 import type { AssignedPart } from '../../surface/checked-fit.ts';

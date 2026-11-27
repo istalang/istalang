@@ -10,7 +10,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { Destructuring, FieldTarget } from '../../../../syntax/statements/targets.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
 import type { FieldMember } from '../../../types/type/index.ts';
 import { guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';

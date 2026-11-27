@@ -10,7 +10,7 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FieldLoopHeader } from '../../../../syntax/expressions/collections/index.ts';
-import type { Pass } from '../../../contexts/passes.ts';
+import type { Pass } from '../../../contexts/passes/passes.ts';
 import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
 import type { BodyFacts, CheckedBody, FieldPass } from '../../../surface/checked-body.ts';
 import { mappedPropagation } from '../../../surface/propagation.ts';

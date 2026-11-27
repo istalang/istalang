@@ -1,6 +1,6 @@
 /**
  * What a pattern proves for narrowing (proposal 19), as its walk takes each part
- * (../../../contexts/narrowing.ts `PartProof`, `BoundPart`).
+ * (../../../contexts/narrowing-facts.ts `PartProof`, `BoundPart`).
  *
  * - A part reached by fields, a variant's fields and tuple items alone, a member or downcast
  *   selected on the way being the same value, is known by those steps from the value: a variant's
@@ -15,8 +15,13 @@
 
 import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
-import type { BoundPart, PartProof, PathStep, Variants } from '../../../contexts/narrowing.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type {
+  BoundPart,
+  PartProof,
+  PathStep,
+  Variants,
+} from '../../../contexts/narrowing-facts.ts';
 import type { PartStep } from '../../../surface/checked-pattern.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';

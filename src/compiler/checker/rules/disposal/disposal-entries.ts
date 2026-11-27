@@ -9,14 +9,14 @@ import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { Disposal } from '../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import { sameNormalFormSpelled, unaliased } from '../../types/parts/spellings.ts';
+import type { NominalType } from '../../types/type/index.ts';
 import {
   type DisposeCandidates,
   disposalOf,
   disposeCandidates,
   disposeKindsOf,
-} from '../../rules/disposal/disposal.ts';
-import { sameNormalFormSpelled, unaliased } from '../../types/parts/spellings.ts';
-import type { NominalType } from '../../types/type/index.ts';
+} from './disposal.ts';
 
 /** The checker's disposal queries over `checker`'s entries. */
 export function programDisposals(

@@ -29,7 +29,7 @@ import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { calledName, callTypeArguments } from '../../../../syntax/expressions/calls/readings.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { resolveCall, type WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';

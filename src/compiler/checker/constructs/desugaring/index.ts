@@ -18,8 +18,8 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext, Sugars } from '../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
+import type { BodyContext, Sugars } from '../../contexts/body/body-context.ts';
+import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { type Origin, originOf } from '../../contexts/synthesized.ts';
 import type { CoreExpression, Sugar, SugarKind } from '../../surface/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';

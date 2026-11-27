@@ -12,8 +12,10 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Break, Continue } from '../../../syntax/statements/index.ts';
 import type { FieldLoop, For, Loop, While } from '../../../syntax/statements/loops.ts';
-import type { BodyContext, LabelRecord } from '../../contexts/body-context.ts';
-import type { Facts, LoopRoutes } from '../../contexts/narrowing.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { LabelRecord } from '../../contexts/body/unit-records.ts';
+import type { LoopRoutes } from '../../contexts/narrowing.ts';
+import type { Facts } from '../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Type } from '../../types/type/index.ts';
 import { boolType, neverType, unitType } from '../../types/type/primitives.ts';

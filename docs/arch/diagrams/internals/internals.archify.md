@@ -21,7 +21,7 @@ They meet on **node identity**. The binder memoizes one `VariableEntity` per dec
 @source variables title="VariableScope and checkVariableDeclaration" path=src/compiler/checker/constructs/statements/variables.ts lines=36:149
 @source names title="checkName, readVariable, declaredOutsideBodies" path=src/compiler/checker/constructs/expressions/access/names.ts lines=35:177
 @source functions title="FunctionScopes.noteUse: captures" path=src/compiler/checker/constructs/closures/functions.ts lines=30:103
-@source passes title="Passes and PassTable" path=src/compiler/checker/contexts/passes.ts lines=27:198
+@source passes title="Passes and PassTable" path=src/compiler/checker/contexts/passes/passes.ts lines=27:198
 @source targets title="declareTargets" path=src/compiler/checker/constructs/patterns/targets.ts lines=15:26
 @source bodychecker title="BodyChecker records and finished body" path=src/compiler/checker/wiring/body/body-checker/index.ts lines=98:318
 @source bodyfacts title="CheckedBody for a field pass" path=src/compiler/checker/wiring/body/facts/index.ts lines=337:343

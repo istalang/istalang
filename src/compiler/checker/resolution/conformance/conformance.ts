@@ -49,7 +49,7 @@
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import type { RootGoals } from '../../contexts/context.ts';
+import type { RootGoals } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';

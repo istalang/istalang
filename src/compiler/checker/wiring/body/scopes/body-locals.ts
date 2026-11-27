@@ -1,18 +1,18 @@
 /**
- * A body's locals whose uses still decide their types (proposal 21, Rule 3; contexts/locals.ts):
- * the module's open locals (open-locals.ts), made once a declaration leaves one open, and the initializer
- * being declared, which body-scopes.ts opens a scope of its own for. Work waiting for them to
- * settle runs where it was made, as the scopes' does.
+ * A body's locals whose uses still decide their types (proposal 21, Rule 3;
+ * contexts/body/locals.ts): the module's open locals (open-locals.ts), made once a declaration
+ * leaves one open, and the initializer being declared, which body-scopes.ts opens a scope of its
+ * own for. Work waiting for them to settle runs where it was made, as the scopes' does.
  */
 
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/index.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { Locals } from '../../contexts/locals.ts';
-import type { Inference } from '../../types/inference/infer.ts';
-import type { Substitution } from '../../types/parts/substitution.ts';
-import type { OpenKey, Type } from '../../types/type/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { Locals } from '../../../contexts/body/locals.ts';
+import type { Inference } from '../../../types/inference/infer.ts';
+import type { Substitution } from '../../../types/parts/substitution.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { type OpenLocals, openLocalsOf } from './open-locals.ts';
 
 /**

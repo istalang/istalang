@@ -22,8 +22,9 @@ import type { Comprehension } from '../../../syntax/expressions/collections/inde
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { For } from '../../../syntax/statements/loops.ts';
 import type { Checker } from '../../check.ts';
-import type { BodyContext, IterationRecord } from '../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { IterationRecord } from '../../contexts/body/unit-records.ts';
+import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkCallKind } from '../../resolution/applying/call-kinds.ts';
 import { implicitCall } from '../../resolution/applying/implicit.ts';

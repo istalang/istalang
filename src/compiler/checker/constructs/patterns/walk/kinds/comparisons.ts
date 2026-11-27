@@ -17,7 +17,7 @@ import { binaryOperators } from '../../../../../syntax/expressions/operators/ind
 import type { LiteralPattern } from '../../../../../syntax/patterns/index.ts';
 import type { CompareFieldPattern } from '../../../../../syntax/patterns/structs.ts';
 import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../../resolution/applying/implicit.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';

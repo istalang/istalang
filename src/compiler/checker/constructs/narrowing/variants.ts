@@ -1,14 +1,14 @@
 /**
  * The variants of an enum a value may hold (proposal 19, Rule 3), the one home of what they mean
- * beside the value's type (../../contexts/narrowing.ts `Known`). A variant is no type (§5.3), so
- * they are names, of the enum the value's type is or holds: the type itself, or the one enum member
- * of a union (`Decision?`, `Decision | Int`). Which enum that is is derived from the type wherever
- * asked (`enumOf`, constructs/patterns/exhaustiveness/constructors-of.ts), never stored, so a test
- * narrowing the union to its enum, or away from it, keeps or drops them by the type alone.
- * Undefined means any of them.
+ * beside the value's type (../../contexts/narrowing-facts.ts `Known`). A variant is no type (§5.3),
+ * so they are names, of the enum the value's type is or holds: the type itself, or the one enum
+ * member of a union (`Decision?`, `Decision | Int`). Which enum that is is derived from the type
+ * wherever asked (`enumOf`, constructs/patterns/exhaustiveness/constructors-of.ts), never stored,
+ * so a test narrowing the union to its enum, or away from it, keeps or drops them by the type
+ * alone. Undefined means any of them.
  */
 
-import type { Known, Variants } from '../../contexts/narrowing.ts';
+import type { Known, Variants } from '../../contexts/narrowing-facts.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { differenceOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';

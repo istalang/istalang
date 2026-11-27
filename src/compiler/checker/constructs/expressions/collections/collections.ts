@@ -36,8 +36,9 @@ import type {
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext, CollectionRecord } from '../../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { CollectionRecord } from '../../../contexts/body/unit-records.ts';
+import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { writeElement } from '../../../resolution/calls/collection-functions.ts';

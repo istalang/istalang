@@ -13,8 +13,8 @@ import type { MemberAccess } from '../../../../syntax/expressions/access/index.t
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
-import type { Variants } from '../../../contexts/narrowing.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { Variants } from '../../../contexts/narrowing-facts.ts';
 import type { WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
 import type { Candidate } from '../../../resolution/choosing/candidates.ts';
 import {

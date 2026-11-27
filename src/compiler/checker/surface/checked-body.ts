@@ -31,8 +31,8 @@ import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import { fieldChildrenOf, nestsFunction } from '../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
-import type { Variants } from '../contexts/narrowing.ts';
-import type { FieldPassType, PassRecords } from '../contexts/passes.ts';
+import type { Variants } from '../contexts/narrowing-facts.ts';
+import type { FieldPassType, PassRecords } from '../contexts/passes/passes.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';
 import type { TypeRules } from '../types/type/type-rules.ts';
@@ -369,7 +369,8 @@ export interface CheckedBody extends BodyFacts {
   readonly concrete: (type: Type) => Type;
   /**
    * The body read as one with `others`, the other passes of the field loops around a node (§11.2),
-   * as tools read the node (contexts/pass-views.ts); with none, the body alone, as tools read it.
+   * as tools read the node (contexts/passes/pass-views.ts); with none, the body alone, as tools
+   * read it.
    */
   readonly joinedWith: (others: readonly CheckedBody[], rules: TypeRules) => JoinedBody;
   /**

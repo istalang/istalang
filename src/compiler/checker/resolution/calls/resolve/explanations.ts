@@ -10,7 +10,7 @@ import { primitiveOnceSpelled } from '../../../../../foundation/language/primiti
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { calledName, endsInShortForm } from '../../../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   type FunctionNaming,
@@ -180,9 +180,9 @@ function namedAt(request: ExplainedCall, name: string): AnchoredSpan {
 
 /**
  * Each argument that doesn't fit its parameter, reported as a mismatch; one its scope would have
- * checked once it knew what the call expects of it, a placeholder (wiring/body/constraint-scope.ts),
- * is checked against the type it didn't take, which says why. With
- * nothing reported that way, no function of the name takes the arguments.
+ * checked once it knew what the call expects of it, a placeholder
+ * (wiring/body/scopes/constraint-scope.ts), is checked against the type it didn't take, which says
+ * why. With nothing reported that way, no function of the name takes the arguments.
  */
 function explainMisfits(
   context: BodyContext,

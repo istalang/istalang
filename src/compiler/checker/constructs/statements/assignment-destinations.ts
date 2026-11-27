@@ -15,7 +15,7 @@ import {
   destructuringOf,
   isUnnamedTarget,
 } from '../../../syntax/statements/targets.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 import { placeholderOf, shapePlaceholder } from '../agreement/placeholders.ts';

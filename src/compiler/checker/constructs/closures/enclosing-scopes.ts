@@ -5,7 +5,7 @@
 import { withPushed } from '../../../../foundation/structures/stack.ts';
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { Enclosing } from '../../contexts/function-frames.ts';
+import type { Enclosing } from '../../contexts/body/function-frames.ts';
 
 /** Enclosing loops, innermost last. */
 export class EnclosingScopes implements Enclosing {

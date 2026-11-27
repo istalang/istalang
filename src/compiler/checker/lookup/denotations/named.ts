@@ -23,7 +23,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import { declaredOutsideBodies } from '../../constructs/expressions/access/names.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { bodyHolding } from '../../contexts/holding-body.ts';
+import { bodyHolding } from '../../contexts/passes/holding-body.ts';
 import { entityInBody } from '../../surface/chosen-names.ts';
 import type { Denotation, JoinedBody } from '../../surface/denotation.ts';
 import type { FunctionNaming, ResolvedCall, ResolvedSite } from '../../surface/resolved-call.ts';

@@ -23,8 +23,8 @@
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { Comparison } from '../../../../syntax/expressions/operators/comparisons.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
-import type { NotedTest } from '../../../contexts/narrowing.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { NotedTest } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { DecidedWording } from '../../../diagnostics/patterns.ts';
 import { differenceOf, meetOf } from '../../../types/algebra/index.ts';

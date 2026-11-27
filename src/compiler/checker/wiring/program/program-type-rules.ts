@@ -47,6 +47,7 @@ import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
+import { programQualifiers } from '../../types/properties/kind-entries.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
 import { requiredTypes } from '../../types/traits/constraints/required-members.ts';
@@ -76,7 +77,6 @@ import {
   varianceOf,
 } from '../../types/variance/variance.ts';
 import { declaredMembers } from '../../types/written/keys/declared-fields.ts';
-import { programQualifiers } from './program-kinds.ts';
 
 /** An associated type asked for: its owner and its name. */
 interface Associated {

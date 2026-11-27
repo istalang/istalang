@@ -6,8 +6,8 @@
  * ranking the implicit conversions (choosing/choice.ts) and fitting an argument, its conversion and
  * wraps included (argument-fit.ts), each happen in one place for every call. Choosing
  * (`chooseCall`) and completing (`completeCall`) are apart, so a written call completes once the
- * constraint scope it stands in settles (wiring/body/constraint-scope.ts); a call the language
- * makes applies at once (`applyCall`).
+ * constraint scope it stands in settles (wiring/body/scopes/constraint-scope.ts); a call the
+ * language makes applies at once (`applyCall`).
  *
  * - An argument of the error type was reported already, so a call nothing chosen for reports
  *   nothing more, while one chosen all the same judges its other arguments.
@@ -27,7 +27,7 @@ import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -73,8 +73,8 @@ export interface CallApplication {
   /** The type the call is to give, which advises its type arguments once it is chosen. */
   readonly expected?: Type | undefined;
   /**
-   * The inference of the constraint scope the call joins (wiring/body/constraint-scope.ts), which
-   * each candidate's system starts as a copy of; none for a call settled on its own.
+   * The inference of the constraint scope the call joins (wiring/body/scopes/constraint-scope.ts),
+   * which each candidate's system starts as a copy of; none for a call settled on its own.
    */
   readonly scope?: Inference | undefined;
   /** Reports why no candidate takes the arguments, given each one's reason. */

@@ -33,7 +33,7 @@ import { unparenthesized } from '../../syntax/expressions/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
-import type { BodyContext } from '../contexts/body-context.ts';
+import type { BodyContext } from '../contexts/body/body-context.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
 import { type CheckedBody, childrenRunning } from '../surface/checked-body.ts';

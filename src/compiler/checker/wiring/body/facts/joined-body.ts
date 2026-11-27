@@ -4,7 +4,7 @@
  * (index.ts) says, under the name tools read it by, as it is or listed.
  */
 
-import type { PassAnswers } from '../../../contexts/pass-views.ts';
+import type { PassAnswers } from '../../../contexts/passes/pass-views.ts';
 import type { BodyFacts, CheckedBody } from '../../../surface/checked-body.ts';
 import {
   type JoinedBody,

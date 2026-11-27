@@ -1,10 +1,10 @@
 /**
- * Array and map literals in a constraint scope (design.md §4, wiring/body/constraint-scope.ts), where
- * nothing tells them their type: an `Array<T>`, or a `Map<K, V>`, whose type parameters their
- * items bound, as a call of the prelude's `Array` or `Map` would, so `items([Item{value: "s"}])`
- * as an `Options<"s" | "m">` builds an `Array<Item<"s" | "m">>`. Their items are checked in the
- * scope too, and items that agree on no one type still settle on a type the call's parameter
- * gives, as `take([t(), "a"])` does for a `Json` one.
+ * Array and map literals in a constraint scope (design.md §4,
+ * wiring/body/scopes/constraint-scope.ts), where nothing tells them their type: an `Array<T>`, or a
+ * `Map<K, V>`, whose type parameters their items bound, as a call of the prelude's `Array` or `Map`
+ * would, so `items([Item{value: "s"}])` as an `Options<"s" | "m">` builds an `Array<Item<"s" |
+ * "m">>`. Their items are checked in the scope too, and items that agree on no one type still
+ * settle on a type the call's parameter gives, as `take([t(), "a"])` does for a `Json` one.
  *
  * Once its system settles, a literal's items agree on what its type parameters settled to, as they
  * would on the types expected of them (literals.ts), each fitted to them; where nothing settles a
@@ -21,7 +21,7 @@ import { typeParametersOf } from '../../../../syntax/declarations/type-parameter
 import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { holdsEach, joinOf } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
@@ -58,8 +58,8 @@ interface Item {
 /**
  * An array literal: a generic one of the current constraint scope where it joins one, as for an
  * argument whose parameter is still to be chosen; else decided by where it goes (literals.ts),
- * which the scope protocol checks with no scope current (wiring/body/scope-protocol.ts), so its
- * items settle on their own.
+ * which the scope protocol checks with no scope current (wiring/body/scopes/scope-protocol.ts), so
+ * its items settle on their own.
  */
 export function checkArray(
   context: BodyContext,

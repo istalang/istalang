@@ -26,8 +26,8 @@ import {
 } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Binary } from '../../../../syntax/expressions/operators/nodes.ts';
-import type { BodyContext, Chains } from '../../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
+import type { BodyContext, Chains } from '../../../contexts/body/body-context.ts';
+import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ChainLink } from '../../../surface/checked-body.ts';
 import { optionalOf } from '../../../types/algebra/index.ts';

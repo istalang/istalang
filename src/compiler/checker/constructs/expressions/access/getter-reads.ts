@@ -16,7 +16,7 @@
 
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { resolveCall, type WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
 import type { Candidate } from '../../../resolution/choosing/candidates.ts';
 import type { Type } from '../../../types/type/index.ts';

@@ -27,7 +27,7 @@ import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';
 import type { Disposal } from '../../check.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { silentCall } from '../../resolution/applying/silent-choice.ts';

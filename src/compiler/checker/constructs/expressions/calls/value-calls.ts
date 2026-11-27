@@ -11,9 +11,9 @@
  *   its parameter's type, as a variant's (`valueParameterTypes`).
  * - Its type names no parameters, so its call gives every argument by position, with no name;
  *   a spread only fills a pack its type ends in (§6.1, §8.1).
- * - An argument still open in the call's constraint scope (wiring/body/constraint-scope.ts) is
- *   matched in it, so `f(id(1))` bounds `id`'s variable by `f`'s parameter; the call then joins the
- *   scope, and is fitted, or reported, once it settles, with every type as it settled.
+ * - An argument still open in the call's constraint scope (wiring/body/scopes/constraint-scope.ts)
+ *   is matched in it, so `f(id(1))` bounds `id`'s variable by `f`'s parameter; the call then joins
+ *   the scope, and is fitted, or reported, once it settles, with every type as it settled.
  */
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -27,8 +27,9 @@ import {
 } from '../../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
-import type { BodyContext, ValueCallRecord } from '../../../contexts/body-context.ts';
-import type { Pass, Passes, PassRecords, PassTable } from '../../../contexts/passes.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { ValueCallRecord } from '../../../contexts/body/unit-records.ts';
+import type { Pass, Passes, PassRecords, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   filledTypes,

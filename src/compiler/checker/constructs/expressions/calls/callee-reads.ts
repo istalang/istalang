@@ -10,7 +10,7 @@ import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { calledName } from '../../../../syntax/expressions/calls/readings.ts';
 import { isMissingName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { candidatesOf } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import type { NamedMembers } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { Type } from '../../../types/type/index.ts';

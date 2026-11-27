@@ -5,10 +5,10 @@
  * which a later revision takes over where what its fold read answers alike.
  */
 
-import type { CheckerContext } from '../../contexts/context.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
-import { sendabilityOfValues } from '../../types/traits/derived/sendability.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import type { Type } from '../../type/index.ts';
+import { sendabilityOfValues } from './sendability.ts';
 
 /** The checker's sendability query over `checker`'s entries. */
 export function programSendability(checker: CheckerContext): CheckerContext['sendabilityOf'] {

@@ -6,12 +6,12 @@
  * fields, checked nothing, so its nodes are read as the body around it reads them.
  */
 
-import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
-import { isOverFields, passedParts } from '../../syntax/statements/readings.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { CheckedBody } from '../surface/checked-body.ts';
-import type { JoinedBody } from '../surface/denotation.ts';
-import type { TypeRules } from '../types/type/type-rules.ts';
+import type { FieldLoopHeader } from '../../../syntax/expressions/collections/index.ts';
+import { isOverFields, passedParts } from '../../../syntax/statements/readings.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { CheckedBody } from '../../surface/checked-body.ts';
+import type { JoinedBody } from '../../surface/denotation.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
 
 /** One answer per pass of a field loop, in the order checked: there is one at least. */
 export type PassAnswers<Answer> = readonly [Answer, ...Answer[]];

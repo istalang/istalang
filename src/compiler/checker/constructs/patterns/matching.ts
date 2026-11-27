@@ -5,8 +5,9 @@
  */
 
 import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';
-import type { BodyContext, PatternRecord } from '../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { PatternRecord } from '../../contexts/body/unit-records.ts';
+import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import {
   type CheckedPattern,
   type FieldsPattern,

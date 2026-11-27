@@ -4,8 +4,8 @@
  * arguments fitted, so their implicit conversions are too, then recorded for lowering with what
  * only a written call has: its receiver, the places it changes, and a report about a call nothing
  * takes. Choosing comes first; the rest waits for the constraint scope the call stands in to settle
- * (wiring/body/constraint-scope.ts), and so does reporting a call no candidate takes while what it is
- * given is still open there, which then reads its arguments as they settled.
+ * (wiring/body/scopes/constraint-scope.ts), and so does reporting a call no candidate takes while
+ * what it is given is still open there, which then reads its arguments as they settled.
  *
  * - An argument whose type the chosen function decides (a bare variant, a lambda with an untyped
  *   parameter, an empty `[]`, a literal holding one) is a placeholder of the scope, judged once
@@ -28,7 +28,7 @@ import { callTypeArguments } from '../../../../syntax/expressions/calls/readings
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { constructorField } from '../../../surface/named-variants.ts';
@@ -60,10 +60,10 @@ import { expectWrittenArguments } from './written-expectations.ts';
 /**
  * An argument as written: its node, how it is passed, and its type, a placeholder of the call's
  * constraint scope where the scope checks it once it knows what the call expects of it
- * (wiring/body/constraint-scope.ts); its name when named. A spread's node is what it spreads, its
- * type that of its items, which fit the rest parameter's element exactly: the items are copied or
- * iterated as they are (§6.1). A call's trailing lambda (`Call.trailing`, §6.5) is its last, which
- * binding takes apart from the others (`bindingInputs`).
+ * (wiring/body/scopes/constraint-scope.ts); its name when named. A spread's node is what it
+ * spreads, its type that of its items, which fit the rest parameter's element exactly: the items
+ * are copied or iterated as they are (§6.1). A call's trailing lambda (`Call.trailing`, §6.5) is
+ * its last, which binding takes apart from the others (`bindingInputs`).
  */
 export interface WrittenArgument extends Omit<CallArgument, 'name' | 'exact'> {
   readonly node: Expression;
@@ -101,9 +101,9 @@ export interface CallRequest {
 }
 
 /**
- * Resolves `request`, joining the current constraint scope (wiring/body/constraint-scope.ts), which
- * records the call once it settles: what it yields, open until then, or the error type after a
- * report.
+ * Resolves `request`, joining the current constraint scope
+ * (wiring/body/scopes/constraint-scope.ts), which records the call once it settles: what it yields,
+ * open until then, or the error type after a report.
  */
 export function resolveCall(context: BodyContext, request: CallRequest): Type {
   const { site } = request;
@@ -333,10 +333,10 @@ interface Chosen {
 }
 
 /**
- * Records the call `chosen` makes, where its code's kind lets it make it (§9.1), the code being
- * the function checked, which settling a scope runs in again (wiring/body/body-scopes.ts). That it
- * may make it at all, since only the runtime calls a `dispose` (§16), is checked once the body is
- * (rules/disposal/disposal.ts).
+ * Records the call `chosen` makes, where its code's kind lets it make it (§9.1), the code being the
+ * function checked, which settling a scope runs in again (wiring/body/scopes/body-scopes.ts). That
+ * it may make it at all, since only the runtime calls a `dispose` (§16), is checked once the body
+ * is (rules/disposal/disposal.ts).
  */
 function recordChosen(context: BodyContext, chosen: Chosen): void {
   const { site, application, instantiation, receiver } = chosen;

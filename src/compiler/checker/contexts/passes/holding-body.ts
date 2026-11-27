@@ -8,15 +8,18 @@
  * (pass-views.ts).
  */
 
-import type { ModuleId } from '../../program/module-ids.ts';
-import { type FieldsFunction, fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
-import { isDefaultOf } from '../../syntax/declarations/fields.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { Annotation } from '../../syntax/items.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { CheckedBody } from '../surface/checked-body.ts';
-import type { JoinedBody } from '../surface/denotation.ts';
-import type { CheckerContext } from './context.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import {
+  type FieldsFunction,
+  fieldsFunctionOf,
+} from '../../../syntax/declarations/field-defaults.ts';
+import { isDefaultOf } from '../../../syntax/declarations/fields.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Annotation } from '../../../syntax/items.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { CheckedBody } from '../../surface/checked-body.ts';
+import type { JoinedBody } from '../../surface/denotation.ts';
+import type { CheckerContext } from '../context.ts';
 import { passesAround } from './pass-views.ts';
 
 /** What finding a holding body reads of the checker. */
