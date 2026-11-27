@@ -30,7 +30,8 @@ This proposal decides all three:
 | `/pkg` | this package's own code | `/pkg/billing/invoice` |
 | a mount | a dependency, at the path its manifest's link names | `/lib/http-router/client` |
 
-- **Segments** hold letters, digits, `_` and `-`; the last may end in `.test`, naming a test module.
+- **Segments** hold letters, digits, `_`, `-` and `.`, but don't start with `.`: `order.gen` and
+  `re-runs.test` are segments, while `.`, `..` and `.hidden` aren't.
   The `.ista` extension is implied, and a trailing `/` is ignored, so `/lib/forms/` is `/lib/forms`.
   This holds wherever a path is written: imports, link keys, symlink targets and program entries.
 - **Relative paths** (`./x`, `./a/b`, `../x`) resolve from the importing file and may not climb out

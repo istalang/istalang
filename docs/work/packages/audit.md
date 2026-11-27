@@ -158,3 +158,6 @@ absolute file URLs.
 - Sharing renames are printed with no prompt; an incompatible symlink is an error.
 - Every other finding is applied, except the question of `..` in absolute paths: the human's decision
   keeps it.
+
+**2026-11-28:** a path segment may also hold `.` anywhere but first. This replaces B14 and the `.test`
+special case, since generated `x.gen.ista` files exist (K2's finding).

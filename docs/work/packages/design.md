@@ -38,7 +38,7 @@ Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audi
 - **`importPathOf`** stays the one path syntax:
   - absolute (`/root/…`) or relative (`./`, `../`);
   - `.` and `..` anywhere, resolved by position;
-  - segments validated, with an optional `.test` on the last;
+  - segments validated: letters, digits, `_`, `-` and `.`, with no leading `.`;
   - a trailing `/` dropped;
   - `:` never accepted.
 - **Resolution:** `fileLoader` resolves `/pkg` and relative paths, and `stdlibLoader` resolves
