@@ -21,6 +21,7 @@ import type { LogRecord, StartOptions } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { ContextCall } from '../natives/instance-capabilities.ts';
 import { instanceSeed, seedBytes } from '../random-draws.ts';
+import type { RunSeams } from '../run/externs.ts';
 import {
   Instance,
   type InstanceEnd,
@@ -28,7 +29,6 @@ import {
   instanceEnding,
 } from '../run/instances/instances.ts';
 import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
-import type { RunSeams } from '../run/natives.ts';
 import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
 import type { HostBinding } from './binding.ts';

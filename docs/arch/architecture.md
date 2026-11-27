@@ -347,9 +347,9 @@ src/
       boundary/         values crossing to the host: host-natives.ts (host externs, against JSON, as natives, and the filling
                           of a host's futures), starts.ts (a start by key, its arguments from JSON),
                           extern-signatures.ts (one name, one type across deploys)
-    run/                one Run per instance (run.ts): the emitted program instantiated over it, its objects (objects/); natives.ts
-                        and run-primitives.ts (natives bound with their capabilities; the run's own primitives, the `run`
-                        capability)
+    run/                one Run per instance (run.ts): the emitted program instantiated over it, its objects (objects/); externs.ts
+                        and run-primitives.ts (each extern bound to its native, with its capabilities; the run's own
+                        primitives, the `run` capability)
       holders/          lifetimes.ts (counts, shared marks, rounds newest first, natives' results adopted by type, restored
                           holders), disposal, weak references, resources, and the JSON each value was written as, which
                           `json.encode` gives again on every runtime (written-json.ts)
