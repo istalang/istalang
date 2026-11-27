@@ -51,8 +51,8 @@ import { judgedCall } from '../../applying/call-kinds.ts';
 import type { CallArgument } from '../../choosing/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
+import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
-import type { Instantiation } from '../../instantiation.ts';
 import { changeReceiver, checkReferencedPlaces } from '../places.ts';
 import { explainNone } from './explanations.ts';
 import { expectWrittenArguments } from './written-expectations.ts';
@@ -328,7 +328,7 @@ export function appliedArgumentOf(
 interface Chosen {
   readonly site: ResolvedSite;
   readonly application: Application;
-  readonly instantiation: Instantiation;
+  readonly instantiation: ChosenInstantiation;
   readonly receiver?: Expression | undefined;
 }
 
