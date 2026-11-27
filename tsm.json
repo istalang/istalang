@@ -563,7 +563,7 @@
       // Patterns that may fail: one check for a match's cases and an is.
       "src/compiler/checker/constructs/patterns/matching.ts",
       // The tests a pattern that may fail asks for, one vocabulary the walk's kinds and match read.
-      "src/compiler/checker/constructs/patterns/walk/pattern-tests.ts",
+      "src/compiler/checker/constructs/patterns/walk/outcomes/pattern-tests.ts",
       // A struct constraint's parts and how two compare, in one home.
       "src/compiler/checker/types/parts/struct-constraint.ts",
       // Resolving a written type: the type-node table every pass reads.
@@ -611,7 +611,9 @@
       // A call's requirements and the witness calls meeting them.
       "src/compiler/checker/surface/calls/call-requirements.ts",
       // A body's sugars as checked and the core each stands for.
-      "src/compiler/checker/surface/body/sugars.ts"
+      "src/compiler/checker/surface/body/sugars.ts",
+      // The range pattern: the tests it asks and whether a value lies inside it, one reading of its bounds for the walk and member selection.
+      "src/compiler/checker/constructs/patterns/walk/kinds/ranges.ts"
     ],
     "max-entries-for": [
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
@@ -654,7 +656,9 @@
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
       // The flow IR's node vocabulary: its ids, values, operations, blocks and function.
-      "src/compiler/checker/surface/flow/flow-ir.ts=13"
+      "src/compiler/checker/surface/flow/flow-ir.ts=13",
+      // The Shape union, its variants and their constructors.
+      "src/compiler/checker/constructs/patterns/exhaustiveness/shape-forms.ts=12"
     ]
   }
 }

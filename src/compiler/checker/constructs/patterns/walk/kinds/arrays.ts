@@ -15,7 +15,7 @@ import {
   arrayPatternFunctions,
   operatorFunctions,
 } from '../../../../../../foundation/language/well-known/implicit-calls.ts';
-import type { Pattern, PatternPart, RestPattern } from '../../../../../syntax/patterns/index.ts';
+import type { Pattern, RestPattern } from '../../../../../syntax/patterns/index.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
 import type { ImplicitRole } from '../../../../surface/calls/call-sites.ts';
@@ -25,16 +25,15 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { errorType, intType } from '../../../../types/type/primitives.ts';
 import { arrayElement } from '../../../../types/type/well-known.ts';
-import { takenApart, type ValuePart } from '../parts.ts';
-import { rowsOf, shapedTake, type Take, takenWhole } from '../takes.ts';
-import { partTaken, type Reporting, type Taking } from '../taking.ts';
+import { takenApart, type ValuePart } from '../taking/parts.ts';
+import { rowsOf } from '../taking/rows.ts';
+import { shapedTake, type Take, takenWhole } from '../taking/takes.ts';
+import { type ItemTaking, partTaken, type Reporting } from '../taking/taking.ts';
 
-/** A walk taking an array's items: each takes its part, and its tests are found. */
-export interface ItemTaking extends Taking<Pattern | PatternPart> {
-  readonly found: PatternTest[];
-}
-
-/** `items` over `part`: its length test, then its items and rest; what it takes (../takes.ts). */
+/**
+ * `items` over `part`: its length test, then its items and rest; what it takes
+ * (../taking/takes.ts).
+ */
 export function takeArray(walk: ItemTaking, items: ArrayItems, whole: ValuePart): Take {
   const { site, elements, isOpen = false } = items;
   const part = takenApart(whole);

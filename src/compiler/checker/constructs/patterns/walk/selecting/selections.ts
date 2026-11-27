@@ -1,8 +1,8 @@
 /**
  * What a pattern selects of a value before taking it apart (§8.3, §11.3): against an `any` value,
- * the type a downcast names (walk/kinds/downcasts.ts); against a union's, the members it matches
- * (members.ts). Either is a test, then the rest of the pattern against the value it selected, so
- * the walk takes both alike (walk/index.ts).
+ * the type a downcast names (walk/selecting/downcasts.ts); against a union's, the members it
+ * matches (members.ts). Either is a test, then the rest of the pattern against the value it
+ * selected, so the walk takes both alike (walk/index.ts).
  *
  * - A test is membership (proposal 21, Rule 9): a pattern naming a type or writing a literal covers
  *   that type's values, and what it selects of a part is the part's values it covers, their meet.
@@ -15,33 +15,33 @@
  *   downcast does its type.
  * - A literal leaves its literal type to what binds it, and type arguments are written only where a
  *   union's member is selected (§11.3).
- * - What is selected is a constructor of the part for exhaustiveness (walk/takes.ts), a union's
- *   member and a type inside an `any` value alike, so a case selecting what an earlier one took is
- *   never reached; the types inside an `any` type are an open set, so only a case taking anything
- *   covers it.
+ * - What is selected is a constructor of the part for exhaustiveness (walk/taking/takes.ts), a
+ *   union's member and a type inside an `any` value alike, so a case selecting what an earlier one
+ *   took is never reached; the types inside an `any` type are an open set, so only a case taking
+ *   anything covers it.
  */
 
-import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts';
-import { isTakingApart, patternHead } from '../../../../syntax/patterns/readings.ts';
-import type { StructPattern, VariantCallPattern } from '../../../../syntax/patterns/structs.ts';
-import { lastName } from '../../../../syntax/tree/node.ts';
-import { spanAcross } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
-import { meetOf } from '../../../types/algebra/index.ts';
-import type { CoverJudged } from '../../../types/algebra/patterns/coverage.ts';
-import { typeText } from '../../../types/text/type-text.ts';
-import { outerLayoutOf } from '../../../types/type/computed-types.ts';
-import type { AnyType, Type, UnionType } from '../../../types/type/index.ts';
-import { isPrimitive } from '../../../types/type/primitives.ts';
-import { literalMembers, namesOwnType } from '../../../types/written/patterns/pattern-types.ts';
-import type { JudgedCover, PatternHead } from './covers.ts';
-import { downcastType } from './kinds/downcasts.ts';
-import { memberTaken } from './members.ts';
-import { narrowedTo, ownTypeOf, partWithin, type ValuePart } from './parts.ts';
-import type { Selection } from './pattern-tests.ts';
-import type { Reporting } from './taking.ts';
+import type { Pattern, PatternPart } from '../../../../../syntax/patterns/index.ts';
+import { isTakingApart, patternHead } from '../../../../../syntax/patterns/readings.ts';
+import type { StructPattern, VariantCallPattern } from '../../../../../syntax/patterns/structs.ts';
+import { lastName } from '../../../../../syntax/tree/node.ts';
+import { spanAcross } from '../../../../../syntax/tree/positions.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
+import { meetOf } from '../../../../types/algebra/index.ts';
+import type { CoverJudged } from '../../../../types/algebra/patterns/coverage.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
+import { outerLayoutOf } from '../../../../types/type/computed-types.ts';
+import type { AnyType, Type, UnionType } from '../../../../types/type/index.ts';
+import { isPrimitive } from '../../../../types/type/primitives.ts';
+import { literalMembers, namesOwnType } from '../../../../types/written/patterns/pattern-types.ts';
+import type { Selection } from '../outcomes/pattern-tests.ts';
+import type { JudgedCover, PatternHead } from '../taking/covers.ts';
+import { narrowedTo, ownTypeOf, type ValuePart } from '../taking/parts.ts';
+import type { Reporting } from '../taking/taking.ts';
+import { downcastType } from './downcasts.ts';
+import { memberTaken, partWithin } from './members.ts';
 
 /**
  * Where a walk judges type arguments: the struct pattern naming its value's own type, if any
@@ -131,8 +131,8 @@ export function selectionOf(
 }
 
 /**
- * What the one judge (covers.ts) says of `node`'s `cover` against `part`, where it decides the
- * selection: ruled out where it covers none of its values; `refused`, after a report, where a
+ * What the one judge (taking/covers.ts) says of `node`'s `cover` against `part`, where it decides
+ * the selection: ruled out where it covers none of its values; `refused`, after a report, where a
  * question it asks runs past its budget (Rule 2); where only an instantiation could tell and a type
  * is tested, not a value compared, the test of its meet, which each instantiation decides
  * (`undecidedTest`), but `refused`, after a report, where the pattern takes the value apart, a

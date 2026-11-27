@@ -1,26 +1,27 @@
 /**
- * What a pattern refused where it stands binds (§11.3, §4.5): a call pattern naming no variant,
- * braces after a variant's name, a construct that could fail to match standing in a target. Each
- * is reported once, and its names bound at the error type (`bindAt`), so their uses resolve with
- * nothing more to report.
+ * What a pattern refused where it stands binds (§11.3, §4.5): a call pattern naming no variant, a
+ * construct that could fail to match standing in a target, and braces after a variant's name,
+ * which kinds/variant-calls.ts refuses through `bindAt`. Each is reported once, and its names
+ * bound at the error type, so their uses resolve with nothing more to report.
  */
 
-import type { Pattern, PatternPart, RestPattern } from '../../../../syntax/patterns/index.ts';
-import { targetNames } from '../../../../syntax/patterns/readings.ts';
-import { lastName } from '../../../../syntax/tree/node.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { PartBinding } from '../../../surface/patterns/checked-pattern.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { errorType } from '../../../types/type/primitives.ts';
-import { namesOwnType } from '../../../types/written/patterns/pattern-types.ts';
-import { anyShape, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
-import type { PatternHead } from './covers.ts';
-import type { ItemTaking } from './kinds/arrays.ts';
-import { takeVariantBraces, variantBraced } from './kinds/variant-calls.ts';
-import type { ValuePart } from './parts.ts';
-import { type Take, takenWhole } from './takes.ts';
+import type { Pattern, PatternPart, RestPattern } from '../../../../../syntax/patterns/index.ts';
+import { targetNames } from '../../../../../syntax/patterns/readings.ts';
+import { lastName } from '../../../../../syntax/tree/node.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import type { PartBinding } from '../../../../surface/patterns/checked-pattern.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { errorType } from '../../../../types/type/primitives.ts';
+import { namesOwnType } from '../../../../types/written/patterns/pattern-types.ts';
+import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
+import type { PatternHead } from '../taking/covers.ts';
+import type { ValuePart } from '../taking/parts.ts';
+import { type Take, takenWhole } from '../taking/takes.ts';
+import type { ItemTaking } from '../taking/taking.ts';
 
-/** What refusing needs of a pattern's walk (index.ts): whether it may fail, and the names bound. */
+/**
+ * What refusing needs of a pattern's walk (../index.ts): whether it may fail, and the names bound.
+ */
 export interface Refusing extends ItemTaking {
   /** Whether the pattern may fail to match: a case's or an `is`'s, never a target's. */
   readonly refutable: boolean;
@@ -30,7 +31,7 @@ export interface Refusing extends ItemTaking {
 }
 
 /** A refused pattern as walked: its shape for exhaustiveness, at the part it stands at. */
-interface Refused {
+export interface Refused {
   readonly shape: Shape;
   readonly part: ValuePart;
 }
@@ -70,28 +71,6 @@ export function refusedCall(
   }
   const covers = binding !== undefined && namesOwnType(binding.type, part.type);
   return { shape: covers ? anyShape : guardShape, part };
-}
-
-/**
- * `head`'s node, braces after a variant's name, reported (§11.3), nothing selected of its part
- * first; undefined for any other pattern. A target's binds at the error type
- * (kinds/variant-calls.ts).
- */
-export function refusedBraces(
-  walk: Refusing,
-  { node, name }: PatternHead,
-  part: ValuePart,
-): Refused | undefined {
-  const braced = variantBraced(name?.binding?.entity, node);
-  if (braced === undefined) {
-    return undefined;
-  }
-  walk.report(checkerDiagnostics.variantInBracesPattern(node.span, braced.name));
-  if (!walk.refutable) {
-    bindAt(walk, node, part, errorType);
-    return { shape: anyShape, part };
-  }
-  return { shape: takeVariantBraces(walk, braced, part), part };
 }
 
 /**

@@ -13,10 +13,10 @@ import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts'
 import { typeText } from '../../../../types/text/type-text.ts';
 import { intType, isPrimitive } from '../../../../types/type/primitives.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
-import type { ValuePart } from '../parts.ts';
-import type { Leaf } from '../pattern-tests.ts';
-import { shapedTake } from '../takes.ts';
-import type { Reporting } from '../taking.ts';
+import type { Leaf } from '../outcomes/pattern-tests.ts';
+import type { ValuePart } from '../taking/parts.ts';
+import { shapedTake } from '../taking/takes.ts';
+import type { Reporting } from '../taking/taking.ts';
 
 /** The leaf of the range pattern `node` against `part`. */
 export function rangeLeaf(walk: Reporting, node: RangePattern, part: ValuePart): Leaf | 'refused' {

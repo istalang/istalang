@@ -15,7 +15,7 @@ import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
 import { unionOf } from '../../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { narrowedTo, ownTypeOf, type ValuePart } from '../parts.ts';
+import { narrowedTo, ownTypeOf, type ValuePart } from '../taking/parts.ts';
 
 /**
  * What of `part` alternatives selecting by `selected`, each its test, select between them: where

@@ -15,8 +15,8 @@
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { downcastTargetOf } from '../../../../types/written/patterns/pattern-types.ts';
-import type { PatternHead } from '../covers.ts';
-import type { Reporting } from '../taking.ts';
+import type { PatternHead } from '../taking/covers.ts';
+import type { Reporting } from '../taking/taking.ts';
 
 /**
  * The type `node` names to downcast `from` to, `ruledOut` for one never inside `from`. Undefined

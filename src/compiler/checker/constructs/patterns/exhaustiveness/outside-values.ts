@@ -7,8 +7,8 @@
  *
  * - A right side takes out of its part what the algebra says it takes by the part's constructors
  *   (constructors-of.ts `constructorsTaken`), the rule a pattern's type takes by too
- *   (walk/takes.ts): the whole part, the members it holds, tuples element by element, the values
- *   of an open type a test tells apart.
+ *   (walk/taking/takes.ts): the whole part, the members it holds, tuples element by element, the
+ *   values of an open type a test tells apart.
  * - A type is read once on each path, by its key, so shaping a recursive one ends. Its declarations
  *   are read through the checker, which records each read in the entry asking, so nothing is kept
  *   apart from them.

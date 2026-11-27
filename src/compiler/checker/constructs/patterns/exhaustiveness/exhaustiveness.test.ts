@@ -6,20 +6,22 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { analyze, type CaseShape } from './exhaustiveness.ts';
+import { preparedRows } from './prepared-rows.ts';
 import {
   anyShape,
-  type ConstructorKey,
-  type ConstructorOf,
   guardShape,
-  lengthKey,
-  type NamedKey,
   nothingShape,
-  preparedRows,
   type Shape,
-  type Signature,
-  sameConstructorKey,
   type WitnessShape,
 } from './shape-forms.ts';
+import {
+  type ConstructorKey,
+  type ConstructorOf,
+  lengthKey,
+  type NamedKey,
+  type Signature,
+  sameConstructorKey,
+} from './shape-keys.ts';
 
 /**
  * Small types whose values can be listed: `Bool`, enums of such types, tuples of them, arrays of

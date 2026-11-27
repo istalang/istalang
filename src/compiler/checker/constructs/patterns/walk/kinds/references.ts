@@ -20,11 +20,11 @@ import {
   type PatternName,
 } from '../../../../types/written/patterns/pattern-types.ts';
 import { anyShape, guardShape } from '../../exhaustiveness/shape-forms.ts';
-import type { HeadReading, JudgedCover } from '../covers.ts';
-import { otherTypeNamed, type ValuePart } from '../parts.ts';
-import type { Leaf } from '../pattern-tests.ts';
-import { byHead, shapedTake } from '../takes.ts';
-import { constructed, type Reporting } from '../taking.ts';
+import type { Leaf } from '../outcomes/pattern-tests.ts';
+import type { HeadReading, JudgedCover } from '../taking/covers.ts';
+import { otherTypeNamed, type ValuePart } from '../taking/parts.ts';
+import { byHead, shapedTake } from '../taking/takes.ts';
+import { constructed, type Reporting } from '../taking/taking.ts';
 import { matchValue } from './comparisons.ts';
 import { namedVariant, type VariantPart } from './named-variants.ts';
 

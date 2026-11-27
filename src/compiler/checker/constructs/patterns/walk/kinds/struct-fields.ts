@@ -25,11 +25,12 @@ import { literalType } from '../../../../types/type/literals.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { keyedFieldType, type TypeRules } from '../../../../types/type/type-rules.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
-import type { HeadName } from '../covers.ts';
-import { structFieldStep, structParts, takenApart, type ValuePart } from '../parts.ts';
-import type { Refusing } from '../refusals.ts';
-import { byHead, type KindTake, shapedTake } from '../takes.ts';
-import { partTaken, type Reporting, type Taking, takeStructFields } from '../taking.ts';
+import type { Refusing } from '../outcomes/refusals.ts';
+import type { HeadName } from '../taking/covers.ts';
+import { structFieldStep, structParts } from '../taking/element-parts.ts';
+import { takenApart, type ValuePart } from '../taking/parts.ts';
+import { byHead, type KindTake, shapedTake } from '../taking/takes.ts';
+import { partTaken, type Reporting, type Taking, takeStructFields } from '../taking/taking.ts';
 
 /**
  * Whether a pattern takes `type` apart by its fields' names: a struct whose fields aren't known.
@@ -46,7 +47,8 @@ function isStructNotKnown(context: BodyContext, type: Type): boolean {
  * Takes the fields `items` name of `part`, a struct whose fields aren't known yet, each by its name
  * (a pattern's items always name theirs); an item naming a field its constraints don't is reported.
  * Matches whatever its items do: anything when they all do, else it guards, as no shape can list
- * fields it doesn't know; a field two items take guards, as for a known struct (../taking.ts).
+ * fields it doesn't know; a field two items take guards, as for a known struct
+ * (../taking/taking.ts).
  */
 function takeFieldsByName<Target>(
   taking: Taking<Target>,

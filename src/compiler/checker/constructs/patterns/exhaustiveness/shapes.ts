@@ -32,26 +32,20 @@ import { isLiteralOrNone, literalType } from '../../../types/type/literals.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { type Constructors, constructorsOf, constructorsTaken } from './constructors-of.ts';
+import { anyShape, eitherOf, guardShape, type Shape, type WitnessShape } from './shape-forms.ts';
 import {
-  anyShape,
   type ConstructorKey,
   type ConstructorOf,
-  eitherOf,
-  guardShape,
   type LiteralKey,
   type NamedKey,
-  type Shape,
   type Signature,
   sameConstructorKey,
-  type WitnessShape,
-} from './shape-forms.ts';
+  structKey,
+  tupleKey,
+} from './shape-keys.ts';
 
 /** What shapes read of the checker: a type's fields and variants, and whether it is an `Array`. */
 export type ShapeChecker = Pick<Checker, 'fieldsOf' | 'variantsOf' | 'wellKnownType' | 'typeRules'>;
-
-/** The key of the one constructor of a struct value, and of a tuple. */
-export const structKey = 'struct';
-export const tupleKey = 'tuple';
 
 /**
  * The constructors of the checker's types: an array's lengths, its layout read through a recursive

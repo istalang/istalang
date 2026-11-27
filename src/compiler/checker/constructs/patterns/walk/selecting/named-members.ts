@@ -5,24 +5,24 @@
  * pattern, reporting what selects several members where it must select one.
  */
 
-import type { NamePattern } from '../../../../syntax/patterns/index.ts';
-import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { comparisonOf } from '../../../surface/body/equality-fit.ts';
-import { areDisjoint } from '../../../types/algebra/questions.ts';
-import { numericDiagnostic } from '../../../types/fitting/fit/numeric/diagnostics.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { typeText } from '../../../types/text/type-text.ts';
-import { mustHold } from '../../../types/type/answers.ts';
-import type { UnionType } from '../../../types/type/index.ts';
+import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
+import { isMissingName, lastName } from '../../../../../syntax/tree/node.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { comparisonOf } from '../../../../surface/body/equality-fit.ts';
+import { areDisjoint } from '../../../../types/algebra/questions.ts';
+import { numericDiagnostic } from '../../../../types/fitting/fit/numeric/diagnostics.ts';
+import { sameNormalForm } from '../../../../types/identity/identity.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
+import { mustHold } from '../../../../types/type/answers.ts';
+import type { UnionType } from '../../../../types/type/index.ts';
 import {
   namedSelection,
   selectionRefused,
-} from '../../../types/written/patterns/named-selection.ts';
-import type { MemberCoverage } from '../../../types/written/patterns/pattern-types.ts';
-import { variantOwners } from '../../../types/written/patterns/pattern-types.ts';
-import type { HeadName } from './covers.ts';
-import type { Reporting } from './taking.ts';
+} from '../../../../types/written/patterns/named-selection.ts';
+import type { MemberCoverage } from '../../../../types/written/patterns/pattern-types.ts';
+import { variantOwners } from '../../../../types/written/patterns/pattern-types.ts';
+import type { HeadName } from '../taking/covers.ts';
+import type { Reporting } from '../taking/taking.ts';
 
 /** A referring name compares a constant, selects a type or variant, or names this whole union. */
 export function referredMembers(
