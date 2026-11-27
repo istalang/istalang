@@ -7,6 +7,8 @@
   "merge": { "mentions-exclude": ["docs/work/**", "docs/audit/**"] },
   "rename": { "mentions-exclude": ["docs/work/**", "docs/audit/**"] },
   "cohesion": {
+    // `npm run cohesion` (in verify) fails the build on any violation.
+    "check": true,
     "exclude": [
       // Tests reach across folders for their inputs; a helper used only by its test is not misplaced.
       "**/*.test.ts",

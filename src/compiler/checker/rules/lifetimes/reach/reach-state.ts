@@ -2,7 +2,7 @@
  * The state of the lifetime analysis at one point of a body (design.md §5.2): which values may
  * reach which, alias, share, and are reachable from code the body doesn't see. Its values are
  * nodes: the body's variables and temporaries, the cells of captured `let`s, the parts a read
- * names, and its inputs as it was given them (analysis.ts names them).
+ * names, and its inputs as it was given them (analysis/index.ts names them).
  *
  * - **`a ⇝ b` (reach):** some handle reachable through what `a` holds is one `b` holds directly.
  *   **Alias:** `a` and `b` hold one handle directly. **Share:** they reach one handle at all, so
