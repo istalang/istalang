@@ -57,14 +57,15 @@ import type { ResolvedCall, Witnesses } from '../../surface/resolved-call.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';
+import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
-import { awaitsInstantiation, mentionsError } from '../../types/parts/type-parts.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import {
   computedRequirement,
   constraintSubstitution,
   type Requirement,
   requiredFunctions,
-} from '../../types/traits/constraints.ts';
+} from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';

@@ -20,7 +20,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keysOf } from '../../types/traits/fields/field-types.ts';
-import { partitionKeys } from '../../types/traits/struct-keys.ts';
+import { partitionKeys } from '../../types/traits/fields/struct-keys.ts';
 import { keyParameter, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { tupleType } from '../../types/type/tuples.ts';

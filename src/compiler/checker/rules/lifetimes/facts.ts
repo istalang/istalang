@@ -1,14 +1,14 @@
 /**
  * What the lifetime rule reads of types (design.md §5.1, §5.5), each kept per type, so every
  * function's analysis asks each once: whether a type's values may reach a disposable, which the
- * checker keeps with their sendability (types/traits/sendability.ts), and which handles they may
- * hold, surely or as an instantiation decides, kept here; a captured `let`'s cell; and a struct's
- * fields' names, in the order its literals make them.
+ * checker keeps with their sendability (types/traits/derived/sendability.ts), and which handles
+ * they may hold, surely or as an instantiation decides, kept here; a captured `let`'s cell; and a
+ * struct's fields' names, in the order its literals make them.
  */
 
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { relevanceOf } from '../../types/traits/sendability.ts';
+import { relevanceOf } from '../../types/traits/derived/sendability.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { AnalysisContext } from './analysis/body.ts';
 import { ReachPairs } from './analysis/reach-pairs.ts';

@@ -30,7 +30,7 @@ import { stoppedOperation } from '../../../resolution/calls/stopped-operations.t
 import { meetVariants, normalizedKnown } from '../../../rules/narrowing/variants.ts';
 import { cantMatch } from '../../../surface/checked-pattern.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
-import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/struct-keys.ts';
+import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/fields/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';

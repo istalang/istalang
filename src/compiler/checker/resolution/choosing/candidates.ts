@@ -44,7 +44,7 @@ import { isPlace } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
-import type { Requirement } from '../../types/traits/constraints.ts';
+import type { Requirement } from '../../types/traits/constraints/index.ts';
 import type { ComputedType } from '../../types/type/computed-types.ts';
 import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
 import { requirementsOn } from '../conformance/known-requirements.ts';

@@ -24,7 +24,7 @@ import type { Constraint, FieldMember, TupleType, Type } from '../../type/index.
 import { literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
-import { requiredFields, requiredFieldType } from '../constraints.ts';
+import { requiredFields, requiredFieldType } from '../constraints/required-members.ts';
 import { fieldBoundsOf, knownConstraints } from '../known-constraints.ts';
 import { storedFieldOf } from './field-types.ts';
 

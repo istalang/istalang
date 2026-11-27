@@ -15,7 +15,7 @@
 import { withoutDifferences } from '../algebra/layout.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { layoutDecided } from '../parts/type-parts.ts';
+import { layoutDecided } from '../parts/knowing.ts';
 import { budgetReadingOf, mustHold } from '../type/answers.ts';
 import { argumentVariances } from '../type/form-variance.ts';
 import type { Futures } from '../type/futures.ts';

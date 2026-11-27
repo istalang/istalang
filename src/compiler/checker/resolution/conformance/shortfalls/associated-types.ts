@@ -19,10 +19,8 @@ import {
   substituteConstraint,
 } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import {
-  constraintSubstitution,
-  requiredAssociatedTypes,
-} from '../../../types/traits/constraints.ts';
+import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
+import { requiredAssociatedTypes } from '../../../types/traits/constraints/required-members.ts';
 import type { Constraint, Type } from '../../../types/type/index.ts';
 import { type Meets, structShortfall } from './index.ts';
 

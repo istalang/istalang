@@ -44,19 +44,17 @@ import type {
 import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
-import {
-  awaitsInstantiation,
-  mentionsError,
-  sameNormalFormSpelled,
-} from '../../types/parts/type-parts.ts';
+import { awaitsInstantiation } from '../../types/parts/knowing.ts';
+import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { traitsImply } from '../../types/traits/constraint-implication.ts';
-import { requiredTypes } from '../../types/traits/constraints.ts';
+import { requiredTypes } from '../../types/traits/constraints/required-members.ts';
 import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
 import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
+import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import { entryRules } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
-import { isKeyWithin, keyMembers } from '../../types/traits/struct-keys.ts';
 import { type FieldOfType, type KeysType, unfolded } from '../../types/type/computed-types.ts';
 import { nominalPartsOf } from '../../types/type/field-projections.ts';
 import { functionType } from '../../types/type/function-types.ts';

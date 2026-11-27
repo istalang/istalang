@@ -25,8 +25,9 @@ import { typeParametersOf } from '../../../../syntax/declarations/type-parameter
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { recursiveOf } from '../../../types/algebra/recursion/index.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
-import { mentionsError, sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
+import { mentionsError } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';

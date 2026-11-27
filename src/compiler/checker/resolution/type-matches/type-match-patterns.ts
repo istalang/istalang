@@ -32,15 +32,12 @@ import { unionOf } from '../../types/algebra/index.ts';
 import { pairedParts } from '../../types/fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
+import { awaitsInstantiation, isKnown } from '../../types/parts/knowing.ts';
+import { unaliased } from '../../types/parts/spellings.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
-import {
-  awaitsInstantiation,
-  isKnown,
-  openKeysIn,
-  unaliased,
-} from '../../types/parts/type-parts.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { partitionMembers, remainingMembers } from '../../types/parts/union-partition.ts';
-import { isStructType } from '../../types/traits/struct-keys.ts';
+import { isStructType } from '../../types/traits/fields/struct-keys.ts';
 import {
   type Answer,
   everyAnswer,

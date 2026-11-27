@@ -253,12 +253,12 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly valueKindsOf: (type: Type) => readonly Type[];
   /**
    * The kinds the values of `type`, a type known by its constraints, may hold: those its bounds
-   * allow (types/traits/data-kind.ts).
+   * allow (types/traits/derived/data-kind.ts).
    */
   readonly boundKindsOf: (type: Type) => readonly Type[];
   /**
    * What values of `type` let a function capturing them be, and whether they may reach a
-   * disposable (types/traits/sendability.ts), read once per type however many rules ask.
+   * disposable (types/traits/derived/sendability.ts), read once per type however many rules ask.
    */
   readonly sendabilityOf: (type: Type) => ValueSendability;
   /** The static functions declared on `owner` in `module` (§6.2). */

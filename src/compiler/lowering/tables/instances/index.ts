@@ -21,10 +21,7 @@
 
 import type { ConstantClosureOwner } from '../../../checker/surface/constant-form.ts';
 import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
-import {
-  isMarkParameter,
-  type QualifierLookup,
-} from '../../../checker/types/marks/function-kinds.ts';
+import { isMarkParameter, type QualifierLookup } from '../../../checker/types/marks/marks.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { simpleMark } from '../../../checker/types/type/mark-orders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';

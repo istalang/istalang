@@ -1,9 +1,9 @@
 /**
  * Which handles a type's values hold and may come to reach, read off declarations alone (design.md
- * §5.1, §5.5): the declaration graph that stands in for code the analysis doesn't see. Whether
- * they reach a disposable at all, relevance, is the one level Sendable and Inert read
- * (types/traits/sendability.ts), which this asks of each part it folds over, on the one walk over
- * what a value holds (types/properties/value-walk.ts).
+ * §5.1, §5.5): the declaration graph that stands in for code the analysis doesn't see. Whether they
+ * reach a disposable at all, relevance, is the one level Sendable and Inert read
+ * (types/traits/derived/sendability.ts), which this asks of each part it folds over, on the one
+ * walk over what a value holds (types/properties/value-walk.ts).
  *
  * - **Handles at the grain of their declarations:** a value of a type holds some handles directly,
  *   not through another handle (`top`), and may reach others through their cells (`inner`). Type
@@ -15,7 +15,7 @@
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { foldValue, heldView, type ValueFold } from '../../types/properties/value-walk.ts';
-import { ownRelevance } from '../../types/traits/sendability.ts';
+import { ownRelevance } from '../../types/traits/derived/sendability.ts';
 import type { NominalEntity, NominalType, Type } from '../../types/type/index.ts';
 
 /** Handles by declaration, or any handle at all. */

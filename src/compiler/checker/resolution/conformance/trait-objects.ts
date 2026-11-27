@@ -38,11 +38,8 @@ import {
   traitAsAny,
 } from '../../types/parts/substitution.ts';
 import { constraintText, typeText } from '../../types/text/type-text.ts';
-import {
-  constraintSubstitution,
-  requiredFieldType,
-  requirementType,
-} from '../../types/traits/constraints.ts';
+import { constraintSubstitution, requirementType } from '../../types/traits/constraints/index.ts';
+import { requiredFieldType } from '../../types/traits/constraints/required-members.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
 import { soleConstraint } from '../../types/type/index.ts';

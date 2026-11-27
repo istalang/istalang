@@ -21,10 +21,10 @@ import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { intType, noneType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
-import { wellKnownConstraint } from './constraints.ts';
-import { isDisposable } from './disposable.ts';
+import { wellKnownConstraint } from './constraints/index.ts';
+import { isDisposable } from './derived/disposable.ts';
+import { isSendable } from './derived/sendability.ts';
 import { knownConstraints } from './known-constraints.ts';
-import { isSendable } from './sendability.ts';
 
 const program = stdProgramOf({
   'main.ista': [

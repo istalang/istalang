@@ -47,7 +47,8 @@ import {
 } from '../surface/resolved-call.ts';
 import { callSubstitution } from '../surface/witness-closing.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
-import { kindAdmits, kindOfFunction } from '../types/marks/function-kinds.ts';
+import { kindOfFunction } from '../types/marks/function-kinds.ts';
+import { kindAdmits } from '../types/marks/marks.ts';
 import { substitute } from '../types/parts/substitution.ts';
 import { isHandleType } from '../types/properties/handles.ts';
 import { typeText } from '../types/text/type-text.ts';

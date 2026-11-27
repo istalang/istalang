@@ -16,8 +16,8 @@ import type {
   StructConstraintModel,
 } from '../type/struct-constraint-model.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { sameConstraintSpelled, sameNormalFormSpelled } from './spellings.ts';
 import { type Substitution, substitute, substituteConstraint } from './substitution.ts';
-import { sameConstraintSpelled, sameNormalFormSpelled } from './type-parts.ts';
 
 /** `model` with `substitution` applied to every type it holds. */
 export function substituteStructConstraint(

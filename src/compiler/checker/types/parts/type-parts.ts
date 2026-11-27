@@ -10,23 +10,15 @@
  * `rebuilt`).
  */
 
-import { mappedItems, sameItems } from '../../../../foundation/structures/equality.ts';
+import { mappedItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { differenceOf, meetOfAll, unionOf } from '../algebra/index.ts';
 import { mapRecursive } from '../algebra/recursion/index.ts';
-import { coreUnionOf } from '../identity/identity.ts';
-import { typeKeys } from '../identity/type-keys.ts';
 import { mappedAsWritten } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
-import {
-  type ComputedType,
-  isComputed,
-  isOpaque,
-  type RecursiveType,
-} from '../type/computed-types.ts';
+import { type ComputedType, isComputed, type RecursiveType } from '../type/computed-types.ts';
 import type {
   AnyType,
-  Constraint,
   DifferenceType,
   ErrorType,
   MeetType,
@@ -44,7 +36,7 @@ import {
 import type { TypeRules } from '../type/type-rules.ts';
 
 /** Each type written through no alias at any level (`unaliased`). */
-const unaliasedTypes = new WeakMap<Type, Type>();
+export const unaliasedTypes = new WeakMap<Type, Type>();
 
 /** Each type's parameters (`openKeysIn`). */
 const mentionedParameters = new WeakMap<Type, readonly OpenKey[]>();
@@ -57,52 +49,6 @@ const mentionedComputed = new WeakMap<Type, readonly ComputedType[]>();
 
 /** Each type's meets (`meetsIn`). */
 const mentionedMeets = new WeakMap<Type, readonly MeetType[]>();
-
-/**
- * Whether two types are alike in every part: their spelled keys are equal (identity/type-keys.ts),
- * so they are the same type, written alike at every level, at the same nodes. A checker result
- * computed again is the one before only if its types are alike so (incremental-checking.md §1),
- * since a taken-over result keeps every node its types name.
- */
-export function sameNormalFormSpelled(first: Type, second: Type): boolean {
-  return first === second || typeKeys.spelledKey(first) === typeKeys.spelledKey(second);
-}
-
-/**
- * Whether two trait constraints are one trait with arguments alike in every part
- * (`sameNormalFormSpelled`).
- */
-export function sameConstraintSpelled(first: Constraint, second: Constraint): boolean {
-  return (
-    first.trait === second.trait &&
-    sameItems(sameNormalFormSpelled)(first.arguments, second.arguments)
-  );
-}
-
-/**
- * `type` written through no alias at any level: the type its key names (identity/type-keys.ts). A
- * result kept by a type's key is computed from it, so it never depends on how the type was spelled
- * where it was first asked for. A recursive type's graph is one spelling already, whatever aliases
- * its parts were written through (identity/type-keys.ts `spelledKey`), so only the alias it is
- * written through goes.
- */
-export function unaliased<Written extends Exclude<Type, UnionType>>(type: Written): Written;
-export function unaliased(type: Type): Type;
-export function unaliased(type: Type): Type {
-  return memo(unaliasedTypes, type, () => {
-    const bare = type.alias === undefined ? type : { ...type, alias: undefined };
-    switch (bare.kind) {
-      case 'union': {
-        const members = mappedItems(bare.members, unaliased);
-        return members === bare.members ? bare : coreUnionOf(members);
-      }
-      case 'recursive':
-        return bare;
-      default:
-        return mapParts(bare, unaliased);
-    }
-  });
-}
 
 /** What a type built from no other mentions, but a parameter: none, as asked of most types. */
 const noParameters: readonly OpenKey[] = Object.freeze([]);
@@ -161,50 +107,6 @@ export function meetsIn(type: Type): readonly MeetType[] {
     type.kind === 'meet' ? [type] : typeChildren(type).flatMap(meetsIn),
   );
 }
-
-/** Whether `type` holds no type that isn't known yet: no type parameter, nothing computed. */
-export function isKnown(type: Type): boolean {
-  return openKeysIn(type).length === 0 && computedTypesIn(type).length === 0;
-}
-
-/**
- * Whether `type` stands for what the types not known yet it holds make it, and so tells nothing
- * until they are: a type computed from one, or a meet or a difference over one, which the algebra
- * reduces once it is (`T - None` at `T = Int` is `Int`, `T & Int` at `T = 1 | 2` is `1 | 2`).
- */
-export function reducesOnceKnown(type: Type): boolean {
-  return (
-    isComputed(type) || ((type.kind === 'meet' || type.kind === 'difference') && !isKnown(type))
-  );
-}
-
-/**
- * Whether only an instantiation decides which type `type` is, and so the witnesses it meets traits
- * with and the type `match` case it takes: a type not known yet, or one it reduces
- * (`reducesOnceKnown`).
- */
-export function awaitsInstantiation(type: Type): boolean {
-  return isOpaque(type) || reducesOnceKnown(type);
-}
-
-/**
- * Whether every instantiation lays `type` out as its differences dropped say: not where a meet, a
- * difference or a computed type holds a type not known yet, which an instantiation reduces to a
- * type laid out its own way, so `T - None` is laid out as `Int` at `T = Int?`, not as `T` is, and
- * `S[K]` as `Int` or `String`.
- */
-export function layoutDecided(type: Type): boolean {
-  if (openKeysIn(type).length === 0) {
-    return true;
-  }
-  if (reducesOnceKnown(type)) {
-    return false;
-  }
-  return memo(decidedLayouts, type, () => typeChildren(type).every(layoutDecided));
-}
-
-/** Whether each type's layout is decided already (`layoutDecided`). */
-const decidedLayouts = new WeakMap<Type, boolean>();
 
 /** Whether `type` is, or is built from, the error type. */
 export function mentionsError(type: Type): boolean {

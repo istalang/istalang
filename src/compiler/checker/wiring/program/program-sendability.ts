@@ -1,13 +1,13 @@
 /**
  * What values of each type let a function capturing them be, and whether they reach a disposable
- * (types/traits/sendability.ts), kept as an entry per type, so every rule asking it (Sendable,
- * Inert, captures, the lifetime rule and lowering's disposal counts) reads one answer, which a
- * later revision takes over where what its fold read answers alike.
+ * (types/traits/derived/sendability.ts), kept as an entry per type, so every rule asking it
+ * (Sendable, Inert, captures, the lifetime rule and lowering's disposal counts) reads one answer,
+ * which a later revision takes over where what its fold read answers alike.
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { sendabilityOfValues } from '../../types/traits/sendability.ts';
+import { sendabilityOfValues } from '../../types/traits/derived/sendability.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** The checker's sendability query over `checker`'s entries. */

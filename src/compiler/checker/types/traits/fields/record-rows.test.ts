@@ -19,7 +19,7 @@ import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { neverType } from '../../type/primitives.ts';
 import { structConstraintsOn } from '../known-constraints.ts';
-import { isKeyWithin } from '../struct-keys.ts';
+import { isKeyWithin } from './struct-keys.ts';
 
 const world = universe();
 const { checker, rules, types } = world;

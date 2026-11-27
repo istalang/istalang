@@ -1,9 +1,9 @@
 /**
  * What a value of a type holds, at any depth (proposal 21, note 7): the one walk every property of
  * what values hold folds over, so each property says only what a part says itself and how parts'
- * answers combine: sendability and relevance (traits/sendability.ts), must-use, the data kind
- * (value-kinds.ts), handle reach (rules/lifetimes/type-reach.ts), finiteness (finiteness.ts) and
- * opaque layouts (rules/parametricity/opaque-types.ts).
+ * answers combine: sendability and relevance (traits/derived/sendability.ts), must-use, the data
+ * kind (value-kinds.ts), handle reach (rules/lifetimes/type-reach.ts), finiteness (finiteness.ts)
+ * and opaque layouts (rules/parametricity/opaque-types.ts).
  *
  * - A type holds what its parts hold, one level down by its kind (`heldPartsOf`): a tuple's elements,
  *   an anonymous struct's fields, a union's members, a mapped type's fields and value, and a

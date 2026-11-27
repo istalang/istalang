@@ -7,7 +7,7 @@
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { areDisjoint } from '../../algebra/questions.ts';
-import { reducesOnceKnown } from '../../parts/type-parts.ts';
+import { reducesOnceKnown } from '../../parts/knowing.ts';
 import type {
   AnonymousStructType,
   AnyType,

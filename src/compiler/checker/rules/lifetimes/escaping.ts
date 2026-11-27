@@ -7,7 +7,7 @@
  */
 
 import type { Relevance } from '../../contexts/context.ts';
-import { lessRelevant } from '../../types/traits/sendability.ts';
+import { lessRelevant } from '../../types/traits/derived/sendability.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { Input } from './input.ts';
 import type { Requirement, Summary, TypedCycle } from './summary.ts';

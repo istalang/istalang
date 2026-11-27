@@ -31,7 +31,7 @@ import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { TypeMatchExpansion } from '../../../rules/expansion/type-matches.ts';
-import { sameNormalFormSpelled } from '../../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { resolveConstraintSet } from '../../../types/traits/struct-constraints.ts';
 import type { MatchType } from '../../../types/type/computed-types.ts';
 import { isNominalEntity, parameterType, type Type } from '../../../types/type/index.ts';

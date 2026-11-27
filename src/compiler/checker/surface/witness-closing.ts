@@ -23,6 +23,7 @@ import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts
 import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { Checker } from '../check.ts';
 import { sameConstraint } from '../types/identity/identity.ts';
+import { awaitsInstantiation } from '../types/parts/knowing.ts';
 import {
   type Substitution,
   substitute,
@@ -30,7 +31,6 @@ import {
   substituteConstraint,
   substitutionFor,
 } from '../types/parts/substitution.ts';
-import { awaitsInstantiation } from '../types/parts/type-parts.ts';
 import { constraintText, typeText } from '../types/text/type-text.ts';
 import { parameterType, type Type } from '../types/type/index.ts';
 import type {

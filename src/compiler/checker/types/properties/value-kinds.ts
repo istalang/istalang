@@ -1,8 +1,8 @@
 /**
  * A value's data kind (proposal 8, Rule 2), in one home: the kinds the parts a value holds are of,
  * read on the walk over what a value holds (value-walk.ts), as whether it may leave its instance is
- * (traits/sendability.ts). The data rule (rules/kinds/data-kinds.ts) holds every value code handles
- * to its code's mark.
+ * (traits/derived/sendability.ts). The data rule (rules/kinds/data-kinds.ts) holds every value code
+ * handles to its code's mark.
  *
  * - A handle that stays in its process (`extern live struct`) is `live`; a value a `dispose` of a
  *   kind may take is of it, since releasing it calls that code (Rule 2's implicit calls), whatever
@@ -16,7 +16,7 @@
  * - A type parameter's values are simple where they are handled: generic code passes them through,
  *   and the code that names their type handles them (Rule 3). An associated type of one, or an
  *   entry of one (`S[K]`), is named by no caller, so its kinds are those its bounds allow (§9.2,
- *   traits/data-kind.ts).
+ *   traits/derived/data-kind.ts).
  * - An unreduced type `match` may be any of its cases' types, as its arguments instantiate them
  *   (§4.6), what a case takes from a type not known yet passing through as a parameter does.
  * - A type holds what its written types do (value-walk.ts `handledView`): a struct's fields', an
@@ -36,7 +36,7 @@ import {
 } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { isMarkVariable, isOneKind } from '../marks/function-kinds.ts';
+import { isMarkVariable, isOneKind } from '../marks/marks.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';

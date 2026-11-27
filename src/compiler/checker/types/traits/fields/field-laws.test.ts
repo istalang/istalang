@@ -16,8 +16,8 @@ import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { intType, stringType } from '../../type/primitives.ts';
 import { tupleType } from '../../type/tuples.ts';
-import { isKeyWithin } from '../struct-keys.ts';
 import { laidOutTupleOf } from './field-reads.ts';
+import { isKeyWithin } from './struct-keys.ts';
 
 const { rules, types } = universe();
 const type = fc.constantFrom(...types);

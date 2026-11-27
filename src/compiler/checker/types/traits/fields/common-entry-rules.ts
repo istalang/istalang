@@ -3,13 +3,13 @@
  * the traits every one of them meets, so a key naming any of them reads and calls alike.
  */
 
-import type { CheckerContext } from '../../contexts/context.ts';
-import { searchSite } from '../../contexts/use-site.ts';
-import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
-import { constraintOn } from '../parts/substitution.ts';
-import type { Constraint, Type } from '../type/index.ts';
-import type { EntryRule } from '../type/struct-constraint-model.ts';
-import { constraintsImply } from './constraint-implication.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { searchSite } from '../../../contexts/use-site.ts';
+import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
+import { constraintOn } from '../../parts/substitution.ts';
+import type { Constraint, Type } from '../../type/index.ts';
+import type { EntryRule } from '../../type/struct-constraint-model.ts';
+import { constraintsImply } from '../constraint-implication.ts';
 
 /**
  * What each of several fields' rules asks, as one rule: the exact type every one of them gives,

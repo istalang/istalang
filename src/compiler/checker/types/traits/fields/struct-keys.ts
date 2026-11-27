@@ -21,21 +21,21 @@
  *   yet (`fieldPassesOver`), as a mapped type's value is.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/index.ts';
-import type { Pattern } from '../../../syntax/patterns/index.ts';
-import { parentOf } from '../../../syntax/tree/traversal.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { StructType } from '../../../syntax/types/structs.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import type { KeySource } from '../../surface/checked-field.ts';
-import { unionOf } from '../algebra/index.ts';
-import { typeKeys } from '../identity/type-keys.ts';
-import { membersOf, namesOneType, type StructValueType, type Type } from '../type/index.ts';
-import { literalType } from '../type/literals.ts';
-import { errorType, isPrimitive } from '../type/primitives.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
+import type { Pattern } from '../../../../syntax/patterns/index.ts';
+import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import type { StructType } from '../../../../syntax/types/structs.ts';
+import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import type { KeySource } from '../../../surface/checked-field.ts';
+import { unionOf } from '../../algebra/index.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
+import { membersOf, namesOneType, type StructValueType, type Type } from '../../type/index.ts';
+import { literalType } from '../../type/literals.ts';
+import { errorType, isPrimitive } from '../../type/primitives.ts';
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or a shape.
@@ -143,17 +143,6 @@ export function declaredMemberUnionOf(
   const entry = parentOf(tree, parameter);
   const holding = entry?.kind === 'MappedField' ? parentOf(tree, entry) : undefined;
   return holding?.kind === 'StructType' ? mappedKeys(checker, holding, union) : union;
-}
-
-/**
- * Whether the member parameter `parameter` is written of a type standing for one type already
- * (`S in S`, `A in B, B in A`, `K in W.Mode`): a mistake (§8.1).
- */
-export function namesMemberParameter(checker: CheckerContext, parameter: TypeParameter): boolean {
-  return (
-    parameter.memberOf !== undefined &&
-    namesOneType(checker.resolveType(checker.moduleOf(parameter), parameter.memberOf))
-  );
 }
 
 /**

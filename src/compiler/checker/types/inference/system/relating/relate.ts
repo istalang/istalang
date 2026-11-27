@@ -41,8 +41,9 @@ import { fitsByParts, type PartsRelation, pairsFit } from '../../../fitting/fit/
 import type { ProposedInstantiation } from '../../../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
+import { reducesOnceKnown } from '../../../parts/knowing.ts';
 import { constraintOn } from '../../../parts/substitution.ts';
-import { openKeysIn, reducesOnceKnown } from '../../../parts/type-parts.ts';
+import { openKeysIn } from '../../../parts/type-parts.ts';
 import { partitionMembers, remainingMembers } from '../../../parts/union-partition.ts';
 import {
   type Answer,

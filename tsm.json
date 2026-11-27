@@ -102,6 +102,7 @@
       "src/compiler/checker/types/type/futures.ts",
       // Function kinds (§9.1), default marks and persistence for lowering and tools.
       "src/compiler/checker/types/marks/function-kinds.ts",
+      "src/compiler/checker/types/marks/marks.ts",
       "src/compiler/checker/types/type/mark-orders.ts",
       "src/compiler/checker/types/type/field-order.ts",
       "src/compiler/checker/types/identity/identity.ts",

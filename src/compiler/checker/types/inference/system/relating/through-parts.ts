@@ -9,7 +9,8 @@
  * one equality (equal.ts) read it here, so the two positions infer alike.
  */
 
-import { openKeysIn, reducesOnceKnown } from '../../../parts/type-parts.ts';
+import { reducesOnceKnown } from '../../../parts/knowing.ts';
+import { openKeysIn } from '../../../parts/type-parts.ts';
 import { type Answer, everyAsked, pendingAnswer } from '../../../type/answers.ts';
 import type { OpenKey, Type } from '../../../type/index.ts';
 

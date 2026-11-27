@@ -15,7 +15,7 @@ import {
   disposeCandidates,
   disposeKindsOf,
 } from '../../rules/disposal/disposal.ts';
-import { sameNormalFormSpelled, unaliased } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled, unaliased } from '../../types/parts/spellings.ts';
 import type { NominalType } from '../../types/type/index.ts';
 
 /** The checker's disposal queries over `checker`'s entries. */

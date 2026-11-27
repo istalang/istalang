@@ -35,7 +35,8 @@ import {
 } from '../../types/fitting/conversion-parts.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
-import { isKnown, mentionsError } from '../../types/parts/type-parts.ts';
+import { isKnown } from '../../types/parts/knowing.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../types/type/index.ts';
 import type { Conversion } from './summary.ts';
 

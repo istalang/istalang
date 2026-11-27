@@ -35,7 +35,7 @@ import {
   constraintSubstitution,
   type Requirement,
   requiredFunctions,
-} from '../../types/traits/constraints.ts';
+} from '../../types/traits/constraints/index.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import type { AnyType, Constraint, ParameterKey, Type, UnionType } from '../../types/type/index.ts';

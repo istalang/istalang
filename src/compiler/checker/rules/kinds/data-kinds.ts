@@ -59,7 +59,7 @@ import {
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { partsDecidedBy } from '../../types/properties/value-kinds.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { mayBeOfKind } from '../../types/traits/data-kind.ts';
+import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
 import { isNominalEntity, nominalType, parameterType, type Type } from '../../types/type/index.ts';
 import { markType, simpleMark } from '../../types/type/mark-orders.ts';

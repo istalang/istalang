@@ -20,8 +20,8 @@ import {
 import { type NominalEntity, shapeType, type Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
+import { unaliased } from './spellings.ts';
 import { substitute } from './substitution.ts';
-import { unaliased } from './type-parts.ts';
 
 const box = {
   declaration: { kind: 'StructDeclaration', name: { text: 'Box' } } as unknown as StructDeclaration,

@@ -37,7 +37,7 @@ import {
   substituteConstraint,
 } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
-import { requirementParts } from '../../types/traits/constraints.ts';
+import { requirementParts } from '../../types/traits/constraints/required-members.ts';
 import { type Constraint, membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
 import {
   type StructConstraintModel,

@@ -21,7 +21,7 @@
  */
 
 import { distinctItems, sameItems } from '../../../../foundation/structures/equality.ts';
-import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
+import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import type { AnyType, Type } from '../../types/type/index.ts';
 import { type Input, inputKey, sameInput } from './input.ts';
 

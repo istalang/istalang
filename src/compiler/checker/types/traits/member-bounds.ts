@@ -12,7 +12,7 @@ import { substitute } from '../parts/substitution.ts';
 import type { AssociatedOfType } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { constraintSubstitution } from './constraints.ts';
+import { constraintSubstitution } from './constraints/index.ts';
 import { requirementsDeclaring } from './known-constraints.ts';
 
 /** The union `type` stands for one member of; undefined when no requirement bounds it so. */

@@ -54,7 +54,7 @@ import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import { checkKeeps } from '../../rules/lifetimes/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
 import { functionPlace } from '../../surface/checked-annotation.ts';
-import { namesMemberParameter } from '../../types/traits/struct-keys.ts';
+import { namesMemberParameter } from '../../types/fitting/member-arguments.ts';
 import { outcomeOf } from '../../types/type/futures.ts';
 import { namesOneType } from '../../types/type/index.ts';
 import { checkWrittenKeys } from '../../types/written/key-types.ts';

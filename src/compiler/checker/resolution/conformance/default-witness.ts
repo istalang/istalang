@@ -8,7 +8,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
-import { wellKnownConstraint } from '../../types/traits/constraints.ts';
+import { wellKnownConstraint } from '../../types/traits/constraints/index.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { conform } from './conformance.ts';
 import { witnessesFor } from './root-goals.ts';

@@ -2,12 +2,12 @@
  * The traits the compiler derives (§5.2, §8.2): met by a rule over what a type is, where no
  * function declared for it meets them. Conformance consults this one table for every constraint
  * (conformance.ts) rather than testing for each trait. Each rule decides by the kind of type it is
- * given (types/traits/sendability.ts, rules/boundary/json-forms.ts), so a new kind of type is one
- * case in each rule and nothing here or in conformance.
+ * given (types/traits/derived/sendability.ts, rules/boundary/json-forms.ts), so a new kind of type
+ * is one case in each rule and nothing here or in conformance.
  *
  * - `Sendable` and `Inert` require no function, so their rule is all there is to meeting them, the
- *   one level a type's parts join to (types/traits/sendability.ts); so does `DataKind<K>`, whose
- *   rule reads `K` from the constraint.
+ *   one level a type's parts join to (types/traits/derived/sendability.ts); so does `DataKind<K>`,
+ *   whose rule reads `K` from the constraint.
  * - `Encodable` and `Decodable` each imply Sendable, since JSON written and read back is a copy
  *   sent, except where values cross to the host, which a disposable host type does unsendable
  *   (use-site.ts). A type declaring no codec of its own is met by the one the compiler derives
@@ -22,8 +22,8 @@ import type { TraitDeclaration } from '../../../syntax/declarations/type-declara
 import type { CheckerContext, ValueSendability } from '../../contexts/context.ts';
 import { meetingEveryBoundAt, type UseSite } from '../../contexts/use-site.ts';
 import { type DerivedCodec, type JsonDirection, jsonTraits } from '../../surface/json-form.ts';
-import { lackedKind } from '../../types/traits/data-kind.ts';
-import { letsCapture, sendabilityOfValues } from '../../types/traits/sendability.ts';
+import { lackedKind } from '../../types/traits/derived/data-kind.ts';
+import { letsCapture, sendabilityOfValues } from '../../types/traits/derived/sendability.ts';
 import { inertSend, sendableSend } from '../../types/type/function-qualifiers.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { isWellKnownTrait } from '../../types/type/well-known.ts';
