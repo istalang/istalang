@@ -196,7 +196,7 @@ match status:
     - `src/foundation/language/primitives.ts` gains `None`.
     - `prelude.ista`'s `enum Optional<T>` becomes `type Optional<T> = T | None`, keeping `fn Optional.default`. `json.ista`'s `fn Optional.fromJson` and `fn toJson<T>(self: T?)` stay.
     - The `Some{value}` matches in those modules move to the remaining type.
-11. **Extern keys.** `src/definition/extern-key.ts` spells `T?` as `prelude.Optional<T>`. Keep that spelling for `T | None`, through the alias, so existing keys and host tables don't change. Other unions spell their members in key order.
+11. **Extern keys.** `src/definition/keys/extern-key.ts` spells `T?` as `prelude.Optional<T>`. Keep that spelling for `T | None`, through the alias, so existing keys and host tables don't change. Other unions spell their members in key order.
 12. **Tests** (fast-check):
     - normalization is idempotent and order-free, and merges literals into their base;
     - `typeKey` is equal exactly when `sameType` holds, over generated unions;

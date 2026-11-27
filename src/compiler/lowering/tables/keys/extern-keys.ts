@@ -1,10 +1,10 @@
 /**
- * What crosses the host boundary spelled (§17.4, docs/arch/definition.md, "Externs"): the key binding
- * an extern to its native or a startable function to what a host starts it by, and the type a host
- * extern provides as declared, both persisted by stores and host tables across deploys. So their
- * spelling is stored, the std's keys in test/golden/extern-keys.txt, held from 1.0 on (its test),
- * rendered by `externKey` and `keyTypeText` (definition/extern-key.ts); this module only projects
- * the checker's types onto `KeyType`.
+ * What crosses the host boundary spelled (§17.4, docs/arch/definition.md, "Externs"): the key
+ * binding an extern to its native or a startable function to what a host starts it by, and the type
+ * a host extern provides as declared, both persisted by stores and host tables across deploys. So
+ * their spelling is stored, the std's keys in test/golden/extern-keys.txt, held from 1.0 on (its
+ * test), rendered by `externKey` and `keyTypeText` (definition/keys/extern-key.ts); this module
+ * only projects the checker's types onto `KeyType`.
  *
  * - The projection is lossy on purpose, and its own walk: it leaves out a function type's `&`
  *   parameters, sendability and pack and spells `T | None` as `prelude.Optional<T>`, as keys did
@@ -20,7 +20,7 @@ import {
   externKey,
   type KeyType,
   keyTypeText,
-} from '../../../../definition/extern-key.ts';
+} from '../../../../definition/keys/extern-key.ts';
 import { qualifiedName, wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

@@ -3,7 +3,7 @@
  * (runtime/run/run-primitives.ts), which the run gives its natives as the `run` capability.
  */
 
-import { functionKey, type NativeKeys, parameterKey } from '../../definition/extern-key.ts';
+import { functionKey, type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithRun } from '../../runtime/natives/run-capabilities.ts';

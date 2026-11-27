@@ -4,7 +4,7 @@
  * negative number is NaN. Every other rounding is the module's code over the two.
  */
 
-import type { NativeKeys } from '../../definition/extern-key.ts';
+import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { float } from '../values/arguments.ts';
 

@@ -16,7 +16,7 @@
  */
 
 import { Temporal } from 'temporal-polyfill';
-import type { NativeKeys } from '../../definition/extern-key.ts';
+import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import { fieldValueOf, type NamedFields } from '../../definition/values/declared-values.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';

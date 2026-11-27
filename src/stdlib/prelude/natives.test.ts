@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { nativeKeysOf } from '../../definition/extern-key.ts';
+import { nativeKeysOf } from '../../definition/keys/native-keys.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';

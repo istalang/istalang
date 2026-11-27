@@ -7,7 +7,7 @@
  * first segment that starts at or after it.
  */
 
-import type { NativeKeys } from '../../definition/extern-key.ts';
+import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithFutures } from '../../runtime/natives/run-capabilities.ts';

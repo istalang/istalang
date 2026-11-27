@@ -5,7 +5,7 @@
  * (runtime/run/holders/weak-references.ts).
  */
 
-import { type NativeKeys, parameterKey } from '../../definition/extern-key.ts';
+import { type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
 import { conversionFunction } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';

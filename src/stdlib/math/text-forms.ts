@@ -10,7 +10,7 @@
  *   code `parse`, never a panic (§12).
  */
 
-import type { NativeKeys } from '../../definition/extern-key.ts';
+import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
 import type { Native, NativeContext, Natives } from '../../runtime/natives/index.ts';

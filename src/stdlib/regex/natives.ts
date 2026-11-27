@@ -11,7 +11,7 @@
  */
 
 import { RE2JS } from 're2js';
-import type { NativeKeys } from '../../definition/extern-key.ts';
+import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import type { TypeId } from '../../definition/table-ids.ts';
 import type { TypeDefinition } from '../../definition/tables/types.ts';
 import { fieldValueOf, structOf } from '../../definition/values/declared-values.ts';

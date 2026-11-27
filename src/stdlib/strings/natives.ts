@@ -14,7 +14,7 @@
  * as the run makes every such limit do (runtime/natives.ts `panicOf`).
  */
 
-import type { NativeKeys } from '../../definition/extern-key.ts';
+import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import {
   codePointCount,

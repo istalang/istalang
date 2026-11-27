@@ -5,13 +5,13 @@
  * type under another module's name, or spell a static function apart from `staticName`.
  */
 
+import type { KeyType } from '../definition/keys/extern-key.ts';
 import {
-  type KeyType,
   type NativeKeys,
   namedKey,
   nativeKeysOf,
   type WrittenType,
-} from '../definition/extern-key.ts';
+} from '../definition/keys/native-keys.ts';
 import {
   qualifiedName,
   type WellKnownDeclaration,
