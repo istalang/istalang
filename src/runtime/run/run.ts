@@ -19,7 +19,7 @@
 import type { EmittedProgram } from '../../codegen/emit.ts';
 import { startsExecution } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { disposeOf } from '../../definition/tables/types.ts';
+import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';

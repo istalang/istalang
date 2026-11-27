@@ -5,7 +5,7 @@
  */
 
 import type { Definition } from '../../definition/tables/index.ts';
-import { disposeOf, isResourceType } from '../../definition/tables/types.ts';
+import { disposeOf, isResourceType } from '../../definition/tables/type-facts.ts';
 import type { Native, Natives } from '../natives/index.ts';
 import { Panic } from '../natives/panic.ts';
 

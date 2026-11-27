@@ -15,8 +15,8 @@
  */
 
 import { type NativeKeys, parameterKey } from '../../definition/extern-key.ts';
+import { isResourceType } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
-import { isResourceType } from '../../definition/tables/types.ts';
 import { namedType } from '../../definition/values/declared-values.ts';
 import {
   JsonError,

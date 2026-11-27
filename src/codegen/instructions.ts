@@ -4,10 +4,10 @@
  * - **Registers are locals,** `r<n>`. A value is held as the runtime represents it in memory
  *   (definition/values/values.ts); a handle is the runtime object itself.
  * - **Holders** (docs/arch/definition.md, "Holders"): a register's lifetime class says what keeping
- *   one takes (definition/tables/types.ts `lifetimeOf`): a counted value is held and let go of by
- *   the runtime, which disposes what loses its last holder; a heap value is marked shared once it
- *   has a second holder, so a write changes it in place only while it has one; a plain value needs
- *   neither. A construction's new value is held by its register.
+ *   one takes (definition/tables/type-facts.ts `lifetimeOf`): a counted value is held and let go of
+ *   by the runtime, which disposes what loses its last holder; a heap value is marked shared once
+ *   it has a second holder, so a write changes it in place only while it has one; a plain value
+ *   needs neither. A construction's new value is held by its register.
  * - **Places:** a step into a tuple is its `elements`, into a struct or variant its `fields`; the
  *   runtime writes along a path, copying each value it reaches that something else holds.
  * - Control goes through `pc` where the entry jumps (entry.ts); an entry running on its frame
@@ -27,8 +27,8 @@ import {
   startsExecution,
   transientRegistersOf,
 } from '../definition/tables/functions.ts';
+import { disposeOf, lifetimeOf } from '../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../definition/tables/types.ts';
-import { disposeOf, lifetimeOf } from '../definition/tables/types.ts';
 import type { Value } from '../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../foundation/structures/kind-table.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';

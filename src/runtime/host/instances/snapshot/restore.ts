@@ -18,7 +18,7 @@ import {
   transientRegistersOf,
 } from '../../../../definition/tables/functions.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
-import { lifetimeOf } from '../../../../definition/tables/types.ts';
+import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';

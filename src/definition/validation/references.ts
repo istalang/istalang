@@ -12,7 +12,8 @@
 import { pushAll } from '../../foundation/structures/stack.ts';
 import type { FunctionDefinition } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
-import { type Field, type TypeDefinition, type TypeReference, typesIn } from '../tables/types.ts';
+import { typesIn } from '../tables/type-facts.ts';
+import type { Field, TypeDefinition, TypeReference } from '../tables/types.ts';
 import { childValues, isComposite, type Value } from '../values/values.ts';
 
 type Table = 'type' | 'function' | 'module';

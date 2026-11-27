@@ -42,7 +42,7 @@ what each instruction says and nothing else.
 
 ## Lifetimes per register
 
-A register's type gives its lifetime (`definition/tables/types.ts`, `lifetimeOf`): **counted**
+A register's type gives its lifetime (`definition/tables/type-facts.ts`, `lifetimeOf`): **counted**
 registers get `hold` and `letGo`, **heap** ones `share` where a value gains a holder, **plain** ones
 nothing. A `letGo` of several registers is one batched call, as is a `return`'s `releasing`, with
 its value too in a frame stopping as its call is disposed (`return STOPPED`); a moved counted operand

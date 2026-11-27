@@ -15,7 +15,7 @@
  *   world's, which keeps none (§18).
  */
 
-import { outcomeEncoderOf } from '../../definition/tables/types.ts';
+import { outcomeEncoderOf } from '../../definition/tables/type-facts.ts';
 import { instanceHandle } from '../../definition/values/instance-handles.ts';
 import { externValue } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
