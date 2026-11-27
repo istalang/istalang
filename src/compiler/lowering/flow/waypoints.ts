@@ -4,7 +4,7 @@
  * or lambda boundary ends the search, as a nested function's waits are its own.
  */
 
-import { programModule } from '../../program/program.ts';
+import { programModule } from '../../program/modules.ts';
 import type { Statement } from '../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';

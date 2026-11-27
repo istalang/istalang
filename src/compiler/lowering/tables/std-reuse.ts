@@ -16,7 +16,7 @@ import type { FunctionId } from '../../../definition/operands.ts';
 import type { TypeDefinition } from '../../../definition/tables/types.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import { type EntryIdentities, identityOf, type LoweredEntry } from './entries.ts';
 import { spellsOnlyStd } from './entry-keys.ts';

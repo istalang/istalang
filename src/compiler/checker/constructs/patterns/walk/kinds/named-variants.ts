@@ -3,7 +3,7 @@
  * apart. The part's enum is the expected type, so a bare variant name is enough.
  */
 
-import type { VariantNaming } from '../../../../../binder/entities.ts';
+import type { VariantNaming } from '../../../../../binder/entities/types.ts';
 import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../../syntax/types/index.ts';

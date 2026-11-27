@@ -17,7 +17,7 @@
  */
 
 import { staticName } from '../../../../../foundation/language/static-names.ts';
-import type { VariantNaming, VariantsEntity } from '../../../../binder/entities.ts';
+import type { VariantNaming, VariantsEntity } from '../../../../binder/entities/types.ts';
 import { directFunction } from '../../../../binder/function-names.ts';
 import {
   declaredFunctionName,

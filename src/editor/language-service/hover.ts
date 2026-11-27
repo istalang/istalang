@@ -27,7 +27,8 @@ import {
   writtenAndNamedText,
 } from '../../compiler/checker/types/text/type-text.ts';
 import type { Type } from '../../compiler/checker/types/type/index.ts';
-import type { ModuleId, Program } from '../../compiler/program/program.ts';
+import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import type { Program } from '../../compiler/program/program.ts';
 import { fieldsFunctionOf } from '../../compiler/syntax/declarations/field-defaults.ts';
 import type { Expression } from '../../compiler/syntax/expressions/index.ts';
 import type { StringLiteral } from '../../compiler/syntax/expressions/literals/literals.ts';

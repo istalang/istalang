@@ -15,8 +15,8 @@
 
 import type { WellKnownDeclaration } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { namesTrait } from '../../../binder/entities.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import { namesTrait } from '../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';

@@ -8,7 +8,7 @@
  *   qualified names. It is cheap next to binding a module, so it is redone for each Program and
  *   memoized on it.
  *
- * The result's vocabulary is entities.ts. Name lookups that need types (members, methods,
+ * The result's vocabulary is entities/index.ts. Name lookups that need types (members, methods,
  * argument-dependent lookup, choosing among variant candidates) are the checker's.
  */
 

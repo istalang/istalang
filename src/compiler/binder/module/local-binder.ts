@@ -12,8 +12,9 @@
  * goes to `free` with the reason a scope gave for missing it. A qualified name (`m.Pair`,
  * `Decision.Expired`) goes to `paths` whole: its later parts are resolved once its head is.
  *
- * Every entity is made here, never while linking, once per node it stands for (../entities.ts): a
- * segment an edit left alike keeps the identity of everything it declares or refers to.
+ * Every entity is made here, never while linking, once per node it stands for
+ * (../entities/index.ts): a segment an edit left alike keeps the identity of everything it declares
+ * or refers to.
  *
  * Each category notes the scope it binds each node in (`enter`), so tools can tell afterwards which
  * names are visible where (visibility.ts).
@@ -23,7 +24,7 @@ import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { type Convention, isUnnamed } from '../../../foundation/language/naming.ts';
 import { memo, SequenceMemo } from '../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
 import { isGenericDeclaration } from '../../syntax/declarations/type-parameters.ts';
@@ -46,15 +47,17 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {
-  conventionOf,
   implicitParameterEntity,
   namesImplicitParameter,
+} from '../entities/implicit-parameters.ts';
+import { conventionOf } from '../entities/index.ts';
+import type { VariantsEntity } from '../entities/types.ts';
+import {
   ownCallEntity,
   type VariableEntity,
   type VariableOwner,
-  type VariantsEntity,
   variableEntity,
-} from '../entities.ts';
+} from '../entities/variables.ts';
 import { namingViolation } from '../naming.ts';
 import type { FreeName, LocalResult, PathRole, QualifiedPath, Role } from './local-result.ts';
 import { functionsNamed, holdsOwnCall, noOwnCall } from './own-calls.ts';
@@ -380,7 +383,7 @@ export class LocalBinder {
 
   /**
    * One entity per bare name per module, kept while the module's items are, so an edit inside a
-   * body keeps it (../entities.ts).
+   * body keeps it (../entities/index.ts).
    */
   #variantsNamed(name: string): VariantsEntity {
     const ofModule = variantsByModule.get(this.tree.root.items, () => new Map());

@@ -13,15 +13,15 @@
  *   a `.` as well.
  */
 
+import type { Entity } from '../../../../compiler/binder/entities/index.ts';
 import {
-  type Entity,
   localFunctionOf,
   type VariableEntity,
-} from '../../../../compiler/binder/entities.ts';
+} from '../../../../compiler/binder/entities/variables.ts';
 import type { Checker } from '../../../../compiler/checker/check.ts';
 import { typeText } from '../../../../compiler/checker/types/text/type-text.ts';
 import { nominalType, type Type } from '../../../../compiler/checker/types/type/index.ts';
-import type { ModuleId } from '../../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

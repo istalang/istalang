@@ -1,0 +1,37 @@
+/**
+ * Function set entities: one per list of overloads. Only top-level functions form overload sets;
+ * the prelude's are joined by a query on Bindings.
+ */
+
+import { SequenceMemo } from '../../../foundation/structures/memo.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+
+/**
+ * A module’s published overloads (§6.3). Lexical lookup also joins visible prelude overloads. A
+ * called name no scope defines denotes a set with no overloads, which argument-dependent lookup may
+ * fill.
+ */
+export interface FunctionsEntity {
+  readonly kind: 'functions';
+  /** A locally bound name (or one left for ADL). A join has no single owning binding. */
+  readonly origin?: { readonly module: ModuleId; readonly name: string };
+  readonly overloads: readonly FunctionDeclaration[];
+}
+
+const functionSets = new SequenceMemo<FunctionDeclaration, FunctionsEntity>();
+
+/**
+ * Intern a set by original declaration identity. Only an original binding has one home and
+ * spelling.
+ */
+export function functionsEntity(
+  origin: FunctionsEntity['origin'],
+  overloads: readonly FunctionDeclaration[],
+): FunctionsEntity {
+  return functionSets.get(overloads, () => ({
+    kind: 'functions',
+    overloads,
+    ...(origin ? { origin } : {}),
+  }));
+}

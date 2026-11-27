@@ -16,10 +16,10 @@
 
 import { checkerDiagnostics } from '../../../../src/compiler/checker/diagnostics/index.ts';
 import { diagnoseModule } from '../../../../src/compiler/compile.ts';
+import { moduleIdOf } from '../../../../src/compiler/program/module-ids.ts';
 import {
   buildProgram,
   type LocatedModule,
-  moduleIdOf,
   type Program,
 } from '../../../../src/compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../../../src/compiler/syntax/declarations/functions.ts';

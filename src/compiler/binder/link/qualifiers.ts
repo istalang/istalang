@@ -10,14 +10,15 @@
  * say. An alias reached twice is a cycle, which the checker reports (§4.6), and qualifies nothing.
  */
 
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type {
   EnumDeclaration,
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { unparenthesizedType } from '../../syntax/types/readings.ts';
-import { type Entity, type NamespaceEntity, type Qualifier, qualifies } from '../entities.ts';
+import { type Entity, type Qualifier, qualifies } from '../entities/index.ts';
+import type { NamespaceEntity } from '../entities/namespaces.ts';
 
 /** What following an alias needs of the linker. */
 export interface AliasLookup {

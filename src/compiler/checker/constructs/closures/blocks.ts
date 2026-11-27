@@ -14,8 +14,11 @@
  *   candidate's arity is never guessed from a block's body alone.
  */
 
-import type { Entity } from '../../../binder/entities.ts';
-import { blockParameter, namesImplicitParameter } from '../../../binder/entities.ts';
+import {
+  blockParameter,
+  namesImplicitParameter,
+} from '../../../binder/entities/implicit-parameters.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
 import { type BlockLambda, isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

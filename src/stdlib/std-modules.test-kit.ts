@@ -2,7 +2,8 @@
 
 import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { type Checker, checkProgram } from '../compiler/checker/check.ts';
-import type { ModuleId, ProgramModule } from '../compiler/program/program.ts';
+import type { ModuleId } from '../compiler/program/module-ids.ts';
+import type { ProgramModule } from '../compiler/program/program.ts';
 import { languageModules } from '../foundation/language/well-known/index.ts';
 import { stdModuleSources } from './std-sources.ts';
 

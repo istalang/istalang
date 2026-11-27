@@ -19,7 +19,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { diagnose } from '../../src/compiler/compile.ts';
-import { moduleIdOf } from '../../src/compiler/program/program.ts';
+import { moduleIdOf } from '../../src/compiler/program/module-ids.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';

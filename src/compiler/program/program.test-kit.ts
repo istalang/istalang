@@ -11,17 +11,15 @@ import type { Span } from '../../foundation/text/span.ts';
 import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { projectImports } from '../../stdlib/stdlib-loader.ts';
 import { type AnchoredSpan, spanIn } from '../syntax/tree/positions.ts';
+import { type ModuleId, moduleIdOf } from './module-ids.ts';
+import { isStdModule, programModule } from './modules.ts';
 import {
   buildProgram,
-  isStdModule,
   type LocatedModule,
-  type ModuleId,
   type ModuleLoader,
-  moduleIdOf,
   type Program,
   type ProgramModule,
   type ProgramOptions,
-  programModule,
 } from './program.ts';
 
 export type Files = Readonly<Record<string, string>>;

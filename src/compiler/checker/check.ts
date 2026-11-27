@@ -16,8 +16,10 @@ import type {
 import { memo } from '../../foundation/structures/memo.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Bindings } from '../binder/bindings.ts';
-import type { BlockParameter, Entity } from '../binder/entities.ts';
-import type { ModuleId, Program } from '../program/program.ts';
+import type { BlockParameter } from '../binder/entities/implicit-parameters.ts';
+import type { Entity } from '../binder/entities/index.ts';
+import type { ModuleId } from '../program/module-ids.ts';
+import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration, Declaration } from '../syntax/declarations/index.ts';
 import type { AliasDeclaration } from '../syntax/declarations/type-declarations.ts';

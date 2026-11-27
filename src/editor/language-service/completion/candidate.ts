@@ -4,7 +4,7 @@
  * details, insert text and ranking are derived in one place, from the subject and the place.
  */
 
-import type { Entity } from '../../../compiler/binder/entities.ts';
+import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import type { SignatureParameter, VariantMember } from '../../../compiler/checker/check.ts';
 import type { ReadMember } from '../../../compiler/checker/surface/denotation.ts';
 import type { FieldMember, LiteralType, Type } from '../../../compiler/checker/types/type/index.ts';

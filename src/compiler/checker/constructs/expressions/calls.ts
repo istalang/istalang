@@ -38,7 +38,7 @@
 import { staticName } from '../../../../foundation/language/static-names.ts';
 import { conversionFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Entity } from '../../../binder/entities.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import { misplacedArgument } from '../../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';

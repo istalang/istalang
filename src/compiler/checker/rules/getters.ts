@@ -18,7 +18,7 @@
  *   each read has its own type.
  */
 
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import { isMethod } from '../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';

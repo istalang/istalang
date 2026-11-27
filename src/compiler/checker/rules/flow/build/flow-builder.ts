@@ -10,7 +10,7 @@
  *   each pass reads the body as that pass checked it (§11.2).
  */
 
-import type { VariableEntity } from '../../../../binder/entities.ts';
+import type { VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';

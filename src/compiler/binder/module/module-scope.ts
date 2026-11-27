@@ -19,7 +19,7 @@
 
 import { isPrivate } from '../../../foundation/language/naming.ts';
 import { isPrimitiveName } from '../../../foundation/language/primitives.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
@@ -30,17 +30,11 @@ import type { EnumDeclaration } from '../../syntax/declarations/type-declaration
 import { targetNames } from '../../syntax/patterns/readings.ts';
 import { type Identifier, isMissingName } from '../../syntax/tree/node.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
-import {
-  conventionOf,
-  type Entity,
-  type FunctionsEntity,
-  functionsEntity,
-  namespaceEntity,
-  typeEntity,
-  type VariantEntity,
-  variableEntity,
-  variantEntity,
-} from '../entities.ts';
+import { type FunctionsEntity, functionsEntity } from '../entities/functions.ts';
+import { conventionOf, type Entity } from '../entities/index.ts';
+import { namespaceEntity } from '../entities/namespaces.ts';
+import { typeEntity, type VariantEntity, variantEntity } from '../entities/types.ts';
+import { variableEntity } from '../entities/variables.ts';
 import type { LocalBinder } from './local-binder.ts';
 import {
   type ImportPlaceholder,

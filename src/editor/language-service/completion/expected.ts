@@ -11,7 +11,7 @@
  * - A place is asked once per request, however many providers ask (memoized by the place).
  */
 
-import type { Entity } from '../../../compiler/binder/entities.ts';
+import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import type { Checker, VariantMember } from '../../../compiler/checker/check.ts';
 import {
   plainResultExpected,

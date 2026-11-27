@@ -6,7 +6,7 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { ModuleId } from '../../compiler/program/program.ts';
+import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { moduleIdOfFile } from '../../project/file-loader.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
 import { completionsAt } from '../language-service/completion/index.ts';

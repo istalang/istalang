@@ -38,7 +38,7 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { VariableEntity, VariableOwner } from '../../../binder/entities.ts';
+import type { VariableEntity, VariableOwner } from '../../../binder/entities/variables.ts';
 import type { Dereference, Index } from '../../../syntax/expressions/access/index.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';

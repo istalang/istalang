@@ -24,7 +24,7 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo.ts';
-import type { VariableEntity } from '../../../../binder/entities.ts';
+import type { VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../contexts/context.ts';
 import {
   type FlowFunction,

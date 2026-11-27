@@ -8,7 +8,8 @@ import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Identifier, QualifiedName } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { VariableEntity, VariantsEntity } from '../entities.ts';
+import type { VariantsEntity } from '../entities/types.ts';
+import type { VariableEntity } from '../entities/variables.ts';
 import type { LocalEntity, Miss } from './scope.ts';
 import type { Visibility } from './visibility.ts';
 

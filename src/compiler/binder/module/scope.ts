@@ -37,7 +37,7 @@ import type {
   ImportedName,
 } from '../../syntax/declarations/module-directives.ts';
 import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
-import type { Entity } from '../entities.ts';
+import type { Entity } from '../entities/index.ts';
 
 /** `a`, or `a as b`, in `import a from 'path'`, until linking finds the export it names. */
 export interface ImportPlaceholder {
@@ -49,7 +49,8 @@ export interface ImportPlaceholder {
 const placeholders = new WeakMap<ImportedName, ImportPlaceholder>();
 
 /**
- * The placeholder of `imported`, of `declaration`: one per name, as entities are (../entities.ts).
+ * The placeholder of `imported`, of `declaration`: one per name, as entities are
+ * (../entities/index.ts).
  */
 export function importPlaceholder(
   imported: ImportedName,

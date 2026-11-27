@@ -17,7 +17,9 @@
 import type { NameOrigin } from '../../../compiler/binder/bindings.ts';
 import { type Checker, checkProgram } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
-import { type ModuleId, type Program, programModule } from '../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
+import type { Program } from '../../../compiler/program/program.ts';
 import type { StringLiteral } from '../../../compiler/syntax/expressions/literals/literals.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';

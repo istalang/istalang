@@ -20,23 +20,21 @@
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
-import { type ModuleId, type Program, programModule } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
+import { programModule } from '../../program/modules.ts';
+import type { Program } from '../../program/program.ts';
 import type { EnumDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import { diagnosticIn } from '../../syntax/tree/positions.ts';
 import type { Bindings, BoundName, NamedFunction } from '../bindings.ts';
 import { declaredName } from '../bindings.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
-import {
-  type Entity,
-  type FunctionsEntity,
-  implicitParameterEntity,
-  type NamespaceEntity,
-  namesType,
-  type Qualifier,
-  type VariableEntity,
-  type VariantEntity,
-} from '../entities.ts';
+import type { FunctionsEntity } from '../entities/functions.ts';
+import { implicitParameterEntity } from '../entities/implicit-parameters.ts';
+import { type Entity, namesType, type Qualifier } from '../entities/index.ts';
+import type { NamespaceEntity } from '../entities/namespaces.ts';
+import type { VariantEntity } from '../entities/types.ts';
+import type { VariableEntity } from '../entities/variables.ts';
 import { type ModuleBindings, transientsOf } from '../module/bind-module.ts';
 import type { FreeName, QualifiedPath } from '../module/local-result.ts';
 import { noOwnCall } from '../module/own-calls.ts';

@@ -16,13 +16,9 @@
  * a program can't be built without its prelude.
  */
 
-import type {
-  LocatedModule,
-  ModuleId,
-  ModuleLoader,
-  ProgramOptions,
-} from '../compiler/program/program.ts';
-import { stdModuleIdOf, stdNameOf } from '../compiler/program/program.ts';
+import type { ModuleId } from '../compiler/program/module-ids.ts';
+import { stdModuleIdOf, stdNameOf } from '../compiler/program/module-ids.ts';
+import type { LocatedModule, ModuleLoader, ProgramOptions } from '../compiler/program/program.ts';
 import { type LanguageModule, languageModules } from '../foundation/language/well-known/index.ts';
 import { stdLiterals } from './std-literals.ts';
 import { stdModuleSources } from './std-sources.ts';

@@ -4,9 +4,10 @@
  * the program's bindings of that module declared it: one an edit left behind belongs to none.
  */
 
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
-import { type Entity, type FunctionsEntity, moduleStampOf } from '../entities.ts';
+import type { FunctionsEntity } from '../entities/functions.ts';
+import { type Entity, moduleStampOf } from '../entities/index.ts';
 import type { ModuleBindings } from '../module/bind-module.ts';
 import { declaringModuleOf } from '../module/declared.ts';
 

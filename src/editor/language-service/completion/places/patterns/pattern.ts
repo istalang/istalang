@@ -19,7 +19,7 @@
  * - Anywhere else, as a rest's name or a range's end, nothing.
  */
 
-import type { Entity } from '../../../../../compiler/binder/entities.ts';
+import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
 import type { Checker } from '../../../../../compiler/checker/check.ts';
 import { nameableField } from '../../../../../compiler/checker/surface/checked-field.ts';
 import { argumentsReach } from '../../../../../compiler/checker/surface/struct-items.ts';

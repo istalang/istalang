@@ -10,8 +10,9 @@
 
 import { memo } from '../../../foundation/structures/memo.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import { idOf } from '../../program/program.test-kit.ts';
-import type { ModuleId, Program } from '../../program/program.ts';
+import type { Program } from '../../program/program.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { Pattern } from '../../syntax/patterns/index.ts';

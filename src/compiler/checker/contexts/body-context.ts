@@ -11,7 +11,8 @@
  *   what checks a body imports it, never the type model (.dependency-cruiser.mjs).
  */
 
-import type { Entity, VariableEntity } from '../../binder/entities.ts';
+import type { Entity } from '../../binder/entities/index.ts';
+import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { SharedStructDeclaration } from '../../syntax/declarations/structs.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';

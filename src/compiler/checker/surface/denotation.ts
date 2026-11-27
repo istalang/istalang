@@ -16,13 +16,11 @@
  */
 
 import type { NamedFunction, NameOrigin } from '../../binder/bindings.ts';
-import type {
-  Entity,
-  NamespaceEntity,
-  VariableEntity,
-  VariantEntity,
-} from '../../binder/entities.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { Entity } from '../../binder/entities/index.ts';
+import type { NamespaceEntity } from '../../binder/entities/namespaces.ts';
+import type { VariantEntity } from '../../binder/entities/types.ts';
+import type { VariableEntity } from '../../binder/entities/variables.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type {
   AssociatedType,
   RequiredAssociatedType,

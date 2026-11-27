@@ -7,10 +7,12 @@
 import { compareOrdered } from '../../../foundation/language/order.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
-import type { ModuleId, Program } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
+import type { Program } from '../../program/program.ts';
 import { type ImportItem, reexportedAs } from '../../syntax/declarations/module-directives.ts';
 import type { Bindings, NameBinding, Publication } from '../bindings.ts';
-import { type Entity, type FunctionsEntity, functionsEntity } from '../entities.ts';
+import { type FunctionsEntity, functionsEntity } from '../entities/functions.ts';
+import type { Entity } from '../entities/index.ts';
 import type { ModuleBindings } from '../module/bind-module.ts';
 
 interface Edge {

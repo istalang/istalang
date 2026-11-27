@@ -12,11 +12,9 @@
  * Std modules have one-name paths and no folders; `testing` is a test module's alone (§18).
  */
 
-import {
-  type ModuleId,
-  type Program,
-  programModule,
-} from '../../../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../../../compiler/program/module-ids.ts';
+import { programModule } from '../../../../../compiler/program/modules.ts';
+import type { Program } from '../../../../../compiler/program/program.ts';
 import { importPathOf } from '../../../../../foundation/language/import-paths.ts';
 import { languageModules } from '../../../../../foundation/language/well-known/index.ts';
 import type { Candidate } from '../../candidate.ts';

@@ -10,7 +10,8 @@
  *   that part, a value or a type, which no annotation is: nothing.
  */
 
-import type { Entity, TypeEntity } from '../../../../compiler/binder/entities.ts';
+import type { Entity } from '../../../../compiler/binder/entities/index.ts';
+import type { TypeEntity } from '../../../../compiler/binder/entities/types.ts';
 import {
   canAnnotate,
   statementPlace,

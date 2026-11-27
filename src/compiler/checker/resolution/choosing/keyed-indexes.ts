@@ -14,7 +14,7 @@
 
 import { isPrivate } from '../../../../foundation/language/naming.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';

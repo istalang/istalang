@@ -6,8 +6,8 @@
 import { addToGroup } from '../../../../../foundation/structures/groups.ts';
 import { memo } from '../../../../../foundation/structures/memo.ts';
 import { introductionsOf } from '../../../../binder/bindings.ts';
-import type { Entity } from '../../../../binder/entities.ts';
-import type { ModuleId } from '../../../../program/program.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,

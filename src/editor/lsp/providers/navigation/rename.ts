@@ -11,8 +11,8 @@ import {
   type TextEdit,
   type WorkspaceEdit,
 } from 'vscode-languageserver/node';
+import { programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
-import { programModule } from '../../../../compiler/program/program.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { spelledName } from '../../../language-service/navigation/declarations.ts';
 import {

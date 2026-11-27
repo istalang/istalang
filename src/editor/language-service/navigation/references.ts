@@ -12,7 +12,9 @@
  */
 
 import { checkProgram } from '../../../compiler/checker/check.ts';
-import { isStdModule, type ModuleId, type Program } from '../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import { isStdModule } from '../../../compiler/program/modules.ts';
+import type { Program } from '../../../compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { isMissingName } from '../../../compiler/syntax/tree/node.ts';

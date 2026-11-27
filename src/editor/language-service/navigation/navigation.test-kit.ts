@@ -6,8 +6,10 @@
 
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkedAfterStd } from '../../../compiler/compile.test-kit.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
-import { type ModuleId, type Program, programModule } from '../../../compiler/program/program.ts';
+import type { Program } from '../../../compiler/program/program.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import type { NamePlace } from './declarations.ts';

@@ -22,7 +22,8 @@
 import { type Checker, checkProgram } from '../../compiler/checker/check.ts';
 import { diagnoseModule, formattingOf, type ModuleDiagnostics } from '../../compiler/compile.ts';
 import { parse, scan } from '../../compiler/parser/parse.ts';
-import type { ModuleId, Program } from '../../compiler/program/program.ts';
+import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { formatCheckedModule, formatModule } from '../../formatter/format.ts';
 import { memo } from '../../foundation/structures/memo.ts';

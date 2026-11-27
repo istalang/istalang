@@ -24,13 +24,10 @@
  *   (§11.3).
  */
 
-import { conventionOf } from '../../../compiler/binder/entities.ts';
-import {
-  isStdModule,
-  type ModuleId,
-  type Program,
-  programModule,
-} from '../../../compiler/program/program.ts';
+import { conventionOf } from '../../../compiler/binder/entities/index.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import { isStdModule, programModule } from '../../../compiler/program/modules.ts';
+import type { Program } from '../../../compiler/program/program.ts';
 import type { Field } from '../../../compiler/syntax/declarations/fields.ts';
 import { formOf } from '../../../compiler/syntax/expressions/indented-values/forms.ts';
 import type { IndentedEntry } from '../../../compiler/syntax/expressions/indented-values/index.ts';

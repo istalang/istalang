@@ -14,8 +14,8 @@ import {
 import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../../../compile.test-kit.ts';
+import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { programModule } from '../../../program/program.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';

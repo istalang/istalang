@@ -11,7 +11,7 @@
  */
 
 import { distinctItems } from '../../../foundation/structures/equality.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { SharedStructDeclaration } from '../../syntax/declarations/structs.ts';
 import type { Index, MemberAccess } from '../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';

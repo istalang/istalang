@@ -12,8 +12,8 @@ import {
 } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { bindProgram } from '../../../binder/bind.ts';
+import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { programModule } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { nestsFunction, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import { reported } from '../../check.test-kit.ts';

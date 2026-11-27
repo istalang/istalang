@@ -8,7 +8,7 @@
  * literal's unnamed value included, so the rule has one home.
  */
 
-import type { Entity } from '../../../../../compiler/binder/entities.ts';
+import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
 import { nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';

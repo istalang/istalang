@@ -4,7 +4,7 @@
  * lambda what its position made of it (§6.4, §6.5). constructs/closures/ implements them.
  */
 
-import type { VariableEntity } from '../../binder/entities.ts';
+import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { Return } from '../../syntax/statements/index.ts';
 import type { Loop } from '../../syntax/statements/loops.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';

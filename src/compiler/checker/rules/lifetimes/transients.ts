@@ -8,7 +8,7 @@
  * disposable can close no cycle the rule rejects, so it is left out.
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/holding-body.ts';
 import type { Type } from '../../types/type/index.ts';

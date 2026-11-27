@@ -12,7 +12,7 @@
  * - `break`, `continue` and `hold(` name a scope around the cursor by its label (§7.1, §11.1).
  */
 
-import type { Entity } from '../../../../../compiler/binder/entities.ts';
+import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
 import { unparenthesizedType } from '../../../../../compiler/syntax/types/readings.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { Candidate } from '../../candidate.ts';

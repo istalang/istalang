@@ -7,8 +7,8 @@
  * - A module is read in parts (its items, the modules its imports name, a function's body, the
  *   nodes holding a node, its tree), never whole, so an entry depends only on the parts it used.
  * - Every Bindings answer is an input too. Entities compare by identity, which holds across
- *   revisions for every node a revision's tree kept (binder/entities.ts); lists and maps compare
- *   item by item.
+ *   revisions for every node a revision's tree kept (binder/entities/index.ts); lists and maps
+ *   compare item by item.
  * - A bare variant is read as the one its expected type chooses, not as every variant so named, and
  *   one no enum is expected of as those its module can qualify it through, so an enum added
  *   elsewhere changes only the entries whose choice it changes.
@@ -27,15 +27,17 @@ import type {
   NamedFunction,
   Publication,
 } from '../../../binder/bindings.ts';
-import type { Entity, VariantEntity } from '../../../binder/entities.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type { VariantEntity } from '../../../binder/entities/types.ts';
 import { sameNameOrigins, sameOrigin } from '../../../binder/function-names.ts';
-import type { ModuleId, Program } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   importedModules,
   isStdModule,
   mayNamePrivate,
   programModule,
-} from '../../../program/program.ts';
+} from '../../../program/modules.ts';
+import type { Program } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ImportItem } from '../../../syntax/declarations/module-directives.ts';
 import type { EnumDeclaration } from '../../../syntax/declarations/type-declarations.ts';

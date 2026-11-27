@@ -1,6 +1,7 @@
 /** Display selected alias targets immediately. Check only occurrences covered by an explicit fix request. */
 import { aliasOccurrencesOf, aliasRewriteOf } from '../../compiler/alias-rewrites/index.ts';
-import type { ModuleId, Program } from '../../compiler/program/program.ts';
+import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import type { Program } from '../../compiler/program/program.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import type { Span } from '../../foundation/text/span.ts';
 

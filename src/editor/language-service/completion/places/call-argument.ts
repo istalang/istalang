@@ -17,7 +17,7 @@ import type { Checker, SignatureParameter } from '../../../../compiler/checker/c
 import { nameableField } from '../../../../compiler/checker/surface/checked-field.ts';
 import { constructorField } from '../../../../compiler/checker/surface/named-variants.ts';
 import { writtenFunctionOf } from '../../../../compiler/checker/surface/resolved-call.ts';
-import type { ModuleId } from '../../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import {
   argumentParameterAt,

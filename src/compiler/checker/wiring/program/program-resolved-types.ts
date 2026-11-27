@@ -4,7 +4,7 @@
  */
 
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';

@@ -18,7 +18,7 @@ import {
 } from '../../../compiler/checker/types/text/type-text.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
 import { outcomeOf } from '../../../compiler/checker/types/type/well-known.ts';
-import { programModule } from '../../../compiler/program/program.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
 import { declaredFunctionName } from '../../../compiler/syntax/declarations/field-defaults.ts';
 import {
   type FunctionDeclaration,

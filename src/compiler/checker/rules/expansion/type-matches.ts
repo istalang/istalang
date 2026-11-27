@@ -21,7 +21,7 @@
 
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems, sameProperties } from '../../../../foundation/structures/equality.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import {
   type TypeParameter,

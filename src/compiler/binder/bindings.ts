@@ -4,19 +4,15 @@
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
 import { memo } from '../../foundation/structures/memo.ts';
-import type { ModuleId } from '../program/program.ts';
+import type { ModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { ImportItem } from '../syntax/declarations/module-directives.ts';
 import type { BlockLambda, Lambda } from '../syntax/expressions/closures/lambdas.ts';
 import type { Identifier, NodeOf } from '../syntax/tree/node.ts';
-import type {
-  Entity,
-  NamespaceEntity,
-  TypeEntity,
-  VariableEntity,
-  VariantEntity,
-  VariantsEntity,
-} from './entities.ts';
+import type { Entity } from './entities/index.ts';
+import type { NamespaceEntity } from './entities/namespaces.ts';
+import type { TypeEntity, VariantEntity, VariantsEntity } from './entities/types.ts';
+import type { VariableEntity } from './entities/variables.ts';
 
 interface AliasPlace {
   readonly module: ModuleId;

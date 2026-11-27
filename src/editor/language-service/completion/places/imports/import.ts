@@ -17,7 +17,7 @@
  * `from`), and offered only right after a name or the alias, in an import that doesn't have it.
  */
 
-import { programModule } from '../../../../../compiler/program/program.ts';
+import { programModule } from '../../../../../compiler/program/modules.ts';
 import {
   importedNames,
   isModuleDirective,

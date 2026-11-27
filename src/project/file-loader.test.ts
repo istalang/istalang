@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { type ModuleId, moduleIdOf } from '../compiler/program/program.ts';
+import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import { fileLoader, locateFile } from './file-loader.ts';
 import { tempProject } from './project.test-kit.ts';
 

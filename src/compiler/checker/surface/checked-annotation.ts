@@ -4,8 +4,8 @@
  * surface (check.ts) and lowering depend on this model without depending on how they are checked.
  */
 
-import type { TypeEntity } from '../../binder/entities.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { TypeEntity } from '../../binder/entities/types.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Annotatable, Annotation } from '../../syntax/items.ts';
 import type { Statement } from '../../syntax/statements/index.ts';

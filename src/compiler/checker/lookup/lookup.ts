@@ -5,7 +5,7 @@
  * which type nodes denote types. So an answer never depends on what was asked before it.
  */
 
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';

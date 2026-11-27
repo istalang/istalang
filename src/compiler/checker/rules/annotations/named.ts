@@ -1,6 +1,8 @@
 /** An annotation's struct head can be known before its value. Checking an unrelated constant's callbacks during call resolution can introduce an artificial cycle. */
-import type { Entity, TypeEntity, VariableEntity } from '../../../binder/entities.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type { TypeEntity } from '../../../binder/entities/types.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { annotationPath } from '../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';

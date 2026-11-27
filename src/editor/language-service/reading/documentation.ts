@@ -10,10 +10,10 @@
  * its `#` and the one space after it.
  */
 
-import { localFunctionOf } from '../../../compiler/binder/entities.ts';
+import { localFunctionOf } from '../../../compiler/binder/entities/variables.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
-import { programModule } from '../../../compiler/program/program.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';

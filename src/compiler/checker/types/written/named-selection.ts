@@ -4,7 +4,7 @@
  */
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import type { Entity } from '../../../binder/entities.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';

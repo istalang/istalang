@@ -7,7 +7,7 @@
  * and answers it, per pass of the field loops it holds (passes.ts).
  */
 
-import type { Entity } from '../../binder/entities.ts';
+import type { Entity } from '../../binder/entities/index.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';

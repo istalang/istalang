@@ -21,12 +21,9 @@ import { sliceOf } from '../../../../../test/slices.ts';
 import { slowTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
 import { diagnoseModule } from '../../../../compiler/compile.ts';
-import {
-  isStdModule,
-  type ModuleId,
-  type Program,
-  programModule,
-} from '../../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
+import { isStdModule, programModule } from '../../../../compiler/program/modules.ts';
+import type { Program } from '../../../../compiler/program/program.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';

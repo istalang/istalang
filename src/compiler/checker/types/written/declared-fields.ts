@@ -7,7 +7,7 @@
  * other from the node's ancestors.
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Field } from '../../../syntax/declarations/fields.ts';
 import { validFields } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';

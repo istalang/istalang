@@ -18,6 +18,7 @@ import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { diagnoseModule } from '../compile.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
+import { type ModuleId, moduleIdOf } from './module-ids.ts';
 import {
   type Files,
   idOf,
@@ -26,14 +27,7 @@ import {
   moduleAt,
   programOf,
 } from './program.test-kit.ts';
-import {
-  buildProgram,
-  type LocatedModule,
-  type ModuleId,
-  type ModuleLoader,
-  moduleIdOf,
-  type Program,
-} from './program.ts';
+import { buildProgram, type LocatedModule, type ModuleLoader, type Program } from './program.ts';
 
 const { ambiguousImport, unresolvedImport } = programDiagnostics;
 

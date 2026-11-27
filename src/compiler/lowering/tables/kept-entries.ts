@@ -32,7 +32,7 @@ import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import { nodesReachedFrom } from '../../../foundation/structures/reachable.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { RequestOwner, TableRequest } from './requests.ts';
 
 /** An entry as lowering left it, with what lowering it asked of the tables. */

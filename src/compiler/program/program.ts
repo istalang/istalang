@@ -3,16 +3,15 @@
  * (§13.1). This is the loading core's entry, and it declares the one seam loading depends on.
  *
  * - A `ModuleLoader` turns the string in an import into that module: its identity, its canonical
- *   name, its label, and a way to read its text. Whoever runs the compiler passes in its loaders (files on disk, the std
- *   modules, an editor's open documents, a database), so the core does no I/O and imposes no path
- *   syntax; each loader owns the syntax it accepts.
+ *   name, its label, and a way to read its text. Whoever runs the compiler passes in its loaders
+ *   (files on disk, the std modules, an editor's open documents, a database), so the core does no
+ *   I/O and imposes no path syntax; each loader owns the syntax it accepts.
  * - Finding a module and reading it are separate on purpose. Many imports name one module, and
  *   ambiguity is decided from identities alone, so the core reads a module only when it loads it,
  *   once per build, and builds its SourceText itself; no loader has to cache or invalidate.
- * - A module's id is the URL of its source, under any scheme a loader chooses. Two paths that name
- *   the same module (`'./a'` from one file, `'../a'` from another) must yield the same id: that is
- *   how the core loads each module once and follows cycles. The id is branded and made only from a
- *   parsed URL, so a file path can't stand in for one.
+ * - A module's id is the URL of its source (module-ids.ts). Two paths that name the same module
+ *   (`'./a'` from one file, `'../a'` from another) must yield the same id: that is how the core
+ *   loads each module once and follows cycles. What a Program answers of a module is in modules.ts.
  * - The core keeps the one rule of the language about paths: a path names exactly one module. When
  *   no loader finds one, or several do, the import is a diagnostic on its string and is left out of
  *   `imports`. Loading is total over whatever loaders return; a `read` that throws (the system
@@ -26,8 +25,7 @@
  */
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import { type LanguageModule, stdScheme } from '../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../foundation/structures/unreachable.ts';
+import type { LanguageModule } from '../../foundation/language/well-known/index.ts';
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
 import { parse, scan } from '../parser/parse.ts';
 import {
@@ -38,28 +36,8 @@ import type { StringLiteral } from '../syntax/expressions/literals/literals.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { type AnchoredSpan, diagnosticIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
+import type { ModuleId } from './module-ids.ts';
 import type { StdLiterals } from './std-literals.ts';
-
-declare const isModuleUrl: unique symbol;
-
-/** A module's identity: the URL of its source, such as `file:///app/purchase/approve.ista`. */
-export type ModuleId = string & { readonly [isModuleUrl]: true };
-
-/** The id of the module whose source is at `url`. */
-export function moduleIdOf(url: URL): ModuleId {
-  return url.href as ModuleId;
-}
-
-/** The id of the std module `name` (§19.2), `std:<name>`. */
-export function stdModuleIdOf(name: string): ModuleId {
-  return moduleIdOf(new URL(`${stdScheme}:${name}`));
-}
-
-/** The name carried by a shipped module's id, or undefined for any other module. */
-export function stdNameOf(id: ModuleId): string | undefined {
-  const prefix = `${stdScheme}:`;
-  return id.startsWith(prefix) ? id.slice(prefix.length) : undefined;
-}
 
 /** A module a loader found, not yet read. */
 export interface LocatedModule {
@@ -73,11 +51,16 @@ export interface LocatedModule {
   readonly name: string;
   /** How diagnostics name the module, such as its path from the working directory. */
   readonly label: string;
-  /** Whether the toolchain ships the module (§19.2): its externs are the runtime's, not a host's. */
+  /**
+   * Whether the toolchain ships the module (§19.2): its externs are the runtime's, not a host's.
+   */
   readonly isStd?: boolean;
   /** Whether the module is a test module (§18): a file ending in `.test.ista`. */
   readonly isTest?: boolean;
-  /** The module's text. The core calls it once, when it loads the module; if it throws, so does the build. */
+  /**
+   * The module's text. The core calls it once, when it loads the module; if it throws, so does the
+   * build.
+   */
   readonly read: () => string;
 }
 
@@ -111,42 +94,6 @@ export interface Program {
   readonly modules: ReadonlyMap<ModuleId, ProgramModule>;
 }
 
-/** The module `module` of `program`; every module a phase names is one of its program's. */
-export function programModule(program: Program, module: ModuleId): ProgramModule {
-  const loaded = program.modules.get(module);
-  if (loaded === undefined) {
-    unreachable(`Module ${module} is not in the program.`);
-  }
-  return loaded;
-}
-
-/** Whether `module` is a test module (`LocatedModule.isTest`); false for one `program` lacks. */
-export function isTestModule(program: Program, module: ModuleId): boolean {
-  return program.modules.get(module)?.isTest === true;
-}
-
-/** The modules explicitly imported by this module, in source order. */
-export function importedModules(program: Program, module: ModuleId): readonly ModuleId[] {
-  return [...(program.modules.get(module)?.directiveTargets ?? [])].flatMap(
-    ([directive, target]) => (directive.kind === 'ImportDeclaration' ? [target] : []),
-  );
-}
-
-/** A private name belongs to its module and to test modules directly importing that module (§13.1). */
-export function mayNamePrivate(program: Program, reader: ModuleId, owner: ModuleId): boolean {
-  return reader === owner || mayImportPrivate(program, reader, owner);
-}
-
-/** Only a test with a direct import can look up private declarations through the import (§13.1). */
-export function mayImportPrivate(program: Program, reader: ModuleId, owner: ModuleId): boolean {
-  return isTestModule(program, reader) && importedModules(program, reader).includes(owner);
-}
-
-/** Whether the toolchain ships `module` (`LocatedModule.isStd`); false for one `program` lacks. */
-export function isStdModule(program: Program, module: ModuleId | undefined): boolean {
-  return module !== undefined && program.modules.get(module)?.isStd === true;
-}
-
 export interface ProgramOptions {
   readonly stdLiterals: StdLiterals;
   /** The modules to start from, located by the app that names them. */
@@ -157,7 +104,10 @@ export interface ProgramOptions {
    * that should win, such as an editor's open documents, goes first.
    */
   readonly loaders: readonly ModuleLoader[];
-  /** The std modules referenced by language constructs, loaded as roots under their assigned identities. */
+  /**
+   * The std modules referenced by language constructs, loaded as roots under their assigned
+   * identities.
+   */
   readonly roles?: Readonly<Partial<Record<LanguageModule, LocatedModule>>>;
 }
 

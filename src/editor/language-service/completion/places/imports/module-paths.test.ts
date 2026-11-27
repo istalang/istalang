@@ -7,10 +7,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import type { ModuleId } from '../../../../../compiler/program/module-ids.ts';
 import {
   buildProgram,
   type LocatedModule,
-  type ModuleId,
   type Program,
 } from '../../../../../compiler/program/program.ts';
 import { fileLoader, locateFile, moduleIdOfFile } from '../../../../../project/file-loader.ts';

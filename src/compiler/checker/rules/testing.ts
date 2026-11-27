@@ -23,7 +23,7 @@
 import { languageModules, wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../../foundation/language/well-known/testing.ts';
 import { sameMembers } from '../../../foundation/structures/equality.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import { constructedVariant, functionsOf } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';

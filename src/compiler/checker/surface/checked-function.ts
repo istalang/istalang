@@ -3,7 +3,7 @@
  * captures, which lowering makes a function-table entry of its own (checked-body.ts `functionOf`).
  */
 
-import type { VariableEntity } from '../../binder/entities.ts';
+import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';

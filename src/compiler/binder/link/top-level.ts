@@ -1,6 +1,6 @@
 /** Re-exports have settled before imports resolve. Every module's imports settle before its free names (§13.1). */
 
-import type { Entity } from '../entities.ts';
+import type { Entity } from '../entities/index.ts';
 import { namedFunctions } from '../function-names.ts';
 import type { ModuleBindings } from '../module/bind-module.ts';
 import { checkReExports } from './export-directives.ts';

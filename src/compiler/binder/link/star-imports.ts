@@ -15,12 +15,12 @@
  * declaration only by importing it by name (§18).
  */
 
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { ImportDeclaration } from '../../syntax/declarations/module-directives.ts';
 import type { BoundName } from '../bindings.ts';
 import { declaredName } from '../bindings.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
-import type { Entity } from '../entities.ts';
+import type { Entity } from '../entities/index.ts';
 import type { ModuleBindings } from '../module/bind-module.ts';
 import type { LinkedModules } from './exported.ts';
 import { type ModuleLinks, resolvedImport } from './module-links.ts';

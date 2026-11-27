@@ -26,7 +26,8 @@
 
 import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
-import type { Entity, VariantNaming } from '../../../../../binder/entities.ts';
+import type { Entity } from '../../../../../binder/entities/index.ts';
+import type { VariantNaming } from '../../../../../binder/entities/types.ts';
 import { hasDefault, isRestField } from '../../../../../syntax/declarations/fields.ts';
 import type { Pattern, PatternPart } from '../../../../../syntax/patterns/index.ts';
 import type {

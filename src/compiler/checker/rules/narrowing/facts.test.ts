@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { entityOfName, stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import type { VariableEntity } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { PathStep } from '../../contexts/narrowing.ts';
 import { intType } from '../../types/type/primitives.ts';
 import { noProgramRules } from '../../types/type/type-rules.test-kit.ts';

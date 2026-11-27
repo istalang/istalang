@@ -7,7 +7,7 @@
  * value it holds would be capturable, it is reported with the `const` copying it (§17.1).
  */
 
-import { localFunctionOf } from '../../../binder/entities.ts';
+import { localFunctionOf } from '../../../binder/entities/variables.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { tailExpressionOf } from '../../../syntax/statements/readings.ts';

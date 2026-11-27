@@ -3,14 +3,14 @@
  * which argument-dependent lookup fills, and which the checker reports when it finds none.
  *
  * Per module, the set each name denotes is kept while the module's items are, as entities are kept
- * with their nodes (../entities.ts), so an edit inside a body keeps it, and everything the checker
- * took over about it.
+ * with their nodes (../entities/index.ts), so an edit inside a body keeps it, and everything the
+ * checker took over about it.
  */
 
 import { memo, SequenceMemo } from '../../../foundation/structures/memo.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
-import type { FunctionsEntity } from '../entities.ts';
+import type { FunctionsEntity } from '../entities/functions.ts';
 
 const unseenFunctions = new SequenceMemo<Module['items'][number], Map<string, FunctionsEntity>>();
 

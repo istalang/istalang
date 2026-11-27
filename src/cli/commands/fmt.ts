@@ -17,7 +17,7 @@
 import { writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { formattingOf } from '../../compiler/compile.ts';
-import { programModule } from '../../compiler/program/program.ts';
+import { programModule } from '../../compiler/program/modules.ts';
 import { formatCheckedModule } from '../../formatter/format.ts';
 import { moduleIdOfFile } from '../../project/file-loader.ts';
 import { findProjectSources, loadProject } from '../../project/project.ts';

@@ -14,7 +14,7 @@
  * naming the other's union.
  */
 
-import type { ModuleId } from '../../../../program/program.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,

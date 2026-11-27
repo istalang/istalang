@@ -35,7 +35,7 @@
 
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction, uniqueFunctions } from '../../../binder/function-names.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { isMethod } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';

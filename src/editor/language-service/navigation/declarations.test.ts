@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { type ModuleId, stdModuleIdOf } from '../../../compiler/program/module-ids.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
-import { type ModuleId, programModule, stdModuleIdOf } from '../../../compiler/program/program.ts';
 import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';
 import { type DeclaredAt, type NamePlace, nameAt, spanOfUse } from './declarations.ts';
 import { navigable, placeOf } from './navigation.test-kit.ts';

@@ -7,7 +7,7 @@
  * of two (`any(Conv<Int>) & any(Conv<String>)`) may hold one trait twice, which no `any(…)` writes.
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

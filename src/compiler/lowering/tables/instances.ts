@@ -24,7 +24,7 @@ import type { FunctionInstance } from '../../checker/surface/witness-closing.ts'
 import { isMarkParameter, type QualifierLookup } from '../../checker/types/marks/function-kinds.ts';
 import type { FunctionType, Type } from '../../checker/types/type/index.ts';
 import { simpleMark } from '../../checker/types/type/mark-orders.ts';
-import { programModule } from '../../program/program.ts';
+import { programModule } from '../../program/modules.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';

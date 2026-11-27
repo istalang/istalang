@@ -11,7 +11,7 @@
  *   `match`es it reaches, which must reduce, except in a pattern, which is matched, not used.
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   type GenericDeclaration,
   type TypeParameter,

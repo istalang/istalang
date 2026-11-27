@@ -1,0 +1,101 @@
+/**
+ * Type, `Self` and variant entities. A bare name that names no declaration may still be an enum
+ * variant, which the expected type chooses (§5.3): it denotes the variants of that name in the
+ * program, for the checker to pick from.
+ */
+
+import { memo } from '../../../foundation/structures/memo.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
+import type {
+  AssociatedType,
+  RequiredAssociatedType,
+} from '../../syntax/declarations/associated-types.ts';
+import type {
+  ExternStructDeclaration,
+  SharedStructDeclaration,
+  StructDeclaration,
+} from '../../syntax/declarations/structs.ts';
+import type {
+  EnumDeclaration,
+  TraitDeclaration,
+  TypeAliasDeclaration,
+  Variant,
+} from '../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../syntax/declarations/type-parameters.ts';
+
+type TypeDeclaration =
+  | AssociatedType
+  | RequiredAssociatedType
+  | StructDeclaration
+  | SharedStructDeclaration
+  | ExternStructDeclaration
+  | EnumDeclaration
+  | TraitDeclaration
+  | TypeAliasDeclaration
+  | TypeParameter;
+
+export interface TypeEntity {
+  readonly kind: 'type';
+  /** The module whose bindings made it (module/bind-module.ts). */
+  readonly module: ModuleId;
+  readonly declaration: TypeDeclaration;
+}
+
+export function typeEntity(module: ModuleId, declaration: TypeDeclaration): TypeEntity {
+  return memo(types, declaration, () => ({ kind: 'type', module, declaration }));
+}
+
+/** The entity binding made for `declaration`, which a program's bindings declared. */
+export function boundTypeEntity(declaration: TypeDeclaration): TypeEntity {
+  return types.get(declaration) ?? unreachable(`No bindings declared ${declaration.name.text}.`);
+}
+
+const types = new WeakMap<TypeDeclaration, TypeEntity>();
+
+/** `Self` inside a trait: the type that satisfies it (§8.2). */
+export interface SelfEntity {
+  readonly kind: 'self';
+  /** The module whose bindings made it (module/bind-module.ts). */
+  readonly module: ModuleId;
+  readonly trait: TraitDeclaration;
+}
+
+const selves = new WeakMap<TraitDeclaration, SelfEntity>();
+
+/** `Self` in `trait`. */
+export function selfEntity(module: ModuleId, trait: TraitDeclaration): SelfEntity {
+  return memo(selves, trait, () => ({ kind: 'self', module, trait }));
+}
+
+export interface VariantEntity {
+  readonly kind: 'variant';
+  /** The module whose bindings made it (module/bind-module.ts). */
+  readonly module: ModuleId;
+  readonly enum: EnumDeclaration;
+  readonly variant: Variant;
+}
+
+/** A bare name that may be any variant so named (`candidatesOf`); the expected type decides. */
+export interface VariantsEntity {
+  readonly kind: 'variants';
+  readonly name: string;
+}
+
+/** What a name denotes when it names variants: one, qualified, or the candidates of a bare name. */
+export type VariantNaming = VariantEntity | VariantsEntity;
+
+const variants = new WeakMap<Variant, VariantEntity>();
+
+export function variantEntity(
+  module: ModuleId,
+  declaration: EnumDeclaration,
+  variant: Variant,
+): VariantEntity {
+  return memo(variants, variant, () => ({ kind: 'variant', module, enum: declaration, variant }));
+}
+
+/** The entity binding made for `variant`, which a program's bindings declared. */
+export function boundVariantEntity(variant: Variant): VariantEntity {
+  return variants.get(variant) ?? unreachable(`No bindings declared ${variant.name.text}.`);
+}

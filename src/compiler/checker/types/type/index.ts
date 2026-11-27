@@ -45,8 +45,8 @@
 
 import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { TypeEntity } from '../../../binder/entities.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { TypeEntity } from '../../../binder/entities/types.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Field } from '../../../syntax/declarations/fields.ts';
 import type {
   DeclaredStruct,

@@ -27,7 +27,7 @@
  * whose type its default gives holds no part whose kind the type arguments decide (§6.1).
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   declaredFunctionName,
   isFieldsFunction,
