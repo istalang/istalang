@@ -29,9 +29,9 @@ import type { AnonymousStructType, NominalType, Type } from '../../checker/types
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, resultOfCall } from '../calls/closed-calls.ts';
 import { emitCall, emitFunctionCall, referenceTo } from '../calls/emit-call.ts';
-import { awaitFuture } from '../calls/waits.ts';
 import type { CodeContext, Lowering } from '../context.ts';
 import type { LoweringChecker } from '../declared-types.ts';
+import { awaitFuture } from '../flow/waits/prelude.ts';
 import { codeEntry } from '../functions/code-entry.ts';
 import { CodeWriter } from '../functions/code-writer.ts';
 import { emitConstant } from '../tables/constants.ts';

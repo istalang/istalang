@@ -1,21 +1,21 @@
 /**
- * How a flow uses its values, found once per flow (writer.ts, held-reads.ts): where each is read,
- * and how often each is written.
+ * How a flow uses its values, found once per flow (../writer.ts, held-reads.ts): where each is
+ * read, and how often each is written.
  *
  * - A value read once is moved where it is read; one read twice, or a variable, is copied.
  * - Releasing a register ends its lifetime without reading it.
  * - An exit reads what it tests and what it returns.
  */
 
-import { memo } from '../../../foundation/structures/memo/index.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type {
   BlockId,
   Exit,
   FlowFunction,
   Operation,
   ValueId,
-} from '../../checker/surface/flow-ir.ts';
-import { valuesReadBy } from '../../checker/surface/flow-ir.ts';
+} from '../../../checker/surface/flow-ir.ts';
+import { valuesReadBy } from '../../../checker/surface/flow-ir.ts';
 
 /** An operation of a flow, or its block's exit (`index` past the last operation). */
 export interface FlowPosition {

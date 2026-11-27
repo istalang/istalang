@@ -1,6 +1,6 @@
 /**
  * A program lowered after others over its std, taking over the std's entries they kept
- * (src/compiler/lowering/tables/std-lowering.ts), lowers to the Definition it lowers to with
+ * (src/compiler/lowering/tables/std/std-lowering.ts), lowers to the Definition it lowers to with
  * nothing kept, whatever order it lowers its entries in: the sweep's compile, made after the
  * subjects before it in its slice, against the same checked program lowered again over a std
  * lowering of its own, the last pending entry first.
@@ -10,7 +10,7 @@ import { expect } from 'vitest';
 import { checkProgram } from '../../../src/compiler/checker/check.ts';
 import { mainOf } from '../../../src/compiler/compile.ts';
 import { lower } from '../../../src/compiler/lowering/lower.ts';
-import { StdLowering } from '../../../src/compiler/lowering/tables/std-lowering.ts';
+import { StdLowering } from '../../../src/compiler/lowering/tables/std/std-lowering.ts';
 import { encodeDefinition } from '../../../src/definition/definition.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import { type Check, compiledOf, encodedOf } from '../swept.ts';

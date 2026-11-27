@@ -12,30 +12,30 @@
  * - A field a key of several names names is read in each case of a switch on the key (§10.2).
  */
 
-import type { Register } from '../../../definition/operands.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { structFieldOf } from '../../checker/surface/checked-field.ts';
-import type { PartStep } from '../../checker/surface/checked-pattern.ts';
-import type { Part, ValueId } from '../../checker/surface/flow-ir.ts';
-import { variantNamedIn } from '../../checker/surface/named-variants.ts';
-import { traitAsAny } from '../../checker/types/parts/substitution.ts';
-import { unfolded } from '../../checker/types/type/computed-types.ts';
-import type { FieldMember, Type } from '../../checker/types/type/index.ts';
-import { isPrimitive, tupleElements } from '../../checker/types/type/primitives.ts';
-import type { NodeOf } from '../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { emitCall } from '../calls/emit-call.ts';
-import type { CodeContext, TypedValue } from '../context.ts';
-import { fittedIn } from '../functions/fits/index.ts';
-import { constantValue } from '../tables/constants.ts';
-import { readKeyed } from '../values/keyed-fields.ts';
-import { readHeld } from '../values/members/holdings.ts';
-import { outOfUnion } from '../values/members/index.ts';
-import { insideOptional } from '../values/optionals.ts';
-import { readMetField } from '../values/required-fields.ts';
-import { rebuiltAs } from '../values/struct-values.ts';
-import { concreteType } from './variables.ts';
-import type { FlowWriter } from './writer.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { structFieldOf } from '../../../checker/surface/checked-field.ts';
+import type { PartStep } from '../../../checker/surface/checked-pattern.ts';
+import type { Part, ValueId } from '../../../checker/surface/flow-ir.ts';
+import { variantNamedIn } from '../../../checker/surface/named-variants.ts';
+import { traitAsAny } from '../../../checker/types/parts/substitution.ts';
+import { unfolded } from '../../../checker/types/type/computed-types.ts';
+import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
+import { isPrimitive, tupleElements } from '../../../checker/types/type/primitives.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { emitCall } from '../../calls/emit-call.ts';
+import type { CodeContext, TypedValue } from '../../context.ts';
+import { fittedIn } from '../../functions/fits/index.ts';
+import { constantValue } from '../../tables/constants.ts';
+import { readHeld } from '../../values/members/held-steps.ts';
+import { outOfUnion } from '../../values/members/index.ts';
+import { insideOptional } from '../../values/optionals.ts';
+import { readMetField } from '../../values/required-fields.ts';
+import { rebuiltAs } from '../../values/struct-values.ts';
+import { concreteType } from '../variables.ts';
+import type { FlowWriter } from '../writer.ts';
+import { readKeyed } from './keyed-fields.ts';
 
 /** The part `part` of `from`, read at `site` into `into`. */
 export function partRead(

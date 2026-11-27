@@ -14,7 +14,7 @@ import { diagnose, mainOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { Program } from '../../../program/program.ts';
 import { lower } from '../../lower.ts';
-import { StdLowering } from '../../tables/std-lowering.ts';
+import { StdLowering } from '../../tables/std/std-lowering.ts';
 
 /**
  * The outcome of reading `text` as an `S` whose field `code` is of `type`, written back as JSON,

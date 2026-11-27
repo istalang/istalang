@@ -5,7 +5,7 @@
  *
  * - Names are labels for traces, identifying nothing: a declared type's entry is named by its
  *   declaration, with its type arguments beside it, and a function instance's name spells its type
- *   arguments by their table keys (instances.ts); definition.md, "Names", has the rule.
+ *   arguments by their table keys (instances/index.ts); definition.md, "Names", has the rule.
  * - A type's table key is its key (types/identity/type-keys.ts) with each identity spelled by its
  *   qualified name in place of a number, from the same structural walk: canonical, injective over
  *   keys, and a function of the type alone, never of an alias it was written through or of what
@@ -14,29 +14,29 @@
  *   its own (type-table.ts).
  * - Extern keys spell types their own way, stored (extern-keys.ts).
  * - Whether a type names only the std's declarations is read off the same walk, so a type spelled
- *   alike in two programs over one std is one type in both (std-lowering.ts).
+ *   alike in two programs over one std is one type in both (std/std-lowering.ts).
  */
 
-import { qualifiedName } from '../../../foundation/language/well-known/index.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { IdentitySpelling } from '../../checker/types/identity/type-keys.ts';
-import type { NominalDeclaration, Type } from '../../checker/types/type/index.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import { programModule } from '../../program/modules.ts';
-import { declaredFunctionName } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import { qualifiedName } from '../../../../foundation/language/well-known/index.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { IdentitySpelling } from '../../../checker/types/identity/type-keys.ts';
+import type { NominalDeclaration, Type } from '../../../checker/types/type/index.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import { programModule } from '../../../program/modules.ts';
+import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
   ContextConstantDeclaration,
   ExternConstantDeclaration,
-} from '../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/index.ts';
 import type {
   TraitDeclaration,
   TypeAliasDeclaration,
-} from '../../syntax/declarations/type-declarations.ts';
-import { targetNames } from '../../syntax/patterns/readings.ts';
-import type { VariableDeclaration } from '../../syntax/statements/index.ts';
-import type { LoweringChecker } from '../declared-types.ts';
+} from '../../../syntax/declarations/type-declarations.ts';
+import { targetNames } from '../../../syntax/patterns/readings.ts';
+import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 
 /**
  * A declaration lowering names: a function, a type, a top-level constant, an extern one or a

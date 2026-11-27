@@ -4,12 +4,12 @@
  * from its declaration's kind instead (§5.4).
  */
 
-import type { EnumRole, ExternRole } from '../../../definition/tables/types.ts';
+import type { EnumRole, ExternRole } from '../../../../definition/tables/types.ts';
 import {
   type WellKnownDeclaration,
   wellKnown,
-} from '../../../foundation/language/well-known/index.ts';
-import type { LoweringChecker } from '../declared-types.ts';
+} from '../../../../foundation/language/well-known/index.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 
 /**
  * The std type each role of an extern type entry is (definition/tables/types.ts), so the runtime

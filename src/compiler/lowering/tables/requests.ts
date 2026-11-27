@@ -1,9 +1,9 @@
 /**
- * What each entry asks of the tables: the set of functions, types, constants and modules an
- * entry's lowering or a type entry's layout asks for, whether they were there already or not. A
- * program reusing an entry another lowered (std-lowering.ts) asks for the same set again, so its
- * tables hold exactly what lowering the entry itself would have put there; in what order is no
- * matter, since a Definition never shows which entry lowering reached first.
+ * What each entry asks of the tables: the set of functions, types, constants and modules an entry's
+ * lowering or a type entry's layout asks for, whether they were there already or not. A program
+ * reusing an entry another lowered (std/std-lowering.ts) asks for the same set again, so its tables
+ * hold exactly what lowering the entry itself would have put there; in what order is no matter,
+ * since a Definition never shows which entry lowering reached first.
  *
  * - A request goes to the entry being lowered or laid out; one made outside every entry, as `lower`
  *   lists the starts, belongs to none.

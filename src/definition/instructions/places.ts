@@ -43,7 +43,7 @@ const newCell = defineInstruction('newCell', { dst: register, value: register })
 /**
  * `dst` another holder of the value at `place`, or, a borrowed register, a borrow of it, valid
  * while that value stays as it was: lowering loads into an owned register where anything may
- * change it before the borrow's last use (lowering's flow/held-reads.ts).
+ * change it before the borrow's last use (lowering's flow/reads/held-reads.ts).
  */
 const load = defineInstruction('load', { dst: register, place });
 

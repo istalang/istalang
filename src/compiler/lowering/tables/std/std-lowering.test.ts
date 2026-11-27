@@ -7,16 +7,16 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import { encodeDefinition } from '../../../definition/definition.ts';
-import { isError } from '../../../foundation/diagnostics/diagnostic.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import type { Checker } from '../../checker/check.ts';
-import { checkedAfterStd } from '../../compile.test-kit.ts';
-import { diagnose, mainOf, suitesOf } from '../../compile.ts';
-import { idOf } from '../../program/program.test-kit.ts';
-import { lower, lowerTests } from '../lower.ts';
+import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { encodeDefinition } from '../../../../definition/definition.ts';
+import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import type { Checker } from '../../../checker/check.ts';
+import { checkedAfterStd } from '../../../compile.test-kit.ts';
+import { diagnose, mainOf, suitesOf } from '../../../compile.ts';
+import { idOf } from '../../../program/program.test-kit.ts';
+import { lower, lowerTests } from '../../lower.ts';
 import { StdLowering } from './std-lowering.ts';
 
 const runMain = 'live async fn main() -> Int: await runtime.run(runtime.id()) _main()';

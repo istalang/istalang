@@ -26,7 +26,7 @@ import type { ClosedCall } from './calls/closed-calls.ts';
 import type { LoweringChecker } from './declared-types.ts';
 import type { VariableRegisters } from './flow/variables.ts';
 import type { CodeWriter } from './functions/code-writer.ts';
-import type { FieldPassStep } from './tables/instances.ts';
+import type { FieldPassStep } from './tables/instances/index.ts';
 import type { DefinitionTables } from './tables/tables.ts';
 
 /**

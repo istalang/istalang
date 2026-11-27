@@ -45,7 +45,7 @@ import type { Lowering } from '../context.ts';
 import { fittedArguments, fittedResult } from '../functions/fits/index.ts';
 import { codeModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
-import { tableKey } from '../tables/names.ts';
+import { tableKey } from '../tables/keys/names.ts';
 import { parameterTypeOf } from '../tables/parameter-types.ts';
 import { convertedIntoAny } from '../values/into-any.ts';
 import { heldAt, heldStep, heldVariants } from '../values/members/holdings.ts';

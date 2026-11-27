@@ -124,12 +124,12 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
 | **Unhandled errors & forgotten `await`s** (Go ignored errors, JS floating promises) | **Transitive must-use (`src/compiler/checker/rules/must-use.ts`)**: `Future<T>`, `Result<T, E>`, and `Disposable` (and containers holding them) cannot be discarded without `drop expr` or `_ = expr`. |
 | **Channel cancellation races & lost messages** (Go channels, Tokio `select!`) | **Single `Slot<T>` primitive + `select` holdings (`src/runtime/scheduler/instance/slots.ts`, `src/stdlib/inbox/inbox.ista`)**: Losing `select` cases release and dispose their created futures/holders, retracting `sendRevertible` messages and aborting losing async calls. |
 | **JSON precision loss & `NaN`/`Infinity` traps** (JS `Number` 53-bit truncation) | **`bigint` integers + canonical `lossless-json` (`src/definition/formats/codec.ts`)**: Arbitrary-precision `int` end-to-end, sorted object keys, and compiled per-type JSON codecs (`src/compiler/lowering/synthesized/boundary/`). |
-| **Post-monomorphization template errors vs. trait-object serialization** (C++ templates, Rust `dyn Trait`) | **Checked-once generics + monomorphized witnesses (`src/compiler/checker/types/traits/`, `src/compiler/lowering/tables/instances.ts`)**: Generic bodies are type-checked once against trait constraints, and witnesses are resolved statically and monomorphized so snapshots never store vtables. |
+| **Post-monomorphization template errors vs. trait-object serialization** (C++ templates, Rust `dyn Trait`) | **Checked-once generics + monomorphized witnesses (`src/compiler/checker/types/traits/`, `src/compiler/lowering/tables/instances/index.ts`)**: Generic bodies are type-checked once against trait constraints, and witnesses are resolved statically and monomorphized so snapshots never store vtables. |
 
 ### Pitfalls Istalang Currently Has Compared to Other Languages
 
 1. **Coherence hazard in structural trait conformance (`src/compiler/checker/types/traits/conformance.ts`):**
-   - Because traits have no `impl` blocks and witnesses are resolved at each call site from in-scope functions + ADL, the same type `T` can satisfy a trait with two different functions in two different modules. Lowering keeps them sound by including `witnessesKey` in `instanceKey` (`src/compiler/lowering/tables/instances.ts`), but behavior depends on call-site scope.
+   - Because traits have no `impl` blocks and witnesses are resolved at each call site from in-scope functions + ADL, the same type `T` can satisfy a trait with two different functions in two different modules. Lowering keeps them sound by including `witnessesKey` in `instanceKey` (`src/compiler/lowering/tables/instances/instance-keys.ts`), but behavior depends on call-site scope.
 2. **Eager array materialization for `Iterable` (`src/stdlib/prelude/prelude.ista`, `src/compiler/lowering/iteration.ts`):**
    - `Iterable<T>` requires `fn iterate(self: C) -> Array<T>`. Iterating over a `Range` (`for i in 0..1_000_000`) or `Map` allocates and populates the entire `Array` upfront before the loop starts, rather than stepping a lazy cursor/iterator protocol.
 3. **Quadratic immutable collection construction (**P2**, `src/compiler/lowering/constructs/expressions/collections/comprehensions.ts`, `src/stdlib/prelude/`):**
@@ -158,7 +158,7 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
 
 1. **Centralized side-table wiring in `CheckedBody`, `BodyContext`, and `BodyChecker` (`src/compiler/checker/check.ts`, `context.ts`, `body-checker.ts`):**
    - Every feature adds dedicated properties and query methods (`implicitCallOf`, `collectionFormOf`, `wrapsOf`, `targetsOf`, `assignedOf`, `inCell`, `functionOf`, `sourcesOf`, `patternOf`, `chainOf`, `watchedCallOf`, `ownCallOf`) to all three files.
-2. **Manual type substitution in `instantiatedBody` (`src/compiler/lowering/tables/instances.ts`):**
+2. **Manual type substitution in `instantiatedBody` (`src/compiler/lowering/tables/instances/index.ts`):**
    - `instantiatedBody` manually wraps 5 methods of `CheckedBody` (`typeOf`, `functionOf`, `targetsOf`, `chainOf`, `patternOf`) to apply `substitute(..., substitution)`. Any new feature side-table holding a `Type` that isn't manually added to `instantiatedBody` will silently leak unsubstituted `TypeParameterType`s during generic lowering.
 3. **Ad-hoc whole-body AST switches outside the handler tables:**
    - `DropFlow` (`src/compiler/checker/rules/dropped.ts`), `Computation` (`src/compiler/checker/constructs/declarations/computation.ts`), and `waits` (`src/compiler/checker/rules/annotations.ts`) each maintain their own `switch (node.kind)` over syntax nodes instead of using `Handlers` or a shared flow pass.
@@ -191,7 +191,7 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
 5. **Duplicate frame-holding extraction between `src/runtime/lifetimes/holders.ts` and `src/runtime/snapshot/snapshot.ts` (**D110**)**
    - `holders.ts` imports `heldObjects` and `valuesIn` from `snapshot.ts`, then re-implements `valuesOfFrame` and `cellsOfFrame` beside `snapshot.ts`’s `frameValues` and `directHolds` because live `ActiveFrame` and stored `Frame` use different register array shapes.
 6. **Scattered `Owner.fn` static naming and prelude native keys (**D79, D128**)**
-   - `${a}.${b}` static function naming is repeated across `lowering/tables/names.ts`, `checker/constructs/expressions/calls.ts`, `checker/constructs/closures/function-values.ts`, `checker/constructs/closures/own-calls.ts`, `lowering/synthesized/boundary/host-externs.ts`, and `stdlib/` native tables instead of sharing one helper in `src/definition/extern-key.ts`.
+   - `${a}.${b}` static function naming is repeated across `lowering/tables/keys/names.ts`, `checker/constructs/expressions/calls.ts`, `checker/constructs/closures/function-values.ts`, `checker/constructs/closures/own-calls.ts`, `lowering/synthesized/boundary/host-externs.ts`, and `stdlib/` native tables instead of sharing one helper in `src/definition/extern-key.ts`.
 
 ---
 

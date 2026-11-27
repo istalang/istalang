@@ -14,26 +14,26 @@
  *
  * A case's shared value is an array, never an optional, so none of this names a union of the
  * case's type, and one instance of each serves every type of one representation (§8.1,
- * tables/stencils.ts).
+ * tables/instances/stencils.ts).
  *
  * Code with a body calls each case's `onAwait` as the checker recorded it; synthesized code awaits
  * only futures, through the prelude's.
  */
 
-import type { Register } from '../../../definition/operands.ts';
-import { wellKnown } from '../../../foundation/language/well-known/index.ts';
-import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
-import { awaitFunction, waitFunctions } from '../../../foundation/language/well-known/waits.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { type WaitFunction, waitArguments } from '../../checker/surface/wait-calls.ts';
-import { substitutionOf } from '../../checker/surface/witness-closing.ts';
-import type { NominalType, Type } from '../../checker/types/type/index.ts';
-import { intType, literalType } from '../../checker/types/type/primitives.ts';
-import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { CodeContext } from '../context.ts';
-import { rootInstance } from '../tables/instances.ts';
-import { emitCall } from './emit-call.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
+import { awaitFunction, waitFunctions } from '../../../../foundation/language/well-known/waits.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { type WaitFunction, waitArguments } from '../../../checker/surface/wait-calls.ts';
+import { substitutionOf } from '../../../checker/surface/witness-closing.ts';
+import type { NominalType, Type } from '../../../checker/types/type/index.ts';
+import { intType, literalType } from '../../../checker/types/type/primitives.ts';
+import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { emitCall } from '../../calls/emit-call.ts';
+import type { CodeContext } from '../../context.ts';
+import { rootInstance } from '../../tables/instances/index.ts';
 
 /** A wait being written: its register, its kind, and each case's shared value, by position. */
 export interface OpenWait {

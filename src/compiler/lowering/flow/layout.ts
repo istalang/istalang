@@ -20,7 +20,7 @@ import {
   successorsOf,
 } from '../../checker/surface/flow-ir.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
-import type { FieldPassStep } from '../tables/instances.ts';
+import type { FieldPassStep } from '../tables/instances/index.ts';
 
 /** A field loop's pass a block is written in: its field, its loop's top, and what follows it. */
 interface PassVisit extends FieldPassStep {

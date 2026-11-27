@@ -12,15 +12,18 @@
  *   program's conversions make (`namesOnlyStd`).
  */
 
-import type { FunctionId } from '../../../definition/operands.ts';
-import type { TypeDefinition } from '../../../definition/tables/types.ts';
-import type { Value } from '../../../definition/values/values.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import type { LoweringChecker } from '../declared-types.ts';
-import { type EntryIdentities, identityOf, type LoweredEntry } from './entries.ts';
-import { spellsOnlyStd } from './entry-keys.ts';
-import type { FunctionTable, LoweredHere } from './function-table.ts';
+import type { FunctionId } from '../../../../definition/operands.ts';
+import type { TypeDefinition } from '../../../../definition/tables/types.ts';
+import type { Value } from '../../../../definition/values/values.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
+import { type EntryIdentities, identityOf, type LoweredEntry } from '../entries.ts';
+import type { FunctionTable, LoweredHere } from '../function-table.ts';
+import { spellsOnlyStd } from '../instances/entry-keys.ts';
+import { namesOnlyStd } from '../keys/names.ts';
+import type { TableRequests } from '../requests.ts';
+import type { TypeTable } from '../type-table/index.ts';
 import type {
   KeptEntries,
   KeyNumbering,
@@ -28,9 +31,6 @@ import type {
   LoweredFunction,
   StdEntries,
 } from './kept-entries.ts';
-import { namesOnlyStd } from './names.ts';
-import type { TableRequests } from './requests.ts';
-import type { TypeTable } from './type-table/index.ts';
 
 /** What a program's tables give the std lowering to read and write through. */
 export interface StdReuseSeams {

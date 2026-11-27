@@ -1,8 +1,8 @@
 /**
  * Parametricity (§8.1): the type parameters a generic function's code uses only opaquely, passing
  * their values on and never asking which type they are of, so one instance per representation of
- * their arguments runs every instantiation alike (lowering/tables/stencils.ts). Lowering writes a
- * body from its flows alone (surface/flow-ir.ts), and closes the calls its code reaches
+ * their arguments runs every instantiation alike (lowering/tables/instances/stencils.ts). Lowering
+ * writes a body from its flows alone (surface/flow-ir.ts), and closes the calls its code reaches
  * (surface/reach.ts), so those two are what is read. Conservative: a parameter stays concrete
  * wherever a type could tell, which costs an instance, never a wrong one.
  *

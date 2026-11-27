@@ -20,27 +20,27 @@ import {
   externKey,
   type KeyType,
   keyTypeText,
-} from '../../../definition/extern-key.ts';
-import { qualifiedName, wellKnown } from '../../../foundation/language/well-known/index.ts';
-import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { folded } from '../../checker/types/identity/folding.ts';
-import { optionalInner } from '../../checker/types/identity/identity.ts';
-import { parameterText } from '../../checker/types/text/type-text.ts';
-import type { DeclaredAliasUse } from '../../checker/types/type/alias-uses.ts';
+} from '../../../../definition/extern-key.ts';
+import { qualifiedName, wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { folded } from '../../../checker/types/identity/folding.ts';
+import { optionalInner } from '../../../checker/types/identity/identity.ts';
+import { parameterText } from '../../../checker/types/text/type-text.ts';
+import type { DeclaredAliasUse } from '../../../checker/types/type/alias-uses.ts';
 import type {
   AnonymousStructType,
   FunctionType,
   TupleType,
   Type,
   UnionType,
-} from '../../checker/types/type/index.ts';
-import { persistenceOf } from '../../checker/types/type/mark-orders.ts';
-import { literalText } from '../../checker/types/type/primitives.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
-import type { VariableDeclaration } from '../../syntax/statements/index.ts';
-import type { LoweringChecker } from '../declared-types.ts';
+} from '../../../checker/types/type/index.ts';
+import { persistenceOf } from '../../../checker/types/type/mark-orders.ts';
+import { literalText } from '../../../checker/types/type/primitives.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
+import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 import { declaredNameOf, qualifiedNameOf, tableKey } from './names.ts';
 
 /** A parameter as a key spells it: its type, whether by `&`, and its node when declared. */

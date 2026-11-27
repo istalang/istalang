@@ -26,7 +26,7 @@ They meet on **node identity**. The binder memoizes one `VariableEntity` per dec
 @source bodychecker title="BodyChecker records and finished body" path=src/compiler/checker/wiring/body/body-checker/index.ts lines=98:318
 @source bodyfacts title="CheckedBody for a field pass" path=src/compiler/checker/wiring/body/facts/index.ts lines=337:343
 @source lowervars title="Lowering: registers by declaring Identifier" path=src/compiler/lowering/flow/writer.ts lines=206:221
-@source lowernames title="Lowering: a global name read" path=src/compiler/lowering/flow/parts.ts lines=148:178
+@source lowernames title="Lowering: a global name read" path=src/compiler/lowering/flow/places/parts.ts lines=148:178
 @source passbody title="Lowering: reading a field pass's body" path=src/compiler/lowering/functions/frames.ts lines=97:116
 @source denotations title="Hover: a variable's declared type" path=src/compiler/checker/lookup/denotations/named.ts lines=97:117
 

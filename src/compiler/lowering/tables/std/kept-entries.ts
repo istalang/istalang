@@ -3,37 +3,37 @@
  * programs after them (std-lowering.ts), which take them over in place of checking and lowering
  * their bodies again.
  *
- * - **By key:** a function entry by its key (entry-keys.ts), a type entry by its table key, and
- *   every reference in either as one of the cache's own numbers for those keys, a constant's by its
- *   persisted text and a module's by its id, never as one program's number: a program takes an
- *   entry over renumbered its own way (definition/references.ts).
+ * - **By key:** a function entry by its key (../instances/entry-keys.ts), a type entry by its table
+ *   key, and every reference in either as one of the cache's own numbers for those keys, a
+ *   constant's by its persisted text and a module's by its id, never as one program's number: a
+ *   program takes an entry over renumbered its own way (definition/references.ts).
  * - **Only what the std alone decides, and closed:** a program offers only entries lowered from a
  *   std module whose key spells nothing but the std's (std-reuse.ts), and among those, one is kept
  *   only when every function and type it asks for is kept too (`keptOwners`), since a program
  *   can't lower an entry from a key alone, which carries none of the checker's objects lowering
  *   reads.
  * - **Taken over as lowered:** a program taking an entry over asks for the set lowering it asked
- *   for (requests.ts), so its tables hold everything lowering the entry itself would have put
+ *   for (../requests.ts), so its tables hold everything lowering the entry itself would have put
  *   there, and, as a Definition never shows the order lowering went in, it is the one the program
  *   gets with nothing kept.
  */
 
 import { z } from 'zod';
-import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { FunctionId, TypeId } from '../../../definition/operands.ts';
-import { type Renumbering, renumbered } from '../../../definition/references.ts';
+import { encodeJson } from '../../../../definition/formats/codec.ts';
+import type { FunctionId, TypeId } from '../../../../definition/operands.ts';
+import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import {
   type FunctionDefinition,
   functionDefinition,
-} from '../../../definition/tables/functions.ts';
-import { type TypeDefinition, typeDefinition } from '../../../definition/tables/types.ts';
-import { type Value, value } from '../../../definition/values/values.ts';
-import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
-import { addToGroup } from '../../../foundation/structures/groups.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import type { RequestOwner, TableRequest } from './requests.ts';
+} from '../../../../definition/tables/functions.ts';
+import { type TypeDefinition, typeDefinition } from '../../../../definition/tables/types.ts';
+import { type Value, value } from '../../../../definition/values/values.ts';
+import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
+import { addToGroup } from '../../../../foundation/structures/groups.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import type { RequestOwner, TableRequest } from '../requests.ts';
 
 /** An entry as lowering left it, with what lowering it asked of the tables. */
 export interface Lowered<Entry> {

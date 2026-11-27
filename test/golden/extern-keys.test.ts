@@ -1,7 +1,7 @@
 /**
  * The std's extern keys, as `extern-keys.txt` beside this test holds them, one line each: a store
  * and a host's tables keep a key across deploys and refuse a program whose spelling of one changed
- * (docs/arch/definition.md, "Externs"; lowering/tables/extern-keys.ts).
+ * (docs/arch/definition.md, "Externs"; lowering/tables/keys/extern-keys.ts).
  *
  * - Before 1.0 no store has to outlive a change of spelling, so the test writes the keys as the std
  *   spells them now, and a diff of the file shows the change. From 1.0 on it fails on any

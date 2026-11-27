@@ -2,7 +2,7 @@
  * The checker's answers about sharing instances across types (rules/parametricity/), each an entry
  * of its own: which functions the program's test modules mock, whose instances are never shared,
  * and which type parameters each other function uses only opaquely. Lowering reads both: the first
- * keys the std's kept entries (lowering/tables/std-lowering.ts), the second shares instances.
+ * keys the std's kept entries (lowering/tables/std/std-lowering.ts), the second shares instances.
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';

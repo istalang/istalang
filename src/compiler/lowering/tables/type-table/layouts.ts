@@ -40,8 +40,8 @@ import { isLiteralOrNone } from '../../../checker/types/type/primitives.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
 import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
 import { foundCodecCall } from '../../synthesized/boundary/codec-calls.ts';
-import { enumRoles, externRoles, roleOf } from '../entry-roles.ts';
-import { qualifiedNameOf, tableKey } from '../names.ts';
+import { qualifiedNameOf, tableKey } from '../keys/names.ts';
+import { enumRoles, externRoles, roleOf } from './entry-roles.ts';
 
 /** What a type entry refers to outside the type table. */
 export interface TypeTableSeams {

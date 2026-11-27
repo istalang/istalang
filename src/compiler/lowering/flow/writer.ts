@@ -8,7 +8,7 @@
  *   so each pass has its own. A read of a variable at a name is the variable's register, which
  *   nothing releases. Any other value gets the register its operation gave: owning what it made, or
  *   borrowing the part it read. A read something may change before its last use holds a copy of
- *   its own instead (held-reads.ts).
+ *   its own instead (reads/held-reads.ts).
  * - **Ownership** (docs/arch/definition.md, "Holders"). A value used once is moved where an
  *   instruction takes it (`CodeWriter.take`); a variable, or a value used twice, is copied. Writing
  *   a variable lets go of what it held first. A value's release lets go of its register and of
@@ -39,11 +39,10 @@ import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code-writer.ts';
 import { exitWriters } from './exits.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
-import { FlowWaits } from './flow-waits.ts';
-import { heldReads, readFactsOf } from './held-reads.ts';
 import { type FlowLayout, layoutOf } from './layout.ts';
 import { operationWriters } from './operations.ts';
-import { type FlowUses, usesOf } from './uses.ts';
+import { heldReads, readFactsOf } from './reads/held-reads.ts';
+import { type FlowUses, usesOf } from './reads/uses.ts';
 import {
   concreteType,
   declaringWrites,
@@ -52,6 +51,7 @@ import {
   variableType,
   writeCell,
 } from './variables.ts';
+import { FlowWaits } from './waits/index.ts';
 
 /** Writes `flow`, its parameters in `parameters`, its root's value given as `end` says. */
 export function writeFlow(
@@ -83,7 +83,7 @@ export class FlowWriter {
   readonly #started = new Map<BlockId, number>();
   readonly #uses: FlowUses;
   readonly waits: FlowWaits;
-  /** The reads that hold their value (held-reads.ts), decided before the flow is written. */
+  /** The reads that hold their value (reads/held-reads.ts), decided before the flow is written. */
   #held: ReadonlySet<ValueId> = new Set();
   /** The writes of a variable living in a cell that make its cell (variables.ts). */
   readonly declaring: ReadonlySet<Operation>;
@@ -230,7 +230,7 @@ export class FlowWriter {
     }
   }
 
-  /** Whether the read into `value` holds what it reads (held-reads.ts). */
+  /** Whether the read into `value` holds what it reads (reads/held-reads.ts). */
   holds(value: ValueId): boolean {
     return this.#held.has(value);
   }

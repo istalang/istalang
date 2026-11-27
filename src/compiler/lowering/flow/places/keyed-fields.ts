@@ -15,14 +15,14 @@
  * - A key of one name never switches: it reads as the name does (checked-field.ts).
  */
 
-import type { Register } from '../../../definition/operands.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { FieldMember, Type } from '../../checker/types/type/index.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { FunctionContext, TypedValue } from '../context.ts';
-import { fittedIn } from '../functions/fits/index.ts';
-import { onEachMember } from './members/index.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { FunctionContext, TypedValue } from '../../context.ts';
+import { fittedIn } from '../../functions/fits/index.ts';
+import { onEachMember } from '../../values/members/index.ts';
 
 /** A field reached by a key: the struct type `on`, and the key's value. */
 export interface KeyedField {

@@ -238,10 +238,10 @@ export function lifetimeOf(types: readonly TypeDefinition[], reference: TypeRefe
 /**
  * How every backend represents values of a type (definition.md, "Types and locations"): the class
  * whose values each backend holds, passes, stores and lets go of alike, so code typed by one type
- * of a class runs values of any other (a shared instance, lowering/tables/stencils.ts). A counted or
- * heap value is a reference its backend counts; a plain one is a primitive, each of its own width
- * (`Int`, `Float`, …), an enum's bare tag (`tag`), or a pointer it never counts: a run object's or
- * a host value's handle, or a place (`handle`).
+ * of a class runs values of any other (a shared instance, lowering/tables/instances/stencils.ts). A
+ * counted or heap value is a reference its backend counts; a plain one is a primitive, each of its
+ * own width (`Int`, `Float`, …), an enum's bare tag (`tag`), or a pointer it never counts: a run
+ * object's or a host value's handle, or a place (`handle`).
  */
 export type Representation =
   | { readonly kind: 'primitive'; readonly name: PrimitiveName }

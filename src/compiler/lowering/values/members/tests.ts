@@ -24,7 +24,8 @@ import type { Branch, Label } from '../../functions/code-writer.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { equal } from '../operators.ts';
 import { branchOnVariants } from '../variant-values.ts';
-import { heldAt, heldVariants, holdingOf, readHeld } from './holdings.ts';
+import { readHeld } from './held-steps.ts';
+import { heldAt, heldVariants, holdingOf } from './holdings.ts';
 
 /** What a member test tests: a value, and the members it passes for. */
 interface MembersTest {

@@ -8,7 +8,7 @@
  * nothing; anything it can't lower is a bug in an earlier phase and throws.
  *
  * An entry only the std decides is taken over from a program over the same std lowered before
- * (tables/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
+ * (tables/std/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
  * Which entry is lowered next is the caller's to choose too (`LoweringOptions.order`).
  */
 
@@ -23,10 +23,10 @@ import { stdModuleIdOf } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import { listStart, startableOf, startables } from './synthesized/boundary/starts.ts';
-import { entryKeysOf } from './tables/entry-keys.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { rootInstance } from './tables/instances.ts';
-import { type StdLowering, stdLoweringOf } from './tables/std-lowering.ts';
+import { entryKeysOf } from './tables/instances/entry-keys.ts';
+import { rootInstance } from './tables/instances/index.ts';
+import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables } from './tables/tables.ts';
 
 /**

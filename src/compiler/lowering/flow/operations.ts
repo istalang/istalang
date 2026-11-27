@@ -8,13 +8,13 @@
  * - A struct is built by its fields' names, whatever order its literal gives them in; its
  *   comprehension's parts are the fields its passes visit.
  * - A `copy` out of a variable at a name is the variable's value, read in place, and a `read`
- *   borrows a part (parts.ts), each held instead where something may change it before its last
- *   use (held-reads.ts); a copy into the field a key of several names names converts as the place
- *   is written (places.ts); any other is a move or copy into its own, or the conversion checking
- *   fitted.
+ *   borrows a part (places/parts.ts), each held instead where something may change it before its
+ *   last use (reads/held-reads.ts); a copy into the field a key of several names names converts as
+ *   the place is written (places/index.ts); any other is a move or copy into its own, or the
+ *   conversion checking fitted.
  * - A call's `&` arguments are entered as places; a function value's pack spread passes its
  *   tuple's elements (§8.1). An `onAwait` gets the resolver of its case, and an `await` parks on
- *   its wait (flow-waits.ts).
+ *   its wait (waits/index.ts).
  * - `keep` copies a held variable's value into its scope's array of its type, then lets go of it
  *   (§16); a scope ending lets go of those arrays instead.
  */
@@ -36,14 +36,14 @@ import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
 import { packElementsOf } from '../calls/packs.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
 import { constantValue } from '../tables/constants.ts';
-import { ownEntryOf } from '../tables/own-entries.ts';
+import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
 import { structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
-import { awaited, caseResolverOf } from './flow-waits.ts';
-import { globalRead, partRead } from './parts.ts';
-import { passedArguments, rootKindOf, writePlace } from './places.ts';
+import { passedArguments, rootKindOf, writePlace } from './places/index.ts';
+import { globalRead, partRead } from './places/parts.ts';
+import { awaited, caseResolverOf } from './waits/index.ts';
 import type { FlowWriter } from './writer.ts';
 
 type Of<Op extends Operation['op']> = Extract<Operation, { readonly op: Op }>;

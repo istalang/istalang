@@ -8,7 +8,7 @@
  *   (values/members/tests.ts), an instantiation having merged a literal member into its base
  *   compared with that literal.
  * - A field loop's top goes to its first pass; a `select` goes to the case its wait was decided
- *   for (flow-waits.ts), or to its `else` alone where it has no case.
+ *   for (waits/index.ts), or to its `else` alone where it has no case.
  * - `transient` is the instruction sharing a transient's cell from a call this one is nested in,
  *   going on to its initializer where none shares one (§7.1).
  */
@@ -22,7 +22,7 @@ import type { Branch, Label } from '../functions/code-writer.ts';
 import { branchOnHeld, branchOnMembers } from '../values/members/tests.ts';
 import { branchOnPresent } from '../values/optionals.ts';
 import { branchOnVariants } from '../values/variant-values.ts';
-import { selected } from './flow-waits.ts';
+import { selected } from './waits/index.ts';
 import type { FlowWriter } from './writer.ts';
 
 type ExitOf<Kind extends Exit['kind']> = Extract<Exit, { readonly kind: Kind }>;

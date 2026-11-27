@@ -6,9 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import { mainGives } from '../../../stdlib/prelude/prelude.test-kit.ts';
-import { compiledEncoded } from '../../compile.test-kit.ts';
+import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
+import { compiledEncoded } from '../../../compile.test-kit.ts';
 
 /** A disposable whose disposal counts itself in `count`. */
 const lease = `shared struct Lease:

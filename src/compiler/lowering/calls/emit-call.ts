@@ -11,7 +11,7 @@
  * entry (§8.2). A variant's constructor called with every field runs no entry: its parameters are
  * the fields of the variant it builds in place (§5.3, values/variant-values.ts); one leaving a
  * field out runs the constructor's entry, which computes it. A primitive operation's extern
- * (tables/own-entries.ts) is that operation, written inline, never a call.
+ * (tables/instances/own-entries.ts) is that operation, written inline, never a call.
  *
  * This is the one place a rest parameter is made of what a call passes: an array of its items, a
  * spread's spliced in, or, for a pack, its items as single parameters and a spread's tuple as its
@@ -30,7 +30,7 @@ import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
-import { ownEntryOf } from '../tables/own-entries.ts';
+import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { buildConstructed } from '../values/variant-values.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
 import { packElements, packElementsOf } from './packs.ts';

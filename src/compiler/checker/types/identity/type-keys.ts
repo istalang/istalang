@@ -8,7 +8,7 @@
  *   module's, so an object keys alike in every checker and in every revision of a program; lowering
  *   keys its function-table entries through the same unit. No number ever reaches lowering's
  *   output: it finds entries by these keys, and persists their table keys, this key with each
- *   identity spelled by a qualified name in place of its number (lowering/tables/names.ts).
+ *   identity spelled by a qualified name in place of its number (lowering/tables/keys/names.ts).
  * - Every key, a table key too, is spelled by one structural walk (`structureKeyOf`), how an
  *   identity is spelled passed in (`IdentitySpelling`), so an attribute a type gains is keyed once
  *   for both.

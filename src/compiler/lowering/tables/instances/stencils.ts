@@ -10,22 +10,22 @@
  *   type's own `dispose`), stays as it is: that instance is merely not shared.
  * - Witnesses are left as they are: an opaque parameter is constrained by nothing.
  * - A shared instance's name spells a prelude stand-in as the parameter it stands for
- *   (instances.ts).
+ *   (instances/index.ts).
  */
 
-import { type Representation, sameRepresentation } from '../../../definition/tables/types.ts';
+import { type Representation, sameRepresentation } from '../../../../definition/tables/types.ts';
 import {
   type WellKnownDeclaration,
   wellKnown,
-} from '../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
-import { nominalsIn } from '../../checker/types/parts/type-parts.ts';
-import type { Type } from '../../checker/types/type/index.ts';
-import { primitiveType } from '../../checker/types/type/primitives.ts';
-import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
-import type { DeclaredTypes, LoweringChecker } from '../declared-types.ts';
-import type { TypeTable } from './type-table/index.ts';
+} from '../../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
+import { nominalsIn } from '../../../checker/types/parts/type-parts.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
+import { primitiveType } from '../../../checker/types/type/primitives.ts';
+import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
+import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
+import type { TypeTable } from '../type-table/index.ts';
 
 /** The prelude's stand-in of each representation a primitive isn't. */
 const preludeStandIns = {

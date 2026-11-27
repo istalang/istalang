@@ -1,6 +1,6 @@
 /**
- * The waits of a flow (§15.2, §15.4), written through the prelude's waiting (calls/waits.ts): the one
- * place a flow's `await`s and `select`s are lowered.
+ * The waits of a flow (§15.2, §15.4), written through the prelude's waiting
+ * (flow/waits/prelude.ts): the one place a flow's `await`s and `select`s are lowered.
  *
  * - **A wait is its `await` or `select`,** which the flow names with the futures its cases wait
  *   on, in case order: an `await`'s `suspend`, a `select`'s test. Each case's `onAwait` is handed
@@ -13,23 +13,24 @@
  * - Once decided, each future its case waited on gives its value into a register of its own.
  */
 
-import type { Register } from '../../../definition/operands.ts';
-import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type {
   BlockId,
   BranchTest,
   FlowFunction,
   Operation,
   ValueId,
-} from '../../checker/surface/flow-ir.ts';
-import { waitCaseOf } from '../../checker/surface/wait-calls.ts';
-import type { Type } from '../../checker/types/type/index.ts';
-import { intType } from '../../checker/types/type/primitives.ts';
-import { selectCasesOf } from '../../syntax/expressions/control/select.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { type ClosedCall, calledParameters } from '../calls/closed-calls.ts';
+} from '../../../checker/surface/flow-ir.ts';
+import { waitCaseOf } from '../../../checker/surface/wait-calls.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
+import { intType } from '../../../checker/types/type/primitives.ts';
+import { selectCasesOf } from '../../../syntax/expressions/control/select.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { type ClosedCall, calledParameters } from '../../calls/closed-calls.ts';
+import type { FlowWriter } from '../writer.ts';
 import {
   caseResolver,
   caseValue,
@@ -38,9 +39,8 @@ import {
   openWait,
   parked,
   waitRegisters,
-} from '../calls/waits.ts';
+} from './prelude.ts';
 import { waypointAt } from './waypoints.ts';
-import type { FlowWriter } from './writer.ts';
 
 /**
  * Where the flow waits: an `await`'s `suspend` or a `select`'s test. Not their syntax node, which

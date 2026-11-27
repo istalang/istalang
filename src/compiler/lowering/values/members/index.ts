@@ -34,7 +34,8 @@ import { baseOf, isLiteralOrNone, isPrimitive } from '../../../checker/types/typ
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { emitConstant } from '../../tables/constants.ts';
-import { anyConverted, heldAt, heldIn, holdingOf, memberValue, readHeld } from './holdings.ts';
+import { readHeld } from './held-steps.ts';
+import { anyConverted, heldAt, heldIn, holdingOf, memberValue } from './holdings.ts';
 import { branchOnHeld } from './tests.ts';
 
 /** The value of `holder` that is the one value of `member`, a literal or `None`. */

@@ -27,7 +27,7 @@ import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Lowering } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';
-import type { BodyOwner, FieldPassStep, NestedInstance } from '../tables/instances.ts';
+import type { BodyOwner, FieldPassStep, NestedInstance } from '../tables/instances/index.ts';
 import type { EntryHeader } from '../tables/tables.ts';
 import { codeModeOf } from './modes.ts';
 
