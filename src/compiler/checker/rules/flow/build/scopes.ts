@@ -4,7 +4,7 @@
  * the locals in each scope it leaves, innermost first.
  */
 
-import type { Loop } from '../../../../syntax/statements/index.ts';
+import type { Loop } from '../../../../syntax/statements/loops.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { BlockId, Exit, Operation, ValueId } from '../../../surface/flow-ir.ts';
 

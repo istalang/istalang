@@ -12,7 +12,7 @@ import type { ModuleId } from '../../../../program/program.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
-} from '../../../../syntax/declarations/index.ts';
+} from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { declaredOwnerOf, type StaticOwner } from '../../../types/written/named-types.ts';
 

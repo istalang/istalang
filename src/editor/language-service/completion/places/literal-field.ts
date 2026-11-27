@@ -29,14 +29,10 @@ import type {
 } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import { itemName } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import type { Token } from '../../../../compiler/syntax/tokens/index.ts';
-import {
-  childrenOf,
-  nodesAt,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
+import { childrenOf, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
 import { indentationAt, lineStartAt } from '../../../../foundation/text/line-map.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';

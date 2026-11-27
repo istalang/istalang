@@ -29,12 +29,10 @@ import type { WellKnownDeclaration } from '../../../../foundation/language/well-
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../../program/program.ts';
-import type {
-  Declaration,
-  ExternStructDeclaration,
-  Field,
-  FunctionDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { Field } from '../../../syntax/declarations/fields.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../../syntax/declarations/index.ts';
+import type { ExternStructDeclaration } from '../../../syntax/declarations/structs.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';

@@ -2,10 +2,8 @@
 import { disposeFunction } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import { entryFunction } from '../../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../../program/program.ts';
-import {
-  type FunctionDeclaration,
-  typeParametersOf,
-} from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { declaredOwnerOf } from '../../../types/written/named-types.ts';

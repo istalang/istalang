@@ -13,10 +13,8 @@
  * - **A `dispose`,** which the runtime runs on any value of its type (design.md §5.5).
  */
 
-import type {
-  ContextConstantDeclaration,
-  FunctionDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FlowFunction } from '../../surface/flow-ir.ts';

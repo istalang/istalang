@@ -7,7 +7,7 @@
  * requirement's origin is the meet, whose instance chooses the witness.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { traitAsAny } from '../parts/substitution.ts';
 import type { ComputedType } from '../type/computed-types.ts';

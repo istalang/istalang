@@ -4,7 +4,7 @@
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Identifier, QualifiedName } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

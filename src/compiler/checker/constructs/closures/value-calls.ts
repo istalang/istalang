@@ -16,7 +16,7 @@
  *   scope, and is fitted, or reported, once it settles, with every type as it settled.
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import {

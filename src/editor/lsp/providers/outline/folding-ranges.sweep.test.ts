@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FoldingRangeRequest } from 'vscode-languageserver/node';
-import { extentIn, nodesUnder, type SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
+import type { SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
+import { extentIn, nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import { allTokensOf } from '../../../language-service/reading/tokens.ts';

@@ -16,7 +16,7 @@ import {
   type GenericDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';

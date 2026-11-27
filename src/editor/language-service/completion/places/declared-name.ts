@@ -19,11 +19,9 @@ import {
   entityType,
   staticOwnerOf,
 } from '../../../../compiler/checker/types/written/named-types.ts';
-import type {
-  DeclaredField,
-  FunctionDeclaration,
-  Variant,
-} from '../../../../compiler/syntax/declarations/index.ts';
+import type { DeclaredField } from '../../../../compiler/syntax/declarations/fields.ts';
+import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/functions.ts';
+import type { Variant } from '../../../../compiler/syntax/declarations/type-declarations.ts';
 import type { Word } from '../../../../compiler/syntax/tokens/grammar-words.ts';
 import {
   followersIn,
@@ -32,7 +30,7 @@ import {
   startsOf,
 } from '../../../../compiler/syntax/tokens/modifiers.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
-import type { FieldDeclaration } from '../../../../compiler/syntax/types/index.ts';
+import type { FieldDeclaration } from '../../../../compiler/syntax/types/structs.ts';
 import { receiverParameter } from '../../../../foundation/language/well-known/index.ts';
 import { textOf } from '../../../../foundation/text/span.ts';
 import type { Candidate } from '../candidate.ts';

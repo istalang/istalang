@@ -15,9 +15,9 @@ import { createSourceText } from '../../foundation/text/source-text.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
 import { parse, scan } from '../parser/parse.ts';
-import { nodesUnder } from '../syntax/tree/index.ts';
 import { lastName } from '../syntax/tree/node.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
+import { nodesUnder } from '../syntax/tree/traversal.ts';
 import { reported } from './check.test-kit.ts';
 
 /**

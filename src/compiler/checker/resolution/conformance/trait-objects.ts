@@ -20,7 +20,8 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { type FunctionDeclaration, typeParametersOf } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { MemberConversion, TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';

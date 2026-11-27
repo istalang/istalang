@@ -25,12 +25,12 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo.ts';
+import { isMethod } from '../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import {
-  type FunctionDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
-import { isMethod } from '../../../syntax/declarations/methods.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';

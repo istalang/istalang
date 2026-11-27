@@ -5,10 +5,8 @@
  * too). A recursive alias's shape is reported at the field, any other body at the alias.
  */
 
-import type {
-  StructDeclaration,
-  TypeAliasDeclaration,
-} from '../../../../syntax/declarations/index.ts';
+import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
+import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { holdsItself, selfHoldingField } from '../../../types/properties/finiteness.ts';

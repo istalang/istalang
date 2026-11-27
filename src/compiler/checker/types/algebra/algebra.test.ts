@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { checkProgram } from '../../check.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';

@@ -11,8 +11,8 @@ import { invalidPrograms, runPrograms } from '../../../../../test/corpus/program
 import { slowTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
 import type { Call } from '../../../../compiler/syntax/expressions/calls/index.ts';
-import { nodesUnder } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';
 import { type MainProgram, mainProgram, programAt } from '../../language-service.test-kit.ts';
 import { completionsAt } from '../index.ts';
 

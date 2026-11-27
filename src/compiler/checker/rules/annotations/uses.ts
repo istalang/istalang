@@ -3,7 +3,7 @@
  * after checking the module, so checking a use never recursively demands its own annotations.
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckedModule } from '../../contexts/context.ts';
 import type { MadeCall } from '../../surface/resolved-call.ts';

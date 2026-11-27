@@ -9,9 +9,12 @@
  * function type a lambda is expected as.
  */
 
-import { type Pattern, type StructPattern, targetNames } from '../../patterns.ts';
+import type { Pattern } from '../../patterns/index.ts';
+import { targetNames } from '../../patterns/readings.ts';
+import type { StructPattern } from '../../patterns/structs.ts';
 import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
-import { type NamedType, type TypeNode, unparenthesizedType } from '../../types/index.ts';
+import type { NamedType, TypeNode } from '../../types/index.ts';
+import { unparenthesizedType } from '../../types/readings.ts';
 import type { Expression } from '../index.ts';
 
 /** What a diagnostic about `parameter` points at: its name, or else the pattern it is instead. */

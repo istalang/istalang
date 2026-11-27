@@ -6,8 +6,8 @@
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import { isMain } from '../../syntax/declarations/starts.ts';
+import { isMain } from '../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import { awaits } from '../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';

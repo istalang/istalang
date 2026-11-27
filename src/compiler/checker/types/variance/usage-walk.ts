@@ -6,7 +6,8 @@
  * making it invariant. variance.ts runs it to a fixpoint.
  */
 
-import type { TraitDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import {
   type RecursiveGraph,
   type RecursiveType,

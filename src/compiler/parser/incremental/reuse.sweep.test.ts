@@ -10,9 +10,10 @@ import { describe, expect, it } from 'vitest';
 import { memo } from '../../../foundation/structures/memo.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
 import type { Token } from '../../syntax/tokens/index.ts';
-import { bodyOf, extentIn, nodesUnder, type SyntaxTree } from '../../syntax/tree/index.ts';
+import { bodyOf, type SyntaxTree } from '../../syntax/tree/index.ts';
 import type { Segment } from '../../syntax/tree/positions.ts';
 import { spanIn } from '../../syntax/tree/positions.ts';
+import { extentIn, nodesUnder } from '../../syntax/tree/traversal.ts';
 import { dump, spanViolations, strayBodies } from '../../syntax/tree/tree.test-kit.ts';
 import {
   applied,

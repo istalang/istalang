@@ -27,14 +27,13 @@
 import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import type { Entity, VariantNaming } from '../../../../../binder/entities.ts';
-import { hasDefault, isRestField } from '../../../../../syntax/declarations/index.ts';
+import { hasDefault, isRestField } from '../../../../../syntax/declarations/fields.ts';
+import type { Pattern, PatternPart } from '../../../../../syntax/patterns/index.ts';
 import type {
   NamedPatternArgument,
-  Pattern,
-  PatternPart,
   StructPattern,
   VariantCallPattern,
-} from '../../../../../syntax/patterns.ts';
+} from '../../../../../syntax/patterns/structs.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../../syntax/types/index.ts';

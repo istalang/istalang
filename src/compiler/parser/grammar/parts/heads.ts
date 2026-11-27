@@ -31,7 +31,8 @@ import {
   strongerOf,
 } from '../../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import { type NamedType, namedTypeText } from '../../../syntax/types/index.ts';
+import type { NamedType } from '../../../syntax/types/index.ts';
+import { namedTypeText } from '../../../syntax/types/readings.ts';
 import type { CursorToken } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';

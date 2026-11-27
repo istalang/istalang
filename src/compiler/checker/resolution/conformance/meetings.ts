@@ -8,7 +8,7 @@
  * giving it (§8.2), chosen as a witness is and a witness of the constraint as its functions' are.
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';

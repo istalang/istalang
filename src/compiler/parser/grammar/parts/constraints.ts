@@ -26,8 +26,8 @@ import type {
   EntryField,
   FieldEntry,
   StructConstraint,
-  TypeNode,
-} from '../../../syntax/types/index.ts';
+} from '../../../syntax/types/constraints.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { type ItemRules, parseItemEntries } from '../../layout/index.ts';
 import { atPostfix, continues, eatContinuing } from '../../layout/item-breaks.ts';

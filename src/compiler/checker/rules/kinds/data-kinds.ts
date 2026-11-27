@@ -32,20 +32,19 @@ import {
   declaredFunctionName,
   isFieldsFunction,
 } from '../../../syntax/declarations/field-defaults.ts';
-import {
-  type ContextConstantDeclaration,
-  type DeclaredStruct,
-  type EnumDeclaration,
-  type FunctionDeclaration,
-  typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
+import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
+import type { EnumDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { isOverFields } from '../../../syntax/statements/readings.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';
-import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { functionName, hasHead } from '../../resolution/applying/call-kinds.ts';

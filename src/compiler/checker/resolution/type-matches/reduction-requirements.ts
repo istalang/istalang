@@ -29,19 +29,18 @@
 
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
+import type { AssociatingDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import {
   type FieldsFunction,
   fieldsFunctionsOf,
 } from '../../../syntax/declarations/field-defaults.ts';
-import {
-  type AssociatingDeclaration,
-  type FunctionDeclaration,
-  type TypeAliasDeclaration,
-  typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
-import { nodesUnder, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { isWrittenType } from '../../../syntax/types/index.ts';
+import { nodesUnder } from '../../../syntax/tree/traversal.ts';
+import { isWrittenType } from '../../../syntax/types/readings.ts';
 import type { CheckerContext, CheckerNote, Instantiable } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';

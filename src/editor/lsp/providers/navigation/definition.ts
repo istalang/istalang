@@ -8,8 +8,8 @@
 
 import type { LocationLink } from 'vscode-languageserver/node';
 import { programModule } from '../../../../compiler/program/program.ts';
-import { extentIn } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
+import { extentIn } from '../../../../compiler/syntax/tree/traversal.ts';
 import { nameAt } from '../../../language-service/navigation/declarations.ts';
 import { declaringNodeOf } from '../../../language-service/reading/declaring-node.ts';
 import { documentOffset, locationOf, rangeOf, uriOf } from '../../locations.ts';

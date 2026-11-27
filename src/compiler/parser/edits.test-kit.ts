@@ -11,9 +11,10 @@
 import { globSync, readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { invalidPrograms, runPrograms } from '../../../test/corpus/programs.ts';
-import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
-import { bodyOf, nodesUnder, type SyntaxNode, type SyntaxTree } from '../syntax/tree/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import { bodyOf, type SyntaxNode, type SyntaxTree } from '../syntax/tree/index.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
+import { nodesUnder } from '../syntax/tree/traversal.ts';
 
 /** A module's text, named for a test's title. */
 interface ModuleText {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { typeText } from '../types/text/type-text.ts';
 import { checkedMain } from './lookup.test-kit.ts';

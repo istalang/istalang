@@ -11,12 +11,8 @@ import {
   isModuleDirective,
   type ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
-import {
-  extentIn,
-  nodesUnder,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
+import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
 import { lineMapOf, splitLines } from '../foundation/text/line-map.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';

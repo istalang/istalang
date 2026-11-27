@@ -2,7 +2,7 @@
  * Calls reached on several routes are one candidate; a listing retains distinct public names. */
 import { distinctItems, sameItems } from '../../foundation/structures/equality.ts';
 import { memo } from '../../foundation/structures/memo.ts';
-import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { NameBinding, NamedFunction, NameOrigin } from './bindings.ts';
 
 export const declarationOrigins: readonly NameOrigin[] = ['declaration'];

@@ -3,7 +3,7 @@
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { namedFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/program.ts';
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type ComputedType, isComputed } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';

@@ -6,7 +6,7 @@
  * inside `resolution/` point strictly downward.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import type { ExactMatch, Inference } from '../../types/inference/infer.ts';

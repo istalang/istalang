@@ -23,7 +23,8 @@
 
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
-import { type FunctionDeclaration, typeParametersOf } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { Checker } from '../check.ts';
 import { substitute, substitutionFor } from '../types/parts/substitution.ts';

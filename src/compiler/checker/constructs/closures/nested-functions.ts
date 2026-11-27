@@ -21,7 +21,7 @@
 import {
   type FunctionDeclaration,
   nestedFunctionSpan,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,

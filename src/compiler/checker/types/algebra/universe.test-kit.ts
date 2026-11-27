@@ -11,10 +11,8 @@
 
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import type {
-  FunctionDeclaration,
-  TypeAliasDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { checkedApart } from '../../check.test-kit.ts';
 import type { Checker } from '../../check.ts';
 import type { Fitting } from '../fitting/fit/index.ts';

@@ -8,25 +8,24 @@
  * shows nothing: an outline entry needs a name to be read by.
  */
 
-import type {
-  Declaration,
-  DeclaredField,
-  Variant,
-} from '../../../compiler/syntax/declarations/index.ts';
-import { isMethod } from '../../../compiler/syntax/declarations/methods.ts';
+import type { DeclaredField } from '../../../compiler/syntax/declarations/fields.ts';
+import { isMethod } from '../../../compiler/syntax/declarations/function-roles.ts';
+import type { Declaration } from '../../../compiler/syntax/declarations/index.ts';
 import {
   boundName,
   type ModuleDirective,
 } from '../../../compiler/syntax/declarations/module-directives.ts';
-import { targetNames } from '../../../compiler/syntax/patterns.ts';
-import { extentIn, type SyntaxNode, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import type { Variant } from '../../../compiler/syntax/declarations/type-declarations.ts';
+import { targetNames } from '../../../compiler/syntax/patterns/readings.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import {
   type Identifier,
   type Invalid,
   isMissingName,
 } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import type { FieldDeclaration } from '../../../compiler/syntax/types/index.ts';
+import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
+import type { FieldDeclaration } from '../../../compiler/syntax/types/structs.ts';
 import { staticName } from '../../../foundation/language/static-names.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 

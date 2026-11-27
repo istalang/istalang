@@ -18,7 +18,7 @@
  *   (Rule 14.4), through the alias the pattern names when that is all of them.
  */
 
-import type { Pattern, PatternPart } from '../../../../syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';

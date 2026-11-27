@@ -10,7 +10,8 @@
 
 import type { ModuleId } from '../../program/program.ts';
 import { type FieldsFunction, fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
-import { type FunctionDeclaration, isDefaultOf } from '../../syntax/declarations/index.ts';
+import { isDefaultOf } from '../../syntax/declarations/fields.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { CheckedBody } from '../surface/checked-body.ts';

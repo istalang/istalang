@@ -11,9 +11,12 @@
  */
 
 import type { ModuleId } from '../../program/program.ts';
-import type { EnumDeclaration, TypeAliasDeclaration } from '../../syntax/declarations/index.ts';
+import type {
+  EnumDeclaration,
+  TypeAliasDeclaration,
+} from '../../syntax/declarations/type-declarations.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
-import { unparenthesizedType } from '../../syntax/types/index.ts';
+import { unparenthesizedType } from '../../syntax/types/readings.ts';
 import { type Entity, type NamespaceEntity, type Qualifier, qualifies } from '../entities.ts';
 
 /** What following an alias needs of the linker. */

@@ -25,31 +25,39 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../program/program.ts';
 import type {
   AssociatedType,
-  ContextConstantDeclaration,
-  EnumDeclaration,
-  ExternConstantDeclaration,
-  ExternStructDeclaration,
-  FunctionDeclaration,
   RequiredAssociatedType,
-  SharedStructDeclaration,
-  StructDeclaration,
-  TraitDeclaration,
-  TypeAliasDeclaration,
-  TypeParameter,
-  Variant,
+} from '../syntax/declarations/associated-types.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import type {
+  ContextConstantDeclaration,
+  ExternConstantDeclaration,
 } from '../syntax/declarations/index.ts';
 import type {
   ImportDeclaration,
   ImportedNamespace,
 } from '../syntax/declarations/module-directives.ts';
+import type {
+  ExternStructDeclaration,
+  SharedStructDeclaration,
+  StructDeclaration,
+} from '../syntax/declarations/structs.ts';
+import type {
+  EnumDeclaration,
+  TraitDeclaration,
+  TypeAliasDeclaration,
+  Variant,
+} from '../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../syntax/declarations/type-parameters.ts';
 import type { BlockLambda, Lambda } from '../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Comprehension, FieldHeader } from '../syntax/expressions/collections/index.ts';
 import type { SelectCase } from '../syntax/expressions/control/select.ts';
-import type { AsPattern, BindFieldPattern, NamePattern, RestPattern } from '../syntax/patterns.ts';
-import type { For, VariableDeclaration } from '../syntax/statements/index.ts';
+import type { AsPattern, NamePattern, RestPattern } from '../syntax/patterns/index.ts';
+import type { BindFieldPattern } from '../syntax/patterns/structs.ts';
+import type { VariableDeclaration } from '../syntax/statements/index.ts';
+import type { For } from '../syntax/statements/loops.ts';
 import type { Identifier, NodeOf } from '../syntax/tree/node.ts';
-import { startOf } from '../syntax/tree/positions.ts';
+import { startOf } from '../syntax/tree/span-order.ts';
 
 /**
  * The call of an async function, which the function's name denotes before a `.` inside it (§16):

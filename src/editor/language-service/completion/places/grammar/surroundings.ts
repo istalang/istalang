@@ -9,9 +9,9 @@
  * top-level constant's value, computed when the program compiles (§5.1), runs in no code.
  */
 
-import { isDefaultOf } from '../../../../../compiler/syntax/declarations/index.ts';
+import { isDefaultOf } from '../../../../../compiler/syntax/declarations/fields.ts';
 import { isBlockLambda } from '../../../../../compiler/syntax/expressions/closures/lambdas.ts';
-import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
+import type { Loop } from '../../../../../compiler/syntax/statements/loops.ts';
 import { leadsFunctionBody } from '../../../../../compiler/syntax/statements/readings.ts';
 import { awaits } from '../../../../../compiler/syntax/tokens/modifiers.ts';
 import {

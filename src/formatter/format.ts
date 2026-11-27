@@ -26,14 +26,10 @@
 
 import { type builders, printer as docPrinter } from 'prettier/doc';
 import { parse, scan } from '../compiler/parser/parse.ts';
-import {
-  childrenOf,
-  extentIn,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { spanIn } from '../compiler/syntax/tree/positions.ts';
-import type { AnyGroupings } from '../compiler/syntax/types/index.ts';
+import { childrenOf, extentIn } from '../compiler/syntax/tree/traversal.ts';
+import type { AnyGroupings } from '../compiler/syntax/types/constraints.ts';
 import { handlerOf } from '../foundation/structures/kind-table.ts';
 import { memo } from '../foundation/structures/memo.ts';
 import { lastIndexAtMost } from '../foundation/structures/sorted.ts';

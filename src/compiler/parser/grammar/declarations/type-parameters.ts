@@ -13,9 +13,12 @@
  * read, so the tree shows it, and reported once, over all of it.
  */
 
-import type { TypeParameter, TypeParameters } from '../../../syntax/declarations/index.ts';
+import type {
+  TypeParameter,
+  TypeParameters,
+} from '../../../syntax/declarations/type-parameters.ts';
 import { type VarianceMarker, varianceMarkers } from '../../../syntax/tokens/grammar-words.ts';
-import type { ConstraintNode } from '../../../syntax/types/index.ts';
+import type { ConstraintNode } from '../../../syntax/types/constraints.ts';
 import { parseDelimited } from '../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';

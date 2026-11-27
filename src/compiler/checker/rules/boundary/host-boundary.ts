@@ -12,10 +12,8 @@
  */
 
 import type { ModuleId } from '../../../program/program.ts';
-import type {
-  ExternConstantDeclaration,
-  FunctionDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, useSite } from '../../contexts/use-site.ts';

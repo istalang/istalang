@@ -12,17 +12,16 @@
  */
 
 import { followsConvention, isPrivate, isUnnamed } from '../../../../foundation/language/naming.ts';
-import { type GenericDeclaration, typeParametersOf } from '../../../syntax/declarations/index.ts';
+import {
+  type GenericDeclaration,
+  typeParametersOf,
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
 import { isKeyword } from '../../../syntax/tokens/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type {
-  IndexedType,
-  MappedField,
-  StructType,
-  TypeNode,
-} from '../../../syntax/types/index.ts';
+import type { IndexedType, TypeNode } from '../../../syntax/types/index.ts';
+import type { MappedField, StructType } from '../../../syntax/types/structs.ts';
 import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { KeySource } from '../../surface/checked-field.ts';

@@ -9,10 +9,11 @@
  */
 
 import { isUnnamed } from '../../../../foundation/language/naming.ts';
-import type { AliasBody } from '../../../syntax/declarations/index.ts';
-import type { WildcardPattern } from '../../../syntax/patterns.ts';
+import type { AliasBody } from '../../../syntax/declarations/type-declarations.ts';
+import type { WildcardPattern } from '../../../syntax/patterns/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
-import type { CasePattern, TypeCase, TypeMatch, TypeNode } from '../../../syntax/types/index.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
+import type { CasePattern, TypeCase, TypeMatch } from '../../../syntax/types/type-matches.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { parseBody } from '../../layout/bodies.ts';
 import type { ItemRules } from '../../layout/index.ts';

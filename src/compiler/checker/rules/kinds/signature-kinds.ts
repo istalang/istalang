@@ -22,10 +22,10 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { namedTypeText } from '../../../syntax/types/index.ts';
+import { namedTypeText } from '../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { kindText } from '../../resolution/applying/call-kinds.ts';

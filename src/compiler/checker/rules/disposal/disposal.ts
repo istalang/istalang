@@ -19,12 +19,13 @@
  */
 
 import { disposeFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { callOfCallee } from '../../../syntax/expressions/calls/readings.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';
-import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';
 import type { Disposal } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';

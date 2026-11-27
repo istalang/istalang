@@ -4,7 +4,8 @@
  */
 
 import { builders } from 'prettier/doc';
-import { extentIn, type SyntaxNode } from '../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
+import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import { blankBetween } from '../layout/lists.ts';
 import type { Printer } from '../printer.ts';

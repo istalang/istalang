@@ -15,7 +15,7 @@
 
 import { bindsInPattern } from '../../../foundation/language/naming.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import type { Pattern, PatternPart } from '../../syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../../syntax/patterns/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { VariableEntity, VariableOwner } from '../entities.ts';
 import { holdsNoNames, type LocalBinder, type PatternBindings } from '../module/local-binder.ts';

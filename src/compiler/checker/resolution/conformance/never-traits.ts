@@ -16,7 +16,7 @@
  *   they would judge is a value, of which there is none.
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';

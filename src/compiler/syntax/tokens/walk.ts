@@ -15,7 +15,9 @@ export function visitTokens(tokens: readonly Token[], visit: (token: Token) => v
   }
 }
 
-/** Only slash literals can change token boundaries when the same text is parsed in a new context. */
+/**
+ * Only slash literals can change token boundaries when the same text is parsed in a new context.
+ */
 export function regexTokensIn(tokens: readonly Token[]): readonly RegexToken[] {
   const regexes: RegexToken[] = [];
   visitTokens(tokens, (token) => {

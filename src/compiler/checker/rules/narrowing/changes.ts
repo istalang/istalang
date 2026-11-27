@@ -15,15 +15,17 @@
  *   no more than its being nested.
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
-import type { Block, Loop } from '../../../syntax/statements/index.ts';
+import type { Block } from '../../../syntax/statements/index.ts';
+import type { Loop } from '../../../syntax/statements/loops.ts';
 import { destructures, targetParts } from '../../../syntax/statements/targets.ts';
-import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';
 import { type Reach, reachOf, writtenPath } from './paths.ts';
 
 /** A place in the source a `let` may change at. */

@@ -6,10 +6,8 @@
  * in its body, which declares only associated types.
  */
 
-import type {
-  ExternConstantDeclaration,
-  ExternStructDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
+import type { ExternStructDeclaration } from '../../../syntax/declarations/structs.ts';
 import { headForms } from '../../../syntax/tokens/modifiers.ts';
 import { documentedBy } from '../../layout/docstrings.ts';
 import type { Parser } from '../../parser.ts';

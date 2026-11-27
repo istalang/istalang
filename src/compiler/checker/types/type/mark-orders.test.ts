@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from './index.ts';
 import { markOrder, type QualifierOrder, sendabilityOrder } from './mark-orders.ts';

@@ -16,15 +16,17 @@
 
 import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
 import type { ModuleId } from '../../../../program/program.ts';
+import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
+import type {
+  AliasBody,
+  AliasDeclaration,
+} from '../../../../syntax/declarations/type-declarations.ts';
 import {
-  type AliasBody,
-  type AliasDeclaration,
-  type AssociatedType,
   type TypeParameters,
   typeParametersOf,
-} from '../../../../syntax/declarations/index.ts';
-import { parentOf } from '../../../../syntax/tree/index.ts';
-import type { TypeCase, TypeMatch } from '../../../../syntax/types/index.ts';
+} from '../../../../syntax/declarations/type-parameters.ts';
+import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

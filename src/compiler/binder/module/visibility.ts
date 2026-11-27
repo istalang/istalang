@@ -27,8 +27,9 @@
  */
 
 import { indentationAt, lineStartAt } from '../../../foundation/text/line-map.ts';
-import { nodesAt, parentOf, type SyntaxNode, type SyntaxTree } from '../../syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
+import { nodesAt, parentOf } from '../../syntax/tree/traversal.ts';
 import { type LocalEntity, Scope, type ScopeSnapshot } from './scope.ts';
 
 /** A scope state, noted for a node from where `start` starts on. */

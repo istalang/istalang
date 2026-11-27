@@ -14,7 +14,10 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import { type TypeParameter, typeParametersOf } from '../../../syntax/declarations/index.ts';
+import {
+  type TypeParameter,
+  typeParametersOf,
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { foldValue, laidOutView } from '../../types/properties/value-walk.ts';

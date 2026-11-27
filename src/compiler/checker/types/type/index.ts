@@ -47,22 +47,25 @@ import type { PrimitiveName } from '../../../../foundation/language/primitives.t
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TypeEntity } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
+import type { Field } from '../../../syntax/declarations/fields.ts';
+import type {
+  DeclaredStruct,
+  ExternStructDeclaration,
+} from '../../../syntax/declarations/structs.ts';
 import type {
   AliasDeclaration,
-  DeclaredStruct,
   EnumDeclaration,
-  ExternStructDeclaration,
-  Field,
   TraitDeclaration,
   TypeAliasDeclaration,
-  TypeParameter,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { FieldHeader } from '../../../syntax/expressions/collections/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
-import type { RestPattern } from '../../../syntax/patterns.ts';
+import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { StructConstraint, StructType } from '../../../syntax/types/index.ts';
+import type { StructConstraint } from '../../../syntax/types/constraints.ts';
+import type { StructType } from '../../../syntax/types/structs.ts';
 import type { AliasUse, AssociatedUse } from './alias-uses.ts';
 import type {
   AssociatedOfType,

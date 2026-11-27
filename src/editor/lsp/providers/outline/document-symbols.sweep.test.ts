@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type DocumentSymbol, DocumentSymbolRequest } from 'vscode-languageserver/node';
 import type { Declaration } from '../../../../compiler/syntax/declarations/index.ts';
 import { boundName } from '../../../../compiler/syntax/declarations/module-directives.ts';
-import { targetNames } from '../../../../compiler/syntax/patterns.ts';
+import { targetNames } from '../../../../compiler/syntax/patterns/readings.ts';
 import { type Identifier, isMissingName } from '../../../../compiler/syntax/tree/node.ts';
 import { type AnchoredSpan, spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';

@@ -4,7 +4,7 @@
  */
 
 import type { ModuleId } from '../../../../program/program.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';

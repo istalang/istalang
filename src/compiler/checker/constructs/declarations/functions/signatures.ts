@@ -23,10 +23,8 @@ import {
   isFieldsFunction,
   takesArgumentsInOrder,
 } from '../../../../syntax/declarations/field-defaults.ts';
-import {
-  type FunctionDeclaration,
-  typeParametersOf,
-} from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,

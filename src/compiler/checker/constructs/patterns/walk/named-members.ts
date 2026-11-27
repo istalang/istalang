@@ -5,7 +5,7 @@
  * pattern, reporting what selects several members where it must select one.
  */
 
-import type { NamePattern } from '../../../../syntax/patterns.ts';
+import type { NamePattern } from '../../../../syntax/patterns/index.ts';
 import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { comparisonOf } from '../../../surface/equality-fit.ts';

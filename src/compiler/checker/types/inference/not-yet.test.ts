@@ -8,7 +8,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { TraitDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { anyOf, differenceOf, meetOf, unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';

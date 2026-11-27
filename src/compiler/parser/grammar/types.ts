@@ -32,18 +32,17 @@
  * returns unit, as `Setup<E> = async fn(async fn(E))` in §18 shows.
  */
 
-import type { TypeParameter } from '../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../syntax/declarations/type-parameters.ts';
 import type { TypeWord } from '../../syntax/tokens/grammar-words.ts';
 import { headForms, qualifiersOf } from '../../syntax/tokens/modifiers.ts';
-import {
-  type FunctionType,
-  type LiteralType,
-  type ReferenceType,
-  type RestType,
-  type TypeLevel,
-  type TypeNode,
-  typeLevels,
+import type {
+  FunctionType,
+  LiteralType,
+  ReferenceType,
+  RestType,
+  TypeNode,
 } from '../../syntax/types/index.ts';
+import { type TypeLevel, typeLevels } from '../../syntax/types/readings.ts';
 import type { CursorKind } from '../cursor/index.ts';
 import { parseDelimited, parseEnclosed, parseGroup } from '../cursor/recovery.ts';
 import { parserDiagnostics } from '../diagnostics.ts';

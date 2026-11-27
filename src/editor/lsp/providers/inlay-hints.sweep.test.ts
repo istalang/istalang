@@ -9,11 +9,12 @@ import { InlayHintRequest } from 'vscode-languageserver/node';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import { parameterNames } from '../../../compiler/syntax/expressions/closures/parameters.ts';
-import { targetNames } from '../../../compiler/syntax/patterns.ts';
-import { declaredTargets } from '../../../compiler/syntax/statements/targets.ts';
-import { nodesUnder, type SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
+import { targetNames } from '../../../compiler/syntax/patterns/readings.ts';
+import { declaredTargets } from '../../../compiler/syntax/statements/declared-targets.ts';
+import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import {
   programDocuments as documents,
   corpusProgram as program,

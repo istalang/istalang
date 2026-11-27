@@ -20,11 +20,11 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { sameMembers } from '../../../../foundation/structures/equality.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import {
-  type FunctionDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FlowChecker } from '../../surface/checked-body.ts';
 import type { FlowFunction } from '../../surface/flow-ir.ts';

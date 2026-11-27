@@ -9,14 +9,14 @@ import type { Comprehension, FieldHeader } from '../../syntax/expressions/collec
 import type { SelectCase } from '../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { Relation } from '../../syntax/expressions/operators/index.ts';
+import type { ArrayPattern, LiteralPattern } from '../../syntax/patterns/index.ts';
 import type {
-  ArrayPattern,
   CompareFieldPattern,
-  LiteralPattern,
   StructPattern,
   VariantCallPattern,
-} from '../../syntax/patterns.ts';
-import type { For, VariableDeclaration } from '../../syntax/statements/index.ts';
+} from '../../syntax/patterns/structs.ts';
+import type { VariableDeclaration } from '../../syntax/statements/index.ts';
+import type { For } from '../../syntax/statements/loops.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnyType, Type } from '../types/type/index.ts';
 

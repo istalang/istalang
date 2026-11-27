@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { scan } from '../../../compiler/parser/parse.ts';
 import { isKeyword, type Token } from '../../../compiler/syntax/tokens/index.ts';
-import {
-  nodesUnder,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import { corpusDocuments, sharedCorpusClient } from '../corpus-client.test-kit.ts';
 

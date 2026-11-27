@@ -12,9 +12,10 @@
 
 import type { Block } from '../../statements/index.ts';
 import { type FunctionQualifiers, unqualified } from '../../tokens/modifiers.ts';
-import { bodyChildrenOf, type SyntaxNode } from '../../tree/index.ts';
+import type { SyntaxNode } from '../../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
 import type { AnchoredSpan } from '../../tree/positions.ts';
+import { bodyChildrenOf } from '../../tree/traversal.ts';
 import type { TypeNode } from '../../types/index.ts';
 import type { Expression } from '../index.ts';
 import type { Parameter } from './parameters.ts';

@@ -25,9 +25,9 @@ import type {
 import type { ModuleId } from '../../program/program.ts';
 import type {
   AssociatedType,
-  FunctionDeclaration,
   RequiredAssociatedType,
-} from '../../syntax/declarations/index.ts';
+} from '../../syntax/declarations/associated-types.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';

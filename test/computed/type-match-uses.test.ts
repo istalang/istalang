@@ -13,7 +13,7 @@ import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts
 import { substitute, substituteKept } from '../../src/compiler/checker/types/parts/substitution.ts';
 import { unfoldRecursive } from '../../src/compiler/checker/types/type/computed-types.ts';
 import { intType } from '../../src/compiler/checker/types/type/primitives.ts';
-import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
 import { slowTestTimeout } from '../timeouts.ts';
 import { codesOf, resolveWrittenTypes, runMain, spelledTypeOf } from '../written-types.test-kit.ts';
 

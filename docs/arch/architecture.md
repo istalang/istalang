@@ -48,7 +48,7 @@ src/
                         how targets (statements/targets.ts), places (expressions/access/places.ts), optional chains (expressions/access/chains.ts), struct items and parameters
                         (expressions/closures/parameters.ts: a name, a pattern, or both) read as written, the function a declaration's
                         fields read as, a variant's constructor (declarations/field-defaults.ts), a top-level function as what a host may
-                        start reads it (declarations/starts.ts), calls and their trailing lambda, written `g { … }`, `g fn(x): …` or `g f(args)` (expressions/calls.ts, the lambda in expressions/lambdas.ts), a template's text
+                        start reads it (declarations/function-roles.ts), calls and their trailing lambda, written `g { … }`, `g fn(x): …` or `g f(args)` (expressions/calls.ts, the lambda in expressions/lambdas.ts), a template's text
                         when it has no values or tag (expressions/literals/templates.ts), what an indented value's entries say it builds
                         (expressions/literals/indented-values.ts), operator precedence (expressions/operators.ts); a folder per construct
                         whose nodes have readings beside them (declarations/, statements/, types/, expressions/), types/type-matches.ts

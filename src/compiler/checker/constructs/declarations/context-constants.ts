@@ -11,10 +11,8 @@
 
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import type { ModuleId } from '../../../program/program.ts';
-import type {
-  ContextConstantDeclaration,
-  FunctionDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { ContextConstantQueries } from '../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';

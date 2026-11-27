@@ -11,7 +11,7 @@
  * (value-walk.ts), going on only where a value holds its parts by value.
  */
 
-import type { StructDeclaration } from '../../../syntax/declarations/index.ts';
+import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
 import type { FieldMember, Type } from '../type/index.ts';

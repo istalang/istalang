@@ -34,7 +34,7 @@ import type { Substitution } from '../../checker/types/parts/substitution.ts';
 import { traitAsAny } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Lowering } from '../context.ts';
 import type { DeclaredTypes, LoweringChecker } from '../declared-types.ts';
 import { type BodyOwner, ownerInstance } from '../tables/instances.ts';

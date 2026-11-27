@@ -20,7 +20,8 @@ import type { Denotation } from '../../../compiler/checker/surface/denotation.ts
 import { type ModuleId, type Program, programModule } from '../../../compiler/program/program.ts';
 import type { StringLiteral } from '../../../compiler/syntax/expressions/literals/literals.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
-import { spanIn, startTogether } from '../../../compiler/syntax/tree/positions.ts';
+import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { startTogether } from '../../../compiler/syntax/tree/span-order.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { declaringNameOf } from '../reading/declaring-node.ts';
 import { identifierAt, stringLiteralAt } from '../reading/identifier-at.ts';

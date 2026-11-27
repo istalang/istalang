@@ -1,21 +1,19 @@
 /**
- * Targets as written (§4.5): what an assignment's target takes its value apart into, which targets
- * name no variable, and what declares targets (a declaration, a loop, a comprehension, a field
- * loop's header, a parameter), so the binder, the checker and lowering read one destructuring.
+ * Targets as written (§4.5): what an assignment's target takes its value apart into, and which
+ * targets name no variable, so the binder, the checker and lowering read one destructuring. What
+ * declares targets is in declared-targets.ts.
  */
 
 import { isUnnamed } from '../../../foundation/language/naming.ts';
 import { isPlace } from '../expressions/access/places.ts';
-import type { Parameter } from '../expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../expressions/collections/index.ts';
 import type { Expression } from '../expressions/index.ts';
 import { unparenthesized } from '../expressions/index.ts';
 import { itemName, itemValue } from '../expressions/structs/index.ts';
-import { type Pattern, unparenthesizedPattern } from '../patterns.ts';
+import { unparenthesizedPattern } from '../patterns/readings.ts';
 import type { Identifier } from '../tree/node.ts';
 import type { AnchoredSpan } from '../tree/positions.ts';
 import type { NamedType } from '../types/index.ts';
-import type { For, VariableDeclaration } from './index.ts';
+import type { VariableDeclaration } from './index.ts';
 
 /**
  * What a target takes its value apart into, as written (§4.5): a tuple's elements, or a struct's
@@ -111,7 +109,10 @@ export function targetParts(target: Expression): readonly Expression[] {
   }
 }
 
-/** A declaration binding the entire initializer to one name. Parentheses preserve that binding (§4.5). */
+/**
+ * A declaration binding the entire initializer to one name. Parentheses preserve that binding
+ * (§4.5).
+ */
 export function wholeBindingName({ targets }: VariableDeclaration): Identifier | undefined {
   const only = targets.length === 1 ? targets[0] : undefined;
   const pattern = only && unparenthesizedPattern(only);
@@ -121,37 +122,3 @@ export function wholeBindingName({ targets }: VariableDeclaration): Identifier |
     ? pattern.path[0]
     : undefined;
 }
-
-/** What declares targets (`declaredTargets`). */
-export type TargetOwner = VariableDeclaration | For | Comprehension | FieldHeader | Parameter;
-
-/** Whether `node` declares targets, which `declaredTargets` reads. */
-export function ownsTargets<Node extends { readonly kind: string }>(
-  node: Node,
-): node is Extract<Node, TargetOwner> {
-  return targetOwnerKinds.has(node.kind);
-}
-
-/**
- * The targets `owner` declares, which take its value apart (§4.5): a declaration's or loop's, a
- * field loop's key and value, which take apart the pair of a field's name and value, or a
- * parameter's pattern, which takes its argument apart (§6.1).
- */
-export function declaredTargets(owner: TargetOwner): readonly Pattern[] {
-  switch (owner.kind) {
-    case 'FieldHeader':
-      return [owner.key, owner.value];
-    case 'Parameter':
-      return owner.pattern === undefined ? [] : [owner.pattern];
-    default:
-      return owner.targets;
-  }
-}
-
-const targetOwnerKinds: ReadonlySet<string> = new Set<TargetOwner['kind']>([
-  'VariableDeclaration',
-  'For',
-  'Comprehension',
-  'FieldHeader',
-  'Parameter',
-]);

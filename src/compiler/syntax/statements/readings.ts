@@ -1,7 +1,7 @@
 /**
  * Reading statements as the language means them (§7.1, §11.1, §16): a block's tail, which gives its
- * value, the name a `drop` releases, what a construct running over a struct's fields checks once per
- * field, and whether a transient declaration leads its function's body.
+ * value, the name a `drop` releases, what a construct running over a struct's fields checks once
+ * per field, and whether a transient declaration leads its function's body.
  */
 
 import type { FieldComprehension } from '../expressions/collections/index.ts';
@@ -10,7 +10,8 @@ import { unparenthesized } from '../expressions/index.ts';
 import type { StructComprehension } from '../expressions/structs/index.ts';
 import type { SyntaxNode } from '../tree/index.ts';
 import type { Identifier, NodeOf } from '../tree/node.ts';
-import type { Block, Drop, FieldLoop } from './index.ts';
+import type { Block, Drop } from './index.ts';
+import type { FieldLoop } from './loops.ts';
 
 /** The name `drop` releases, parentheses seen through; undefined when it drops a value (§16). */
 export function droppedName(node: Drop): Identifier | undefined {

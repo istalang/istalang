@@ -20,14 +20,11 @@
  */
 
 import { isUnnamed } from '../../../../foundation/language/naming.ts';
-import type { DeclaredField, TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { DeclaredField } from '../../../syntax/declarations/fields.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { Invalid, Missing } from '../../../syntax/tree/node.ts';
-import type {
-  FieldDeclaration,
-  MappedField,
-  StructType,
-  TypeNode,
-} from '../../../syntax/types/index.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
+import type { FieldDeclaration, MappedField, StructType } from '../../../syntax/types/structs.ts';
 import { type Enclosed, parseEnclosed } from '../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { attachAnnotations } from '../../layout/annotations.ts';

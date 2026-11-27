@@ -6,10 +6,8 @@
  * ista code outside any function (§7.1).
  */
 
-import type {
-  ContextConstantDeclaration,
-  FunctionDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { OwnScope } from '../../constructs/closures/function-scope.ts';
 import { type KindLookup, kindOfFunction } from '../../types/marks/function-kinds.ts';
 import type { Type } from '../../types/type/index.ts';

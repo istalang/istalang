@@ -21,14 +21,9 @@
  *   covers it.
  */
 
-import {
-  isTakingApart,
-  type Pattern,
-  type PatternPart,
-  patternHead,
-  type StructPattern,
-  type VariantCallPattern,
-} from '../../../../syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts';
+import { isTakingApart, patternHead } from '../../../../syntax/patterns/readings.ts';
+import type { StructPattern, VariantCallPattern } from '../../../../syntax/patterns/structs.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';

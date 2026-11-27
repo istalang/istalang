@@ -20,7 +20,7 @@ import { testingFunctions } from '../../foundation/language/well-known/testing.t
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Checker } from '../checker/check.ts';
 import { stdModuleIdOf } from '../program/program.ts';
-import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import { listStart, startableOf, startables } from './synthesized/boundary/starts.ts';
 import { entryKeysOf } from './tables/entry-keys.ts';

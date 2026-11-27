@@ -6,7 +6,7 @@
  * camelCase name binds), compared with `==` and acting as a guard for exhaustiveness.
  */
 
-import type { NamePattern } from '../../../../../syntax/patterns.ts';
+import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';

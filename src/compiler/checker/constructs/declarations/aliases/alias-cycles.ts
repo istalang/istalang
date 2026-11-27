@@ -9,7 +9,7 @@ import {
   cyclicEdges,
   type GraphEdge,
 } from '../../../../../foundation/structures/strongly-connected.ts';
-import type { TypeAliasDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 
 export interface AliasReference extends GraphEdge<TypeAliasDeclaration> {

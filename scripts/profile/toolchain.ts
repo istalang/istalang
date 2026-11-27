@@ -15,7 +15,7 @@ import { compileTests, diagnose } from '../../src/compiler/compile.ts';
 import { lower } from '../../src/compiler/lowering/lower.ts';
 import { parse, scan } from '../../src/compiler/parser/parse.ts';
 import { moduleIdOf } from '../../src/compiler/program/program.ts';
-import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
 import { encodeDefinition } from '../../src/definition/definition.ts';
 import { completionsAt } from '../../src/editor/language-service/completion/index.ts';
 import { inlayHintsIn } from '../../src/editor/language-service/inlay-hints.ts';

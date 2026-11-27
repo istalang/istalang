@@ -8,7 +8,7 @@ import type { Entity } from '../../../compiler/binder/entities.ts';
 import type { SignatureParameter, VariantMember } from '../../../compiler/checker/check.ts';
 import type { ReadMember } from '../../../compiler/checker/surface/denotation.ts';
 import type { FieldMember, LiteralType, Type } from '../../../compiler/checker/types/type/index.ts';
-import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
 
 export interface Candidate {
   readonly name: string;

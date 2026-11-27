@@ -37,10 +37,8 @@ import { noSubstitution, type Substitution } from '../../checker/types/parts/sub
 import type { Type } from '../../checker/types/type/index.ts';
 import { literalType } from '../../checker/types/type/primitives.ts';
 import { type ModuleId, programModule } from '../../program/program.ts';
-import type {
-  ContextConstantDeclaration,
-  FunctionDeclaration,
-} from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';

@@ -16,7 +16,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { preludeModule } from '../../stdlib/stdlib-loader.ts';
 import { idOf, moduleAt } from '../program/program.test-kit.ts';
 import { programModule } from '../program/program.ts';
-import { nodesUnder } from '../syntax/tree/index.ts';
+import { nodesUnder } from '../syntax/tree/traversal.ts';
 import {
   boundCorpus,
   boundReport,

@@ -6,8 +6,8 @@ import { checkProgram } from '../checker/check.ts';
 import { writtenFunctionOf } from '../checker/surface/resolved-call.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { type Program, programModule } from '../program/program.ts';
-import { nodesUnder } from '../syntax/tree/index.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
+import { nodesUnder } from '../syntax/tree/traversal.ts';
 import { aliasOccurrencesOf, aliasReplacementsOf, aliasRewriteOf } from './index.ts';
 
 const id = idOf('main');

@@ -12,7 +12,8 @@
  *   makes them known otherwise, so field loops, comprehensions and keys take it as any other.
  */
 
-import type { RestPattern, StructPattern } from '../../../../../syntax/patterns.ts';
+import type { RestPattern } from '../../../../../syntax/patterns/index.ts';
+import type { StructPattern } from '../../../../../syntax/patterns/structs.ts';
 import type { FieldTarget } from '../../../../../syntax/statements/targets.ts';
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';

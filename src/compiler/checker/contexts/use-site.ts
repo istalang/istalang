@@ -10,7 +10,7 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../program/program.ts';
-import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/index.ts';
+import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type Witnesses, witnessCallsOf } from '../surface/resolved-call.ts';

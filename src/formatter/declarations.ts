@@ -9,25 +9,27 @@
  */
 
 import { builders } from 'prettier/doc';
+import { membersAsWritten } from '../compiler/syntax/declarations/associated-types.ts';
 import {
-  type Declaration,
-  type DeclarationPart,
-  type Documented,
   type FunctionDeclaration,
   functionWords,
-  type Module,
-  membersAsWritten,
-  type TypeParameters,
+} from '../compiler/syntax/declarations/functions.ts';
+import type {
+  Declaration,
+  DeclarationPart,
+  Documented,
+  Module,
 } from '../compiler/syntax/declarations/index.ts';
 import type {
   ImportItem,
   ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
+import type { TypeParameters } from '../compiler/syntax/declarations/type-parameters.ts';
 import type { Annotation } from '../compiler/syntax/items.ts';
 import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/modifiers.ts';
 import { bodyOf, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../compiler/syntax/tree/node.ts';
-import { namedTypeText } from '../compiler/syntax/types/index.ts';
+import { namedTypeText } from '../compiler/syntax/types/readings.ts';
 import { opened } from './expressions/indented-values.ts';
 import { importBlock } from './imports.ts';
 import { annotated, docBelow, functionBody, indentedBody } from './layout/bodies.ts';

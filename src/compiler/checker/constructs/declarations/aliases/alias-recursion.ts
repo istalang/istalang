@@ -31,12 +31,13 @@ import type { EntryTable } from '../../../../../foundation/structures/entries/in
 import { nodesReachedFrom } from '../../../../../foundation/structures/reachable.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/program.ts';
+import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import {
-  type TypeAliasDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../../syntax/declarations/index.ts';
-import type { NamedType, TypeMatch, TypeNode } from '../../../../syntax/types/index.ts';
+} from '../../../../syntax/declarations/type-parameters.ts';
+import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
+import type { TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

@@ -18,7 +18,7 @@ import { nameableField } from '../../../../compiler/checker/surface/checked-fiel
 import { constructorField } from '../../../../compiler/checker/surface/named-variants.ts';
 import { writtenFunctionOf } from '../../../../compiler/checker/surface/resolved-call.ts';
 import type { ModuleId } from '../../../../compiler/program/program.ts';
-import { isMethod } from '../../../../compiler/syntax/declarations/methods.ts';
+import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import {
   argumentParameterAt,
   type CallAt,

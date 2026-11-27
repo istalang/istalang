@@ -6,10 +6,8 @@
  */
 
 import { mappedItems } from '../../../../foundation/structures/equality.ts';
-import type {
-  SharedStructDeclaration,
-  TypeAliasDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { SharedStructDeclaration } from '../../../syntax/declarations/structs.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Type } from './index.ts';
 
 /** The alias a type was written through, with the arguments it was given there (§4.6). */

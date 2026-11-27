@@ -22,19 +22,21 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/program.ts';
+import type {
+  AssociatingDeclaration,
+  RequiredAssociatedType,
+} from '../../../syntax/declarations/associated-types.ts';
 import { fieldsFunctionOf } from '../../../syntax/declarations/field-defaults.ts';
+import { isMain } from '../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../../syntax/declarations/index.ts';
+import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
+import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import {
-  type AliasDeclaration,
-  type AssociatingDeclaration,
-  type Declaration,
-  type DeclaredStruct,
-  type FunctionDeclaration,
   type GenericDeclaration,
-  type RequiredAssociatedType,
   type TypeParameter,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
-import { isMain } from '../../../syntax/declarations/starts.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Annotatable } from '../../../syntax/items.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';

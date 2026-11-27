@@ -25,7 +25,7 @@
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { boundTypeEntity, type Entity } from '../../../binder/entities.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Checker } from '../../check.ts';
 import type { AlgebraRules } from '../algebra/algebra-rules.ts';
 import { coverJudged } from '../algebra/coverage.ts';

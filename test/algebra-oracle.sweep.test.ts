@@ -20,7 +20,7 @@ import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import type { TypeRules } from '../src/compiler/checker/types/type/type-rules.ts';
 import { compiledEncoded } from '../src/compiler/compile.test-kit.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
-import type { TypeAliasDeclaration } from '../src/compiler/syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../src/compiler/syntax/declarations/type-declarations.ts';
 import { decodeJson } from '../src/definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../src/runtime/runtime.test-kit.ts';
 import { slowTestTimeout } from './timeouts.ts';

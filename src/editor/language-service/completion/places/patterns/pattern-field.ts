@@ -6,7 +6,7 @@
  */
 
 import { nameableField } from '../../../../../compiler/checker/surface/checked-field.ts';
-import type { StructPattern } from '../../../../../compiler/syntax/patterns.ts';
+import type { StructPattern } from '../../../../../compiler/syntax/patterns/structs.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder.ts';

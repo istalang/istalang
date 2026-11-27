@@ -37,7 +37,7 @@ import type {
 } from '../../checker/types/type/index.ts';
 import { persistenceOf } from '../../checker/types/type/mark-orders.ts';
 import { literalText } from '../../checker/types/type/primitives.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../declared-types.ts';

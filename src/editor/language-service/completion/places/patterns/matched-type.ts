@@ -21,7 +21,7 @@ import {
   type HeadedPattern,
   isTakingApart,
   patternHead,
-} from '../../../../../compiler/syntax/patterns.ts';
+} from '../../../../../compiler/syntax/patterns/readings.ts';
 import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Cursor } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder.ts';

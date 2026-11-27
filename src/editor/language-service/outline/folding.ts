@@ -18,14 +18,10 @@
  */
 
 import type { Token } from '../../../compiler/syntax/tokens/index.ts';
-import {
-  extentIn,
-  nodesUnder,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { extentIn, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
 import { type LineMap, lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Span } from '../../../foundation/text/span.ts';

@@ -4,7 +4,10 @@
  * disagreed, can't be inferred; calls and literals report it alike.
  */
 
-import type { GenericDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
+import type {
+  GenericDeclaration,
+  TypeParameter,
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import type { OpenKey, Type } from '../type/index.ts';

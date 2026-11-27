@@ -17,8 +17,8 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import { nodesUnder } from '../../../syntax/tree/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { Kept } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

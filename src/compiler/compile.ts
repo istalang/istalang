@@ -27,9 +27,9 @@ import { anyGroupingsIn } from './checker/types/written/any-grouping.ts';
 import { lower, lowerTests, type Suite } from './lowering/lower.ts';
 import { type ModuleId, type Program, programModule } from './program/program.ts';
 import { literalDiagnostics } from './program/std-literals.ts';
-import type { FunctionDeclaration } from './syntax/declarations/index.ts';
-import { isMain } from './syntax/declarations/starts.ts';
-import type { AnyGroupings } from './syntax/types/index.ts';
+import { isMain } from './syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
+import type { AnyGroupings } from './syntax/types/constraints.ts';
 
 export interface ModuleDiagnostics {
   readonly source: SourceText;

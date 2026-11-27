@@ -1,5 +1,8 @@
-/** A grammar-directed scan exposes its token prefix as lookahead. Selecting a regex replaces
- * the slash punctuator and any lookahead inside its body. Failed parser probes restore that choice. */
+/**
+ * A grammar-directed scan exposes its token prefix as lookahead. Selecting a regex replaces the
+ * slash punctuator and any lookahead inside its body. Failed parser probes restore that choice.
+ */
+
 import type { Token } from './index.ts';
 
 export interface SlashGoals {
@@ -11,5 +14,7 @@ export interface SlashGoals {
   readonly reset: (mark: number) => void;
 }
 
-/** The grammar's lexical goal for one token list. An interpolation has a single-expression origin. */
+/**
+ * The grammar's lexical goal for one token list. An interpolation has a single-expression origin.
+ */
 export type ResolveSlashGoals = (goals: SlashGoals, valueOrigin?: number) => void;

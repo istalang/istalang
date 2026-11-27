@@ -15,7 +15,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { programOf } from '../../../program/program.test-kit.ts';
 import { programModule, stdModuleIdOf } from '../../../program/program.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { checkedApart, reported } from '../../check.test-kit.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';

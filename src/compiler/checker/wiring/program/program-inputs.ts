@@ -36,9 +36,11 @@ import {
   mayNamePrivate,
   programModule,
 } from '../../../program/program.ts';
-import type { EnumDeclaration, FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ImportItem } from '../../../syntax/declarations/module-directives.ts';
-import { ancestorsOf, bodyOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { EnumDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import { bodyOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import { ancestorsOf } from '../../../syntax/tree/traversal.ts';
 import type { CheckerNote, ProgramInputs } from '../../contexts/context.ts';
 
 /** Checking's reads of `program`, recorded in `entries`. */

@@ -33,8 +33,9 @@ import {
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { operatorLevels } from '../../../syntax/expressions/operators/precedence.ts';
 import { clauseWordsAfterOperand } from '../../../syntax/tokens/grammar-words.ts';
-import { bodyChildrenOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { isMissingName } from '../../../syntax/tree/node.ts';
+import { bodyChildrenOf } from '../../../syntax/tree/traversal.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { parseBlockBraces } from '../../layout/index.ts';
 import { onOperandLine } from '../../layout/item-breaks.ts';

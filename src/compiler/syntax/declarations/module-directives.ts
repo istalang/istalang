@@ -1,4 +1,7 @@
-/** Imports and re-exports share a path and selection syntax. Their directions give names different scopes (§13.1). */
+/**
+ * Imports and re-exports share a path and selection syntax. Their directions give names different
+ * scopes (§13.1).
+ */
 import { isPrivate } from '../../../foundation/language/naming.ts';
 import type { StringLiteral } from '../expressions/literals/literals.ts';
 import type { Annotatable } from '../items.ts';

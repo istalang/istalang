@@ -6,7 +6,7 @@
  */
 
 import type { ModuleId } from '../../program/program.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';

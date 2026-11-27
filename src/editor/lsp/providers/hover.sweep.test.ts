@@ -14,14 +14,10 @@ import { checkProgram } from '../../../compiler/checker/check.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import type { ModuleId } from '../../../compiler/program/program.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
-import {
-  nodesAt,
-  nodesUnder,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { lastName } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { nodesAt, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../compiler/syntax/types/index.ts';
 import { shownAs } from '../../language-service/hover.ts';
 import {

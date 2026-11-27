@@ -19,11 +19,8 @@
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import {
-  type FunctionDeclaration,
-  type TypeParameter,
-  typeParametersOf,
-} from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { Checker } from '../check.ts';
 import { sameConstraint } from '../types/identity/identity.ts';
 import {

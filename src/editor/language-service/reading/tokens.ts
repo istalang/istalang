@@ -14,7 +14,8 @@ import { isBracketOpener, pairBrackets } from '../../../compiler/parser/cursor/b
 import { scan } from '../../../compiler/parser/parse.ts';
 import type { ScanResult, Token } from '../../../compiler/syntax/tokens/index.ts';
 import { visitTokens } from '../../../compiler/syntax/tokens/walk.ts';
-import { nodesAt, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 

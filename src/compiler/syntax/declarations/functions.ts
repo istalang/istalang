@@ -1,0 +1,59 @@
+/**
+ * Function declaration nodes. A function stays one kind, extern or not, local or top-level, because
+ * its signature is the same either way (index.ts).
+ */
+
+import type { Parameter } from '../expressions/closures/parameters.ts';
+import type { Annotatable } from '../items.ts';
+import type { Block } from '../statements/index.ts';
+import type { FunctionQualifiers } from '../tokens/modifiers.ts';
+import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
+import { type AnchoredSpan, spanAcross } from '../tree/positions.ts';
+import type { NamedType, TypeNode } from '../types/index.ts';
+import type { Documented, Module } from './index.ts';
+import type { TypeParameters } from './type-parameters.ts';
+
+/**
+ * A function: top-level, local, a trait's requirement, or extern. `owner` is the type a static
+ * function is declared on: `Duration` in `fn Duration.zero()`. A getter is declared `fn get name`
+ * (§5.2), read as a field.
+ */
+export interface FunctionDeclaration
+  extends NodeOf<'FunctionDeclaration'>,
+    Annotatable,
+    Documented {
+  readonly isExtern: boolean;
+  readonly isGetter: boolean;
+  readonly qualifiers: FunctionQualifiers;
+  /**
+   * The mark its head names instead of writing `live` or `ista` (proposal 8, Rule 3): a mark
+   * parameter, `M fn`, or a path to one, `Self.Mode fn`.
+   */
+  readonly mark: NamedType | undefined;
+  readonly owner: Identifier | undefined;
+  readonly name: Identifier;
+  readonly typeParameters: TypeParameters;
+  readonly parameters: readonly (Parameter | Invalid)[];
+  readonly returnType: TypeNode | undefined;
+}
+
+/** The words a function's head spells before its name: `fn`, or `fn get` for a getter (§5.2). */
+export function functionWords(declaration: Pick<FunctionDeclaration, 'isGetter'>): string {
+  return declaration.isGetter ? 'fn get' : 'fn';
+}
+
+/**
+ * The text a function nested in a body covers, its header and `body`, which share the body's
+ * segment; a function's own span covers its header alone (../tree/positions.ts).
+ */
+export function nestedFunctionSpan(
+  declaration: FunctionDeclaration,
+  body: Block | undefined,
+): AnchoredSpan {
+  return body === undefined ? declaration.span : spanAcross(declaration.span, body.span);
+}
+
+/** The top-level functions `module` declares, static ones included. */
+export function declaredFunctions(module: Pick<Module, 'items'>): readonly FunctionDeclaration[] {
+  return module.items.filter((item) => item.kind === 'FunctionDeclaration');
+}

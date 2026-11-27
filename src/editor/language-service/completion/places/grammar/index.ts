@@ -13,7 +13,7 @@
  */
 
 import type { Entity } from '../../../../../compiler/binder/entities.ts';
-import { unparenthesizedType } from '../../../../../compiler/syntax/types/index.ts';
+import { unparenthesizedType } from '../../../../../compiler/syntax/types/readings.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';

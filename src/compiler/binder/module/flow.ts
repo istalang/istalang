@@ -20,9 +20,10 @@ import type { ConditionalBranch } from '../../syntax/expressions/control/index.t
 import type { MatchCase } from '../../syntax/expressions/control/match.ts';
 import type { SelectCase } from '../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
-import type { For, While } from '../../syntax/statements/index.ts';
+import type { For, While } from '../../syntax/statements/loops.ts';
 import type { OverFields } from '../../syntax/statements/readings.ts';
-import { type AnchoredSpan, endOf } from '../../syntax/tree/positions.ts';
+import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import { endOf } from '../../syntax/tree/span-order.ts';
 import { typeEntity } from '../entities.ts';
 import type { LocalBinder } from './local-binder.ts';
 import { Scope } from './scope.ts';

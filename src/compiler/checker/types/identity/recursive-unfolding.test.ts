@@ -13,7 +13,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { programModule } from '../../../program/program.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { checkProgram } from '../../check.ts';
 import { unfoldRecursive } from '../type/computed-types.ts';
 import { sameNormalForm } from './identity.ts';

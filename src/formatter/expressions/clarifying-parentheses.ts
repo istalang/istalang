@@ -17,7 +17,8 @@ import {
   binaryOperators,
 } from '../../compiler/syntax/expressions/operators/index.ts';
 import type { PrecedenceLevel } from '../../compiler/syntax/expressions/operators/precedence.ts';
-import { parentOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import { parentOf } from '../../compiler/syntax/tree/traversal.ts';
 
 /** The level of the operation `node` is, for the operations this file wraps; else undefined. */
 function operationLevel(node: SyntaxNode): PrecedenceLevel | undefined {

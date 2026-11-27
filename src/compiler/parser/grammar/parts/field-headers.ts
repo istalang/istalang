@@ -9,12 +9,12 @@
  * parameter, `K in keyof(S)`, as a mapped entry's is: its one target is its name.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type {
   FieldHeader,
   FieldLoopHeader,
 } from '../../../syntax/expressions/collections/index.ts';
-import type { Pattern } from '../../../syntax/patterns.ts';
+import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';

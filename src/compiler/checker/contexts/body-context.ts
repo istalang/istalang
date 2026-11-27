@@ -12,10 +12,8 @@
  */
 
 import type { Entity, VariableEntity } from '../../binder/entities.ts';
-import type {
-  FunctionDeclaration,
-  SharedStructDeclaration,
-} from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { SharedStructDeclaration } from '../../syntax/declarations/structs.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type {
   ArrayLiteral,
@@ -25,15 +23,15 @@ import type {
 import type { Propagate } from '../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { FieldsLiteral } from '../../syntax/expressions/structs/index.ts';
-import type { Pattern, PatternPart } from '../../syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../../syntax/patterns/index.ts';
 import type {
   Assignment,
   Block,
   Break,
   Continue,
-  Loop,
   Statement,
 } from '../../syntax/statements/index.ts';
+import type { Loop } from '../../syntax/statements/loops.ts';
 import type { Identifier, Invalid, NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';

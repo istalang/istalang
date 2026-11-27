@@ -35,12 +35,12 @@ import {
   variantOwners,
 } from '../../../../../compiler/checker/types/written/pattern-types.ts';
 import { casesOf } from '../../../../../compiler/syntax/expressions/control/match.ts';
+import type { Pattern } from '../../../../../compiler/syntax/patterns/index.ts';
+import type { HeadedPattern } from '../../../../../compiler/syntax/patterns/readings.ts';
 import type {
-  HeadedPattern,
-  Pattern,
   PatternArgument,
   StructPattern,
-} from '../../../../../compiler/syntax/patterns.ts';
+} from '../../../../../compiler/syntax/patterns/structs.ts';
 import type { PatternWord } from '../../../../../compiler/syntax/tokens/grammar-words.ts';
 import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import { lastName } from '../../../../../compiler/syntax/tree/node.ts';

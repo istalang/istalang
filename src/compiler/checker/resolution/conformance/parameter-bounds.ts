@@ -19,11 +19,11 @@
  *   call through the trait would have no one type.
  */
 
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type {
   GenericDeclaration,
-  TraitDeclaration,
   TypeParameter,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';

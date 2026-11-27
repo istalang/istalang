@@ -4,7 +4,7 @@
  */
 import type { Handlers } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Pattern, PatternPart } from '../../../../syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts';
 import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import type { PatternTest } from '../../../surface/checked-pattern.ts';
 import { anyShape, guardShape } from '../exhaustiveness/shape-forms.ts';

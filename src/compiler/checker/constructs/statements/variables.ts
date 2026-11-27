@@ -22,7 +22,7 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
-import { targetNames } from '../../../syntax/patterns.ts';
+import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { Assignment, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../syntax/statements/readings.ts';
 import { wholeBindingName } from '../../../syntax/statements/targets.ts';

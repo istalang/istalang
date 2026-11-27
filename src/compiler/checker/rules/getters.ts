@@ -19,8 +19,8 @@
  */
 
 import type { ModuleId } from '../../program/program.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import { isMethod } from '../../syntax/declarations/methods.ts';
+import { isMethod } from '../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import { awaits } from '../../syntax/tokens/modifiers.ts';

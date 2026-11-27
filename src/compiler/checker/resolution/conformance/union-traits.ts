@@ -19,12 +19,12 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction } from '../../../binder/function-names.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import {
-  type FunctionDeclaration,
-  type TraitDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { MembersRequirement } from '../../surface/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';

@@ -13,19 +13,16 @@
  * longer knows, so it reads sources from either side of the change alike.
  */
 
-import type { FunctionDeclaration } from '../../../../src/compiler/syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../src/compiler/syntax/declarations/functions.ts';
 import type { Lambda } from '../../../../src/compiler/syntax/expressions/closures/lambdas.ts';
 import {
   awaits,
   type FunctionQualifiers,
 } from '../../../../src/compiler/syntax/tokens/modifiers.ts';
-import {
-  nodesUnder,
-  parentOf,
-  type SyntaxNode,
-} from '../../../../src/compiler/syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../../src/compiler/syntax/tree/index.ts';
 import { lastName } from '../../../../src/compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../src/compiler/syntax/tree/positions.ts';
+import { nodesUnder, parentOf } from '../../../../src/compiler/syntax/tree/traversal.ts';
 import type {
   FunctionType,
   NamedType,

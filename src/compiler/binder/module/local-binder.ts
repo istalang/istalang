@@ -24,18 +24,17 @@ import { type Convention, isUnnamed } from '../../../foundation/language/naming.
 import { memo, SequenceMemo } from '../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../program/program.ts';
-import {
-  type FunctionDeclaration,
-  isGenericDeclaration,
-  type Module,
-} from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { Module } from '../../syntax/declarations/index.ts';
+import { isGenericDeclaration } from '../../syntax/declarations/type-parameters.ts';
 import type { BlockLambda, Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { Annotatable } from '../../syntax/items.ts';
-import type { Pattern } from '../../syntax/patterns.ts';
-import type { Block, For, VariableDeclaration } from '../../syntax/statements/index.ts';
+import type { Pattern } from '../../syntax/patterns/index.ts';
+import type { Block, VariableDeclaration } from '../../syntax/statements/index.ts';
+import type { For } from '../../syntax/statements/loops.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import {
   type Identifier,

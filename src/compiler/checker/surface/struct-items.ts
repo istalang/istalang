@@ -11,8 +11,8 @@
  * bind by the other, and completion reads what an argument matches by it.
  */
 
-import { isRestField } from '../../syntax/declarations/index.ts';
-import type { OtherFieldsPattern, PatternArgument } from '../../syntax/patterns.ts';
+import { isRestField } from '../../syntax/declarations/fields.ts';
+import type { OtherFieldsPattern, PatternArgument } from '../../syntax/patterns/structs.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { FieldMember } from '../types/type/index.ts';
 

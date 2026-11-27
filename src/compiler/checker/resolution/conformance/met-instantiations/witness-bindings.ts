@@ -5,7 +5,7 @@
  * for every instantiation stands, so one declared for one instantiation says which it is.
  */
 
-import type { TypeParameter } from '../../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';

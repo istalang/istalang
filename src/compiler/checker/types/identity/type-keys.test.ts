@@ -8,7 +8,7 @@
 
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StructDeclaration } from '../../../syntax/declarations/index.ts';
+import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { type NominalEntity, shapeType, type Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';

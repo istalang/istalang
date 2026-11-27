@@ -15,10 +15,12 @@ import {
 import { declarationOrigins, namedFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
-import { type FunctionDeclaration, typeParametersOf } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import { exactDecimalText } from '../../../syntax/expressions/literals/numbers.ts';
-import { parentOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
+import { parentOf } from '../../../syntax/tree/traversal.ts';
 import { declaredOutsideBodies } from '../../constructs/expressions/access/names.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/holding-body.ts';

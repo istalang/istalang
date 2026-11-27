@@ -27,14 +27,11 @@ import {
   type FieldsFunction,
   fieldsFunctionOf,
 } from '../../../../compiler/syntax/declarations/field-defaults.ts';
-import {
-  type FunctionDeclaration,
-  hasDefault,
-  isRestField,
-  typeParametersOf,
-  type Variant,
-} from '../../../../compiler/syntax/declarations/index.ts';
-import { isMethod } from '../../../../compiler/syntax/declarations/methods.ts';
+import { hasDefault, isRestField } from '../../../../compiler/syntax/declarations/fields.ts';
+import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/functions.ts';
+import type { Variant } from '../../../../compiler/syntax/declarations/type-declarations.ts';
+import { typeParametersOf } from '../../../../compiler/syntax/declarations/type-parameters.ts';
 import type { TokenKind } from '../../../../compiler/syntax/tokens/index.ts';
 import { codeTokensOf } from '../../reading/tokens.ts';
 import type { Cursor } from '../cursor.ts';

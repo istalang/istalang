@@ -1,10 +1,11 @@
 /** An alias matches by resolved types. Positional renaming aligns type parameters before bounds, marks or slots are compared. */
+
+import { isMethod } from '../../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
-  type FunctionDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../../syntax/declarations/index.ts';
-import { isMethod } from '../../../../syntax/declarations/methods.ts';
+} from '../../../../syntax/declarations/type-parameters.ts';
 import { awaits } from '../../../../syntax/tokens/modifiers.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';

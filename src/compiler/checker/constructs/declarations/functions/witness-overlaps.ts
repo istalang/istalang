@@ -18,9 +18,9 @@ import type { ModuleId } from '../../../../program/program.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
-  type TraitDeclaration,
-  typeParametersOf,
-} from '../../../../syntax/declarations/index.ts';
+} from '../../../../syntax/declarations/functions.ts';
+import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

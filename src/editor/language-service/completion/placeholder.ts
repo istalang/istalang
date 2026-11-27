@@ -28,21 +28,17 @@ import {
   buildsShared,
   literalNaming,
 } from '../../../compiler/syntax/expressions/structs/built-types.ts';
-import { isTakingApart, patternHead } from '../../../compiler/syntax/patterns.ts';
+import { isTakingApart, patternHead } from '../../../compiler/syntax/patterns/readings.ts';
 import {
   declaredTargets,
   ownsTargets,
   type TargetOwner,
-} from '../../../compiler/syntax/statements/targets.ts';
+} from '../../../compiler/syntax/statements/declared-targets.ts';
 import type { Token, TokenKind } from '../../../compiler/syntax/tokens/index.ts';
-import {
-  extentIn,
-  nodesAt,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
-import { isWrittenType } from '../../../compiler/syntax/types/index.ts';
+import { extentIn, nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
+import { isWrittenType } from '../../../compiler/syntax/types/readings.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { codeTokensOf } from '../reading/tokens.ts';
 import type { Cursor } from './cursor.ts';

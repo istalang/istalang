@@ -51,10 +51,8 @@ import type {
   Type,
 } from '../checker/types/type/index.ts';
 import type { ModuleId } from '../program/program.ts';
-import type {
-  ExternConstantDeclaration,
-  FunctionDeclaration,
-} from '../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import type { ExternConstantDeclaration } from '../syntax/declarations/index.ts';
 import type { Expression } from '../syntax/expressions/index.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';

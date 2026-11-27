@@ -14,8 +14,8 @@ import { wellKnownArguments } from '../../../compiler/checker/types/type/well-kn
 import type { ModuleId } from '../../../compiler/program/program.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
-import { nodesUnder } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';

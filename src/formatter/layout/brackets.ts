@@ -13,7 +13,8 @@
 
 import type { Call } from '../../compiler/syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../compiler/syntax/expressions/closures/lambdas.ts';
-import { childrenOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import { childrenOf } from '../../compiler/syntax/tree/traversal.ts';
 
 /**
  * Where a child stands in its parent, the one list of which delimiters enclose which children:

@@ -18,17 +18,14 @@ import type { Span } from '../../foundation/text/span.ts';
 import type { Bindings } from '../binder/bindings.ts';
 import type { BlockParameter, Entity } from '../binder/entities.ts';
 import type { ModuleId, Program } from '../program/program.ts';
-import type {
-  AliasDeclaration,
-  ContextConstantDeclaration,
-  Declaration,
-  FunctionDeclaration,
-  TypeParameter,
-} from '../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration, Declaration } from '../syntax/declarations/index.ts';
+import type { AliasDeclaration } from '../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../syntax/declarations/type-parameters.ts';
 import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
-import type { FieldDeclaration } from '../syntax/types/index.ts';
+import type { FieldDeclaration } from '../syntax/types/structs.ts';
 import type { AnnotationQueries } from './surface/checked-annotation.ts';
 import type { CheckedBody } from './surface/checked-body.ts';
 import type { KeySource, LiteralKey } from './surface/checked-field.ts';

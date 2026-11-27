@@ -12,7 +12,7 @@
  */
 
 import type { Handlers } from '../../../../../foundation/structures/kind-table.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';

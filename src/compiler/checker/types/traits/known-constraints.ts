@@ -14,7 +14,10 @@
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { AssociatedType, RequiredAssociatedType } from '../../../syntax/declarations/index.ts';
+import type {
+  AssociatedType,
+  RequiredAssociatedType,
+} from '../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameConstraint } from '../identity/identity.ts';
 import { substituteStructConstraint } from '../parts/struct-constraint.ts';

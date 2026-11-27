@@ -6,7 +6,7 @@
 import { isPrimitiveName } from '../../../../foundation/language/primitives.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Entity } from '../../../binder/entities.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { aliasedAs, type DeclaredAliasUse } from '../type/alias-uses.ts';
 import { fnType } from '../type/function-types.ts';
