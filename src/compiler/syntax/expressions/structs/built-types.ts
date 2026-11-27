@@ -6,7 +6,8 @@
  */
 
 import type { SyntaxNode } from '../../tree/index.ts';
-import type { IndentedValue, NewStructLiteral, StructLiteral } from '../index.ts';
+import type { IndentedValue } from '../indented-values/index.ts';
+import type { NewStructLiteral, StructLiteral } from './index.ts';
 
 /** A value literal naming its type: braces after it, or an indented value's `T:`. */
 type NamingLiteral = StructLiteral | NewStructLiteral | IndentedValue;

@@ -23,7 +23,8 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { directFunction } from '../../../binder/function-names.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { binaryOperators, type ImplicitOperator } from '../../../syntax/expressions/operators.ts';
+import type { ImplicitOperator } from '../../../syntax/expressions/operators/calling.ts';
+import { binaryOperators } from '../../../syntax/expressions/operators/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext, ImplicitRecord } from '../../contexts/body-context.ts';

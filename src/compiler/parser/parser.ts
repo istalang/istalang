@@ -32,7 +32,7 @@ import {
   nestedFunctionSpan,
 } from '../syntax/declarations/index.ts';
 import type { Expression } from '../syntax/expressions/index.ts';
-import type { PrecedenceLevel } from '../syntax/expressions/operators.ts';
+import type { PrecedenceLevel } from '../syntax/expressions/operators/precedence.ts';
 import type { Pattern } from '../syntax/patterns.ts';
 import type { Block, Statement } from '../syntax/statements/index.ts';
 import type { ContextualWord, TemplateValue, Token, TokenKind } from '../syntax/tokens/index.ts';

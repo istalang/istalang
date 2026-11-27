@@ -23,11 +23,11 @@
 
 import { parse, scan } from '../../../compiler/parser/parse.ts';
 import { isModuleDirective } from '../../../compiler/syntax/declarations/module-directives.ts';
-import type { Is, IsNot } from '../../../compiler/syntax/expressions/index.ts';
+import type { Is, IsNot } from '../../../compiler/syntax/expressions/control/match.ts';
 import {
   buildsShared,
   literalNaming,
-} from '../../../compiler/syntax/expressions/literals/built-types.ts';
+} from '../../../compiler/syntax/expressions/structs/built-types.ts';
 import { isTakingApart, patternHead } from '../../../compiler/syntax/patterns.ts';
 import {
   declaredTargets,

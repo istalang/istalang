@@ -23,9 +23,9 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import type { Call } from '../../../../syntax/expressions/calls.ts';
+import type { Call } from '../../../../syntax/expressions/calls/index.ts';
+import { callTypeArguments } from '../../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { callTypeArguments } from '../../../../syntax/expressions/readings.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';

@@ -30,8 +30,8 @@ import {
   type FunctionDeclaration,
   typeParametersOf,
 } from '../../syntax/declarations/index.ts';
-import type { FieldLoopHeader } from '../../syntax/expressions/index.ts';
-import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
+import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import type { EntryKeys } from './entry-keys.ts';
 import { qualifiedNameOf, tableKey } from './names.ts';

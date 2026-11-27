@@ -17,7 +17,7 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../foundation/text/span.ts';
-import { annotationPath } from '../../syntax/expressions/readings.ts';
+import { annotationPath } from '../../syntax/expressions/access/index.ts';
 import type { Annotatable, Annotation } from '../../syntax/items.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Invalid } from '../../syntax/tree/node.ts';

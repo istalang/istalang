@@ -10,9 +10,9 @@
  */
 
 import { builders } from 'prettier/doc';
-import type { Call } from '../../compiler/syntax/expressions/calls.ts';
-import type { BlockLambda } from '../../compiler/syntax/expressions/lambdas.ts';
-import { isCamelHead } from '../../compiler/syntax/expressions/readings.ts';
+import type { Call } from '../../compiler/syntax/expressions/calls/index.ts';
+import { isCamelHead } from '../../compiler/syntax/expressions/calls/readings.ts';
+import type { BlockLambda } from '../../compiler/syntax/expressions/closures/lambdas.ts';
 import type { Printer } from '../printer.ts';
 import { bracedBlock } from './branches.ts';
 

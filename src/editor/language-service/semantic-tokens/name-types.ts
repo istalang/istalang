@@ -10,8 +10,8 @@
  */
 
 import { isMethod } from '../../../compiler/syntax/declarations/methods.ts';
+import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
-import { calledName } from '../../../compiler/syntax/expressions/readings.ts';
 import {
   nodesUnder,
   type SyntaxNode,

@@ -19,9 +19,9 @@
  *   and teach it so where they hold and where they fail (proposal 19, Rule 2).
  */
 
-import type { Comparison } from '../../../../syntax/expressions/comparisons.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
+import type { Comparison } from '../../../../syntax/expressions/operators/comparisons.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { NotedTest } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

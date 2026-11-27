@@ -7,7 +7,7 @@
 
 import type { ModuleId } from '../../../program/program.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Locals } from '../../contexts/locals.ts';
 import type { Inference } from '../../types/inference/infer.ts';

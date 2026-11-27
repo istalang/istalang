@@ -9,20 +9,19 @@
 
 import type { Entity } from '../../binder/entities.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import type { Call } from '../../syntax/expressions/calls.ts';
+import type { Call } from '../../syntax/expressions/calls/index.ts';
+import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type {
   ArrayLiteral,
   Comprehension,
-  Expression,
   FieldLoopHeader,
-  FieldsLiteral,
   MapLiteral,
-  Propagate,
   Spread,
-  StructComprehension,
-} from '../../syntax/expressions/index.ts';
-import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+} from '../../syntax/expressions/collections/index.ts';
+import type { Propagate } from '../../syntax/expressions/control/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
+import type { FieldsLiteral, StructComprehension } from '../../syntax/expressions/structs/index.ts';
 import type { Pattern, PatternArgument, PatternPart } from '../../syntax/patterns.ts';
 import type {
   Assignment,

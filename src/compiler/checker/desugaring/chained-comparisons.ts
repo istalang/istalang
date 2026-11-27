@@ -12,8 +12,9 @@
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Binary, ChainedComparison, Expression } from '../../syntax/expressions/index.ts';
-import type { ChainingOperator } from '../../syntax/expressions/operators.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
+import type { ChainingOperator } from '../../syntax/expressions/operators/comparisons.ts';
+import type { Binary, ChainedComparison } from '../../syntax/expressions/operators/nodes.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { spanAcross } from '../../syntax/tree/positions.ts';
 import { type Origin, synthesized } from '../contexts/synthesized.ts';

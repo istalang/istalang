@@ -22,8 +22,8 @@
  *   a `T` is its whole self.
  */
 
+import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { Lambda } from '../../../syntax/expressions/lambdas.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import {

@@ -12,10 +12,8 @@
  */
 
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
-import {
-  binaryOperators,
-  isImplicitOperator,
-} from '../../../../../syntax/expressions/operators.ts';
+import { isImplicitOperator } from '../../../../../syntax/expressions/operators/calling.ts';
+import { binaryOperators } from '../../../../../syntax/expressions/operators/index.ts';
 import type { CompareFieldPattern, LiteralPattern } from '../../../../../syntax/patterns.ts';
 import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';

@@ -12,7 +12,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { type Program, programModule } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import type { Lambda } from '../../../syntax/expressions/lambdas.ts';
+import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import { nodesUnder } from '../../../syntax/tree/index.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';

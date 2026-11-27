@@ -13,14 +13,11 @@
 
 import type { Handlers } from '../../../../../foundation/structures/kind-table.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/index.ts';
-import type {
-  Expression,
-  Index,
-  MemberAccess,
-  TupleElement,
-} from '../../../../syntax/expressions/index.ts';
-import type { Lambda } from '../../../../syntax/expressions/lambdas.ts';
+import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
+import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Literal } from '../../../../syntax/expressions/literals/literals.ts';
+import type { TupleElement } from '../../../../syntax/expressions/literals/tuples.ts';
 import type { Block, Return } from '../../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CoreExpression, Sugar } from '../../../surface/checked-body.ts';

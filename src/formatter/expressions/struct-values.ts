@@ -17,12 +17,12 @@
 
 import { builders } from 'prettier/doc';
 import type {
-  FieldsLiteral,
   IndentedEntry,
   IndentedItem,
   IndentedValue,
   QuotedEntry,
-} from '../../compiler/syntax/expressions/index.ts';
+} from '../../compiler/syntax/expressions/indented-values/index.ts';
+import type { FieldsLiteral } from '../../compiler/syntax/expressions/structs/index.ts';
 import { extentIn, parentOf, type SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { lineStartAt } from '../../foundation/text/line-map.ts';
 import { whitespaceStart } from '../comments/comments.ts';

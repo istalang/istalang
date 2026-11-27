@@ -6,11 +6,11 @@
  * it out (§5.2 "Field order").
  */
 
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type {
-  Expression,
   FieldsLiteral,
   StructComprehension,
-} from '../../../../syntax/expressions/index.ts';
+} from '../../../../syntax/expressions/structs/index.ts';
 import type { LiteralSources } from '../../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';

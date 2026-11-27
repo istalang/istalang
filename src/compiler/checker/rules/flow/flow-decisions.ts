@@ -5,7 +5,8 @@
  * always has. Lowering reads them, so nothing ruled out is lowered.
  */
 
-import type { Expression, Propagate } from '../../../syntax/expressions/index.ts';
+import type { Propagate } from '../../../syntax/expressions/control/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Assignment, Block } from '../../../syntax/statements/index.ts';
 import type { DecisionRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';

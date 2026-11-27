@@ -5,8 +5,8 @@
  * `if ready {` and `if a and ready {` read as written.
  */
 
+import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { Lambda } from '../../../syntax/expressions/lambdas.ts';
 import type { Block } from '../../../syntax/statements/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';

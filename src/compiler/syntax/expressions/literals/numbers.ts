@@ -1,7 +1,7 @@
 /** A numeric producer keeps the integer it proves or the decimal digits a Float spelling wrote.
  * Its semantic identity is independent of the token or expression that supplied it. */
 import type { Expression } from '../index.ts';
-import { unparenthesized } from '../readings.ts';
+import { unparenthesized } from '../index.ts';
 
 export type NumericSource =
   | { readonly kind: 'integer'; readonly value: bigint }
@@ -60,7 +60,9 @@ export function exactDecimalText(spelling: string): string {
   return sign + integral + (fraction === '' ? '' : `.${fraction}`);
 }
 
-/** Equality for reuse of checked digits and inference bounds. Extra spellings remain conservative. */
+/**
+ * Equality for reuse of checked digits and inference bounds. Extra spellings remain conservative.
+ */
 export function sameNumberSource(
   left: NumericSource | undefined,
   right: NumericSource | undefined,

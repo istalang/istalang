@@ -4,9 +4,11 @@
  * discards and dynamic-key targets infer their own representation. The latter also retain the
  * authored producer until the selected field is known. A stored aggregate supplies only its type.
  */
+
+import { freshStructItems } from '../../../syntax/expressions/indented-values/forms.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { freshStructItems } from '../../../syntax/expressions/literals/indented-values.ts';
-import { itemValue, unparenthesized } from '../../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
+import { itemValue } from '../../../syntax/expressions/structs/index.ts';
 import type { Assignment } from '../../../syntax/statements/index.ts';
 import {
   type Destructuring,

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { InlayHintRequest } from 'vscode-languageserver/node';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
-import { parameterNames } from '../../../compiler/syntax/expressions/parameters.ts';
+import { parameterNames } from '../../../compiler/syntax/expressions/closures/parameters.ts';
 import { targetNames } from '../../../compiler/syntax/patterns.ts';
 import { declaredTargets } from '../../../compiler/syntax/statements/targets.ts';
 import { nodesUnder, type SyntaxNode } from '../../../compiler/syntax/tree/index.ts';

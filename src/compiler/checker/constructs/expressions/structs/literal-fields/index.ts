@@ -27,7 +27,7 @@
  */
 
 import { typeParametersOf } from '../../../../../syntax/declarations/index.ts';
-import type { FieldsLiteral } from '../../../../../syntax/expressions/index.ts';
+import type { FieldsLiteral } from '../../../../../syntax/expressions/structs/index.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';

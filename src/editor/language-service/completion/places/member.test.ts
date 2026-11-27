@@ -12,8 +12,8 @@ import { checkProgram } from '../../../../compiler/checker/check.ts';
 import { isOpaque } from '../../../../compiler/checker/types/type/computed-types.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/methods.ts';
-import type { MemberAccess } from '../../../../compiler/syntax/expressions/index.ts';
-import { callOfCallee } from '../../../../compiler/syntax/expressions/readings.ts';
+import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
+import { callOfCallee } from '../../../../compiler/syntax/expressions/calls/readings.ts';
 import {
   ancestorsOf,
   nodesAt,

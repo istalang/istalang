@@ -26,11 +26,11 @@
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import {
   type CompoundAssignment,
   compoundOperator,
-} from '../../../syntax/expressions/operators.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+} from '../../../syntax/expressions/operators/assignments.ts';
 import type { Assignment } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';

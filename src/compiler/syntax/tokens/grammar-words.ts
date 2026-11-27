@@ -13,7 +13,7 @@
  * - A word starts its construct only where what follows lets it: `struct` declares before a name
  *   and starts a literal elsewhere, `type` is a name unless a name follows. The parser decides
  *   that; a list says which words a position may start with at all.
- * - The operator words come from the operator table (../expressions/operators.ts), where each
+ * - The operator words come from the operator table (../expressions/operators/index.ts), where each
  *   operator is spelled once.
  * - Clause words a single construct expects at a fixed point (`elif`, `case`, `by`, `from`) are
  *   that construct's own, not a position's; the contextual ones read after an operand are listed,
@@ -25,7 +25,7 @@ import {
   binaryOperators,
   type UnaryOperator,
   unaryOperators,
-} from '../expressions/operators.ts';
+} from '../expressions/operators/index.ts';
 import { type ContextualWord, isKeyword, type Keyword } from './index.ts';
 import { followersIn, headForms, modifierGroups, startsOf } from './modifiers.ts';
 
@@ -161,7 +161,7 @@ export type PatternWord = (typeof patternWords)[number];
 /**
  * The words that alone may follow each modifier where it stands as one: a head's next modifier or
  * keyword in print order (./modifiers.ts), as in `async fn`, `shared struct` and `sendable async fn`
- * in a type; `transient let`; and `not in` (../expressions/operators.ts) after an
+ * in a type; `transient let`; and `not in` (../expressions/operators/index.ts) after an
  * operand.
  */
 export const followers = {

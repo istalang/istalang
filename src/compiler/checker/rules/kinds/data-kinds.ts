@@ -39,8 +39,8 @@ import {
   type FunctionDeclaration,
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
+import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { defaultValuesOf } from '../../../syntax/expressions/parameters.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { isOverFields } from '../../../syntax/statements/readings.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';

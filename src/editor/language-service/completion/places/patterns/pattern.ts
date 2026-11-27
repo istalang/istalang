@@ -34,7 +34,7 @@ import {
   patternName,
   variantOwners,
 } from '../../../../../compiler/checker/types/written/pattern-types.ts';
-import { casesOf } from '../../../../../compiler/syntax/expressions/readings.ts';
+import { casesOf } from '../../../../../compiler/syntax/expressions/control/match.ts';
 import type {
   HeadedPattern,
   Pattern,

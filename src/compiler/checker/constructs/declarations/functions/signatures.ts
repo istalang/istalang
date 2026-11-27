@@ -27,13 +27,13 @@ import {
   type FunctionDeclaration,
   typeParametersOf,
 } from '../../../../syntax/declarations/index.ts';
-import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { Parameter } from '../../../../syntax/expressions/parameters.ts';
+import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,
   patternNamedType,
   writtenByReference,
-} from '../../../../syntax/expressions/parameters.ts';
+} from '../../../../syntax/expressions/closures/parameters.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { awaits } from '../../../../syntax/tokens/modifiers.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';

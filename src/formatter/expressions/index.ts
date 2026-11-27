@@ -7,16 +7,18 @@
  */
 
 import { builders, utils } from 'prettier/doc';
-import type { Call, CallArgument } from '../../compiler/syntax/expressions/calls.ts';
-import { linkOperator, optionalOperatorOf } from '../../compiler/syntax/expressions/chains.ts';
-import type {
-  Binary,
-  Expression,
-  ExpressionPart,
-  Is,
-  IsNot,
-} from '../../compiler/syntax/expressions/index.ts';
-import { type DeclaredLambda, isBlockLambda } from '../../compiler/syntax/expressions/lambdas.ts';
+import {
+  linkOperator,
+  optionalOperatorOf,
+} from '../../compiler/syntax/expressions/access/chains.ts';
+import type { Call, CallArgument } from '../../compiler/syntax/expressions/calls/index.ts';
+import {
+  type DeclaredLambda,
+  isBlockLambda,
+} from '../../compiler/syntax/expressions/closures/lambdas.ts';
+import type { Is, IsNot } from '../../compiler/syntax/expressions/control/match.ts';
+import type { Expression, ExpressionPart } from '../../compiler/syntax/expressions/index.ts';
+import type { Binary } from '../../compiler/syntax/expressions/operators/nodes.ts';
 import { modifiersText } from '../../compiler/syntax/tokens/modifiers.ts';
 import { childrenOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { asCompact } from '../layout/compact.ts';

@@ -35,7 +35,7 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/index.ts';
 import { isMain } from '../../../syntax/declarations/starts.ts';
-import { parameterSite } from '../../../syntax/expressions/parameters.ts';
+import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Annotatable } from '../../../syntax/items.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';

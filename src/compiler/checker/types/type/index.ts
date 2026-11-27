@@ -57,7 +57,9 @@ import type {
   TypeAliasDeclaration,
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
-import type { Expression, FieldHeader, StructLiteral } from '../../../syntax/expressions/index.ts';
+import type { FieldHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { RestPattern } from '../../../syntax/patterns.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { StructConstraint, StructType } from '../../../syntax/types/index.ts';

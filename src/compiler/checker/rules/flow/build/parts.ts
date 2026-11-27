@@ -12,11 +12,9 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type {
-  Expression,
-  MemberAccess,
-  TupleElement,
-} from '../../../../syntax/expressions/index.ts';
+import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { TupleElement } from '../../../../syntax/expressions/literals/tuples.ts';
 import type { Pattern } from '../../../../syntax/patterns.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../../check.ts';

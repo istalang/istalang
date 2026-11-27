@@ -16,7 +16,7 @@
 
 import type { Entity } from '../../../binder/entities.ts';
 import { blockParameter, namesImplicitParameter } from '../../../binder/entities.ts';
-import { type BlockLambda, isBlockLambda } from '../../../syntax/expressions/lambdas.ts';
+import { type BlockLambda, isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import { fieldChildrenOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses } from '../../../syntax/tree/positions.ts';

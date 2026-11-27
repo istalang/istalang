@@ -15,8 +15,9 @@ import type { WellKnownDeclaration } from '../../../../../foundation/language/we
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { GenericDeclaration, TypeParameter } from '../../../../syntax/declarations/index.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/index.ts';
-import type { ArrayLiteral, Expression, MapLiteral } from '../../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
+import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { type Produced, producedBy } from '../../../rules/agreement.ts';

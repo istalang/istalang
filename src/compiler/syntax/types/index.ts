@@ -15,8 +15,8 @@
  */
 
 import type { TypeParameter } from '../declarations/index.ts';
-import type { Unary } from '../expressions/index.ts';
 import type { Literal } from '../expressions/literals/literals.ts';
+import type { Unary } from '../expressions/operators/nodes.ts';
 import type { Annotatable } from '../items.ts';
 import type { WildcardPattern } from '../patterns.ts';
 import type { FunctionQualifiers } from '../tokens/modifiers.ts';

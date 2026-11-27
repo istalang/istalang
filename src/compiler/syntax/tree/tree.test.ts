@@ -12,7 +12,7 @@ import { specExamples } from '../../../../test/corpus/spec-examples.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 import { parse, scan } from '../../parser/parse.ts';
-import type { Call } from '../expressions/calls.ts';
+import type { Call } from '../expressions/calls/index.ts';
 import {
   bodyOf,
   childrenOf,

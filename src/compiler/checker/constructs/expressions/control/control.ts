@@ -14,7 +14,8 @@
  * `else`.
  */
 
-import type { Expression, If } from '../../../../syntax/expressions/index.ts';
+import type { If } from '../../../../syntax/expressions/control/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { Facts, Outcomes } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

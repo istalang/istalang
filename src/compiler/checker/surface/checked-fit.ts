@@ -4,7 +4,8 @@
  * and an instantiation read them (checked-body.ts `BodyFacts.fitsAt`, `assignedOf`).
  */
 
-import type { Expression, Spread } from '../../syntax/expressions/index.ts';
+import type { Spread } from '../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { Block, Return } from '../../syntax/statements/index.ts';
 import type { Fit } from '../types/fitting/fit/index.ts';

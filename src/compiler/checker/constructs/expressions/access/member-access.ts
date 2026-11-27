@@ -20,8 +20,9 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import { linkOperator } from '../../../../syntax/expressions/chains.ts';
-import type { Expression, Index, MemberAccess } from '../../../../syntax/expressions/index.ts';
+import { linkOperator } from '../../../../syntax/expressions/access/chains.ts';
+import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { type Identifier, isMissingName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext, FieldReadRecord } from '../../../contexts/body-context.ts';

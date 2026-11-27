@@ -17,7 +17,7 @@
  *   whose `:` ends the item's line is told by its case, as a pattern's bare name is (naming.ts):
  *   `- Point:` names the value's type, `- nested:` is a key whose value is the block below. An
  *   item's expression can't itself start with `- `, which would read as a nested item on one line.
- * - Its entries decide what it builds (syntax/expressions/literals/indented-values.ts), so an
+ * - Its entries decide what it builds (syntax/expressions/indented-values/forms.ts), so an
  *   entry that literal can't hold is reported here: items among keys, names among quoted ones.
  * - Nothing follows a value: entries after its `T:` on that line are reported, so are lines after
  *   its block by the block they stand in.
@@ -26,17 +26,17 @@
 import { bindsInPattern } from '../../../../../foundation/language/naming.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
-import type {
-  Expression,
-  IndentedEntry,
-  IndentedItem,
-  IndentedValue,
-} from '../../../../syntax/expressions/index.ts';
 import {
   entriesLeftOut,
   formOf,
   type LiteralForm,
-} from '../../../../syntax/expressions/literals/indented-values.ts';
+} from '../../../../syntax/expressions/indented-values/forms.ts';
+import type {
+  IndentedEntry,
+  IndentedItem,
+  IndentedValue,
+} from '../../../../syntax/expressions/indented-values/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../../syntax/expressions/literals/literals.ts';
 import { isStringKind } from '../../../../syntax/tokens/index.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';

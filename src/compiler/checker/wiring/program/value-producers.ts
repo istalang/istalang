@@ -4,12 +4,12 @@
 import type { Bindings } from '../../../binder/bindings.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import {
   type NumericSource,
   sameNumberSource,
   signedNumberOf,
 } from '../../../syntax/expressions/literals/numbers.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
 import { wholeBindingName } from '../../../syntax/statements/targets.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isValueExpression } from '../../surface/checked-fit.ts';

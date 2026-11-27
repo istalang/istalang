@@ -8,7 +8,8 @@
  * narrowed is read as stored, then into the member it holds there (parts.ts `narrowedRead`).
  */
 
-import type { Expression, MemberAccess } from '../../../../syntax/expressions/index.ts';
+import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
 import type { VariantFieldAt } from '../../../surface/named-variants.ts';

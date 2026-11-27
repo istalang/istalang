@@ -23,7 +23,7 @@
 
 import type { TypeParameter } from '../../../syntax/declarations/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { Pattern } from '../../../syntax/patterns.ts';
 import { parentOf } from '../../../syntax/tree/index.ts';
 import type { StructType, TypeNode } from '../../../syntax/types/index.ts';

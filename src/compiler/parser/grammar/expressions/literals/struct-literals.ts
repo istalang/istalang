@@ -14,12 +14,12 @@
  *   the checker refuses them, naming the call (§5.3).
  */
 
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type {
-  Expression,
   FieldsLiteral,
   StructComprehension,
   StructLiteral,
-} from '../../../../syntax/expressions/index.ts';
+} from '../../../../syntax/expressions/structs/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import { parseDelimited } from '../../../cursor/recovery.ts';

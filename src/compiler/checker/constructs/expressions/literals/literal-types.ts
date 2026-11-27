@@ -1,7 +1,7 @@
 /** A literal in an inferred immutable initializer has its singleton type (§4.3). Its declaration
  * supplies no expected type. Parentheses pass the resulting type through the usual expression path. */
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { literalOrBase } from '../../../types/parts/literal-types.ts';
 import type { LiteralValue, Type } from '../../../types/type/index.ts';

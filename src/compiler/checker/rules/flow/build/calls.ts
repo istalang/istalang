@@ -8,10 +8,10 @@
  * call's trailing lambda (`Call.trailing`, §6.5) is its last argument.
  */
 
-import { argumentValue } from '../../../../syntax/expressions/arguments.ts';
-import type { Call } from '../../../../syntax/expressions/calls.ts';
+import { argumentValue } from '../../../../syntax/expressions/calls/arguments.ts';
+import type { Call } from '../../../../syntax/expressions/calls/index.ts';
+import { calledName, writtenArgumentsOf } from '../../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { calledName, writtenArgumentsOf } from '../../../../syntax/expressions/readings.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { Argument, ValueId } from '../../../surface/flow-ir.ts';
 import { variantOfName } from '../../../surface/named-variants.ts';

@@ -24,7 +24,7 @@ import { literalText } from '../../../compiler/checker/types/type/primitives.ts'
 import { futuresOf } from '../../../compiler/checker/types/type/well-known.ts';
 import { enumsExpected } from '../../../compiler/checker/types/written/named-types.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
-import { literalNaming } from '../../../compiler/syntax/expressions/literals/built-types.ts';
+import { literalNaming } from '../../../compiler/syntax/expressions/structs/built-types.ts';
 import { nodesAt, type SyntaxNode, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';

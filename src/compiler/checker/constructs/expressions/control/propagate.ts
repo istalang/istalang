@@ -5,7 +5,7 @@
  * On a value never none nor a Result, `?` has no exit: it gives the value, warned of as `??` is.
  */
 
-import type { Propagate } from '../../../../syntax/expressions/index.ts';
+import type { Propagate } from '../../../../syntax/expressions/control/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';

@@ -9,10 +9,10 @@ import {
 import { type ModuleId, type Program, programModule } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
 import { importedNames, isModuleDirective } from '../syntax/declarations/module-directives.ts';
-import { argumentValue } from '../syntax/expressions/arguments.ts';
-import type { Call } from '../syntax/expressions/calls.ts';
-import { isOptionallyChained } from '../syntax/expressions/chains.ts';
-import { calledName } from '../syntax/expressions/readings.ts';
+import { isOptionallyChained } from '../syntax/expressions/access/chains.ts';
+import { argumentValue } from '../syntax/expressions/calls/arguments.ts';
+import type { Call } from '../syntax/expressions/calls/index.ts';
+import { calledName } from '../syntax/expressions/calls/readings.ts';
 import { isOverFields } from '../syntax/statements/readings.ts';
 import { ancestorsOf, nodesUnder, type SyntaxTree } from '../syntax/tree/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';

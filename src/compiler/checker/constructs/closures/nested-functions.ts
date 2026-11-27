@@ -22,8 +22,11 @@ import {
   type FunctionDeclaration,
   nestedFunctionSpan,
 } from '../../../syntax/declarations/index.ts';
-import type { Parameter } from '../../../syntax/expressions/parameters.ts';
-import { parameterSite, writtenByReference } from '../../../syntax/expressions/parameters.ts';
+import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
+import {
+  parameterSite,
+  writtenByReference,
+} from '../../../syntax/expressions/closures/parameters.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';

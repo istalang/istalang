@@ -6,15 +6,13 @@
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
-import { argumentValue } from '../../../syntax/expressions/arguments.ts';
-import type { Call, TypeApplication } from '../../../syntax/expressions/calls.ts';
-import type {
-  Expression,
-  MemberAccess,
-  Spread,
-  StructLiteral,
-} from '../../../syntax/expressions/index.ts';
-import { writtenArgumentsOf } from '../../../syntax/expressions/readings.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import { argumentValue } from '../../../syntax/expressions/calls/arguments.ts';
+import type { Call, TypeApplication } from '../../../syntax/expressions/calls/index.ts';
+import { writtenArgumentsOf } from '../../../syntax/expressions/calls/readings.ts';
+import type { Spread } from '../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { FieldSource } from '../../surface/checked-body.ts';
 import { type ConstantForm, formAt } from '../../surface/constant-form.ts';

@@ -39,14 +39,14 @@ import { staticName } from '../../../../foundation/language/static-names.ts';
 import { conversionFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Entity } from '../../../binder/entities.ts';
-import { misplacedArgument } from '../../../syntax/expressions/arguments.ts';
-import type { Call } from '../../../syntax/expressions/calls.ts';
-import type { MemberAccess } from '../../../syntax/expressions/index.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import { misplacedArgument } from '../../../syntax/expressions/calls/arguments.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import {
   calledName,
   callTypeArguments,
   writtenArgumentsOf,
-} from '../../../syntax/expressions/readings.ts';
+} from '../../../syntax/expressions/calls/readings.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

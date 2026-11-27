@@ -21,7 +21,8 @@
 import type { ModuleId } from '../../program/program.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import { isMethod } from '../../syntax/declarations/methods.ts';
-import type { Expression, MemberAccess } from '../../syntax/expressions/index.ts';
+import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import { awaits } from '../../syntax/tokens/modifiers.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import type { CheckerContext } from '../contexts/context.ts';

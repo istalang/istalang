@@ -16,8 +16,8 @@
 import { builders, utils } from 'prettier/doc';
 import { scan } from '../../compiler/parser/parse.ts';
 import type { Docstring } from '../../compiler/syntax/declarations/index.ts';
-import type { TemplateLiteral } from '../../compiler/syntax/expressions/index.ts';
 import type { Literal } from '../../compiler/syntax/expressions/literals/literals.ts';
+import type { TemplateLiteral } from '../../compiler/syntax/expressions/literals/templates.ts';
 import type { Token } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';

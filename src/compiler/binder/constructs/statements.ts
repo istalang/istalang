@@ -14,7 +14,7 @@
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../syntax/expressions/index.ts';
 import { targetNames } from '../../syntax/patterns.ts';
 import type { Block, Statement, VariableDeclaration } from '../../syntax/statements/index.ts';
 import { destructures, targetParts } from '../../syntax/statements/targets.ts';

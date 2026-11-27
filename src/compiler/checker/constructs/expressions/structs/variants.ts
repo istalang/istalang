@@ -24,9 +24,9 @@ import {
   fieldsFunctionOf,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/index.ts';
-import type { Call } from '../../../../syntax/expressions/calls.ts';
-import type { MemberAccess } from '../../../../syntax/expressions/index.ts';
-import { calledName, callTypeArguments } from '../../../../syntax/expressions/readings.ts';
+import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
+import type { Call } from '../../../../syntax/expressions/calls/index.ts';
+import { calledName, callTypeArguments } from '../../../../syntax/expressions/calls/readings.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';

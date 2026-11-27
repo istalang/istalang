@@ -16,7 +16,7 @@ import { writtenFunctionOf } from '../../../compiler/checker/surface/resolved-ca
 import { unwrapped } from '../../../compiler/checker/types/fitting/unwrapped.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
 import type { ModuleId, Program } from '../../../compiler/program/program.ts';
-import { calledName } from '../../../compiler/syntax/expressions/readings.ts';
+import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import { checkedModule } from '../reading/checked-module.ts';
 import { type CallAt, callAt, calleesOf, writtenParameter } from './call-at.ts';
 import { functionTypeSignature, type Signature, signatureOf } from './signatures.ts';

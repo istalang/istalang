@@ -28,8 +28,11 @@
 
 import { memo } from '../../../foundation/structures/memo.ts';
 import type { VariableEntity } from '../../binder/entities.ts';
-import type { Await, Expression, FieldLoopHeader, Select } from '../../syntax/expressions/index.ts';
-import type { Relation } from '../../syntax/expressions/operators.ts';
+import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
+import type { Await } from '../../syntax/expressions/control/index.ts';
+import type { Select } from '../../syntax/expressions/control/select.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
+import type { Relation } from '../../syntax/expressions/operators/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import type { Type } from '../types/type/index.ts';

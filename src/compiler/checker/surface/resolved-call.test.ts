@@ -17,7 +17,7 @@ import { idOf } from '../../program/program.test-kit.ts';
 import { programModule } from '../../program/program.ts';
 import { functionsOf } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import type { Call } from '../../syntax/expressions/calls.ts';
+import type { Call } from '../../syntax/expressions/calls/index.ts';
 import { bodyOf, nodesUnder } from '../../syntax/tree/index.ts';
 import { type Checker, checkProgram } from '../check.ts';
 import type { JoinedBody } from './denotation.ts';

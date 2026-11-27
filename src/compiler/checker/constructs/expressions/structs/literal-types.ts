@@ -9,8 +9,9 @@
 
 import type { Entity, TypeEntity } from '../../../../binder/entities.ts';
 import { type DeclaredStruct, isDeclaredStruct } from '../../../../syntax/declarations/index.ts';
-import type { FieldsLiteral } from '../../../../syntax/expressions/index.ts';
-import { itemName, itemValue, unparenthesized } from '../../../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
+import type { FieldsLiteral } from '../../../../syntax/expressions/structs/index.ts';
+import { itemName, itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { itemField } from '../../../surface/struct-items.ts';

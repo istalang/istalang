@@ -5,7 +5,7 @@
  * one it starts where a name stands. Each parselet lives with its construct family. The words they
  * take are the operand's and the infix ones of syntax/tokens/grammar-words.ts, which completion
  * offers. Binary operators are derived from the precedence table in
- * syntax/expressions/operators.ts, so an operator's level has one home.
+ * syntax/expressions/operators/index.ts, so an operator's level has one home.
  *
  * An infix parselet applies when its level is at least the level being parsed. Operands of a
  * left-associative operator parse one level tighter, so equal levels group to the left. Type
@@ -17,12 +17,14 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import {
   type BinaryOperator,
   binaryOperators,
+  type UnaryOperator,
+  unaryOperators,
+} from '../../../syntax/expressions/operators/index.ts';
+import {
   bindingPower,
   operatorLevels,
   type PrecedenceLevel,
-  type UnaryOperator,
-  unaryOperators,
-} from '../../../syntax/expressions/operators.ts';
+} from '../../../syntax/expressions/operators/precedence.ts';
 import type { InfixWord, OperandWord } from '../../../syntax/tokens/grammar-words.ts';
 import { isKeyword } from '../../../syntax/tokens/index.ts';
 import type { CursorKind } from '../../cursor/index.ts';
@@ -130,7 +132,7 @@ function parseModifiedLambda(parser: Parser): Expression | undefined {
   return headAhead(parser)?.keyword === 'fn' ? parseLambda(parser) : undefined;
 }
 
-/** A parselet per prefix operator of the table in syntax/expressions/operators.ts. */
+/** A parselet per prefix operator of the table in syntax/expressions/operators/index.ts. */
 function unaryParselets(): Record<UnaryOperator, PrefixParselet> {
   return Object.fromEntries(
     (Object.keys(unaryOperators) as UnaryOperator[]).map((operator) => [

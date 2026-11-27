@@ -18,7 +18,7 @@
  *   kind of name: a label, or a place a call's argument passes by reference.
  */
 
-import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/readings.ts';
+import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/calls/readings.ts';
 import { moduleItemWords } from '../../../../../compiler/syntax/items.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
 import {

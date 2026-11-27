@@ -9,7 +9,8 @@
  */
 
 import { panicFunction } from '../../../foundation/language/well-known/implicit-calls.ts';
-import type { Binary, Unwrap } from '../../syntax/expressions/index.ts';
+import type { Unwrap } from '../../syntax/expressions/access/index.ts';
+import type { Binary } from '../../syntax/expressions/operators/nodes.ts';
 import { synthesized } from '../contexts/synthesized.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
 import { besidePossibleNone } from '../types/fitting/unwrapped.ts';

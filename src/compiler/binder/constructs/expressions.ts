@@ -8,15 +8,16 @@
  */
 
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import { argumentValue } from '../../syntax/expressions/arguments.ts';
-import type { CallArgument } from '../../syntax/expressions/calls.ts';
+import { qualifiedPath } from '../../syntax/expressions/access/index.ts';
+import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
+import type { CallArgument } from '../../syntax/expressions/calls/index.ts';
+import { writtenArgumentsOf } from '../../syntax/expressions/calls/readings.ts';
 import type {
-  Expression,
-  FieldsLiteral,
   IndentedEntry,
   IndentedValue,
-} from '../../syntax/expressions/index.ts';
-import { qualifiedPath, writtenArgumentsOf } from '../../syntax/expressions/readings.ts';
+} from '../../syntax/expressions/indented-values/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
+import type { FieldsLiteral } from '../../syntax/expressions/structs/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import {
   bindConditionValue,

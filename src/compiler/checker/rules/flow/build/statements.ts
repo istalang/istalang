@@ -5,7 +5,7 @@
  */
 
 import type { Handlers } from '../../../../../foundation/structures/kind-table.ts';
-import { unparenthesized } from '../../../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type {
   Assignment,
   Block,

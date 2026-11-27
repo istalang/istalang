@@ -5,10 +5,12 @@
  */
 
 import { isUnnamed } from '../../../foundation/language/naming.ts';
-import type { Comprehension, Expression, FieldHeader } from '../expressions/index.ts';
-import type { Parameter } from '../expressions/parameters.ts';
-import { isPlace } from '../expressions/places.ts';
-import { itemName, itemValue, unparenthesized } from '../expressions/readings.ts';
+import { isPlace } from '../expressions/access/places.ts';
+import type { Parameter } from '../expressions/closures/parameters.ts';
+import type { Comprehension, FieldHeader } from '../expressions/collections/index.ts';
+import type { Expression } from '../expressions/index.ts';
+import { unparenthesized } from '../expressions/index.ts';
+import { itemName, itemValue } from '../expressions/structs/index.ts';
 import { type Pattern, unparenthesizedPattern } from '../patterns.ts';
 import type { Identifier } from '../tree/node.ts';
 import type { AnchoredSpan } from '../tree/positions.ts';

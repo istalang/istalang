@@ -28,9 +28,9 @@ import type {
   FunctionDeclaration,
   RequiredAssociatedType,
 } from '../../syntax/declarations/index.ts';
-import type { Call } from '../../syntax/expressions/calls.ts';
-import type { MemberAccess } from '../../syntax/expressions/index.ts';
-import type { Lambda } from '../../syntax/expressions/lambdas.ts';
+import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
+import type { Call } from '../../syntax/expressions/calls/index.ts';
+import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';

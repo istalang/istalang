@@ -15,7 +15,9 @@
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { awaitFunction } from '../../../../../foundation/language/well-known/implicit-calls.ts';
-import type { Await, Expression, SelectCase } from '../../../../syntax/expressions/index.ts';
+import type { Await } from '../../../../syntax/expressions/control/index.ts';
+import type { SelectCase } from '../../../../syntax/expressions/control/select.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

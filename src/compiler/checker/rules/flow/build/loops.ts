@@ -13,7 +13,11 @@
  */
 
 import { stepVariants } from '../../../../../foundation/language/well-known/variants.ts';
-import type { Comprehension, FieldHeader, Spread } from '../../../../syntax/expressions/index.ts';
+import type {
+  Comprehension,
+  FieldHeader,
+  Spread,
+} from '../../../../syntax/expressions/collections/index.ts';
 import type { For, Loop } from '../../../../syntax/statements/index.ts';
 import type { OverFields } from '../../../../syntax/statements/readings.ts';
 import type { FieldPass } from '../../../surface/checked-body.ts';

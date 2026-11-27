@@ -4,9 +4,10 @@
  * call expects of it to its placeholder.
  */
 
-import type { CallArgument } from '../../../syntax/expressions/calls.ts';
-import type { Expression, Spread } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { CallArgument } from '../../../syntax/expressions/calls/index.ts';
+import type { Spread } from '../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkChangedPlace } from '../../resolution/calls/places.ts';
 import type { WrittenArgument } from '../../resolution/calls/resolve/index.ts';

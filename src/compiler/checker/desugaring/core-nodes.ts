@@ -17,9 +17,10 @@ import {
 } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { synthesizedVariable } from '../../binder/entities.ts';
-import type { Call, CallArgument } from '../../syntax/expressions/calls.ts';
-import type { Expression, StructLiteral } from '../../syntax/expressions/index.ts';
+import type { Call, CallArgument } from '../../syntax/expressions/calls/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
+import type { StructLiteral } from '../../syntax/expressions/structs/index.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

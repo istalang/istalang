@@ -26,11 +26,12 @@
  */
 
 import { casedAsType } from '../../../../foundation/language/naming.ts';
-import { misplacedArgument } from '../../../syntax/expressions/arguments.ts';
-import type { Call, CallArgument } from '../../../syntax/expressions/calls.ts';
-import type { Dereference, Expression, Index } from '../../../syntax/expressions/index.ts';
-import { isPlace } from '../../../syntax/expressions/places.ts';
-import { qualifiedPath } from '../../../syntax/expressions/readings.ts';
+import type { Dereference, Index } from '../../../syntax/expressions/access/index.ts';
+import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
+import { isPlace } from '../../../syntax/expressions/access/places.ts';
+import { misplacedArgument } from '../../../syntax/expressions/calls/arguments.ts';
+import type { Call, CallArgument } from '../../../syntax/expressions/calls/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import { fieldChildrenOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';

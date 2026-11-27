@@ -18,8 +18,9 @@
  */
 
 import type { FunctionDeclaration } from '../declarations/index.ts';
-import type { Expression, FieldLoopHeader } from '../expressions/index.ts';
-import type { AssignmentOperator } from '../expressions/operators.ts';
+import type { FieldLoopHeader } from '../expressions/collections/index.ts';
+import type { Expression } from '../expressions/index.ts';
+import type { AssignmentOperator } from '../expressions/operators/assignments.ts';
 import type { Annotatable } from '../items.ts';
 import type { Pattern } from '../patterns.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';

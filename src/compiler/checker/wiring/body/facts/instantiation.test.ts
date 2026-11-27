@@ -13,8 +13,10 @@ import {
   type TypeParameter,
   typeParametersOf,
 } from '../../../../syntax/declarations/index.ts';
-import type { Expression, Match, MemberAccess } from '../../../../syntax/expressions/index.ts';
-import { casesOf } from '../../../../syntax/expressions/readings.ts';
+import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
+import type { Match } from '../../../../syntax/expressions/control/match.ts';
+import { casesOf } from '../../../../syntax/expressions/control/match.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Pattern } from '../../../../syntax/patterns.ts';
 import type { For } from '../../../../syntax/statements/index.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';

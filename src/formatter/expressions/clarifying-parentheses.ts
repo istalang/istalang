@@ -15,8 +15,8 @@ import type { Expression } from '../../compiler/syntax/expressions/index.ts';
 import {
   type BinaryOperator,
   binaryOperators,
-  type PrecedenceLevel,
-} from '../../compiler/syntax/expressions/operators.ts';
+} from '../../compiler/syntax/expressions/operators/index.ts';
+import type { PrecedenceLevel } from '../../compiler/syntax/expressions/operators/precedence.ts';
 import { parentOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 
 /** The level of the operation `node` is, for the operations this file wraps; else undefined. */

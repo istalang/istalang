@@ -10,8 +10,10 @@
  * instead, so it reads as narrowing nothing.
  */
 
-import type { Expression, MemberAccess, TupleElement } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
+import type { TupleElement } from '../../../syntax/expressions/literals/tuples.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { Variants } from '../../contexts/narrowing.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';

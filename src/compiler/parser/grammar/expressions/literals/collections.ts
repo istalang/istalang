@@ -11,12 +11,12 @@
 
 import type {
   Comprehension,
-  Expression,
   FieldComprehension,
   MapEntry,
   MapLiteral,
   Spread,
-} from '../../../../syntax/expressions/index.ts';
+} from '../../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import { type AnchoredSpan, endOf } from '../../../../syntax/tree/positions.ts';
 import { parseCommaSeparated, parseList } from '../../../cursor/recovery.ts';

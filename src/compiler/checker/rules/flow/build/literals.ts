@@ -15,15 +15,17 @@
 import type {
   ArrayLiteral,
   Comprehension,
-  Expression,
   FieldComprehension,
-  FieldsLiteral,
   MapEntry,
   MapLiteral,
   Spread,
+} from '../../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type {
+  FieldsLiteral,
   StructComprehension,
-} from '../../../../syntax/expressions/index.ts';
-import { itemValue } from '../../../../syntax/expressions/readings.ts';
+} from '../../../../syntax/expressions/structs/index.ts';
+import { itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
 import type { Argument, BlockId, ValueId } from '../../../surface/flow-ir.ts';

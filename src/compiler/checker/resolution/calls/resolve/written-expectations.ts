@@ -12,7 +12,7 @@
  *   whose parameter's type is still open expects nothing.
  */
 
-import { endsInTrailingLambda } from '../../../../syntax/expressions/readings.ts';
+import { endsInTrailingLambda } from '../../../../syntax/expressions/calls/readings.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { Inference } from '../../../types/inference/infer.ts';

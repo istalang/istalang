@@ -10,17 +10,11 @@ import type {
   FunctionDeclaration,
   TypeAliasDeclaration,
 } from '../../../../../syntax/declarations/index.ts';
-import type {
-  Expression,
-  FieldItem,
-  FieldsLiteral,
-  Spread,
-} from '../../../../../syntax/expressions/index.ts';
-import {
-  itemName,
-  itemValue,
-  unparenthesized,
-} from '../../../../../syntax/expressions/readings.ts';
+import type { Spread } from '../../../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../../../syntax/expressions/index.ts';
+import type { FieldItem, FieldsLiteral } from '../../../../../syntax/expressions/structs/index.ts';
+import { itemName, itemValue } from '../../../../../syntax/expressions/structs/index.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';

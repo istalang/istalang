@@ -1,7 +1,8 @@
 /**
  * Random operator trees and two printers for them, for the precedence property.
  *
- * Both printers read their levels from syntax/expressions/operators.ts, the table the parser uses:
+ * Both printers read their levels from syntax/expressions/operators/index.ts, the table the parser
+ * uses:
  * - The full printer parenthesizes every operator.
  * - The minimal printer parenthesizes only where the grammar requires it: levels, the operands an
  *   operator refuses without parentheses, `**`'s right-associativity and its refusal of a prefix
@@ -17,18 +18,20 @@
 
 import fc from 'fast-check';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import { isChainingOperator } from '../../../syntax/expressions/operators/comparisons.ts';
 import {
   type BinaryOperator,
   type BinaryOperatorEntry,
   binaryOperators,
+  type UnaryOperator,
+  unaryOperators,
+} from '../../../syntax/expressions/operators/index.ts';
+import {
   bindingPower,
-  isChainingOperator,
   operatorLevels,
   type PrecedenceLevel,
   tighterLevel,
-  type UnaryOperator,
-  unaryOperators,
-} from '../../../syntax/expressions/operators.ts';
+} from '../../../syntax/expressions/operators/precedence.ts';
 import type { Block } from '../../../syntax/statements/index.ts';
 
 type Prefix = UnaryOperator | '*' | 'await';

@@ -17,15 +17,15 @@
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import type { Call } from '../../../syntax/expressions/calls.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
+import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import {
   calledName,
   endsInShortForm,
   endsInTrailingLambda,
-  qualifiedPath,
   writtenArgumentsOf,
-} from '../../../syntax/expressions/readings.ts';
+} from '../../../syntax/expressions/calls/readings.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { BodyContext, ValueCallRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassRecords, PassTable } from '../../contexts/passes.ts';

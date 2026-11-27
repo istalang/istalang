@@ -2,7 +2,7 @@
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import type { FunctionsEntity } from '../../../binder/entities.ts';
 import { namedFunctions } from '../../../binder/function-names.ts';
-import type { MemberAccess } from '../../../syntax/expressions/index.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { Type } from '../../types/type/index.ts';

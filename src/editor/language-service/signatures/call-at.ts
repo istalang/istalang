@@ -21,7 +21,7 @@ import {
   type ResolvedCall,
   writtenFunctionOf,
 } from '../../../compiler/checker/surface/resolved-call.ts';
-import type { Call } from '../../../compiler/syntax/expressions/calls.ts';
+import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
 import type { Token } from '../../../compiler/syntax/tokens/index.ts';
 import { nodesAt, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';

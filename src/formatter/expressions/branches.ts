@@ -11,12 +11,8 @@
  */
 
 import { builders } from 'prettier/doc';
-import type {
-  ConditionalBranch,
-  Expression,
-  ExpressionPart,
-  If,
-} from '../../compiler/syntax/expressions/index.ts';
+import type { ConditionalBranch, If } from '../../compiler/syntax/expressions/control/index.ts';
+import type { Expression, ExpressionPart } from '../../compiler/syntax/expressions/index.ts';
 import type { Block } from '../../compiler/syntax/statements/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { body, indentedBody, opensBody } from '../layout/bodies.ts';

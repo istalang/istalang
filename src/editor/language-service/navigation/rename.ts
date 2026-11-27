@@ -33,8 +33,9 @@ import {
 } from '../../../compiler/program/program.ts';
 import { spellsName } from '../../../compiler/scanner/characters.ts';
 import type { Field } from '../../../compiler/syntax/declarations/index.ts';
-import type { FieldsLiteral, IndentedEntry } from '../../../compiler/syntax/expressions/index.ts';
-import { formOf } from '../../../compiler/syntax/expressions/literals/indented-values.ts';
+import { formOf } from '../../../compiler/syntax/expressions/indented-values/forms.ts';
+import type { IndentedEntry } from '../../../compiler/syntax/expressions/indented-values/index.ts';
+import type { FieldsLiteral } from '../../../compiler/syntax/expressions/structs/index.ts';
 import {
   childrenOf,
   nodesUnder,

@@ -42,9 +42,10 @@ import type {
   ImportDeclaration,
   ImportedNamespace,
 } from '../syntax/declarations/module-directives.ts';
-import type { Comprehension, FieldHeader, SelectCase } from '../syntax/expressions/index.ts';
-import type { BlockLambda, Lambda } from '../syntax/expressions/lambdas.ts';
-import type { Parameter } from '../syntax/expressions/parameters.ts';
+import type { BlockLambda, Lambda } from '../syntax/expressions/closures/lambdas.ts';
+import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
+import type { Comprehension, FieldHeader } from '../syntax/expressions/collections/index.ts';
+import type { SelectCase } from '../syntax/expressions/control/select.ts';
 import type { AsPattern, BindFieldPattern, NamePattern, RestPattern } from '../syntax/patterns.ts';
 import type { For, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier, NodeOf } from '../syntax/tree/node.ts';

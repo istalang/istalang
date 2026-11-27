@@ -14,9 +14,10 @@
  */
 
 import { templateFunctions } from '../../../foundation/language/well-known/implicit-calls.ts';
-import type { Call } from '../../syntax/expressions/calls.ts';
-import type { Expression, TemplateLiteral } from '../../syntax/expressions/index.ts';
+import type { Call } from '../../syntax/expressions/calls/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
+import type { TemplateLiteral } from '../../syntax/expressions/literals/templates.ts';
 import { constantTextOf } from '../../syntax/expressions/literals/templates.ts';
 import { endOf, spanAcross } from '../../syntax/tree/positions.ts';
 import type { BodyContext } from '../contexts/body-context.ts';

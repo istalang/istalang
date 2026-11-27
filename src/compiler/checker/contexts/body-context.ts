@@ -16,15 +16,15 @@ import type {
   FunctionDeclaration,
   SharedStructDeclaration,
 } from '../../syntax/declarations/index.ts';
-import type { Call } from '../../syntax/expressions/calls.ts';
+import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type {
   ArrayLiteral,
-  Expression,
   FieldLoopHeader,
-  FieldsLiteral,
   MapLiteral,
-  Propagate,
-} from '../../syntax/expressions/index.ts';
+} from '../../syntax/expressions/collections/index.ts';
+import type { Propagate } from '../../syntax/expressions/control/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
+import type { FieldsLiteral } from '../../syntax/expressions/structs/index.ts';
 import type { Pattern, PatternPart } from '../../syntax/patterns.ts';
 import type {
   Assignment,

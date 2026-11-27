@@ -7,7 +7,7 @@
 
 import { typeText } from '../../compiler/checker/types/text/type-text.ts';
 import type { ModuleId, Program } from '../../compiler/program/program.ts';
-import { parameterNames } from '../../compiler/syntax/expressions/parameters.ts';
+import { parameterNames } from '../../compiler/syntax/expressions/closures/parameters.ts';
 import { targetNames } from '../../compiler/syntax/patterns.ts';
 import { declaredTargets } from '../../compiler/syntax/statements/targets.ts';
 import {
