@@ -32,8 +32,8 @@ import type {
   ContextConstantDeclaration,
 } from '../../../syntax/declarations/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { functionCallsWithin } from '../../contexts/calls/call-walks.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';

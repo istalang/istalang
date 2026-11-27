@@ -25,8 +25,8 @@ import {
   type TypeParameter,
   typeParametersOf,
 } from '../../../syntax/declarations/type-parameters.ts';
-import type { MembersRequirement } from '../../contexts/calls/call-requirements.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { constraintOn, substitute, traitAsAny } from '../../types/parts/substitution.ts';

@@ -10,9 +10,9 @@ import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckedFunction, NestedFunction } from '../../surface/body/checked-function.ts';
+import type { PropagationExit } from '../../surface/body/propagation.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { BodyContext } from './body-context.ts';
-import type { PropagationExit } from './propagation.ts';
 
 /** The functions a body is checked in, innermost current (constructs/closures/functions.ts). */
 export interface Functions {

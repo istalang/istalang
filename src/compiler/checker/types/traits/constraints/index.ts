@@ -22,9 +22,9 @@ import type { TraitDeclaration } from '../../../../syntax/declarations/type-decl
 import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import type { RequirementOrigin } from '../../../contexts/calls/call-requirements.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { RequirementOrigin } from '../../../surface/calls/call-requirements.ts';
 import { kindOfFunction } from '../../marks/function-kinds.ts';
 import { type Substitution, substitutionFor } from '../../parts/substitution.ts';
 import { plainSend } from '../../type/functions/function-qualifiers.ts';

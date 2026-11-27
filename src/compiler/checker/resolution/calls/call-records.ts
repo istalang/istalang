@@ -6,8 +6,8 @@
  */
 
 import type { CallRecord } from '../../contexts/body/unit-records.ts';
-import type { FunctionNaming, ResolvedSite } from '../../contexts/calls/call-sites.ts';
 import type { Pass, Passes, PassRecords, PassTable } from '../../contexts/passes/passes.ts';
+import type { FunctionNaming, ResolvedSite } from '../../surface/calls/call-sites.ts';
 import type { CallCandidate, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 
 /** The calls one body makes, by site. */

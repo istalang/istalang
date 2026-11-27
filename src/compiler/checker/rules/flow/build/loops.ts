@@ -20,7 +20,7 @@ import type {
 } from '../../../../syntax/expressions/collections.ts';
 import type { For, Loop } from '../../../../syntax/statements/loops.ts';
 import type { OverFields } from '../../../../syntax/statements/readings.ts';
-import type { FieldPass } from '../../../contexts/body/checked-iteration.ts';
+import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import type { BlockId, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';

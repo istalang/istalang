@@ -13,10 +13,10 @@ import type { ModuleId } from '../../program/module-ids.ts';
 import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import { functionCallsWithin } from '../surface/calls/call-walks.ts';
 import type { FunctionCall, Witnesses } from '../surface/calls/resolved-call.ts';
 import { type Substitution, substitutionFor } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';
-import { functionCallsWithin } from './calls/call-walks.ts';
 import type { CheckerContext, Instantiable } from './context.ts';
 
 export interface UseSite {

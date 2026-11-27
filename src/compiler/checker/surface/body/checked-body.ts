@@ -30,25 +30,13 @@ import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { Checker } from '../../check.ts';
-import type {
-  CollectionForm,
-  FieldPass,
-  Iteration,
-  IterationForm,
-} from '../../contexts/body/checked-iteration.ts';
-import type { Propagation } from '../../contexts/body/propagation.ts';
-import type { CoreExpression } from '../../contexts/body/sugars.ts';
-import type {
-  FunctionNaming,
-  ImplicitRole,
-  ResolvedSite,
-} from '../../contexts/calls/call-sites.ts';
-import type { MadeCall, ValueCallMade } from '../../contexts/calls/call-walks.ts';
 import type { Variants } from '../../contexts/narrowing-facts.ts';
 import type { PassRecords } from '../../contexts/passes/passes.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
+import type { FunctionNaming, ImplicitRole, ResolvedSite } from '../calls/call-sites.ts';
+import type { MadeCall, ValueCallMade } from '../calls/call-walks.ts';
 import type { CallCandidate, FunctionCall, ResolvedCall } from '../calls/resolved-call.ts';
 import type { JoinedBody } from '../denotation.ts';
 import type { FieldRead, FieldReading } from '../fields/checked-field.ts';
@@ -61,6 +49,9 @@ import type {
 } from '../patterns/checked-pattern.ts';
 import type { AssignedPart, FitStep, ValueSite } from './checked-fit.ts';
 import type { CheckedFunction, NestedFunction } from './checked-function.ts';
+import type { CollectionForm, FieldPass, Iteration, IterationForm } from './checked-iteration.ts';
+import type { Propagation } from './propagation.ts';
+import type { CoreExpression } from './sugars.ts';
 
 /**
  * Where a struct literal's field, named `field`, gets its value (§5.2): an expression of the
@@ -222,9 +213,8 @@ export interface BodyFacts {
    */
   readonly coreOf: (node: Expression) => CoreExpression | undefined;
   /**
-   * What checking chose a name to denote where binding left it open
-   * (../../contexts/body/chosen-names.ts): a bare variant, by the type expected of it (§5.3); a
-   * block's `it`, by its arity (§6.5).
+   * What checking chose a name to denote where binding left it open (chosen-names.ts): a bare
+   * variant, by the type expected of it (§5.3); a block's `it`, by its arity (§6.5).
    */
   readonly chosenEntityOf: (name: Identifier) => Entity | undefined;
   /** The functions a call site chose among, in the order considered; none where nothing was. */

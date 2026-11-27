@@ -8,9 +8,9 @@
 import type { Propagate } from '../../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Assignment, Block } from '../../../syntax/statements/index.ts';
-import { mappedPropagation, type Propagation } from '../../contexts/body/propagation.ts';
 import type { DecisionRecord } from '../../contexts/body/unit-records.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
+import { mappedPropagation, type Propagation } from '../../surface/body/propagation.ts';
 
 /** What checking one body decided of the code that runs in it. */
 export class FlowDecisions implements DecisionRecord {

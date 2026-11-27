@@ -6,7 +6,7 @@
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { ImplicitRole } from '../../../contexts/calls/call-sites.ts';
+import type { ImplicitRole } from '../../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing.ts';
 import type { Argument, Place, ValueId } from '../../../surface/flow/flow-ir.ts';

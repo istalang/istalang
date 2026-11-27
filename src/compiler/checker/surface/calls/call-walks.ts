@@ -1,10 +1,10 @@
 /** Walks over the calls a checked body makes: the calls made with a value, the function calls within a node, the types instantiating them. */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { Binding } from '../../surface/calls/call-bindings.ts';
-import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';
+import type { Binding } from './call-bindings.ts';
 import type { FunctionNaming, ImplicitRole } from './call-sites.ts';
+import type { FunctionCall, ResolvedCall } from './resolved-call.ts';
 
 /**
  * A call of a function value as checked (§6.4): which of the value's parameters each argument

@@ -16,9 +16,9 @@ import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../../../../syntax/tree/node.ts';
-import { entityInBody } from '../../../../contexts/body/chosen-names.ts';
 import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
 import type { FitStep, ValueSite, WrittenFit } from '../../../../surface/body/checked-fit.ts';
+import { entityInBody } from '../../../../surface/body/chosen-names.ts';
 import type { ConstantForm } from '../../../../surface/declared/constant-form.ts';
 import type {
   BlockId,
