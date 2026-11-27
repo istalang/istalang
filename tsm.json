@@ -1,0 +1,122 @@
+{
+  // tsm defaults (ts-refactor skill). `cohesion` holds this repo's triage of `tsm cohesion`:
+  // every entry carries its reason. docs/work/done/cohesion/README.md explains the rules.
+  // Plans, work lists and audits record the paths they were written against.
+  "move": { "mentions-exclude": ["docs/work/**", "docs/audit/**"] },
+  "move-symbol": { "mentions-exclude": ["docs/work/**", "docs/audit/**"] },
+  "merge": { "mentions-exclude": ["docs/work/**", "docs/audit/**"] },
+  "rename": { "mentions-exclude": ["docs/work/**", "docs/audit/**"] },
+  "cohesion": {
+    "exclude": [
+      // Tests reach across folders for their inputs; a helper used only by its test is not misplaced.
+      "**/*.test.ts",
+      "**/*.test-kit.ts",
+      "**/*.sweep.ts",
+      "**/*.bench.ts",
+      // Shared test inputs and dev tools sit outside the layered src/ (depcruise lints src/ only).
+      "test/**",
+      "scripts/**"
+    ],
+    "root": [
+      // The apps: each command wires compiler, runtime, store, clock and host for its subcommand.
+      "src/cli/cli.ts",
+      "src/cli/commands/*.ts",
+      // The language server composes one provider per request.
+      "src/editor/lsp/server.ts",
+      "src/editor/lsp/providers/**/*.ts",
+      // Only compile knows the order of the phases.
+      "src/compiler/compile.ts",
+      // Binds each module, wiring every construct's binder.
+      "src/compiler/binder/module/bind-module.ts",
+      "src/compiler/binder/link/index.ts",
+      // Wires the grammar categories' parsing context.
+      "src/compiler/parser/grammar/index.ts",
+      // Lowers a function by dispatching to every construct's lowering.
+      "src/compiler/lowering/functions/index.ts",
+      "src/compiler/lowering/tables/tables.ts",
+      // The program's checker and the program-wide passes it runs.
+      "src/compiler/checker/wiring/program/program-checker.ts",
+      "src/compiler/checker/wiring/program/program-type-rules.ts",
+      "src/compiler/checker/wiring/program/program-parametricity.ts",
+      // A body's checker: dispatches every construct and pass.
+      "src/compiler/checker/wiring/body/body-checker/index.ts",
+      "src/compiler/checker/wiring/body/body-checker/diagnose.ts",
+      "src/compiler/checker/wiring/body/body-checker/narrowing.ts",
+      "src/compiler/checker/wiring/body/body-checker/roots.ts",
+      // Lists every unit's records of a checked body.
+      "src/compiler/checker/wiring/body/facts/recorded-body.ts",
+      // The construct dispatchers: each wires every construct of its family.
+      "src/compiler/checker/constructs/expressions/expressions.ts",
+      "src/compiler/checker/constructs/expressions/postponed.ts",
+      "src/compiler/checker/constructs/statements/statements.ts",
+      "src/compiler/checker/constructs/declarations/declarations.ts"
+    ],
+    "contract": [
+      // Beneath every layer: the language's vocabulary, generic structures, text and diagnostics.
+      "src/foundation/**",
+      // The checker's own contracts: its entry and the contexts every check runs in.
+      "src/compiler/checker/check.ts",
+      "src/compiler/checker/contexts/**",
+      // The checker's surface: what later phases may import of it. .dependency-cruiser.mjs derives
+      // its `checkerSurface` from the entries below (every checker contract outside contexts/).
+      // A body's checked models: checked-body.ts and the records its facts answer with.
+      "src/compiler/checker/surface/checked-annotation.ts",
+      "src/compiler/checker/surface/checked-body.ts",
+      "src/compiler/checker/surface/checked-field.ts",
+      "src/compiler/checker/surface/checked-fit.ts",
+      "src/compiler/checker/surface/checked-function.ts",
+      "src/compiler/checker/surface/checked-pattern.ts",
+      "src/compiler/checker/surface/resolved-call.ts",
+      "src/compiler/checker/surface/witness-closing.ts",
+      "src/compiler/checker/surface/flow-ir.ts",
+      "src/compiler/checker/surface/constant-form.ts",
+      "src/compiler/checker/surface/equality-fit.ts",
+      "src/compiler/checker/surface/json-form.ts",
+      "src/compiler/checker/surface/struct-items.ts",
+      "src/compiler/checker/surface/named-variants.ts",
+      "src/compiler/checker/surface/denotation.ts",
+      "src/compiler/checker/surface/host-externs.ts",
+      // The calls a wait is written through at its case's types, which lowering makes and reach counts.
+      "src/compiler/checker/surface/wait-calls.ts",
+      // How arguments fill a function's parameters, the one rule tools judging a function value read.
+      "src/compiler/checker/resolution/choosing/binding.ts",
+      // The type model lowering and tools read.
+      "src/compiler/checker/types/type/index.ts",
+      "src/compiler/checker/types/type/primitives.ts",
+      "src/compiler/checker/types/type/alias-uses.ts",
+      "src/compiler/checker/types/type/field-projections.ts",
+      "src/compiler/checker/types/type/computed-types.ts",
+      "src/compiler/checker/types/type/function-types.ts",
+      // Function kinds (§9.1), default marks and persistence for lowering and tools.
+      "src/compiler/checker/types/marks/function-kinds.ts",
+      "src/compiler/checker/types/type/mark-orders.ts",
+      "src/compiler/checker/types/type/field-order.ts",
+      "src/compiler/checker/types/identity/identity.ts",
+      // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
+      "src/compiler/checker/types/identity/unfolding-pairs.ts",
+      "src/compiler/checker/types/written/named-types.ts",
+      "src/compiler/checker/types/written/pattern-types.ts",
+      // How a bare `any` groups its names, which compile hands the formatter.
+      "src/compiler/checker/types/written/any-grouping.ts",
+      "src/compiler/checker/types/parts/substitution.ts",
+      // The types a type is built from, which lowering's tripwire walks for a shared instance's stand-in.
+      "src/compiler/checker/types/parts/type-parts.ts",
+      "src/compiler/checker/types/type/type-rules.ts",
+      "src/compiler/checker/types/fitting/fit/index.ts",
+      "src/compiler/checker/types/fitting/producer.ts",
+      // The selected child conversions and selectors that lowering uses to rebuild values.
+      "src/compiler/checker/types/fitting/conversion-parts.ts",
+      "src/compiler/checker/types/fitting/expected.ts",
+      "src/compiler/checker/types/fitting/unwrapped.ts",
+      // The algebra's surface: lowering asks whether a type may be `none`, and strips its differences.
+      "src/compiler/checker/types/algebra/index.ts",
+      "src/compiler/checker/types/algebra/layout.ts",
+      // What the algebra answers, and how a caller deciding now reads a "not yet".
+      "src/compiler/checker/types/type/answers.ts",
+      "src/compiler/checker/types/identity/folding.ts",
+      "src/compiler/checker/types/identity/type-keys.ts",
+      "src/compiler/checker/types/text/type-text.ts",
+      "src/compiler/checker/types/type/well-known.ts"
+    ]
+  }
+}

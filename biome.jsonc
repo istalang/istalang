@@ -113,6 +113,11 @@
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
     },
     {
+      // tsm reads its config as JSONC: each cohesion entry carries its reason as a comment.
+      "includes": ["tsm.json"],
+      "json": { "parser": { "allowComments": true, "allowTrailingCommas": true } }
+    },
+    {
       // A prototype written outside the toolchain: formatted as the rest, but held to none of the
       // package's lint rules.
       "includes": ["examples/FormBuilder/**"],
