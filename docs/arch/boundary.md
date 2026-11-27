@@ -118,7 +118,7 @@ its instance is numbered by, so its native sees only JSON:
   the native once per instance and pins the value in the snapshot (`pinned`).
 - A host type a `dispose` makes disposable (an extern its host implements, or code passing the
   value to the host's externs) has values with an identity of their own: `_decodeHandle` keeps
-  the host's JSON in a `resource` object (`definition/tables/types.ts`, `isResourceType`), `_encodeHandle`
+  the host's JSON in a `resource` object (`definition/tables/type-facts.ts`, `isResourceType`), `_encodeHandle`
   gives that JSON back, and the type entry's disposal calls the `dispose` at release. A snapshot
   keeps that JSON as an extern value's payload is kept (`externPayload`), integers exact. It must be
   an `extern shared struct` or `extern live struct`, neither a value nor `sendable` (5910),

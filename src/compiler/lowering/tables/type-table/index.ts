@@ -31,10 +31,12 @@ import type { TypeId } from '../../../../definition/table-ids.ts';
 import {
   type Representation,
   representationOf,
-  type StructuralReference,
-  type TypeDefinition,
-  type TypeReference,
   typesIn,
+} from '../../../../definition/tables/type-facts.ts';
+import type {
+  StructuralReference,
+  TypeDefinition,
+  TypeReference,
 } from '../../../../definition/tables/types.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';

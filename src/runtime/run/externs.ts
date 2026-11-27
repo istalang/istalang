@@ -15,7 +15,8 @@
 
 import type { ExternFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { lifetimeOf, type TypeReference } from '../../definition/tables/types.ts';
+import { lifetimeOf } from '../../definition/tables/type-facts.ts';
+import type { TypeReference } from '../../definition/tables/types.ts';
 import type { CompositeValue, Value } from '../../definition/values/values.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';

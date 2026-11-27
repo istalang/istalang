@@ -30,7 +30,7 @@
  *   arguments spread and returning promises (cli/host-module.ts), and adapts them to it.
  */
 
-import { hasRole } from '../../../definition/tables/types.ts';
+import { hasRole } from '../../../definition/tables/type-facts.ts';
 import {
   JsonError,
   jsonOfPlain,

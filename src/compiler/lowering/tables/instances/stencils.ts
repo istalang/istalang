@@ -13,7 +13,10 @@
  *   (instances/index.ts).
  */
 
-import { type Representation, sameRepresentation } from '../../../../definition/tables/types.ts';
+import {
+  type Representation,
+  sameRepresentation,
+} from '../../../../definition/tables/type-facts.ts';
 import {
   type WellKnownDeclaration,
   wellKnown,

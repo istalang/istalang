@@ -26,11 +26,8 @@
  *   its taker `adopt`s it, a composite of counted type it built holding each of its parts in turn.
  */
 
-import {
-  lifetimeOf,
-  type TypeDefinition,
-  type TypeReference,
-} from '../../../definition/tables/types.ts';
+import { lifetimeOf } from '../../../definition/tables/type-facts.ts';
+import type { TypeDefinition, TypeReference } from '../../../definition/tables/types.ts';
 import { forgetDepth } from '../../../definition/values/depth.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import { forgetPlainOf } from '../../../definition/values/json-values.ts';
