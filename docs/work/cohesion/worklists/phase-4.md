@@ -154,6 +154,24 @@ Cycle and layer checks: `tsm cycles --runtime` empty after all steps. depcruise 
 | `binder/function-names.ts`: its banner lacks the first-line style; it is NamedFunction's operations | with E3 (banner only) |
 | Files over the cap (biome passes today): `parser/cursor/index.ts`, `lowering/functions/fits/index.ts`, `functions/code-writer.ts`, `parser/parser.ts`, `grammar/patterns.ts`. No step merges into them. | – |
 
+## Executed (2026-11-27)
+
+No (home, symbol) pair, crowded folder or wide file is new against main, scanned with the same tsm. Where execution differs from the steps above:
+
+- **P4 dropped:** `cursor/regions.ts` keeps its eleven exports under `max-exports-for`. Its regions are one vocabulary, one shape per kind side by side, and a split would export the private `plain`.
+- **L6/L7:** `entry-keys.ts` and the new `instance-keys.ts` go into `tables/instances/`, not `keys/`. Entry and instance keys are spelled from a `BodyOwner`. This leaves `keys/` (names, extern keys, key order) as a leaf that `instances/`, `type-table/` and `std/` import, with nothing importing back. E26 and E27 follow these paths.
+- **L1:** `flow/places/places.ts` becomes `flow/places/index.ts`, the folder's entry, since only `flow/operations.ts` imports it.
+- **L8:** `type-table.test.ts` goes to `tables/type-table/`. `closure-equality.test.ts` stays in `tables/`, because it tests `tables.ts`'s `body`.
+- **R1:** the root comment it shared now names `tables/tables.ts`'s own reason.
+- **E5** (the `compile.ts` contract) lands with the parser commit, beside E4.
+- **Banners rewritten for a split:**
+  - P2: `lists.ts` and `recovery.ts`;
+  - P5: `prefix.ts`, `infix.ts` and `ranges.ts`;
+  - B4: `module-bindings.ts`;
+  - L9: `holdings.ts` with `held-steps.ts`.
+- **Stale names fixed:** the banners of `type-table/index.ts`, `functions/index.ts`, `functions/fits/index.ts` and `declarations/imports.ts`, and `prelude.ista`'s stencils path.
+- **Cleanup:** the twelve listed exports are no longer exported. `function-names.ts` has a first-line banner.
+
 ## To file
 
 - tsm: report the helper-ordering issue (phase-1.md) to the tsm maintainer. Also report that roots hide a shared file's second user (R1): a `--root`'s imports could count as users of a unit.

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-24
+last_updated: 2026-11-27
 tags: [definition, ir, lowering, avro]
 ---
 
