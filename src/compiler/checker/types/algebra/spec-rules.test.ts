@@ -118,7 +118,9 @@ describe('Rule 2: a question past its budget', () => {
   it('ends, answering or saying budget: four Bools below their sixteen one-value tuples', () => {
     const from = (module: string) => JSON.stringify(new URL(module, import.meta.url).href);
     const program = `
-      const { boolType, literalType, tupleType } = await import(${from('../type/primitives.ts')});
+      const { boolType } = await import(${from('../type/primitives.ts')});
+      const { literalType } = await import(${from('../type/literals.ts')});
+      const { tupleType } = await import(${from('../type/tuples.ts')});
       const { noProgramRules } = await import(${from('../type/type-rules.test-kit.ts')});
       const { unionOf } = await import(${from('./index.ts')});
       const { isBelow } = await import(${from('./questions.ts')});
