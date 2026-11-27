@@ -195,3 +195,17 @@ Dependencies (no conflict):
 
 - `run/holders/lifetimes.ts#owned` invalidates four value-keyed caches by hand (`#values.forget`, `forgetDepth`, `forgetPlainOf`, `written.forget`). A new value-keyed cache must remember to join that list (rest.md §4.3).
 - The invariants behind the deleted depcruise rules ("only a commit and a live run walk held state"; "one module writes a register raw"): decide whether today's code needs rules for them.
+
+## Execution (2026-11-27)
+
+Executed on `worktree-coh-p5` as F1–F18, one commit per step, from a replay script (decisions.md, Replay), replayed onto main after phase 4 (`e7ca8333d`). Whole-project scan, with the tsm whose `--root` counts a root as one user among others (ts-refactor 5387423), main → branch: 204 → 136 misplaced, 30 → 20 crowded, 44 → 37 wide. These homes have no row left, no (home, symbol) pair or size row is new against main, and no file joined an import cycle: the `run/` one split into smaller ones. No home this list names shifted under the new `--root`.
+
+Deviations:
+- **F3** also moves `unreachableHere` from `run/run.ts` into `run/primitives.ts` (then `compiled/primitives.ts`), beside the other guards generated code uses, and names it in that banner. The natives split puts one more import line into `run.ts`, which pushed it to 401 lines, past Biome's limit.
+- **F7:** `table-ids.ts` exports the index rule `indexSchema`, not `index`, and `operands.ts` builds its own `index` from it. Exporting `index` beside `objectId = index` and `bindingId = index` is a duplicate export to knip. table-ids.ts still exports 10.
+- **F5:** `transient-scope.ts` goes to `run/objects/`, not `executions/`: `objects/execution.ts` keeps an execution's `TransientScope`, so in `executions/` it made `objects/` and `executions/` import each other. The new folders now import one way (production code), apart from the type-only `objects/execution.ts` → `instances/` `Instance`, which main already had as a root ↔ `objects/` type cycle.
+- **F12:** `hover.test.ts` becomes `hover/index.test.ts`. **F14:** `alias-fixes.test.ts` and `formatting.sweep.test.ts` move into `edits/` with their modules.
+- **F18:** the cross-scope contracts that phase 1 already lists (followers, patterns/readings, span-order, characters, entities, module-ids, program.ts; parameters.ts and built-types.ts as units) aren't added again. compile.ts, parse.ts and module-directives.ts are added as contracts.
+- **F15:** tsm's move-symbol dropped the `builders` destructuring that the moved functions read. solu fixed it (ts-refactor 73fc130), and the replay runs on the fixed tsm.
+
+Filed: Q155 (the hand-invalidated caches in `run/holders/lifetimes.ts#owned`) and Q156 (the invariants of the two deleted depcruise rules), the rows under "To file" above.
