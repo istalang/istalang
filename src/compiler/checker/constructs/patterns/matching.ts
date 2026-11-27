@@ -60,7 +60,7 @@ export class CheckedPatterns implements PatternRecord {
 }
 
 /** A pattern's subject: its type, what earlier cases left of it, and its type before narrowing. */
-export interface CheckedSubject {
+interface CheckedSubject {
   readonly subject: Type;
   readonly remaining?: Type | undefined;
   readonly declared?: Type | undefined;

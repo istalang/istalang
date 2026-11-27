@@ -24,12 +24,12 @@ Kinds and keys as in tsm.json. "Rows" = R-numbers cleared (see §Row map).
 
 | # | Kind | Entry (post-phase-3 path) | Rows | Reason (tsm.json comment) |
 |---|---|---|---|---|
-| N1 | root | `$C/constructs/declarations/module-checks.ts` | R31 | A module's check: every item's check, then each module-wide rule (clashes, witness overlaps, expansion, noted constraints, lifetimes). |
+| N1 | root (not added: dead, the moves clear R31) | `$C/constructs/declarations/module-checks.ts` | R31 | A module's check: every item's check, then each module-wide rule (clashes, witness overlaps, expansion, noted constraints, lifetimes). |
 | N2 | unit | `$C/resolution/applying/implicit.ts` | R10, R66 | Implicit calls: one rule for the calls the language makes for a construct, and their records. |
 | N3 | unit | `$C/resolution/calls/resolve/index.ts` | R15 | Overload resolution's entry: written calls, value calls and constructs resolve through it. |
 | N4 | unit | `$C/rules/disposal` | R19, R55 | Disposal (§9.4): dispose, must-use and `drop`, one feature folder. |
 | N5 | unit | `$C/constructs/declarations/functions/signatures.ts` | R23 | A function's signature as written: one rule for declared functions, lambdas and local fns. |
-| N6 | unit | `$C/constructs/patterns` | R24, R53, R54, R64, R65 (and A2's equality.ts) | Patterns: one walk for every pattern, its targets, matching and exhaustiveness. |
+| N6 | unit (narrowed, see Executed) | `$C/constructs/patterns` | R24, R53, R54, R64, R65 (and A2's equality.ts) | Patterns: one walk for every pattern, its targets, matching and exhaustiveness. |
 | N7 | unit | `$C/types/parts/struct-constraint.ts` | R32, R35 | A struct constraint's parts and how two compare, in one home. |
 | N8 | unit | `$C/types/written/resolve-type.ts` | R34, R86 | Resolving a written type: the type-node table, every pass reads it. |
 | N9 | unit | `$C/resolution/choosing/members/keyed-indexes.ts` (p2 S21; today `choosing/keyed-indexes.ts`) | R40, R48, R77 | Keyed indexes (§10.2): one rule for reads, calls and tools. |
@@ -38,11 +38,11 @@ Kinds and keys as in tsm.json. "Rows" = R-numbers cleared (see §Row map).
 | N12 | unit | `$C/constructs/expressions/structs/variants.ts` | R47 | Variant values: by name, qualified, or called, one construct. |
 | N13 | unit | `$C/constructs/closures/own-calls.ts` | R52 | A function's own calls (§6.4): declared by its nest, read by `select`. |
 | N14 | unit | `$C/constructs/expressions/access/optionals.ts` | R56 | Optional chains and `??`: the one test for none. |
-| N15 | unit | `$C/constructs/expressions/literals` | R57 | Literals, one construct folder; the operators read a literal's type through it. |
+| N15 | unit (not added: dead, R57 clears without it) | `$C/constructs/expressions/literals` | R57 | Literals, one construct folder; the operators read a literal's type through it. |
 | N16 | unit | `$C/constructs/loops/field-passes.ts` | R59 | A field loop's passes, read by loops and struct comprehensions. |
 | N17 | unit | `$C/constructs/expressions/structs/literal-sources.ts` | R61 | Where a struct literal's fields come from, and its records. |
 | N18 | unit | `$C/constructs/expressions/structs/struct-comprehensions.ts` | R62 | Struct comprehensions, one construct; literal fields read its parts. |
-| N19 | unit | `$C/types/traits/fields/field-types.ts` | R63 | A struct's field types and keys. |
+| N19 | unit (not added: dead, R63 clears without it) | `$C/types/traits/fields/field-types.ts` | R63 | A struct's field types and keys. |
 | N20 | unit | `$C/types/traits/fields/field-reads.ts` | R80 | Already added by phase 2 (S27c): do not add again. |
 | N21 | unit | `$C/types/type/value-guarantees.ts` | R81 | Already added by phase 2 (S27c): do not add again. |
 | N22 | unit | `$C/types/written/keys/field-visibility.ts` (p2 S19b; today `types/written/field-visibility.ts`) | R85 | Field visibility (§13.1): one rule for names and keys. |
@@ -230,6 +230,18 @@ R85 N22 · R86 N8 · R87 N23 · R88 C1 · R89, R90 C2 · R91 C3 · R92 phase 1 E
 | D2 | facts/record-settling.ts → facts/settling.ts | name clash with the contract |
 | — | Lines: named-functions 475, program-checker 430, walk/index 429, resolve-type 418, facts/index 408 (wc) all pass biome; body-context shrinks (E1). No merge here creates a file over the cap (G3 avoids one). | check |
 | — | New type-only cycles: surface/calls/{resolved-call, call-requirements, call-walks, call-bindings}, surface/patterns/{checked-pattern, checked-tests}. No runtime cycle. | check |
+
+## Executed differently (phase 3)
+
+- **Base:** replayed onto main `89a940115` (phases 0, 1, 2, 4, 5 merged). Scan there: 61 misplaced, 8 crowded, 14 wide; after this phase: no violations.
+- **N24 not added:** `binder/function-names.ts` is already a contract (phase 1), which clears R2.
+- **G3:** no hand move of `const reaching` was needed; tsm's move-symbol now places code above its first module-load reader.
+- **Banners split by hand:** `getters.ts`/`getter-reads.ts` (A7), `contexts/narrowing.ts`/`narrowing-facts.ts` (E3).
+- **Stale comments fixed in files this phase touched:** `body-context.ts` (indented values are `constructs/desugaring/`), `checked-annotation.ts` (`rules/annotations/`), the corpus comment of `invalid-keyed-members.ista` (`keyed-reads.test.ts`), the reuse rows of `checkDistinctPlaces` and `CheckedBody.propagationOf`, and architecture's surface paragraph, which still listed `reach.ts` (phase 2 moved it to `rules/reach.ts`).
+- **Docs:** each batch's commit carries its architecture.md and docs/reuse edits.
+- **Review round 1 (encoding):** every unit this phase adds was removed alone and the scan re-run; each one left is needed. N1, N15 and N19 were dead and are not added. N6's folder unit `constructs/patterns` hid five misplacements the walk regroup made, so it is replaced by units on `constructs/patterns/exhaustiveness` (folder), `matching.ts` and `walk/outcomes/pattern-tests.ts`; a unit on `equality.ts` proved dead too.
+- **Review round 1 (walk):** walk's sub-folders now import one way, taking ← outcomes ← kinds ← selecting. `ItemTaking` moves to `taking/taking.ts`, the braced-variant refusal (`refusedBraces`) to `kinds/variant-calls.ts` beside the rest of that misspelling's rule, `partWithin` to `selecting/members.ts`, `downcasts.ts` to `selecting/`. `kinds/ranges.ts` is a unit: the tests a range asks and whether a value lies inside it read its bounds one way, for the walk and for member selection.
+- **Surface contracts:** the seven new ones sit in tsm.json's surface block, after `wait-calls.ts`.
 
 ## To file
 
