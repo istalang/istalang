@@ -10,7 +10,6 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import { isTestedNow, sampleOf, unionOf } from '../../../types/algebra/index.ts';
 import { isBelow, isEmpty } from '../../../types/algebra/questions.ts';
 import { universe } from '../../../types/algebra/universe.test-kit.ts';
@@ -18,6 +17,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
+import { constructorsOf } from '../exhaustiveness/constructors-of.ts';
 import { analyzedCases } from '../exhaustiveness/outside-values.ts';
 import {
   anyShape,

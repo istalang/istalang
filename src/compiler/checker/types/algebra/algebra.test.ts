@@ -11,6 +11,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { checkProgram } from '../../check.ts';
+import { constructorsOf } from '../../constructs/patterns/exhaustiveness/constructors-of.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';
 import { budgetAnswer, yesAnswer } from '../type/answers.ts';
@@ -19,7 +20,6 @@ import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { boolType, intType, neverType, noneType, stringType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
-import { constructorsOf } from './constructors-of.ts';
 import {
   anyOf,
   differenceOf,

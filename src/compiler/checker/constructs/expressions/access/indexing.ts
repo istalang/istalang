@@ -1,10 +1,11 @@
 /**
- * Indexing and slicing (§10.2): `x[k]` calls `op_index(x, k)`, found like an operator's function and
- * chosen as the method call `x.index(k)` is, `x` giving its type parameters exactly (§8.1), as the
- * keyed read `x.k` is (rules/getters.ts), among the `op_index` functions taking both by value, as the
- * brackets pass them; so any type with an `op_index` can be indexed, and slicing is indexing with a
- * `Range`. Writing an element is the rule of places (resolution/calls/places.ts). An index can be
- * a link of an optional chain (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
+ * Indexing and slicing (§10.2): `x[k]` calls `op_index(x, k)`, found like an operator's function
+ * and chosen as the method call `x.index(k)` is, `x` giving its type parameters exactly (§8.1), as
+ * the keyed read `x.k` is (constructs/declarations/functions/getters.ts), among the `op_index`
+ * functions taking both by value, as the brackets pass them; so any type with an `op_index` can be
+ * indexed, and slicing is indexing with a `Range`. Writing an element is the rule of places
+ * (resolution/calls/places.ts). An index can be a link of an optional chain
+ * (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
  *
  * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads the
  * field `k` names, typed `S[K]`, before any `op_index`. Where `S` declares no `op_index` of its own, the
@@ -17,9 +18,7 @@ import { operatorFunctions } from '../../../../../foundation/language/well-known
 import type { Index } from '../../../../syntax/expressions/access/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
-import { insideOptional } from '../../../resolution/calls/inside-optional.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
-import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { readsByIndex } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import { takesAsSelf } from '../../../resolution/choosing/members/receivers.ts';
@@ -30,6 +29,8 @@ import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { keyedFieldType } from '../../../types/type/type-rules.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { stoppedOperation } from '../stopped-operations.ts';
+import { insideOptional } from './inside-optional.ts';
 
 export function checkIndex(context: BodyContext, node: Index, expected: Type | undefined): Type {
   const container = context.chains.target(context, node);

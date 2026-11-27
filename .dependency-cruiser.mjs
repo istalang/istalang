@@ -165,13 +165,15 @@ const checkerLayers = [
   'resolution/calls', // a call in a body: its arguments checked, the places it changes
   'rules/flow', // the order a body's code runs in, which flow rules follow
   'rules',
+  'constructs/agreement', // producers agreeing on one type, and the placeholders an open agreement settles
   'constructs/patterns',
+  'constructs/narrowing', // facts that tests prove, carried forward through expressions and statements
   'constructs/loops', // iteration and a field loop's passes, for `for` and comprehensions
   'constructs/declarations',
   'constructs/closures',
   'constructs/expressions',
   'constructs/statements',
-  'desugaring', // a sugar checked as the core tree it means, built where it is written
+  'constructs/desugaring', // a sugar checked as the core tree it means, built where it is written
   'lookup', // what tools ask by position, read from what every layer beneath decided
 ];
 

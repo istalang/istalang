@@ -1,20 +1,20 @@
 /**
- * The facts of one body checker's body (rules/narrowing/), composed from what the body checker and
- * its program give: names as bound, references as declared, sugars as desugared, field reads as
+ * The facts of one body checker's body (constructs/narrowing/), composed from what the body checker
+ * and its program give: names as bound, references as declared, sugars as desugared, field reads as
  * found, members as a receiver looks them up, and the source around a `let` that narrowing's
  * pre-scan of its changes walks.
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import { BodyNarrowing, type NarrowingReads } from '../../../constructs/narrowing/index.ts';
+import type { LoopTurns } from '../../../constructs/narrowing/loop-turns.ts';
+import type { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
 import type { FieldReadRecord, Variables } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
   meansSomething,
   membersOfAccess,
 } from '../../../resolution/choosing/members/member-meaning.ts';
-import { BodyNarrowing, type NarrowingReads } from '../../../rules/narrowing/index.ts';
-import type { LoopTurns } from '../../../rules/narrowing/loop-turns.ts';
-import type { NarrowedReads } from '../../../rules/narrowing/narrowed-reads.ts';
 import { storedFieldName } from '../../../surface/checked-field.ts';
 
 /** What composing a body's facts reads of its body checker. */

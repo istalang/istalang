@@ -6,9 +6,9 @@
  *   `case none` selects `None`. One the part's type can't hold is ruled out where it selects
  *   (../selections.ts), and a field's `==` its type fixes to fail here (§11.3), each a `never` test
  *   (surface/checked-pattern.ts).
- * - A field compared with `==` or `!=` follows `==`'s rule (resolution/calls/equality.ts); any other
- *   comparison calls `op_compare`. Compared with `==` with a value fitting the field's type, it
- *   counts as a pattern for exhaustiveness (`opt == none` takes an optional's `None`).
+ * - A field compared with `==` or `!=` follows `==`'s rule (constructs/patterns/equality.ts); any
+ *   other comparison calls `op_compare`. Compared with `==` with a value fitting the field's type,
+ *   it counts as a pattern for exhaustiveness (`opt == none` takes an optional's `None`).
  */
 
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
@@ -20,7 +20,6 @@ import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../../resolution/applying/implicit.ts';
-import { equalityOf } from '../../../../resolution/calls/equality.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import { equalityFit } from '../../../../surface/equality-fit.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
@@ -28,6 +27,7 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { isPrimitive, noneType } from '../../../../types/type/primitives.ts';
 import { nameNodeOf } from '../../../../types/written/names/named-types.ts';
+import { equalityOf } from '../../equality.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import { literalShape, memberShape, nullaryShape } from '../../exhaustiveness/shapes.ts';
 import type { ValuePart } from '../parts.ts';
@@ -129,10 +129,10 @@ export function comparison(
 }
 
 /**
- * The shape of a value a part is compared with, by `==` or as a literal pattern: a variant
- * without fields is that variant, a literal is itself, and `none` the `None` member, as what a
- * type takes of a part keys it (types/algebra/constructors-of.ts) (§11.3). Any other value acts as
- * a guard.
+ * The shape of a value a part is compared with, by `==` or as a literal pattern: a variant without
+ * fields is that variant, a literal is itself, and `none` the `None` member, as what a type takes
+ * of a part keys it (constructs/patterns/exhaustiveness/constructors-of.ts) (§11.3). Any other
+ * value acts as a guard.
  */
 function valueShape(context: BodyContext, value: Expression, subject: Type): Shape {
   if (value.kind === 'NoneLiteral') {

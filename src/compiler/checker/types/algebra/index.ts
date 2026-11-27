@@ -267,7 +267,8 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
 
 /**
  * The members of `taking` sharing a value with `part`: what a difference of `part` leaves out, and
- * what a pattern or a difference takes of it (constructors-of.ts `constructorsTaken`).
+ * what a pattern or a difference takes of it
+ * (../../constructs/patterns/exhaustiveness/constructors-of.ts `constructorsTaken`).
  */
 export function membersSharing(part: Type, taking: Type, rules: AlgebraRules): readonly Type[] {
   return membersOf(taking).filter((member) => !mustHold(areDisjoint(part, member, rules), 'fails'));

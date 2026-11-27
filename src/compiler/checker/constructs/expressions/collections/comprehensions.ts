@@ -5,12 +5,12 @@
  * to have; `is` bindings in `c` reach `e` as the binder arranged.
  *
  * `[for k, v in ...x: e]` builds one of `e` per field of `x` instead
- * (constructs/loops/field-passes.ts), `e` checked once per pass with only the expected element
- * type expected, so no pass decides another's; the elements then agree as an array literal's do,
- * in any order (rules/agreement.ts), each settled back in its own pass, widened with nothing
- * expected as disagreeing ones widen however many passes there are, so a key gives a String (§11.2)
- * over one field as over several, and over a generic struct as over the one substituted for it. A
- * struct with no fields gives no element, so an array of `Never` with nothing expected.
+ * (constructs/loops/field-passes.ts), `e` checked once per pass with only the expected element type
+ * expected, so no pass decides another's; the elements then agree as an array literal's do, in any
+ * order (constructs/agreement/agreement.ts), each settled back in its own pass, widened with
+ * nothing expected as disagreeing ones widen however many passes there are, so a key gives a String
+ * (§11.2) over one field as over several, and over a generic struct as over the one substituted for
+ * it. A struct with no fields gives no element, so an array of `Never` with nothing expected.
  */
 
 import type {
@@ -19,17 +19,17 @@ import type {
 } from '../../../../syntax/expressions/collections/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { boolType, neverType } from '../../../types/type/primitives.ts';
+import { arrayOf } from '../../../types/type/well-known.ts';
 import {
   agreedType,
   type Produced,
   producedBy,
   producedWidened,
   settleProduced,
-} from '../../../rules/agreement.ts';
-import { typeText } from '../../../types/text/type-text.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { boolType, neverType } from '../../../types/type/primitives.ts';
-import { arrayOf } from '../../../types/type/well-known.ts';
+} from '../../agreement/agreement.ts';
 import { checkedFieldPasses, inFieldPasses } from '../../loops/field-passes.ts';
 import { checkLoopOver } from '../../loops/iteration.ts';
 import { expectedArrayItem } from './collections.ts';

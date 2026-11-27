@@ -16,23 +16,17 @@
  *   declared so.
  * - A function named where what it gives is still open is chosen by the parameters it is expected
  *   to take, settled, and joins the scope as a call does, its type parameters variables of the
- *   scope (resolution/choosing/named-functions.ts `openedValue`), so what it gives bounds them as a
- *   call's result would; once the scope is solved it is instantiated as the scope solved it and
- *   recorded, the one it chose. Expected to be no function, it is its lone function's whole type, so a function passed for
- *   a `T` is its whole self.
+ *   scope (constructs/expressions/access/function-values/named-functions.ts `openedValue`), so what
+ *   it gives bounds them as a call's result would; once the scope is solved it is instantiated as
+ *   the scope solved it and recorded, the one it chose. Expected to be no function, it is its lone
+ *   function's whole type, so a function passed for a `T` is its whole self.
  */
 
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
-import {
-  madeValue,
-  namedFunctions,
-  openedValue,
-} from '../../resolution/choosing/named-functions.ts';
 import { settlingAt } from '../../resolution/conformance/conformance.ts';
-import { placeholderOf } from '../../rules/placeholders.ts';
 import type { FunctionNaming } from '../../surface/resolved-call.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import {
@@ -45,8 +39,14 @@ import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
-import { namedFunctionsAccepted, recordedValue } from '../closures/function-values.ts';
+import { placeholderOf } from '../agreement/placeholders.ts';
 import { checkLambda, lambdaAccepts, writtenInputs } from '../closures/lambdas.ts';
+import { namedFunctionsAccepted, recordedValue } from './access/function-values/function-values.ts';
+import {
+  madeValue,
+  namedFunctions,
+  openedValue,
+} from './access/function-values/named-functions.ts';
 import { memberAccepts, nameAccepts } from './access/names.ts';
 import { emptyArrayAdmits, emptyMapAdmits } from './collections/empty-collections.ts';
 import { comprehensionOf } from './structs/struct-comprehensions.ts';

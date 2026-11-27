@@ -27,7 +27,6 @@ import {
   type ImplicitRequest,
   recordImplicitCall,
 } from '../../../resolution/applying/implicit.ts';
-import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { isSimpleMark } from '../../../types/marks/marks.ts';
@@ -36,6 +35,7 @@ import type { AwaitedType } from '../../../types/type/functions/futures.ts';
 import { futureOf, resolvedThrough } from '../../../types/type/functions/futures.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, neverType, unitType } from '../../../types/type/primitives.ts';
+import { stoppedOperation } from '../stopped-operations.ts';
 
 export function checkAwait(context: BodyContext, node: Await, expected: Type | undefined): Type {
   reportWait(context, node.span);

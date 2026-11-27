@@ -12,13 +12,13 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, floatType } from '../../types/type/primitives.ts';
-import { checkAppliedFunction } from '../closures/function-values.ts';
 import { checkLambda } from '../closures/lambdas.ts';
 import { checkDereference } from './access/dereference.ts';
+import { checkAppliedFunction } from './access/function-values/function-values.ts';
 import { checkIndex } from './access/indexing.ts';
 import { checkMemberAccess } from './access/member-access.ts';
 import { checkName } from './access/names.ts';
-import { checkCall } from './calls.ts';
+import { checkCall } from './calls/calls.ts';
 import { checkComprehension, checkFieldComprehension } from './collections/comprehensions.ts';
 import { checkArray, checkMap } from './collections/joining-literals.ts';
 import { checkAwait } from './control/await.ts';
@@ -37,8 +37,8 @@ import { checkNone } from './structs/variants.ts';
 const alreadyReported = (): Type => errorType;
 
 /**
- * `&x` anywhere but a whole call argument, which the call checks (calls.ts): the parser reported
- * it, so only `x` is checked, for what else it may hold.
+ * `&x` anywhere but a whole call argument, which the call checks (calls/calls.ts): the parser
+ * reported it, so only `x` is checked, for what else it may hold.
  */
 const misplacedReference = (context: BodyContext, node: Reference): Type => {
   context.expression(node.expression);

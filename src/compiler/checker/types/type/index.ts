@@ -26,7 +26,7 @@
  *   so one mistake is reported once instead of at every use that follows.
  * - `Never` (§4.1) is the type of expressions that don't produce a value, and fits wherever any type
  *   is expected. No value of it exists, so an operation on one never runs and reports nothing
- *   (resolution/calls/stopped-operations.ts).
+ *   (constructs/expressions/stopped-operations.ts).
  * - A type parameter is keyed by its declaration. A trait's `Self` is the trait's own implicit
  *   parameter, keyed by the trait declaration, so substituting the constrained type for it is the
  *   same operation as for any other parameter.
@@ -261,7 +261,7 @@ export type ParameterKey =
  * type parameters it infers, one per parameter and call site, so the same declaration's parameter
  * standing rigid where the call is written stays apart from it (../inference/variables.ts); or the
  * type of an expression a constraint scope checks only once it knows what is expected of it, or of
- * what several producers agree on (../../rules/placeholders.ts).
+ * what several producers agree on (../../constructs/agreement/placeholders.ts).
  */
 export interface Variable {
   readonly kind: 'Variable';
@@ -425,7 +425,7 @@ export type UnreducedUse =
 /**
  * A type a diagnostic explains. A use naming no type is one, carrying that use and why, which the
  * check of each instantiation reaching it reports
- * (resolution/type-matches/reduction-requirements.ts).
+ * (constructs/declarations/type-parameters/reduction-requirements.ts).
  */
 export interface ErrorType extends WrittenThrough {
   readonly kind: 'error';

@@ -541,20 +541,76 @@
       // The line-breaking layer under every printer.
       "src/formatter/layout/",
       // avsc's types as the avro folder names them.
-      "src/definition/formats/avro/avsc-types.ts"
+      "src/definition/formats/avro/avsc-types.ts",
+      // Implicit calls: one rule for the calls the language makes for a construct, and their records.
+      "src/compiler/checker/resolution/applying/implicit.ts",
+      // Overload resolution's entry: written calls, value calls and constructs resolve through it.
+      "src/compiler/checker/resolution/calls/resolve/index.ts",
+      // Disposal (§9.4): dispose, must-use and drop, one feature folder.
+      "src/compiler/checker/rules/disposal",
+      // A function's signature as written: one rule for declared functions, lambdas and local fns.
+      "src/compiler/checker/constructs/declarations/functions/signatures.ts",
+      // Exhaustiveness: what a match leaves unhandled, one feature folder read by match and the walk's kinds.
+      "src/compiler/checker/constructs/patterns/exhaustiveness",
+      // Patterns that may fail: one check for a match's cases and an is.
+      "src/compiler/checker/constructs/patterns/matching.ts",
+      // The tests a pattern that may fail asks for, one vocabulary the walk's kinds and match read.
+      "src/compiler/checker/constructs/patterns/walk/pattern-tests.ts",
+      // A struct constraint's parts and how two compare, in one home.
+      "src/compiler/checker/types/parts/struct-constraint.ts",
+      // Resolving a written type: the type-node table every pass reads.
+      "src/compiler/checker/types/written/resolve-type.ts",
+      // Keyed indexes (§10.2): one rule for reads, calls and tools.
+      "src/compiler/checker/resolution/choosing/members/keyed-indexes.ts",
+      // What a member access means: one rule for checking and tools.
+      "src/compiler/checker/resolution/choosing/members/member-meaning.ts",
+      // Which receivers a method takes as self: one rule for member resolution and for indexing.
+      "src/compiler/checker/resolution/choosing/members/receivers.ts",
+      // Variant values: by name, qualified, or called, one construct.
+      "src/compiler/checker/constructs/expressions/structs/variants.ts",
+      // A function's own calls (§6.4): declared by its nest, read by select.
+      "src/compiler/checker/constructs/closures/own-calls.ts",
+      // Optional chains and ??: the one test for none.
+      "src/compiler/checker/constructs/expressions/access/optionals.ts",
+      // A field loop's passes, read by loops and struct comprehensions.
+      "src/compiler/checker/constructs/loops/field-passes.ts",
+      // Where a struct literal's fields come from, and its records.
+      "src/compiler/checker/constructs/expressions/structs/literal-sources.ts",
+      // Struct comprehensions, one construct; literal fields read its parts.
+      "src/compiler/checker/constructs/expressions/structs/struct-comprehensions.ts",
+      // Field visibility (§13.1): one rule for names and keys.
+      "src/compiler/checker/types/written/keys/field-visibility.ts",
+      // Building a body's flow: its entry and the sources it reads.
+      "src/compiler/checker/rules/flow/build/index.ts",
+      // Operator calls: one resolution for expressions and compound assignments.
+      "src/compiler/checker/constructs/expressions/operators/operator-calls.ts",
+      // Expansion (§8.1): endless instantiation, one feature folder.
+      "src/compiler/checker/constructs/declarations/expansion",
+      // Producers agreeing on a type, and the placeholders an open agreement settles.
+      "src/compiler/checker/constructs/agreement",
+      // Narrowing (proposal 19): facts carried forward, for expressions and statements.
+      "src/compiler/checker/constructs/narrowing",
+      // Literals as written types, read by every phase that types a literal.
+      "src/compiler/checker/types/written/written-literals.ts",
+      // A function named as a value: its candidates, choice and check.
+      "src/compiler/checker/constructs/expressions/access/function-values",
+      // Member access: one construct; a callee read through it shares its clash rule.
+      "src/compiler/checker/constructs/expressions/access/member-access.ts",
+      // Collection literals and spreads; call arguments read a spread's type here.
+      "src/compiler/checker/constructs/expressions/collections/collections.ts"
     ],
     "max-entries-for": [
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
       "src/compiler/checker/types/type=18",
-      // One sub-folder per rule family; agreement, narrowing and expansion leave in phase 3.
-      "src/compiler/checker/rules=16",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
       "src/compiler/checker/types=12",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
       // (the two import each other) or into runtime/ (the runtime may not import the std).
       "src=11",
       // One folder per std module that has natives, beside the registry and loader files.
-      "src/stdlib=22"
+      "src/stdlib=22",
+      // One catalog split by code block; every part's one user is index.ts.
+      "src/compiler/checker/diagnostics=11"
     ],
     "max-exports-for": [
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.

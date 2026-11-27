@@ -17,7 +17,7 @@ import { type OpenLocals, openLocalsOf } from './open-locals.ts';
 
 /**
  * Runs work where it was made: in the functions being checked then, reporting in the words of the
- * sugar a node then being checked was built for (checker/desugaring/).
+ * sugar a node then being checked was built for (checker/constructs/desugaring/).
  */
 export type Here = <Result>(work: () => Result) => Result;
 

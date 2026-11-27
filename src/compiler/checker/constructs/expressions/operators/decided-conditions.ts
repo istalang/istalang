@@ -1,6 +1,6 @@
 /**
  * Decided conditions (§11.1): an `==`, `!=` or `is` whose outcome the types of its operands, or what
- * narrowing knows of them, already fix (resolution/calls/equality.ts, and for `is` a pattern its
+ * narrowing knows of them, already fix (constructs/patterns/equality.ts, and for `is` a pattern its
  * subject can't match, §11.3),
  * and an `if`'s condition built of them, whose ruled-out branch never runs, so it is neither
  * checked nor lowered. This is what lets a field loop's pass (§11.2), the body written out for one
@@ -8,12 +8,13 @@
  * the body written out by hand agree.
  *
  * - Each comparison and `is` decides itself where it is checked, from its types or from the
- *   outcomes narrowing records for it, warning of it there: the one place a route is ruled out.
- *   A condition is decided by its outcomes, which `not`, `and` and `or` compose as they run
- *   (rules/narrowing/ `decidedBy`), so `x and y` with `x` always false is false whatever `y` is.
+ *   outcomes narrowing records for it, warning of it there: the one place a route is ruled out. A
+ *   condition is decided by its outcomes, which `not`, `and` and `or` compose as they run
+ *   (constructs/narrowing/ `decidedBy`), so `x and y` with `x` always false is false whatever `y`
+ *   is.
  * - A bare `true` or `false` decides nothing: `if true:` is a block written as a branch, and
  *   nothing it holds is ruled out.
- * - A condition is read as checking checked it (rules/narrowing/ `checkedCondition`), so
+ * - A condition is read as checking checked it (constructs/narrowing/ `checkedCondition`), so
  *   `x is not P` decides as `not (x is P)`.
  * - `==` and `!=` with a side whose type is `None` test the other for `none`, as `is None` does,
  *   and teach it so where they hold and where they fail (proposal 19, Rule 2).
@@ -26,18 +27,18 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { NotedTest } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { DecidedWording } from '../../../diagnostics/patterns.ts';
-import { type EqualitySide, equalityOf } from '../../../resolution/calls/equality.ts';
-import { decidedBy } from '../../../rules/narrowing/index.ts';
 import { differenceOf, meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue } from '../../../types/traits/fields/struct-keys.ts';
 import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
 import { isWrittenLiteralOrNone } from '../../../types/written/written-literals.ts';
+import { decidedBy } from '../../narrowing/index.ts';
+import { type EqualitySide, equalityOf } from '../../patterns/equality.ts';
 
 /**
- * Checks that `==` takes `left` and `right`, `comparison`'s sides (resolution/calls/equality.ts),
- * reporting sides it doesn't take, and deciding it by their types where they fix it, recording and
- * warning of its value.
+ * Checks that `==` takes `left` and `right`, `comparison`'s sides
+ * (constructs/patterns/equality.ts), reporting sides it doesn't take, and deciding it by their
+ * types where they fix it, recording and warning of its value.
  */
 export function checkEquality(
   context: BodyContext,

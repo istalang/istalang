@@ -14,7 +14,7 @@
  * - What settling does for a member (completing it and recording its type, judging a placeholder,
  *   work waiting for the scope) runs where it joined, not where the scope settles: in the functions
  *   being checked then, since a lambda checked while a scope is open joins it from inside, and in
- *   the words of the sugar it was built for, if any (checker/desugaring/).
+ *   the words of the sugar it was built for, if any (checker/constructs/desugaring/).
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

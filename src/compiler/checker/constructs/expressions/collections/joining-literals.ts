@@ -23,8 +23,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { type Produced, producedBy } from '../../../rules/agreement.ts';
-import { type Agreeing, agreedDefault } from '../../../rules/open-agreement.ts';
 import { holdsEach, joinOf } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
@@ -34,6 +32,8 @@ import { parameterType } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { arrayOf, wellKnownOf } from '../../../types/type/well-known.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { type Produced, producedBy } from '../../agreement/agreement.ts';
+import { type Agreeing, agreedDefault } from '../../agreement/open-agreement.ts';
 import { agreeOn } from './collections.ts';
 import {
   agreedElement,

@@ -228,7 +228,8 @@ export function callerName(frame: FunctionFrame): string {
 
 /**
  * Whether a mark can be declared on the head of `node`, a function checked: on any written, never
- * on one built for a sugar (checker/desugaring/), nor on a block (§6.5), which write none.
+ * on one built for a sugar (checker/constructs/desugaring/), nor on a block (§6.5), which write
+ * none.
  */
 export function hasHead(node: NestedFunction | undefined): boolean {
   return (

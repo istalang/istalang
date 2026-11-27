@@ -14,11 +14,11 @@ import type { Block } from '../../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { blockTail, type Produced, settleAgreement } from '../../../rules/agreement.ts';
-import { openAgreement } from '../../../rules/open-agreement.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
+import { blockTail, type Produced, settleAgreement } from '../../agreement/agreement.ts';
+import { openAgreement } from '../../agreement/open-agreement.ts';
 
 export class Branches {
   readonly #context: BodyContext;
@@ -47,7 +47,7 @@ export class Branches {
   /**
    * The type every branch agrees on, after reporting the branches that don't fit it; where one is
    * open in the constraint scope, what they agree on once it settles
-   * (../../../rules/open-agreement.ts).
+   * (../../agreement/open-agreement.ts).
    */
   agreedType(): Type {
     const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>

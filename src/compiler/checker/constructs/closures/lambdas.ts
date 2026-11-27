@@ -25,7 +25,6 @@ import {
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
-import { blockTail, type Produced, producedBy } from '../../rules/agreement.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
@@ -36,6 +35,7 @@ import { functionType } from '../../types/type/functions/function-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
 import { errorType, expectsError, neverType } from '../../types/type/primitives.ts';
+import { blockTail, type Produced, producedBy } from '../agreement/agreement.ts';
 import { declaredBodyResult, wholeWrittenTypeOf } from '../declarations/functions/signatures.ts';
 import { blockAccepts, blockParameters } from './blocks.ts';
 import { checkNested, nestedParameters, type ParameterSlots } from './nested-functions.ts';

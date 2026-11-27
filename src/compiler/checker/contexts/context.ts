@@ -205,7 +205,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly declaredFieldsOf: (declaration: DeclaredStruct) => readonly FieldMember[];
   /**
    * Whether `field` of `declaration` makes its instantiations endless, so the expansion rule cuts
-   * it and layouts read it as the error type (rules/expansion/types.ts).
+   * it and layouts read it as the error type (constructs/declarations/expansion/types.ts).
    */
   readonly isEndlessField: (declaration: DeclaredStruct | EnumDeclaration, field: Field) => boolean;
   /**

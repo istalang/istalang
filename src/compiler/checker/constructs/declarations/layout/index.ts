@@ -11,9 +11,9 @@
  *   order, which only evaluation follows: a literal's sources and the defaults, each seeing the
  *   fields before it. Each field is typed alone: a written type needs no default checked, so a
  *   default reading a field by name (`fieldNamed`) reaches that field only, and closes no cycle
- *   through the others. A field that would make the type's instantiation endless reads as the
- *   error type (rules/expansion/types.ts), cut as a layout is read, never inside its entry: the
- *   cut's walk may check a default reading this layout, which then finds it closed.
+ *   through the others. A field that would make the type's instantiation endless reads as the error
+ *   type (constructs/declarations/expansion/types.ts), cut as a layout is read, never inside its
+ *   entry: the cut's walk may check a default reading this layout, which then finds it closed.
  * - As laid out (`fieldsOf`): in name order, as every struct's fields are, nominal or shape (§5.2
  *   "Field order", `inFieldOrder`), so positions, the Definition's entry, patterns, codecs and a
  *   struct's conversion into its shape all follow one order.
@@ -38,7 +38,6 @@ import type { EnumDeclaration } from '../../../../syntax/declarations/type-decla
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { LaidOutField, VariantMember } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { TypeExpansion } from '../../../rules/expansion/types.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import {
   noSubstitution,
@@ -58,6 +57,7 @@ import {
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { declaredField } from '../../../types/written/keys/declared-fields.ts';
+import { TypeExpansion } from '../expansion/types.ts';
 
 /** Whether two fields are named, typed and declared alike. */
 function sameField(first: FieldMember, second: FieldMember): boolean {

@@ -15,11 +15,11 @@ import type { FieldLoop, For, Loop, While } from '../../../syntax/statements/loo
 import type { BodyContext, LabelRecord } from '../../contexts/body-context.ts';
 import type { Facts, LoopRoutes } from '../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { checkedCondition } from '../../rules/narrowing/index.ts';
 import type { Type } from '../../types/type/index.ts';
 import { boolType, neverType, unitType } from '../../types/type/primitives.ts';
 import { checkedFieldPasses, inFieldPasses } from '../loops/field-passes.ts';
 import { checkLoopOver } from '../loops/iteration.ts';
+import { checkedCondition } from '../narrowing/index.ts';
 
 export function checkWhile(context: BodyContext, node: While): Type {
   const { narrowing } = context;

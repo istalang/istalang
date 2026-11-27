@@ -204,7 +204,9 @@ export interface BodyContext extends CheckedModule {
   readonly recordChosen: (name: Identifier, entity: Entity) => void;
   /** What checking chose `name` to denote; undefined for one not checked yet or bound whole. */
   readonly chosenEntityOf: (name: Identifier) => Entity | undefined;
-  /** The sugars the body desugars, and the operands they checked (checker/desugaring/). */
+  /**
+   * The sugars the body desugars, and the operands they checked (checker/constructs/desugaring/).
+   */
   readonly sugars: Sugars;
   /** What the body's checking decided of which of its code runs (rules/flow/flow-decisions.ts). */
   readonly decisions: DecisionRecord;
@@ -282,7 +284,7 @@ export interface LiteralSources {
   readonly recordFields: (literal: FieldsLiteral, fields: readonly FieldMember[]) => void;
 }
 
-/** What checking keeps of the sugars a body desugars (checker/desugaring/index.ts). */
+/** What checking keeps of the sugars a body desugars (checker/constructs/desugaring/index.ts). */
 export interface Sugars {
   /** Checks `node` as the core tree it means where it stands, recording it (`coreOf`). */
   readonly check: (context: BodyContext, node: Sugar, expected: Type | undefined) => Type;
@@ -341,7 +343,7 @@ export interface CollectionRecord {
   readonly record: (literal: ArrayLiteral | MapLiteral, form: CollectionForm) => void;
 }
 
-/** The calls of function values (constructs/closures/value-calls.ts, §6.4). */
+/** The calls of function values (constructs/expressions/calls/value-calls.ts, §6.4). */
 export interface ValueCallRecord {
   /** Remembers a named local function for its use diagnostics once value calls have settled. */
   readonly readLocal: (name: Identifier, declaration: FunctionDeclaration) => void;

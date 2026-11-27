@@ -7,7 +7,7 @@
  * `fieldPasses`).
  *
  * - A literal written where a part of a joining composite takes it is fresh in the scope
- *   (`BodyContext.part`, rules/placeholders.ts), whatever it stands as here.
+ *   (`BodyContext.part`, constructs/agreement/placeholders.ts), whatever it stands as here.
  * - An expression the scope may postpone (constructs/expressions/postponed.ts) joins it, however
  *   its kind stands: a lambda, a name of functions or variants, an empty `[]` or `[:]`.
  * - A collection literal of items decided by where it goes, an expected collection type the scope
@@ -24,7 +24,7 @@
  *   join a call that can't be chosen while a generic one among them is open (`add(twice(x), x)`,
  *   5380), which its operands settling first avoids.
  * - A sugar takes no place of its own: its core, checked in its place, stands as its own kind does
- *   (checker/desugaring/), so one in parentheses joins.
+ *   (checker/constructs/desugaring/), so one in parentheses joins.
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';

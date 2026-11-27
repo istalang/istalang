@@ -10,12 +10,15 @@
  *   distribute, and `Never`, no member, would give `Never` whatever the cases. Otherwise the use
  *   stays unreduced, opaque, and an instantiation reduces it.
  * - A use matching no case is the error type, carrying the use: the check of the instantiation
- *   reaching it reports it there (reduction-requirements.ts), so nothing else reports it again. So
- *   is one whose matching runs past its budget (proposal 21, Rule 2), reported as too large. So
- *   is one whose reduction reaches the use itself with no struct type holding it on the way
- *   (`case _: A<T>`, `case _: A<T> | Int`): it would be itself, as an alias can't be (§4.6).
+ *   reaching it reports it there
+ *   (../../constructs/declarations/type-parameters/reduction-requirements.ts), so nothing else
+ *   reports it again. So is one whose matching runs past its budget (proposal 21, Rule 2), reported
+ *   as too large. So is one whose reduction reaches the use itself with no struct type holding it
+ *   on the way (`case _: A<T>`, `case _: A<T> | Int`): it would be itself, as an alias can't be
+ *   (§4.6).
  * - An alias reducing to itself with a type built from its own parameter never ends (§8.1); its
- *   declaration reports it (rules/expansion/type-matches.ts), and its uses are the error type.
+ *   declaration reports it (constructs/declarations/expansion/type-matches.ts), and its uses are
+ *   the error type.
  * - Each reduction is an entry of the checker's, by the use's spelled key
  *   (types/identity/type-keys.ts): what it gives is spelled with the use's own arguments, so
  *   another spelling of the same type is another entry, and no use is answered with a type spelled

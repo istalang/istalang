@@ -5,11 +5,12 @@
  *   be produced instead, as a plain lambda forwarding a call where a future is expected may (§6.4),
  *   each fit that future.
  * - Without one, the body produces the type its tail and its `return`s agree on, as every set of
- *   producers of one value does (rules/agreement.ts); `Never` (a `return`, `break` or `continue`)
- *   agrees with anything. A lambda whose result a call is still inferring has its body guided by
- *   what is known of it (`guide`), its `return`s too, each checked in the constraint scope the
- *   lambda stands in however deep in statements it sits, so what it gives joins the call's; while
- *   one is open there, they agree once the scope settles (../../rules/open-agreement.ts).
+ *   producers of one value does (constructs/agreement/agreement.ts); `Never` (a `return`, `break`
+ *   or `continue`) agrees with anything. A lambda whose result a call is still inferring has its
+ *   body guided by what is known of it (`guide`), its `return`s too, each checked in the constraint
+ *   scope the lambda stands in however deep in statements it sits, so what it gives joins the
+ *   call's; while one is open there, they agree once the scope settles
+ *   (../agreement/open-agreement.ts).
  * - A postfix `?` returns an Err or none early (§12). Its operand determines that exit; the
  *   function's ordinary returns and tail determine its result. Validate the exit once that result
  *   is known. Defaults and constants have no enclosing return target.
@@ -22,14 +23,6 @@ import type { BodyContext } from '../../contexts/body-context.ts';
 import type { Returns } from '../../contexts/function-frames.ts';
 import type { InScope } from '../../contexts/scopes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import {
-  agreedType,
-  fitProduced,
-  type Produced,
-  producedBy,
-  settleProduced,
-} from '../../rules/agreement.ts';
-import { openAgreement } from '../../rules/open-agreement.ts';
 import { isValueExpression } from '../../surface/checked-fit.ts';
 import { mappedExit, type PropagationExit } from '../../surface/propagation.ts';
 import { admitsNone } from '../../types/algebra/index.ts';
@@ -40,6 +33,14 @@ import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
 import { resultPartsOf } from '../../types/type/well-known.ts';
+import {
+  agreedType,
+  fitProduced,
+  type Produced,
+  producedBy,
+  settleProduced,
+} from '../agreement/agreement.ts';
+import { openAgreement } from '../agreement/open-agreement.ts';
 
 /** A `?` in the body: the early exit it would take, and where. */
 interface Propagation {

@@ -185,13 +185,13 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
    - `byCodeUnits` (`src/foundation/language/values/index.ts`) and `compareCodeUnits` (`src/definition/formats/codec.ts`) are identical functions (`definition` already lists `language` in `foundation` in `.dependency-cruiser.mjs`).
 4. **Cross-feature imports inside `src/compiler/checker/`**
    - `constructs/patterns/matching.ts` imports `fieldlessStructOf` from `expressions/access/names.ts` and `chooseVariant`, `nameNodeOf` from `expressions/structs/variants.ts`.
-   - `constructs/closures/function-values.ts` imports `namedType` from `expressions/structs/variants.ts` (resolving a type named in value position, unrelated to enum variants).
+   - `constructs/expressions/access/function-values/function-values.ts` imports `namedType` from `expressions/structs/variants.ts` (resolving a type named in value position, unrelated to enum variants).
    - `constructs/closures/functions.ts` and `constructs/closures/lambdas.ts` import `isChangeable` from `rules/places.ts`, and `constructs/closures/lambdas.ts` imports `declaredBodyResult`, `writtenByReference` from `constructs/declarations/functions/signatures.ts` and `blockTail`, `ReturnScope` from `constructs/statements/returns.ts`.
-   - `expressions/calls.ts` and `constructs/closures/function-values.ts` import `staticTargetOf` from `types/traits/conformance.ts` to resolve static calls (`Duration.zero()`) even when no traits are involved.
+   - `expressions/calls.ts` and `constructs/expressions/access/function-values/function-values.ts` import `staticTargetOf` from `types/traits/conformance.ts` to resolve static calls (`Duration.zero()`) even when no traits are involved.
 5. **Duplicate frame-holding extraction between `src/runtime/lifetimes/holders.ts` and `src/runtime/snapshot/snapshot.ts` (**D110**)**
    - `holders.ts` imports `heldObjects` and `valuesIn` from `snapshot.ts`, then re-implements `valuesOfFrame` and `cellsOfFrame` beside `snapshot.ts`’s `frameValues` and `directHolds` because live `ActiveFrame` and stored `Frame` use different register array shapes.
 6. **Scattered `Owner.fn` static naming and prelude native keys (**D79, D128**)**
-   - `${a}.${b}` static function naming is repeated across `lowering/tables/keys/names.ts`, `checker/constructs/expressions/calls.ts`, `checker/constructs/closures/function-values.ts`, `checker/constructs/closures/own-calls.ts`, `lowering/synthesized/boundary/host-externs.ts`, and `stdlib/` native tables instead of sharing one helper in `src/definition/keys/extern-key.ts`.
+   - `${a}.${b}` static function naming is repeated across `lowering/tables/keys/names.ts`, `checker/constructs/expressions/calls/calls.ts`, `checker/constructs/expressions/access/function-values/function-values.ts`, `checker/constructs/closures/own-calls.ts`, `lowering/synthesized/boundary/host-externs.ts`, and `stdlib/` native tables instead of sharing one helper in `src/definition/keys/extern-key.ts`.
 
 ---
 

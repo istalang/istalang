@@ -2,10 +2,10 @@
  * Collection literals (§3.3, §19.2, §8.2): what array and map literals (literals.ts) share, and
  * literals of other declared types.
  *
- * - An array literal's elements, and a map literal's keys and values, each agree on one type as
- *   an `if`'s branches do (rules/agreement.ts): the expected type's argument decides when there is
- *   one, otherwise the first item's type, which later items are expected to have. An empty `[]`
- *   or `[:]` therefore needs an expected type.
+ * - An array literal's elements, and a map literal's keys and values, each agree on one type as an
+ *   `if`'s branches do (constructs/agreement/agreement.ts): the expected type's argument decides
+ *   when there is one, otherwise the first item's type, which later items are expected to have. An
+ *   empty `[]` or `[:]` therefore needs an expected type.
  * - A spread takes any iterable (constructs/loops/iteration.ts): its items join an array literal's
  *   elements, and in a map literal they must be `(key, value)` tuples. A spread of the very
  *   collection its literal builds, an array into an array literal or a map into a map literal of
@@ -42,7 +42,6 @@ import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { writeElement } from '../../../resolution/calls/collection-functions.ts';
 import { resolveDefault } from '../../../resolution/conformance/witnesses/default-witness.ts';
-import { type Produced, producedBy, settleAgreement } from '../../../rules/agreement.ts';
 import type { CollectionForm } from '../../../surface/checked-body.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
@@ -51,6 +50,7 @@ import { isPack } from '../../../types/type/functions/function-types.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement, arrayOf } from '../../../types/type/well-known.ts';
+import { type Produced, producedBy, settleAgreement } from '../../agreement/agreement.ts';
 import { checkIterated, iteratedItem } from '../../loops/iteration.ts';
 
 /** The form of each collection literal of one body, for lowering. */

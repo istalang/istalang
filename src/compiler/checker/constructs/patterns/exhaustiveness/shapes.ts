@@ -2,10 +2,11 @@
  * Patterns' shapes over the checker's types (§11.3): the constructors each type is made of, the
  * shape a literal gives, and how a shape no case matches is written back as a pattern.
  *
- * - What a type is made of is the algebra's (types/algebra/constructors-of.ts), an array's lengths
- *   aside (exhaustiveness.ts): a union's members, each holding its value, and a literal member or
- *   `None` nothing beside its tag, keyed by its value, as a literal pattern is, so `Bool`'s `true`
- *   and a `Bool | Int`'s are one constructor; an enum's variants holding a value (Rule 8); the one
+ * - What a type is made of is the algebra's
+ *   (constructs/patterns/exhaustiveness/constructors-of.ts), an array's lengths aside
+ *   (exhaustiveness.ts): a union's members, each holding its value, and a literal member or `None`
+ *   nothing beside its tag, keyed by its value, as a literal pattern is, so `Bool`'s `true` and a
+ *   `Bool | Int`'s are one constructor; an enum's variants holding a value (Rule 8); the one
  *   constructor of a tuple, a struct and `Unit`. An open type (`Int`, `String`, a handle, a type
  *   parameter) has no finite set, so only a pattern taking anything covers it.
  * - `==` against a literal counts as a pattern, but only a literal of `Bool`, `Int`, `Float` or
@@ -21,11 +22,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Checker } from '../../../check.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
-import {
-  type Constructors,
-  constructorsOf,
-  constructorsTaken,
-} from '../../../types/algebra/constructors-of.ts';
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
 import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
@@ -35,6 +31,7 @@ import type { FieldMember, LiteralValue, Type } from '../../../types/type/index.
 import { isLiteralOrNone, literalType } from '../../../types/type/literals.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
+import { type Constructors, constructorsOf, constructorsTaken } from './constructors-of.ts';
 import {
   anyShape,
   type ConstructorKey,
@@ -58,8 +55,8 @@ export const tupleKey = 'tuple';
 
 /**
  * The constructors of the checker's types: an array's lengths, its layout read through a recursive
- * type's, else what the algebra splits a type into (types/algebra/constructors-of.ts); undefined
- * for an open type.
+ * type's, else what the algebra splits a type into
+ * (constructs/patterns/exhaustiveness/constructors-of.ts); undefined for an open type.
  */
 export function signatureOf(checker: ShapeChecker): Signature<Type> {
   return (type) => {

@@ -1,5 +1,5 @@
 /**
- * The nodes a desugaring builds (checker/desugaring/), which no text wrote.
+ * The nodes a desugaring builds (checker/constructs/desugaring/), which no text wrote.
  *
  * - Each knows what it stands for (`originOf`): the sugar, and its part in the sugar's core, so
  *   what checking reports while it checks one is worded for that part; a written operand inside it

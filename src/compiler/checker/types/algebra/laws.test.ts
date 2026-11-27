@@ -8,17 +8,17 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import {
+  type ConstructorProjection,
+  constructorsOf,
+  constructorsTaken,
+} from '../../constructs/patterns/exhaustiveness/constructors-of.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { typeText } from '../text/type-text.ts';
 import { type Answer, mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { neverType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
-import {
-  type ConstructorProjection,
-  constructorsOf,
-  constructorsTaken,
-} from './constructors-of.ts';
 import { differenceOf, isTestable, isTestedNow, meetOf, unionOf } from './index.ts';
 import { NaiveTwin } from './naive.test-kit.ts';
 import { areDisjoint, equivalent, isBelow, isEmpty } from './questions.ts';

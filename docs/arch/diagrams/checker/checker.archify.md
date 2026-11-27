@@ -16,7 +16,7 @@ The checker is a **lazy, incremental query engine** over one immutable Program. 
 @source functions title="FunctionChecks: results and bodies as entries" path=src/compiler/checker/constructs/declarations/functions/functions.ts lines=44:111
 @source modulechecks title="ModuleChecks: module and item entries" path=src/compiler/checker/constructs/declarations/module-checks.ts lines=29:98
 @source handlers title="Expression handler table" path=src/compiler/checker/constructs/expressions/expressions.ts lines=88:127
-@source calls title="checkCall: callee kinds" path=src/compiler/checker/constructs/expressions/calls.ts lines=63:101
+@source calls title="checkCall: callee kinds" path=src/compiler/checker/constructs/expressions/calls/calls.ts lines=63:101
 @source resolve title="resolveCall" path=src/compiler/checker/resolution/calls/resolve/index.ts lines=85:125
 @source applied title="applyCall" path=src/compiler/checker/resolution/applying/applied-call.ts lines=59:108
 @source entries title="Entries: get, produce, takeOver, replay" path=src/foundation/structures/memo/entries/index.ts lines=163:309
@@ -98,7 +98,7 @@ The checker's folders are layers too. Each layer imports only the layers listed 
 
 | Stage | Module | What it decides |
 | --- | --- | --- |
-| Callee | `expressions/calls.ts` `checkCall` | Name, method on a receiver, static on a type, conversion `T(x)`, or a function value.[](source:calls) |
+| Callee | `expressions/calls/calls.ts` `checkCall` | Name, method on a receiver, static on a type, conversion `T(x)`, or a function value.[](source:calls) |
 | Candidates | `resolution/choosing/candidates.ts` | The binder's overload set with the prelude's, ADL on argument types, requirements of type-parameter constraints, traits a union meets |
 | Choice | `resolution/choosing/choice.ts`, `applicability.ts` | Each candidate binds the arguments and infers type parameters; concrete beats generic, no-rest beats rest, no conversion beats conversion; any other tie is ambiguous |
 | Instantiation | `resolution/conformance/conformance.ts` | Open parameters come from the expected type, then defaults; each constraint is met by a coherent witness |

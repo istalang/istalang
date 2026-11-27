@@ -19,11 +19,11 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { Facts, Outcomes } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { decidedBy } from '../../../rules/narrowing/index.ts';
 import { fitsAsIs } from '../../../types/fitting/as-is.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, unitType } from '../../../types/type/primitives.ts';
+import { decidedBy } from '../../narrowing/index.ts';
 import { Branches } from './branches.ts';
 
 export function checkIf(context: BodyContext, node: If, expected: Type | undefined): Type {

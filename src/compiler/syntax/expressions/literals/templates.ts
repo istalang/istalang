@@ -1,7 +1,7 @@
 /**
  * Template literal nodes (§3.1). Every template is sugar for the core expression it means
- * (checker/desugaring/templates.ts, which also computes a template without values or a tag), so no
- * phase after checking reads one.
+ * (checker/constructs/desugaring/templates.ts, which also computes a template without values or a
+ * tag), so no phase after checking reads one.
  */
 
 import type { NodeOf } from '../../tree/node.ts';

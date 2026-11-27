@@ -36,14 +36,11 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { Known, Variants } from '../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { checkDistinctPlaces } from '../../resolution/calls/distinct-places.ts';
-import { binaryApplied, resolveOperator } from '../../resolution/calls/operators.ts';
 import {
   checkChangedPlace,
   immutableKind,
   severalKeyedFields,
 } from '../../resolution/calls/places.ts';
-import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
 import { checkExplicitDiscard } from '../../rules/disposal/must-use.ts';
 import type { AssignedPart } from '../../surface/checked-fit.ts';
 import type { FieldStep } from '../../surface/checked-pattern.ts';
@@ -52,11 +49,13 @@ import { isExact } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
+import { binaryApplied, resolveOperator } from '../expressions/operators/operator-calls.ts';
+import { stoppedOperation } from '../expressions/stopped-operations.ts';
 import type { ValuePart } from '../patterns/walk/parts.ts';
 import { type Take, takenWhole } from '../patterns/walk/takes.ts';
 import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking.ts';
-
 import { assignmentDestinations, type PreparedTarget } from './assignment-destinations.ts';
+import { checkDistinctPlaces } from './distinct-places.ts';
 
 /** How a place's part of an assigned value converts to fit it. */
 type AssignedFits = AssignedPart['fits'];

@@ -30,7 +30,6 @@ import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { TypeMatchExpansion } from '../../../rules/expansion/type-matches.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { resolveConstraintSet } from '../../../types/traits/struct-constraints.ts';
 import type { MatchType } from '../../../types/type/computed-types.ts';
@@ -43,6 +42,7 @@ import {
   type TypeMatchForm,
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
+import { TypeMatchExpansion } from '../expansion/type-matches.ts';
 import { AliasRecursions } from './alias-recursion.ts';
 import { RecursiveBodies } from './recursive-bodies.ts';
 

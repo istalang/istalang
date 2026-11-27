@@ -4,7 +4,7 @@
  * namespaces are not values; a type in value position is how a static function or a conversion is
  * called, which the call checks before it gets here. The types that are values hold one value
  * each: a struct without fields, written bare (§5.2), which takes its type arguments from the
- * expected type, or from those written after it (../../closures/function-values.ts); and a member
+ * expected type, or from those written after it (function-values/function-values.ts); and a member
  * parameter over literal types (§8.1), one literal per instantiation, a loop's key over a type's
  * keys among them (§11.2).
  */
@@ -19,8 +19,6 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
-import { stops } from '../../../resolution/calls/stopped-operations.ts';
-import { namedFunctions } from '../../../resolution/choosing/named-functions.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
@@ -28,12 +26,14 @@ import { isLiteralLike } from '../../../types/type/literals.ts';
 import { markType } from '../../../types/type/mark-orders.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { fieldlessStructOf } from '../../../types/written/names/named-types.ts';
-import { checkFunctionValue, namedFunctionsAccepted } from '../../closures/function-values.ts';
+import { stops } from '../stopped-operations.ts';
 import {
   checkVariantValue,
   qualifiedVariantAccepts,
   variantNameAccepts,
 } from '../structs/variants.ts';
+import { checkFunctionValue, namedFunctionsAccepted } from './function-values/function-values.ts';
+import { namedFunctions } from './function-values/named-functions.ts';
 
 export function checkName(
   context: BodyContext,

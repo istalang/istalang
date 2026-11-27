@@ -2,15 +2,16 @@
  * Operator expressions (§10.2).
  *
  * - An operator's meaning (syntax/expressions/operators/index.ts) decides how it is checked.
- *   Arithmetic, negation, the orderings and `in` call functions (resolution/calls/operators.ts); an
- *   ordering is `Bool` whatever `op_compare` returns, since lowering turns its int into the
- *   relation. `item in c` calls `includes(c, item)`, which must give a `Bool`.
+ *   Arithmetic, negation, the orderings and `in` call functions
+ *   (constructs/expressions/operators/operator-calls.ts); an ordering is `Bool` whatever
+ *   `op_compare` returns, since lowering turns its int into the relation. `item in c` calls
+ *   `includes(c, item)`, which must give a `Bool`.
  * - An ordering's `op_compare` and a membership's `includes` are implicit calls, made at the right
  *   operand. A chain `a < b == c` is sugar for its links
- *   (checker/desugaring/chained-comparisons.ts).
- * - `==` and `!=` are built in for every type and can't be overloaded (resolution/calls/equality.ts).
- *   The left side's type is what the right one is expected to have, so `x == none` reads naturally.
- *   One whose sides' types fix its value is decided
+ *   (checker/constructs/desugaring/chained-comparisons.ts).
+ * - `==` and `!=` are built in for every type and can't be overloaded
+ *   (constructs/patterns/equality.ts). The left side's type is what the right one is expected to
+ *   have, so `x == none` reads naturally. One whose sides' types fix its value is decided
  *   (constructs/expressions/operators/decided-conditions.ts).
  * - `and`, `or` and `not` take and give `Bool`; they short-circuit, so they are never calls. The
  *   right side of `and` runs where its left holds, of `or` where it fails, and each reads the
@@ -35,20 +36,15 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../resolution/applying/implicit.ts';
-import {
-  applied,
-  type Operand,
-  resolveOperator,
-  unaryApplied,
-} from '../../../resolution/calls/operators.ts';
-import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive } from '../../../types/type/primitives.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { checkNullish } from '../access/optionals.ts';
 import { literalAt } from '../literals/literal-types.ts';
+import { stoppedOperation } from '../stopped-operations.ts';
 import { checkEquality } from './decided-conditions.ts';
+import { applied, type Operand, resolveOperator, unaryApplied } from './operator-calls.ts';
 
 export function checkBinary(context: BodyContext, node: Binary, expected: Type | undefined): Type {
   if (isComparison(node)) {
@@ -121,7 +117,7 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
 /**
  * `node`, a comparison: an equality, or its call made at its right operand, an ordering's
  * `op_compare` or `in`'s `includes`; an operand with no value stops it
- * (resolution/calls/stopped-operations.ts).
+ * (constructs/expressions/stopped-operations.ts).
  */
 function checkComparison(context: BodyContext, node: Comparison): Type {
   const { operator } = node;
