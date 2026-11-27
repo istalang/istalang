@@ -38,7 +38,7 @@ import { type Substitution, substitute } from '../../../../types/parts/substitut
 import type { ParameterKey, Type } from '../../../../types/type/index.ts';
 import { parameterType } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-import { givenKeyType } from '../../../../types/written/key-types.ts';
+import { givenKeyType } from '../../../../types/written/keys/key-types.ts';
 import { constrainArguments } from '../../../../types/written/type-arguments.ts';
 import { type LiteralGiven, sourcesOf } from '../literal-sources.ts';
 import {

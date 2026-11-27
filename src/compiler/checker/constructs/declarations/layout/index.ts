@@ -57,7 +57,7 @@ import {
   type Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { declaredField } from '../../../types/written/declared-fields.ts';
+import { declaredField } from '../../../types/written/keys/declared-fields.ts';
 
 /** Whether two fields are named, typed and declared alike. */
 function sameField(first: FieldMember, second: FieldMember): boolean {

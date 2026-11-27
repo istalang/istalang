@@ -1,12 +1,12 @@
 /** A field reference and a literal key enforce visibility on the selected declaration (§5.2). */
 
-import { isPrivate } from '../../../../foundation/language/names/naming.ts';
-import type { SharedStructDeclaration } from '../../../syntax/declarations/structs.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { CheckedModule } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { type KeySource, nameableField } from '../../surface/checked-field.ts';
-import type { FieldMember } from '../type/index.ts';
+import { isPrivate } from '../../../../../foundation/language/names/naming.ts';
+import type { SharedStructDeclaration } from '../../../../syntax/declarations/structs.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
+import type { CheckedModule } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { type KeySource, nameableField } from '../../../surface/checked-field.ts';
+import type { FieldMember } from '../../type/index.ts';
 
 export function checkFieldName(
   where: CheckedModule,

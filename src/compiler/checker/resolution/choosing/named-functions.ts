@@ -54,7 +54,7 @@ import type { FunctionType, Type } from '../../types/type/index.ts';
 import { openKeyType } from '../../types/type/index.ts';
 import { tupleElements } from '../../types/type/tuples.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { enumsExpected, namedType } from '../../types/written/named-types.ts';
+import { enumsExpected, namedType } from '../../types/written/names/named-types.ts';
 import { markMaking } from '../applying/call-kinds.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { instantiate } from '../conformance/conformance.ts';

@@ -36,7 +36,7 @@ import { parameterOfWrittenArgument } from '../../surface/resolved-call.ts';
 import { associatedDeclarationsOn } from '../../types/traits/known-constraints.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import { declaredFieldOf } from '../../types/written/declared-fields.ts';
+import { declaredFieldOf } from '../../types/written/keys/declared-fields.ts';
 import {
   builtType,
   calledAt,

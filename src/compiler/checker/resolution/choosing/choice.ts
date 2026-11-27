@@ -34,7 +34,7 @@ import {
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { withinBudget } from '../../types/algebra/measures.ts';
+import { withinBudget } from '../../types/algebra/emptiness/measures.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
 import type { Inference } from '../../types/inference/infer.ts';
@@ -217,8 +217,8 @@ export function choose(
  * `choose` asked again with a question past its budget holding (`budgetHolding`), so a choice that
  * ruled a candidate out on one, counted as no, tells itself from one that didn't (proposal 21, Rule
  * 2); undefined where the arguments' types and the candidates' parameters' are within a question's
- * measure (types/algebra/measures.ts), as every question of choosing among them then is, since
- * what it asks is built of those types, so most choices are asked once.
+ * measure (types/algebra/emptiness/measures.ts), as every question of choosing among them then is,
+ * since what it asks is built of those types, so most choices are asked once.
  */
 export function chosenWithBudgetHolding(
   checker: CheckerContext,

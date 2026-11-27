@@ -56,13 +56,13 @@ import { budgetAnswer, mustHold, type NotYet, pendingAnswer } from '../../types/
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import { nominalType, type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
-import { writtenUnion } from '../../types/written/literal-key.ts';
+import { writtenUnion } from '../../types/written/keys/literal-key.ts';
 import {
   type CaseForm,
   type CasePatternForm,
   rebuilt,
   type TypeMatchForm,
-} from '../../types/written/type-match.ts';
+} from '../../types/written/matches/type-match.ts';
 import { matchCase } from './type-match-patterns.ts';
 
 /** A use of a type `match` alias, by its declaration and arguments. */
@@ -134,7 +134,7 @@ export class TypeMatchReductions {
   }
 
   /**
-   * The unreduced use of `declaration` with `typeArguments` (types/written/type-match.ts
+   * The unreduced use of `declaration` with `typeArguments` (types/written/matches/type-match.ts
    * `matchUse`).
    */
   #useOf(declaration: AliasDeclaration, typeArguments: readonly Type[]): MatchType {
@@ -435,7 +435,7 @@ function instantiatedCasePattern(
 /**
  * `type` with `substitution` applied, every use of a type `match` in it reduced as far as it
  * allows: a case's type and patterns resolve with the uses in them unreduced
- * (types/written/type-match.ts).
+ * (types/written/matches/type-match.ts).
  */
 function instantiated(checker: CheckerContext, type: Type, substitution: Substitution): Type {
   const rules = checker.typeRules;

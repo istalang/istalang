@@ -38,7 +38,7 @@ import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { checkKeyArguments } from '../../../types/written/key-types.ts';
+import { checkKeyArguments } from '../../../types/written/keys/key-types.ts';
 import {
   type AppliedCall,
   type CallApplication,

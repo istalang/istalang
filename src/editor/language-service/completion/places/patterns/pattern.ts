@@ -5,15 +5,15 @@
  * - Where a pattern starts, or a struct pattern's name is written, what it may refer to, never a
  *   variable, since a bare camelCase name binds one: the variants of the type it matches, bare, of
  *   a union's members those whose name selects one member; the names of that type and of what a
- *   pattern on a union selects (§11.3, checker/types/written/pattern-types.ts), and the namespaces,
- *   which qualify a variant, a struct or a constant; against an `any` type the types a downcast may
- *   name; `_`; and the literal keywords whose literal selects a member (`true` and `false` a
- *   `Bool`, `none` an optional), all of them where the type isn't known, as a literal pattern has
- *   the matched value's own type. A variant another case of the `match` already takes whole is
- *   marked covered, for ranking, a call pattern's when it binds what its fields hold whole. As a
- *   call pattern's argument by position, also the names labelling the fields its other arguments
- *   don't give, `by:`; after a named one, those alone, as in a call (§6.1), and those alone where
- *   a named one's label is being written.
+ *   pattern on a union selects (§11.3, checker/types/written/patterns/pattern-types.ts), and the
+ *   namespaces, which qualify a variant, a struct or a constant; against an `any` type the types a
+ *   downcast may name; `_`; and the literal keywords whose literal selects a member (`true` and
+ *   `false` a `Bool`, `none` an optional), all of them where the type isn't known, as a literal
+ *   pattern has the matched value's own type. A variant another case of the `match` already takes
+ *   whole is marked covered, for ranking, a call pattern's when it binds what its fields hold
+ *   whole. As a call pattern's argument by position, also the names labelling the fields its other
+ *   arguments don't give, `by:`; after a named one, those alone, as in a call (§6.1), and those
+ *   alone where a named one's label is being written.
  * - After a struct pattern item's field name, `as` or `is`; a comparison is an operator.
  * - After a case's whole pattern, once a space parts them, `if` for a guard and `as` for the whole.
  * - Anywhere else, as a rest's name or a range's end, nothing.
@@ -34,7 +34,7 @@ import {
   namesOwnType,
   patternName,
   variantOwners,
-} from '../../../../../compiler/checker/types/written/pattern-types.ts';
+} from '../../../../../compiler/checker/types/written/patterns/pattern-types.ts';
 import { casesOf } from '../../../../../compiler/syntax/expressions/control/match.ts';
 import type { Pattern } from '../../../../../compiler/syntax/patterns/index.ts';
 import type { HeadedPattern } from '../../../../../compiler/syntax/patterns/readings.ts';
@@ -172,9 +172,9 @@ function referringNames(cursor: Cursor, type: Type | undefined): readonly Candid
 
 /**
  * A namespace, which qualifies what it exports; a name of `type` itself, or, against a union, one a
- * pattern selects members by (checker/types/written/pattern-types.ts), but a variant's, offered by
- * its owner above; and against a value laid out as an `any` type, a type a downcast may name, one
- * it may hold and the value's type doesn't rule out (§8.3).
+ * pattern selects members by (checker/types/written/patterns/pattern-types.ts), but a variant's,
+ * offered by its owner above; and against a value laid out as an `any` type, a type a downcast may
+ * name, one it may hold and the value's type doesn't rule out (§8.3).
  */
 function mayRefer(checker: Checker, entity: Entity, type: Type | undefined): boolean {
   if (entity.kind === 'namespace') {

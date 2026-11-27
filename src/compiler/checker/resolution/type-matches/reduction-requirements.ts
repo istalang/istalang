@@ -53,8 +53,8 @@ import { spellingText, typeText } from '../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../types/type/computed-types.ts';
 import type { RecursiveUse, Type, UnreducedUse } from '../../types/type/index.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
-import { declaredMembers } from '../../types/written/declared-fields.ts';
-import { aliasInstance, type TypeMatchQueries } from '../../types/written/type-match.ts';
+import { declaredMembers } from '../../types/written/keys/declared-fields.ts';
+import { aliasInstance, type TypeMatchQueries } from '../../types/written/matches/type-match.ts';
 
 /**
  * The diagnostic reporting `failure` at `at`, where the instantiation reaching it is written, its

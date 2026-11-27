@@ -57,7 +57,7 @@ import { functionPlace } from '../../surface/checked-annotation.ts';
 import { namesMemberParameter } from '../../types/fitting/member-arguments.ts';
 import { outcomeOf } from '../../types/type/futures.ts';
 import { namesOneType } from '../../types/type/index.ts';
-import { checkWrittenKeys } from '../../types/written/key-types.ts';
+import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkFiniteAlias, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';

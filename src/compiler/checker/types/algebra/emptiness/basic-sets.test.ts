@@ -5,9 +5,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { noAnswer, yesAnswer } from '../type/answers.ts';
-import type { LiteralType, LiteralValue, PrimitiveType, Type } from '../type/index.ts';
-import { literalType } from '../type/literals.ts';
+import { noAnswer, yesAnswer } from '../../type/answers.ts';
+import type { LiteralType, LiteralValue, PrimitiveType, Type } from '../../type/index.ts';
+import { literalType } from '../../type/literals.ts';
 import {
   boolType,
   floatType,
@@ -15,10 +15,10 @@ import {
   noneType,
   stringType,
   unitType,
-} from '../type/primitives.ts';
-import { noProgramRules } from '../type/type-rules.test-kit.ts';
-import { emptyTogether } from './questions.ts';
-import { sampleIn } from './samples.ts';
+} from '../../type/primitives.ts';
+import { noProgramRules } from '../../type/type-rules.test-kit.ts';
+import { sampleIn } from '../patterns/samples.ts';
+import { emptyTogether } from '../questions.ts';
 
 function subsets<T>(items: readonly T[]): T[][] {
   const sets: T[][] = [[]];

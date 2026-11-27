@@ -108,8 +108,9 @@
       "src/compiler/checker/types/identity/identity.ts",
       // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
       "src/compiler/checker/types/identity/unfolding-pairs.ts",
-      "src/compiler/checker/types/written/named-types.ts",
-      "src/compiler/checker/types/written/pattern-types.ts",
+      "src/compiler/checker/types/written/names/named-types.ts",
+      "src/compiler/checker/types/written/names/static-owners.ts",
+      "src/compiler/checker/types/written/patterns/pattern-types.ts",
       // How a bare `any` groups its names, which compile hands the formatter.
       "src/compiler/checker/types/written/any-grouping.ts",
       "src/compiler/checker/types/parts/substitution.ts",

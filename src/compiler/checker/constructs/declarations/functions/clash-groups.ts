@@ -19,7 +19,7 @@ import {
   argumentDependent,
   exportedFunctions,
 } from '../../../resolution/choosing/argument-homes.ts';
-import { declaredOwnerOf, type StaticOwner } from '../../../types/written/named-types.ts';
+import { declaredOwnerOf, type StaticOwner } from '../../../types/written/names/static-owners.ts';
 
 interface ClashGroup {
   readonly name: string;

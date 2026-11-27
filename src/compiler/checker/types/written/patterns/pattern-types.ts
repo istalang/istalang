@@ -23,21 +23,21 @@
  *   and a tuple, array or `struct{…}` pattern the members of its kind (`kindMembers`).
  */
 
-import { distinctItems } from '../../../../foundation/structures/equality.ts';
-import type { Entity } from '../../../binder/entities/index.ts';
-import { boundTypeEntity } from '../../../binder/entities/types.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { Checker } from '../../check.ts';
-import type { AlgebraRules } from '../algebra/algebra-rules.ts';
-import { coverJudged } from '../algebra/coverage.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { outerLayoutOf, unfoldRecursive } from '../type/computed-types.ts';
-import type { NominalDeclaration, Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
-import { tupleElements } from '../type/tuples.ts';
-import { arrayElement } from '../type/well-known.ts';
-import { type Aliases, entityType } from './named-types.ts';
+import { distinctItems } from '../../../../../foundation/structures/equality.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import { boundTypeEntity } from '../../../../binder/entities/types.ts';
+import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { Checker } from '../../../check.ts';
+import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
+import { coverJudged } from '../../algebra/patterns/coverage.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import { outerLayoutOf, unfoldRecursive } from '../../type/computed-types.ts';
+import type { NominalDeclaration, Type } from '../../type/index.ts';
+import { membersOf } from '../../type/index.ts';
+import { isPrimitive } from '../../type/primitives.ts';
+import { tupleElements } from '../../type/tuples.ts';
+import { arrayElement } from '../../type/well-known.ts';
+import { type Aliases, entityType } from '../names/named-types.ts';
 
 /** A generic type a pattern names: a nominal one. */
 type GenericDeclaration = NominalDeclaration;

@@ -16,7 +16,7 @@ import { candidatesOf } from '../../resolution/choosing/keyed-indexes.ts';
 import type { NamedMembers } from '../../resolution/choosing/member-meaning.ts';
 import { type CalledRead, readGetter, readKeyed } from '../../rules/getters.ts';
 import type { Type } from '../../types/type/index.ts';
-import { namedType } from '../../types/written/named-types.ts';
+import { namedType } from '../../types/written/names/named-types.ts';
 import { callClash, readsThroughNamespace, valuedMember } from './access/member-access.ts';
 import { readReceiver } from './method-receivers.ts';
 

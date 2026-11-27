@@ -1,6 +1,6 @@
 /**
  * Key types and anonymous struct types as written (§5.2): `keyof(S)`, `S[K]`, and a `{…}` type, a
- * mapped one among them. Each builds through the program's rules (../type/type-rules.ts), which
+ * mapped one among them. Each builds through the program's rules (../../type/type-rules.ts), which
  * reduce it once what it is built from is known, so a written type and a substituted one are one
  * type; here, what only writing it can get wrong is reported.
  *
@@ -15,28 +15,34 @@ import {
   followsConvention,
   isPrivate,
   isUnnamed,
-} from '../../../../foundation/language/names/naming.ts';
+} from '../../../../../foundation/language/names/naming.ts';
 import {
   type GenericDeclaration,
   typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
-import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
-import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
-import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { IndexedType, TypeNode } from '../../../syntax/types/index.ts';
-import type { MappedField, StructType } from '../../../syntax/types/structs.ts';
-import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { KeySource } from '../../surface/checked-field.ts';
-import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
-import { typeText } from '../text/type-text.ts';
-import { aliasedAs } from '../type/alias-uses.ts';
-import { keyParameter, membersOf, type ParameterKey, shapeType, type Type } from '../type/index.ts';
-import { errorType } from '../type/primitives.ts';
+} from '../../../../syntax/declarations/type-parameters.ts';
+import type { StringLiteral } from '../../../../syntax/expressions/literals/literals.ts';
+import { isKeyword } from '../../../../syntax/tokens/words/keywords.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import type { IndexedType, TypeNode } from '../../../../syntax/types/index.ts';
+import type { MappedField, StructType } from '../../../../syntax/types/structs.ts';
+import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { KeySource } from '../../../surface/checked-field.ts';
+import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
+import { typeText } from '../../text/type-text.ts';
+import { aliasedAs } from '../../type/alias-uses.ts';
+import {
+  keyParameter,
+  membersOf,
+  type ParameterKey,
+  shapeType,
+  type Type,
+} from '../../type/index.ts';
+import { errorType } from '../../type/primitives.ts';
+import { reportWritten, type Written } from '../written.ts';
 import { declaredFields } from './declared-fields.ts';
 import { checkKeyName } from './field-visibility.ts';
-import { reportWritten, type Written } from './written.ts';
 
 /** `keyof(S)` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
 export function keysWritten(written: Written, node: TypeNode, owner: Type): Type {

@@ -75,7 +75,7 @@ import {
   type HeldPart,
   varianceOf,
 } from '../../types/variance/variance.ts';
-import { declaredMembers } from '../../types/written/declared-fields.ts';
+import { declaredMembers } from '../../types/written/keys/declared-fields.ts';
 import { programQualifiers } from './program-kinds.ts';
 
 /** An associated type asked for: its owner and its name. */

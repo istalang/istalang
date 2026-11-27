@@ -2,8 +2,8 @@
  * A choice a question past its budget fails is reported as too large to decide, not as a mismatch
  * (proposal 21, Rule 2): a fit, a call's choice and a local's read alike, while one a decidable
  * part fails is the mismatch its typed twin reports. The budget is forced by a type nesting deeper
- * than a question may read (types/algebra/measures.ts), fitted into a difference, whose fitting asks
- * whether the value's type is apart from what the difference takes out.
+ * than a question may read (types/algebra/emptiness/measures.ts), fitted into a difference, whose
+ * fitting asks whether the value's type is apart from what the difference takes out.
  */
 
 import { describe, expect, it } from 'vitest';

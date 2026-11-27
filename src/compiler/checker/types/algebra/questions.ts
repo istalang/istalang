@@ -22,9 +22,9 @@ import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { NominalParts } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
-import { related } from './components.ts';
-import { type Clause, componentOf } from './descriptors.ts';
-import { emptinessQuestion } from './emptiness.ts';
+import { related } from './emptiness/components.ts';
+import { type Clause, componentOf } from './emptiness/descriptors.ts';
+import { emptinessQuestion } from './emptiness/emptiness.ts';
 import { clauseKey } from './keys.ts';
 
 /** How a checker makes an entries table (foundation/structures/memo/entries/). */
@@ -120,7 +120,7 @@ export function areDisjoint(first: Type, second: Type, rules: AlgebraRules): Ans
   return apartComponents(first, second) ? yesAnswer : emptyTogether([first, second], [], rules);
 }
 
-/** Whether two atoms are of components that hold no value together (descriptors.ts). */
+/** Whether two atoms are of components that hold no value together (emptiness/descriptors.ts). */
 function apartComponents(first: Type, second: Type): boolean {
   const one = componentOf(first);
   const other = componentOf(second);

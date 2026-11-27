@@ -42,7 +42,7 @@ import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { isMatchAlias } from '../../../types/type/computed-types.ts';
-import { namedPathOf } from '../../../types/written/named-paths.ts';
+import { namedPathOf } from '../../../types/written/names/named-paths.ts';
 import { type AliasReference, componentThrough } from './alias-cycles.ts';
 
 /** How a type stands where it is written: guarded or not, and whether it must be known first. */

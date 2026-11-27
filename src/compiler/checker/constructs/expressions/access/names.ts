@@ -27,7 +27,7 @@ import { isNominalEntity, membersOf, parameterType, type Type } from '../../../t
 import { isLiteralLike } from '../../../types/type/literals.ts';
 import { markType } from '../../../types/type/mark-orders.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { fieldlessStructOf } from '../../../types/written/named-types.ts';
+import { fieldlessStructOf } from '../../../types/written/names/named-types.ts';
 import { checkFunctionValue, namedFunctionsAccepted } from '../../closures/function-values.ts';
 import {
   checkVariantValue,

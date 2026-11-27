@@ -53,7 +53,7 @@ import type { OpenKey, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
-import type { CasePatternForm, InferVariable } from '../../types/written/type-match.ts';
+import type { CasePatternForm, InferVariable } from '../../types/written/matches/type-match.ts';
 import { silentMeets } from '../conformance/conformance.ts';
 import { type Meets, structShortfall } from '../conformance/shortfalls/index.ts';
 

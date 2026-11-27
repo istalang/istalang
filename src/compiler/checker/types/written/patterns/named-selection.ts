@@ -2,15 +2,15 @@
  * Applying written type arguments to a pattern name (§11.3). A difference and a value pattern
  * report the same refusal, while the value pattern can first reject a name shared with a variant.
  */
-import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { sameItems } from '../../../../foundation/structures/equality.ts';
-import type { Entity } from '../../../binder/entities/index.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { unfolded } from '../type/computed-types.ts';
-import { membersOf, type NominalDeclaration, type Type } from '../type/index.ts';
-import { typeOfEntity } from './entity-types.ts';
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import { unfolded } from '../../type/computed-types.ts';
+import { membersOf, type NominalDeclaration, type Type } from '../../type/index.ts';
+import { typeOfEntity } from '../names/entity-types.ts';
 import {
   instanceOf,
   type MemberCoverage,

@@ -45,7 +45,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { namedType, nameNodeOf } from '../../../types/written/named-types.ts';
+import { namedType, nameNodeOf } from '../../../types/written/names/named-types.ts';
 import { checkFunctionValue } from '../../closures/function-values.ts';
 import { checkVariantValue } from '../structs/variants.ts';
 import { entityValueType } from './names.ts';

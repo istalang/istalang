@@ -1,7 +1,7 @@
 /**
  * The members of a union a name written in a pattern selects (§11.3): a type, a variant or a
- * constant, as types/written/pattern-types.ts says, and with type arguments the instances they
- * give, a variant's those of its enum (`case Ok<Int, String>(v)`). members.ts applies it to a
+ * constant, as types/written/patterns/pattern-types.ts says, and with type arguments the instances
+ * they give, a variant's those of its enum (`case Ok<Int, String>(v)`). members.ts applies it to a
  * pattern, reporting what selects several members where it must select one.
  */
 
@@ -15,9 +15,12 @@ import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import type { UnionType } from '../../../types/type/index.ts';
-import { namedSelection, selectionRefused } from '../../../types/written/named-selection.ts';
-import type { MemberCoverage } from '../../../types/written/pattern-types.ts';
-import { variantOwners } from '../../../types/written/pattern-types.ts';
+import {
+  namedSelection,
+  selectionRefused,
+} from '../../../types/written/patterns/named-selection.ts';
+import type { MemberCoverage } from '../../../types/written/patterns/pattern-types.ts';
+import { variantOwners } from '../../../types/written/patterns/pattern-types.ts';
 import type { HeadName } from './covers.ts';
 import type { Reporting } from './taking.ts';
 

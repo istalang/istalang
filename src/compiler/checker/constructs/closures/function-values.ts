@@ -41,8 +41,8 @@ import { expectedFunction, writtenNominal } from '../../types/fitting/expected.t
 import { typeText } from '../../types/text/type-text.ts';
 import { type FunctionType, isNominalEntity, type Type } from '../../types/type/index.ts';
 import { errorType, expectsError } from '../../types/type/primitives.ts';
-import { checkKeyArguments } from '../../types/written/key-types.ts';
-import { fieldlessStructOf } from '../../types/written/named-types.ts';
+import { checkKeyArguments } from '../../types/written/keys/key-types.ts';
+import { fieldlessStructOf } from '../../types/written/names/named-types.ts';
 
 /** The type of the function `named` names as a value; the error type after a report. */
 export function checkFunctionValue(

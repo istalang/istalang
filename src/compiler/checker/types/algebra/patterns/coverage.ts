@@ -8,11 +8,11 @@
  * so the caller can report it separately from a test deferred until instantiation (Rule 2).
  */
 
-import { budgetAnswer, mustHold } from '../type/answers.ts';
-import { membersOf, type Type } from '../type/index.ts';
-import type { AlgebraRules } from './algebra-rules.ts';
-import { meetOf, unionOf } from './index.ts';
-import { isBelow, isEmpty } from './questions.ts';
+import { budgetAnswer, mustHold } from '../../type/answers.ts';
+import { membersOf, type Type } from '../../type/index.ts';
+import type { AlgebraRules } from '../algebra-rules.ts';
+import { meetOf, unionOf } from '../index.ts';
+import { isBelow, isEmpty } from '../questions.ts';
 
 /** Judges the empty, whole and partially decided parts of one type test under the pattern budget. */
 export function coverJudged(type: Type, covered: Type, rules: AlgebraRules): CoverJudged {

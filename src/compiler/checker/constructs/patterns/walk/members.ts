@@ -2,8 +2,8 @@
  * The members of a union a pattern selects (§11.3): against a union, every pattern that could fail
  * to match tests which member the value is, then matches the rest of itself against that member's
  * value, as a downcast does on an `any` value (walk/kinds/downcasts.ts). What a name, a literal or
- * a pattern's kind selects is types/written/pattern-types.ts's rule, which completion reads too;
- * this module applies it to a written pattern and reports what goes wrong.
+ * a pattern's kind selects is types/written/patterns/pattern-types.ts's rule, which completion
+ * reads too; this module applies it to a written pattern and reports what goes wrong.
  *
  * - A type pattern, or a literal selecting its own literal member or `None`, says all there is to
  *   match. Any other pattern takes one member's value apart, so it must select exactly one.
@@ -33,7 +33,7 @@ import {
   literalMembers,
   type MemberCoverage,
   membersOfType,
-} from '../../../types/written/pattern-types.ts';
+} from '../../../types/written/patterns/pattern-types.ts';
 import type { PatternHead } from './covers.ts';
 import { rangeHolds } from './kinds/ranges.ts';
 import { namedMembers, referredMembers } from './named-members.ts';

@@ -5,10 +5,10 @@
  * and its key, don't depend on the order its parts came in (note 3).
  *
  * A union asks only about members that can hold one another (design 3.5), so building one stays
- * near linear in its members: a member with a component (descriptors.ts) is below only members of
- * its component or of none, and two members of one value each, of two keys, hold neither the other.
- * A member holding no value drops out where its form alone decides it, a tuple or shape holding
- * `Never` or a recursive type with no exit, so no empty member is kept in place of another
+ * near linear in its members: a member with a component (emptiness/descriptors.ts) is below only
+ * members of its component or of none, and two members of one value each, of two keys, hold neither
+ * the other. A member holding no value drops out where its form alone decides it, a tuple or shape
+ * holding `Never` or a recursive type with no exit, so no empty member is kept in place of another
  * whichever order they came in. One empty only by its declaration's parts (Rule 8) is never asked
  * about alone: unions are built while declarations are resolved, so their parts may not be readable
  * yet, and a member holding no value changes no set.
@@ -20,7 +20,7 @@ import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
-import { type Component, componentOf } from './descriptors.ts';
+import { type Component, componentOf } from './emptiness/descriptors.ts';
 import { byKey } from './keys.ts';
 import { holdsOneValueByForm, isBelow, isEmpty } from './questions.ts';
 

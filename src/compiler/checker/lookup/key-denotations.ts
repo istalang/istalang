@@ -37,7 +37,7 @@ import type { ResolvedCall } from '../surface/resolved-call.ts';
 import { substitutionFor } from '../types/parts/substitution.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';
 import { membersOf } from '../types/type/index.ts';
-import { givenKeyType, keyTypeOperands } from '../types/written/key-types.ts';
+import { givenKeyType, keyTypeOperands } from '../types/written/keys/key-types.ts';
 
 /**
  * The field the String literal `literal` of `module` names as a key, or the parameter it names in a
