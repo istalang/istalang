@@ -4,7 +4,7 @@
  * to the other's fixed suffix and checks qualifiers first, preserving partial evidence.
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
+import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import {
   argumentVariance,
   argumentVariances,
@@ -14,11 +14,11 @@ import {
   formPosition,
   formPositions,
   sameArity,
-} from './form-variance.ts';
-import type { Constraint, FieldMember, FunctionType, Type } from './index.ts';
-import { tupleType } from './primitives.ts';
-import { type FunctionSlots, functionSlots, typeChildren } from './type-children.ts';
-import type { TypeRules } from './type-rules.ts';
+} from '../../type/form-variance.ts';
+import type { Constraint, FieldMember, FunctionType, Type } from '../../type/index.ts';
+import { tupleType } from '../../type/primitives.ts';
+import { type FunctionSlots, functionSlots, typeChildren } from '../../type/type-children.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 
 export interface TypePair {
   readonly first: Type;

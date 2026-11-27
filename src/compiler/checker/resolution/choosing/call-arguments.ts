@@ -8,7 +8,6 @@
 
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
 import type { ExactMatch, Inference } from '../../types/inference/infer.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../types/type/function-types.ts';
@@ -85,21 +84,6 @@ export function passedViewsOf(
     return [type];
   }
   return openKeysIn(slot).length === 0 ? [type, stored] : [stored, type];
-}
-
-/**
- * Whether `argument`, `&` of a variable narrowing narrowed, passes it as it reads to a parameter of
- * `type`, solved: one of the narrowed type. Else it passes it whole, as declared (`stored`).
- */
-export function takesNarrowed(
-  type: Type,
-  argument: Pick<CallArgument, 'type' | 'stored'>,
-): boolean {
-  return (
-    argument.stored !== undefined &&
-    argument.type !== undefined &&
-    sameNormalForm(type, argument.type)
-  );
 }
 
 /** An argument that doesn't fit, by position, with its parameter's type as found so far. */

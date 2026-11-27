@@ -1,24 +1,30 @@
 /**
- * The functions the constraints a type is known by require (§8.1, §8.3; known-constraints.ts). On a
- * type parameter or an `any` type each is numbered by constraint and function
- * (`ConstraintRequirement`); on a computed type it is the trait as `any` takes it, its witness chosen
- * once an instantiation makes the type known (`ComputedRequirement`); on a meet, as a union's member
- * meets it (`MembersRequirement`). A meet is read as itself, not through `askGuaranteed`: its
- * requirement's origin is the meet, whose instance chooses the witness.
+ * The functions the constraints a type is known by require (§8.1, §8.3;
+ * ../../types/traits/known-constraints.ts). On a type parameter or an `any` type each is numbered
+ * by constraint and function (`ConstraintRequirement`); on a computed type it is the trait as `any`
+ * takes it, its witness chosen once an instantiation makes the type known (`ComputedRequirement`);
+ * on a meet, as a union's member meets it (`MembersRequirement`). A meet is read as itself, not
+ * through `askGuaranteed`: its requirement's origin is the meet, whose instance chooses the
+ * witness.
  */
 
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { traitAsAny } from '../parts/substitution.ts';
-import type { ComputedType } from '../type/computed-types.ts';
-import { type AnyType, type Constraint, type MeetType, parameterType } from '../type/index.ts';
+import { traitAsAny } from '../../types/parts/substitution.ts';
 import {
   computedRequirement,
   constraintSubstitution,
   type Requirement,
   requiredFunctions,
-} from './constraints.ts';
-import { knownConstraints } from './known-constraints.ts';
+} from '../../types/traits/constraints.ts';
+import { knownConstraints } from '../../types/traits/known-constraints.ts';
+import type { ComputedType } from '../../types/type/computed-types.ts';
+import {
+  type AnyType,
+  type Constraint,
+  type MeetType,
+  parameterType,
+} from '../../types/type/index.ts';
 
 /**
  * Every function the constraints on `on` require: on a type parameter, on an `any` type, where

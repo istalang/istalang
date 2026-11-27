@@ -31,9 +31,9 @@ import {
   substitutionFor,
 } from '../parts/substitution.ts';
 import { mapChildren } from '../parts/type-parts.ts';
-import type { DeclaredAliasUse, RecursiveLabel } from '../type/alias-uses.ts';
+import type { DeclaredAliasUse } from '../type/alias-uses.ts';
 import type { MatchType } from '../type/computed-types.ts';
-import { type NominalEntity, type NominalType, nominalType, type Type } from '../type/index.ts';
+import type { NominalEntity, NominalType, Type } from '../type/index.ts';
 import type { ConstraintSet, StructConstraintModel } from '../type/struct-constraint-model.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
@@ -112,19 +112,6 @@ export function matchUse(
   owner?: NominalEntity,
 ): MatchType {
   return { kind: 'match', declaration, arguments: typeArguments, owner };
-}
-
-/**
- * How the use `use` reads as a recursive type's label: its alias, or its owner's associated type.
- */
-export function labelOf(use: MatchType): RecursiveLabel | undefined {
-  const { declaration, arguments: typeArguments, owner } = use;
-  if (declaration.kind === 'TypeAliasDeclaration') {
-    return { kind: 'alias', declaration, arguments: typeArguments };
-  }
-  return owner === undefined
-    ? undefined
-    : { kind: 'associated', of: nominalType(owner, typeArguments), name: declaration.name.text };
 }
 
 /** Reads an alias at its written arguments. A bare generic alias keeps its own parameters open. */

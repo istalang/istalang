@@ -2,19 +2,19 @@
  * Keys of types holding recursion (§4.6): built from a minimized term graph once per structure,
  * however many type objects spell that structure, and always the key a fresh term graph gives.
  * Checked over spines (tuples, unions, shapes, nominals) around the nodes of generated recursive
- * groups (recursive-types.test-kit.ts); each spine is built twice, as two objects of one structure,
- * as substitution and union construction keep making them.
+ * groups (../algebra/recursion/closing.test-kit.ts); each spine is built twice, as two objects of
+ * one structure, as substitution and union construction keep making them.
  */
 
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
+import { bodiesOf, closed, groups } from '../algebra/recursion/closing.test-kit.ts';
 import { type NominalEntity, shapeType, type Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { canonicalKey } from './recursive-terms.ts';
-import { bodiesOf, closed, groups } from './recursive-types.test-kit.ts';
 import { typeKeys } from './type-keys.ts';
 
 vi.mock(import('./recursive-terms.ts'), async (importOriginal) => {

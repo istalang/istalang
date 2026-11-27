@@ -112,7 +112,7 @@ export function meetOfAll(parts: readonly Type[], rules: AlgebraRules): Type {
     );
   }
   // Atoms of two components share no value, which asks nothing of a part, not even of a recursive
-  // reference still closing (recursion.ts).
+  // reference still closing (recursion/index.ts).
   const components = new Set(flat.map(componentOf));
   if (!components.has(undefined) && components.size > 1) {
     return neverType;

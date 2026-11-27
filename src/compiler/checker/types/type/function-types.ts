@@ -14,9 +14,10 @@
  *   text, and a function returning a future is an async one wherever its type is all that's known.
  * - Which function types are below which is the algebra's (proposal 21, Rule 1), by the per-form
  *   variance table (form-variance.ts). Fitting part by part and inference compare two function
- *   types' parameters and results through `matchFunctionParts` (paired-parts.ts), a declared pack taking whatever
- *   parameters are left. Where a future is expected of a function, the value it gives may go into
- *   that future's (`resultFitOf`): a plain function's call then gives a future already resolved.
+ *   types' parameters and results through `matchFunctionParts` (../fitting/fit/paired-parts.ts), a
+ *   declared pack taking whatever parameters are left. Where a future is expected of a function,
+ *   the value it gives may go into that future's (`resultFitOf`): a plain function's call then
+ *   gives a future already resolved.
  */
 
 import {

@@ -1,8 +1,8 @@
 /**
  * The rules-free core of normalizing a union's members (§4.2, proposal 21 design 2.3), in one home
- * for every union built: the algebra's `unionOf` (../algebra/) over types, then merging by
- * inclusion, and recursive types (../identity/) over their slots and their rebuilt unions, whose
- * members only flattening brings together. Each reads its members through a `MemberReading`, so the
+ * for every union built: the algebra's `unionOf` (../algebra/, which reaches it only through
+ * identity.ts) over types, then merging by inclusion, and recursive terms (recursive-terms.ts) over
+ * their slots and their rebuilt unions, whose members only flattening brings together. Each reads its members through a `MemberReading`, so the
  * rules never depend on how a member is held.
  *
  * - The error type makes the whole union the error type: a diagnostic already explained it.
@@ -12,8 +12,8 @@
  *   the algebra's `unionOf` and `recursiveOf`, which need the graph closed (Rule 4).
  */
 
-import type { Type } from './index.ts';
-import { isPrimitive, literalBase, primitiveType } from './primitives.ts';
+import type { Type } from '../type/index.ts';
+import { isPrimitive, literalBase, primitiveType } from '../type/primitives.ts';
 
 /** How members of a union are read: each one's type and key, and the member a type merges to. */
 export interface MemberReading<Member> {

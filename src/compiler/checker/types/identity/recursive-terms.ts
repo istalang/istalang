@@ -1,16 +1,16 @@
 /**
  * The term graph of types holding recursion (§4.6), minimized: what equi-recursive identity is
- * decided on. Closing a group of alias bodies (recursive-types.ts) and keying a type holding a
- * recursive type (type-keys.ts) both build one here, so a recursive type's graph and its key agree
- * by construction; lowering's table keys key one through the same walk, by names where a key has
- * identities' numbers (lowering/tables/keys/names.ts).
+ * decided on. Closing a group of alias bodies (../algebra/recursion/closing.ts) and keying a type
+ * holding a recursive type (type-keys.ts) both build one here, so a recursive type's graph and its
+ * key agree by construction; lowering's table keys key one through the same walk, by names where a
+ * key has identities' numbers (lowering/tables/keys/names.ts).
  *
  * - A term is a type holding recursion: a placeholder (a group alias's own use, standing for its
  *   body), a node of a recursive type's graph, reached through that type, or a type built from
  *   either. A type holding none is a leaf, keyed as any type is.
  * - A union's members are a set: a member that is a union term, or a leaf union, gives its members
  *   (flattening, which equi-recursion makes a recursive alias in a union do), and they are then
- *   normalized by the rules-free core every union's are (../type/union-members.ts); a union of
+ *   normalized by the rules-free core every union's are (union-members.ts); a union of
  *   one member is that member.
  * - Minimizing is partition refinement (term-signatures.ts): terms start in classes by their own
  *   structure (kind, field names, entity, arity), then split by their parts' classes, a union being
@@ -21,7 +21,7 @@
  * - Keys are passed in (`TermSource`): this unit sits below type-keys.ts, which keys leaves and
  *   spells a term's own structure around its parts' spellings.
  * - Keying a type (`canonicalKey`) takes no program's rules, and neither does minimizing: the core
- *   reads none, and merging by inclusion needs a closed graph (../algebra/recursion.ts).
+ *   reads none, and merging by inclusion needs a closed graph (../algebra/recursion/index.ts).
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
@@ -30,8 +30,8 @@ import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
-import { type MemberReading, normalizedMembers } from '../type/union-members.ts';
 import { compareClasses, refinedRanks, type Slot, slotClass } from './term-signatures.ts';
+import { type MemberReading, normalizedMembers } from './union-members.ts';
 
 /** What a term graph is built from and keyed by. */
 interface TermSource {

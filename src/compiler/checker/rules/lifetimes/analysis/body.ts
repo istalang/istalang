@@ -27,7 +27,7 @@ import { moreRelevant } from '../../../types/traits/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { cycleRelevance } from '../escaping.ts';
 import type { Violation } from '../finding.ts';
-import { type Input, type InputPair, inputKey } from '../input.ts';
+import { type Input, inputKey } from '../input.ts';
 import type { CallSummary } from '../producer.ts';
 import type { NodeId } from '../reach-state.ts';
 import type { Conversion, GivenValue, Requirement, Summary, TypedCycle } from '../summary.ts';
@@ -393,3 +393,6 @@ export function placeHolds(at: At, holder: Written, place: NodeId, value: NodeId
     changeValue(at, place, { kind: 'mutation', from: value });
   }
 }
+
+/** Two inputs a requirement names: what may not come to reach (or share with) what. */
+type InputPair = Pick<Requirement, 'holder' | 'value'>;

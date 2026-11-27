@@ -2,7 +2,7 @@
  * What a member's name means through a receiver (§5.2, §6.2): one answer for a read (`x.f`), a call
  * (`x.f(…)`) and what tools list (lookup/members.ts). The functions are those candidates.ts finds
  * through the receiver, a call on a union through a trait only where the union meets it
- * (conformance/trait-calls.ts), each kept where its `self` takes the receiver: with the type
+ * (applying/trait-calls.ts), each kept where its `self` takes the receiver: with the type
  * parameters that decides meeting their constraints (`met`), or not (`unmet`), which a use finding
  * nothing else reports as their call would (receivers.ts `selfTaking`). Beside them, the keyed
  * indexes taking the receiver (keyed-indexes.ts), which serve the names their keys are (§10.2). A
@@ -19,7 +19,7 @@ import { type FoundField, variantFieldOf } from '../../surface/checked-field.ts'
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { fieldOf } from '../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../types/type/index.ts';
-import { metThroughTraits } from '../conformance/trait-calls.ts';
+import { metThroughTraits } from '../applying/trait-calls.ts';
 import {
   type Candidate,
   receiverCandidates,

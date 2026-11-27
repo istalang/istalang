@@ -1,6 +1,7 @@
 /**
  * Generated groups of recursive bodies, written apart from the term graph they check
- * (recursive-types.test.ts), and closed as one; recursive-bisimulation.test-kit.ts relates them.
+ * (closing.test.ts), and closed as one; ../../identity/recursive-bisimulation.test-kit.ts
+ * relates them.
  *
  * - A body is a union of leaves and parts, or one part: a guarded one, or another body standing
  *   unguarded, before it or after it, never around a cycle, so a body may only forward to another.
@@ -17,18 +18,18 @@ import fc from 'fast-check';
 import type {
   TraitDeclaration,
   TypeAliasDeclaration,
-} from '../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
-import { unionOf } from '../algebra/index.ts';
-import { recursiveOf } from '../algebra/recursion.ts';
-import { answerFor } from '../type/answers.ts';
-import { functionType, plainSend } from '../type/function-types.ts';
-import type { Type } from '../type/index.ts';
-import { simpleMark } from '../type/mark-orders.ts';
-import { baseOf, boolType, intType, neverType, stringType } from '../type/primitives.ts';
-import { noProgramRules } from '../type/type-rules.test-kit.ts';
-import type { TypeRules } from '../type/type-rules.ts';
+} from '../../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import { handMadeSpan } from '../../../../syntax/tree/tree.test-kit.ts';
+import { answerFor } from '../../type/answers.ts';
+import { functionType, plainSend } from '../../type/function-types.ts';
+import type { Type } from '../../type/index.ts';
+import { simpleMark } from '../../type/mark-orders.ts';
+import { baseOf, boolType, intType, neverType, stringType } from '../../type/primitives.ts';
+import { noProgramRules } from '../../type/type-rules.test-kit.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
+import { unionOf } from '../index.ts';
+import { recursiveOf } from './index.ts';
 
 /** A body as generated: a union of leaves and parts, or a part. */
 export type Spec =

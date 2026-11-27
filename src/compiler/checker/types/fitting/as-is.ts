@@ -20,9 +20,9 @@ import { budgetReadingOf, mustHold } from '../type/answers.ts';
 import { argumentVariances } from '../type/form-variance.ts';
 import type { Futures } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
-import { matchFunctionParts } from '../type/paired-parts.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { matchFunctionParts } from './fit/paired-parts.ts';
 
 /** What fitting a value as it is reads of the program. */
 export type AsIsRules = TypeRules & Pick<Futures, 'awaitedOf'>;

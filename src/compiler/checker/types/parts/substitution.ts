@@ -11,7 +11,7 @@
  * then stops alike however it is reached. The types substitution builds are built by the program's
  * rules (type/type-rules.ts), so a union reached through it is normalized as one written with its
  * arguments in place: `T | any(Stringable)` with `T = String` is `any(Stringable)`. A recursive
- * type's graph closes again from its parts substituted (identity/recursive-types.ts).
+ * type's graph closes again from its parts substituted (algebra/recursion/closing.ts).
  */
 
 import {

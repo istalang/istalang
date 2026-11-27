@@ -9,8 +9,8 @@ import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { resultFitOf } from '../../type/function-types.ts';
 import type { FunctionType, Type } from '../../type/index.ts';
 import type { QualifierOrder } from '../../type/mark-orders.ts';
-import { matchFunctionParts, pairedFitParts, type TypePair } from '../../type/paired-parts.ts';
 import type { Fitting } from './index.ts';
+import { matchFunctionParts, pairedFitParts, type TypePair } from './paired-parts.ts';
 
 /** What relating two types part by part reads: the match it belongs to. */
 export interface PartsRelation extends Pick<Fitting, 'varianceOf' | 'shapeOf' | 'awaitedOf'> {

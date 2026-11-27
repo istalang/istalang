@@ -3,7 +3,7 @@
 import type { Checker } from '../check.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { type Fit, testedFit } from '../types/fitting/fit/index.ts';
-import { numericConstruction } from '../types/fitting/numeric/index.ts';
+import { numericConstruction } from '../types/fitting/fit/numeric/index.ts';
 import { numericEvidence, type TypedProducer } from '../types/fitting/producer.ts';
 import type { Type } from '../types/type/index.ts';
 

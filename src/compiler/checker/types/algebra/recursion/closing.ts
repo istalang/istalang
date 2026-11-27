@@ -5,10 +5,11 @@
  *
  * - A group of alias bodies closes together: each body resolved with a placeholder wherever a use
  *   of the group's aliases stands (constructs/declarations/aliases/recursive-bodies.ts). Their term
- *   graph is minimized (recursive-terms.ts), and each class holding a body, or a node of another
- *   graph a body reached, becomes a node: its body rebuilt from its representative term, a node's
- *   own type wherever a node is reached again, any other class rebuilt in place. So a graph refers
- *   to no other graph, and its parts hold no recursive type (../type/type-children.ts).
+ *   graph is minimized (../../identity/recursive-terms.ts), and each class holding a body, or a
+ *   node of another graph a body reached, becomes a node: its body rebuilt from its representative
+ *   term, a node's own type wherever a node is reached again, any other class rebuilt in place. So
+ *   a graph refers to no other graph, and its parts hold no recursive type
+ *   (../../type/type-children.ts).
  * - A recursive alias in a union is flattened: its members join the union, as a union member's do.
  * - A computed type a body holds over a use of the group (a type `match` given it, say) stays
  *   unreduced while that use is a placeholder, which decides nothing. Once the group has closed,
@@ -22,22 +23,22 @@
  *   closing and closing then substituting give one type.
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { RecursiveLabel } from '../type/alias-uses.ts';
-import { reducedComputed } from '../type/computed-reduction.ts';
-import { isComputed, type RecursiveGraph, type RecursiveType } from '../type/computed-types.ts';
-import type { Type } from '../type/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { coreUnionOf } from '../../identity/identity.ts';
+import { TermGraph } from '../../identity/recursive-terms.ts';
+import type { Slot } from '../../identity/term-signatures.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
+import type { RecursiveLabel } from '../../type/alias-uses.ts';
+import { reducedComputed } from '../../type/computed-reduction.ts';
+import { isComputed, type RecursiveGraph, type RecursiveType } from '../../type/computed-types.ts';
+import type { Type } from '../../type/index.ts';
 import {
   holdsRecursion,
   namesNodeOf,
   typeChildren,
   withTypeChildren,
-} from '../type/type-children.ts';
-import type { TypeRules } from '../type/type-rules.ts';
-import { coreUnionOf } from './identity.ts';
-import { TermGraph } from './recursive-terms.ts';
-import type { Slot } from './term-signatures.ts';
-import { typeKeys } from './type-keys.ts';
+} from '../../type/type-children.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 
 /** A group of bodies closing together, and what each one reads as. */
 export interface RecursiveGroup {
@@ -47,7 +48,10 @@ export interface RecursiveGroup {
   readonly placeholderOf: (type: Type) => number | undefined;
   /** How each body reads: the alias, or associated type, it is written as, if any. */
   readonly labels: readonly (RecursiveLabel | undefined)[];
-  /** The rules of the program, which reduce computed types built from its nodes (../type/computed-reduction.ts). */
+  /**
+   * The rules of the program, which reduce computed types built from its nodes
+   * (../../type/computed-reduction.ts).
+   */
   readonly rules: TypeRules;
 }
 
@@ -302,9 +306,9 @@ class GraphNodes {
 
 /**
  * `type` rebuilt from `children`: a union holding recursion as the set of them, which closing
- * normalizes, flattening the recursive members only it can; one holding none normalized here by
- * the union core (../type/union-members.ts), its members flattened, since it reaches no recursive
- * type to flatten or fold into.
+ * normalizes, flattening the recursive members only it can; one holding none normalized here by the
+ * union core (../../identity/union-members.ts), its members flattened, since it reaches no
+ * recursive type to flatten or fold into.
  */
 export function rebuiltFrom(type: Type, children: readonly Type[]): Type {
   if (type.kind !== 'union') {

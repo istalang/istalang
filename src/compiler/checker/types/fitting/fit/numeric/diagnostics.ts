@@ -1,13 +1,13 @@
 /** A failed contextual numeric construction is reported only at a committed use. Candidate
  * probes read the same outcome without publishing diagnostics or conversions. */
 
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { typeText } from '../../text/type-text.ts';
-import type { Type } from '../../type/index.ts';
-import type { TypeRules } from '../../type/type-rules.ts';
-import type { TypedProducer } from '../producer.ts';
-import { numericEvidence } from '../producer.ts';
+import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { typeText } from '../../../text/type-text.ts';
+import type { Type } from '../../../type/index.ts';
+import type { TypeRules } from '../../../type/type-rules.ts';
+import type { TypedProducer } from '../../producer.ts';
+import { numericEvidence } from '../../producer.ts';
 import { type NumericRules, numericConstruction } from './index.ts';
 
 export function numericDiagnostic(

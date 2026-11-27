@@ -22,6 +22,12 @@
 
 import { unionOf } from '../algebra/index.ts';
 import { type AsIsRules, standsAsIs } from '../fitting/as-is.ts';
+import {
+  matchFunctionParts,
+  pairedConstraint,
+  pairedParts,
+  type TypePair,
+} from '../fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { openKeysIn, waitsOnFinding } from '../parts/type-parts.ts';
@@ -39,12 +45,6 @@ import {
 } from '../type/answers.ts';
 import type { AnyType, FunctionType, OpenKey, Type, UnionType } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import {
-  matchFunctionParts,
-  pairedConstraint,
-  pairedParts,
-  type TypePair,
-} from '../type/paired-parts.ts';
 import { typeChildren } from '../type/type-children.ts';
 import { relatedThroughParts } from './through-parts.ts';
 

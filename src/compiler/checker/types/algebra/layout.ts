@@ -1,9 +1,9 @@
 /**
  * What a value is laid out as (Rule 6, design 8): a value of `A - P` is an `A`, so a type drops its
  * differences, its unions and meets built again; lowering's edge applies it once. Apart from the
- * constructors (index.ts), since a recursive type is stripped by mapping its graph (recursion.ts),
- * which builds through them. What a value's outer layout holds, its fields and items, is
- * ../traits/fields/'s.
+ * constructors (index.ts), since a recursive type is stripped by mapping its graph
+ * (recursion/index.ts), which builds through them. What a value's outer layout holds, its fields
+ * and items, is ../traits/fields/'s.
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -11,7 +11,7 @@ import type { Type } from '../type/index.ts';
 import { isLeafType, typeChildren, withChildrenAsWritten } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { meetOfAll, unionOf } from './index.ts';
-import { mapRecursive } from './recursion.ts';
+import { mapRecursive } from './recursion/index.ts';
 
 /**
  * The type a value of `type` is laid out as: every `A - P` read as `A` (Rule 6), unions and meets

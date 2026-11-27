@@ -12,9 +12,9 @@
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { type Constraint, membersOf, type Type } from '../type/index.ts';
 import { baseOf, isPrimitive, neverType } from '../type/primitives.ts';
-import { type MemberReading, normalizedMembers } from '../type/union-members.ts';
 import { folded } from './folding.ts';
 import { typeKeys } from './type-keys.ts';
+import { type MemberReading, normalizedMembers } from './union-members.ts';
 
 /**
  * Whether two types are one normal form: their keys are equal. A table or cache key, or lowering,
@@ -83,7 +83,7 @@ export function optionalInner(type: Type): Type | undefined {
 }
 
 /**
- * The union of `types`, their members flattened, by the rules-free core (../type/union-members.ts),
+ * The union of `types`, their members flattened, by the rules-free core (union-members.ts),
  * then `merge`, which the algebra passes to merge members by inclusion (../algebra/inclusion.ts
  * `mergedUnionOf`), since that reads the program's rules; merging none, it is what closing a
  * recursive graph builds and an already merged union's members respelled or read apart

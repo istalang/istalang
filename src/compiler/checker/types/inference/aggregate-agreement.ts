@@ -5,10 +5,10 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { pairedParts } from '../fitting/fit/paired-parts.ts';
 import { numericEvidence } from '../fitting/producer.ts';
 import { heldBesideNone } from '../fitting/unwrapped.ts';
 import type { OpenKey, Type, Variable } from '../type/index.ts';
-import { pairedParts } from '../type/paired-parts.ts';
 import { baseOf } from '../type/primitives.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { SettlingView } from './settle.ts';

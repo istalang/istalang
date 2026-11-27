@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { open } from '../identity/recursive-types.test-kit.ts';
+import { open } from '../algebra/recursion/closing.test-kit.ts';
 import type { Type } from '../type/index.ts';
 import { intType } from '../type/primitives.ts';
 import { anyTypesIn, computedTypesIn, openKeysIn } from './type-parts.ts';

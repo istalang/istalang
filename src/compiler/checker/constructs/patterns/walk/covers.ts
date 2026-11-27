@@ -41,7 +41,7 @@ import { numericType } from '../../../surface/constant-form.ts';
 import { comparisonOf } from '../../../surface/equality-fit.ts';
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import { type CoverJudged, coverJudged } from '../../../types/algebra/coverage.ts';
-import { numericDiagnostic } from '../../../types/fitting/numeric/diagnostics.ts';
+import { numericDiagnostic } from '../../../types/fitting/fit/numeric/diagnostics.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { floatType, neverType, noneType } from '../../../types/type/primitives.ts';
 import {

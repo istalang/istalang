@@ -29,6 +29,7 @@ import type { TypeParameter } from '../../../syntax/declarations/type-parameters
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { unionOf } from '../../types/algebra/index.ts';
+import { pairedParts } from '../../types/fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
@@ -53,7 +54,6 @@ import {
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import { pairedParts } from '../../types/type/paired-parts.ts';
 import { baseOf } from '../../types/type/primitives.ts';
 import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 import type { CasePatternForm, InferVariable } from '../../types/written/type-match.ts';

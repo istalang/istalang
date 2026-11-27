@@ -1,17 +1,17 @@
 /** Numeric construction is a property of the producer and destination. A stored Float and
  * a fractional literal have the same algebraic type, but only the literal still has digits. */
 
-import type { DecimalParts } from '../../../../../foundation/language/values/decimal.ts';
-import type { StdLiterals } from '../../../../program/std-literals.ts';
+import type { DecimalParts } from '../../../../../../foundation/language/values/decimal.ts';
+import type { StdLiterals } from '../../../../../program/std-literals.ts';
 import {
   decimalDigits,
   type NumericSource,
-} from '../../../../syntax/expressions/literals/numbers.ts';
-import { unfolded } from '../../type/computed-types.ts';
-import type { NominalType, Type } from '../../type/index.ts';
-import { membersOf } from '../../type/index.ts';
-import { isPrimitive } from '../../type/primitives.ts';
-import type { Fit } from '../fit/index.ts';
+} from '../../../../../syntax/expressions/literals/numbers.ts';
+import { unfolded } from '../../../type/computed-types.ts';
+import type { NominalType, Type } from '../../../type/index.ts';
+import { membersOf } from '../../../type/index.ts';
+import { isPrimitive } from '../../../type/primitives.ts';
+import type { Fit } from '../index.ts';
 
 export type NumericValue =
   | { readonly kind: 'float'; readonly value: number }

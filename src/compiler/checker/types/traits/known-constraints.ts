@@ -1,9 +1,9 @@
 /**
  * What a type meets by what it is (§8.1, §8.2): the constraints of a type parameter, of an `any`
- * type, and of the types computed from types not known yet. Its requirements (known-requirements.ts),
- * associated types (associated-types.ts) and fields (fields/) are read through them. One
- * home for these, since each answer of a computed type is read from what the type it is computed
- * from meets.
+ * type, and of the types computed from types not known yet. Its requirements
+ * (../../resolution/conformance/known-requirements.ts), associated types (associated-types.ts) and
+ * fields (fields/) are read through them. One home for these, since each answer of a computed type
+ * is read from what the type it is computed from meets.
  *
  * - `T.Data` (§5.2) meets the bound of every requirement of `Data` among what `T` meets
  *   (`type Data is C`). Inside a trait, `Self` meets the trait itself. A union or an `any` type has

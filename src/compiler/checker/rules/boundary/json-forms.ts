@@ -80,7 +80,7 @@ import type {
   UnionType,
 } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/primitives.ts';
-import type { Annotations } from '../annotations/index.ts';
+import type { Known } from '../annotations/placements.ts';
 import { partMissing } from './codec-parts.ts';
 
 /**
@@ -92,10 +92,16 @@ const handleHasNoForm = 'a JSON form, which no handle has: it stays in its insta
 /** Why a union other than an optional or a union of literals has no codec (§17.4). */
 const unionHasNoForm = 'a JSON form, which a union has only as an optional or as literals';
 
+/** The two questions the unit asks of field annotations. */
+interface FieldAnnotations {
+  jsonNameOf: (field: FieldMember) => string;
+  fieldHas: (field: FieldMember, name: Known) => boolean;
+}
+
 /** What the unit needs beside the checker: field annotations. */
 interface JsonFormSeams {
   readonly checker: CheckerContext;
-  readonly annotations: Annotations;
+  readonly annotations: FieldAnnotations;
 }
 
 /**

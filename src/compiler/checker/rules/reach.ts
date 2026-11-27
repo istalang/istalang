@@ -3,12 +3,12 @@
  * body and its defaults make, generic as checked, so the types in them may name the function's own
  * type parameters. The expansion rule judges a function by what it reaches
  * (rules/expansion/functions.ts), and lowering closes the same calls per instantiation
- * (witness-closing.ts), so what one counts the other makes.
+ * (../surface/witness-closing.ts), so what one counts the other makes.
  *
  * - Every call a written call makes, at any depth through the witnesses it passes, a requirement
  *   call included (`callsMadeWith`): which function that runs is its caller's witness.
  * - The prelude calls each case of a wait is written through, at the case's types, from the
- *   `onAwait` it makes (wait-calls.ts).
+ *   `onAwait` it makes (../surface/wait-calls.ts).
  * - The calls the type entries of the types it makes run, which lowering's type table makes for
  *   each instantiation: a `dispose` that runs as code (§16) and the codec writing an instance's
  *   outcome (§17.4), for every value its code types, its signature's, and every type a call
@@ -27,18 +27,18 @@ import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts
 import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { Checker } from '../check.ts';
-import { substitute, substitutionFor } from '../types/parts/substitution.ts';
-import { openKeysIn } from '../types/parts/type-parts.ts';
-import { heldTypes } from '../types/properties/value-walk.ts';
-import type { OpenKey, Type } from '../types/type/index.ts';
-import { wellKnownArguments } from '../types/type/well-known.ts';
 import {
   callsMadeWith,
   instantiatingTypesOf,
   type MadeCall,
   type ResolvedCall,
-} from './resolved-call.ts';
-import { waitCalls, waitCaseOfCall } from './wait-calls.ts';
+} from '../surface/resolved-call.ts';
+import { waitCalls, waitCaseOfCall } from '../surface/wait-calls.ts';
+import { substitute, substitutionFor } from '../types/parts/substitution.ts';
+import { openKeysIn } from '../types/parts/type-parts.ts';
+import { heldTypes } from '../types/properties/value-walk.ts';
+import type { OpenKey, Type } from '../types/type/index.ts';
+import { wellKnownArguments } from '../types/type/well-known.ts';
 
 /** A call a function's code reaches, and the node making it. */
 interface ReachedCall {
@@ -118,7 +118,10 @@ export function reachedCalls(
   return [...written, ...entries];
 }
 
-/** The calls the wait `made`, an `onAwait` a case makes, is written through (wait-calls.ts). */
+/**
+ * The calls the wait `made`, an `onAwait` a case makes, is written through
+ * (../surface/wait-calls.ts).
+ */
 function waitCallsOf(checker: ReachSeams, made: MadeCall): readonly ResolvedCall[] {
   if (made.kind !== 'call' || made.role !== 'onAwait') {
     return [];

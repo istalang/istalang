@@ -10,7 +10,7 @@
  *   lowering derives the rebuild from the two types each instantiation makes (lowering/functions/
  *   fits/), which a stand-in would lay out otherwise; so does `==` between a side naming it and one
  *   that doesn't, which each instantiation may fit one into the other's type.
- * - Calls, waits included, are read where they are reached (surface/reach.ts), never here.
+ * - Calls, waits included, are read where they are reached (rules/reach.ts), never here.
  * - A `transient` variable, one per instance (§7.1), keeps every parameter concrete.
  */
 

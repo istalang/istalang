@@ -3,7 +3,7 @@
  * their values on and never asking which type they are of, so one instance per representation of
  * their arguments runs every instantiation alike (lowering/tables/instances/stencils.ts). Lowering
  * writes a body from its flows alone (surface/flow-ir.ts), and closes the calls its code reaches
- * (surface/reach.ts), so those two are what is read. Conservative: a parameter stays concrete
+ * (rules/reach.ts), so those two are what is read. Conservative: a parameter stays concrete
  * wherever a type could tell, which costs an instance, never a wrong one.
  *
  * - A parameter is concrete when it is constrained, a mark's (`in`) or a pack, or another
@@ -12,7 +12,7 @@
  * - A function a test mocks keeps every parameter concrete: a mock replaces one entry (§18).
  * - What its flows do with it (its own, its defaults', its closures'): flow-uses.ts. Every type
  *   there names it only where layout ignores it (opaque-types.ts).
- * - Every call its code reaches (surface/reach.ts: written, made by the language, a wait's, a
+ * - Every call its code reaches (rules/reach.ts: written, made by the language, a wait's, a
  *   type's `dispose`) gives it to a callee parameter that is opaque, never a requirement.
  * - A call of the function itself giving each parameter itself reads nothing new; any other cycle
  *   answers its table's stand-in, every parameter concrete.
@@ -28,9 +28,9 @@ import {
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FlowChecker } from '../../surface/checked-body.ts';
 import type { FlowFunction } from '../../surface/flow-ir.ts';
-import { reachedCalls } from '../../surface/reach.ts';
 import { instantiatingTypesOf, type ResolvedCall } from '../../surface/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';
+import { reachedCalls } from '../reach.ts';
 import { flowOpaque, type Judge } from './flow-uses.ts';
 import { isConstrained, names, opaquelyNamed } from './opaque-types.ts';
 

@@ -65,7 +65,6 @@ import {
   type Requirement,
   requiredFunctions,
 } from '../../types/traits/constraints.ts';
-import { constraintRequirements } from '../../types/traits/known-requirements.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
@@ -83,6 +82,7 @@ import {
 } from './declared-witness.ts';
 import { type Derivation, derivationOf } from './derived-traits.ts';
 import { kindsSettledAt } from './kind-settling.ts';
+import { constraintRequirements } from './known-requirements.ts';
 import { fieldGetters, lacks, type Meeting, meetingKey, metBy, requiredOf } from './meetings.ts';
 import { neverWitness } from './never-traits.ts';
 import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';

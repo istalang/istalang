@@ -13,7 +13,7 @@
 import { mappedItems, sameItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { differenceOf, meetOfAll, unionOf } from '../algebra/index.ts';
-import { mapRecursive } from '../algebra/recursion.ts';
+import { mapRecursive } from '../algebra/recursion/index.ts';
 import { coreUnionOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { mappedAsWritten } from '../type/alias-uses.ts';
@@ -258,7 +258,7 @@ type Rebuilt = UnionType | MeetType | DifferenceType | RecursiveType | ComputedT
 /**
  * The value rebuilt by `rules` from its parts as `map` gives them, when
  * building it takes the rules: a union, whose members may merge, a recursive type, whose graph
- * closes again (identity/recursive-types.ts), or a computed type, which may reduce
+ * closes again (algebra/recursion/closing.ts), or a computed type, which may reduce
  * (../type/type-rules.ts); undefined for any other type.
  */
 function rebuiltBy(type: Type, map: (child: Type) => Type, rules: TypeRules): Type | undefined {

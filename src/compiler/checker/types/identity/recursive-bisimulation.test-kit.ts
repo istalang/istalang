@@ -1,13 +1,13 @@
 /**
  * A reference bisimulation over the generated groups of recursive bodies
- * (recursive-types.test-kit.ts), written apart from the term graph it checks
- * (recursive-types.test.ts): a union's members flattened, then normalized by the rules of §4.2 as
- * stated here, not as the algebra's unionOf states them (../algebra/index.ts).
+ * (../algebra/recursion/closing.test-kit.ts), written apart from the term graph it checks
+ * (../algebra/recursion/closing.test.ts): a union's members flattened, then normalized by the rules
+ * of §4.2 as stated here, not as the algebra's unionOf states them (../algebra/index.ts).
  */
 
+import { aliases, shows } from '../algebra/recursion/closing.test-kit.ts';
 import type { LiteralValue, Type } from '../type/index.ts';
 import { boolType } from '../type/primitives.ts';
-import { aliases, shows } from './recursive-types.test-kit.ts';
 import { typeKeys } from './type-keys.ts';
 
 /** A type of a group's bodies, read through its placeholders. */
