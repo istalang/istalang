@@ -59,7 +59,7 @@ import type {
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import type { FieldHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { FieldHeader } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';

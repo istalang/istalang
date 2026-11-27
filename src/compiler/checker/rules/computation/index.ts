@@ -14,11 +14,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { TypeApplication } from '../../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
-import type {
-  ArrayLiteral,
-  MapLiteral,
-  Spread,
-} from '../../../syntax/expressions/collections/index.ts';
+import type { ArrayLiteral, MapLiteral, Spread } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

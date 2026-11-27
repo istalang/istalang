@@ -5,7 +5,7 @@
 
 import type { Invalid, NodeOf } from '../../tree/node.ts';
 import type { NamedType } from '../../types/index.ts';
-import type { Spread } from '../collections/index.ts';
+import type { Spread } from '../collections.ts';
 import type { Expression } from '../index.ts';
 import type { StringLiteral } from '../literals/literals.ts';
 import type { FieldInitializer, StructComprehension } from '../structs/index.ts';

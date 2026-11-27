@@ -9,7 +9,7 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { FieldLoopHeader } from '../../../../syntax/expressions/collections/index.ts';
+import type { FieldLoopHeader } from '../../../../syntax/expressions/collections.ts';
 import type { FieldPass } from '../../../contexts/body/checked-iteration.ts';
 import { mappedPropagation } from '../../../contexts/body/propagation.ts';
 import type { Pass } from '../../../contexts/passes/passes.ts';

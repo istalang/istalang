@@ -18,7 +18,7 @@ import type {
   TypeParameter,
 } from '../../../../syntax/declarations/type-parameters.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
-import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections/index.ts';
+import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';

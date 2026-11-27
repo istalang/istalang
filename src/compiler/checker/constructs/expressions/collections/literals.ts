@@ -18,7 +18,7 @@ import type {
   ArrayLiteral,
   MapLiteral,
   Spread,
-} from '../../../../syntax/expressions/collections/index.ts';
+} from '../../../../syntax/expressions/collections.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';

@@ -10,7 +10,7 @@ import type { Identifier, NodeOf } from '../../tree/node.ts';
 import type { TypeNode } from '../../types/index.ts';
 import type { MemberAccess } from '../access/index.ts';
 import type { Lambda } from '../closures/lambdas.ts';
-import type { Spread } from '../collections/index.ts';
+import type { Spread } from '../collections.ts';
 import type { Expression } from '../index.ts';
 
 /**

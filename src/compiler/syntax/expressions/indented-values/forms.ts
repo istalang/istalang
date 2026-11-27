@@ -11,7 +11,7 @@
  *   comprehension.
  */
 
-import type { Spread } from '../collections/index.ts';
+import type { Spread } from '../collections.ts';
 import type { Expression } from '../index.ts';
 import { isItemsLiteral, unparenthesized } from '../index.ts';
 import type { StructLiteral } from '../structs/index.ts';

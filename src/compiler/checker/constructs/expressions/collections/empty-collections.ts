@@ -11,7 +11,7 @@
 
 import type { WellKnownDeclaration } from '../../../../../foundation/language/well-known/index.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
-import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections/index.ts';
+import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';

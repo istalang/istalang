@@ -1,6 +1,6 @@
 /** Iterations as checked: what a loop or comprehension iterates, the passes of a field loop, and the collection a comprehension builds. */
 
-import type { Comprehension, Spread } from '../../../syntax/expressions/collections/index.ts';
+import type { Comprehension, Spread } from '../../../syntax/expressions/collections.ts';
 import type { For } from '../../../syntax/statements/loops.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';

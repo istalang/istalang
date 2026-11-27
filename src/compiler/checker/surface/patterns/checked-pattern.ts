@@ -5,7 +5,7 @@
  */
 
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { Comprehension, FieldHeader } from '../../../syntax/expressions/collections.ts';
 import type { SelectCase } from '../../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructPattern, VariantCallPattern } from '../../../syntax/patterns/structs.ts';

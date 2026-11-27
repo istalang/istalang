@@ -37,7 +37,7 @@ A hit is fixed by a move, merge, split or regroup, or it is encoded in `tsm.json
 | --- | --- |
 | contracts and vocabularies (`syntax/`, `definition/`, `foundation/`, the checker's `surface/` and contexts), layer entry points (`compile.ts`), package exports | `contract`, listed per file; a glob only where every file it matches is a vocabulary |
 | coordinators and apps (cli commands, lsp providers, the checker's wiring, construct dispatchers) | `root`: their imports decide no home |
-| one function of a cohesive module; a feature folder kept whole across layers | `unit`, a file or a folder |
+| one function of a cohesive module; a feature folder kept whole across layers | `unit`, a file or a folder (spelled with a trailing `/`) |
 | a folder whose entries are each one feature or layer | `max-entries-for` |
 | a file that is one vocabulary | `max-exports-for` |
 | tests, test kits, sweeps, benches, `test/`, `scripts/` | `exclude` |

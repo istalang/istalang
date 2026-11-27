@@ -10,7 +10,7 @@
 
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import { typingPattern } from '../../../syntax/expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { Comprehension, FieldHeader } from '../../../syntax/expressions/collections.ts';
 import { declaredTargets } from '../../../syntax/statements/declared-targets.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { For } from '../../../syntax/statements/loops.ts';

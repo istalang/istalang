@@ -30,7 +30,7 @@ import type { Module } from '../../syntax/declarations/index.ts';
 import { isGenericDeclaration } from '../../syntax/declarations/type-parameters.ts';
 import type { BlockLambda, Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections/index.ts';
+import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { Annotatable } from '../../syntax/items.ts';
 import type { Pattern } from '../../syntax/patterns/index.ts';

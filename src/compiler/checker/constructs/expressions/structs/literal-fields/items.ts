@@ -8,7 +8,7 @@ import { directFunction } from '../../../../../binder/function-names.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { DeclaredStruct } from '../../../../../syntax/declarations/structs.ts';
 import type { TypeAliasDeclaration } from '../../../../../syntax/declarations/type-declarations.ts';
-import type { Spread } from '../../../../../syntax/expressions/collections/index.ts';
+import type { Spread } from '../../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../../syntax/expressions/index.ts';
 import type { FieldItem, FieldsLiteral } from '../../../../../syntax/expressions/structs/index.ts';

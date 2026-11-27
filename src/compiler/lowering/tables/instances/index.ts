@@ -28,7 +28,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
-import type { FieldLoopHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 
 /** A lambda or local function inside one instance of the top-level function holding it. */

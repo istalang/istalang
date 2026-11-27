@@ -2,7 +2,7 @@
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
-import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections/index.ts';
+import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections.ts';
 import type { Propagate } from '../../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';

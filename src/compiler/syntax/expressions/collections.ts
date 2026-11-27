@@ -3,10 +3,10 @@
  * included. Spread and MapEntry only appear inside a literal, so they are ExpressionParts.
  */
 
-import type { TypeParameter } from '../../declarations/type-parameters.ts';
-import type { Pattern } from '../../patterns/index.ts';
-import type { Invalid, NodeOf } from '../../tree/node.ts';
-import type { Expression } from '../index.ts';
+import type { TypeParameter } from '../declarations/type-parameters.ts';
+import type { Pattern } from '../patterns/index.ts';
+import type { Invalid, NodeOf } from '../tree/node.ts';
+import type { Expression } from './index.ts';
 
 /** `...xs` inside an array, map, call or struct literal. */
 export interface Spread extends NodeOf<'Spread'> {

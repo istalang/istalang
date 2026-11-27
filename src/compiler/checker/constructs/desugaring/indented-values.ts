@@ -11,7 +11,7 @@
  *   still read them.
  */
 
-import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections/index.ts';
+import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections.ts';
 import {
   entriesLeftOut,
   formOf,

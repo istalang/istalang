@@ -15,7 +15,7 @@
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { SharedStructDeclaration } from '../../../syntax/declarations/structs.ts';
-import type { FieldLoopHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { FieldsLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { Assignment, Block, Statement } from '../../../syntax/statements/index.ts';

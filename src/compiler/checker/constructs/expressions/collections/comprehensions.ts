@@ -16,7 +16,7 @@
 import type {
   Comprehension,
   FieldComprehension,
-} from '../../../../syntax/expressions/collections/index.ts';
+} from '../../../../syntax/expressions/collections.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';

@@ -527,13 +527,13 @@
       "src/compiler/checker/resolution/calls/resolve/index.ts",
       // One feature (§16), checked from many constructs: must-use.ts admits a `drop` dropped.ts's
       // flow follows, and disposal-entries.ts caches disposal.ts.
-      "src/compiler/checker/rules/disposal",
+      "src/compiler/checker/rules/disposal/",
       // Declared functions, lambdas and local fns type parameters through the private
       // `namedByPattern` and `signatureParameter`, so all read one §6.1 rule.
       "src/compiler/checker/constructs/declarations/functions/signatures.ts",
       // Every file answers through the folder-private usefulness search (`analyze`, `preparedRows`)
       // over one `Shape` vocabulary that match and the walk read.
-      "src/compiler/checker/constructs/patterns/exhaustiveness",
+      "src/compiler/checker/constructs/patterns/exhaustiveness/",
       // `checkPattern` is the one writer of the `CheckedPatterns` record lowering and tools read,
       // so the record and its writer stay together.
       "src/compiler/checker/constructs/patterns/matching.ts",
@@ -584,19 +584,19 @@
       "src/compiler/checker/constructs/expressions/operators/operator-calls.ts",
       // Functions, types and match aliases each feed the folder-private expansion graph
       // (`edges.ts`, `endlessEdgesFrom`): one §8.1 rule judged three ways.
-      "src/compiler/checker/constructs/declarations/expansion",
+      "src/compiler/checker/constructs/declarations/expansion/",
       // `openAgreement` settles §10.1 agreement (`agreedType`, `settleAgreement`) over the scope's
       // `placeholderOf` variables, so all three stay one folder.
-      "src/compiler/checker/constructs/agreement",
+      "src/compiler/checker/constructs/agreement/",
       // Every file reads the folder-private facts store (`facts.ts`, `paths.ts`), so conditions,
       // loops and matches narrow by one proposal-19 lattice.
-      "src/compiler/checker/constructs/narrowing",
+      "src/compiler/checker/constructs/narrowing/",
       // `isWrittenLiteralOrNone` is `writtenLiteral` plus `none`: one §4.3 reading of a literal in
       // place, for types, patterns and `==`.
       "src/compiler/checker/types/written/written-literals.ts",
       // A call and a function value find overloads through one `visibleFunctions` (§13.1), and
       // `function-values.ts` checks what `named-functions.ts` chose.
-      "src/compiler/checker/constructs/expressions/access/function-values",
+      "src/compiler/checker/constructs/expressions/access/function-values/",
       // Reads and calls report a member clash through the same private `fieldBesideGetter`,
       // `besideMethod` and `keyedBesideMember`.
       "src/compiler/checker/constructs/expressions/access/member-access.ts",

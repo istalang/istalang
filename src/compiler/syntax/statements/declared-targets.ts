@@ -4,7 +4,7 @@
  */
 
 import type { Parameter } from '../expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../expressions/collections/index.ts';
+import type { Comprehension, FieldHeader } from '../expressions/collections.ts';
 import type { Pattern } from '../patterns/index.ts';
 import type { VariableDeclaration } from './index.ts';
 import type { For } from './loops.ts';

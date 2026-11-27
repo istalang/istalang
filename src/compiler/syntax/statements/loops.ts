@@ -2,7 +2,7 @@
  * Loop nodes: `for`, field loops, `while` and `loop`.
  */
 
-import type { FieldLoopHeader } from '../expressions/collections/index.ts';
+import type { FieldLoopHeader } from '../expressions/collections.ts';
 import type { Expression } from '../expressions/index.ts';
 import type { Annotatable } from '../items.ts';
 import type { Pattern } from '../patterns/index.ts';

@@ -4,7 +4,7 @@
  * per field, and whether a transient declaration leads its function's body.
  */
 
-import type { FieldComprehension } from '../expressions/collections/index.ts';
+import type { FieldComprehension } from '../expressions/collections.ts';
 import type { Expression } from '../expressions/index.ts';
 import { unparenthesized } from '../expressions/index.ts';
 import type { StructComprehension } from '../expressions/structs/index.ts';
