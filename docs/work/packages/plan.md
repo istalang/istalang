@@ -16,8 +16,8 @@ in [review-pkg18-vute.md](review-pkg18-vute.md).
 
 **Process.** Six phases plus integration. Each phase runs in its own worktree on the `packages`
 integration branch.
-- **Examiners:** every phase gets a cold reviewer and QA, except K1. K1 changes no output, and its
-  falsifier is every golden staying byte-identical. K6 adds a security review, since it runs `git`
+- **Examiners:** every phase gets a cold reviewer and QA, except K1. K1 changes only spellings, and its
+  falsifier is every golden matching the old one under the spelling map. K6 adds a security review, since it runs `git`
   on URLs from manifests and writes fetched trees.
 - **Order is cut by dependency:**
   - Identity goes first, because everything prints and keys by it.
@@ -28,9 +28,9 @@ integration branch.
 
 | Phase | After | Deliverable |
 | --- | --- | --- |
-| K1 | — | One module identity, with today's spellings (structural). |
+| K1 | — | One module identity, spelled as the canonical path; import syntax unchanged. |
 | K3 | — | The pure package graph: resolution, staleness, hash, vendor folder, sharing. |
-| K2 | K1 | Canonical spellings, new import paths, the formatter's simplification, migration, spec §13.1. |
+| K2 | K1 | New import paths, the formatter's simplification, migration, spec §13.1. |
 | K4 | K2, K3 | `/std/package`, the codec and seam, validation, root finding, the importable manifest, programs, `ista init`. |
 | K5 | K4 | The loader over mounts from the lock and `vendor/`, internal modules and test privacy, the two-copies diagnostic. |
 | K6 | K4 | Fetch, vendor, lock, verify; `add`/`remove`/`update` with sharing and rename warnings. |

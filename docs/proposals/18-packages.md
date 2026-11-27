@@ -3,8 +3,8 @@ description: proposal 18 of docs/proposals, packages — imports under fixed roo
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-27
-last_updated: 2026-11-27
+last_verified: 2026-11-28
+last_updated: 2026-11-28
 tags: [proposal, toolchain, packages, modules, imports, lockfile, vendoring, identity]
 ---
 
@@ -198,13 +198,17 @@ Only the root's own paths and mounts can be imported; a path with `:` is never a
   so a library can make its own dependencies share.
 - **The package manager writes the sharing.** `ista add` and `ista update` symlink paths whose
   packages are compatible to one copy at the higher version. Compatible means the same `name` and,
-  by caret rules, the same major (for 0.x, the same minor). That copy is the root's own mount when it
-  has one. The links go into the root's `package.ista`, where they can be reviewed and edited; the
+  by caret rules, the same major (for 0.x the same minor, for 0.0.x the same patch). The shared copy
+  is the highest version; among equals, the shallowest, so the root's own mount first. A root mount
+  at a lower version than a deep copy is never shared away: the deep copies share among themselves.
+  A version's build metadata (`1.0.0+build.5`) is kept, and shows in its vendor folder. The links go into the root's `package.ista`, where they can be reviewed and edited; the
   toolchain itself applies no such policy.
 - **Sharing renames, so the tool says so.** A new symlink makes a deep copy take its target's
-  identity, which renames that copy's functions. `add` and `update` print every renamed path. A
-  symlink whose target has become incompatible (1.x against 2.x) is an error naming it, never a
-  silent rewrite.
+  identity, which renames that copy's functions. `add` and `update` print each shared copy's rename;
+  the copies below it follow it.
+- **An incompatible symlink is an error.** If a symlink's target is incompatible (1.x against 2.x),
+  the error names it, and nothing rewrites it silently. Compatibility is symmetric, so a hand-written
+  symlink to a lower version of the same major is accepted.
 
 ## Lockfile: `package-lock.ista`
 
