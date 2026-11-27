@@ -32,7 +32,7 @@ type ParameterSource =
 export type RestItem = PassedItem | CollectedItem;
 
 /** An argument a rest parameter collects: its number, and whether it spreads its items (§6.1). */
-export interface PassedItem {
+interface PassedItem {
   readonly kind: 'passed';
   readonly index: number;
   readonly isSpread: boolean;

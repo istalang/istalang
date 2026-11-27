@@ -57,7 +57,7 @@ export interface Operand {
 }
 
 /** An operator applied: where, what it applies, to which operands, and what it is expected to give. */
-export interface OperatorCall {
+interface OperatorCall {
   readonly site: ResolvedSite;
   readonly operator: AppliedOperator;
   readonly operands: readonly Operand[];
