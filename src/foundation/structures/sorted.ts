@@ -1,8 +1,6 @@
 /**
- * Ordering and searching items kept in order. Texts that name things (paths, keys) are ordered by
- * their UTF-16 code units, which no locale changes, so an output sorted by them depends on its
- * input alone. Positions in a text (line starts, tokens) are looked up
- * on every keystroke an editor sends, so they are bisected, never scanned.
+ * Searching items kept in order. Positions in a text (line starts, tokens) are looked up on every
+ * keystroke an editor sends, so they are bisected, never scanned.
  */
 
 /**
@@ -26,12 +24,4 @@ export function lastIndexAtMost<Item>(
     }
   }
   return low - 1;
-}
-
-/** Orders two texts by their UTF-16 code units. */
-export function byCodeUnits(first: string, second: string): number {
-  if (first === second) {
-    return 0;
-  }
-  return first < second ? -1 : 1;
 }

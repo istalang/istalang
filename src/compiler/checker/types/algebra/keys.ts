@@ -17,6 +17,7 @@
  *   first written, so which parts make the type never depends on how it was spelled.
  */
 
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { type IdentitySpelling, typeKeys } from '../identity/type-keys.ts';
@@ -29,7 +30,7 @@ export function clauseKey(pos: readonly Type[], neg: readonly Type[]): string {
 }
 
 function sortedKeys(types: readonly Type[]): readonly string[] {
-  return [...new Set(types.map((type) => typeKeys.typeKey(type)))].sort(ordinal);
+  return [...new Set(types.map((type) => typeKeys.typeKey(type)))].sort(compareOrdered);
 }
 
 /**
@@ -85,8 +86,8 @@ function stableKeyOf(type: Type): string {
 /** Two types in the listing order (the banner). */
 export function byKey(first: Type, second: Type): number {
   return (
-    ordinal(stableKeyOf(first), stableKeyOf(second)) ||
-    ordinal(typeKeys.typeKey(first), typeKeys.typeKey(second))
+    compareOrdered(stableKeyOf(first), stableKeyOf(second)) ||
+    compareOrdered(typeKeys.typeKey(first), typeKeys.typeKey(second))
   );
 }
 
@@ -101,12 +102,4 @@ export function canonical(types: readonly Type[]): readonly Type[] {
     keys.add(key);
     return true;
   });
-}
-
-/** Two strings in UTF-16 code unit order. */
-function ordinal(first: string, second: string): number {
-  if (first === second) {
-    return 0;
-  }
-  return first < second ? -1 : 1;
 }

@@ -21,7 +21,7 @@
  */
 
 import { rcompare, satisfies } from 'semver';
-import { byCodeUnits } from '../foundation/structures/sorted.ts';
+import { compareOrdered } from '../foundation/language/values/order.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { type Copy, type PackageGraph, resolveGraph } from './graph.ts';
 import type { GraphError } from './link-errors.ts';
@@ -117,7 +117,7 @@ function settledRenames(graph: PackageGraph, overridden: ReadonlySet<CopyPath>):
     renamed.push(rename);
     rename = nextRename(graph, overridden, renamed);
   }
-  return renamed.toSorted((a, b) => byCodeUnits(a.from, b.from));
+  return renamed.toSorted((a, b) => compareOrdered(a.from, b.from));
 }
 
 /** The shallowest copy left that a stable, better copy can stand for, and the best such copy. */
@@ -133,17 +133,20 @@ function nextRename(
   const fixed = (path: CopyPath) => depthOf(path) === 1 || overridden.has(path);
   const shareable = live
     .filter(([path]) => !fixed(path))
-    .toSorted(([a], [b]) => depthOf(a) - depthOf(b) || byCodeUnits(a, b));
+    .toSorted(([a], [b]) => depthOf(a) - depthOf(b) || compareOrdered(a, b));
   for (const entry of shareable) {
     // Judged on the graph this rename makes: sharing `entry` drops it and every copy below it.
     const after = live.filter(([path]) => !dropped(path, entry[0]));
+    // Only a copy of the same package can stand for another, so rivals are looked for among those.
+    const byName = Map.groupBy(after, ([, copy]) => copy.manifest.name);
     const rivalled = (step: CopyPath) => {
       const copy = graph.copies.get(step) ?? unreachable('a live ancestor is a copy');
-      return after.some((other) => other[0] !== step && better(other, [step, copy]));
+      const kin = byName.get(copy.manifest.name) ?? [];
+      return kin.some((other) => other[0] !== step && better(other, [step, copy]));
     };
     const stable = ([path]: readonly [CopyPath, Copy]) =>
       [...ancestorsOf(path), path].every((step) => fixed(step) || !rivalled(step));
-    const [best] = after
+    const [best] = (byName.get(entry[1].manifest.name) ?? [])
       .filter((candidate) => better(candidate, entry) && stable(candidate))
       .toSorted(rank);
     if (best !== undefined) {
@@ -184,7 +187,7 @@ function rank(
   return (
     rcompare(first.manifest.version, second.manifest.version) ||
     depthOf(a) - depthOf(b) ||
-    byCodeUnits(a, b)
+    compareOrdered(a, b)
   );
 }
 
