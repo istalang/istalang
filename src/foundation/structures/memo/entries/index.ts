@@ -71,7 +71,7 @@ interface InputOptions<Args extends readonly unknown[], Value> {
 }
 
 /** What a revision is made from. */
-export interface RevisionOptions<Note> {
+interface RevisionOptions<Note> {
   /** The revision whose entries this one may take over. */
   readonly previous?: Entries<Note> | undefined;
   /** Called each time an entry is computed rather than taken over: a seam for tests to count. */

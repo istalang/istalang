@@ -38,7 +38,7 @@ type Shape<Value> =
   | { readonly kind: 'composite'; readonly parts: readonly Value[] };
 
 /** How one representation shows its values to `==`. */
-export interface ValueView<Value> {
+interface ValueView<Value> {
   readonly shapeOf: (value: Value) => Shape<Value>;
   /** Whether two composites agree on everything but their parts. */
   readonly sameHead: (first: Value, second: Value) => boolean;

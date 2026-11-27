@@ -6,7 +6,7 @@
  * an absolute path, a URL, `a//b` or `a/../b` is no import path.
  */
 
-export interface ImportPath {
+interface ImportPath {
   /** The `.` and `..` the path starts with, which make it relative; none for one from the root. */
   readonly climbs: readonly ('.' | '..')[];
   /** The names after them; none for the folder a relative path starts in. */

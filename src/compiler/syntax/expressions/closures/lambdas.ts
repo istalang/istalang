@@ -31,7 +31,7 @@ export interface DeclaredLambda extends NodeOf<'Lambda'> {
 }
 
 /** How a block is written: in braces, `g { … }`, or as the call after `g`, `g f(x)` (§6.5). */
-export type BlockForm = 'braces' | 'short';
+type BlockForm = 'braces' | 'short';
 
 /** A trailing lambda's block (§6.5), its body run when the function it is given calls it. */
 export interface BlockLambda extends NodeOf<'Lambda'> {

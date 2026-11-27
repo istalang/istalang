@@ -126,7 +126,169 @@
       "src/compiler/checker/types/identity/folding.ts",
       "src/compiler/checker/types/identity/type-keys.ts",
       "src/compiler/checker/types/text/type-text.ts",
-      "src/compiler/checker/types/type/well-known.ts"
+      "src/compiler/checker/types/type/well-known.ts",
+      // Node, token and entity vocabularies every phase reads; the program's loading seam.
+      // The expression union every phase dispatches on, with its cross-construct readings.
+      "src/compiler/syntax/expressions/index.ts",
+      // Access nodes (§10.2–§10.4) and a qualified name read back from them.
+      "src/compiler/syntax/expressions/access/index.ts",
+      // Call nodes.
+      "src/compiler/syntax/expressions/calls/index.ts",
+      // Lambda nodes and their block form.
+      "src/compiler/syntax/expressions/closures/lambdas.ts",
+      // The parameter node and how it reads (§6.1), for every phase.
+      "src/compiler/syntax/expressions/closures/parameters.ts",
+      // Array and map literals, spreads, comprehensions.
+      "src/compiler/syntax/expressions/collections/index.ts",
+      // if, await and `?` nodes.
+      "src/compiler/syntax/expressions/control/index.ts",
+      // match and is nodes, and their cases.
+      "src/compiler/syntax/expressions/control/match.ts",
+      // select nodes and their cases.
+      "src/compiler/syntax/expressions/control/select.ts",
+      // Indented value nodes (§3.2).
+      "src/compiler/syntax/expressions/indented-values/index.ts",
+      // Literal nodes.
+      "src/compiler/syntax/expressions/literals/literals.ts",
+      // Template literal nodes.
+      "src/compiler/syntax/expressions/literals/templates.ts",
+      // Tuple nodes.
+      "src/compiler/syntax/expressions/literals/tuples.ts",
+      // The one operator table (architecture, Registries).
+      "src/compiler/syntax/expressions/operators/index.ts",
+      // Operator nodes.
+      "src/compiler/syntax/expressions/operators/nodes.ts",
+      // Assignment operators, derived from the one table.
+      "src/compiler/syntax/expressions/operators/assignments.ts",
+      // Operators that call a function, derived from the one table.
+      "src/compiler/syntax/expressions/operators/calling.ts",
+      // Comparison operators and nodes, derived from the one table.
+      "src/compiler/syntax/expressions/operators/comparisons.ts",
+      // Operator levels, derived from the one table; parser and formatter.
+      "src/compiler/syntax/expressions/operators/precedence.ts",
+      // Struct literal nodes and what an item gives.
+      "src/compiler/syntax/expressions/structs/index.ts",
+      // The declaration union and the module.
+      "src/compiler/syntax/declarations/index.ts",
+      // Type parameters and the generic declarations.
+      "src/compiler/syntax/declarations/type-parameters.ts",
+      // Function declaration nodes.
+      "src/compiler/syntax/declarations/functions.ts",
+      // Struct declaration nodes.
+      "src/compiler/syntax/declarations/structs.ts",
+      // Declared field nodes.
+      "src/compiler/syntax/declarations/fields.ts",
+      // Associated type nodes (§5.2, §17.2).
+      "src/compiler/syntax/declarations/associated-types.ts",
+      // Enum, trait and alias declaration nodes.
+      "src/compiler/syntax/declarations/type-declarations.ts",
+      // The type node union.
+      "src/compiler/syntax/types/index.ts",
+      // Union, meet and difference type nodes.
+      "src/compiler/syntax/types/algebra.ts",
+      // Struct type nodes.
+      "src/compiler/syntax/types/structs.ts",
+      // Constraint and `any` nodes.
+      "src/compiler/syntax/types/constraints.ts",
+      // Type match nodes and what a case declares.
+      "src/compiler/syntax/types/type-matches.ts",
+      // The pattern union.
+      "src/compiler/syntax/patterns/index.ts",
+      // Struct and variant pattern nodes.
+      "src/compiler/syntax/patterns/structs.ts",
+      // Statement nodes.
+      "src/compiler/syntax/statements/index.ts",
+      // Loop nodes.
+      "src/compiler/syntax/statements/loops.ts",
+      // The token vocabulary.
+      "src/compiler/syntax/tokens/index.ts",
+      // The punctuator list and its longest match.
+      "src/compiler/syntax/tokens/lexical/punctuators.ts",
+      // Reserved and contextual words (§2.2).
+      "src/compiler/syntax/tokens/words/keywords.ts",
+      // What starts each grammar position; parser and completion key on it.
+      "src/compiler/syntax/tokens/words/grammar-words.ts",
+      // What starts a type or a pattern, and variance markers.
+      "src/compiler/syntax/tokens/words/type-words.ts",
+      // What follows a modifier; parser and completion.
+      "src/compiler/syntax/tokens/words/followers.ts",
+      // Modifier words and groups.
+      "src/compiler/syntax/tokens/words/modifiers.ts",
+      // A function head's qualifiers.
+      "src/compiler/syntax/tokens/words/qualifiers.ts",
+      // Head forms: which modifiers a head takes, in order.
+      "src/compiler/syntax/tokens/words/head-forms.ts",
+      // SyntaxNode and SyntaxTree.
+      "src/compiler/syntax/tree/index.ts",
+      // Node, Identifier, Missing, Invalid.
+      "src/compiler/syntax/tree/node.ts",
+      // Items and annotations, and where an item may stand.
+      "src/compiler/syntax/items.ts",
+      // The binder's output vocabulary handed to the checker: Entity and its queries.
+      "src/compiler/binder/entities/index.ts",
+      // Variable entities.
+      "src/compiler/binder/entities/variables.ts",
+      // A block's `it` (§6.5).
+      "src/compiler/binder/entities/implicit-parameters.ts",
+      // Type, Self and variant entities.
+      "src/compiler/binder/entities/types.ts",
+      // Function set entities.
+      "src/compiler/binder/entities/functions.ts",
+      // Namespace entities.
+      "src/compiler/binder/entities/namespaces.ts",
+      // The loading core's entry and its one seam (ModuleLoader).
+      "src/compiler/program/program.ts",
+      // A module's identity.
+      "src/compiler/program/module-ids.ts",
+      // What a Program answers of a module: roles and privacy (§13.1).
+      "src/compiler/program/modules.ts"
+    ],
+    "unit": [
+      // Readings over nodes whose users span phases: one rule each, judged as one module.
+      // Reading a call as the language means it (one rule, many phases).
+      "src/compiler/syntax/expressions/calls/readings.ts",
+      // How a written argument reads.
+      "src/compiler/syntax/expressions/calls/arguments.ts",
+      // Which expressions are chain links (architecture, check row).
+      "src/compiler/syntax/expressions/access/chains.ts",
+      // Places as written.
+      "src/compiler/syntax/expressions/access/places.ts",
+      // What an indented value builds: one rule for parser and checker.
+      "src/compiler/syntax/expressions/indented-values/forms.ts",
+      // A number literal's value and source, read alike everywhere.
+      "src/compiler/syntax/expressions/literals/numbers.ts",
+      // What a literal names and whether it builds a shared struct.
+      "src/compiler/syntax/expressions/structs/built-types.ts",
+      // The role a top-level function plays (method, start, main): binder, checker, lowering and compile read one rule.
+      "src/compiler/syntax/declarations/function-roles.ts",
+      // Fields read as a function's parameters (§5.2, §5.3).
+      "src/compiler/syntax/declarations/field-defaults.ts",
+      // Reading written types: levels, parentheses, written kinds.
+      "src/compiler/syntax/types/readings.ts",
+      // Reading patterns: heads, targets.
+      "src/compiler/syntax/patterns/readings.ts",
+      // Reading statements: drops, tails, passes.
+      "src/compiler/syntax/statements/readings.ts",
+      // How a target reads as written.
+      "src/compiler/syntax/statements/targets.ts",
+      // Which nodes own targets.
+      "src/compiler/syntax/statements/declared-targets.ts",
+      // Walking a tree's tokens.
+      "src/compiler/syntax/tokens/walk.ts",
+      // Which tokens end an operand.
+      "src/compiler/syntax/tokens/operand-ends.ts",
+      // How a slash reads.
+      "src/compiler/syntax/tokens/slash-goals.ts",
+      // Character classes: scanner, parser, editor.
+      "src/compiler/syntax/tokens/lexical/characters.ts",
+      // Bracket pairs: parser cursor and editor.
+      "src/compiler/syntax/tokens/lexical/brackets.ts",
+      // Anchored spans in segments.
+      "src/compiler/syntax/tree/positions.ts",
+      // Ordering anchored spans.
+      "src/compiler/syntax/tree/span-order.ts",
+      // Traversal derived from the node vocabulary.
+      "src/compiler/syntax/tree/traversal.ts"
     ]
   }
 }
