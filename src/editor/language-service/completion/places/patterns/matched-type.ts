@@ -1,6 +1,6 @@
 /**
  * The type a pattern being written is matched against (§11.3), and the fields a struct or call
- * pattern names, as checking the placeholder parse records them (placeholder-check.ts): the parse
+ * pattern names, as checking the placeholder parse records them (placeholder/check.ts): the parse
  * holds the pattern being written whole, and the checker's one pattern walk records what each
  * pattern and part was matched against, read down from the `match` subject, the `is` operand or the
  * parameter whose pattern it is, through each union member a pattern selects.
@@ -24,8 +24,8 @@ import {
 } from '../../../../../compiler/syntax/patterns/readings.ts';
 import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Cursor } from '../../cursor.ts';
-import type { ParsedPlace } from '../../placeholder.ts';
-import { placeholderChecker } from '../../placeholder-check.ts';
+import { placeholderChecker } from '../../placeholder/check.ts';
+import type { ParsedPlace } from '../../placeholder/index.ts';
 import { holderIn } from '../grammar/chain.ts';
 
 type Parsed = ParsedPlace['parsed'];

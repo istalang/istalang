@@ -17,7 +17,7 @@ import { unparenthesizedType } from '../../../../../compiler/syntax/types/readin
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
-import type { ParsedPlace } from '../../placeholder.ts';
+import type { ParsedPlace } from '../../placeholder/index.ts';
 import { visibleNames } from '../../visible.ts';
 import { operandCandidates, operandNames } from './expression.ts';
 import { type GrammarPosition, grammarPositionAt } from './position.ts';

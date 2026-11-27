@@ -3,9 +3,9 @@
  * alone admits bare variants, those of the enum expected.
  *
  * - The checker stays the one home of expectations: a place read from the placeholder parse
- *   (placeholder.ts) expects what the checker of that parse (placeholder-check.ts) expects of the
- *   placeholder name. So a field's value, an annotated declaration, a `return`, a comparison, an
- *   element or a spread each expect what the language says, with no rule repeated here. A name
+ *   (placeholder/index.ts) expects what the checker of that parse (placeholder/check.ts) expects of
+ *   the placeholder name. So a field's value, an annotated declaration, a `return`, a comparison,
+ *   an element or a spread each expect what the language says, with no rule repeated here. A name
  *   already written parses alike with or without the placeholder, so the program's own checker
  *   answers for it, unchecked again.
  * - A place is asked once per request, however many providers ask (memoized by the place).
@@ -35,8 +35,8 @@ import { identifierAt } from '../reading/identifier-at.ts';
 import type { Candidate } from './candidate.ts';
 import type { Cursor } from './cursor.ts';
 import type { Place } from './place.ts';
-import type { ParsedPlace } from './placeholder.ts';
-import { placeholderChecker } from './placeholder-check.ts';
+import { placeholderChecker } from './placeholder/check.ts';
+import type { ParsedPlace } from './placeholder/index.ts';
 import { holderIn } from './places/grammar/chain.ts';
 import type { MemberPlace } from './places/member.ts';
 import { matchedTypeOf, patternStartedBy } from './places/patterns/matched-type.ts';

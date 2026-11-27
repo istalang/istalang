@@ -31,7 +31,7 @@ import { textOf } from '../../../../../foundation/text/span.ts';
 import { codeTokensOf } from '../../../reading/tokens.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
-import type { ParsedPlace } from '../../placeholder.ts';
+import type { ParsedPlace } from '../../placeholder/index.ts';
 import { modulePathsAt } from './module-paths.ts';
 
 type ImportPlace = Extract<ParsedPlace, { readonly kind: 'import' }>;

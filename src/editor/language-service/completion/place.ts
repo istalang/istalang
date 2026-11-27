@@ -3,10 +3,10 @@
  * each kind has one provider (completion/index.ts) and the rules of one kind live together.
  *
  * Members and literal fields are read from the tree as it stands, since their providers need its
- * nodes; every other place from a parse with a placeholder name at the cursor (placeholder.ts),
- * which the place carries for its provider to read the construct around the cursor.
- * A comment comes first, as it holds no code whatever surrounds it, and needs no parse; then a
- * member's place, as a `.` admits nothing else.
+ * nodes; every other place from a parse with a placeholder name at the cursor
+ * (placeholder/index.ts), which the place carries for its provider to read the construct around the
+ * cursor. A comment comes first, as it holds no code whatever surrounds it, and needs no parse;
+ * then a member's place, as a `.` admits nothing else.
  */
 
 import type { Cursor } from './cursor.ts';
@@ -16,7 +16,7 @@ import {
   nothingPlace,
   type ParsedPlace,
   parsedPlaceAt,
-} from './placeholder.ts';
+} from './placeholder/index.ts';
 import { type LiteralFieldPlace, literalFieldPlaceAt } from './places/literal-field.ts';
 import { type MemberPlace, memberPlaceAt } from './places/member.ts';
 
