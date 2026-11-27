@@ -162,6 +162,8 @@
       "src/compiler/syntax/tokens/words/qualifiers.ts",
       // Items and annotations, and where an item may stand.
       "src/compiler/syntax/items.ts",
+      // How a statement node reads (drops, tails, passes): the syntax's, whoever reads it.
+      "src/compiler/syntax/statements/readings.ts",
       // The binder's output vocabulary handed to the checker: Entity and its queries.
       "src/compiler/binder/entities/index.ts",
       // Variable entities.
@@ -246,260 +248,369 @@
     ],
     "unit": [
       // Readings over nodes whose users span phases: one rule each, judged as one module.
-      // The parameter node and how it reads (§6.1), for every phase.
+      // `writesType`, `patternNamedType` and `typingPattern` are one reading of a parameter's
+      // pattern (§6.1), beside the `Parameter` node every phase reads.
       "src/compiler/syntax/expressions/closures/parameters.ts",
-      // Reading a call as the language means it (one rule, many phases).
+      // `calledName` and `callTypeArguments` split a callee by one test (§8.1), and the
+      // trailing-lambda reads (§6.5) serve parser, formatter and checker.
       "src/compiler/syntax/expressions/calls/readings.ts",
-      // What an indented value builds: one rule for parser and checker.
+      // Every entry reads the private `isStructItem` and `holdsOf` form table (§3.2), so the parser
+      // reports and the checker builds by one rule.
       "src/compiler/syntax/expressions/indented-values/forms.ts",
-      // A number literal's value and source, read alike everywhere.
+      // One `NumericSource` encoding of a literal's digits; checker and lowering read it through
+      // the same `decimalDigits`, so a constant means one number.
       "src/compiler/syntax/expressions/literals/numbers.ts",
-      // What a literal names and whether it builds a shared struct.
+      // `buildsShared` takes the private `NamingLiteral` that `literalNaming` returns, so splitting
+      // would export it; checker and editor ask both.
       "src/compiler/syntax/expressions/structs/built-types.ts",
-      // Fields read as a function's parameters (§5.2, §5.3).
+      // Every entry reads the private `FieldsOwner` tag or the memoized `fieldsFunctions`, so
+      // splitting would export them; checker, lowering and editor ask.
       "src/compiler/syntax/declarations/field-defaults.ts",
-      // Reading written types: levels, parentheses, written kinds.
+      // `TypeLevel` derives from `typeLevels` (§4.2) and must sit beside it; the other readings
+      // serve binder, checker, formatter and editor alike.
       "src/compiler/syntax/types/readings.ts",
-      // Reading patterns: heads, targets.
+      // `HeadedPattern` names exactly the kinds `patternHead` and `isTakingApart` dispatch on;
+      // `targetNames` runs the private `targetLeafHandlers`.
       "src/compiler/syntax/patterns/readings.ts",
-      // Reading statements: drops, tails, passes.
-      "src/compiler/syntax/statements/readings.ts",
-      // How a target reads as written.
+      // `isTarget`, `destructures` and `targetParts` all read through `destructuringOf`, one
+      // destructuring (§4.5) parser, binder and checker share.
       "src/compiler/syntax/statements/targets.ts",
-      // Which nodes own targets.
+      // `ownsTargets`, over the private `targetOwnerKinds`, and `declaredTargets` dispatch on one
+      // `TargetOwner` list that checker and editor read alike.
       "src/compiler/syntax/statements/declared-targets.ts",
-      // Walking a tree's tokens.
-      "src/compiler/syntax/tokens/walk.ts",
-      // Character classes: scanner, parser, editor.
+      // The scanner's classes and the editor's `spellsName` share the private `isAsciiLetter`,
+      // `isIdentifierPart` and `runEnd`, so a name checks as it scans.
       "src/compiler/syntax/tokens/lexical/characters.ts",
-      // Bracket pairs: parser cursor and editor.
+      // `unclosedBracketEnds` reads `pairBrackets`' endings, the one pairing (private `pairByKind`,
+      // `endUnmatched`) the parser and editor share.
       "src/compiler/syntax/tokens/lexical/brackets.ts",
-      // Anchored spans in segments.
+      // `spanAcross` and `spanCovering` join only through `segmentOf`'s one-segment check, beside
+      // the `AnchoredSpan` every phase holds.
       "src/compiler/syntax/tree/positions.ts",
-      // Ordering anchored spans.
+      // Each comparison holds positions.ts's one-segment rule; binder, checker, parser and editor
+      // order spans by these alone, never by raw offsets.
       "src/compiler/syntax/tree/span-order.ts",
-      // The grammar's shared rules: each module is one rule's home over its private helpers, used by
-      // several categories.
-      // Parselet tables keyed by the word lists, and a modifier's lookahead over the same contract.
+      // The grammar's shared rules: each module is one rule's home over its private helpers, used
+      // by several categories.
+      // Each entry ties a grammar position to the word lists completion offers (`followsModifier`
+      // too), so a position's parse and words share one list.
       "src/compiler/parser/grammar/word-parselets.ts",
-      // Layout variants over private parseBodyOf.
+      // Its variants run the private `parseBodyOf`, and `parseDocstringBelow` crosses a line break,
+      // which layout/ alone decides (index.ts banner).
       "src/compiler/parser/grammar/layout/bodies.ts",
-      // One docstring rule over private parseDocstring.
+      // `documentedBy` holds the rule that `doc` is set only when `parseDocstring` read one (§2.3),
+      // so reading a docstring and its field stay together.
       "src/compiler/parser/grammar/layout/docstrings.ts",
-      // Line layout over private parseLines.
+      // `parseLines`, `parseModuleLines` and `parseBlockBraces` all run the private `parseLinesOf`
+      // block loop, layout's one decision on line breaks.
       "src/compiler/parser/grammar/layout/index.ts",
-      // The rule for which lines continue a construct past the break its region would end at.
+      // `moveToContinuation` and `skipDeeperLines` cross line breaks, which layout/ alone decides
+      // (§10.1), though only branches and recovery call them.
       "src/compiler/parser/grammar/layout/continuations.ts",
-      // The one home of where a line break separates two items of a list.
+      // `continues`, `eatContinuing` and `breakSeparatesItems` all decide through `itemBreak`, the
+      // one home of where a break separates list items (§2.1).
       "src/compiler/parser/grammar/layout/item-breaks.ts",
-      // An item parsed whole wherever it stands, over private parseAnyItem.
+      // `parseModuleItem` and `statementRules` read through the private `parseAnyItem` and
+      // `misplaced`, so a misplaced item costs one diagnostic anywhere.
       "src/compiler/parser/grammar/parts/bodies/blocks.ts",
-      // Function heads over private readHead.
+      // `headAhead`, `parseHead` and `parseFunctionHead` share the private `readHead`,
+      // `markNameLength` and `modifierAt`, so each modifier is checked once.
       "src/compiler/parser/grammar/parts/heads.ts",
       // Field rules over private parseDeclaredField and fieldRules.
       "src/compiler/parser/grammar/parts/types/structs.ts",
-      // The token opening a spread or a rest, read through one name by every list that takes one.
+      // `parseSpread` parses what `spreadOpener` opens (§3.1), the one token every expression,
+      // pattern and type list starts a spread or rest with.
       "src/compiler/parser/grammar/parts/spreads.ts",
-      // Field headers over private plainName.
+      // `fieldLoopKeyName` and `parseFieldLoopHeaderAfter` read a key by the private `plainName`,
+      // so a comprehension names it as its header parsed it.
       "src/compiler/parser/grammar/parts/field-headers.ts",
       // Lowering's one-rule modules: each is the single home of its rule, judged whole.
-      // What an entry's body owner is, and the queries every reader of one asks of it.
+      // `ownerInstance` and `ownerModule` read `BodyOwner` through `hasInstance`, so every reader
+      // asks one owner type which instance and module it has.
       "src/compiler/lowering/tables/instances/index.ts",
-      // Instance keys and names spelled over private ownerKey, bodyKey and ownerName.
+      // Every entry name spelled by definition.md "Names"; nested keys and names reach instances'
+      // through private `ownerKey`, `bodyKey` and `ownerName`.
       "src/compiler/lowering/tables/instances/instance-keys.ts",
-      // How every kind of entry key spells what it names, the same in every program.
+      // `spellsOnlyStd` wraps each `EntryKeys` spelling over the private `KeyedDeclaration`, so std
+      // reuse judges a key by the spelling that made it.
       "src/compiler/lowering/tables/instances/entry-keys.ts",
-      // An extern's key and its declared type, both persisted.
+      // `keyOf` and `declaredTypeOf` share the private `keyType` projection, so an extern's key and
+      // its declared type spell types alike (§17.4).
       "src/compiler/lowering/tables/keys/extern-keys.ts",
-      // Writing a flow as code: the one mapping from the checker's flow to instructions.
+      // `writeFlow` alone constructs `FlowWriter` and binds its parameters; the rest of flow/ only
+      // types against the writer it is handed.
       "src/compiler/lowering/flow/writer.ts",
-      // The one rule for which kind an entry runs in: its function's, or simple when it never waits.
-      "src/compiler/lowering/functions/modes.ts",
-      // Fits over the shared fittedArguments.
+      // Every fit runs the private `appliedFit`/`convertedValue`, whose conversion entries call
+      // back into `fittedIn`: one recursion.
       "src/compiler/lowering/functions/fits/index.ts",
-      // Which entry a call the checker closed runs, dispatches included.
+      // Closing shares the private `closedCall`, reading shares `substitutionOfCall`, both over the
+      // `ClosedCall` union they build and read.
       "src/compiler/lowering/calls/closed-calls.ts",
-      // The one module that reads, builds and tests union members.
+      // Into and out of a union share the private `remapped`, `eachVariant` and `oneValueOf`, so
+      // splitting would export them.
       "src/compiler/lowering/values/members/index.ts",
-      // Reading a held member out of its holder.
+      // Both map the same `holdingOf` cases, one to code and one to place steps, so a new holding
+      // changes both together.
       "src/compiler/lowering/values/members/held-steps.ts",
-      // The operators lowering computes itself on registers: ==, !=, not and a comparison's relation.
+      // `equal` builds `!=` on `negated`; with `ordered`, these are the §10.2 operators lowering
+      // writes as IR ops, never as calls.
       "src/compiler/lowering/values/operators.ts",
-      // The one place that tests for none.
+      // The one `none` test (§4.2, §10.4), collapsed optionals included, so flow's branches and the
+      // boundary decoder agree on absence.
       "src/compiler/lowering/values/optionals.ts",
-      // Building an enum value by its variant, which every builder of one goes through.
+      // Building and testing find a variant by `variantIndexOf`, and `payloadOr` composes
+      // `branchOnVariants`: one enum layout (§5.3).
       "src/compiler/lowering/values/variant-values.ts",
-      // The host-extern feature: the wrapper's entries, its calls and its JSON.
+      // Wrapper and native entries share `jsonOf` and the private `HostCall` and `nativeParts`: one
+      // JSON crossing (§17.2) for both sides.
       "src/compiler/lowering/synthesized/boundary/host-externs.ts",
       // Checker modules each the one home of a rule, whose entries serve several folders.
-      // An inference variable and the placeholders it stands for, in one module (resolution reads it).
+      // Placeholder tests read the `origin` the private `variableAt` gives `CallVariables`'
+      // variables, so what a variable stands for is decided once.
       "src/compiler/checker/types/inference/variables.ts",
-      // The changed-place rule; its entries serve constructs, resolve and statements.
+      // Both change entries run the private `changePlace`, which shares `reachesAccessor` with
+      // `checkReferencedPlaces` (§7.1, §7.3).
       "src/compiler/checker/resolution/calls/places.ts",
-      // Bounds judged in one place: conformance, choosing and declarations ask it.
+      // Every entry meets in the private `boundParameters`, and `foundMeetBounds` composes the
+      // rest: one bound judgment (§8.1) for every asker.
       "src/compiler/checker/resolution/conformance/parameter-bounds.ts",
-      // A union's traits: one rule that choosing and conformance read.
+      // `membersRequirementFor` and `traitCallsOn` build the private `membersCall` on `traitMetBy`,
+      // which the shortfall and readers share (§8.2).
       "src/compiler/checker/resolution/conformance/union-traits.ts",
-      // The call-kind rule; its entries share the private `markMaking`.
+      // `judgedCall` and `markMaking` share the private `kindOfCall`/`callsChosenBy`, and their
+      // messages `kindText`: one call rule (proposal 8, Rule 2).
       "src/compiler/checker/resolution/applying/call-kinds.ts",
-      // One candidate search: every entry runs on the shared private search.
+      // Every listing runs the private `candidatesWith`, `staticCandidatesIn` or
+      // `besideTypesOrTrait`, so a listing offers what a call may choose.
       "src/compiler/checker/resolution/choosing/candidates.ts",
-      // What a member parameter (§8.1) may stand for: one rule.
+      // One §8.1 rule: `standsForMember` applies `isOneMember`, and `namesMemberParameter` refuses
+      // a union already one type; its readers span the checker.
       "src/compiler/checker/types/fitting/member-arguments.ts",
-      // What a constraint requires of its members: one module.
+      // The entries build on each other (`requirementParts` on `requiredTypes` on `requiredFields`,
+      // `declaredFieldType`): one reading of §8.2.
       "src/compiler/checker/types/traits/constraints/required-members.ts",
-      // A type's data kind: one derived trait.
+      // Every entry reads the private `boundMarksOf` or `marksMeeting`: one `DataKind` rule
+      // (proposal 8, Rule 3) for declarations and conformance.
       "src/compiler/checker/types/traits/derived/data-kind.ts",
-      // Sendability: one fold whose answer every reader takes.
+      // Every reader derives from the one fold `sendabilityOfValues` via the private
+      // `ownSendability` and `joinedLevel`, so none classifies parts again.
       "src/compiler/checker/types/traits/derived/sendability.ts",
-      // A declared witness: one rule, read by conformance and the boundary.
+      // Every choice runs `chooseWitnessAmong` and the private `meetsRequirementKind`: one witness
+      // rule (§8.2) for conformance and the boundary.
       "src/compiler/checker/resolution/conformance/witnesses/declared-witness.ts",
-      // The default witness: one home wherever it is used.
+      // Both entries read the private `defaultConstraint`, so collections and codecs find the same
+      // `Default` witness (§19.3).
       "src/compiler/checker/resolution/conformance/witnesses/default-witness.ts",
-      // The handle predicate.
-      "src/compiler/checker/types/properties/handles.ts",
-      // A value's data kind, in one home.
+      // The entries compose each other's kinds recursively through the private `ownValueKindsOf`,
+      // `dependentAmong` and `distinctKinds`.
       "src/compiler/checker/types/properties/value-kinds.ts",
-      // The one walk over what a value holds, with its views.
+      // The one rule of which nominal types are handles (§7.2, §17.2), read off declarations: its
+      // three readers of a declaration's handle kind answer it together.
+      "src/compiler/checker/types/properties/handles.ts",
+      // Views share the private `none` and `checkedFieldTypes`, and `foldValue` runs the private
+      // `ValueWalk`: the one walk (proposal 21, note 7).
       "src/compiler/checker/types/properties/value-walk.ts",
-      // A silent call's choice, for its three callers.
+      // Both entries make their call through the private `functionCallOf`, so disposal, codecs and
+      // struct defaults choose alike.
       "src/compiler/checker/resolution/applying/silent-choice.ts",
-      // The flow solver and its readings.
+      // `reachedBlocks` is `runForward` with a trivial rule, both on the private `reachesAnew`
+      // fixpoint.
       "src/compiler/checker/rules/flow/solve.ts",
-      // Composes summaries, for calls and declarations.
+      // `instantiated` and `boundBy` share the private `mappedInput`/`mappedRequirement`;
+      // `joinedSummaries` is the same algebra's join (§5.4).
       "src/compiler/checker/rules/lifetimes/summaries/composition.ts",
-      // A literal's type: checking and inferring build it here.
+      // `literalTypeWhileInferring` reduces to `literalOrBase`, so checking and inferring share one
+      // §4.3 rule.
       "src/compiler/checker/types/parts/literal-types.ts",
-      // The one join.
+      // `joinOf` runs on `holdsEach` and `besideNone` via the private `presentJoin`/`optionalJoin`:
+      // one join (proposal 21, Rule 5).
       "src/compiler/checker/types/fitting/join.ts",
-      // One settling policy.
+      // `settleAll`, `settleOne` and `expectedChoiceOf` share the private rules 1–6
+      // (`expectedChoice`, `agreesWith`): one settling policy (§8.1).
       "src/compiler/checker/types/inference/settling/settle.ts",
-      // The bounds vocabulary and its readers.
+      // `isAdvice` and `fromConsumer` define what `BoundRole`'s fields mean, so the types and their
+      // readers change together.
       "src/compiler/checker/types/inference/variable-bounds.ts",
-      // The algebra's questions, asked by every layer above.
+      // Every question asks `emptyTogether`, which reads the private `registered` tables
+      // `algebraTables` fills, so splitting would export them.
       "src/compiler/checker/types/algebra/questions.ts",
-      // The variance lattice; `Variance` stays in type/ for type-rules and form-variance.
+      // One lattice (§8.1): `Usage` is `Variance` plus `unused`, and `joined`, `composed`,
+      // `flipped` are its operations over both.
       "src/compiler/checker/types/type/variance-lattice.ts",
-      // Struct keys (§8.1), in one home.
+      // One rule of keys (§5.2, §8.1), so `keyof`, mapped types, field loops, rest patterns and
+      // `s[k]` read keys alike across constructs and resolution.
       "src/compiler/checker/types/traits/fields/struct-keys.ts",
-      // Known requirements: candidates and conformance read them.
+      // `requirementsOn` composes `constraintRequirements` and `computedRequirement`, so candidates
+      // and conformance number requirements one way.
       "src/compiler/checker/resolution/conformance/known-requirements.ts",
-      // How a field reads on a type: one rule, with its private lookups.
+      // One rule (§4.2, proposal 21 Rule 6) for reads, calls, conformance, flow and tools:
+      // `fieldMembersOf` lists what `fieldOf` and `laidOutTupleOf` read.
       "src/compiler/checker/types/traits/fields/field-reads.ts",
-      // What a value's type guarantees of its layout: one rule.
+      // One rule (proposal 21, Rule 6) in two answers: bounds through `askGuaranteed`, which
+      // `askLaidOut` builds on, and the exact `valueLayoutOf`.
       "src/compiler/checker/types/type/value-guarantees.ts",
-      // Root goals and the witnesses a call asks of them: one store of searches per program.
+      // `programRootGoals` builds the program's store over the private `KeptGoals`; the askers
+      // beside it set the `onValues` key it keeps goals by.
       "src/compiler/checker/resolution/conformance/witnesses/root-goals.ts",
-      // Building a flow graph's parts (patterns, narrowed reads): one set of node builders.
+      // Targets and patterns bind through the private `bind`, and every step reads through
+      // `readAlong`, so one walk takes values apart for all.
       "src/compiler/checker/rules/flow/build/parts.ts",
-      // Entering and leaving places while building flow: one scope discipline.
+      // `enterPlace` and `enterAssigned` share the private `enteredAt`, `changed` and
+      // `writeElement`, so `&` and assignment enter a place alike.
       "src/compiler/checker/rules/flow/build/places.ts",
-      // Variants made in flow: one rule.
+      // Making and testing a variant share one rule (§5.3): its index by `variantNamedIn`, and
+      // unknown where the type is no such enum.
       "src/compiler/checker/rules/flow/build/variants.ts",
-      // A body's bindings and how a call binds them: one model of bindings.
+      // `functionBindings`, `closureBindings`, `boundIn` and `nodesGiven` share the private
+      // `argumentBound`, `nodesBound` and `globalBound`.
       "src/compiler/checker/rules/lifetimes/analysis/state/bindings.ts",
-      // What changes a value: one rule over the flow state.
+      // `mayReassign` and `cellMayChange` go through `changeValue` and its private `copyValue`, so
+      // every write forgets facts one way.
       "src/compiler/checker/rules/lifetimes/analysis/state/value-change.ts",
-      // A closure's captures and the cells they write: one rule.
+      // `captureClosure` and `capturedBindings` read a closure's slots through the private
+      // `slotsOf`, so a capture is made and bound alike.
       "src/compiler/checker/rules/lifetimes/analysis/captures.ts",
-      // The algebra's seam to the program's rules and its question kinds: one vocabulary.
-      "src/compiler/checker/types/algebra/algebra-rules.ts",
-      // The algebra's canonical keys: one keying.
+      // `clauseKey`, `byKey` and `canonical` share the private `ordinal` and `stableKeyOf`, so
+      // questions and types are keyed and listed in one order.
       "src/compiler/checker/types/algebra/keys.ts",
-      // Basic sets: their operations, emptiness and samples, one representation.
+      // `basicEmpty` and `basicSample` read a clause through the private `valuesOf`, so emptiness
+      // and its samples agree.
       "src/compiler/checker/types/algebra/emptiness/basic-sets.ts",
-      // What inference matches against: one vocabulary of sites and matches.
+      // `Matching` is built of `MatchKind` and `Written`, and `expectedMatch` is its one constant,
+      // so the vocabulary stays with its type.
       "src/compiler/checker/types/inference/matching.ts",
-      // Fillings of variables: one rule for what a variable is filled with.
+      // One rule (§4.3, §8.1) of how fresh literals fill a variable, applied by binding
+      // (`loweredTypes`) and by settling (`writtenJoinOf`) alike.
       "src/compiler/checker/types/inference/settling/fillings.ts",
-      // Constraints resolved and their requirements numbered: one module.
+      // One rule (§8.1, §8.2) of what a constraint is and how its requirements are numbered and
+      // mapped, which calls and witnesses checker-wide meet by.
       "src/compiler/checker/types/traits/constraints/index.ts",
       // Seams and shared layers of the runtime, the std and the tools, each one module.
-      // The Natives seam: a native's context, its capabilities and how it panics.
+      // One seam: `FullNativeContext` joins `NativeContext` with every capability the sibling files
+      // shape, read by runtime and stdlib alike.
       "src/runtime/natives/",
-      // The `seed` seam: seed derivation and draws, for the host and the run.
+      // One HMAC-SHA-256 scheme (§19.2): seed size, draws and instance seeds must agree on every
+      // runtime, host and run alike.
       "src/runtime/random-draws.ts",
-      // What every native receives and returns.
+      // Arguments read and results built are two sides of one value contract between the runtime
+      // and every std native.
       "src/stdlib/values/",
-      // Sequence positions: the index, slice and selection rules for arrays and strings.
+      // Indexing, slicing and selection share the private `absolute`, `sliceLimits` and `spanOf`,
+      // so positions resolve one way (§10.2, §19.3).
       "src/stdlib/positions.ts",
-      // A range's values: what it counts and what it reaches; its test holds the two in agreement.
+      // `bounded` and `countOf` share the private `BoundedRange`, and `reaches` the `exclusiveStop`
+      // `bounded` uses, so what a range counts and reaches agree.
       "src/stdlib/ranges.ts",
-      // What features read of a module at a spot (AGENTS.md).
+      // A layer beneath every feature (AGENTS.md), shared by design; documentation.ts builds on
+      // declaring-node.ts and namespaces.ts.
       "src/editor/language-service/reading/",
-      // The type expected at a place and what only it admits: bare variants and expected literals.
+      // `expectedVariants` and `expectedLiterals` read through `expectedTypeAt`, and
+      // `isBareVariant` shares the private `isVariantEntity`.
       "src/editor/language-service/completion/expected.ts",
-      // The call around a cursor and the parameter an argument gives, read alike by signature help and completion.
+      // The call around a cursor and the parameter an argument gives, read alike by signature help
+      // and completion.
       "src/editor/language-service/signatures/call-at.ts",
-      // The ProjectFiles seam: the disk, or the open documents laid over it.
+      // The `ProjectFiles` seam with both its implementations: `overlaidFiles` lays open documents
+      // over `diskFiles`, which reads through `statOnDisk`.
       "src/project/project-files.ts",
-      // The line-breaking layer under every printer.
+      // The layer every printer table prints through: bodies.ts builds on brackets, item-lines and
+      // lists, which the printers also call.
       "src/formatter/layout/",
-      // avsc's types as the avro folder names them.
+      // The folder's one import of avsc's and zod's types, so nothing else names avsc; its aliases
+      // stay one door.
       "src/definition/formats/avro/avsc-types.ts",
-      // Implicit calls: one rule for the calls the language makes for a construct, and their records.
+      // `preludeCall` and `implicitOperatorCall` go through `implicitCall`, which applies and
+      // records, so every implicit call is made one way.
       "src/compiler/checker/resolution/applying/implicit.ts",
-      // Overload resolution's entry: written calls, value calls and constructs resolve through it.
+      // Written, value and construct calls resolve through `resolveCall`, whose private helpers
+      // apply arguments by `appliedArgumentOf`, as value calls do.
       "src/compiler/checker/resolution/calls/resolve/index.ts",
-      // Disposal (§9.4): dispose, must-use and drop, one feature folder.
+      // One feature (§16), checked from many constructs: must-use.ts admits a `drop` dropped.ts's
+      // flow follows, and disposal-entries.ts caches disposal.ts.
       "src/compiler/checker/rules/disposal",
-      // A function's signature as written: one rule for declared functions, lambdas and local fns.
+      // Declared functions, lambdas and local fns type parameters through the private
+      // `namedByPattern` and `signatureParameter`, so all read one §6.1 rule.
       "src/compiler/checker/constructs/declarations/functions/signatures.ts",
-      // Exhaustiveness: what a match leaves unhandled, one feature folder read by match and the walk's kinds.
+      // Every file answers through the folder-private usefulness search (`analyze`, `preparedRows`)
+      // over one `Shape` vocabulary that match and the walk read.
       "src/compiler/checker/constructs/patterns/exhaustiveness",
-      // Patterns that may fail: one check for a match's cases and an is.
+      // `checkPattern` is the one writer of the `CheckedPatterns` record lowering and tools read,
+      // so the record and its writer stay together.
       "src/compiler/checker/constructs/patterns/matching.ts",
-      // The tests a pattern that may fail asks for, one vocabulary the walk's kinds and match read.
+      // What a fallible construct hands the walk; `ruledOutLeaf` is the `Leaf` constant, kept
+      // beside its type rather than in the one kind reading it.
       "src/compiler/checker/constructs/patterns/walk/outcomes/pattern-tests.ts",
-      // A struct constraint's parts and how two compare, in one home.
+      // Both equalities walk the private `compareStruct`/`compareSet` under a meaning or spelling
+      // comparison, and both texts recurse through `ruleText`.
       "src/compiler/checker/types/parts/struct-constraint.ts",
-      // Resolving a written type: the type-node table every pass reads.
+      // All three entries run the private `typeHandlers` table through `resolve`, differing only in
+      // the `Resolution` they start from.
       "src/compiler/checker/types/written/resolve-type.ts",
-      // Keyed indexes (§10.2): one rule for reads, calls and tools.
+      // Finding keyed indexes and `readsByIndex` share the private `takesReceiverAndKey` test;
+      // serving and listing names share `dotKey` (§10.2).
       "src/compiler/checker/resolution/choosing/members/keyed-indexes.ts",
-      // What a member access means: one rule for checking and tools.
+      // A read, a call and a tool's listing all gather members through the private `calledTaking`,
+      // so a member means one thing to each.
       "src/compiler/checker/resolution/choosing/members/member-meaning.ts",
-      // Which receivers a method takes as self: one rule for member resolution and for indexing.
+      // Every entry derives from `selfInference`, the one inference of a receiver's `self` and its
+      // met constraints, for members and indexing alike.
       "src/compiler/checker/resolution/choosing/members/receivers.ts",
-      // Variant values: by name, qualified, or called, one construct.
+      // One §5.3 rule: a variant's enum comes from the expected type (`enumsExpected`), alike for a
+      // name, a call, braces and a waiting argument.
       "src/compiler/checker/constructs/expressions/structs/variants.ts",
-      // A function's own calls (§6.4): declared by its nest, read by select.
+      // Declares and recognizes the one hidden `OwnCall` variable (§16), so the writer and the
+      // reader of that convention stay together.
       "src/compiler/checker/constructs/closures/own-calls.ts",
-      // Optional chains and ??: the one test for none.
+      // Chains, `??` and propagation take the value beside `none` through `optionalOperand`, the
+      // one redundancy report (proposal 19, Rule 4).
       "src/compiler/checker/constructs/expressions/access/optionals.ts",
-      // A field loop's passes, read by loops and struct comprehensions.
+      // Field loops and comprehensions both compute passes (`checkedFieldPasses`) and run them
+      // (`inFieldPasses`), the pair one §11.2 rule.
       "src/compiler/checker/constructs/loops/field-passes.ts",
-      // Where a struct literal's fields come from, and its records.
+      // `sourcesOf` builds the `FieldSource` list `StructLiterals` records and lowering reads, so
+      // the record and its one producer stay together.
       "src/compiler/checker/constructs/expressions/structs/literal-sources.ts",
-      // Struct comprehensions, one construct; literal fields read its parts.
+      // Declared, fresh, opaque and lone comprehensions all run the private `comprehensionPasses`,
+      // so each reads one §5.2 pass rule.
       "src/compiler/checker/constructs/expressions/structs/struct-comprehensions.ts",
-      // Field visibility (§13.1): one rule for names and keys.
+      // One privacy rule (§13.1) behind one `privateField` report, applied alike to a field named
+      // in source and a literal key.
       "src/compiler/checker/types/written/keys/field-visibility.ts",
-      // Building a body's flow: its entry and the sources it reads.
+      // The flow builder's entry and its input contract: `FlowSource` holds the `FlowRoot`s
+      // `flowsOf` builds from, one shape for all three.
       "src/compiler/checker/rules/flow/build/index.ts",
-      // Operator calls: one resolution for expressions and compound assignments.
+      // `resolveOperator` takes only the private `AppliedOperator` its builders make, so `a + b`
+      // and `a += b` resolve one §10.2 way.
       "src/compiler/checker/constructs/expressions/operators/operator-calls.ts",
-      // Expansion (§8.1): endless instantiation, one feature folder.
+      // Functions, types and match aliases each feed the folder-private expansion graph
+      // (`edges.ts`, `endlessEdgesFrom`): one §8.1 rule judged three ways.
       "src/compiler/checker/constructs/declarations/expansion",
-      // Producers agreeing on a type, and the placeholders an open agreement settles.
+      // `openAgreement` settles §10.1 agreement (`agreedType`, `settleAgreement`) over the scope's
+      // `placeholderOf` variables, so all three stay one folder.
       "src/compiler/checker/constructs/agreement",
-      // Narrowing (proposal 19): facts carried forward, for expressions and statements.
+      // Every file reads the folder-private facts store (`facts.ts`, `paths.ts`), so conditions,
+      // loops and matches narrow by one proposal-19 lattice.
       "src/compiler/checker/constructs/narrowing",
-      // Literals as written types, read by every phase that types a literal.
+      // `isWrittenLiteralOrNone` is `writtenLiteral` plus `none`: one §4.3 reading of a literal in
+      // place, for types, patterns and `==`.
       "src/compiler/checker/types/written/written-literals.ts",
-      // A function named as a value: its candidates, choice and check.
+      // A call and a function value find overloads through one `visibleFunctions` (§13.1), and
+      // `function-values.ts` checks what `named-functions.ts` chose.
       "src/compiler/checker/constructs/expressions/access/function-values",
-      // Member access: one construct; a callee read through it shares its clash rule.
+      // Reads and calls report a member clash through the same private `fieldBesideGetter`,
+      // `besideMethod` and `keyedBesideMember`.
       "src/compiler/checker/constructs/expressions/access/member-access.ts",
-      // Collection literals and spreads; call arguments read a spread's type here.
+      // A call's spread and a literal's spread take their items through the one `itemsOf` (§3.3),
+      // which records the copy lowering reads.
       "src/compiler/checker/constructs/expressions/collections/collections.ts",
-      // Where a call stands: the nodes it resolves at, what names a function.
+      // The three disjoint keys a call is recorded under (resolved site, function naming, implicit
+      // role), with `isCalling` the `ResolvedSite` guard.
       "src/compiler/checker/surface/calls/call-sites.ts",
-      // A call's requirements and the witness calls meeting them.
-      "src/compiler/checker/surface/calls/call-requirements.ts",
-      // A body's sugars as checked and the core each stands for.
+      // Every export derives from the private `sugarKinds` list, so the sugar types, `isSugar` and
+      // the checked-children walks agree on what a sugar is.
       "src/compiler/checker/surface/body/sugars.ts",
-      // The range pattern: the tests it asks and whether a value lies inside it, one reading of its bounds for the walk and member selection.
+      // `rangeLeaf` and `rangeHolds` read bounds through the private `intValueOf`, so the walk and
+      // member selection agree on what lies inside.
       "src/compiler/checker/constructs/patterns/walk/kinds/ranges.ts"
     ],
     "max-entries-for": [

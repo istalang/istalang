@@ -22,6 +22,7 @@ import { numericForm, numericType } from '../../../checker/surface/declared/lite
 import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
+import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, StructValueType, Type } from '../../../checker/types/type/index.ts';
 import { membersOf } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/literals.ts';
@@ -32,6 +33,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, FunctionContext, Lowering, TypedValue } from '../../context.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
 import { constantValue, emitConstant } from '../../tables/constants.ts';
 import type { ConversionEntry } from '../../tables/instances/index.ts';
@@ -41,7 +43,7 @@ import { parameterTypeOf } from '../../tables/parameter-types.ts';
 import { convertedIntoAny } from '../../values/into-any.ts';
 import { asBase, intoUnion } from '../../values/members/index.ts';
 import { rebuiltAs, tupleOf } from '../../values/struct-values.ts';
-import { builtKindOf, codeModeOf } from '../modes.ts';
+import { codeModeOf } from '../modes.ts';
 import { changesLayout, convertedFuture, partRulesOf, type Rebuilding, rebuilt } from './parts.ts';
 import { splitInto } from './split.ts';
 
@@ -408,4 +410,12 @@ function functionTypeOf(type: Type): FunctionType {
 function baseOfAll(type: Type): Type {
   const [first] = membersOf(type);
   return first === undefined ? unreachable('A union has members.') : baseOf(first);
+}
+
+/**
+ * The kind an entry built as a function of `type` waits in: that of the future it gives, which a
+ * simple function type's mark doesn't say; its mark where it gives none.
+ */
+function builtKindOf(checker: LoweringChecker, type: FunctionType): Type {
+  return awaitedOf(checker, type.result)?.mode ?? type.mark;
 }

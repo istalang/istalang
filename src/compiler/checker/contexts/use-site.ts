@@ -13,8 +13,8 @@ import type { ModuleId } from '../../program/module-ids.ts';
 import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { witnessCallsOf } from '../surface/calls/call-requirements.ts';
-import type { Witnesses } from '../surface/calls/resolved-call.ts';
+import { functionCallsWithin } from '../surface/calls/call-walks.ts';
+import type { FunctionCall, Witnesses } from '../surface/calls/resolved-call.ts';
 import { type Substitution, substitutionFor } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';
 import type { CheckerContext, Instantiable } from './context.ts';
@@ -129,4 +129,9 @@ export function hostSite(site: UseSite): UseSite {
 /** The same site, reporting nothing. */
 export function silent(site: UseSite): UseSite {
   return { ...site, report: () => undefined, instantiates: () => undefined };
+}
+
+/** Every call of a declared function `witnesses` make, nested ones included. */
+function witnessCallsOf(witnesses: Witnesses): readonly FunctionCall[] {
+  return [...witnesses.values()].flat(2).flatMap(functionCallsWithin);
 }
