@@ -27,7 +27,7 @@
  *   asks as its entry's.
  */
 
-import type { TypeId } from '../../../../definition/operands.ts';
+import type { TypeId } from '../../../../definition/table-ids.ts';
 import {
   type Representation,
   representationOf,

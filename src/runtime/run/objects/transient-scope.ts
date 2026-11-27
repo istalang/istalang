@@ -4,7 +4,8 @@
  * execution kept.
  */
 
-import type { FunctionId, Register } from '../../../definition/operands.ts';
+import type { Register } from '../../../definition/operands.ts';
+import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { Cell } from './cell.ts';
 
 /** A transient's cell an execution keeps, visible where it started. */

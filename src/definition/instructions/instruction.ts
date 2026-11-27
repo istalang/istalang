@@ -10,7 +10,8 @@
 import { z } from 'zod';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { ConstantId, FunctionId, Label, Register } from '../operands.ts';
+import type { Label, Register } from '../operands.ts';
+import type { ConstantId, FunctionId } from '../table-ids.ts';
 import { callInstructions } from './calls.ts';
 import { controlInstructions } from './control.ts';
 import { dataInstructions } from './data.ts';

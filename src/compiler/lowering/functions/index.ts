@@ -23,7 +23,8 @@
  *   `instanceLowering` and `nestedLowering`, which put the two together.
  */
 
-import type { FunctionId, Register } from '../../../definition/operands.ts';
+import type { Register } from '../../../definition/operands.ts';
+import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';

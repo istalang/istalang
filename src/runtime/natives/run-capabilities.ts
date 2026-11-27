@@ -4,7 +4,7 @@
  * the run's own primitives, and the JSON it wrote values as (§17.4).
  */
 
-import type { TypeId } from '../../definition/operands.ts';
+import type { TypeId } from '../../definition/table-ids.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { LogRecord } from '../instance-state.ts';

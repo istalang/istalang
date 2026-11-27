@@ -18,7 +18,7 @@
  * - What each entry's lowering asks of the tables is recorded as its own (requests.ts).
  */
 
-import type { FunctionId, TypeId } from '../../../definition/operands.ts';
+import type { FunctionId, TypeId } from '../../../definition/table-ids.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';

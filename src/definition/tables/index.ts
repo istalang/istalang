@@ -15,7 +15,8 @@
  */
 
 import { z } from 'zod';
-import { functionId, offset } from '../operands.ts';
+import { offset } from '../operands.ts';
+import { functionId } from '../table-ids.ts';
 import { value } from '../values/values.ts';
 import { functionDefinition } from './functions.ts';
 import { typeDefinition } from './types.ts';

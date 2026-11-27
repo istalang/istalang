@@ -19,7 +19,7 @@
  */
 
 import type { EmittedProgram } from '../../codegen/emit.ts';
-import type { TypeId } from '../../definition/operands.ts';
+import type { TypeId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { externValue, type Value } from '../../definition/values/values.ts';
 import { jobWaypoint } from '../../foundation/language/well-known/jobs.ts';

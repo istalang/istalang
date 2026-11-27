@@ -14,7 +14,8 @@
  */
 
 import { z } from 'zod';
-import { constantId, fieldIndex, functionId, register, variantIndex } from '../operands.ts';
+import { fieldIndex, register, variantIndex } from '../operands.ts';
+import { constantId, functionId } from '../table-ids.ts';
 import { defineInstruction } from './define-instruction.ts';
 import { primitiveOp } from './primitive-ops.ts';
 

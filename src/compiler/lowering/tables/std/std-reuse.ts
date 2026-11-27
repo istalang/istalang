@@ -12,7 +12,7 @@
  *   program's conversions make (`namesOnlyStd`).
  */
 
-import type { FunctionId } from '../../../../definition/operands.ts';
+import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

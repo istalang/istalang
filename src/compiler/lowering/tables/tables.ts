@@ -15,7 +15,7 @@
 
 import { z } from 'zod';
 import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { FunctionId } from '../../../definition/operands.ts';
+import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import type { Definition, Purpose } from '../../../definition/tables/index.ts';
 import { type Value, value } from '../../../definition/values/values.ts';

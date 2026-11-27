@@ -12,7 +12,8 @@
  */
 
 import type { Argument } from '../../../../definition/instructions/calls.ts';
-import type { FunctionId, Register } from '../../../../definition/operands.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

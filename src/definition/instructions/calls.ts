@@ -16,7 +16,8 @@
  */
 
 import { z } from 'zod';
-import { functionId, label, register } from '../operands.ts';
+import { label, register } from '../operands.ts';
+import { functionId } from '../table-ids.ts';
 import { defineInstruction } from './define-instruction.ts';
 
 const callee = z.discriminatedUnion('kind', [

@@ -15,7 +15,7 @@
  * comes through `TypeTableSeams`, which the function and constant tables implement.
  */
 
-import type { FunctionId, TypeId } from '../../../../definition/operands.ts';
+import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
 import type {
   EnumRole,
   ExternRole,

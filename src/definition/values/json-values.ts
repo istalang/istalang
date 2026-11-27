@@ -27,7 +27,7 @@
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { decodeJson, encodeJson, NestingError } from '../formats/codec.ts';
-import type { TypeId } from '../operands.ts';
+import type { TypeId } from '../table-ids.ts';
 import { hasRole, type TypeDefinition, type TypeReference } from '../tables/types.ts';
 import { closureFreeMap } from './equality.ts';
 import {
