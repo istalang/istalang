@@ -20,30 +20,36 @@
  *   holds it (`append`, `appendEntry`).
  */
 
-import type { Argument as DefinitionArgument } from '../../../definition/instructions/calls.ts';
+import type { Argument as DefinitionArgument } from '../../../../definition/instructions/calls.ts';
 import type {
   Place as DefinitionPlace,
   PlaceStep,
-} from '../../../definition/instructions/places.ts';
-import type { Register } from '../../../definition/operands.ts';
-import { wellKnown } from '../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { PartStep } from '../../checker/surface/checked-pattern.ts';
-import type { Argument, Operation, Part, Place, ValueId } from '../../checker/surface/flow-ir.ts';
-import type { Type } from '../../checker/types/type/index.ts';
-import { isLiteralOrNone, tupleElements } from '../../checker/types/type/primitives.ts';
-import { keyedFieldType } from '../../checker/types/type/type-rules.ts';
-import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
-import type { NodeOf } from '../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { referenceTo } from '../calls/emit-call.ts';
-import { fittedIn } from '../functions/fits/index.ts';
-import { eachKeyedField, type KeyedField, writeKeyed } from '../values/keyed-fields.ts';
-import { heldSteps } from '../values/members/holdings.ts';
-import { oneValueIn } from '../values/members/index.ts';
+} from '../../../../definition/instructions/places.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { PartStep } from '../../../checker/surface/checked-pattern.ts';
+import type {
+  Argument,
+  Operation,
+  Part,
+  Place,
+  ValueId,
+} from '../../../checker/surface/flow-ir.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
+import { isLiteralOrNone, tupleElements } from '../../../checker/types/type/primitives.ts';
+import { keyedFieldType } from '../../../checker/types/type/type-rules.ts';
+import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { referenceTo } from '../../calls/emit-call.ts';
+import { fittedIn } from '../../functions/fits/index.ts';
+import { heldSteps } from '../../values/members/held-steps.ts';
+import { oneValueIn } from '../../values/members/index.ts';
+import { concreteType } from '../variables.ts';
+import type { FlowWriter } from '../writer.ts';
+import { eachKeyedField, type KeyedField, writeKeyed } from './keyed-fields.ts';
 import { laidOutFieldOf } from './parts.ts';
-import { concreteType } from './variables.ts';
-import type { FlowWriter } from './writer.ts';
 
 /**
  * Where a place is: a Definition place (`place`), whether behind a handle; or steps past the field

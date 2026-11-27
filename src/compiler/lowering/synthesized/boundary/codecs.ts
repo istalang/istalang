@@ -5,8 +5,9 @@
  *
  * Writing (encoder.ts) and reading (decoder.ts) take a form apart the same way: a struct, an enum
  * and a tuple part by part, each through its own type's codec, and a host type through the json
- * module's helper. A recursive type's derived codecs call themselves. Which way an instance goes
- * is which function it is (tables/own-entries.ts); what it takes and gives are that function's own.
+ * module's helper. A recursive type's derived codecs call themselves. Which way an instance goes is
+ * which function it is (tables/instances/own-entries.ts); what it takes and gives are that
+ * function's own.
  */
 
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';

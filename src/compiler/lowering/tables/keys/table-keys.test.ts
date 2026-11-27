@@ -1,20 +1,20 @@
 /**
- * A type's table key (names.ts) is its identity as a Definition persists it: types of distinct keys
- * have distinct table keys, whatever attribute tells them apart (`&`, sendability, a function's
- * kind, grouping in a union, recursion), so a union orders its variants by them and names each by
- * one alike however it was written, and a program's Definition doesn't depend on the modules beside
- * it (docs/arch/definition.md, "Types and locations").
+ * A type's table key (keys/names.ts) is its identity as a Definition persists it: types of distinct
+ * keys have distinct table keys, whatever attribute tells them apart (`&`, sendability, a
+ * function's kind, grouping in a union, recursion), so a union orders its variants by them and
+ * names each by one alike however it was written, and a program's Definition doesn't depend on the
+ * modules beside it (docs/arch/definition.md, "Types and locations").
  */
 
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import { resolveWrittenTypes } from '../../../../test/written-types.test-kit.ts';
-import { encodeDefinition } from '../../../definition/definition.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { mainGives } from '../../../stdlib/prelude/prelude.test-kit.ts';
-import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { compiledDefinition } from '../../compile.test-kit.ts';
+import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
+import { encodeDefinition } from '../../../../definition/definition.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
+import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { compiledDefinition } from '../../../compile.test-kit.ts';
 import { tableKey } from './names.ts';
 
 /** Declarations the written types below name. */

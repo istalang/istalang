@@ -23,10 +23,10 @@
  *   it is such a path: the call runs on with the value it was given.
  */
 
-import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { isKeyedFit } from '../../checker/surface/checked-fit.ts';
+import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { isKeyedFit } from '../../../checker/surface/checked-fit.ts';
 import {
   type BlockId,
   type FlowBlock,
@@ -35,12 +35,12 @@ import {
   successorsOf,
   transientsOf,
   type ValueId,
-} from '../../checker/surface/flow-ir.ts';
-import type { Type } from '../../checker/types/type/index.ts';
-import { awaitedOf } from '../../checker/types/type/well-known.ts';
-import type { LoweringChecker } from '../declared-types.ts';
+} from '../../../checker/surface/flow-ir.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
+import { awaitedOf } from '../../../checker/types/type/well-known.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
+import type { FlowWriter } from '../writer.ts';
 import { type FlowPosition, usesOf } from './uses.ts';
-import type { FlowWriter } from './writer.ts';
 
 /** What deciding a flow's held reads needs to know beyond the flow. */
 export interface ReadFacts {
@@ -161,7 +161,7 @@ interface Read {
 
 /**
  * Every read of `flow` into a temporary, by the value it reads into. A temporary several paths
- * give, an `if`'s or a `??`'s, holds what each gives it (writer.ts), so it reads nothing.
+ * give, an `if`'s or a `??`'s, holds what each gives it (../writer.ts), so it reads nothing.
  */
 function readsOf(flow: FlowFunction, facts: ReadFacts): ReadonlyMap<ValueId, Read> {
   const writeCounts = usesOf(flow).writes;
@@ -200,7 +200,7 @@ function readsOf(flow: FlowFunction, facts: ReadFacts): ReadonlyMap<ValueId, Rea
 /**
  * What `operation` reads into a temporary that may borrow it, if it does: a copy, fitted too (a
  * one-element tuple's element is a part of it), or a part. Holding one a conversion made a value
- * of its own of copies nothing (writer.ts).
+ * of its own of copies nothing (../writer.ts).
  */
 function readOf(
   operation: Operation,

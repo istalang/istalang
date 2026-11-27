@@ -14,9 +14,9 @@
  *   one; a union's value as the member it holds; a function by wrapping it in one converting what
  *   it takes and gives. A host's value is its payload's JSON, which a wider type reads alike, so it
  *   stays as it is.
- * - Each pair of types is converted by one entry (../../tables/instances.ts, `ConversionEntry`),
- *   which the caller passes in (`Rebuilding`), so a recursive type's value converts by its entry
- *   calling itself.
+ * - Each pair of types is converted by one entry (../../tables/instances/index.ts,
+ *   `ConversionEntry`), which the caller passes in (`Rebuilding`), so a recursive type's value
+ *   converts by its entry calling itself.
  */
 
 import type { Register } from '../../../../definition/operands.ts';
@@ -38,7 +38,7 @@ import { awaitedOf } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, Lowering, TypedValue } from '../../context.ts';
-import { rootInstance } from '../../tables/instances.ts';
+import { rootInstance } from '../../tables/instances/index.ts';
 import { eachMember } from '../../values/members/index.ts';
 import { construct, tupleOf } from '../../values/struct-values.ts';
 import { buildVariant } from '../../values/variant-values.ts';

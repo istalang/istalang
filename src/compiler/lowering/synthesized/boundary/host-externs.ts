@@ -31,13 +31,13 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall, emitFunctionCall } from '../../calls/emit-call.ts';
-import { awaitFuture } from '../../calls/waits.ts';
 import type { CodeContext, Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
+import { awaitFuture } from '../../flow/waits/prelude.ts';
 import type { HostExternDeclaration } from '../../tables/entries.ts';
-import { declaredTypeOf, keyOf } from '../../tables/extern-keys.ts';
-import { rootInstance } from '../../tables/instances.ts';
-import { qualifiedNameOf } from '../../tables/names.ts';
+import { rootInstance } from '../../tables/instances/index.ts';
+import { declaredTypeOf, keyOf } from '../../tables/keys/extern-keys.ts';
+import { qualifiedNameOf } from '../../tables/keys/names.ts';
 import { SynthesizedCode } from '../index.ts';
 import { codecCall } from './codec-calls.ts';
 import { emitInbound, inboundOf } from './inbound.ts';

@@ -12,16 +12,16 @@
  */
 
 import { utf8ToBytes } from '@noble/hashes/utils.js';
-import { contentHash } from '../../../definition/formats/binary-format.ts';
-import { compareOrdered } from '../../../foundation/language/values/order.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import type { Program } from '../../program/program.ts';
+import { contentHash } from '../../../../definition/formats/binary-format.ts';
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type { Program } from '../../../program/program.ts';
 import { KeptEntries } from './kept-entries.ts';
 
 /** What changes how the std's entries lower (the banner). */
 export interface Build {
   readonly rebindable: boolean;
-  /** The keys of the std functions the program's test modules mock (entry-keys.ts). */
+  /** The keys of the std functions the program's test modules mock (../instances/entry-keys.ts). */
   readonly mocked: readonly string[];
 }
 

@@ -3,10 +3,10 @@
  * of a kind apart (tables/entries.ts) and what its entry is. A new kind fails to compile until it
  * has a row, which is all it needs beside its variant.
  *
- * An instance's entry is made of what its own entry is (tables/own-entries.ts), in a table of its
- * own: a function with a body becomes code computing the defaults its call leaves out before its
- * body, a struct's or a variant's fields code building it, and an extern an entry bound to its
- * native by key, beside code computing its defaults for a call leaving them out.
+ * An instance's entry is made of what its own entry is (tables/instances/own-entries.ts), in a
+ * table of its own: a function with a body becomes code computing the defaults its call leaves out
+ * before its body, a struct's or a variant's fields code building it, and an extern an entry bound
+ * to its native by key, beside code computing its defaults for a call leaving them out.
  */
 
 import type { FunctionDefinition } from '../../definition/tables/functions.ts';
@@ -39,10 +39,10 @@ import type {
   LoweredEntry,
   StartTarget,
 } from './tables/entries.ts';
-import { keyOf } from './tables/extern-keys.ts';
-import { instanceKey, nestedKey } from './tables/instances.ts';
-import { qualifiedNameOf } from './tables/names.ts';
-import { type OwnEntry, ownEntryOf } from './tables/own-entries.ts';
+import { instanceKey, nestedKey } from './tables/instances/instance-keys.ts';
+import { type OwnEntry, ownEntryOf } from './tables/instances/own-entries.ts';
+import { keyOf } from './tables/keys/extern-keys.ts';
+import { qualifiedNameOf } from './tables/keys/names.ts';
 import { parameterTypeOf } from './tables/parameter-types.ts';
 
 /** One kind of entry: how the tables tell two apart, and what lowering makes of one. */

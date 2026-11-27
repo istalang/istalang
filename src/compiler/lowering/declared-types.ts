@@ -56,7 +56,7 @@ import type { ExternConstantDeclaration } from '../syntax/declarations/index.ts'
 import type { Expression } from '../syntax/expressions/index.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
-import type { BodyOwner } from './tables/instances.ts';
+import type { BodyOwner } from './tables/instances/index.ts';
 
 /** The checker's raw readers of declared types and bodies, which only this module calls. */
 type RawReader =

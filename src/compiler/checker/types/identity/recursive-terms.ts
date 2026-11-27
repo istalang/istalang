@@ -3,7 +3,7 @@
  * decided on. Closing a group of alias bodies (recursive-types.ts) and keying a type holding a
  * recursive type (type-keys.ts) both build one here, so a recursive type's graph and its key agree
  * by construction; lowering's table keys key one through the same walk, by names where a key has
- * identities' numbers (lowering/tables/names.ts).
+ * identities' numbers (lowering/tables/keys/names.ts).
  *
  * - A term is a type holding recursion: a placeholder (a group alias's own use, standing for its
  *   body), a node of a recursive type's graph, reached through that type, or a type built from

@@ -1,16 +1,16 @@
 /**
  * The tables a Definition is assembled from, each entry made once (docs/arch/definition.md).
  *
- * - Function instances (instances.ts) are numbered when first referenced and lowered afterwards
- *   (function-table.ts). Only what `main` reaches is lowered: generics are compiled per
+ * - Function instances (instances/index.ts) are numbered when first referenced and lowered
+ *   afterwards (function-table.ts). Only what `main` reaches is lowered: generics are compiled per
  *   instantiation (§8.1), which only reachability can enumerate.
  * - An entry is keyed by its kind and its identity within it, which the kind table gives
  *   (entries.ts), so one asked for twice is one entry.
  * - Types and constants are interned: one entry per distinct type (type-table/) or value, a
  *   value keyed by its persisted text.
  * - An entry the std alone decides, which a program over the same std lowered before, is taken over
- *   from it (std-lowering.ts) in place of being lowered, and once the program is lowered, its own
- *   such entries are offered to the programs after it.
+ *   from it (std/std-lowering.ts) in place of being lowered, and once the program is lowered, its
+ *   own such entries are offered to the programs after it.
  */
 
 import { z } from 'zod';
@@ -43,16 +43,17 @@ import {
   type LoweredEntry,
   type StartTarget,
 } from './entries.ts';
-import { type EntryKeys, entryKeysOf } from './entry-keys.ts';
 import { FunctionTable, firstPending, type PendingOrder } from './function-table.ts';
-import { instanceName, type NestedInstance, nestedName, ownerModule } from './instances.ts';
-import type { KeptEntries } from './kept-entries.ts';
-import { orderedByKeys } from './key-order.ts';
-import { qualifiedNameOf } from './names.ts';
-import { ownEntryOf } from './own-entries.ts';
+import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
+import { type NestedInstance, ownerModule } from './instances/index.ts';
+import { instanceName, nestedName } from './instances/instance-keys.ts';
+import { ownEntryOf } from './instances/own-entries.ts';
+import { holdsStandIn, Stencils } from './instances/stencils.ts';
+import { orderedByKeys } from './keys/key-order.ts';
+import { qualifiedNameOf } from './keys/names.ts';
 import { type TableRequest, TableRequests } from './requests.ts';
-import { StdReuse } from './std-reuse.ts';
-import { holdsStandIn, Stencils } from './stencils.ts';
+import type { KeptEntries } from './std/kept-entries.ts';
+import { StdReuse } from './std/std-reuse.ts';
 import { TypeTable } from './type-table/index.ts';
 
 /** What every function-table entry starts with: its name, and where it is declared. */
@@ -71,7 +72,7 @@ export class DefinitionTables {
   readonly #identities: EntryIdentities;
   readonly #keys: EntryKeys;
   readonly #starts: Definition['starts'][number][] = [];
-  /** How instances are shared (stencils.ts). */
+  /** How instances are shared (instances/stencils.ts). */
   readonly #stencils: Stencils;
   /** Each instance entry as shared, by its own key, with what sharing it asked of the tables. */
   readonly #sharedEntries = new Map<
@@ -79,7 +80,7 @@ export class DefinitionTables {
     { readonly entry: LoweredEntry; readonly requests: readonly TableRequest[] }
   >();
   readonly #requests = new TableRequests();
-  /** Entries taken over from programs over the same std, and offered to them (std-reuse.ts). */
+  /** Entries taken over from programs over the same std, and offered to them (std/std-reuse.ts). */
   readonly #std: StdReuse;
 
   /** Whether the Definition runs tests, whose functions' slots may be rebound (§18). */
@@ -269,7 +270,7 @@ export class DefinitionTables {
     return `${entry.kind}:${identity(this.#keys, entry)}`;
   }
 
-  /** `entry` as it is keyed and lowered: an instance as shared (stencils.ts). */
+  /** `entry` as it is keyed and lowered: an instance as shared (instances/stencils.ts). */
   #shared(entry: LoweredEntry): LoweredEntry {
     if (entry.kind !== 'instance' && entry.kind !== 'externDefaults') {
       return entry;
@@ -290,7 +291,7 @@ export class DefinitionTables {
   /**
    * Crashes where a conversion of parts meets a shared instance's stand-in: lowering derives its
    * rebuild from the two types' shapes, which parametricity keeps every parameter of concrete
-   * (stencils.ts `holdsStandIn`).
+   * (instances/stencils.ts `holdsStandIn`).
    */
   #refuseStandInConversion(entry: LoweredEntry): void {
     const converting = entry.kind === 'converting' || entry.kind === 'wrapping';
@@ -305,7 +306,7 @@ export class DefinitionTables {
   /**
    * The index a call leaving parameters of `instance` out calls (§6.1): its own entry, which
    * computes them; for an extern bound to its native, which computes nothing, an entry computing
-   * them, then calling it (own-entries.ts).
+   * them, then calling it (instances/own-entries.ts).
    */
   leavingOutIndex(instance: FunctionInstance): FunctionId {
     const native = ownEntryOf({ checker: this.#checker, tables: this }, instance).kind === 'native';

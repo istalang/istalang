@@ -5,9 +5,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { compiledDefinition } from '../../compile.test-kit.ts';
+import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { compiledDefinition } from '../../../compile.test-kit.ts';
 
 const main = [
   "import * as runtime from 'runtime'",

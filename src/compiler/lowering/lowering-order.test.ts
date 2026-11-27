@@ -17,7 +17,7 @@ import { checkedAfterStd } from '../compile.test-kit.ts';
 import { diagnose, mainOf } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { lower } from './lower.ts';
-import { StdLowering } from './tables/std-lowering.ts';
+import { StdLowering } from './tables/std/std-lowering.ts';
 
 const main = [
   "import * as runtime from 'runtime'",

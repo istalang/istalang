@@ -31,8 +31,7 @@
       "src/compiler/binder/link/index.ts",
       // Wires the grammar categories' parsing context.
       "src/compiler/parser/grammar/index.ts",
-      // Lowers a function by dispatching to every construct's lowering.
-      "src/compiler/lowering/functions/index.ts",
+      // Assembles a Definition's tables, asking each table's module for its entries.
       "src/compiler/lowering/tables/tables.ts",
       // The program's checker and the program-wide passes it runs.
       "src/compiler/checker/wiring/program/program-checker.ts",
@@ -249,7 +248,20 @@
       // The scanner's entry, which the parser composes.
       "src/compiler/scanner/scan.ts",
       // The compiler's entry the apps call (cli compile-entry, the editor's workspace); it is a root too.
-      "src/compiler/compile.ts"
+      "src/compiler/compile.ts",
+      // The Definition IR lowering writes (architecture, Layers: definition/ is a contract).
+      // Call instructions.
+      "src/definition/instructions/calls.ts",
+      // The function table.
+      "src/definition/tables/functions.ts",
+      // How a Definition's references renumber.
+      "src/definition/references.ts",
+      // Primitive operations.
+      "src/definition/instructions/primitive-ops.ts",
+      // The type table and what an entry tells lowering, codegen and the runtime.
+      "src/definition/tables/types.ts",
+      // The persisted key number (docs/arch/definition.md, Names).
+      "src/definition/function-keys.ts"
     ],
     "unit": [
       // Readings over nodes whose users span phases: one rule each, judged as one module.
@@ -326,7 +338,44 @@
       // The token opening a spread or a rest, read through one name by every list that takes one.
       "src/compiler/parser/grammar/parts/spreads.ts",
       // Field headers over private plainName.
-      "src/compiler/parser/grammar/parts/field-headers.ts"
+      "src/compiler/parser/grammar/parts/field-headers.ts",
+      // Lowering's one-rule modules: each is the single home of its rule, judged whole.
+      // What an entry's body owner is, and the queries every reader of one asks of it.
+      "src/compiler/lowering/tables/instances/index.ts",
+      // Instance keys and names spelled over private ownerKey, bodyKey and ownerName.
+      "src/compiler/lowering/tables/instances/instance-keys.ts",
+      // How every kind of entry key spells what it names, the same in every program.
+      "src/compiler/lowering/tables/instances/entry-keys.ts",
+      // An extern's key and its declared type, both persisted.
+      "src/compiler/lowering/tables/keys/extern-keys.ts",
+      // Numbering entries by key on first request and lowering them from one worklist.
+      "src/compiler/lowering/tables/function-table.ts",
+      // Each kind of entry's identity, the one place the kinds' keys are told apart.
+      "src/compiler/lowering/tables/entries.ts",
+      // Writing a flow as code: the one mapping from the checker's flow to instructions.
+      "src/compiler/lowering/flow/writer.ts",
+      // The prelude's waiting, as flow and synthesized code call it.
+      "src/compiler/lowering/flow/waits/prelude.ts",
+      // Finding a function's written body in its declaring module's tree, for top-level and nested ones.
+      "src/compiler/lowering/functions/bodies.ts",
+      // The one rule for which kind an entry runs in: its function's, or simple when it never waits.
+      "src/compiler/lowering/functions/modes.ts",
+      // Fits over the shared fittedArguments.
+      "src/compiler/lowering/functions/fits/index.ts",
+      // Which entry a call the checker closed runs, dispatches included.
+      "src/compiler/lowering/calls/closed-calls.ts",
+      // The one module that reads, builds and tests union members.
+      "src/compiler/lowering/values/members/index.ts",
+      // Reading a held member out of its holder.
+      "src/compiler/lowering/values/members/held-steps.ts",
+      // The operators lowering computes itself on registers: ==, !=, not and a comparison's relation.
+      "src/compiler/lowering/values/operators.ts",
+      // The one place that tests for none.
+      "src/compiler/lowering/values/optionals.ts",
+      // Building an enum value by its variant, which every builder of one goes through.
+      "src/compiler/lowering/values/variant-values.ts",
+      // The host-extern feature: the wrapper's entries, its calls and its JSON.
+      "src/compiler/lowering/synthesized/boundary/host-externs.ts"
     ],
     "max-exports-for": [
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.

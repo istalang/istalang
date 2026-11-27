@@ -32,8 +32,9 @@ import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, FunctionContext, Lowering, TypedValue } from '../../context.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
 import { constantValue, emitConstant } from '../../tables/constants.ts';
-import { type ConversionEntry, conversionName } from '../../tables/instances.ts';
-import { tableKey } from '../../tables/names.ts';
+import type { ConversionEntry } from '../../tables/instances/index.ts';
+import { conversionName } from '../../tables/instances/instance-keys.ts';
+import { tableKey } from '../../tables/keys/names.ts';
 import { parameterTypeOf } from '../../tables/parameter-types.ts';
 import { convertedIntoAny } from '../../values/into-any.ts';
 import { asBase, intoUnion } from '../../values/members/index.ts';
@@ -245,7 +246,7 @@ function fitBetween(context: Pick<CodeContext, 'checker'>, from: Type, to: Type)
 
 /**
  * Where every conversion's entry stands: the prelude as a whole, the language's own code. A
- * conversion is one entry per pair of types wherever it is met (instances.ts), so no site it was
+ * conversion is one entry per pair of types wherever it is met (tables/instances/instance-keys.ts), so no site it was
  * met at may name it, or which site lowering reached first would show in the Definition.
  */
 function conversionSite(lowering: Lowering): {

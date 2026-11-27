@@ -1,6 +1,6 @@
 /**
  * The type table of a Definition (docs/arch/definition.md): one entry per distinct type, keyed by
- * its table key (names.ts), which is the same in every program, so an entry made for one program is
+ * its table key (keys/names.ts), which is the same in every program, so an entry made for one program is
  * found by it in another. A declared type's entry is named by its declaration, any other by its
  * table key, which names nothing by an alias.
  *
@@ -52,9 +52,9 @@ import type {
 } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/primitives.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-import { type AnyEntry, anyEnum } from '../any-entries.ts';
-import { tableKey } from '../names.ts';
+import { tableKey } from '../keys/names.ts';
 import type { TableRequests } from '../requests.ts';
+import { type AnyEntry, anyEnum } from './any-entries.ts';
 import {
   type EntryType,
   factsOf,
@@ -96,8 +96,8 @@ export class TypeTable {
   /** Each entry, an `any` type's as the members its enum is built from. */
   readonly #entries: (TypeDefinition | AnyEntry)[] = [];
   /**
-   * Each entry's table key (names.ts), which finds it and which the Definition is numbered by
-   * (key-order.ts).
+   * Each entry's table key (keys/names.ts), which finds it and which the Definition is numbered by
+   * (keys/key-order.ts).
    */
   readonly #keys: string[] = [];
   readonly #indexes = new Map<string, TypeId>();

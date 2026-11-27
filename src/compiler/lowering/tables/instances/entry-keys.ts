@@ -1,33 +1,33 @@
 /**
- * How a function-table entry's key spells what it names (entries.ts, tables.ts): the same in every
- * program holding it, never by a number one checker gives, so a key is predictable and an entry
- * lowered for one program is found by it in another (docs/arch/definition.md, "Names").
+ * How a function-table entry's key spells what it names (../entries.ts, ../tables.ts): the same in
+ * every program holding it, never by a number one checker gives, so a key is predictable and an
+ * entry lowered for one program is found by it in another (docs/arch/definition.md, "Names").
  *
- * - **A declaration** by its qualified name (names.ts); an overload with its position among its
- *   module's top-level functions of that name, in source order, since its signature can hold types
- *   only an instantiation reduces, which no qualified spelling has.
- * - **A type** by its table key (names.ts).
+ * - **A declaration** by its qualified name (../keys/names.ts); an overload with its position among
+ *   its module's top-level functions of that name, in source order, since its signature can hold
+ *   types only an instantiation reduces, which no qualified spelling has.
+ * - **A type** by its table key (../keys/names.ts).
  * - **A node**, a lambda, a local function or a field loop's header, by its module's canonical
  *   name and where it starts there.
  *
  * A key spelling only what the std declares means one entry in every program over the same std.
  */
 
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Type } from '../../checker/types/type/index.ts';
-import { programModule } from '../../program/modules.ts';
-import { declaredFunctionName } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
+import { programModule } from '../../../program/modules.ts';
+import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
   ContextConstantDeclaration,
   ExternConstantDeclaration,
-} from '../../syntax/declarations/index.ts';
-import type { VariableDeclaration } from '../../syntax/statements/index.ts';
-import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
-import type { LoweringChecker } from '../declared-types.ts';
-import { type BodyOwner, ownerModule } from './instances.ts';
-import { namesOnlyStd, qualifiedNameOf, tableKey } from './names.ts';
+} from '../../../syntax/declarations/index.ts';
+import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import { type AnchoredSpan, spanIn } from '../../../syntax/tree/positions.ts';
+import type { LoweringChecker } from '../../declared-types.ts';
+import { namesOnlyStd, qualifiedNameOf, tableKey } from '../keys/names.ts';
+import { type BodyOwner, ownerModule } from './index.ts';
 
 /** A declaration an entry's key names. */
 type KeyedDeclaration =

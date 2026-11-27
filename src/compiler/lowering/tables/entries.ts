@@ -24,8 +24,8 @@ import type {
 } from '../../syntax/declarations/index.ts';
 import type { FieldDeclaration } from '../../syntax/types/structs.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
-import type { EntryKeys } from './entry-keys.ts';
-import type { ConversionEntry, NestedInstance } from './instances.ts';
+import type { EntryKeys } from './instances/entry-keys.ts';
+import type { ConversionEntry, NestedInstance } from './instances/index.ts';
 
 /** An extern a host implements: a function, or a constant. */
 export type HostExternDeclaration = FunctionDeclaration | ExternConstantDeclaration;

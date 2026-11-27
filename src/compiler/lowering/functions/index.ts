@@ -2,7 +2,7 @@
  * Lowering one code entry (docs/arch/definition.md, "Frames"): a function instance's, or a nested
  * function's; the FunctionContext every handler works through, composed of per-concern units.
  *
- * - The body is read through what owns it (instances.ts), a function instance or a top-level
+ * - The body is read through what owns it (tables/instances/), a function instance or a top-level
  *   constant: its types are concrete, and its calls target the instances they close to. What it
  *   runs and releases is its flow's (../flow/writer.ts), built from that reading.
  * - The frame (frames.ts) is laid out as the Definition says, and its variables declared in that
@@ -46,10 +46,10 @@ import type { Block } from '../../syntax/statements/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, closeCallWithin } from '../calls/closed-calls.ts';
-import { awaitFuture } from '../calls/waits.ts';
 import type { FunctionContext, Lowering } from '../context.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import { VariableRegisters } from '../flow/variables.ts';
+import { awaitFuture } from '../flow/waits/prelude.ts';
 import { writeFlow } from '../flow/writer.ts';
 import { emitConstant } from '../tables/constants.ts';
 import {
@@ -57,7 +57,7 @@ import {
   type FieldPassStep,
   type NestedInstance,
   ownerModule,
-} from '../tables/instances.ts';
+} from '../tables/instances/index.ts';
 import type { DefinitionTables } from '../tables/tables.ts';
 import { codeEntry } from './code-entry.ts';
 import { CodeWriter } from './code-writer.ts';

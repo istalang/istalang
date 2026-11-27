@@ -2,12 +2,12 @@
  * An `any` type's entry while lowering runs (§8.3): the types converted into it so far, in the
  * order of their names, their table keys, each with how the Definition refers to it. Its enum, a
  * variant per member holding its value in the one field, is built from it once lowering has
- * reached every conversion (tables.ts).
+ * reached every conversion (../tables.ts).
  */
 
-import type { TypeDefinition, TypeReference } from '../../../definition/tables/types.ts';
-import { unionLayout } from '../../../foundation/language/well-known/variants.ts';
-import type { Type } from '../../checker/types/type/index.ts';
+import type { TypeDefinition, TypeReference } from '../../../../definition/tables/types.ts';
+import { unionLayout } from '../../../../foundation/language/well-known/variants.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
 
 /**
  * An `any` type's entry while lowering runs: the types converted into it so far, ordered by name,

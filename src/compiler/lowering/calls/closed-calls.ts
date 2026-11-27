@@ -1,6 +1,6 @@
 /**
  * Closed calls (§8.1, §8.2): what a call the checker resolved inside a generic body targets in
- * one instance (tables/instances.ts) of that body, every type concrete. The checker closes it
+ * one instance (tables/instances/index.ts) of that body, every type concrete. The checker closes it
  * (checker/surface/witness-closing.ts); this module says which entry a closed call runs.
  *
  * - A requirement on an `any` value, or a call through a union's trait (§8.2), stays a dispatch on
@@ -37,7 +37,7 @@ import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Lowering } from '../context.ts';
 import type { DeclaredTypes, LoweringChecker } from '../declared-types.ts';
-import { type BodyOwner, ownerInstance } from '../tables/instances.ts';
+import { type BodyOwner, ownerInstance } from '../tables/instances/index.ts';
 
 /**
  * `resolved`, a call made inside `body`, which `owner` owns, closed there as `program` says: its
