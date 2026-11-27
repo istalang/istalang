@@ -14,7 +14,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { ManualClock } from '../clock.ts';
-import type { InvocationEnd } from '../run/instances.ts';
+import type { InvocationEnd } from '../run/instances/instances.ts';
 import { Future } from '../run/objects/future.ts';
 import {
   type RecordingStore,

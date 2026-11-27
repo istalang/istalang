@@ -2,11 +2,12 @@
  * The one run (ir-first design, decision 2): one instance's program, its objects and the loop
  * driving its executions, with what compiled code calls (codegen/emit.ts `helpers`).
  *
- * - **Parts.** The run composes what it owns: holders (lifetimes.ts), places (places.ts), value
- *   builders, transients, async calls (executions.ts), the ready queue, timers, arrivals from
- *   outside, calls into the instance (invocations.ts), watches on other instances' ends, weak
- *   references, host values (resources.ts) and rebindable function slots (slots.ts). Compiled code
- *   takes its helpers from the part owning them.
+ * - **Parts.** The run composes what it owns: holders (holders/lifetimes.ts), places
+ *   (compiled/places.ts), value builders, transients, async calls (executions/executions.ts), the
+ *   ready queue, timers, arrivals from outside, calls into the instance (instances/invocations.ts),
+ *   watches on other instances' ends, weak references, host values (holders/resources.ts) and
+ *   rebindable function slots (instances/slots.ts). Compiled code takes its helpers from the part
+ *   owning them.
  * - **Calls.** A simple entry is a JavaScript function; an async one runs as an execution of its
  *   own, its caller getting its future.
  * - **The loop.** `drain` runs the ready queue empty, one item at a time in the order readied (§15.1);
@@ -24,32 +25,32 @@ import type { Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
-import { type Arrival, Arrivals } from './arrivals.ts';
-import { ClosureCalls, directAritiesOf } from './closure-calls.ts';
-import { type DisposalSeams, disposerOf } from './disposal.ts';
-import { EndWatches, type PendingWatch } from './end-watches.ts';
-import { Executions, PARKED, STOP, STOPPED } from './executions.ts';
-import type { Instance } from './instances.ts';
-import { instantiatorOf } from './instantiation.ts';
-import { type Invocation, Invocations, type RunningInvocation } from './invocations.ts';
-import { Lifetimes } from './lifetimes.ts';
+import { ClosureCalls, directAritiesOf } from './compiled/closure-calls.ts';
+import { instantiatorOf } from './compiled/instantiation.ts';
+import { Places } from './compiled/places.ts';
+import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
+import { Traces } from './compiled/traces.ts';
+import { ValueBuilders } from './compiled/value-builders.ts';
+import { Executions, PARKED, STOP, STOPPED } from './executions/executions.ts';
+import { PanicGuard } from './executions/panic-guard.ts';
+import { type PersistedReady, type Ready, ReadyQueue } from './executions/ready-queue.ts';
+import { Settler, type Settling } from './executions/settling.ts';
+import { type Timer, Timers } from './executions/timers.ts';
+import { Transients } from './executions/transients.ts';
+import { type DisposalSeams, disposerOf } from './holders/disposal.ts';
+import { Lifetimes } from './holders/lifetimes.ts';
+import { Resources } from './holders/resources.ts';
+import { WeakReferences } from './holders/weak-references.ts';
+import { type Arrival, Arrivals } from './instances/arrivals.ts';
+import { EndWatches, type PendingWatch } from './instances/end-watches.ts';
+import type { Instance } from './instances/instances.ts';
+import { type Invocation, Invocations, type RunningInvocation } from './instances/invocations.ts';
+import { type Binding, NOT_REBOUND, Slots } from './instances/slots.ts';
+import type { World } from './instances/world.ts';
 import { bindNatives, type RunSeams } from './natives.ts';
 import type { Execution, Frame } from './objects/execution.ts';
 import { Future, watchFuture } from './objects/future.ts';
 import type { WeakReference } from './objects/weak-reference.ts';
-import { PanicGuard } from './panic-guard.ts';
-import { Places } from './places.ts';
-import { calledPrimitives, unreachableHere } from './primitives.ts';
-import { type PersistedReady, type Ready, ReadyQueue } from './ready-queue.ts';
-import { Resources } from './resources.ts';
-import { Settler, type Settling } from './settling.ts';
-import { type Binding, NOT_REBOUND, Slots } from './slots.ts';
-import { type Timer, Timers } from './timers.ts';
-import { Traces } from './traces.ts';
-import { Transients } from './transients.ts';
-import { ValueBuilders } from './value-builders.ts';
-import { WeakReferences } from './weak-references.ts';
-import type { World } from './world.ts';
 
 type Entry = (...parameters: never[]) => unknown;
 
@@ -151,7 +152,7 @@ export class Run {
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }
 
-  /** What disposing this run's objects needs of it (disposal.ts). */
+  /** What disposing this run's objects needs of it (holders/disposal.ts). */
   #disposal(): DisposalSeams {
     return {
       weakReferences: this.weakReferences,
@@ -230,7 +231,9 @@ export class Run {
     return drawOf(this.seed, this.instance.draws - 1);
   }
 
-  /** What `run` gives, run as a call of its own outside every execution (executions.ts). */
+  /**
+   * What `run` gives, run as a call of its own outside every execution (executions/executions.ts).
+   */
   asCall<Result>(run: () => Result): Result | undefined {
     return this.executions.asCall(run);
   }

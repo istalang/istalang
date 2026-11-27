@@ -14,7 +14,7 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
-import type { InstanceEnd } from '../../run/instances.ts';
+import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostReports } from '../binding.ts';

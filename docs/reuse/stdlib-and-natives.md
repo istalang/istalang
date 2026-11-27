@@ -50,7 +50,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - A std native's key restates its `.ista` extern's signature (`docs/audit/dry-review-2026-11-13.md`, finding 10): change both in one commit.
 - Extern types needing canonical equality keep their one form as the extern payload: `time.Zone` its canonical string, `decimal.Decimal` its units and scale, which only its module's code builds (`docs/arch/architecture.md`).
 - External input failures (`parse`, `crypto.decode`, `json.parse`) return `Result`; broken preconditions throw `Panic`; broken invariants call `unreachable`.
-- A native keeps no language value past its call outside the instance: it returns it, changes a value it takes by `&` through `NativeContext.changes`, or stores it through a capability (`NativeFutures`, `NativeWeakSide`, `NativeResources`, `NativeTesting`, `NativeEncodings`), never in a closure or module state. Lifetimes read holders from registers and heap objects alone (`src/runtime/run/lifetimes.ts`).
+- A native keeps no language value past its call outside the instance: it returns it, changes a value it takes by `&` through `NativeContext.changes`, or stores it through a capability (`NativeFutures`, `NativeWeakSide`, `NativeResources`, `NativeTesting`, `NativeEncodings`), never in a closure or module state. Lifetimes read holders from registers and heap objects alone (`src/runtime/run/holders/lifetimes.ts`).
 
 ## Recipes
 

@@ -81,7 +81,7 @@ encoders from building anew:
   type is `Encodable`) is `encode<T>` over the type's codec, and the `json` module's container
   codecs call `encode` for each part. Caching at that call, not inside a codec, keeps a codec
   with defaulted parameters called directly with others out of it.
-- **Stage 1, value to `Json`** (`definition/values/written-json.ts`): `encode`'s body asks two
+- **Stage 1, value to `Json`** (`runtime/run/holders/written-json.ts`): `encode`'s body asks two
   natives, `_written<T>` and `_remember<T>`, keyed by the value object and `T` (one object may be
   written as two types whose codecs differ); a handle is the run object it names. An outcome its
   root returns is written from what the root gave, not from its copy. It is kept per run, so per
@@ -92,7 +92,7 @@ encoders from building anew:
   union variant wrapping it, which every conversion into `Json` makes anew, keeps the frozen
   object it gave and its nesting height, so the nesting limit refuses exactly what a full walk
   would.
-- **In-place writes stay sound** (`runtime/run/lifetimes.ts`): the stage-1 store is a holder,
+- **In-place writes stay sound** (`runtime/run/holders/lifetimes.ts`): the stage-1 store is a holder,
   sharing each `Json` it keeps for good, so no part of one is changed in place; and every node an
   in-place write changes (`Lifetimes.owned`) forgets both caches' entries with its other derived
   data. A value's ancestors are on the written path, since a node held once has one

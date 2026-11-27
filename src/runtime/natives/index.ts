@@ -69,7 +69,7 @@ export interface NativeContext {
   /**
    * The changes the native makes to the value of argument `position`, which the extern takes by `&`
    * (§7.3): each in place when nothing else holds it, else in a copy that takes its place
-   * (run/lifetimes.ts).
+   * (run/holders/lifetimes.ts).
    */
   readonly changes: (position: number) => ValueChanges;
   /** Where every running frame is, innermost first, as an `Error`'s `trace` reads (§12). */

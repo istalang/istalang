@@ -13,7 +13,7 @@ tags: [codegen, backend, frames, javascript]
 `src/codegen/emit.ts` turns a Definition into the body of one ES module, `function(rt)`, which each
 run instantiates over itself (docs/arch/runtime.md), so the code is emitted once per Definition and
 shared by every run. The body is compiled to a function once per emitted program
-(`run/instantiation.ts`) and instantiated per run. Lowering made every decision (ir-first design, target shape); codegen writes
+(`run/compiled/instantiation.ts`) and instantiated per run. Lowering made every decision (ir-first design, target shape); codegen writes
 what each instruction says and nothing else.
 
 ## Entries
@@ -37,7 +37,7 @@ what each instruction says and nothing else.
 - **Recursion** has no depth counter: the host's stack decides, and the run maps a stack overflow
   to the one panic, `A call nests deeper than the runtime allows.` (`runtime/natives/panic.ts`,
   `panicOf`); the spec's floor is 1,000 calls. Its trace starts at the innermost frame standing
-  at a `call` (`run/traces.ts`), since the stack runs out wherever the depth the run began at puts
+  at a `call` (`run/compiled/traces.ts`), since the stack runs out wherever the depth the run began at puts
   it in the cycle, a helper an instruction calls included.
 
 ## Lifetimes per register
@@ -66,14 +66,14 @@ the instance frozen as it stood.
 - A call of a known entry is a direct call; a call of a function value of up to
   `directCallArities` arguments (calling-convention.ts) goes through the run's `callValue0` to
   `callValue3`, which run a plain entry taking exactly that many at once, with no array
-  (`run/closure-calls.ts`), and any other through `callValue`; an async callee starts an execution
+  (`run/compiled/closure-calls.ts`), and any other through `callValue`; an async callee starts an execution
   and gives its future (`Run.start`).
 - `currentCall` is the frame's execution in async code and `currentExecution()` in simple code.
 - `rebound` asks the run (`Slots.rebound`), and writes its register only with an answer, never with
   the run's marker of none (`NOT_REBOUND`); a call that is a start asks nothing, which it learns as
   it enters (`startsHere`), before its prologue may call the function again.
 - A transient's cell is shared by function and register in the running execution's scope
-  (`run/transients.ts`): a call finding one shares it on (`sharedTransient`), one making it shares
+  (`run/executions/transients.ts`): a call finding one shares it on (`sharedTransient`), one making it shares
   its own (`shareTransient`), and each call's `return` takes back and lets go of its own share
   (`unshareTransient`, spec §7.1). An async call keeps the cells visible where it started until it
   ends, its stop included.
@@ -83,4 +83,4 @@ the instance frozen as it stood.
 ## Traces
 
 `lines` maps each emitted line back to its instruction's span, and the run turns a JavaScript stack
-into the program's trace (`run/traces.ts`), so a panic names the program's frames, not the module's.
+into the program's trace (`run/compiled/traces.ts`), so a panic names the program's frames, not the module's.

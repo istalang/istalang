@@ -73,7 +73,10 @@ export interface NativeContexts {
  * answer (runtime/testing/) panics anywhere else.
  */
 interface NativeTesting {
-  /** Binds `bound` to entry `target`, whose calls run it until unbound (run/slots.ts); its id. */
+  /**
+   * Binds `bound` to entry `target`, whose calls run it until unbound (run/instances/slots.ts); its
+   * id.
+   */
   readonly bind: (target: FunctionId, bound: Value) => number;
   /** Unbinds the binding `binding`. */
   readonly unbind: (binding: number) => void;

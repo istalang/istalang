@@ -11,8 +11,8 @@
  *   whose disposal closes it (host/live-runs/open-runtimes.ts).
  * - The test world (inspection, watches) is the world's, in a test only; function slots are the
  *   run's own.
- * - What `json.encode` wrote values as is the run's (lifetimes.ts `written`), but a test world's,
- *   which keeps none (§18).
+ * - What `json.encode` wrote values as is the run's (holders/lifetimes.ts `written`), but a test
+ *   world's, which keeps none (§18).
  */
 
 import { outcomeEncoderOf } from '../../definition/tables/types.ts';
@@ -24,6 +24,8 @@ import type { LogRecord } from '../instance-state.ts';
 import type { NativeCapabilities } from '../natives/index.ts';
 import type { NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
 import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
+import { referentOf } from './holders/weak-references.ts';
+import type { TestingWorld } from './instances/world.ts';
 import { Execution } from './objects/execution.ts';
 import { Future } from './objects/future.ts';
 import { Resource } from './objects/resource.ts';
@@ -31,8 +33,6 @@ import type { RunObject } from './objects/run-object.ts';
 import type { WeakReference } from './objects/weak-reference.ts';
 import type { Run } from './run.ts';
 import { runPrimitivesOf } from './run-primitives.ts';
-import { referentOf } from './weak-references.ts';
-import type { TestingWorld } from './world.ts';
 
 /** What the run's capabilities read of the host: its clock and where logs go. */
 interface CapabilitySeams {

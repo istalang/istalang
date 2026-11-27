@@ -15,7 +15,8 @@ export function runsOnFrames(entry: CodeFunction): boolean {
 
 /**
  * The most arguments a call through a function value passes as they are, through the run's
- * `callValue<n>` for its count (runtime/run/closure-calls.ts); more go in an array (`callValue`).
+ * `callValue<n>` for its count (runtime/run/compiled/closure-calls.ts); more go in an array
+ * (`callValue`).
  */
 export const directCallArities = 3;
 

@@ -26,11 +26,11 @@ import {
   type InstanceEnd,
   type InvocationEnd,
   instanceEnding,
-} from '../run/instances.ts';
+} from '../run/instances/instances.ts';
+import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { RunSeams } from '../run/natives.ts';
 import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
-import type { Spawning, TestingWorld, World } from '../run/world.ts';
 import type { HostBinding } from './binding.ts';
 import { withHost } from './boundary/host-natives.ts';
 import { atCommit, type CommitSeams, commit, commitTerminated } from './instances/commits.ts';

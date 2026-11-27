@@ -2,7 +2,7 @@
  * The prelude's natives over `Instance<T>` (spec §17.1): `spawn`, which starts one through the one
  * spawning seam every spawning native shares (runtime/natives.ts), and `result()`, a wait on the
  * instance's end, which the runtime resolves from the instance's last commit
- * (runtime/run/end-watches.ts).
+ * (runtime/run/instances/end-watches.ts).
  */
 
 import { functionKey, type NativeKeys, parameterKey } from '../../definition/extern-key.ts';

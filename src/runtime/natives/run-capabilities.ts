@@ -84,7 +84,7 @@ interface NativeLogs {
 }
 
 /**
- * The JSON the running instance wrote values as (definition/values/written-json.ts), which
+ * The JSON the running instance wrote values as (runtime/run/holders/written-json.ts), which
  * `json.encode` gives again for a value written as the same type and unchanged since. A test world
  * keeps none.
  */

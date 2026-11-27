@@ -12,7 +12,7 @@
  *   gives (§6.1); the instruction is the same, the callee's entry saying which it is.
  * - **Rebinding** (§18) is asked only in a Definition built to run tests: `rebound` stands where a
  *   function's body begins, past its prologue, and hands the call over to the function bound to
- *   its slot, if any (run/slots.ts; docs/arch/definition.md, "Frames").
+ *   its slot, if any (run/instances/slots.ts; docs/arch/definition.md, "Frames").
  */
 
 import { z } from 'zod';

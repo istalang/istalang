@@ -30,9 +30,9 @@ import { runUntil } from '../host/world-driving.ts';
 import type { Inspection, LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { TestWatch } from '../natives/instance-capabilities.ts';
+import type { TestingWorld } from '../run/instances/world.ts';
 import { Future } from '../run/objects/future.ts';
 import type { Run } from '../run/run.ts';
-import type { TestingWorld } from '../run/world.ts';
 import { memoryStore } from '../store.ts';
 
 /** A failed test: why, where, and the log records its instances wrote, in order (§18). */

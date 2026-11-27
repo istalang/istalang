@@ -5,7 +5,7 @@
  *
  * - A native takes its arguments as values; one the extern takes by `&` is a reference, whose
  *   changes it makes through its context (`changes`): in place where the value is unique, else in
- *   a copy that takes its place (lifetimes.ts).
+ *   a copy that takes its place (holders/lifetimes.ts).
  * - What a native gives lands in the call's register, which owns it, so a counted result is held:
  *   a native gives back a part of its argument as readily as a value it made.
  * - The context is built once per extern, as it is first called: what the call is and the
@@ -30,11 +30,11 @@ import type {
 } from '../natives/index.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
-import type { Instance } from './instances.ts';
+import { deref } from './compiled/places.ts';
+import type { Instance } from './instances/instances.ts';
+import type { World } from './instances/world.ts';
 import type { Reference } from './objects/reference.ts';
-import { deref } from './places.ts';
 import type { Run } from './run.ts';
-import type { World } from './world.ts';
 
 /** What a run is made with beside its program: its natives, clock, seed, instance, world and logs. */
 export interface RunSeams {
