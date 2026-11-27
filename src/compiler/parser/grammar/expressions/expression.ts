@@ -28,8 +28,8 @@ import {
 import type { InfixWord, OperandWord } from '../../../syntax/tokens/words/grammar-words.ts';
 import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import type { CursorKind } from '../../cursor/index.ts';
-import { atPostfix, breakSeparatesItems } from '../../layout/item-breaks.ts';
 import type { ListItemStart, Parser } from '../../parser.ts';
+import { atPostfix, breakSeparatesItems } from '../layout/item-breaks.ts';
 import { headAhead } from '../parts/heads.ts';
 import { parseLiteral } from '../parts/literals.ts';
 import { spreadOpener } from '../parts/spreads.ts';
@@ -48,16 +48,17 @@ import {
   binaryParselet,
   isParselet,
   notInParselet,
+  removedFloorDivision,
+  upcastParselet,
+} from './operators/infix.ts';
+import {
   parseAwait,
   parseDereference,
   parseDoubleDereference,
   parseMisplacedReference,
-  parseOpenRange,
-  rangeParselet,
-  removedFloorDivision,
   unaryParselet,
-  upcastParselet,
-} from './operators.ts';
+} from './operators/prefix.ts';
+import { parseOpenRange, rangeParselet } from './operators/ranges.ts';
 import type { InfixParselet, PrefixParselet } from './parselet.ts';
 import {
   arrowParselet,

@@ -14,8 +14,8 @@ import type { FieldLoop, For, While } from '../../../syntax/statements/loops.ts'
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
-import { parseHeaderBody } from '../parts/blocks.ts';
-import { parseConditionBody } from '../parts/conditions.ts';
+import { parseHeaderBody } from '../parts/bodies/blocks.ts';
+import { parseConditionBody } from '../parts/bodies/conditions.ts';
 import { atFieldLoopSource, parseFieldLoopHeaderAfter } from '../parts/field-headers.ts';
 import { parseTargets } from '../parts/names.ts';
 

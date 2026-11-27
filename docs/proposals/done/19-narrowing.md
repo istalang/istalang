@@ -203,7 +203,7 @@ TypeScript, because a value inferred from a narrowed name is narrower:
 
 ## Implementation notes
 
-1. **`is not`.** The `is` parselet (`parser/grammar/expressions/operators.ts`) takes an optional
+1. **`is not`.** The `is` parselet (`parser/grammar/expressions/operators/prefix.ts`) takes an optional
    `not` before the pattern, and the `Is` node holds whether it is negated. A negated pattern that
    binds is refused where `is` patterns are checked.
 2. **Where tests hold.** The binder knows where an `is` binding exists (`binder/constructs/flow.ts`).

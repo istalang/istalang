@@ -11,8 +11,8 @@ One folder per phase. Phases share only contracts.
     - `nesting.ts`: the nesting limit every recursive grammar entry goes through
     - `word-parselets.ts`: tables keyed by the words of `syntax/tokens/words/grammar-words.ts`, which completion offers, checked against them both ways by type
   - The machinery is shared by all categories:
-    - `cursor/`: line breaks and regions (`regions.ts`: one shape per kind), brackets paired (`syntax/tokens/lexical/brackets.ts`), bracketed lists and recovery (`recovery.ts`)
-    - `layout/`: items separated by `,`, `;` (statements and the module's declarations) or line breaks (blocks, braces of entries) and annotations on items (`index.ts`, `annotations.ts`), one-line bodies (`bodies.ts`), docstrings (`docstrings.ts`)
+    - `cursor/`: line breaks and regions (`regions.ts`: one shape per kind), brackets paired (`syntax/tokens/lexical/brackets.ts`)
+    - `grammar/layout/`, beneath `grammar/parts/`: items separated by `,`, `;` (statements and the module's declarations) or line breaks (blocks, braces of entries) and annotations on items (`index.ts`, `annotations.ts`), bracketed lists (`lists.ts`) and recovery (`recovery.ts`), one-line bodies (`bodies.ts`), docstrings (`docstrings.ts`)
 
 - `program/`: `program.ts` loads the module graph from roots through the `ModuleLoader` seam. It imposes no path syntax and does no I/O.
 - `binder/`: `bind.ts` binds a program's names; `entities/index.ts` is the vocabulary its consumers read. Each module binds on its own (`module/bind-module.ts`, memoized per tree), with the categories in `constructs/` wired through the context in `module/local-binder.ts` as the parser's are; `constructs/flow.ts` holds where bindings are visible; `link/` resolves what crosses modules, over the modules `bind.ts` bound.

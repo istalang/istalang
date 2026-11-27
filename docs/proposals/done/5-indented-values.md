@@ -390,11 +390,11 @@ Otherwise, each new form takes over syntax that is a compile error today, and to
 
 1. **One syntax node** (`src/compiler/syntax/expressions/index.ts`): `IndentedValue`, holding an optional `NamedType` and its entries. The entry kinds are the struct literal's items (named, shorthand, spread, comprehension), plus a quoted key and an item. It is one node whatever the block builds.
 2. **The parser.** A new `src/compiler/parser/grammar/expressions/literals/indented-values.ts` is called where a line ends after one of the opening tokens:
-   - `=` in the statement parsers (`parser/grammar/statements/`) and in field defaults (`parser/grammar/parts/structs.ts`);
+   - `=` in the statement parsers (`parser/grammar/statements/`) and in field defaults (`parser/grammar/parts/types/structs.ts`);
    - `return`;
    - its own keys and items.
 
-   Its lines go through the one block loop, `parseItemEntries` in `parser/layout/index.ts`, which already gives columns, a separator within a line (`,` after §4 above), dedent errors and comments. Entries are told apart by their first tokens, as `parser/grammar/expressions/literals/struct-literals.ts` tells items apart. Headers and labels (`parser/grammar/statements/statement.ts`) are unchanged.
+   Its lines go through the one block loop, `parseItemEntries` in `parser/grammar/layout/index.ts`, which already gives columns, a separator within a line (`,` after §4 above), dedent errors and comments. Entries are told apart by their first tokens, as `parser/grammar/expressions/literals/struct-literals.ts` tells items apart. Headers and labels (`parser/grammar/statements/statement.ts`) are unchanged.
 3. **The checker** dispatches an `IndentedValue` by its type to the checks that exist, so each rule keeps one home:
    - struct literals: `checker/constructs/expressions/structs/structs.ts` and `literal-fields/index.ts`;
    - map and array literals: `checker/constructs/expressions/collections/collections.ts` and `collection-accepts.ts`;
@@ -423,10 +423,10 @@ Otherwise, each new form takes over syntax that is a compile error today, and to
 8. **`,` separates every list.**
    - **Scanner:** unchanged. `;` stays a token.
    - **Parser.**
-     - `parser/layout/index.ts`: its one block loop takes its item separator from the block's kind. Field, variant, trait-member, constraint and indented-value blocks take `,`. Statement and module blocks take `;` (`skipSemicolons`), as today. Case blocks take one item per line.
-     - `parser/cursor/recovery.ts` and `parser/grammar/parts/structs.ts`: the brace lists of fields and variants become ordinary `,` lists under note 10. Their message "Expected ';', a line break or '}'" becomes "',', a line break or '}'".
+     - `parser/grammar/layout/index.ts`: its one block loop takes its item separator from the block's kind. Field, variant, trait-member, constraint and indented-value blocks take `,`. Statement and module blocks take `;` (`skipSemicolons`), as today. Case blocks take one item per line.
+     - `parser/grammar/layout/recovery.ts` and `parser/grammar/parts/types/structs.ts`: the brace lists of fields and variants become ordinary `,` lists under note 10. Their message "Expected ';', a line break or '}'" becomes "',', a line break or '}'".
      - A `;` between list items, and a `,` between statements, each get one diagnostic naming the right separator (`parser/diagnostics.ts`).
-     - `semicolonAfterInlineBody` (`parser/layout/bodies.ts`) and `blockWithoutSemicolon` (`parser/grammar/expressions/branches.ts`) stay.
+     - `semicolonAfterInlineBody` (`parser/grammar/layout/bodies.ts`) and `blockWithoutSemicolon` (`parser/grammar/expressions/branches.ts`) stay.
    - **Formatter.** `src/formatter/layout/lists.ts` writes `,` where its field lists write `ifBreak('', ';')`. `branches.ts` keeps `;` for one-line blocks, and `comment-placement.ts` keeps both separators.
    - **The repository's sources: a one-off scripted rewrite through the project's own scanner** (`src/compiler/scanner/scan.ts`), run before the grammar changes, then `ista fmt`. It covers:
      - `src/stdlib/`, `test/` and its corpus, `examples/` and the form builder;
@@ -440,8 +440,8 @@ Otherwise, each new form takes over syntax that is a compile error today, and to
     - **Lowering.** The function takes the argument as one hidden parameter and takes it apart at entry, through the same lowering a destructuring `const` uses (`lowering/constructs/statements/variables.ts`).
     - **Language service.** Signatures and hovers print the pattern (`src/editor/language-service/signatures/signatures.ts`, `hover.ts`).
 10. **Line breaks between items.**
-    - **The rule's one home** is one predicate in `parser/layout/index.ts`, where every decision to move past a line break already lives: does this break separate two items of the enclosing list?
-    - **Lists.** `parseDelimited` in `parser/cursor/recovery.ts`, through which every bracketed list already goes, takes a separating break as it takes `,`.
+    - **The rule's one home** is one predicate in `parser/grammar/layout/index.ts`, where every decision to move past a line break already lives: does this break separate two items of the enclosing list?
+    - **Lists.** `parseDelimited` in `parser/grammar/layout/lists.ts`, through which every bracketed list already goes, takes a separating break as it takes `,`.
     - **Expressions.** The infix and postfix loops (`parser/grammar/expressions/expression.ts`, `postfix.ts`) stop at a separating break, and `postfix.ts` attaches `(`, `[`, `{` and `<` only on their operand's line.
     - **The token sets are derived, never listed again.** What starts an item is the prefix parselet table of `expression.ts`. What continues is its infix table.
     - **Spacing.** Tokens already carry `firstOnLine` (`syntax/tokens/index.ts`). Their spans tell whether `-`, `*`, `&` or `..` is glued to the next token, so the scanner needs no change.

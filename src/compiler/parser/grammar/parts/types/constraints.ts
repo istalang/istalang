@@ -17,21 +17,21 @@
  * (`traitOnly`), since `any` takes traits alone.
  */
 
-import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { isUnnamed } from '../../../../foundation/language/names/naming.ts';
-import type { Span } from '../../../../foundation/text/span.ts';
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
+import type { Span } from '../../../../../foundation/text/span.ts';
 import type {
   AnyType,
   ConstraintNode,
   EntryField,
   FieldEntry,
   StructConstraint,
-} from '../../../syntax/types/constraints.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
+} from '../../../../syntax/types/constraints.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import { parserDiagnostics } from '../../../diagnostics.ts';
+import type { Parser } from '../../../parser.ts';
 import { type ItemRules, parseItemEntries } from '../../layout/index.ts';
 import { atPostfix, continues, eatContinuing } from '../../layout/item-breaks.ts';
-import type { Parser } from '../../parser.ts';
 import { parseOperands } from './operands.ts';
 
 /** The report of a union of constraints at `span`, its members as written. */

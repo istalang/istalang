@@ -1,16 +1,16 @@
 /**
  * Grammars whose operators bind at a few fixed levels, patterns' and types', parse through one
  * loop: a primary, then each operator after it whose level binds at least as tightly as the level
- * being parsed, up to a line break separating two items of a list (layout/item-breaks.ts) or a
- * clause of the construct holding the node (`Cursor.beforeClause`). An
- * operator parses what follows it one level tighter, or loops at its own level, as `A | B | C`
- * makes one node of every alternative. Expressions, whose levels are the operator table's
+ * being parsed, up to a line break separating two items of a list (grammar/layout/item-breaks.ts)
+ * or a clause of the construct holding the node (`Cursor.beforeClause`). An operator parses what
+ * follows it one level tighter, or loops at its own level, as `A | B | C` makes one node of every
+ * alternative. Expressions, whose levels are the operator table's
  * (syntax/expressions/operators/index.ts), have a Pratt engine of their own.
  */
 
-import type { CursorKind } from '../../cursor/index.ts';
+import type { CursorKind } from '../../../cursor/index.ts';
+import type { Parser } from '../../../parser.ts';
 import { breakSeparatesItems } from '../../layout/item-breaks.ts';
-import type { Parser } from '../../parser.ts';
 
 /** How a node is extended by an operator after it, at the operator's level. */
 export interface LeveledParselet<Level, Node> {

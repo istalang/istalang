@@ -59,11 +59,7 @@ src/
                         `match`'s `infer` variables), patterns/
     scanner/            text → tokens + comments + diagnostics
     parser/             tokens → SyntaxTree; parse.ts is the entry, parser.ts the context grammar categories reach each other through
-      cursor/                                                    line regions, one shape per kind (regions.ts), the brackets paired (syntax/tokens/lexical/) and where one
-                                                                 never closed ends (recovery.ts)
-      layout/                                                    blocks and bodies (bodies.ts), lists and where a line break separates their items (item-breaks.ts),
-                                                                 lines continuing a construct past a break (continuations.ts), annotations, docstrings and where
-                                                                 they stand
+      cursor/                                                    line regions, one shape per kind (regions.ts), the brackets paired (syntax/tokens/lexical/)
       incremental/                                               a module parsed again after an edit, keeping the old tree's alike segments (reuse.ts), and the
                                                                  bodies a tree holds (held-bodies.ts)
       grammar/                                                   the categories, wired in index.ts, by construct: expressions/ (parselet tables by token kind; the
@@ -72,7 +68,10 @@ src/
                                                                  parts/, pieces every category may import, which imports no category, a head's modifiers
                                                                  read in any order among them (parts/heads.ts); the depth limit
                                                                  (nesting.ts); tables keyed by syntax/tokens/words/grammar-words.ts's lists, checked both ways by type
-                                                                 (word-parselets.ts)
+                                                                 (word-parselets.ts); layout/, beneath parts/: blocks and bodies (bodies.ts), bracketed lists
+                                                                 (lists.ts) and where one never closed ends (recovery.ts), where a line break separates a list's
+                                                                 items (item-breaks.ts), lines continuing a construct past a break (continuations.ts),
+                                                                 annotations, docstrings and where they stand
     program/            Program snapshot, module graph, the ModuleLoader seam; imposes no path syntax
     binder/             entities (entities/: the vocabulary handed to the checker, one file per family), scopes, imports/exports, name resolution; bind.ts binds each module, then links them; module/ binds
                         one module on its own (its scopes, the context every construct's binding gets, the bindings it hands to linking:

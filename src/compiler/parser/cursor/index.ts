@@ -9,10 +9,10 @@
  *   Python statement does.
  * - In a block, a line break separates items, one or more to a line. A block's lines must start at
  *   its column, and layout decides from the next line's column whether the block goes on
- *   (layout/index.ts).
+ *   (grammar/layout/index.ts).
  * - In a list, `[1, 2]`, `f(a, b)` or `{ a: Int, b: Int }`, line breaks are read past as in
- *   brackets, and the parser decides where one separates two items (layout/item-breaks.ts). A
- *   `<…>` list, `<` being no bracket, ends at a line heading no deeper than its `<`'s own, unless
+ *   brackets, and the parser decides where one separates two items (grammar/layout/item-breaks.ts).
+ *   A `<…>` list, `<` being no bracket, ends at a line heading no deeper than its `<`'s own, unless
  *   its `>` heads that line: that line break ends it as one ends a line-sensitive region.
  * Regions nest. A region also records the closer that ends it, so recovery knows which closing
  * brackets belong to enclosing constructs and must not be consumed. A region without a closer of
@@ -289,7 +289,7 @@ export class Cursor {
 
   /**
    * Whether the token `ahead` positions on starts a line inside the current list, where the parser
-   * decides whether the break before it separates two items (layout/item-breaks.ts).
+   * decides whether the break before it separates two items (grammar/layout/item-breaks.ts).
    */
   startsLineInList(ahead = 0): boolean {
     if (this.#current.lineBreaks !== 'betweenItems') {

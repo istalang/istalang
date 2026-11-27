@@ -9,9 +9,9 @@
 
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { TemplateValue } from '../../../../syntax/tokens/index.ts';
-import { skipUntil } from '../../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import type { Parser } from '../../../parser.ts';
+import { skipUntil } from '../../layout/recovery.ts';
 import type { InfixParselet } from '../parselet.ts';
 
 /** An untagged template. */

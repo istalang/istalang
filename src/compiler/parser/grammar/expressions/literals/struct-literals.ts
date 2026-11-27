@@ -22,14 +22,14 @@ import type {
 } from '../../../../syntax/expressions/structs/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
-import { parseDelimited } from '../../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
-import { atPostfix, breakSeparatesItems } from '../../../layout/item-breaks.ts';
 import type { Parser } from '../../../parser.ts';
+import { atPostfix, breakSeparatesItems } from '../../layout/item-breaks.ts';
+import { parseDelimited } from '../../layout/lists.ts';
 import { fieldLoopKeyName, parseFieldLoopHeaderAfter } from '../../parts/field-headers.ts';
 import { parseTargets } from '../../parts/names.ts';
 import { parseSpread, spreadOpener } from '../../parts/spreads.ts';
-import { afterStructKeyword } from '../../parts/structs.ts';
+import { afterStructKeyword } from '../../parts/types/structs.ts';
 
 /** What opens a struct comprehension, the last item of a struct literal. */
 export const structComprehensionOpener = 'for';

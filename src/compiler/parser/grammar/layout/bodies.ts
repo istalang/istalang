@@ -11,15 +11,15 @@
  * may each head a segment, so their list has no span of its own.
  */
 
-import type { Docstring } from '../../syntax/declarations/index.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { spanAcross } from '../../syntax/tree/positions.ts';
-import { atRegionEnd } from '../cursor/recovery.ts';
-import { parserDiagnostics } from '../diagnostics.ts';
-import type { Parser } from '../parser.ts';
+import type { Docstring } from '../../../syntax/declarations/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { spanAcross } from '../../../syntax/tree/positions.ts';
+import { parserDiagnostics } from '../../diagnostics.ts';
+import type { Parser } from '../../parser.ts';
 import { parseDocstring, type WithDocstring } from './docstrings.ts';
 import { type ItemRules, type Items, parseAnnotatedItems, parseLines } from './index.ts';
+import { atRegionEnd } from './recovery.ts';
 
 /** A list of items after a declaration's `:`, and where its header ends: before the list. */
 interface Members<Item> {

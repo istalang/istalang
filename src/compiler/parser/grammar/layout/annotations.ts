@@ -15,15 +15,15 @@
  * layout decides (index.ts).
  */
 
-import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import type { Span } from '../../../foundation/text/span.ts';
-import { annotationPath } from '../../syntax/expressions/access/index.ts';
-import type { Annotatable, Annotation } from '../../syntax/items.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { Invalid } from '../../syntax/tree/node.ts';
-import { spanAcross, spanCovering } from '../../syntax/tree/positions.ts';
-import { parserDiagnostics } from '../diagnostics.ts';
-import type { Parser } from '../parser.ts';
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import type { Span } from '../../../../foundation/text/span.ts';
+import { annotationPath } from '../../../syntax/expressions/access/index.ts';
+import type { Annotatable, Annotation } from '../../../syntax/items.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { Invalid } from '../../../syntax/tree/node.ts';
+import { spanAcross, spanCovering } from '../../../syntax/tree/positions.ts';
+import { parserDiagnostics } from '../../diagnostics.ts';
+import type { Parser } from '../../parser.ts';
 
 /** What opens an annotation. */
 export const annotationOpener = '@';

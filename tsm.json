@@ -245,7 +245,11 @@
       // Bindings' NamedFunction vocabulary, read by the checker, the editor and link.
       "src/compiler/binder/function-names.ts",
       // The import and export directive nodes, which binding and formatting both read.
-      "src/compiler/syntax/declarations/module-directives.ts"
+      "src/compiler/syntax/declarations/module-directives.ts",
+      // The scanner's entry, which the parser composes.
+      "src/compiler/scanner/scan.ts",
+      // The compiler's entry the apps call (cli compile-entry, the editor's workspace); it is a root too.
+      "src/compiler/compile.ts"
     ],
     "unit": [
       // Readings over nodes whose users span phases: one rule each, judged as one module.
@@ -298,7 +302,35 @@
       // Traversal derived from the node vocabulary.
       "src/compiler/syntax/tree/traversal.ts",
       // What linking found for one module, shared by the linker's parts.
-      "src/compiler/binder/link/module-links.ts"
+      "src/compiler/binder/link/module-links.ts",
+      // The grammar's shared rules: each module is one rule's home over its private helpers, used by
+      // several categories.
+      // Parselet tables keyed by the word lists, and a modifier's lookahead over the same contract.
+      "src/compiler/parser/grammar/word-parselets.ts",
+      // Layout variants over private parseBodyOf.
+      "src/compiler/parser/grammar/layout/bodies.ts",
+      // One docstring rule over private parseDocstring.
+      "src/compiler/parser/grammar/layout/docstrings.ts",
+      // Line layout over private parseLines.
+      "src/compiler/parser/grammar/layout/index.ts",
+      // The rule for which lines continue a construct past the break its region would end at.
+      "src/compiler/parser/grammar/layout/continuations.ts",
+      // The one home of where a line break separates two items of a list.
+      "src/compiler/parser/grammar/layout/item-breaks.ts",
+      // An item parsed whole wherever it stands, over private parseAnyItem.
+      "src/compiler/parser/grammar/parts/bodies/blocks.ts",
+      // Function heads over private readHead.
+      "src/compiler/parser/grammar/parts/heads.ts",
+      // Field rules over private parseDeclaredField and fieldRules.
+      "src/compiler/parser/grammar/parts/types/structs.ts",
+      // The token opening a spread or a rest, read through one name by every list that takes one.
+      "src/compiler/parser/grammar/parts/spreads.ts",
+      // Field headers over private plainName.
+      "src/compiler/parser/grammar/parts/field-headers.ts"
+    ],
+    "max-exports-for": [
+      // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
+      "src/compiler/parser/cursor/regions.ts=11"
     ]
   }
 }

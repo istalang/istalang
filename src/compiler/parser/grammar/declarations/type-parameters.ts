@@ -19,11 +19,11 @@ import type {
 } from '../../../syntax/declarations/type-parameters.ts';
 import { type VarianceMarker, varianceMarkers } from '../../../syntax/tokens/words/type-words.ts';
 import type { ConstraintNode } from '../../../syntax/types/constraints.ts';
-import { parseDelimited } from '../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
-import { parseConstraints } from '../parts/constraints.ts';
+import { parseDelimited } from '../layout/lists.ts';
 import { spreadOpener } from '../parts/spreads.ts';
+import { parseConstraints } from '../parts/types/constraints.ts';
 
 /** `<…>` after a declaration's name, or none. */
 export function parseTypeParameters(parser: Parser): TypeParameters {

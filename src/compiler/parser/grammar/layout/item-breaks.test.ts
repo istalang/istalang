@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { type Category, dumpClean, lines, reported } from '../parse.test-kit.ts';
+import { type Category, dumpClean, lines, reported } from '../../parse.test-kit.ts';
 
 describe('every bracketed list kind separated by line breaks (§6)', () => {
   it.each([

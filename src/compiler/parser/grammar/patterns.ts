@@ -40,13 +40,11 @@ import type {
 import type { PatternWord } from '../../syntax/tokens/words/type-words.ts';
 import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import type { CursorKind } from '../cursor/index.ts';
-import { parseDelimited, parseGroup } from '../cursor/recovery.ts';
 import { parserDiagnostics } from '../diagnostics.ts';
-import { atPostfix, continues } from '../layout/item-breaks.ts';
 import type { Parser } from '../parser.ts';
+import { atPostfix, continues } from './layout/item-breaks.ts';
+import { parseDelimited, parseGroup } from './layout/lists.ts';
 import { nested } from './nesting.ts';
-import { parseCalledAnyType } from './parts/constraints.ts';
-import { type LeveledParselet, leveledGrammar } from './parts/levels.ts';
 import {
   literalFrom,
   type Negatable,
@@ -55,7 +53,9 @@ import {
 } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
 import { spreadOpener } from './parts/spreads.ts';
-import { afterStructKeyword } from './parts/structs.ts';
+import { parseCalledAnyType } from './parts/types/constraints.ts';
+import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
+import { afterStructKeyword } from './parts/types/structs.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from './word-parselets.ts';
 
 /** `pattern`, or `pattern as name` binding the whole when `as` follows it. */

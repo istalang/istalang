@@ -2,7 +2,7 @@
  * Bracket pairing as properties over generated layouts: brackets that all pair are read by bracket
  * alone, whatever their indentation, and any soup pairs into well-formed groups, each bracket left
  * open ending after its opener. Where an indentation decides is shown by
- * ../../../parser/cursor/recovery.test.ts, through the trees the parser builds.
+ * ../../../parser/grammar/layout/recovery.test.ts, through the trees the parser builds.
  */
 
 import fc from 'fast-check';

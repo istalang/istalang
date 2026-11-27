@@ -1,7 +1,7 @@
 /**
  * Expressions with bodies (§11.1, §15.4): `if`, `match`, `select`, and `{…}` blocks.
  *
- * Each body follows layout (layout/): one statement on the construct's line, or an indented
+ * Each body follows layout (grammar/layout/): one statement on the construct's line, or an indented
  * block. Layout also decides when `elif` and `else` continue an `if` (§10.1), which covers a
  * multi-line `if` used as a value, whose `else` lines up with the statement rather than the `if`.
  *
@@ -21,13 +21,13 @@ import type { SelectCase } from '../../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
-import { parseBody } from '../../layout/bodies.ts';
-import { moveToContinuation } from '../../layout/continuations.ts';
-import { type ItemRules, parseBlockBraces } from '../../layout/index.ts';
 import type { Parser } from '../../parser.ts';
-import { parseHeaderBody, statementRules } from '../parts/blocks.ts';
-import { parseCase } from '../parts/cases.ts';
-import { expectConditionEnd, parseConditionBody } from '../parts/conditions.ts';
+import { parseBody } from '../layout/bodies.ts';
+import { moveToContinuation } from '../layout/continuations.ts';
+import { type ItemRules, parseBlockBraces } from '../layout/index.ts';
+import { parseHeaderBody, statementRules } from '../parts/bodies/blocks.ts';
+import { parseCase } from '../parts/bodies/cases.ts';
+import { expectConditionEnd, parseConditionBody } from '../parts/bodies/conditions.ts';
 
 export function parseIf(parser: Parser): Expression {
   const { start } = parser.cursor.token.span;

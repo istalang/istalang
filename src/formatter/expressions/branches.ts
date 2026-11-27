@@ -2,9 +2,9 @@
  * The expressions with bodies: braced blocks, `if`, `match` and `select` (spec §11.1, §15.4).
  *
  * An `if` chain's `elif` and `else` stand at the indentation of the line the `if` starts on, which
- * is where a line break puts them (parser/layout/). The chain, a statement or a value, stays on
- * one line when it fits a compressed form's width (../layout/compact.ts), as `const size = if n <
- * 10: "small" else: "large"` does; else each clause starts a line.
+ * is where a line break puts them (parser/grammar/layout/). The chain, a statement or a value,
+ * stays on one line when it fits a compressed form's width (../layout/compact.ts), as `const size =
+ * if n < 10: "small" else: "large"` does; else each clause starts a line.
  *
  * A braced block is one line, `{ a; b }`, only with two items or more, none opening a body: one
  * item needs no braces on one line (§10.1), and a `;` can't follow a one-line body.

@@ -1,12 +1,12 @@
 /**
  * Type grammar (§4.1, §5.1): named and generic types, `T?`, tuples, function types (whose parameters
- * may end in a rest, `...A`), anonymous structs (mapped ones too, grammar/parts/structs.ts),
+ * may end in a rest, `...A`), anonymous structs (mapped ones too, grammar/parts/types/structs.ts),
  * `any(X)`, `&T`, unions, meets and differences, literal types, associated types
  * (`Field<Int>.Data`), key types (`keyof(S)`, `S[K]`) and a type `match` case's type variables
- * (`infer T`). What follows `is` is grammar/parts/constraints.ts's.
+ * (`infer T`). What follows `is` is grammar/parts/types/constraints.ts's.
  *
- * Operators bind at four levels, as patterns' do (grammar/parts/levels.ts), loosest first: `|`
- * between a union's members, `&` between a meet's parts, `-`, grouping to the left, then the
+ * Operators bind at four levels, as patterns' do (grammar/parts/types/levels.ts), loosest first:
+ * `|` between a union's members, `&` between a meet's parts, `-`, grouping to the left, then the
  * postfix `?`, `.Name` and `[K]` (§4.2). A `-` starting a type is an integer literal's sign; after
  * a type it is the difference. A function type's return type is a whole type, so `fn() -> A | B`
  * returns the union. A literal type is a string, an integer, maybe negative, or a bool (§4.3), so
@@ -45,23 +45,23 @@ import type {
 } from '../../syntax/types/index.ts';
 import { type TypeLevel, typeLevels } from '../../syntax/types/readings.ts';
 import type { CursorKind } from '../cursor/index.ts';
-import { parseDelimited, parseEnclosed, parseGroup } from '../cursor/recovery.ts';
 import { parserDiagnostics } from '../diagnostics.ts';
-import { atPostfix, continues } from '../layout/item-breaks.ts';
 import type { Parser } from '../parser.ts';
+import { atPostfix, continues } from './layout/item-breaks.ts';
+import { parseDelimited, parseEnclosed, parseGroup } from './layout/lists.ts';
+import { headAhead, parseHead } from './parts/heads.ts';
+import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
+import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
+import { spreadOpener } from './parts/spreads.ts';
 import {
   parseCalledAnyType,
   parseConstraints,
   parseStructConstraint,
   traitOnly,
-} from './parts/constraints.ts';
-import { headAhead, parseHead } from './parts/heads.ts';
-import { type LeveledParselet, leveledGrammar } from './parts/levels.ts';
-import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
-import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
-import { parseOperands } from './parts/operands.ts';
-import { spreadOpener } from './parts/spreads.ts';
-import { afterStructKeyword, parseFieldEntries } from './parts/structs.ts';
+} from './parts/types/constraints.ts';
+import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
+import { parseOperands } from './parts/types/operands.ts';
+import { afterStructKeyword, parseFieldEntries } from './parts/types/structs.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from './word-parselets.ts';
 
 /** How a type starting at a token of some kind is parsed. */
