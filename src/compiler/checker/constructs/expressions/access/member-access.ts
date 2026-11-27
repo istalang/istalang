@@ -3,17 +3,18 @@
  *
  * - Reading `s.f` gives the field's type, substituted for the struct's type arguments; through a
  *   type parameter, a field a constraint requires (§8.2). What else the name may mean is the
- *   receiver's (resolution/choosing/member-meaning.ts): a member that isn't a field may be a
- *   getter, read by calling it (rules/getters.ts), and a name no member has a key of a keyed
+ *   receiver's (resolution/choosing/members/member-meaning.ts): a member that isn't a field may be
+ *   a getter, read by calling it (rules/getters.ts), and a name no member has a key of a keyed
  *   `op_index`, read as `x["k"]` (§10.2); one that is none is reported as unknown here, listing the
  *   keys where keyed indexes take the receiver, or, when it is a field of the value behind a
- *   handle, as to be read with `->` (§10.2); a call of one is a method call (../calls.ts). How each read reaches its field is recorded for lowering
- *   (`FieldReads`, checked-field.ts), and a stored field reads as the tests known to hold there
- *   narrow it (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the
- *   fields all of those have with one type, read-only (Rule 3). A name on a type means one member
- *   (§5.2): a use finding a getter beside a field, or beside a method taking the receiver, is
- *   reported where it is used (`readClash`, `callClash`), the getters and methods counted being
- *   those taking the receiver, and so is any member beside a keyed index taking the name.
+ *   handle, as to be read with `->` (§10.2); a call of one is a method call (../calls.ts). How each
+ *   read reaches its field is recorded for lowering (`FieldReads`, checked-field.ts), and a stored
+ *   field reads as the tests known to hold there narrow it (proposal 19, Rule 2). A value of an
+ *   enum its tests left some variants alone has the fields all of those have with one type,
+ *   read-only (Rule 3). A name on a type means one member (§5.2): a use finding a getter beside a
+ *   field, or beside a method taking the receiver, is reported where it is used (`readClash`,
+ *   `callClash`), the getters and methods counted being those taking the receiver, and so is any
+ *   member beside a keyed index taking the name.
  * - A member qualified by a namespace or a type is what it names there: a variant, a function as
  *   a value, a constant; a type's member naming nothing is no static function of it. One cut
  *   short or not exported was reported already, so it reads as nothing (`readsNothing`).
@@ -34,8 +35,11 @@ import {
   candidatesOf,
   keyedIndexes,
   keyNamesOf,
-} from '../../../resolution/choosing/keyed-indexes.ts';
-import { membersNamed, type NamedMembers } from '../../../resolution/choosing/member-meaning.ts';
+} from '../../../resolution/choosing/members/keyed-indexes.ts';
+import {
+  membersNamed,
+  type NamedMembers,
+} from '../../../resolution/choosing/members/member-meaning.ts';
 import { namedFunctions } from '../../../resolution/choosing/named-functions.ts';
 import { readGetter, readKeyed } from '../../../rules/getters.ts';
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/checked-field.ts';

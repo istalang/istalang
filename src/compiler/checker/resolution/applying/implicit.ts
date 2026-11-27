@@ -33,7 +33,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole, MadeCall, ResolvedCall } from '../../surface/resolved-call.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import type { CallArgument } from '../choosing/call-arguments.ts';
+import type { CallArgument } from '../choosing/binding/call-arguments.ts';
 import { type Candidate, topLevelCandidates } from '../choosing/candidates.ts';
 import { type AppliedCall, applyCall } from './applied-call.ts';
 import { judgedCall } from './call-kinds.ts';

@@ -26,10 +26,10 @@
  *
  * An argument written `&x` passes the place `x` by reference, which must be a place that may change
  * (resolution/calls/places.ts). A named argument fills the parameter of its name, and a spread a
- * rest parameter (§6.1, resolution/choosing/binding.ts). An argument given by position after a
- * named one was reported by the parser, so it counts as the error type: the call still checks its
- * arguments and records the candidates a tool shows while the call is being written, and reports
- * nothing more.
+ * rest parameter (§6.1, resolution/choosing/binding/binding.ts). An argument given by position
+ * after a named one was reported by the parser, so it counts as the error type: the call still
+ * checks its arguments and records the candidates a tool shows while the call is being written, and
+ * reports nothing more.
  *
  * A call may give a trailing lambda after its arguments (`Call.trailing`, §6.5), which binding
  * gives the function's last parameter, so every form of callee above may take one.

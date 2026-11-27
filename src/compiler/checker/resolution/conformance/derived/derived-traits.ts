@@ -1,0 +1,107 @@
+/**
+ * The traits the compiler derives (§5.2, §8.2): met by a rule over what a type is, where no
+ * function declared for it meets them. Conformance consults this one table for every constraint
+ * (../conformance.ts) rather than testing for each trait. Each rule decides by the kind of type it
+ * is given (types/traits/derived/sendability.ts, rules/boundary/json-forms.ts), so a new kind of
+ * type is one case in each rule and nothing here or in conformance.
+ *
+ * - `Sendable` and `Inert` require no function, so their rule is all there is to meeting them, the
+ *   one level a type's parts join to (types/traits/derived/sendability.ts); so does `DataKind<K>`,
+ *   whose rule reads `K` from the constraint.
+ * - `Encodable` and `Decodable` each imply Sendable, since JSON written and read back is a copy
+ *   sent, except where values cross to the host, which a disposable host type does unsendable
+ *   (use-site.ts). A type declaring no codec of its own is met by the one the compiler derives
+ *   from its JSON form.
+ */
+
+import {
+  type WellKnownDeclaration,
+  wellKnown,
+} from '../../../../../foundation/language/well-known/index.ts';
+import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { CheckerContext, ValueSendability } from '../../../contexts/context.ts';
+import { meetingEveryBoundAt, type UseSite } from '../../../contexts/use-site.ts';
+import { type DerivedCodec, type JsonDirection, jsonTraits } from '../../../surface/json-form.ts';
+import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
+import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
+import { inertSend, sendableSend } from '../../../types/type/function-qualifiers.ts';
+import type { Constraint, Type } from '../../../types/type/index.ts';
+import { isWellKnownTrait } from '../../../types/type/well-known.ts';
+import type { Meets } from '../shortfalls/index.ts';
+
+/** How a derived trait is met: what it asks of every type, and what it derives for one. */
+export interface Derivation {
+  /**
+   * What `type` lacks to meet `constraint`, a constraint of the trait, at `site`, whatever
+   * functions are declared for it, in words a diagnostic finishes ("it needs …"); undefined when
+   * nothing.
+   */
+  readonly lacking: (site: UseSite, type: Type, constraint: Constraint) => string | undefined;
+  /**
+   * The witness of the trait's function derived for `type`, which declares none, or what `type`
+   * lacks to have one, its parts judged by `meets` within the search asking; absent for a trait
+   * requiring no function.
+   */
+  readonly derive?: (site: UseSite, type: Type, meets: Meets) => DerivedCodec;
+}
+
+/** What `type` lacks to be sendable; undefined when it is. */
+function unsendable(site: UseSite, type: Type): string | undefined {
+  return letsCapture(sendabilityAt(site, type), sendableSend)
+    ? undefined
+    : 'every value inside it to be sendable';
+}
+
+/** What `type` lacks to be inert; undefined when it is. */
+function uninert(site: UseSite, type: Type): string | undefined {
+  return letsCapture(sendabilityAt(site, type), inertSend)
+    ? undefined
+    : 'every value inside it to reach no disposable';
+}
+
+/**
+ * What values of `type` let a capturing function be at `site`, where a type parameter taken as
+ * meeting every bound holds nothing, so is sendable and inert (use-site.ts).
+ */
+function sendabilityAt(site: UseSite, type: Type): ValueSendability {
+  const { checker } = site;
+  return (site.meetingEveryBound ?? []).length === 0
+    ? checker.sendabilityOf(type)
+    : sendabilityOfValues(checker, type, (part) => meetingEveryBoundAt(site, part) !== undefined);
+}
+
+/** The derivation of the trait a value crosses as JSON by in `direction`. */
+function codecDerivation(direction: JsonDirection): Derivation {
+  return {
+    lacking: (site, type) => (site.toHost ? undefined : unsendable(site, type)),
+    derive: (site, type, meets) => site.checker.json.derivedOf(type, direction, meets),
+  };
+}
+
+/** Each derived trait, by its declaration, with how it is derived. */
+const derivations: ReadonlyMap<WellKnownDeclaration, Derivation> = new Map<
+  WellKnownDeclaration,
+  Derivation
+>([
+  [wellKnown.sendable, { lacking: unsendable }],
+  [wellKnown.inert, { lacking: uninert }],
+  [
+    wellKnown.dataKind,
+    { lacking: (site, type, constraint) => lackedKind(site.checker, type, constraint) },
+  ],
+  [jsonTraits.write, codecDerivation('write')],
+  [jsonTraits.read, codecDerivation('read')],
+]);
+
+/** How `trait` is derived; undefined for a trait met by declared functions alone. */
+export function derivationOf(
+  checker: CheckerContext,
+  trait: TraitDeclaration,
+): Derivation | undefined {
+  for (const [declaration, derivation] of derivations) {
+    if (isWellKnownTrait(checker, trait, declaration)) {
+      return derivation;
+    }
+  }
+  return undefined;
+}

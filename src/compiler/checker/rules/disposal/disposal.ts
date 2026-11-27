@@ -32,7 +32,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { silentCall } from '../../resolution/applying/silent-choice.ts';
 import { type Candidate, callCandidates } from '../../resolution/choosing/candidates.ts';
-import { selfInference } from '../../resolution/choosing/receivers.ts';
+import { selfInference } from '../../resolution/choosing/members/receivers.ts';
 import { checkedChildrenOf } from '../../surface/checked-body.ts';
 import { isHostExtern, isHostType } from '../../surface/host-externs.ts';
 import type { ResolvedCall } from '../../surface/resolved-call.ts';
@@ -44,7 +44,7 @@ import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
-import { summarizedByDeclaration } from '../lifetimes/externs.ts';
+import { summarizedByDeclaration } from '../lifetimes/type-facts/externs.ts';
 
 const none: Disposal = { kind: 'none' };
 

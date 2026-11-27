@@ -17,8 +17,8 @@ import { typeText } from '../../types/text/type-text.ts';
 import type { LiteralType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { givenKeyType } from '../../types/written/keys/key-types.ts';
-import type { Taken } from '../choosing/applicability.ts';
-import type { CallArgument } from '../choosing/call-arguments.ts';
+import type { Taken } from '../choosing/binding/applicability.ts';
+import type { CallArgument } from '../choosing/binding/call-arguments.ts';
 import type { Application } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 

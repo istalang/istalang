@@ -15,14 +15,14 @@
 
 import { isHandleType } from '../../../types/properties/handles.ts';
 import { inputKey } from '../input.ts';
-import type { NodeId } from '../reach-state.ts';
-import { type HandleReach, mayAlias, mayReach, mayShare } from '../type-reach.ts';
+import type { NodeId } from '../reach/reach-state.ts';
+import { type HandleReach, mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
 import type { BodyAnalysis } from './body.ts';
-import type { FlowState } from './flow-state.ts';
 import { apart, candidatesIn } from './inputs.ts';
+import type { FlowState } from './state/flow-state.ts';
 
-import { endPath } from './paths.ts';
-import { cellMayChange } from './value-change.ts';
+import { endPath } from './state/paths.ts';
+import { cellMayChange } from './state/value-change.ts';
 
 /** A call of code nobody sees: what it was given, and whether nobody can know that code. */
 export interface UnseenCall {

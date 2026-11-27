@@ -96,7 +96,7 @@ each read tracked field by field.
     no member asks the keyed indexes taking the receiver. The one-meaning check covers both.
   - A key outside the union reports the keys.
 - **Lowering:** none of its own. A keyed read is the call `index(x, "k")`: flow building passes
-  the key as its second argument (`rules/flow/build/member-values.ts`), where a getter read passes
+  the key as its second argument (`rules/flow/build/expressions/member-values.ts`), where a getter read passes
   the receiver alone.
 - **Language service:**
   - completion after `.` lists the union's keys beside the named members;

@@ -35,7 +35,7 @@ import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { boolType, intType } from '../../../types/type/primitives.ts';
-import type { FlowBuilder } from './flow-builder.ts';
+import type { FlowBuilder } from './builder/flow-builder.ts';
 import { implicitCall } from './implicit-calls.ts';
 
 /**

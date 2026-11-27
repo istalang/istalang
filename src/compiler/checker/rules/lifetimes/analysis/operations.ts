@@ -6,8 +6,8 @@
  * - **A copy** relates its target as its source; assigning a captured `let` also writes its cell,
  *   a heap write like any (design.md §2), and declaring one makes the cell.
  * - **A read** of a variable's or path's part reads that path, so reading it again names one value
- *   (nodes.ts); a read of any other value reaches what it reaches. A field a trait requires is
- *   read as the getter's call it may be (§8.2).
+ *   (state/nodes.ts); a read of any other value reaches what it reaches. A field a trait requires
+ *   is read as the getter's call it may be (§8.2).
  * - **A closure** is analysed as its own function, once; it holds what it captures, which escapes,
  *   since the closure may be called by code nobody sees, and its requirements are checked for any
  *   values of its inputs' types where it is made (design.md §5.5). So are a function's named as a
@@ -24,9 +24,8 @@ import type { Operation, Part } from '../../../surface/flow-ir.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { copiedTypes } from '../dispatch.ts';
-import type { NodeId } from '../reach-state.ts';
-import { type At, closureBindings, nodesGiven } from './bindings.ts';
+import type { NodeId } from '../reach/reach-state.ts';
+import { copiedTypes } from '../summaries/dispatch.ts';
 import { type BodyAnalysis, placeHolds } from './body.ts';
 import {
   applySummary,
@@ -34,16 +33,17 @@ import {
   putIntoAny,
   requiredEscaping,
   unknownCall,
-} from './calls.ts';
+} from './calls/calls.ts';
+import { directCall } from './calls/direct-call.ts';
+import { dispatchedCall } from './calls/dispatched.ts';
+import { giveValue } from './calls/given.ts';
+import { suppliesInvocation } from './calls/invocation.ts';
 import { captureClosure, writeCell } from './captures.ts';
-import { directCall } from './direct-call.ts';
-import { dispatchedCall } from './dispatched.ts';
-import { type FlowState, materialize } from './flow-state.ts';
-import { giveValue } from './given.ts';
-import { suppliesInvocation } from './invocation.ts';
-import { readKindOf } from './paths.ts';
-import { placeTarget } from './places.ts';
-import { changeValue } from './value-change.ts';
+import { type At, closureBindings, nodesGiven } from './state/bindings.ts';
+import { type FlowState, materialize } from './state/flow-state.ts';
+import { readKindOf } from './state/paths.ts';
+import { placeTarget } from './state/places.ts';
+import { changeValue } from './state/value-change.ts';
 
 type Of<Kind extends Operation['op']> = Extract<Operation, { op: Kind }>;
 
@@ -133,7 +133,8 @@ const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
     if (call.kind === 'requirement') {
       const witnesses = analysis.context.witnessesOf(call);
       if (witnesses === undefined) {
-        // Code this body can't see; the witnesses a call gives are checked by types (calls.ts).
+        // Code this body can't see; the witnesses a call gives are checked by types
+        // (calls/calls.ts).
         unknownCall(at, into, nodesGiven(at, args));
         if (analysis.recording) {
           requiredEscaping(at, call, site);

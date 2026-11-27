@@ -1,6 +1,6 @@
 /**
  * One flow function's analysis as it runs (index.ts drives it): the nodes, what it found, and the
- * updates every operation shares (operations.ts, calls.ts).
+ * updates every operation shares (operations.ts, calls/calls.ts).
  *
  * - **Writes** (design.md §2) are where a cycle closes: one whose value may reach its holder is a
  *   violation; otherwise each pair of inputs that would make it one is a requirement of the
@@ -25,21 +25,27 @@ import type { FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
 import type { FunctionCall, RequirementCall } from '../../../surface/resolved-call.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { cycleRelevance } from '../escaping.ts';
-import type { Violation } from '../finding.ts';
+import type { Violation } from '../findings/finding.ts';
 import { type Input, inputKey } from '../input.ts';
-import type { CallSummary } from '../producer.ts';
-import type { NodeId } from '../reach-state.ts';
-import type { Conversion, GivenValue, Requirement, Summary, TypedCycle } from '../summary.ts';
-import type { At } from './bindings.ts';
-import { cycleOf } from './cycles.ts';
-import type { FlowState } from './flow-state.ts';
+import type { NodeId } from '../reach/reach-state.ts';
+import { cycleRelevance } from '../summaries/escaping.ts';
+import type { CallSummary } from '../summaries/producer.ts';
+import type {
+  Conversion,
+  GivenValue,
+  Requirement,
+  Summary,
+  TypedCycle,
+} from '../summaries/summary.ts';
+import { cycleOf } from './cycles/cycles.ts';
+import type { ReachPairs } from './cycles/reach-pairs.ts';
 import { apart, candidatesIn } from './inputs.ts';
-import type { Nodes, TypeFacts } from './nodes.ts';
-import { endPathsFrom, endPathsThrough } from './paths.ts';
-import type { ReachPairs } from './reach-pairs.ts';
+import type { At } from './state/bindings.ts';
+import type { FlowState } from './state/flow-state.ts';
+import type { Nodes, TypeFacts } from './state/nodes.ts';
+import { endPathsFrom, endPathsThrough } from './state/paths.ts';
+import { changeValue } from './state/value-change.ts';
 import { runUnseen, type UnseenCall } from './unseen.ts';
-import { changeValue } from './value-change.ts';
 
 /** What an analysis reads beyond its body: types, and what the functions it calls do. */
 export interface AnalysisContext {

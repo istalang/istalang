@@ -9,11 +9,11 @@
  * (constructs/closures/function-values.ts) and judging one a call is passed
  * (constructs/expressions/postponed.ts) choose it alike.
  *
- * - The expected function type chooses among the functions named, and infers a generic one's
- *   type arguments from its parameters and its result (§8.1). A shorter function type leaves
- *   trailing parameters to their defaults, which the value computes at each call (§6.1), and a
- *   rest parameter is one array (binding.ts). A top-level name also finds what argument-dependent
- *   lookup does from those types (§13.1).
+ * - The expected function type chooses among the functions named, and infers a generic one's type
+ *   arguments from its parameters and its result (§8.1). A shorter function type leaves trailing
+ *   parameters to their defaults, which the value computes at each call (§6.1), and a rest
+ *   parameter is one array (binding/binding.ts). A top-level name also finds what
+ *   argument-dependent lookup does from those types (§13.1).
  * - Type arguments written after the name (`parse<Int>`, `Result.Ok<Int, String>`) are taken as a
  *   call takes them (§8.1): they choose among the functions as the call's would, by their count,
  *   and fix the type parameters they give, the expected type inferring the rest.
@@ -58,9 +58,9 @@ import { enumsExpected, namedType } from '../../types/written/names/named-types.
 import { markMaking } from '../applying/call-kinds.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { instantiate } from '../conformance/conformance.ts';
-import { typeArgumentsInapplicability, writtenFor } from './applicability.ts';
 import { staticTargetOf } from './argument-homes.ts';
-import type { CallArgument, Passing, SignatureSlot } from './call-arguments.ts';
+import { typeArgumentsInapplicability, writtenFor } from './binding/applicability.ts';
+import type { CallArgument, Passing, SignatureSlot } from './binding/call-arguments.ts';
 import { callMade } from './calls-made.ts';
 import { type Candidate, staticCandidates } from './candidates.ts';
 import { type Application, type Choice, chooseAsValue, signatureOf } from './choice.ts';

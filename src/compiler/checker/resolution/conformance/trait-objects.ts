@@ -45,7 +45,7 @@ import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/i
 import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
-import { meets, witnessesFor } from './root-goals.ts';
+import { meets, witnessesFor } from './witnesses/root-goals.ts';
 
 /**
  * Reports at `site` the first constraint of `target` that `found`, or a member of it, doesn't meet;

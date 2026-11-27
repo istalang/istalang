@@ -23,8 +23,8 @@ import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentListText } from '../../applying/argument-fit.ts';
 import { explainedCaptures } from '../../applying/captured-sends.ts';
-import type { BindingFailure } from '../../choosing/binding.ts';
-import type { Inapplicability, Misfit } from '../../choosing/call-arguments.ts';
+import type { BindingFailure } from '../../choosing/binding/binding.ts';
+import type { Inapplicability, Misfit } from '../../choosing/binding/call-arguments.ts';
 import type { CallRequest, WrittenArgument } from './index.ts';
 
 /**

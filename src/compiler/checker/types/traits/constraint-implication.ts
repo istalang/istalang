@@ -151,8 +151,9 @@ function marksOf(checker: CheckerContext, constraint: Constraint): readonly Type
 }
 
 /**
- * The traits a type parameter may be constrained by to be sendable: Sendable, and those that
- * imply it, which require it of every type meeting them (resolution/conformance/derived-traits.ts).
+ * The traits a type parameter may be constrained by to be sendable: Sendable, and those that imply
+ * it, which require it of every type meeting them
+ * (resolution/conformance/derived/derived-traits.ts).
  */
 const sendableTraits: readonly WellKnownDeclaration[] = [
   wellKnown.sendable,

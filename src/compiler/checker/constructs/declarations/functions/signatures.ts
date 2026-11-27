@@ -39,7 +39,7 @@ import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { takesTrailing } from '../../../resolution/choosing/binding.ts';
+import { takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../../types/type/function-types.ts';
 import { awaitedOf } from '../../../types/type/futures.ts';

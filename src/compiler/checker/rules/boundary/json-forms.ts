@@ -46,9 +46,9 @@ import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { callWithTypes } from '../../resolution/applying/silent-choice.ts';
-import { declaresWitness } from '../../resolution/conformance/declared-witness.ts';
-import { defaultWitness } from '../../resolution/conformance/default-witness.ts';
-import { witnessesFor } from '../../resolution/conformance/root-goals.ts';
+import { declaresWitness } from '../../resolution/conformance/witnesses/declared-witness.ts';
+import { defaultWitness } from '../../resolution/conformance/witnesses/default-witness.ts';
+import { witnessesFor } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { isHostType } from '../../surface/host-externs.ts';
 import {
   type CodecSearch,

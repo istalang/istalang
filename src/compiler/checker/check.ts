@@ -166,12 +166,12 @@ export interface Checker {
   readonly disposeKindsOf: (type: NominalType) => readonly Type[];
   /**
    * What a value of an extern type holds one level down, as its `@Holds` says, else its type
-   * arguments (rules/lifetimes/externs.ts).
+   * arguments (rules/lifetimes/type-facts/externs.ts).
    */
   readonly externHeldOf: (type: NominalType) => readonly Type[];
   /**
    * What the parameters of an extern function come to hold, as its `@Keeps` says, else through `&`
-   * (rules/lifetimes/externs.ts).
+   * (rules/lifetimes/type-facts/externs.ts).
    */
   readonly keepsOf: (declaration: FunctionDeclaration) => readonly Kept[];
   /** How values of `any` types are called, read and taken apart (§8.3). */

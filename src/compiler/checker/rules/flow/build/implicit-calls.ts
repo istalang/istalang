@@ -11,7 +11,7 @@ import type { ImplicitRole, ResolvedCall } from '../../../surface/resolved-call.
 import { callSubstitution } from '../../../surface/witness-closing.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { FlowBuilder } from './flow-builder.ts';
+import type { FlowBuilder } from './builder/flow-builder.ts';
 
 /** Where a call is made, what it passes, and the value its result goes into, if not a new one. */
 interface CallSite {

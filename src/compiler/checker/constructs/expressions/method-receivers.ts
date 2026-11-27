@@ -22,7 +22,7 @@ import {
   membersOfAccess,
   methodsNamed,
   type NamedMembers,
-} from '../../resolution/choosing/member-meaning.ts';
+} from '../../resolution/choosing/members/member-meaning.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';

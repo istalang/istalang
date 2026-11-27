@@ -1,0 +1,95 @@
+/**
+ * Whether a function takes a value as its receiver (§6.2, §8.2), whatever else its call is given:
+ * its `self` takes the value as a call's receiver (binding/applicability.ts), and the type
+ * parameters that decides meet their constraints. What a member's name means asks it of a type's
+ * methods and getters (member-meaning.ts), and indexing whether a struct declares an `op_index` of
+ * its own, which its keys then give way to (§10.2), and which keys an `op_index` serves as members
+ * (keyed-indexes.ts).
+ *
+ * A probe: it chooses nothing and reports nothing, so asking leaves no trace.
+ */
+
+import { isMethod } from '../../../../syntax/declarations/function-roles.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import type { TypedProducer } from '../../../types/fitting/producer.ts';
+import type { Inference } from '../../../types/inference/infer.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { foundMeetBounds } from '../../conformance/parameter-bounds.ts';
+import { takenBy } from '../binding/applicability.ts';
+import { bindArguments } from '../binding/binding.ts';
+import type { Candidate } from '../candidates.ts';
+import { signatureOf } from '../choice.ts';
+
+/**
+ * Whether `candidate` is a method a call through a value of `type` may choose, its other arguments
+ * aside: its `self` takes the value as the call's receiver, and the type parameters that decides
+ * meet their constraints.
+ */
+export function takesAsSelf(checker: CheckerContext, candidate: Candidate, type: Type): boolean {
+  return selfTaking(checker, candidate, { type }) === 'met';
+}
+
+/**
+ * How `candidate`'s `self` takes a value of `type` as a call's receiver, its other arguments aside:
+ * with the type parameters that decides meeting their constraints (`met`), or not (`unmet`);
+ * undefined where it takes none.
+ */
+export function selfTaking(
+  checker: CheckerContext,
+  candidate: Candidate,
+  receiver: TypedProducer,
+): 'met' | 'unmet' | undefined {
+  const taken = selfInference(checker, candidate, receiver);
+  if (taken === undefined) {
+    return undefined;
+  }
+  return foundMeetBounds(checker, taken.typeParameters, taken.inference) ? 'met' : 'unmet';
+}
+
+/**
+ * What `candidate`'s type parameters are where its `self` takes a value of `type` as a call's
+ * receiver with their constraints met; undefined where it takes none so.
+ */
+export function metSelfInference(
+  checker: CheckerContext,
+  candidate: Candidate,
+  type: Type,
+): Inference | undefined {
+  const taken = selfInference(checker, candidate, { type });
+  return taken !== undefined && foundMeetBounds(checker, taken.typeParameters, taken.inference)
+    ? taken.inference
+    : undefined;
+}
+
+/**
+ * What `candidate`'s type parameters are where its `self` takes a value of `type` as a call's
+ * receiver, whatever their constraints; undefined when it takes none.
+ */
+export function selfInference(
+  checker: CheckerContext,
+  candidate: Candidate,
+  receiver: TypedProducer,
+):
+  | { readonly typeParameters: readonly TypeParameter[]; readonly inference: Inference }
+  | undefined {
+  const { declaration, requirement } = candidate;
+  if (!isMethod(declaration)) {
+    return undefined;
+  }
+  const { typeParameters, parameters } = signatureOf(
+    checker,
+    declaration,
+    requirement?.substitution,
+  );
+  const taken = takenBy(
+    checker,
+    { typeParameters, parameters: parameters.slice(0, 1) },
+    {
+      callArguments: [{ ...receiver, passing: 'receiver' }],
+      written: undefined,
+      binder: bindArguments,
+    },
+  );
+  return 'inference' in taken ? { typeParameters, inference: taken.inference } : undefined;
+}

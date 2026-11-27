@@ -124,8 +124,8 @@ const parts: Handlers<Judge, Part, [], boolean> = {
   step: (judge, { step }) => stepOpaque(judge, step),
   required: (judge, { on }) => !judge.names(on),
   behind: () => true,
-  // Read only after a `present` test on the same value (flow/build/chains.ts `presentOr`), which
-  // already keeps a parameter it names concrete.
+  // Read only after a `present` test on the same value (flow/build/expressions/chains.ts
+  // `presentOr`), which already keeps a parameter it names concrete.
   inside: () => true,
   given: () => true,
   keyed: () => true,

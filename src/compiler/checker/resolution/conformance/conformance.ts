@@ -73,24 +73,25 @@ import { callMade } from '../choosing/calls-made.ts';
 import { requirementCandidate } from '../choosing/candidates.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
-import { admitting } from './admits.ts';
+import { type Derivation, derivationOf } from './derived/derived-traits.ts';
+import { neverWitness } from './derived/never-traits.ts';
+import { constraintRequirements } from './known-requirements.ts';
+import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
+import { admitting } from './settling/admits.ts';
+import { kindsSettledAt } from './settling/kind-settling.ts';
+import { associatedShortfall } from './shortfalls/associated-types.ts';
+import { type Meets, meetsStructModel } from './shortfalls/index.ts';
+import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
 import {
   chooseFieldGetter,
   chooseWitness,
   chooseWitnessAmong,
   instanceMeetsKind,
   type WantedWitness,
-} from './declared-witness.ts';
-import { type Derivation, derivationOf } from './derived-traits.ts';
-import { kindsSettledAt } from './kind-settling.ts';
-import { constraintRequirements } from './known-requirements.ts';
-import { fieldGetters, lacks, type Meeting, meetingKey, metBy, requiredOf } from './meetings.ts';
-import { neverWitness } from './never-traits.ts';
-import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
-import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
-import { associatedShortfall } from './shortfalls/associated-types.ts';
-import { type Meets, meetsStructModel } from './shortfalls/index.ts';
-import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
+} from './witnesses/declared-witness.ts';
+import type { Meeting } from './witnesses/meetings.ts';
+import { fieldGetters, lacks, meetingKey, metBy, requiredOf } from './witnesses/meetings.ts';
+import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import {
   boundReached,
   deeper,
@@ -102,7 +103,7 @@ import {
   type Search,
   startSearch,
   type WitnessOutcome,
-} from './witness-outcomes.ts';
+} from './witnesses/witness-outcomes.ts';
 
 /**
  * Completes `application`: its type parameters settled, then every constraint met, its type

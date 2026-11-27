@@ -32,7 +32,7 @@ import {
   givenMembers,
   parameterBounds,
 } from '../../resolution/conformance/parameter-bounds.ts';
-import { rootGoalsAt } from '../../resolution/conformance/root-goals.ts';
+import { rootGoalsAt } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { impliedConstraints } from '../../resolution/type-matches/implied-constraints.ts';
 import {
   failureDiagnostic,

@@ -11,8 +11,8 @@ import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { relevanceOf } from '../../types/traits/derived/sendability.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { AnalysisContext } from './analysis/body.ts';
-import { ReachPairs } from './analysis/reach-pairs.ts';
-import { type HandleReach, handleReachOf, sameHandleReach } from './type-reach.ts';
+import { ReachPairs } from './analysis/cycles/reach-pairs.ts';
+import { type HandleReach, handleReachOf, sameHandleReach } from './type-facts/type-reach.ts';
 
 /**
  * What the analysis reads of types: whether its values may reach a disposable, and which handles

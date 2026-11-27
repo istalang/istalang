@@ -1,10 +1,10 @@
 /**
  * Call patterns (§11.3): `Ok(v)`, `Rejected(by: "legal")`, `Group(title, ...children)`. The variant
  * is tested first, as a struct pattern naming it is; then the arguments bind to its fields as a
- * call's bind to its constructor's parameters (resolution/choosing/binding.ts), so a value is taken
- * apart as it was built: by position in declared order, then by name, a spread starting the rest
- * field. Each argument's field is recorded, by its name or as itself (`fieldGivenBy`), for tools to
- * read what it gives.
+ * call's bind to its constructor's parameters (resolution/choosing/binding/binding.ts), so a value
+ * is taken apart as it was built: by position in declared order, then by name, a spread starting
+ * the rest field. Each argument's field is recorded, by its name or as itself (`fieldGivenBy`), for
+ * tools to read what it gives.
  *
  * - Only a variant is taken apart as a call: one naming anything else is reported before anything
  *   else is asked of it, in a target too, and then takes anything (`refusedCall`, walk/refusals.ts).
@@ -44,7 +44,7 @@ import {
   type BoundSlot,
   bindArguments,
   isBinding,
-} from '../../../../resolution/choosing/binding.ts';
+} from '../../../../resolution/choosing/binding/binding.ts';
 import { argumentsOf, type Binding } from '../../../../surface/resolved-call.ts';
 import {
   argumentsReach,

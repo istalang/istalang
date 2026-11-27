@@ -51,7 +51,7 @@ import {
   checkDeclaredKinds,
 } from '../../rules/kinds/data-kinds.ts';
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
-import { checkKeeps } from '../../rules/lifetimes/externs.ts';
+import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
 import { functionPlace } from '../../surface/checked-annotation.ts';
 import { namesMemberParameter } from '../../types/fitting/member-arguments.ts';

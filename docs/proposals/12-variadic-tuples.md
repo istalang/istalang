@@ -452,7 +452,7 @@ instantiation, and TypeScript falls back to overloads.
 3. **Rests and `where` (behavioural).**
    - `FunctionType.pack` becomes trailing spreads, flattened when known as `withPack` does now.
      `relate.ts`'s "a function ending in a pack relates by equality" goes.
-   - Binding (`resolution/choosing/binding.ts`, `arguments.ts`):
+   - Binding (`resolution/choosing/binding/binding.ts`, `arguments.ts`):
      - splits tuple rests by count;
      - routes a spread by its type;
      - gathers a named rest's arguments into the struct literal's check.

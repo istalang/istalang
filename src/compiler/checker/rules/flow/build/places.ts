@@ -19,7 +19,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
 import type { Argument, Part, Place, ValueId } from '../../../surface/flow-ir.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import type { FlowBuilder } from './flow-builder.ts';
+import type { FlowBuilder } from './builder/flow-builder.ts';
 import { implicitCall, resolvedCall, valueAt } from './implicit-calls.ts';
 import { narrowedStep, variantFieldStep } from './parts.ts';
 

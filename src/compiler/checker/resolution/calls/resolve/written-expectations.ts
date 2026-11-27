@@ -5,11 +5,11 @@
  *
  * - Only a call with one candidate expects anything: with several, which one is meant waits for
  *   the arguments.
- * - Arguments bind as a call binds them (../../choosing/binding.ts), but a parameter no argument
- *   gives yet is left out, as while the call is written (`bindWrittenSoFar`). Inference runs as for
- *   the whole call: the arguments with types of their own are matched, and the type the call is
- *   expected to give advises, so `Rejected(‸` as a `Verdict<Color>` expects a `Color`. An argument
- *   whose parameter's type is still open expects nothing.
+ * - Arguments bind as a call binds them (../../choosing/binding/binding.ts), but a parameter no
+ *   argument gives yet is left out, as while the call is written (`bindWrittenSoFar`). Inference
+ *   runs as for the whole call: the arguments with types of their own are matched, and the type the
+ *   call is expected to give advises, so `Rejected(‸` as a `Verdict<Color>` expects a `Color`. An
+ *   argument whose parameter's type is still open expects nothing.
  */
 
 import { endsInTrailingLambda } from '../../../../syntax/expressions/calls/readings.ts';
@@ -18,13 +18,13 @@ import { bodySite } from '../../../contexts/use-site.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import type { CallApplication } from '../../applying/applied-call.ts';
-import { matchArgumentType, writtenFor } from '../../choosing/applicability.ts';
+import { matchArgumentType, writtenFor } from '../../choosing/binding/applicability.ts';
 import {
   argumentSlotsOf,
   bindingInputs,
   bindWrittenSoFar,
   isBinding,
-} from '../../choosing/binding.ts';
+} from '../../choosing/binding/binding.ts';
 import { candidateSignature } from '../../choosing/choice.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
 

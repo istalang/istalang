@@ -16,7 +16,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Analysis } from './analysis/index.ts';
 import { type DefaultsFound, noDefaults } from './declared.ts';
-import { emptySummary, sameSummary } from './summary.ts';
+import { emptySummary, sameSummary } from './summaries/summary.ts';
 
 /** A call between two functions running code of their own: an edge of the call graph. */
 export interface Call {

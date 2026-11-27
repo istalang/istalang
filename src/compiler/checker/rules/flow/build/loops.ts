@@ -3,7 +3,7 @@
  *
  * - Over an iterable, through the cursor its `iterate` gives: the top calls the cursor and tests
  *   its step for `Next`, going on with the item it holds, or leaving past the loop on `Done`. A
- *   spread a literal copies whole runs no loop (literals.ts).
+ *   spread a literal copies whole runs no loop (expressions/literals.ts).
  * - Over a struct's fields: the subject once, then the top goes past the loop or to a pass of
  *   those `passesOf` gives, each read as checking checked that pass, with the header's key and value
  *   bound to the name of the field it visits and that field's value. Which comes next is left
@@ -23,7 +23,7 @@ import type { OverFields } from '../../../../syntax/statements/readings.ts';
 import type { FieldPass } from '../../../surface/checked-body.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
-import type { FlowBuilder } from './flow-builder.ts';
+import type { FlowBuilder } from './builder/flow-builder.ts';
 import { implicitCall } from './implicit-calls.ts';
 import { bindTargets, readPayload } from './parts.ts';
 import { variantTest } from './variants.ts';
@@ -131,7 +131,7 @@ export function fieldLoop(
  * How a pass over a value's fields binds `header`'s targets: to the pair of its key, the one value
  * of its key's type, the name of the field it visits, and that field's value, read from the
  * subject, which is read once, before the loop. A loop over a type's keys reads no value: its key
- * is a type, read where it is named as a value (expressions.ts).
+ * is a type, read where it is named as a value (expressions/index.ts).
  */
 function fieldsBinding(builder: FlowBuilder, header: FieldHeader): (pass: FieldPass) => void {
   const subject = builder.expression(header.subject);

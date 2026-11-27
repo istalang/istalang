@@ -2,19 +2,19 @@
  * Choosing the function a call means among its candidates (§6.3): calls are resolved from the
  * arguments alone, never from the result.
  *
- * - A candidate applies when it can take the arguments (applicability.ts).
+ * - A candidate applies when it can take the arguments (binding/applicability.ts).
  * - At a call, a candidate whose found type arguments meet their bounds beats one whose don't
  *   (§6.3, §8.1; `BoundGoals`); then a function taking a union whole beats a call on it through a
  *   trait (§8.2); among the rest, when concrete candidates apply, only they are chosen among: a
  *   concrete function beats a generic one (§6.3); then a function without a rest parameter beats
  *   one with (§6.1); then one taking every argument as it is beats one making a plain function
  *   async (§6.4), converting between a one-element tuple and its element (§4.5), a struct's value
- *   into its shape or an argument's parts (§8.1), or building a `struct{…}` as a struct
- *   (§5.2), so `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and
- *   `async fn(A)` keeps each function its own type; then the most specific (specificity.ts).
+ *   into its shape or an argument's parts (§8.1), or building a `struct{…}` as a struct (§5.2), so
+ *   `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and `async
+ *   fn(A)` keeps each function its own type; then the most specific (ranking/specificity.ts).
  *   Written type arguments consider only generic candidates. One constraint's requirement met
- *   through several parts of a meet is the meet's own, whose instance chooses the function
- *   (Rule 6). Any other tie is ambiguous.
+ *   through several parts of a meet is the meet's own, whose instance chooses the function (Rule
+ *   6). Any other tie is ambiguous.
  * - Among several candidates that apply, an argument one takes only as a relation not yet decided
  *   (Rule 2) counts only where it fits the parameter as the call instantiates it so far: a
  *   `T & (Int,)` given `1`, which gives `T` an `Int` (§4.2), takes nothing. One applying alone is
@@ -48,14 +48,18 @@ import {
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
 import { foundMeetBounds } from '../conformance/parameter-bounds.ts';
-import type { ArgumentGoals } from '../conformance/root-goals.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
-import { type Given, type Taken, takenBy } from './applicability.ts';
-import { bindArguments, bindValue } from './binding.ts';
-import type { CallArgument, Inapplicability, SignatureSlot } from './call-arguments.ts';
+import type { ArgumentGoals } from '../conformance/witnesses/root-goals.ts';
+import { type Given, type Taken, takenBy } from './binding/applicability.ts';
+import { bindArguments, bindValue } from './binding/binding.ts';
+import type { CallArgument, Inapplicability, SignatureSlot } from './binding/call-arguments.ts';
 import type { Candidate } from './candidates.ts';
-import { mostSpecific, type Ranked } from './specificity.ts';
-import { preferringNumericBases, reshapesArguments, unsettledMisfit } from './tie-breaking.ts';
+import { mostSpecific, type Ranked } from './ranking/specificity.ts';
+import {
+  preferringNumericBases,
+  reshapesArguments,
+  unsettledMisfit,
+} from './ranking/tie-breaking.ts';
 
 /**
  * What a candidate takes and gives, with a requirement's trait mapped
@@ -243,8 +247,8 @@ export function chosenWithBudgetHolding(
 
 /**
  * Chooses among `candidates` for a function value taking `callArguments`
- * (resolution/choosing/binding.ts), and any type arguments written after its name, judging their
- * bounds by `boundGoals`, the program's root goals unless a witness search's.
+ * (resolution/choosing/binding/binding.ts), and any type arguments written after its name, judging
+ * their bounds by `boundGoals`, the program's root goals unless a witness search's.
  */
 export function chooseAsValue(
   checker: CheckerContext,
@@ -271,10 +275,10 @@ export function chooseAsValue(
 /**
  * The goals a choice judges its candidates' found type arguments against (`foundMeetBounds`), the
  * program's root goals unless given: those `preferring` the candidates meeting their bounds, and
- * those `ranking` as declared by them (specificity.ts). A witness search gives its own for both
- * (conformance/conformance.ts); a clash check prefers by goals taking its trial's type parameters
- * as meeting every bound, since they stand for any argument meeting both functions' bounds, while
- * its ranking judges them as declared (constructs/declarations/functions/clashes.ts).
+ * those `ranking` as declared by them (ranking/specificity.ts). A witness search gives its own for
+ * both (conformance/conformance.ts); a clash check prefers by goals taking its trial's type
+ * parameters as meeting every bound, since they stand for any argument meeting both functions'
+ * bounds, while its ranking judges them as declared (constructs/declarations/functions/clashes.ts).
  */
 interface BoundGoals {
   readonly preferring?: ArgumentGoals | undefined;

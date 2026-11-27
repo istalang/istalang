@@ -6,15 +6,15 @@
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FlowFunction, Operation } from '../../../surface/flow-ir.ts';
-import { escapingCycles } from '../escaping.ts';
 import { inputKey } from '../input.ts';
-import type { NodeId } from '../reach-state.ts';
-import type { Conversion } from '../summary.ts';
-import type { At, Bound } from './bindings.ts';
-import { type MadeClosure, materialize } from './flow-state.ts';
-import type { Nodes } from './nodes.ts';
-import { endPathsFrom, endPathsThrough } from './paths.ts';
-import { changeValue } from './value-change.ts';
+import type { NodeId } from '../reach/reach-state.ts';
+import { escapingCycles } from '../summaries/escaping.ts';
+import type { Conversion } from '../summaries/summary.ts';
+import type { At, Bound } from './state/bindings.ts';
+import { type MadeClosure, materialize } from './state/flow-state.ts';
+import type { Nodes } from './state/nodes.ts';
+import { endPathsFrom, endPathsThrough } from './state/paths.ts';
+import { changeValue } from './state/value-change.ts';
 
 function slotsOf(nodes: Nodes, closure: MadeClosure, root: NodeId) {
   return closure.parts.map((part, index) => {

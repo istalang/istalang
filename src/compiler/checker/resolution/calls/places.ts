@@ -51,7 +51,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import type { Passing } from '../choosing/call-arguments.ts';
+import type { Passing } from '../choosing/binding/call-arguments.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
 

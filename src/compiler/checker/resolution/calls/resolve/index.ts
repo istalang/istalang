@@ -48,7 +48,7 @@ import {
 } from '../../applying/applied-call.ts';
 import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
 import { judgedCall } from '../../applying/call-kinds.ts';
-import type { CallArgument } from '../../choosing/call-arguments.ts';
+import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
