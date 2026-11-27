@@ -18,8 +18,8 @@ import type { AssociatedOfType } from '../type/computed-types.ts';
 import { type Constraint, type Type, variableOf, variableType } from '../type/index.ts';
 import { intType, stringType, tupleType } from '../type/primitives.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
-import { equalTypes } from './equal.ts';
-import { convertsIntoAny, type Relating, relatedAsIs } from './relate.ts';
+import { equalTypes } from './system/relating/equal.ts';
+import { convertsIntoAny, type Relating, relatedAsIs } from './system/relating/relate.ts';
 
 /** A type parameter placed at the start of a module, as building a meet over it keys it by place. */
 const standing = {

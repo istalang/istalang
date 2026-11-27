@@ -1,14 +1,14 @@
 /**
  * What a match a system makes is (system/index.ts): an argument's, the expected type's or a
  * receiver's, the construct making it, and what its given type was written as. Binding reads it to
- * say where each bound it gives comes from (binding.ts, variable-bounds.ts `BoundRole`).
+ * say where each bound it gives comes from (system/bounding/binding.ts, variable-bounds.ts
+ * `BoundRole`).
  */
 
 import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { LiteralType } from '../type/index.ts';
 import type { Inference } from './infer.ts';
-import type { BoundRole } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
 /** Where an inference stands: its call's site, and the system it infers in. */
@@ -49,12 +49,3 @@ export type Written =
   | { readonly kind: 'shape' }
   /** An item of a collection literal whose items agree on no one type (`LowerBound.isApart`). */
   | { readonly kind: 'apart' };
-
-/**
- * The match relating two of a variable's bounds makes, as their `role` says (bounds.ts
- * `relatingOf`): the expected type's where either advises, else one made by the construct whose
- * match made the bound above.
- */
-export function relatingMatch({ advice, by }: BoundRole): Matching {
-  return advice ? expectedMatch : { kind: 'argument', by, written: undefined };
-}

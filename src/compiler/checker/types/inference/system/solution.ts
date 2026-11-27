@@ -7,8 +7,9 @@
 import type { Substitution } from '../../parts/substitution.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { openKeyType } from '../../type/index.ts';
-import { type SettlingOf, type SettlingView, settleAll } from '../settle.ts';
-import { type SystemReading, settledAmong, solvedIn } from '../system-reading.ts';
+import { type SettlingOf, type SettlingView, settleAll } from '../settling/settle.ts';
+import type { SystemReading } from '../system-reading.ts';
+import { settledAmong, solvedIn } from './reading.ts';
 
 export class Solution {
   readonly #settled: ReadonlyMap<OpenKey, Type>;

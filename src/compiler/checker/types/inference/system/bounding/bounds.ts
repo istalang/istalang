@@ -1,21 +1,22 @@
 /**
  * The bounds an inference has found for each type parameter it is finding (§8.1): types its
  * argument must be at least (lower), at most (upper), or exactly (equal). Matching adds them
- * (infer.ts); settling reads them in a fixed order (settle.ts).
+ * (../../infer.ts); settling reads them in a fixed order (../../settling/settle.ts).
  *
  * - A bound comes from the call's arguments, or from the type the call is expected to give, which
  *   only advises: a bound from the arguments is checked against the arguments' bounds alone, so an
  *   expected type never makes a call inapplicable, while one from the expected type is checked
  *   against every bound, so matching it fails where it disagrees and leaves nothing behind.
  * - Bounds disagreeing is a conflict: a lower bound no equality or upper bound takes, or an
- *   equality another differs from. Lower bounds with no join are no conflict yet: an upper
- *   bound may take them all, as a `Json` one does `1` and `"a"` (settle.ts). Two bounds of which either mentions
- *   a parameter still to be found, as those a joined call's type gives (design.md §4), agree by
- *   bounding what they mention, so `Ok(5)` passed for a `T` expected to be a
- *   `Result<Int?, String>` bounds `Ok`'s own `T` by `Int?`; one mentioning the parameter it bounds
- *   is checked once settling has substituted it.
+ *   equality another differs from. Lower bounds with no join are no conflict yet: an upper bound
+ *   may take them all, as a `Json` one does `1` and `"a"` (../../settling/settle.ts). Two bounds of
+ *   which either mentions a parameter still to be found, as those a joined call's type gives
+ *   (design.md §4), agree by bounding what they mention, so `Ok(5)` passed for a `T` expected to be
+ *   a `Result<Int?, String>` bounds `Ok`'s own `T` by `Int?`; one mentioning the parameter it
+ *   bounds is checked once settling has substituted it.
  * - A literal written as an argument gives its literal type, fresh: settling widens it to its base,
- *   for a placeholder unless an upper bound holds a literal type of that base (fillings.ts).
+ *   for a placeholder unless an upper bound holds a literal type of that base
+ *   (../../settling/fillings.ts).
  * - Two variables related, one bounding the other (`relate`), hand each other their bounds: the
  *   lower one's lower bounds are the upper one's, and the upper one's upper bounds the lower one's,
  *   an equality each way as both, now and as they are added (design.md §4), so a placeholder under
@@ -29,12 +30,12 @@
  *   that fails leaves no bound behind, nor a note matching made beside them (`logged`).
  */
 
-import { sameNumberSource } from '../../../syntax/expressions/literals/numbers.ts';
-import type { Admits } from '../fitting/expected.ts';
-import type { TypedProducer } from '../fitting/producer.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
-import type { OpenKey, Type } from '../type/index.ts';
-import type { QualifierOrder } from '../type/mark-orders.ts';
+import { sameNumberSource } from '../../../../../syntax/expressions/literals/numbers.ts';
+import type { Admits } from '../../../fitting/expected.ts';
+import type { TypedProducer } from '../../../fitting/producer.ts';
+import { openKeysIn } from '../../../parts/type-parts.ts';
+import type { OpenKey, Type } from '../../../type/index.ts';
+import type { QualifierOrder } from '../../../type/mark-orders.ts';
 import {
   type Bound,
   type BoundRole,
@@ -45,7 +46,7 @@ import {
   type Related,
   requirementsOf,
   type VariableBounds,
-} from './variable-bounds.ts';
+} from '../../variable-bounds.ts';
 
 /** What checking bounds against each other needs. */
 export interface BoundRules {
@@ -283,7 +284,7 @@ export class BoundStore {
    * Relates `added`, a requirement `parameter` was just given as one of its bounds of kind `as`, to
    * the advice it held before (`before`), so what the expected type says reaches what the
    * requirement mentions, whichever came first. Advice the requirement disagrees with stays apart,
-   * for settling to set aside (settle.ts); it never refuses the requirement.
+   * for settling to set aside (../../settling/settle.ts); it never refuses the requirement.
    */
   #advised(
     parameter: OpenKey,

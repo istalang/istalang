@@ -2,8 +2,9 @@
  * Inferring type arguments (§8.1): each type parameter a call or literal leaves to inference is a
  * variable of its own (variables.ts), so a generic function's own call inside its body tells its
  * variables from its rigid parameters, and matching the types it is given against the types its
- * declaration takes bounds them (bounds.ts), which settling then decides (settle.ts). This class
- * speaks in the parameters' names; the system of variables it speaks for is system/index.ts.
+ * declaration takes bounds them (system/bounding/bounds.ts), which settling then decides
+ * (settling/settle.ts). This class speaks in the parameters' names; the system of variables it
+ * speaks for is system/index.ts.
  *
  * - A given type fits a declared one as any value fits (types/fitting/fit/): exactly, converted, or
  *   into a union, a type built of others part by part as its variance says. Where a variable
@@ -12,16 +13,18 @@
  *   (invariant, `&`, a spread's items, a pack, a witness) an equality. A union given where its
  *   members may go apart puts each into its place, and one with variables puts each member, so
  *   `V?` expected to be a `Json` bounds `V` by `Json`.
- * - The expected type bounds the call's result likewise, but only advises (bounds.ts); rule 2
- *   knows which variables stand at the result's top (`expect`), and chooses among what consumes
- *   the call's value: an expected type, or an enclosing call's parameter (`Matching`).
+ * - The expected type bounds the call's result likewise, but only advises
+ *   (system/bounding/bounds.ts); rule 2 knows which variables stand at the result's top (`expect`),
+ *   and chooses among what consumes the call's value: an expected type, or an enclosing call's
+ *   parameter (`Matching`).
  * - A type argument written is taken as given: what is matched has it in place before matching, so
  *   `f<Int?>(o)` for `fn f<T>(x: T?)` matches `Int?` against `Int?`. A method's receiver gives its
  *   variables the same way, as Swift and Rust bind a method's `Self` (`matchReceiver`): matched
  *   exactly at every position, then given, so `xs.includes(none)` for an `Array<Int>` is a
  *   mismatch, never a reason to widen what `xs` is.
- * - A literal written as an argument gives a variable its literal type, fresh (fillings.ts), as
- *   it is where its parameter expects a literal of its base (`literalType`), else as its base.
+ * - A literal written as an argument gives a variable its literal type, fresh
+ *   (settling/fillings.ts), as it is where its parameter expects a literal of its base
+ *   (`literalType`), else as its base.
  * - A pack binds only what can stand for one, a tuple, `Unit` or a pack; a member parameter (`T in
  *   U`) only a type of one member of `U`, a literal of a member's base as that base, a value of
  *   several members noted as such (`severalMembers`), for the caller to narrow.
@@ -45,7 +48,7 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
 import type { InferenceSite, Matching, MatchKind, Written } from './matching.ts';
 import { numericLeaves } from './numeric-preferences.ts';
-import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settle.ts';
+import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settling/settle.ts';
 import { ConstraintSystem } from './system/index.ts';
 import { usesOf } from './system/uses.ts';
 import {
@@ -193,9 +196,9 @@ export class Inference {
   }
 
   /**
-   * Notes the call's `result`, so its variables at the top of it stand there (settle.ts rule 2),
-   * and bounds it by the type it is `expected` to give, which only advises: where the two
-   * disagree, nothing is bounded (bounds.ts).
+   * Notes the call's `result`, so its variables at the top of it stand there (settling/settle.ts
+   * rule 2), and bounds it by the type it is `expected` to give, which only advises: where the two
+   * disagree, nothing is bounded (system/bounding/bounds.ts).
    */
   expect(result: Type, expected: Type | undefined): void {
     this.#system.yields(this.open(result), expected);
@@ -234,8 +237,8 @@ export class Inference {
 
   /**
    * `type` with what is settled, and for the rest the expected type's choice where settling rule 2
-   * would take it (settle.ts), else the variable: what a postponed argument's result is expected to
-   * be, open in the system's variables, so what checks against it joins this system.
+   * would take it (settling/settle.ts), else the variable: what a postponed argument's result is
+   * expected to be, open in the system's variables, so what checks against it joins this system.
    */
   guided(type: Type, settling: Settling): Type {
     const settled = this.settledIn(type);
@@ -375,7 +378,10 @@ export class Inference {
     );
   }
 
-  /** Settles and fixes each variable `type`, open, mentions, as `settlingOf` says (settle.ts). */
+  /**
+   * Settles and fixes each variable `type`, open, mentions, as `settlingOf` says
+   * (settling/settle.ts).
+   */
   fixIn(type: Type, settlingOf: SettlingOf, site?: NodeOf<string>): void {
     for (const variable of openIn(type, this.#system.reading)) {
       this.#system.fix(variable, settlingOf, site);
@@ -389,7 +395,7 @@ export class Inference {
 
   /**
    * `type`, open, with what is taken as found in place, and for the rest the expected type's
-   * choice where settling's rule 2 would take it (settle.ts), else the variable itself.
+   * choice where settling's rule 2 would take it (settling/settle.ts), else the variable itself.
    */
   guidedIn(type: Type, settlingOf: SettlingOf): Type {
     return this.#system.guidedIn(type, settlingOf);
@@ -400,7 +406,7 @@ export class Inference {
     return this.#system.solved(type);
   }
 
-  /** `parameters` settled; one left out can't be inferred (settle.ts). */
+  /** `parameters` settled; one left out can't be inferred (settling/settle.ts). */
   settle(parameters: readonly OpenKey[], settling: Settling): ReadonlyMap<OpenKey, Type> {
     const variables = parameters.flatMap(
       (parameter) => this.#variables.variableOf(parameter) ?? [],

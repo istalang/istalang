@@ -1,7 +1,7 @@
 /**
  * Equality while inferring (§8.1): where a value must have a type exactly (invariant, `&`, a
  * spread's items, a pack, a witness), a declared type and a given one must be the very same, and
- * each variable the declared one holds is bound to what stands in its place (infer.ts).
+ * each variable the declared one holds is bound to what stands in its place (../../infer.ts).
  *
  * - A union matches as its members do: those written without a variable take theirs among the
  *   given ones, and its one member with variables takes what is left, so `none` given for a `T?`
@@ -20,18 +20,18 @@
  *   side is takes the other side.
  */
 
-import { unionOf } from '../algebra/index.ts';
-import { type AsIsRules, standsAsIs } from '../fitting/as-is.ts';
+import { unionOf } from '../../../algebra/index.ts';
+import { type AsIsRules, standsAsIs } from '../../../fitting/as-is.ts';
 import {
   matchFunctionParts,
   pairedConstraint,
   pairedParts,
   type TypePair,
-} from '../fitting/fit/paired-parts.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { openKeysIn, waitsOnFinding } from '../parts/type-parts.ts';
-import { partitionMembers, remainingMembers } from '../parts/union-partition.ts';
+} from '../../../fitting/fit/paired-parts.ts';
+import { sameNormalForm } from '../../../identity/identity.ts';
+import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
+import { openKeysIn } from '../../../parts/type-parts.ts';
+import { partitionMembers, remainingMembers } from '../../../parts/union-partition.ts';
 import {
   type Answer,
   answerFor,
@@ -42,11 +42,11 @@ import {
   pendingAnswer,
   someAnswer,
   yesAnswer,
-} from '../type/answers.ts';
-import type { AnyType, FunctionType, OpenKey, Type, UnionType } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
-import { typeChildren } from '../type/type-children.ts';
-import { relatedThroughParts } from './through-parts.ts';
+} from '../../../type/answers.ts';
+import type { AnyType, FunctionType, OpenKey, Type, UnionType } from '../../../type/index.ts';
+import { membersOf } from '../../../type/index.ts';
+import { typeChildren } from '../../../type/type-children.ts';
+import { relatedThroughParts, waitsOnFinding } from './through-parts.ts';
 
 /** What matching for equality needs of the inference it serves. */
 interface Equating {
@@ -75,7 +75,8 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
   const mentionsUnknown = (type: Type) => openKeysIn(type).some(equating.isUnknown);
   if (!mentionsUnknown(declared)) {
     // Equality is symmetric: the side holding the variables is matched as the declared one, as the
-    // expected type matches a result's (infer.ts `expect`); two holding none are the same set.
+    // expected type matches a result's (../../infer.ts `expect`); two holding none are the same
+    // set.
     return mentionsUnknown(given)
       ? equalTypes(given, declared, equating)
       : answerFor(standsAsIs(given, declared, equating.fitting));

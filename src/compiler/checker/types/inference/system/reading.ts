@@ -1,0 +1,157 @@
+/** What the system itself reads of its variables while solving and fixing: settled, solved and abandoned sets, the substitutions fixing proposes. Readers outside the system go through system-reading.ts. */
+
+import { type Substitution, substitute } from '../../parts/substitution.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
+import { membersOf, type OpenKey, type Type } from '../../type/index.ts';
+import { errorType } from '../../type/primitives.ts';
+import { hasBounds, type Settling, waitedOn } from '../settling/settle.ts';
+import { reachedFrom, type SystemReading, tentativeOf } from '../system-reading.ts';
+import { isAdvice } from '../variable-bounds.ts';
+
+/**
+ * The variables a value of `type` given the error type leaves nothing to bound
+ * (`CallSystem.abandon`): of those it mentions and every one they reach through their bounds and
+ * relations, those bounded by nothing; one bounded on its own still settles by its bounds,
+ * reporting what disagrees there.
+ */
+export function abandonedFrom(type: Type, reading: SystemReading): readonly OpenKey[] {
+  return [...reachedFrom([type], reading)].filter((variable) => {
+    const { equal, lower, upper } = reading.boundsOf(variable);
+    return equal === undefined && lower.length === 0 && upper.length === 0;
+  });
+}
+
+/**
+ * What `variable` is taken as found as: given, as a judged placeholder is, or fixed by an equality
+ * from the arguments, every variable that mentions fixed too (`SystemReading.fixedOf`); undefined
+ * while one isn't.
+ */
+export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type | undefined {
+  const { equal } = reading.boundsOf(variable);
+  const found =
+    reading.givenOf(variable) ?? (equal === undefined || isAdvice(equal) ? undefined : equal.type);
+  if (found === undefined) {
+    return undefined;
+  }
+  const inside = new Map<OpenKey, Type>();
+  for (const other of openKeysIn(found).filter(reading.isVariable)) {
+    const fixed = reading.fixedOf(other);
+    if (fixed === undefined) {
+      return undefined;
+    }
+    inside.set(other, fixed);
+  }
+  return inside.size === 0 ? found : substitute(found, inside, reading.fitting);
+}
+
+/**
+ * `type` with every variable as `solved` has it, the error type for one it hasn't. `solved` holds
+ * every variable of the scope and each record is solved through it, so it is copied only where
+ * `type` mentions one it lacks.
+ */
+export function solvedIn(
+  type: Type,
+  solved: ReadonlyMap<OpenKey, Type> | undefined,
+  reading: SystemReading,
+): Type {
+  const unsolved = openKeysIn(type).filter(
+    (variable) => reading.isVariable(variable) && solved?.has(variable) !== true,
+  );
+  if (unsolved.length === 0) {
+    return solved === undefined ? type : substitute(type, solved, reading.fitting);
+  }
+  const each = new Map(solved);
+  for (const variable of unsolved) {
+    each.set(variable, errorType);
+  }
+  return substitute(type, each, reading.fitting);
+}
+
+/**
+ * What only a default decides of the variables `type` reaches (`reachedFrom`): each one not fixed,
+ * bounded by nothing and related to nothing, by the default it settles to (settle.ts rule 5), as
+ * `settlingOf` says; nothing a call could choose by until the scope settles.
+ */
+export function defaultsIn(
+  type: Type,
+  reading: SystemReading,
+  settlingOf: (variable: OpenKey) => Settling,
+): ReadonlyMap<OpenKey, Type> {
+  const fixed = fixedSubstitution(reading, reading.variables());
+  const defaults = new Map<OpenKey, Type>();
+  for (const variable of reachedFrom([type], reading)) {
+    const { below, above } = reading.relatedOf(variable);
+    const isFree =
+      !hasBounds(reading.boundsOf(variable)) &&
+      below.length === 0 &&
+      above.length === 0 &&
+      reading.fixedOf(variable) === undefined;
+    const fallback = isFree ? settlingOf(variable).defaultOf(variable, fixed) : undefined;
+    if (fallback !== undefined) {
+      defaults.set(variable, fallback);
+    }
+  }
+  return defaults;
+}
+
+/** What has been found so far for `variables`, as a substitution: the types given, else tentative. */
+export function tentativeSubstitution(
+  reading: SystemReading,
+  variables: Iterable<OpenKey>,
+): Substitution {
+  const found = new Map<OpenKey, Type>();
+  for (const variable of variables) {
+    const type = reading.givenOf(variable) ?? tentativeOf(variable, reading);
+    if (type !== undefined) {
+      found.set(variable, type);
+    }
+  }
+  return found;
+}
+
+/**
+ * What settling `variable` waits on, not fixed yet, as settling them all would order them (settle.ts
+ * `waitedOn`).
+ */
+export function settledBefore(variable: OpenKey, reading: SystemReading): readonly OpenKey[] {
+  return waitedOn(variable, reading).filter(
+    (other) => reading.isVariable(other) && reading.fixedOf(other) === undefined,
+  );
+}
+
+/** What is taken as found of `variables` so far, given or fixed (`fixedOf`), as a substitution. */
+export function fixedSubstitution(
+  reading: SystemReading,
+  variables: Iterable<OpenKey>,
+): Substitution {
+  const found = new Map<OpenKey, Type>();
+  for (const variable of variables) {
+    const type = reading.fixedOf(variable);
+    if (type !== undefined) {
+      found.set(variable, type);
+    }
+  }
+  return found;
+}
+
+/** The variables of the system standing at the top of `result`: it itself, or a member of it. */
+export function atTopOf(result: Type, reading: SystemReading): ReadonlySet<OpenKey> {
+  return new Set(
+    membersOf(result).flatMap((member) =>
+      member.kind === 'variable' && reading.isVariable(member.variable) ? [member.variable] : [],
+    ),
+  );
+}
+
+/** What `solved` settled each of `variables` to, those it couldn't left out. */
+export function settledAmong(
+  solved: ReadonlyMap<OpenKey, Type>,
+  variables: readonly OpenKey[],
+): ReadonlyMap<OpenKey, Type> {
+  return new Map(
+    variables.flatMap((variable) => {
+      const type = solved.get(variable);
+      return type === undefined ? [] : [[variable, type] as const];
+    }),
+  );
+}

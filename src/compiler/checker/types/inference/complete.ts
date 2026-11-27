@@ -1,7 +1,7 @@
 /**
- * Finishing inference (§8.1): each parameter settled by the one policy (settle.ts), its default
- * read with what is settled before it. The first parameter left unsettled, or one whose bounds
- * disagreed, can't be inferred; calls and literals report it alike.
+ * Finishing inference (§8.1): each parameter settled by the one policy (settling/settle.ts), its
+ * default read with what is settled before it. The first parameter left unsettled, or one whose
+ * bounds disagreed, can't be inferred; calls and literals report it alike.
  */
 
 import type {
@@ -14,7 +14,7 @@ import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { defaultArgument } from '../written/type-arguments.ts';
 import type { Inference } from './infer.ts';
-import type { Settling } from './settle.ts';
+import type { Settling } from './settling/settle.ts';
 
 export type Completion =
   | {
@@ -26,7 +26,7 @@ export type Completion =
 
 /**
  * Whether a type may stand for a parameter, its constraints met; a declaration's parameters admit
- * anything unless the caller can say (rule 2 of settle.ts asks it).
+ * anything unless the caller can say (rule 2 of settling/settle.ts asks it).
  */
 export type Admits = (parameter: TypeParameter, type: Type) => boolean;
 

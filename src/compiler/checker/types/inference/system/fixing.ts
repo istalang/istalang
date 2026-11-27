@@ -4,30 +4,29 @@
  * system as it stands, through its `reading` and settling `view`, and fixes what it settles through
  * `fixAs`, an equality its own call requires, so what is learned later agrees with it or conflicts.
  * The system's own methods are these (index.ts).
+ *
+ * Postponed placeholders stuck because none of them knows yet what is expected of it (i2-scope.md
+ * §3) are fixed as Kotlin fixes a variable a postponed argument is stuck on: by its bounds free of
+ * the placeholders (`fixingToward`), so fixing proposes and the system fixes (../infer.ts
+ * `fixToward`).
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { Substitution } from '../../parts/substitution.ts';
 import { substitute } from '../../parts/substitution.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
-import { fixingToward } from '../fixing-toward.ts';
 import {
   expectedChoiceOf,
+  hasBounds,
   type Settling,
   type SettlingOf,
   type SettlingView,
   settleOne,
-} from '../settle.ts';
-import {
-  defaultsIn,
-  fixedIn,
-  fixedSubstitution,
-  openIn,
-  type SystemReading,
-  settledBefore,
-  settlingViewOf,
-  tentativeSubstitution,
-} from '../system-reading.ts';
-import { mentionedBy } from '../variable-bounds.ts';
+} from '../settling/settle.ts';
+import { fixedIn, openIn, type SystemReading, settlingViewOf } from '../system-reading.ts';
+import { type Bound, mentionedBy } from '../variable-bounds.ts';
+import { defaultsIn, fixedSubstitution, settledBefore, tentativeSubstitution } from './reading.ts';
 
 /** What fixing reads of a system, and how it fixes a variable. */
 export interface Fixing {
@@ -92,7 +91,7 @@ export function fixDefaultsIn(
 
 /**
  * Fixes what the placeholders `waiting`, open, wait on, by what bounds it that mentions no variable
- * (fixing-toward.ts `fixingToward`); whether anything was.
+ * (system/fixing.ts `fixingToward`); whether anything was.
  */
 export function fixTowardIn(
   { reading, fixAs }: Fixing,
@@ -123,4 +122,85 @@ export function guidedThrough(fixing: Fixing, type: Type, settlingOf: SettlingOf
     }
   }
   return guide.size === 0 ? fixed : substitute(fixed, guide, reading.fitting);
+}
+
+/**
+ * What to fix the variables placeholders `waiting` wait on to, when none of them knows yet what is
+ * expected of it (i2-scope.md §3), as Kotlin's inference fixes a variable a postponed argument is
+ * stuck on: each one not fixed yet whose bounds mention a variable a placeholder is related to,
+ * or that such a variable's bounds mention, settled by its other bounds, what the variables they
+ * mention tell so far in their place, so a sibling of a type of its own tells the placeholders
+ * theirs: `[Ok(1)]` beside an `Array<Result<Int, String>>` for one `T`, and `[]` beside `[1]` and
+ * `[2, 3]` their `Array<Int>`.
+ */
+function fixingToward(
+  waiting: readonly OpenKey[],
+  reading: SystemReading,
+  view: SettlingView,
+  settlingOf: (variable: OpenKey) => Settling,
+): ReadonlyMap<OpenKey, Type> {
+  const near = new Set(waiting);
+  for (const placeholder of waiting) {
+    const { below, above } = reading.relatedOf(placeholder);
+    for (const related of [...below, ...above]) {
+      near.add(related);
+    }
+  }
+  const mentionedNear = new Set([...near].flatMap((each) => mentionedBy(reading.boundsOf(each))));
+  // What every variable tells so far is read only once one turns out stuck, as few do.
+  let told: Substitution | undefined;
+  const toldSoFar = (): Substitution => {
+    told ??= tentativeSubstitution(reading, reading.variables());
+    return told;
+  };
+  const isStuck = (variable: OpenKey) =>
+    !near.has(variable) &&
+    (mentionedNear.has(variable) ||
+      mentionedBy(reading.boundsOf(variable)).some((key) => near.has(key))) &&
+    reading.fixedOf(variable) === undefined;
+  const fixing = new Map<OpenKey, Type>();
+  for (const variable of reading.variables()) {
+    const type = isStuck(variable)
+      ? settledByFree(variable, settlingOf(variable), { near, view, told: toldSoFar })
+      : undefined;
+    if (type !== undefined && !openKeysIn(type).some(reading.isVariable)) {
+      fixing.set(variable, type);
+    }
+  }
+  return fixing;
+}
+
+/**
+ * What `variable` settles to by its bounds that mention nothing `near`, what the variables they
+ * mention tell so far in their place; undefined where none is free.
+ */
+function settledByFree(
+  variable: OpenKey,
+  settling: Settling,
+  { near, view, told }: StuckFixing,
+): Type | undefined {
+  const isFree = ({ type }: Bound) => !openKeysIn(type).some((key) => near.has(key));
+  const { equal, lower, upper } = view.boundsOf(variable);
+  const free = {
+    equal: equal !== undefined && isFree(equal) ? equal : undefined,
+    lower: lower.filter(isFree),
+    upper: upper.filter(isFree),
+  };
+  if (!hasBounds(free)) {
+    return undefined;
+  }
+  const freeView = {
+    ...view,
+    boundsOf: (each: OpenKey) => (each === variable ? free : view.boundsOf(each)),
+  };
+  return settleOne(variable, told(), freeView, settling);
+}
+
+/** What fixing a stuck variable reads (`fixingToward`). */
+interface StuckFixing {
+  /** The placeholders waiting, and the variables they are related to. */
+  readonly near: ReadonlySet<OpenKey>;
+  readonly view: SettlingView;
+  /** What every variable tells so far. */
+  readonly told: () => Substitution;
 }

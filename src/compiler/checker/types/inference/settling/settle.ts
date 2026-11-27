@@ -1,6 +1,6 @@
 /**
  * Settling (§8.1): the type each parameter an inference is finding takes from its bounds
- * (bounds.ts), by one policy, in order:
+ * (system/bounding/bounds.ts), by one policy, in order:
  *
  * 1. an equality;
  * 2. inside the result only, the expected type's choice: an upper bound it gave that every lower
@@ -22,16 +22,14 @@
  * read with what is settled; those mentioning each other are settled in the order declared.
  */
 
-import type { TypedProducer } from '../fitting/producer.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { type Substitution, substitute } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
-import type { OpenKey, Type } from '../type/index.ts';
-import type { QualifierParameter } from '../type/mark-orders.ts';
-import { errorType } from '../type/primitives.ts';
-import type { TypeRules } from '../type/type-rules.ts';
-import { aggregateGuides } from './aggregate-agreement.ts';
-import { closedBounds, withRelatives } from './settled-bounds.ts';
+import type { TypedProducer } from '../../fitting/producer.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import { type Substitution, substitute } from '../../parts/substitution.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
+import type { OpenKey, Type } from '../../type/index.ts';
+import type { QualifierParameter } from '../../type/mark-orders.ts';
+import { errorType } from '../../type/primitives.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 import {
   type Bound,
   fromConsumer,
@@ -42,8 +40,10 @@ import {
   type Related,
   requirementsOf,
   type VariableBounds,
-} from './variable-bounds.ts';
-import type { CallVariables } from './variables.ts';
+} from '../variable-bounds.ts';
+import type { CallVariables } from '../variables.ts';
+import { aggregateGuides } from './aggregate-agreement.ts';
+import { closedBounds, withRelatives } from './settled-bounds.ts';
 
 /** What settling asks of the program for a parameter. */
 export interface Settling {
@@ -91,7 +91,10 @@ export interface SettlingView {
   ) => Type | undefined;
   /** What a parameter no bound settles falls back to: the error type or `Never` it met. */
   readonly fallbackOf: (parameter: OpenKey) => Type | undefined;
-  /** The parameters `parameter` is bounded below by, and those it bounds above (bounds.ts). */
+  /**
+   * The parameters `parameter` is bounded below by, and those it bounds above
+   * (system/bounding/bounds.ts).
+   */
   readonly relatedOf: (parameter: OpenKey) => Related;
 }
 
@@ -184,7 +187,7 @@ export function hasBounds({ equal, lower, upper }: VariableBounds): boolean {
 
 /**
  * Whether `bounds` hold a bound of their variable's own, which a variable above it waits for it to
- * settle by: any but an item apart's (variable-bounds.ts), which bounds nothing settling reads
+ * settle by: any but an item apart's (../variable-bounds.ts), which bounds nothing settling reads
  * first, its variable settling from above.
  */
 function hasOwnBounds(bounds: VariableBounds): boolean {
@@ -226,8 +229,8 @@ export function settleOne(
     settled,
     callOf: view.callOf,
   });
-  // Items apart (variable-bounds.ts) settle on what takes them where something does, judged there
-  // after.
+  // Items apart (../variable-bounds.ts) settle on what takes them where something does, judged
+  // there after.
   const isTaken = related.equal !== undefined || related.upper.length > 0;
   const bounds = isTaken
     ? { ...related, lower: related.lower.filter(({ isApart }) => isApart !== true) }

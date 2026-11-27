@@ -1,10 +1,10 @@
 /**
  * The inference of the calls and literals of one constraint scope (design.md §4,
  * wiring/body/constraint-scope.ts), as one system of their variables (../variables.ts): the bounds
- * matching gives them (../bounds.ts, ../relate.ts, ../equal.ts), the types given some outright, the
- * notes a failed or partial match leaves, and settling them (../settle.ts). Inference (../infer.ts)
- * speaks for one call in its parameters' names; this class meets only the variables standing for
- * them.
+ * matching gives them (bounding/bounds.ts, relating/relate.ts, relating/equal.ts), the types given
+ * some outright, the notes a failed or partial match leaves, and settling them
+ * (../settling/settle.ts). Inference (../infer.ts) speaks for one call in its parameters' names;
+ * this class meets only the variables standing for them.
  *
  * - A candidate's system starts as a copy of its scope's (`joining`), so each candidate a call
  *   chooses among matches in a system of its own and leaves the scope untouched; the chosen one's
@@ -31,20 +31,14 @@ import { openKeysIn } from '../../parts/type-parts.ts';
 import { budgetReadingOf } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
-import { VariableBinding } from '../binding.ts';
-import { BoundStore } from '../bounds.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
-import { MatchNotes } from '../notes.ts';
-import { type Settling, type SettlingOf, type SettlingView, settleAll } from '../settle.ts';
 import {
-  abandonedFrom,
-  atTopOf,
-  fixedByBounds,
-  type SystemReading,
-  settlingViewOf,
-  solvedIn,
-  tentativeSubstitution,
-} from '../system-reading.ts';
+  type Settling,
+  type SettlingOf,
+  type SettlingView,
+  settleAll,
+} from '../settling/settle.ts';
+import { type SystemReading, settlingViewOf } from '../system-reading.ts';
 import {
   type BoundUse,
   fixedBound,
@@ -52,6 +46,9 @@ import {
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
+import { VariableBinding } from './bounding/binding.ts';
+import { BoundStore } from './bounding/bounds.ts';
+import { MatchNotes } from './bounding/notes.ts';
 import {
   expectedChoiceIn,
   type Fixing,
@@ -60,6 +57,13 @@ import {
   fixVariable,
   guidedThrough,
 } from './fixing.ts';
+import {
+  abandonedFrom,
+  atTopOf,
+  fixedByBounds,
+  solvedIn,
+  tentativeSubstitution,
+} from './reading.ts';
 import { boundRulesOf, conversionRulesOf, equalityOf, type SystemOperations } from './rules.ts';
 import { Solution } from './solution.ts';
 import { settlesOn } from './uses.ts';
@@ -307,7 +311,7 @@ export class ConstraintSystem {
     return this.#solution?.solved(type, this.reading) ?? solvedIn(type, undefined, this.reading);
   }
 
-  /** What matching noted of the variables beside their bounds (../notes.ts). */
+  /** What matching noted of the variables beside their bounds (bounding/notes.ts). */
   get notes(): Pick<MatchNotes, 'conflicts' | 'severalMembers' | 'waits'> {
     return this.#notes;
   }

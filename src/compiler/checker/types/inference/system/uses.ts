@@ -1,16 +1,16 @@
 /**
  * Whether a set of a body local's uses leaves it one type (proposal 21, Rule 3), as the system
  * itself would decide it, so a report of uses that disagree names them by the one definition: each
- * use's bound added in turn as the store checks bounds against each other (../bounds.ts), then the
- * variable settled as settling settles one (../settle.ts `settleOne`). A use's call is dropped, so
- * every bound is checked against every other, as the uses of one local are.
+ * use's bound added in turn as the store checks bounds against each other (bounding/bounds.ts),
+ * then the variable settled as settling settles one (../settling/settle.ts `settleOne`). A use's
+ * call is dropped, so every bound is checked against every other, as the uses of one local are.
  */
 
 import type { OpenKey } from '../../type/index.ts';
-import type { BoundStore } from '../bounds.ts';
-import { type Settling, type SettlingView, settleOne } from '../settle.ts';
+import { type Settling, type SettlingView, settleOne } from '../settling/settle.ts';
 import type { SystemReading } from '../system-reading.ts';
 import { type BoundUse, usesIn } from '../variable-bounds.ts';
+import type { BoundStore } from './bounding/bounds.ts';
 
 /** The uses that bound `variable` in `reading`, each bound in its role, the refused among them. */
 export function usesOf(reading: SystemReading, variable: OpenKey): readonly BoundUse[] {

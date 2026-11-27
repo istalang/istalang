@@ -142,11 +142,11 @@ function fittingInstantiations(
 /**
  * The instantiations of `trait` a value of `found` may meet, each of its parameters found by what
  * the type is or by its witnesses' signatures, none sought (the banner): what inference relates a
- * value through where an `any` type is expected (types/inference/relate.ts). Of a type holding no
- * type parameter, those it meets, kept (`kept`); of a nominal type holding some, inference's
- * variables among them, those its declaration's own instance is proposed, kept alike, its type
- * arguments put in: whether it meets one is judged once they are known, a witness's own constraints
- * and the instantiation it is declared for among what decides it.
+ * value through where an `any` type is expected (types/inference/system/relating/relate.ts). Of a
+ * type holding no type parameter, those it meets, kept (`kept`); of a nominal type holding some,
+ * inference's variables among them, those its declaration's own instance is proposed, kept alike,
+ * its type arguments put in: whether it meets one is judged once they are known, a witness's own
+ * constraints and the instantiation it is declared for among what decides it.
  */
 export function proposedInstantiations(
   checker: CheckerContext,

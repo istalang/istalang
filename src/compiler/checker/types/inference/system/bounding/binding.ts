@@ -1,29 +1,29 @@
 /**
  * Bounding a system's variables by what a match finds (system/index.ts): a type a variable is given
  * is a lower bound, one where it gives an upper bound, one it must be exactly an equality, each of
- * the origin the match is of, and each as its variable is filled (fillings.ts): a pack only by what
- * stands for one, a member variable only by a type of one member of its union. A receiver's match
- * binds exactly; a written literal's base bound gives its literal type, fresh; a struct literal's
- * shape builds what it settles to (§5.2). A bound that disagrees, or a value of several members,
- * tells the system, which notes it where the whole match fails; `Never` and the error type are
- * noted where they meet one.
+ * the origin the match is of, and each as its variable is filled (../../settling/fillings.ts): a
+ * pack only by what stands for one, a member variable only by a type of one member of its union. A
+ * receiver's match binds exactly; a written literal's base bound gives its literal type, fresh; a
+ * struct literal's shape builds what it settles to (§5.2). A bound that disagrees, or a value of
+ * several members, tells the system, which notes it where the whole match fails; `Never` and the
+ * error type are noted where they meet one.
  */
 
-import type { Fitting } from '../fitting/fit/index.ts';
-import { type Joining, joinOf } from '../fitting/join.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { type Substitution, substitute } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
-import { fillsPack, isPack } from '../type/function-types.ts';
-import type { OpenKey, Type } from '../type/index.ts';
-import { openKeyType } from '../type/index.ts';
-import { baseOf, isPrimitive } from '../type/primitives.ts';
+import type { Fitting } from '../../../fitting/fit/index.ts';
+import { type Joining, joinOf } from '../../../fitting/join.ts';
+import { sameNormalForm } from '../../../identity/identity.ts';
+import { type Substitution, substitute } from '../../../parts/substitution.ts';
+import { openKeysIn } from '../../../parts/type-parts.ts';
+import { fillsPack, isPack } from '../../../type/function-types.ts';
+import type { OpenKey, Type } from '../../../type/index.ts';
+import { openKeyType } from '../../../type/index.ts';
+import { baseOf, isPrimitive } from '../../../type/primitives.ts';
+import type { Matching } from '../../matching.ts';
+import { fillingOf, loweredTypes, sameMember } from '../../settling/fillings.ts';
+import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
+import type { CallVariables } from '../../variables.ts';
 import type { BoundStore } from './bounds.ts';
-import { fillingOf, loweredTypes, sameMember } from './fillings.ts';
-import type { Matching } from './matching.ts';
 import type { MatchNotes } from './notes.ts';
-import type { Bound, BoundUse, LowerBound } from './variable-bounds.ts';
-import type { CallVariables } from './variables.ts';
 
 /** What bounding a system's variables reads and writes of it. */
 interface BindingTarget {
@@ -37,7 +37,7 @@ interface BindingTarget {
   readonly isHeldOpen: (variable: OpenKey) => boolean;
   /**
    * Whether a use a body's local refuses, its bound disagreeing with the earlier uses', is noted
-   * rather than failing the match (infer.ts `notesConflictingUses`).
+   * rather than failing the match (../../infer.ts `notesConflictingUses`).
    */
   readonly notesConflictingUses: boolean;
   /** What has been found so far for `variables`, as a substitution of them. */
@@ -129,8 +129,8 @@ export class VariableBinding {
   }
 
   /**
-   * The type `lower` bounds of `variable` join to (fillings.ts), by its order where it stands for a
-   * mark or a sendability (types/type/mark-orders.ts).
+   * The type `lower` bounds of `variable` join to (../../settling/fillings.ts), by its order where
+   * it stands for a mark or a sendability (types/type/mark-orders.ts).
    */
   join(variable: OpenKey, lower: readonly LowerBound[], upper: readonly Bound[]): Type | undefined {
     const order = this.#target.fitting.qualifierOf(variable)?.order;
@@ -175,7 +175,9 @@ export class VariableBinding {
     return false;
   }
 
-  /** What `given` fills `variable` with (fillings.ts), several members noted as such. */
+  /**
+   * What `given` fills `variable` with (../../settling/fillings.ts), several members noted as such.
+   */
   #filling(variable: OpenKey, given: Type): Type | undefined {
     const { fitting } = this.#target;
     const union = this.#memberUnionOf(variable);

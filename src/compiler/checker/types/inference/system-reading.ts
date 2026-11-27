@@ -8,15 +8,13 @@
 import type { Fitting } from '../fitting/fit/index.ts';
 import { fitOf, matchConversion } from '../fitting/fit/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { type Substitution, substitute } from '../parts/substitution.ts';
+import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import { declaresDefault } from '../type/field-defaults.ts';
 import type { OpenKey, Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
-import { aggregateGuides, constructionVariable } from './aggregate-agreement.ts';
-import { hasBounds, type Settling, type SettlingView, waitedOn } from './settle.ts';
-import { shapeExpected } from './shape-expectations.ts';
+import { aggregateGuides, constructionVariable } from './settling/aggregate-agreement.ts';
+import { hasBounds, type SettlingView } from './settling/settle.ts';
+import { shapeExpected, takesShape } from './shape-expectations.ts';
 import {
   type Bound,
   type BoundUse,
@@ -42,9 +40,9 @@ export interface SystemReading {
    */
   readonly fixedOf: (variable: OpenKey) => Type | undefined;
   readonly boundsOf: (variable: OpenKey) => VariableBounds;
-  /** The variables `variable` is related to (bounds.ts). */
+  /** The variables `variable` is related to (system/bounding/bounds.ts). */
   readonly relatedOf: (variable: OpenKey) => Related;
-  /** The type `lower` bounds of `variable` join to (fillings.ts). */
+  /** The type `lower` bounds of `variable` join to (settling/fillings.ts). */
   readonly join: (
     variable: OpenKey,
     lower: readonly LowerBound[],
@@ -52,23 +50,13 @@ export interface SystemReading {
   ) => Type | undefined;
   /** What `variable` falls back to where no bound settles it: the error type or `Never` it met. */
   readonly fallbackOf: (variable: OpenKey) => Type | undefined;
-  /** The uses a body local's `variable` refused, noted rather than failing (binding.ts). */
+  /**
+   * The uses a body local's `variable` refused, noted rather than failing
+   * (system/bounding/binding.ts).
+   */
   readonly refusedOf: (variable: OpenKey) => readonly BoundUse[];
   /** The system's variables. */
   readonly variables: () => Iterable<OpenKey>;
-}
-
-/**
- * The variables a value of `type` given the error type leaves nothing to bound
- * (`CallSystem.abandon`): of those it mentions and every one they reach through their bounds and
- * relations, those bounded by nothing; one bounded on its own still settles by its bounds,
- * reporting what disagrees there.
- */
-export function abandonedFrom(type: Type, reading: SystemReading): readonly OpenKey[] {
-  return [...reachedFrom([type], reading)].filter((variable) => {
-    const { equal, lower, upper } = reading.boundsOf(variable);
-    return equal === undefined && lower.length === 0 && upper.length === 0;
-  });
 }
 
 /**
@@ -76,7 +64,7 @@ export function abandonedFrom(type: Type, reading: SystemReading): readonly Open
  * once, as they are reached, so a search stops at the one it looks for; of those `passes` refuses,
  * none they reach.
  */
-function* reachedFrom(
+export function* reachedFrom(
   types: readonly Type[],
   reading: SystemReading,
   passes: (variable: OpenKey) => boolean = () => true,
@@ -102,7 +90,8 @@ export function tentativeOf(variable: OpenKey, reading: SystemReading): Type | u
     return equal.type;
   }
   if (lower.length > 0) {
-    // A variable a bound mentions may be fixed already (fixing-toward.ts), which tells the bound more.
+    // A variable a bound mentions may be fixed already (system/fixing.ts), which tells the bound
+    // more.
     const fixedLower = lower.map((bound) => ({ ...bound, type: fixedIn(bound.type, reading) }));
     return reading.join(variable, fixedLower, upper);
   }
@@ -139,73 +128,6 @@ export function tentativeIn(
   return found.size === 0 ? type : substitute(type, found, reading.fitting);
 }
 
-/**
- * What `variable` is taken as found as: given, as a judged placeholder is, or fixed by an equality
- * from the arguments, every variable that mentions fixed too (`SystemReading.fixedOf`); undefined
- * while one isn't.
- */
-export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type | undefined {
-  const { equal } = reading.boundsOf(variable);
-  const found =
-    reading.givenOf(variable) ?? (equal === undefined || isAdvice(equal) ? undefined : equal.type);
-  if (found === undefined) {
-    return undefined;
-  }
-  const inside = new Map<OpenKey, Type>();
-  for (const other of openKeysIn(found).filter(reading.isVariable)) {
-    const fixed = reading.fixedOf(other);
-    if (fixed === undefined) {
-      return undefined;
-    }
-    inside.set(other, fixed);
-  }
-  return inside.size === 0 ? found : substitute(found, inside, reading.fitting);
-}
-
-/**
- * `type` with every variable as `solved` has it, the error type for one it hasn't. `solved` holds
- * every variable of the scope and each record is solved through it, so it is copied only where
- * `type` mentions one it lacks.
- */
-export function solvedIn(
-  type: Type,
-  solved: ReadonlyMap<OpenKey, Type> | undefined,
-  reading: SystemReading,
-): Type {
-  const unsolved = openKeysIn(type).filter(
-    (variable) => reading.isVariable(variable) && solved?.has(variable) !== true,
-  );
-  if (unsolved.length === 0) {
-    return solved === undefined ? type : substitute(type, solved, reading.fitting);
-  }
-  const each = new Map(solved);
-  for (const variable of unsolved) {
-    each.set(variable, errorType);
-  }
-  return substitute(type, each, reading.fitting);
-}
-
-/**
- * Whether `target` takes a struct literal of shape `shape` (§5.2): a struct, not a shape, whose
- * fields as a shape the literal's fit, those it leaves out having defaults.
- */
-export function takesShape(target: Type, shape: Type, fitting: Fitting): boolean {
-  const fields = shapeTaking(target, shape, fitting);
-  return fields !== undefined && fitOf(shape, fields, fitting) !== undefined;
-}
-
-/**
- * The fields of `target`, a struct, a literal of `shape` must give, as a shape: those it gives, and
- * those without a default (§5.2); undefined for a target that is no struct.
- */
-export function shapeTaking(target: Type, shape: Type, fitting: Fitting): Type | undefined {
-  if (shape.kind !== 'anonymous' || target.kind !== 'nominal') {
-    return undefined;
-  }
-  const given = new Set(shape.fields.map(({ name }) => name));
-  return fitting.shapeOf(target, (field) => given.has(field.name) || !declaresDefault(field));
-}
-
 /** The variables of the system `type` mentions that aren't taken as found yet. */
 export function openIn(type: Type, reading: SystemReading): readonly OpenKey[] {
   return openKeysIn(type).filter(
@@ -232,33 +154,6 @@ export function waitsOn(inputs: Type, given: readonly Type[], reading: SystemRea
     }
   }
   return false;
-}
-
-/**
- * What only a default decides of the variables `type` reaches (`reachedFrom`): each one not fixed,
- * bounded by nothing and related to nothing, by the default it settles to (settle.ts rule 5), as
- * `settlingOf` says; nothing a call could choose by until the scope settles.
- */
-export function defaultsIn(
-  type: Type,
-  reading: SystemReading,
-  settlingOf: (variable: OpenKey) => Settling,
-): ReadonlyMap<OpenKey, Type> {
-  const fixed = fixedSubstitution(reading, reading.variables());
-  const defaults = new Map<OpenKey, Type>();
-  for (const variable of reachedFrom([type], reading)) {
-    const { below, above } = reading.relatedOf(variable);
-    const isFree =
-      !hasBounds(reading.boundsOf(variable)) &&
-      below.length === 0 &&
-      above.length === 0 &&
-      reading.fixedOf(variable) === undefined;
-    const fallback = isFree ? settlingOf(variable).defaultOf(variable, fixed) : undefined;
-    if (fallback !== undefined) {
-      defaults.set(variable, fallback);
-    }
-  }
-  return defaults;
 }
 
 /** `type` with each variable taken as found (`fixedOf`) in place, the rest left. */
@@ -340,47 +235,10 @@ function siblingType(variable: OpenKey, reading: SystemReading): Type | undefine
   return reading.join(variable, closed, upper);
 }
 
-/** What has been found so far for `variables`, as a substitution: the types given, else tentative. */
-export function tentativeSubstitution(
-  reading: SystemReading,
-  variables: Iterable<OpenKey>,
-): Substitution {
-  const found = new Map<OpenKey, Type>();
-  for (const variable of variables) {
-    const type = reading.givenOf(variable) ?? tentativeOf(variable, reading);
-    if (type !== undefined) {
-      found.set(variable, type);
-    }
-  }
-  return found;
-}
-
 /**
- * What settling `variable` waits on, not fixed yet, as settling them all would order them (settle.ts
- * `waitedOn`).
+ * What settling reads of a system (settling/settle.ts), `atTop` its variables at the top of the
+ * result.
  */
-export function settledBefore(variable: OpenKey, reading: SystemReading): readonly OpenKey[] {
-  return waitedOn(variable, reading).filter(
-    (other) => reading.isVariable(other) && reading.fixedOf(other) === undefined,
-  );
-}
-
-/** What is taken as found of `variables` so far, given or fixed (`fixedOf`), as a substitution. */
-export function fixedSubstitution(
-  reading: SystemReading,
-  variables: Iterable<OpenKey>,
-): Substitution {
-  const found = new Map<OpenKey, Type>();
-  for (const variable of variables) {
-    const type = reading.fixedOf(variable);
-    if (type !== undefined) {
-      found.set(variable, type);
-    }
-  }
-  return found;
-}
-
-/** What settling reads of a system (settle.ts), `atTop` its variables at the top of the result. */
 export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKey>): SettlingView {
   const { fitting } = reading;
   return {
@@ -396,28 +254,6 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
     fallbackOf: reading.fallbackOf,
     relatedOf: reading.relatedOf,
   };
-}
-
-/** The variables of the system standing at the top of `result`: it itself, or a member of it. */
-export function atTopOf(result: Type, reading: SystemReading): ReadonlySet<OpenKey> {
-  return new Set(
-    membersOf(result).flatMap((member) =>
-      member.kind === 'variable' && reading.isVariable(member.variable) ? [member.variable] : [],
-    ),
-  );
-}
-
-/** What `solved` settled each of `variables` to, those it couldn't left out. */
-export function settledAmong(
-  solved: ReadonlyMap<OpenKey, Type>,
-  variables: readonly OpenKey[],
-): ReadonlyMap<OpenKey, Type> {
-  return new Map(
-    variables.flatMap((variable) => {
-      const type = solved.get(variable);
-      return type === undefined ? [] : [[variable, type] as const];
-    }),
-  );
 }
 
 /**

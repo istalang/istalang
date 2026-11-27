@@ -5,10 +5,10 @@
  * position, whatever the left side is, known now or a type parameter's: the inference advises the
  * literal it holds its own base less that (types/inference/system/rules.ts), so literals of several
  * bases taken out at one position (`0 | ""`) each advise their own. Advice only advises
- * (types/inference/bounds.ts), and only a fresh literal takes it: `1` agrees with `Int - 0` and
- * settles keeping its literal type, so the whole is then told apart from `(0, 0)`; `0` disagrees,
- * the advice is set aside, and it settles to its base, the whole deciding. No element is required
- * to avoid what is taken out, which only the whole must.
+ * (types/inference/system/bounding/bounds.ts), and only a fresh literal takes it: `1` agrees with
+ * `Int - 0` and settles keeping its literal type, so the whole is then told apart from `(0, 0)`;
+ * `0` disagrees, the advice is set aside, and it settles to its base, the whole deciding. No
+ * element is required to avoid what is taken out, which only the whole must.
  */
 
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';

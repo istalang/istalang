@@ -35,7 +35,7 @@
 import type { PostponedMember, ScopeMember } from '../../contexts/scopes.ts';
 import { builtFrom, expectedFunction } from '../../types/fitting/expected.ts';
 import { Inference } from '../../types/inference/infer.ts';
-import type { SettlingOf } from '../../types/inference/settle.ts';
+import type { SettlingOf } from '../../types/inference/settling/settle.ts';
 import { computedTypesIn } from '../../types/parts/type-parts.ts';
 import { formDecidedBy, isComputed } from '../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
