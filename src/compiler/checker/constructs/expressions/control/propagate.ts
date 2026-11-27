@@ -7,8 +7,8 @@
 
 import type { Propagate } from '../../../../syntax/expressions/control/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { PropagationExit } from '../../../contexts/body/propagation.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { PropagationExit } from '../../../surface/body/propagation.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';

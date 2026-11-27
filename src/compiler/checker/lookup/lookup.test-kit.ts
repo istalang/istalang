@@ -22,7 +22,7 @@ import type { Identifier } from '../../syntax/tree/node.ts';
 import { nodesUnder } from '../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import { type Checker, checkProgram } from '../check.ts';
-import type { FunctionNaming, ResolvedSite } from '../surface/calls/call-sites.ts';
+import type { FunctionNaming, ResolvedSite } from '../contexts/calls/call-sites.ts';
 
 export function checkedMain(text: string, imported: Readonly<Record<string, string>> = {}) {
   const program = stdProgramOf({ 'main.ista': text, ...imported });

@@ -21,9 +21,9 @@ import {
   unaryOperators,
 } from '../../../../syntax/expressions/operators/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { ResolvedSite } from '../../../contexts/calls/call-sites.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
-import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import type { Type } from '../../../types/type/index.ts';
 
 /** An operator a call site applies: as it is written, and the function it calls (§10.2). */

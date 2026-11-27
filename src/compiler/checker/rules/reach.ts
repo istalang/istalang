@@ -27,7 +27,11 @@ import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts
 import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { Checker } from '../check.ts';
-import { callsMadeWith, instantiatingTypesOf, type MadeCall } from '../surface/calls/call-walks.ts';
+import {
+  callsMadeWith,
+  instantiatingTypesOf,
+  type MadeCall,
+} from '../contexts/calls/call-walks.ts';
 import type { ResolvedCall } from '../surface/calls/resolved-call.ts';
 import { waitCalls, waitCaseOfCall } from '../surface/calls/wait-calls.ts';
 import { substitute, substitutionFor } from '../types/parts/substitution.ts';

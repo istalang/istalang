@@ -2,9 +2,9 @@
 
 import type { Comprehension, Spread } from '../../../syntax/expressions/collections/index.ts';
 import type { For } from '../../../syntax/statements/loops.ts';
-import type { FieldPassType } from '../../contexts/passes/passes.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';
-import type { CheckedBody } from './checked-body.ts';
+import type { FieldPassType } from '../passes/passes.ts';
 
 /** A construct that runs over an iterable (§8.4): a `for`, a comprehension, or a spread. */
 export type Iteration = For | Comprehension | Spread;

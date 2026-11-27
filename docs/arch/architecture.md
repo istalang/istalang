@@ -89,28 +89,33 @@ src/
                                                                  its reads recorded; narrowing-facts.ts: facts, outcomes, paths; proposal 19); then body/,
                                                                  the context a body is checked in (body-context.ts) and what each unit of it records
                                                                  (unit-records.ts), what a construct asks of the constraint scopes a body's calls and
-                                                                 literals infer in (scopes.ts) and of the locals its uses still decide (locals.ts; the scopes
-                                                                 and locals themselves, settled on every path, and the protocol placing each expression in
-                                                                 them: wiring/body/scopes/; which expressions a scope postpones and what each can be a value
-                                                                 of: constructs/expressions/postponed.ts), how records settle (record-settling.ts), and
-                                                                 function frames (function-frames.ts); and passes/, a field loop's passes (passes.ts) and the
-                                                                 body holding a node, the passes of the field loops around it read as one (holding-body.ts,
+                                                                 literals infer in (scopes.ts) and of the locals its uses still decide (locals.ts; the
+                                                                 scopes and locals themselves, settled on every path, and the protocol placing each
+                                                                 expression in them: wiring/body/scopes/; which expressions a scope postpones and what each
+                                                                 can be a value of: constructs/expressions/postponed.ts), how records settle
+                                                                 (record-settling.ts), function frames (function-frames.ts), its sugars and the core each
+                                                                 stands for (sugars.ts), its iterations as checked (checked-iteration.ts), what a name
+                                                                 denotes as checking chose it (chosen-names.ts) and what a postfix `?` exits with
+                                                                 (propagation.ts); calls/, where a call stands (call-sites.ts), the walks over the calls a
+                                                                 body makes (call-walks.ts), and what a call requires of its type arguments and why
+                                                                 (call-requirements.ts); and passes/, a field loop's passes (passes.ts) and the body
+                                                                 holding a node, the passes of the field loops around it read as one (holding-body.ts,
                                                                  pass-views.ts)
       surface/                                                   the models the surface names, contracts like the root's, one folder per subject: body/ (a
-                                                                 body as checked, checked-body.ts, its sugars and the core each stands for, sugars.ts, its
-                                                                 iterations, nested functions and conversions), calls/ (what calls resolved to,
-                                                                 resolved-call.ts, how they bind their arguments, call-bindings.ts, what they require and where
-                                                                 they stand, a call closed inside one instantiation, its requirements made their witnesses,
+                                                                 body as checked, checked-body.ts, its nested functions and conversions), calls/ (what
+                                                                 calls resolved to, resolved-call.ts, how they bind their arguments, call-bindings.ts, a
+                                                                 call closed inside one instantiation, its requirements made their witnesses,
                                                                  witness-closing.ts), patterns/ (patterns and targets as checked, checked-pattern.ts, their
-                                                                 steps and tests), fields/ (how field reads reach their fields, checked-field.ts, the keys they
-                                                                 are given, which field a struct item gives, struct-items.ts), flow/ (a body's flow IR, the one
-                                                                 model of the order its code runs in and where its values go, flow-ir.ts, read as a graph in
-                                                                 flow-graph.ts), declared/ (computed constants, constant-form.ts, and literals as values,
-                                                                 derived JSON forms, annotations, declared types as laid out, the externs a host implements),
-                                                                 and at its root what tools ask by position, a body read at a node among it (denotation.ts);
-                                                                 beside it, how arguments fill parameters (resolution/choosing/binding/binding.ts) is surface
-                                                                 too, for tools judging a function value.
-                                                                 The folders below are the layers, lowest first (Layers); a folder holding several is a run of them:
+                                                                 steps and tests), fields/ (how field reads reach their fields, checked-field.ts, the keys
+                                                                 they are given, which field a struct item gives, struct-items.ts), flow/ (a body's flow
+                                                                 IR, the one model of the order its code runs in and where its values go, flow-ir.ts, read
+                                                                 as a graph in flow-graph.ts), declared/ (computed constants, constant-form.ts, and
+                                                                 literals as values, derived JSON forms, annotations, declared types as laid out, the
+                                                                 externs a host implements), and at its root what tools ask by position, a body read at a
+                                                                 node among it (denotation.ts); beside it, how arguments fill parameters
+                                                                 (resolution/choosing/binding/binding.ts) is surface too, for tools judging a function
+                                                                 value. The folders below are the layers, lowest first (Layers); a folder holding several
+                                                                 is a run of them:
       diagnostics/                                               the catalog: the codes every feature shares (index.ts), and a part per feature's blocks of codes
       types/                                                     the type model and the rules over types alone, by sub-feature, in layer order (Layers):
         type/                                                    representation: the types, a variable of an open system among them (a call's for a type

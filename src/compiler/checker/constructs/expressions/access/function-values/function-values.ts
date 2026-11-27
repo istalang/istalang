@@ -21,12 +21,12 @@
 import { qualifiedPath } from '../../../../../syntax/expressions/access/index.ts';
 import type { TypeApplication } from '../../../../../syntax/expressions/calls/index.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
+import type { FunctionNaming } from '../../../../contexts/calls/call-sites.ts';
 import { bodySite } from '../../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { explain } from '../../../../resolution/calls/resolve/explanations.ts';
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
 import type { Application } from '../../../../resolution/choosing/choice.ts';
-import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
 import { expectedFunction, writtenNominal } from '../../../../types/fitting/expected.ts';
 import { typeText } from '../../../../types/text/type-text.ts';

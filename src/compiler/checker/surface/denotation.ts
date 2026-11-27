@@ -33,11 +33,11 @@ import type { StringLiteral } from '../../syntax/expressions/literals/literals.t
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
+import type { FunctionNaming, ResolvedSite } from '../contexts/calls/call-sites.ts';
 import type { Variants } from '../contexts/narrowing-facts.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
 import type { BodyFacts } from './body/checked-body.ts';
 import type { CheckedFunction } from './body/checked-function.ts';
-import type { FunctionNaming, ResolvedSite } from './calls/call-sites.ts';
 import type { ResolvedCall } from './calls/resolved-call.ts';
 import type { VariantMember } from './declared/checked-layout.ts';
 

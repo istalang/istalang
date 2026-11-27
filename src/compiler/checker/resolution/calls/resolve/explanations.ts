@@ -11,12 +11,12 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { calledName, endsInShortForm } from '../../../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   type FunctionNaming,
   isCalling,
   type ResolvedSite,
-} from '../../../surface/calls/call-sites.ts';
+} from '../../../contexts/calls/call-sites.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { misfitOf } from '../../../types/fitting/fit/index.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';

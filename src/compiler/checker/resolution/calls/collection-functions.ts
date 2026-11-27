@@ -16,8 +16,8 @@ import { operatorFunctions } from '../../../../foundation/language/well-known/im
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { ImplicitRole } from '../../contexts/calls/call-sites.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';
 import { implicitCall } from '../applying/implicit.ts';

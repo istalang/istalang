@@ -9,7 +9,7 @@ import type { Handlers } from '../../../../foundation/structures/kind-table.ts';
 import type { Reference } from '../../../syntax/expressions/calls/index.ts';
 import type { Upcast } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { CoreExpression } from '../../surface/body/sugars.ts';
+import type { CoreExpression } from '../../contexts/body/sugars.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, floatType } from '../../types/type/primitives.ts';
 import { checkLambda } from '../closures/lambdas.ts';

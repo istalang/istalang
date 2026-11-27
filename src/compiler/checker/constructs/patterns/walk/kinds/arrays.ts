@@ -16,9 +16,9 @@ import {
   operatorFunctions,
 } from '../../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Pattern, RestPattern } from '../../../../../syntax/patterns/index.ts';
+import type { ImplicitRole } from '../../../../contexts/calls/call-sites.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
-import type { ImplicitRole } from '../../../../surface/calls/call-sites.ts';
 import type { ArraySite } from '../../../../surface/patterns/checked-steps.ts';
 import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
 import { typeText } from '../../../../types/text/type-text.ts';

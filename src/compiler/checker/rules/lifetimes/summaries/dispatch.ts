@@ -18,10 +18,10 @@
  *   (analysis/calls/calls.ts), and what went into the other `any` was checked as it went in.
  */
 
+import { functionCallsWithin } from '../../../contexts/calls/call-walks.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
 import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
-import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
 import type { FunctionCall, RequirementCall } from '../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
 import {

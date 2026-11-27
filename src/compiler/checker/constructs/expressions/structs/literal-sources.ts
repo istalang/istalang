@@ -12,9 +12,9 @@ import type {
   StructComprehension,
 } from '../../../../syntax/expressions/structs/index.ts';
 import type { LiteralSources } from '../../../contexts/body/body-context.ts';
+import type { MadeCall } from '../../../contexts/calls/call-walks.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import type { FieldSource } from '../../../surface/body/checked-body.ts';
-import type { MadeCall } from '../../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import type { FieldMember } from '../../../types/type/index.ts';
 

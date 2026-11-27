@@ -25,9 +25,9 @@
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { FunctionNaming } from '../../contexts/calls/call-sites.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { settlingAt } from '../../resolution/conformance/conformance.ts';
-import type { FunctionNaming } from '../../surface/calls/call-sites.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import {
   builtFrom,

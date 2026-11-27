@@ -25,9 +25,9 @@ import {
   type TypeParameter,
   typeParametersOf,
 } from '../../../syntax/declarations/type-parameters.ts';
+import { instantiatingTypesOf } from '../../contexts/calls/call-walks.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FlowChecker } from '../../surface/body/checked-body.ts';
-import { instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';

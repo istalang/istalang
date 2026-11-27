@@ -29,6 +29,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { ValueCallRecord } from '../../../contexts/body/unit-records.ts';
+import type { ValueCallMade } from '../../../contexts/calls/call-walks.ts';
 import type { Pass, Passes, PassRecords, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
@@ -52,7 +53,6 @@ import type {
   Takes,
 } from '../../../resolution/choosing/binding/call-arguments.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
-import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
