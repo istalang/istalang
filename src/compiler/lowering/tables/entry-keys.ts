@@ -16,7 +16,7 @@
 import { memo } from '../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { programModule } from '../../program/program.ts';
+import { programModule } from '../../program/modules.ts';
 import { declaredFunctionName } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {

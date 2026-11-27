@@ -16,7 +16,7 @@
  *   One `[_]` entry at most is reported here, where the constraint is resolved.
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { isMissingName } from '../../../syntax/tree/node.ts';
 import type {
   ConstraintNode,

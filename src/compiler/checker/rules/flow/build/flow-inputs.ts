@@ -3,7 +3,7 @@
  * the construct tables each construct adds through, and the optional chain being built.
  */
 
-import type { ModuleId } from '../../../../program/program.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';

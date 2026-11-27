@@ -21,7 +21,7 @@
  *   warned about.
  */
 
-import type { VariableEntity } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { Assignment, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../syntax/statements/readings.ts';

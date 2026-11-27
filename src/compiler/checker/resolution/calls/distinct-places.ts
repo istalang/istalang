@@ -3,7 +3,7 @@
  * when one is the other or a part of it, read by the variable each roots in and the steps from it.
  */
 
-import type { VariableEntity } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';

@@ -4,7 +4,7 @@
  * Rule 2), and use of variables from enclosing scopes (functions.ts).
  */
 
-import type { VariableEntity } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';

@@ -19,7 +19,8 @@
  *   may change a value is read off the source by it (changes.ts).
  */
 
-import type { Entity, VariableEntity, VariableOwner } from '../../../binder/entities.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type { VariableEntity, VariableOwner } from '../../../binder/entities/variables.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

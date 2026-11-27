@@ -18,8 +18,8 @@ import { sameNormalForm } from './checker/types/identity/identity.ts';
 import type { Type } from './checker/types/type/index.ts';
 import { parserDiagnostics } from './parser/diagnostics.ts';
 import { dumpClean, lines } from './parser/parse.test-kit.ts';
+import { programModule } from './program/modules.ts';
 import { idOf } from './program/program.test-kit.ts';
-import { programModule } from './program/program.ts';
 import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
 
 /** The parameter types of the first function `source` declares, as checked. */

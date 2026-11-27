@@ -6,7 +6,9 @@ import {
   parameterOfWrittenArgument,
   writtenFunctionOf,
 } from '../checker/surface/resolved-call.ts';
-import { type ModuleId, type Program, programModule } from '../program/program.ts';
+import type { ModuleId } from '../program/module-ids.ts';
+import { programModule } from '../program/modules.ts';
+import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { importedNames, isModuleDirective } from '../syntax/declarations/module-directives.ts';
 import { isOptionallyChained } from '../syntax/expressions/access/chains.ts';

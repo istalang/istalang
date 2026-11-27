@@ -9,7 +9,8 @@
  * keys among them (§11.2).
  */
 
-import { type Entity, localFunctionOf, type VariableEntity } from '../../../../binder/entities.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import { localFunctionOf, type VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';

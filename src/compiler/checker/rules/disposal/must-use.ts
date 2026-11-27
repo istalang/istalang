@@ -5,8 +5,8 @@
  * The flow rule in dropped.ts checks every path after that release.
  */
 
-import type { VariableEntity } from '../../../binder/entities.ts';
-import { localFunctionOf } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import { localFunctionOf } from '../../../binder/entities/variables.ts';
 import type { Drop } from '../../../syntax/statements/index.ts';
 import { droppedName } from '../../../syntax/statements/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';

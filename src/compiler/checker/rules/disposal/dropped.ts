@@ -13,7 +13,7 @@
  *   what was dropped where its closure is made, and its own variables flow within it.
  */
 
-import type { VariableEntity } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

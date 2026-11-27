@@ -1,7 +1,7 @@
 /** A bodyless alias names one ordinary function in its own module. An overloaded name is rejected before any signature comparison. */
 import { disposeFunction } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import { entryFunction } from '../../../../../foundation/language/well-known/index.ts';
-import type { ModuleId } from '../../../../program/program.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';

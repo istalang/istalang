@@ -4,7 +4,9 @@
  * in the tree of the module declaring it.
  */
 
-import { type ModuleId, type Program, programModule } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
+import { programModule } from '../../program/modules.ts';
+import type { Program } from '../../program/program.ts';
 import {
   type FunctionDeclaration,
   nestedFunctionSpan,

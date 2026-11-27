@@ -5,7 +5,7 @@
  * settle runs where it was made, as the scopes' does.
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';

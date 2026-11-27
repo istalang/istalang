@@ -21,7 +21,7 @@ import type { TypeNode } from '../../syntax/types/index.ts';
 import type { MappedField, StructType } from '../../syntax/types/structs.ts';
 import type { TypeCase } from '../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../syntax/types/type-matches.ts';
-import { typeEntity } from '../entities.ts';
+import { typeEntity } from '../entities/types.ts';
 import { bindRejected, holdsNoNames, type LocalBinder } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';
 

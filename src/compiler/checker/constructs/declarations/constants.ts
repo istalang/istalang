@@ -18,7 +18,7 @@
 
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

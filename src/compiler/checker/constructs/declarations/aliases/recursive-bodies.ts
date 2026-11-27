@@ -19,7 +19,7 @@
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
-import type { ModuleId } from '../../../../program/program.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';

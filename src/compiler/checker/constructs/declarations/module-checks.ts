@@ -20,7 +20,7 @@ import {
 } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import { diagnosticIn, type SegmentBases } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';

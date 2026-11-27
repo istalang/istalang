@@ -2,7 +2,7 @@
  * Constant evaluation checks field defaults in the body's own instantiation. Its checker supplies
  * the same selected-conversion readers as lifetime analysis, alongside declaration lookup.
  */
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';

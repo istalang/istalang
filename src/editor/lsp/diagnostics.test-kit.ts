@@ -7,7 +7,8 @@
 import { pathToFileURL } from 'node:url';
 import { corpusDirectory } from '../../../test/corpus/programs.ts';
 import { diagnoseModule } from '../../compiler/compile.ts';
-import { type Program, programModule } from '../../compiler/program/program.ts';
+import { programModule } from '../../compiler/program/modules.ts';
+import type { Program } from '../../compiler/program/program.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';

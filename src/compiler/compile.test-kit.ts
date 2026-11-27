@@ -23,8 +23,9 @@ import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
 import { typeKeys } from './checker/types/identity/type-keys.ts';
 import { compileProgram, diagnose, type ModuleDiagnostics, mainOf } from './compile.ts';
 import { lower } from './lowering/lower.ts';
+import type { ModuleId } from './program/module-ids.ts';
 import { type Files, idOf } from './program/program.test-kit.ts';
-import type { ModuleId, Program } from './program/program.ts';
+import type { Program } from './program/program.ts';
 import { nodesUnder } from './syntax/tree/traversal.ts';
 
 let stdChecked: Program | undefined;

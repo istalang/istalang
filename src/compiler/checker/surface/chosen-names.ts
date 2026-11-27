@@ -6,8 +6,8 @@
  * body's names reads them here, so none tells a chosen name from a bound one.
  */
 
-import type { Entity } from '../../binder/entities.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { Entity } from '../../binder/entities/index.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Checker } from '../check.ts';
 

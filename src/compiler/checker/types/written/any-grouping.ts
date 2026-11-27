@@ -8,8 +8,8 @@
  */
 
 import type { Bindings } from '../../../binder/bindings.ts';
-import { namesTrait } from '../../../binder/entities.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import { namesTrait } from '../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { SyntaxTree } from '../../../syntax/tree/index.ts';
 import { lastName } from '../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';

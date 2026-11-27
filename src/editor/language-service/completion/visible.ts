@@ -5,7 +5,7 @@
  * so `in‸` on the way to `index` sees the scope `index` would.
  */
 
-import type { Entity } from '../../../compiler/binder/entities.ts';
+import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import type { Candidate } from './candidate.ts';
 import type { Cursor } from './cursor.ts';
 

@@ -5,15 +5,15 @@
  */
 
 import type { NameOrigin } from '../../../binder/bindings.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
 import {
   boundTypeEntity,
   boundVariantEntity,
-  type Entity,
-  type VariableEntity,
   type VariantEntity,
-} from '../../../binder/entities.ts';
+} from '../../../binder/entities/types.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { declarationOrigins, namedFunctions } from '../../../binder/function-names.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';

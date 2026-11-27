@@ -5,7 +5,7 @@
 
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { moduleIdOf, stdModuleIdOf } from '../../compiler/program/program.ts';
+import { moduleIdOf, stdModuleIdOf } from '../../compiler/program/module-ids.ts';
 import { moduleIdOfUri, uriOf } from './locations.ts';
 
 describe("a module's document URI", () => {

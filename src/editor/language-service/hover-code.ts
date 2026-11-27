@@ -13,9 +13,9 @@
  * Code the formatter refuses, as where a type reads in a form no source writes, shows as built.
  */
 
-import type { TypeEntity } from '../../compiler/binder/entities.ts';
+import type { TypeEntity } from '../../compiler/binder/entities/types.ts';
 import type { Checker } from '../../compiler/checker/check.ts';
-import { programModule } from '../../compiler/program/program.ts';
+import { programModule } from '../../compiler/program/modules.ts';
 import { membersAsWritten } from '../../compiler/syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../compiler/syntax/declarations/functions.ts';
 import { typeParametersOf } from '../../compiler/syntax/declarations/type-parameters.ts';

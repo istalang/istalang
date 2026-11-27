@@ -11,7 +11,7 @@
  * (proposal 19, Rule 3).
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Variants } from '../../contexts/narrowing.ts';

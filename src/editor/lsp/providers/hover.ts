@@ -7,7 +7,8 @@
  */
 
 import { MarkupKind } from 'vscode-languageserver/node';
-import { type Program, programModule } from '../../../compiler/program/program.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
+import type { Program } from '../../../compiler/program/program.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { hoverAt } from '../../language-service/hover.ts';
 import type { TypeLink } from '../../language-service/type-links.ts';

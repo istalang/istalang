@@ -1,8 +1,9 @@
 /** Only the standard role's own plain, fieldless extern declaration denotes an intrinsic type.
  * A re-export preserves the declaration's identity. A same-named imported type cannot define it. */
 import { type PrimitiveName, primitiveHomes } from '../../../foundation/language/primitives.ts';
-import type { ModuleId, Program } from '../../program/program.ts';
-import type { TypeEntity } from '../entities.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
+import type { Program } from '../../program/program.ts';
+import type { TypeEntity } from '../entities/types.ts';
 import type { ModuleBindings } from '../module/bind-module.ts';
 
 export function primitiveDeclarations(

@@ -14,12 +14,8 @@
 
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import {
-  type LocatedModule,
-  type ModuleId,
-  type ModuleLoader,
-  moduleIdOf,
-} from '../compiler/program/program.ts';
+import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
+import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
 import { importPathOf } from '../foundation/language/import-paths.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo.ts';

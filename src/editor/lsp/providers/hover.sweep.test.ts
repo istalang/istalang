@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { type Hover, HoverRequest, MarkupContent } from 'vscode-languageserver/node';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
-import type { ModuleId } from '../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { lastName } from '../../../compiler/syntax/tree/node.ts';

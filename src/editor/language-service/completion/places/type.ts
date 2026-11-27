@@ -10,7 +10,7 @@
  * (§5.4).
  */
 
-import { type Entity, namesType } from '../../../../compiler/binder/entities.ts';
+import { type Entity, namesType } from '../../../../compiler/binder/entities/index.ts';
 import { type TypeWord, typeWords } from '../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
 import { matchPlaceOf } from '../../../../compiler/syntax/types/type-matches.ts';

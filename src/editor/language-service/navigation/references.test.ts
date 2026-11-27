@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { corpusDirectory } from '../../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import type { Entity } from '../../../compiler/binder/entities.ts';
+import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';

@@ -26,7 +26,9 @@ import { Entries } from '../../../../foundation/structures/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { bindProgram } from '../../../binder/bind.ts';
 import type { Bindings } from '../../../binder/bindings.ts';
-import { type ModuleId, type Program, programModule } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import { programModule } from '../../../program/modules.ts';
+import type { Program } from '../../../program/program.ts';
 import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {

@@ -4,7 +4,7 @@
  */
 
 import { isMissingName, type QualifiedName } from '../../syntax/tree/node.ts';
-import { isAlias, qualifies } from '../entities.ts';
+import { isAlias, qualifies } from '../entities/index.ts';
 import type { LocalEntity } from './scope.ts';
 
 /**

@@ -12,13 +12,15 @@ import { invalidPrograms, runPrograms } from '../../../test/corpus/programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo.ts';
 import { stdEnvironment, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
+import type { ModuleId } from '../program/module-ids.ts';
+import { programModule } from '../program/modules.ts';
 import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
-import { type ModuleId, type Program, programModule } from '../program/program.ts';
+import type { Program } from '../program/program.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
 import { bindProgram } from './bind.ts';
-import type { Entity } from './entities.ts';
+import type { Entity } from './entities/index.ts';
 
 /**
  * The program rooted at the first of `files`, with the prelude. Without a `previous`, the prelude

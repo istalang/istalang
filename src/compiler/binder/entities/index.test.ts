@@ -1,17 +1,17 @@
 /**
- * Entities outlive an edit that leaves their nodes alike (entities.ts; docs/work/done/m6-m7/
+ * Entities outlive an edit that leaves their nodes alike (entities/index.ts; docs/work/done/m6-m7/
  * incremental-checking.md, 7A.7): after an edit inside one function's body, every name outside that
  * body denotes the very entity it did before, over the corpus programs and std test modules.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { bodyEditChoices, editedTexts, editInsideBody } from '../parser/edits.test-kit.ts';
-import { idOf, moduleAt } from '../program/program.test-kit.ts';
-import { bodyOf } from '../syntax/tree/index.ts';
-import { nodesUnder } from '../syntax/tree/traversal.ts';
-import { stdProgramOf } from './bind.test-kit.ts';
-import { bindProgram } from './bind.ts';
+import { bodyEditChoices, editedTexts, editInsideBody } from '../../parser/edits.test-kit.ts';
+import { idOf, moduleAt } from '../../program/program.test-kit.ts';
+import { bodyOf } from '../../syntax/tree/index.ts';
+import { nodesUnder } from '../../syntax/tree/traversal.ts';
+import { stdProgramOf } from '../bind.test-kit.ts';
+import { bindProgram } from '../bind.ts';
 
 const module = 'main.test.ista';
 

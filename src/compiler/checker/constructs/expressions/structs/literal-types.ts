@@ -7,7 +7,8 @@
  * the one member its items fit (§4.2).
  */
 
-import type { Entity, TypeEntity } from '../../../../binder/entities.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import type { TypeEntity } from '../../../../binder/entities/types.ts';
 import { type DeclaredStruct, isDeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { FieldsLiteral } from '../../../../syntax/expressions/structs/index.ts';

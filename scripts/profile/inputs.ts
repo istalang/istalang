@@ -9,8 +9,10 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { LocatedModule, ModuleId, Program } from '../../src/compiler/program/program.ts';
-import { buildProgram, moduleIdOf } from '../../src/compiler/program/program.ts';
+import type { ModuleId } from '../../src/compiler/program/module-ids.ts';
+import { moduleIdOf } from '../../src/compiler/program/module-ids.ts';
+import type { LocatedModule, Program } from '../../src/compiler/program/program.ts';
+import { buildProgram } from '../../src/compiler/program/program.ts';
 import { languageModules } from '../../src/foundation/language/well-known/index.ts';
 import { findProjectSources, findSources, loadProject } from '../../src/project/project.ts';
 import { stdModuleSources } from '../../src/stdlib/std-sources.ts';

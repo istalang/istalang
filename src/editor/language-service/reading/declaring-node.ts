@@ -9,10 +9,10 @@
  * declaring anything (a loop's variable, a case's binding) stands alone.
  */
 
-import { isImplicitParameter } from '../../../compiler/binder/entities.ts';
+import { isImplicitParameter } from '../../../compiler/binder/entities/implicit-parameters.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
-import type { ModuleId } from '../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
 import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';

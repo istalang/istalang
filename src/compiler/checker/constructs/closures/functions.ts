@@ -17,8 +17,8 @@
  *   can't know its type: that is recursion needing a declared result (§4.4), as for top-level ones.
  */
 
-import type { VariableEntity } from '../../../binder/entities.ts';
-import { localFunctionOf } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import { localFunctionOf } from '../../../binder/entities/variables.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses } from '../../../syntax/tree/span-order.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';

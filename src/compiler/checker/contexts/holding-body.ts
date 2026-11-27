@@ -8,7 +8,7 @@
  * (pass-views.ts).
  */
 
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import { type FieldsFunction, fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
 import { isDefaultOf } from '../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';

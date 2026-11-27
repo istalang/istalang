@@ -7,7 +7,7 @@
  */
 
 import type { LocationLink } from 'vscode-languageserver/node';
-import { programModule } from '../../../../compiler/program/program.ts';
+import { programModule } from '../../../../compiler/program/modules.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { extentIn } from '../../../../compiler/syntax/tree/traversal.ts';
 import { nameAt } from '../../../language-service/navigation/declarations.ts';

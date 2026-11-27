@@ -16,7 +16,7 @@ import {
   type WellKnownDeclaration,
 } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { synthesizedVariable } from '../../binder/entities.ts';
+import { synthesizedVariable } from '../../binder/entities/variables.ts';
 import type { Call, CallArgument } from '../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';

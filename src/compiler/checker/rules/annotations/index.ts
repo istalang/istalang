@@ -28,7 +28,7 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import type { WellKnownDeclaration } from '../../../../foundation/language/well-known/index.ts';
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Field } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';

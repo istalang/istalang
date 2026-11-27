@@ -30,7 +30,7 @@
 import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
 import { nodesReachedFrom } from '../../../../../foundation/structures/reachable.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../../../program/program.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import {
   type TypeParameter,

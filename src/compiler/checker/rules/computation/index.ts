@@ -9,7 +9,7 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { VariableOwner } from '../../../binder/entities.ts';
+import type { VariableOwner } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { TypeApplication } from '../../../syntax/expressions/calls/index.ts';

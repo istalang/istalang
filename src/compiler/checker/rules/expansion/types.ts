@@ -31,7 +31,7 @@ import {
   sameMembers,
   sameProperties,
 } from '../../../../foundation/structures/equality.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   type FieldedDeclaration,
   writtenFieldGroups,

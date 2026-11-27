@@ -8,7 +8,7 @@
 import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
 import { sameEntries, sameItems } from '../../../../../foundation/structures/equality.ts';
 import { addToGroup } from '../../../../../foundation/structures/groups.ts';
-import type { ModuleId } from '../../../../program/program.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,

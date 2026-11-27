@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { programModule } from '../../../program/modules.ts';
 import { idOf, programOf } from '../../../program/program.test-kit.ts';
-import { programModule } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { bodyOf } from '../../../syntax/tree/index.ts';

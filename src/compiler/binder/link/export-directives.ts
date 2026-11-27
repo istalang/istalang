@@ -2,7 +2,7 @@
  * publication, including conflicts that travel around a cycle without a usable export. */
 
 import { isPrivate } from '../../../foundation/language/naming.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { ImportedName } from '../../syntax/declarations/module-directives.ts';
 import { aliasName, introductionsOf } from '../bindings.ts';
 import { binderDiagnostics } from '../diagnostics.ts';

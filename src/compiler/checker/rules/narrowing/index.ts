@@ -23,7 +23,7 @@
  *   then: what reads it after reads that record (`variantsOf`), never the facts.
  */
 
-import type { VariableEntity } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';

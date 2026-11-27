@@ -24,7 +24,7 @@ import type { For, While } from '../../syntax/statements/loops.ts';
 import type { OverFields } from '../../syntax/statements/readings.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { endOf } from '../../syntax/tree/span-order.ts';
-import { typeEntity } from '../entities.ts';
+import { typeEntity } from '../entities/types.ts';
 import type { LocalBinder } from './local-binder.ts';
 import { Scope } from './scope.ts';
 

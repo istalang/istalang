@@ -11,7 +11,7 @@
  * and take values as they are.
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';

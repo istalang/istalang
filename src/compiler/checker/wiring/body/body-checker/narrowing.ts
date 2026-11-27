@@ -5,7 +5,7 @@
  * pre-scan of its changes walks.
  */
 
-import type { ModuleId } from '../../../../program/program.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FieldReadRecord, Variables } from '../../../contexts/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { meansSomething, membersOfAccess } from '../../../resolution/choosing/member-meaning.ts';

@@ -12,7 +12,7 @@
  *   meeting that constraint, so its keys and fields are known there as a constrained parameter's.
  */
 
-import type { Entity } from '../../../binder/entities.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
 import type {
   AliasDeclaration,
   TypeAliasDeclaration,

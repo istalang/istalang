@@ -19,11 +19,9 @@
  */
 
 import type { NamedFunction } from '../../../../compiler/binder/bindings.ts';
-import {
-  boundTypeEntity,
-  type NamespaceEntity,
-  namesType,
-} from '../../../../compiler/binder/entities.ts';
+import { namesType } from '../../../../compiler/binder/entities/index.ts';
+import type { NamespaceEntity } from '../../../../compiler/binder/entities/namespaces.ts';
+import { boundTypeEntity } from '../../../../compiler/binder/entities/types.ts';
 import { directFunction } from '../../../../compiler/binder/function-names.ts';
 import type { Checker } from '../../../../compiler/checker/check.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';

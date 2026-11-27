@@ -9,7 +9,7 @@
  */
 
 import { binderDiagnostics } from '../diagnostics.ts';
-import type { Entity } from '../entities.ts';
+import type { Entity } from '../entities/index.ts';
 import { type ModuleLinks, resolvedImport } from './module-links.ts';
 import { including } from './star-imports.ts';
 

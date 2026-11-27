@@ -14,9 +14,9 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import { boundTypeEntity } from '../../../binder/entities.ts';
+import { boundTypeEntity } from '../../../binder/entities/types.ts';
 import { declarationOrigins } from '../../../binder/function-names.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';

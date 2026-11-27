@@ -9,7 +9,7 @@ They meet on **node identity**. The binder memoizes one `VariableEntity` per dec
 
 @answer scope="Binder, checker body storage, and their readers · worktree p4-computed at 5403091 · 2026-11-05"
 @meta locale=en
-@source entities title="Entity kinds and their memo maps" path=src/compiler/binder/entities.ts lines=60:236
+@source entities title="Entity kinds and their memo maps" path=src/compiler/binder/entities/index.ts lines=60:236
 @source localbinder title="LocalBinder: use, declare, record" path=src/compiler/binder/module/local-binder.ts lines=124:274
 @source scope title="Scope: define, lookup, misses" path=src/compiler/binder/module/scope.ts lines=67:161
 @source bindmodule title="bindModule: memo on the tree" path=src/compiler/binder/module/bind-module.ts lines=38:54

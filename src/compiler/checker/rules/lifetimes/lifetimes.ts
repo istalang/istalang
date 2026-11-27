@@ -24,7 +24,7 @@
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
 import { edgesReachedFrom } from '../../../../foundation/structures/reachable.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { functionsOf, isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {

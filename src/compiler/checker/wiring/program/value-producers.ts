@@ -2,7 +2,7 @@
  * Following a constant alias records an entry read, so edits propagate across module boundaries
  * even when both spellings round to the same Float. Ordinary stored values have no digits. */
 import type { Bindings } from '../../../binder/bindings.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import {

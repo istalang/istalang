@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../../test/corpus/programs.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import { programModule } from '../../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
   type TypeParameter,

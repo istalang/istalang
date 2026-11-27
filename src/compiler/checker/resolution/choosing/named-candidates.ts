@@ -1,6 +1,6 @@
 /** A function value chooses among visible overloads. Only a written call also searches by its arguments (§13.1). */
 import type { NamedFunction } from '../../../binder/bindings.ts';
-import type { FunctionsEntity } from '../../../binder/entities.ts';
+import type { FunctionsEntity } from '../../../binder/entities/functions.ts';
 import { namedFunctions } from '../../../binder/function-names.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

@@ -18,8 +18,8 @@ import type {
   WellKnownDeclaration,
 } from '../../../foundation/language/well-known/index.ts';
 import type { Entries } from '../../../foundation/structures/entries/index.ts';
-import type { VariantEntity } from '../../binder/entities.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { VariantEntity } from '../../binder/entities/types.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
 import type { RequiredAssociatedType } from '../../syntax/declarations/associated-types.ts';
 import type { Field } from '../../syntax/declarations/fields.ts';

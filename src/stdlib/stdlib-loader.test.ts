@@ -5,7 +5,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { moduleIdOf, stdModuleIdOf } from '../compiler/program/program.ts';
+import { moduleIdOf, stdModuleIdOf } from '../compiler/program/module-ids.ts';
 import { stdModuleSources } from './std-sources.ts';
 import { stdEnvironment, stdlibLoader, stdRoles } from './stdlib-loader.ts';
 

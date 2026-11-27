@@ -1,6 +1,9 @@
 /** Imports and re-exports retain a binding’s contributors. A test can also name a private
  * declaration of a directly imported module, in the import list or through its namespace (§13.1). */
-import { type ModuleId, mayImportPrivate, type Program } from '../../program/program.ts';
+
+import type { ModuleId } from '../../program/module-ids.ts';
+import { mayImportPrivate } from '../../program/modules.ts';
+import type { Program } from '../../program/program.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Bindings, BoundName } from '../bindings.ts';
 import { asBinding, declaredName } from '../bindings.ts';

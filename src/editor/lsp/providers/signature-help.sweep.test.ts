@@ -11,7 +11,7 @@ import { checkProgram } from '../../../compiler/checker/check.ts';
 import { parameterOfArgument } from '../../../compiler/checker/surface/resolved-call.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import { wellKnownArguments } from '../../../compiler/checker/types/type/well-known.ts';
-import type { ModuleId } from '../../../compiler/program/program.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';

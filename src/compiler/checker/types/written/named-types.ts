@@ -18,8 +18,9 @@
 import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';
 import { staticName } from '../../../../foundation/language/static-names.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Entity, VariantNaming, VariantsEntity } from '../../../binder/entities.ts';
-import type { ModuleId } from '../../../program/program.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type { VariantNaming, VariantsEntity } from '../../../binder/entities/types.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration, Variant } from '../../../syntax/declarations/type-declarations.ts';

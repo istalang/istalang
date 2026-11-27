@@ -14,7 +14,7 @@
  *   some loop's head, so a body's checks are bounded even where widening would go on.
  */
 
-import type { VariableEntity } from '../../../binder/entities.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Facts, Known } from '../../contexts/narrowing.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';

@@ -9,9 +9,10 @@
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../test/corpus/programs.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import type { Entity, VariantEntity } from '../../binder/entities.ts';
+import type { Entity } from '../../binder/entities/index.ts';
+import type { VariantEntity } from '../../binder/entities/types.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import { idOf } from '../../program/program.test-kit.ts';
-import type { ModuleId } from '../../program/program.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { callOfCallee } from '../../syntax/expressions/calls/readings.ts';

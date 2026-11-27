@@ -16,7 +16,7 @@
 
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { declarationOrigins } from '../../binder/function-names.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import {
   type TypeParameters,
   typeParametersOf,

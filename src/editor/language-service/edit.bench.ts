@@ -31,9 +31,12 @@ async function built<Module>(path: string): Promise<Module> {
 const { Workspace } = await built<typeof import('./workspace.ts')>(
   'editor/language-service/workspace.js',
 );
-const { buildProgram, moduleIdOf } = await built<
-  typeof import('../../compiler/program/program.ts')
->('compiler/program/program.js');
+const { buildProgram } = await built<typeof import('../../compiler/program/program.ts')>(
+  'compiler/program/program.js',
+);
+const { moduleIdOf } = await built<typeof import('../../compiler/program/module-ids.ts')>(
+  'compiler/program/module-ids.js',
+);
 const { stdEnvironment } =
   await built<typeof import('../../stdlib/stdlib-loader.ts')>('stdlib/stdlib-loader.js');
 

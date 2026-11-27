@@ -26,8 +26,9 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { type Entity, namesImplicitParameter } from '../../../../binder/entities.ts';
-import type { ModuleId } from '../../../../program/program.ts';
+import { namesImplicitParameter } from '../../../../binder/entities/implicit-parameters.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FieldLoopHeader } from '../../../../syntax/expressions/collections/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';

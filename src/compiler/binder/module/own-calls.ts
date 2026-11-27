@@ -13,7 +13,7 @@ import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
-import { localFunctionOf } from '../entities.ts';
+import { localFunctionOf } from '../entities/variables.ts';
 import type { Enclosing, LocalEntity } from './scope.ts';
 
 /** Whether a variable of `node` holds its own call: an async function's, but `main`'s. */

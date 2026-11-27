@@ -6,8 +6,9 @@
  *
  * The result depends on the tree alone, so it is memoized on the tree. A Program snapshot that
  * reuses an unchanged tree reuses its bindings with it. An edited module is bound again whole, but
- * an entity is made once per node it stands for (../entities.ts), so every segment the edit left
- * alike keeps its entities, and every result derived from them, without anything being invalidated.
+ * an entity is made once per node it stands for (../entities/index.ts), so every segment the edit
+ * left alike keeps its entities, and every result derived from them, without anything being
+ * invalidated.
  *
  * A tree is bound as its own module only, as a program reuses a tree only under its module: every
  * entity binding makes is stamped with that module, and what the tree declared is kept with its
@@ -16,14 +17,14 @@
 
 import { memo } from '../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { bindDeclaration, bindFunction } from '../constructs/declarations.ts';
 import { bindExpression } from '../constructs/expressions.ts';
 import { bindPattern } from '../constructs/patterns.ts';
 import { bindBlock } from '../constructs/statements.ts';
 import { bindType } from '../constructs/types.ts';
-import type { VariableEntity } from '../entities.ts';
+import type { VariableEntity } from '../entities/variables.ts';
 import { type Declared, declaredBy } from './declared.ts';
 import { LocalBinder, type Walk } from './local-binder.ts';
 import type { LocalResult } from './local-result.ts';

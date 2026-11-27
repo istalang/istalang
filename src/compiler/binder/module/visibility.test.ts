@@ -6,8 +6,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
+import { programModule } from '../../program/modules.ts';
 import { idOf, moduleAt, textSpanOf } from '../../program/program.test-kit.ts';
-import { type ModuleId, type Program, programModule } from '../../program/program.ts';
+import type { Program } from '../../program/program.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import { nodesUnder } from '../../syntax/tree/traversal.ts';
 import {
@@ -19,7 +21,7 @@ import {
   stdProgramOf,
 } from '../bind.test-kit.ts';
 import { bindProgram } from '../bind.ts';
-import type { Entity } from '../entities.ts';
+import type { Entity } from '../entities/index.ts';
 
 /** A program of the std modules and `main`, which must bind without a diagnostic. */
 function cleanProgram(files: Readonly<Record<string, string>>): Program {

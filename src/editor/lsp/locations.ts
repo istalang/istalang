@@ -18,13 +18,9 @@ import type {
   Range,
   TextDocumentPositionParams,
 } from 'vscode-languageserver/node';
-import {
-  type ModuleId,
-  moduleIdOf,
-  type Program,
-  programModule,
-  stdModuleIdOf,
-} from '../../compiler/program/program.ts';
+import { type ModuleId, moduleIdOf, stdModuleIdOf } from '../../compiler/program/module-ids.ts';
+import { programModule } from '../../compiler/program/modules.ts';
+import type { Program } from '../../compiler/program/program.ts';
 import { type AnchoredSpan, spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { stdScheme } from '../../foundation/language/well-known/index.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';

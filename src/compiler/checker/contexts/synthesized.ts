@@ -13,7 +13,7 @@
 
 import type { Bindings } from '../../binder/bindings.ts';
 import { declaredName } from '../../binder/bindings.ts';
-import type { Entity } from '../../binder/entities.ts';
+import type { Entity } from '../../binder/entities/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Sugar } from '../surface/checked-body.ts';

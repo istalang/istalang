@@ -13,7 +13,8 @@
  * the next edit.
  */
 
-import type { LocatedModule, ModuleId } from '../../compiler/program/program.ts';
+import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import type { LocatedModule } from '../../compiler/program/program.ts';
 import { fileOfModule } from '../../project/file-loader.ts';
 import { findProjectSources, loadProject } from '../../project/project.ts';
 import { overlaidFiles } from '../../project/project-files.ts';

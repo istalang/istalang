@@ -4,7 +4,7 @@
  * operand and a difference only removes values from its left side. Fitting decides membership.
  */
 
-import type { ModuleId } from '../../../program/program.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import {
   declaredFieldAtKey,

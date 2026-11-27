@@ -6,10 +6,12 @@
  */
 
 import { isPrimitiveName, primitiveNames } from '../../../foundation/language/primitives.ts';
-import { isTestModule, type ModuleId, type Program } from '../../program/program.ts';
+import type { ModuleId } from '../../program/module-ids.ts';
+import { isTestModule } from '../../program/modules.ts';
+import type { Program } from '../../program/program.ts';
 import type { Bindings } from '../bindings.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
-import type { Entity } from '../entities.ts';
+import type { Entity } from '../entities/index.ts';
 
 import { type ModuleLinks, resolvedImport } from './module-links.ts';
 

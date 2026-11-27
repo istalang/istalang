@@ -5,7 +5,7 @@
  * call of a variant from a function's, or finds a variant's position, another way.
  */
 
-import { boundTypeEntity, type VariantEntity } from '../../binder/entities.ts';
+import { boundTypeEntity, type VariantEntity } from '../../binder/entities/types.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
