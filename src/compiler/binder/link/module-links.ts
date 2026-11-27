@@ -11,7 +11,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { BoundName } from '../bindings.ts';
 import { aliasName, declaredName } from '../bindings.ts';
 import type { Entity } from '../entities/index.ts';
-import type { ModuleBindings } from '../module/bind-module.ts';
+import type { ModuleBindings } from '../module/module-bindings.ts';
 import type { ImportPlaceholder, LocalEntity } from '../module/scope.ts';
 
 export interface ModuleLinks {
@@ -21,7 +21,7 @@ export interface ModuleLinks {
   /** Free names and the later parts of qualified names. */
   readonly resolved: Map<Identifier, BoundName>;
   readonly imports: Map<ImportPlaceholder, BoundName>;
-  /** Per name, the distinct entities its `*` imports bind (star-imports.ts). */
+  /** Per name, the distinct entities its `*` imports bind (top-level/star-imports.ts). */
   readonly starred: ReadonlyMap<string, readonly Entity[]>;
   /** Names that linking found denote nothing, though their tree resolved them or left them free. */
   readonly refused: Set<Identifier>;

@@ -12,7 +12,7 @@
  *
  * A tree is bound as its own module only, as a program reuses a tree only under its module: every
  * entity binding makes is stamped with that module, and what the tree declared is kept with its
- * bindings (declared.ts), so neither is indexed again per program.
+ * bindings (module-bindings.ts), so neither is indexed again per program.
  */
 
 import { memo } from '../../../foundation/structures/memo/index.ts';
@@ -25,10 +25,9 @@ import { bindPattern } from '../constructs/patterns.ts';
 import { bindBlock } from '../constructs/statements.ts';
 import { bindType } from '../constructs/types.ts';
 import type { VariableEntity } from '../entities/variables.ts';
-import { type Declared, declaredBy } from './declared.ts';
 import { LocalBinder, type Walk } from './local-binder.ts';
-import type { LocalResult } from './local-result.ts';
-import { defineModuleScope, type ModuleScope } from './module-scope.ts';
+import { declaredBy, type ModuleBindings } from './module-bindings.ts';
+import { defineModuleScope } from './module-scope.ts';
 import { type LocalEntity, Scope } from './scope.ts';
 
 const walk: Walk = {
@@ -38,16 +37,6 @@ const walk: Walk = {
   type: bindType,
   function: bindFunction,
 };
-
-/**
- * A module bound on its own: its top level, what each name the tree resolved denotes (named
- * imports still as placeholders), the names it left free, its qualified names, and what it
- * declared, as the module it was bound as.
- */
-export interface ModuleBindings extends Omit<ModuleScope, 'scope'>, LocalResult {
-  readonly module: ModuleId;
-  readonly declared: Declared;
-}
 
 const bound = new WeakMap<SyntaxTree, ModuleBindings>();
 

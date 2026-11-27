@@ -22,9 +22,10 @@ import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { endOf } from '../../syntax/tree/span-order.ts';
-import { underCondition, underFields, underLoop } from '../module/flow.ts';
-import { holdsNoNames, type LocalBinder } from '../module/local-binder.ts';
+import type { LocalBinder } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';
+import { underCondition, underFields, underLoop } from './flow.ts';
+import { holdsNoNames } from './shared-handlers.ts';
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 const statementHandlers: Handlers<LocalBinder, Statement, [Scope], void> = {

@@ -11,7 +11,7 @@
 import { binderDiagnostics } from '../diagnostics.ts';
 import type { Entity } from '../entities/index.ts';
 import { type ModuleLinks, resolvedImport } from './module-links.ts';
-import { including } from './star-imports.ts';
+import { including } from './top-level/star-imports.ts';
 
 /** A testing binder must not hide a unique or ambiguously visible module constant (§11.3). */
 export function checkPatternConstants(

@@ -59,7 +59,7 @@ export function importPlaceholder(
   return memo(placeholders, imported, () => ({ kind: 'import', imported, declaration }));
 }
 
-/** `*` in `import * from 'path'`, whose names linking binds (../link/star-imports.ts). */
+/** `*` in `import * from 'path'`, whose names linking binds (../link/top-level/star-imports.ts). */
 export interface StarImport {
   readonly imported: ImportedAll;
   readonly declaration: ImportDeclaration;

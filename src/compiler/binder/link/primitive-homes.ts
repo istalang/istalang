@@ -4,7 +4,7 @@ import { type PrimitiveName, primitiveHomes } from '../../../foundation/language
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { Program } from '../../program/program.ts';
 import type { TypeEntity } from '../entities/types.ts';
-import type { ModuleBindings } from '../module/bind-module.ts';
+import type { ModuleBindings } from '../module/module-bindings.ts';
 
 export function primitiveDeclarations(
   program: Program,

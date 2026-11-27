@@ -1,30 +1,30 @@
 /**
  * `import * from 'path'` (§13.1): every export of the module the path loaded, bound under its own
  * name, as if the import listed each. Its names are known only once the program is, so linking
- * binds them, and a free name finds them before the prelude's (index.ts).
+ * binds them, and a free name finds them before the prelude's (../index.ts).
  *
  * A name is ambiguous only where it is used, never where it is imported: a use finding two
  * different things, through two `*` imports, a `*` and the module's own declaration or import, or
- * a `*` and the prelude, is reported there (index.ts). An unused one costs nothing, so a module
+ * a `*` and the prelude, is reported there (../index.ts). An unused one costs nothing, so a module
  * adding an export breaks no importer that doesn't use it. Two ways to one entity are one, and a
  * function a `*` brings joins the prelude's overloads of its name, as one imported by name does
- * (top-level-rules.ts). A bare testing pattern also consults these candidates
- * (testing-patterns.ts).
+ * (top-level/rules.ts). A bare testing pattern also consults these candidates
+ * (../testing-patterns.ts).
  *
  * Only exports are brought, never a private name, even into a test module, which names a private
  * declaration only by importing it by name (§18).
  */
 
-import type { ModuleId } from '../../program/module-ids.ts';
-import type { ImportDeclaration } from '../../syntax/declarations/module-directives.ts';
-import type { BoundName } from '../bindings.ts';
-import { declaredName } from '../bindings.ts';
-import { binderDiagnostics } from '../diagnostics.ts';
-import type { Entity } from '../entities/index.ts';
-import type { ModuleBindings } from '../module/bind-module.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import type { ImportDeclaration } from '../../../syntax/declarations/module-directives.ts';
+import type { BoundName } from '../../bindings.ts';
+import { declaredName } from '../../bindings.ts';
+import { binderDiagnostics } from '../../diagnostics.ts';
+import type { Entity } from '../../entities/index.ts';
+import type { ModuleBindings } from '../../module/module-bindings.ts';
+import { type ModuleLinks, resolvedImport } from '../module-links.ts';
 import type { LinkedModules } from './exported.ts';
-import { type ModuleLinks, resolvedImport } from './module-links.ts';
-import { reusesPrelude } from './top-level-rules.ts';
+import { reusesPrelude } from './rules.ts';
 
 /** What one module's `*` imports read: the module an import loaded, and that module's exports. */
 export interface StarImportSources {

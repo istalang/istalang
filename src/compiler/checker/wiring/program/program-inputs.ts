@@ -13,9 +13,10 @@
  *   one no enum is expected of as those its module can qualify it through, so an enum added
  *   elsewhere changes only the entries whose choice it changes.
  * - Which module declares each declaration is a Bindings answer too (`itemModuleOf`,
- *   `declarationModuleOf`): binding stamps every declaration of a tree with its module, items' parts
- *   and local ones, a function the fields of an item read as among them, and keeps what the tree
- *   declared with its bindings (binder/module/declared.ts), so nothing is indexed per Program.
+ *   `declarationModuleOf`): binding stamps every declaration of a tree with its module, items'
+ *   parts and local ones, a function the fields of an item read as among them, and keeps what the
+ *   tree declared with its bindings (binder/module/module-bindings.ts), so nothing is indexed per
+ *   Program.
  */
 
 import type { LanguageModule } from '../../../../foundation/language/well-known/index.ts';

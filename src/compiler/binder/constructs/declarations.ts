@@ -47,8 +47,9 @@ import { endOf } from '../../syntax/tree/span-order.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import { selfEntity, typeEntity } from '../entities/types.ts';
 import { variableEntity } from '../entities/variables.ts';
-import { holdsNoNames, type LocalBinder } from '../module/local-binder.ts';
+import type { LocalBinder } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';
+import { holdsNoNames } from './shared-handlers.ts';
 import { bindTargets, bindVariableValue, spanThrough } from './statements.ts';
 import {
   bindAliasBody,

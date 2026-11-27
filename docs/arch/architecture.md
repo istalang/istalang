@@ -75,8 +75,10 @@ src/
                                                                  (word-parselets.ts)
     program/            Program snapshot, module graph, the ModuleLoader seam; imposes no path syntax
     binder/             entities (entities/: the vocabulary handed to the checker, one file per family), scopes, imports/exports, name resolution; bind.ts binds each module, then links them; module/ binds
-                        one module on its own (its scopes, where bindings are visible, the context every construct's binding gets),
-                        constructs/ the names each construct binds; link/ resolves across modules (re-exports.ts propagates public names to a fixed point; qualifiers.ts: what a
+                        one module on its own (its scopes, the context every construct's binding gets, the bindings it hands to linking:
+                        module-bindings.ts), constructs/ the names each construct binds and where bindings are visible (flow.ts); link/
+                        resolves across modules (top-level/: one module's top level, its imports, star imports and export directives;
+                        re-exports.ts propagates public names to a fixed point; qualifiers.ts: what a
                         qualified name's next part is found through, an alias of an enum as the enum); an imported name is a
                         placeholder per name until linked, bound as its alias where renamed (`originsOf`)
     checker/            check.ts is the entry and the surface later phases read

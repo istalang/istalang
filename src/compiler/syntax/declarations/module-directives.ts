@@ -61,15 +61,3 @@ export function isBoundByAll(name: ImportedName): boolean {
 export function importedNames(declaration: ModuleDirective): readonly ImportedName[] {
   return declaration.items.filter((item) => item.kind === 'ImportedName');
 }
-
-/** The public spelling a re-export gives a name offered by its source module. */
-export function reexportedAs(item: ImportItem, name: string): string | undefined {
-  if (item.kind === 'ImportedAll') {
-    return name;
-  }
-  if (item.kind !== 'ImportedName' || item.name.text !== name) {
-    return undefined;
-  }
-  const exported = boundName(item).text;
-  return isPrivate(exported) ? undefined : exported;
-}

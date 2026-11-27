@@ -8,8 +8,8 @@ import type { ModuleId } from '../../program/module-ids.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { FunctionsEntity } from '../entities/functions.ts';
 import { type Entity, moduleStampOf } from '../entities/index.ts';
-import type { ModuleBindings } from '../module/bind-module.ts';
-import { declaringModuleOf } from '../module/declared.ts';
+import type { ModuleBindings } from '../module/module-bindings.ts';
+import { declaringModuleOf } from '../module/module-bindings.ts';
 
 /** A program's bindings of each module. */
 type Locals = ReadonlyMap<ModuleId, ModuleBindings>;
