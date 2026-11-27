@@ -21,15 +21,15 @@
  *   each through the bindings of the passes it is in (`Pass.binds`).
  */
 
-import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { checkerDiagnostics } from '../diagnostics/index.ts';
-import { type Substitution, substitute } from '../types/parts/substitution.ts';
-import type { Type } from '../types/type/index.ts';
-import type { TypeRules } from '../types/type/type-rules.ts';
-import type { RecordSettling } from './record-settling.ts';
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type { FieldLoopHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { type Substitution, substitute } from '../../types/parts/substitution.ts';
+import type { Type } from '../../types/type/index.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
+import type { RecordSettling } from '../body/record-settling.ts';
 
 /**
  * One checking of a field loop's body, inside `outer`; the body itself has none. What it and the

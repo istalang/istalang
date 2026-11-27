@@ -23,8 +23,8 @@ import type { Is, Match } from '../../../../syntax/expressions/control/match.ts'
 import { casesOf } from '../../../../syntax/expressions/control/match.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
-import type { Evidence, Facts, Variants } from '../../../contexts/narrowing.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { Evidence, Facts, Variants } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { cantMatch } from '../../../surface/checked-pattern.ts';
 import { meetOf } from '../../../types/algebra/index.ts';

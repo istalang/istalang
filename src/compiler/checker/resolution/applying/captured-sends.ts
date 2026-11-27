@@ -12,7 +12,7 @@ import { localFunctionOf } from '../../../binder/entities/variables.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { tailExpressionOf } from '../../../syntax/statements/readings.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { NestedFunction } from '../../surface/checked-function.ts';
 import { typeText } from '../../types/text/type-text.ts';

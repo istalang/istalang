@@ -24,8 +24,8 @@ import type {
 } from '../../../../syntax/expressions/structs/index.ts';
 import { itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext, CheckedPasses } from '../../../contexts/body-context.ts';
-import type { FieldPassType } from '../../../contexts/passes.ts';
+import type { BodyContext, CheckedPasses } from '../../../contexts/body/body-context.ts';
+import type { FieldPassType } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
 import { declaredFieldAtKey } from '../../../surface/checked-field.ts';

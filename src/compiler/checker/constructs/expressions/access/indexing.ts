@@ -17,7 +17,7 @@
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Index } from '../../../../syntax/expressions/access/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { readsByIndex } from '../../../resolution/choosing/members/keyed-indexes.ts';

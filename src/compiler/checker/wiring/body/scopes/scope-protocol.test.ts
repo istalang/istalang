@@ -5,10 +5,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedNothing } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
-import { reported } from '../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { reportedNothing } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
+import { reported } from '../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
 const declarations = [
   'struct S { a: Int, b: String }',

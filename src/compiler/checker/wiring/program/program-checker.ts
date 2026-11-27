@@ -63,8 +63,8 @@ import type {
   CheckerNote,
   ConstraintCheck,
   ProgramInputs,
-  RootGoals,
 } from '../../contexts/context.ts';
+import type { RootGoals } from '../../contexts/goals.ts';
 import { withSynthesizedNames } from '../../contexts/synthesized.ts';
 import { Lookup } from '../../lookup/lookup.ts';
 import { rootSearches } from '../../resolution/conformance/conformance.ts';
@@ -72,14 +72,17 @@ import { traitObjectsOf } from '../../resolution/conformance/trait-objects.ts';
 import { programRootGoals } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { Annotations } from '../../rules/annotations/index.ts';
 import { JsonForms } from '../../rules/boundary/json-forms.ts';
+import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
+import { programKinds } from '../../types/properties/kind-entries.ts';
 import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
+import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
 import { declaredMemberUnionOf } from '../../types/traits/fields/struct-keys.ts';
 import type {
   AssociatedBounds,
@@ -91,15 +94,12 @@ import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';
 import type { TypeMatchQueries } from '../../types/written/matches/type-match.ts';
 import type { StaticOwner } from '../../types/written/names/static-owners.ts';
+import { type ResolvedTypes, resolvedTypesOf } from '../../types/written/resolved-type-entries.ts';
 import { BodyChecker } from '../body/body-checker/index.ts';
 import type { BodyRoots } from '../body/body-checker/roots.ts';
 import type { BodyKind } from '../body/body-kinds.ts';
-import { programDisposals } from './program-disposals.ts';
 import { isStdInput, programInputs, recordedBindings } from './program-inputs.ts';
-import { programKinds } from './program-kinds.ts';
 import { programParametricity } from './program-parametricity.ts';
-import { type ResolvedTypes, resolvedTypesOf } from './program-resolved-types.ts';
-import { programSendability } from './program-sendability.ts';
 import { programTypeRules } from './program-type-rules.ts';
 import { standardNames } from './standard-names.ts';
 import { valueProducers } from './value-producers.ts';

@@ -24,7 +24,7 @@ import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { bound, type Origin, synthesized } from '../../contexts/synthesized.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
 

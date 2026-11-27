@@ -11,7 +11,7 @@ import { localFunctionOf } from '../../../binder/entities/variables.ts';
 import type { Drop } from '../../../syntax/statements/index.ts';
 import { droppedName } from '../../../syntax/statements/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {

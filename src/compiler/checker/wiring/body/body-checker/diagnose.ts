@@ -4,7 +4,7 @@
  * the language made the call or the function value will be invoked later.
  */
 
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { noteFunctionUses } from '../../../rules/annotations/uses.ts';
 import { checkDisposeUses } from '../../../rules/disposal/disposal.ts';
 import { checkDropped } from '../../../rules/disposal/dropped.ts';

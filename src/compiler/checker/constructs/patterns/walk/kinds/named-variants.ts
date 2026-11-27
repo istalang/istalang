@@ -7,7 +7,7 @@ import type { VariantNaming } from '../../../../../binder/entities/types.ts';
 import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../../syntax/types/index.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';
 import { variantNamedIn } from '../../../../surface/named-variants.ts';

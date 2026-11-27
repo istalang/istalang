@@ -10,7 +10,7 @@
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';

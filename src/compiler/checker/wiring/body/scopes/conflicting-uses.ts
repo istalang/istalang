@@ -12,12 +12,12 @@
  *   only the outermost is named.
  */
 
-import type { Fitting } from '../../types/fitting/fit/index.ts';
-import { Inference } from '../../types/inference/infer.ts';
-import type { Settling } from '../../types/inference/settling/settle.ts';
-import type { BoundUse } from '../../types/inference/variable-bounds.ts';
-import type { OpenKey } from '../../types/type/index.ts';
-import { budgetHolding } from '../../types/type/type-rules.ts';
+import type { Fitting } from '../../../types/fitting/fit/index.ts';
+import { Inference } from '../../../types/inference/infer.ts';
+import type { Settling } from '../../../types/inference/settling/settle.ts';
+import type { BoundUse } from '../../../types/inference/variable-bounds.ts';
+import type { OpenKey } from '../../../types/type/index.ts';
+import { budgetHolding } from '../../../types/type/type-rules.ts';
 
 /**
  * The two uses a report names: the one with which no one type is left, and an earlier one; and the

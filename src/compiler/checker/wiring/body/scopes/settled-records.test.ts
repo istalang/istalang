@@ -1,20 +1,20 @@
 /**
  * Once a body has settled its open locals (proposal 21, Rule 3), no fact it answers holds one of
  * their variables, in any of its tables: every table's records are written again as they settled
- * (wiring/body/facts/record-settling.ts), read here through every question a table answers, over
+ * (wiring/body/facts/settling.ts), read here through every question a table answers, over
  * the corpus and programs reaching a lambda, a loop, targets and a literal.
  */
 
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../../../test/corpus/programs.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { programModule } from '../../../program/modules.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
-import { bodyOf } from '../../../syntax/tree/index.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import { reported } from '../../check.test-kit.ts';
-import { checkProgram } from '../../check.ts';
+import { runPrograms } from '../../../../../../test/corpus/programs.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { programModule } from '../../../../program/modules.ts';
+import { idOf } from '../../../../program/program.test-kit.ts';
+import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
+import { bodyOf } from '../../../../syntax/tree/index.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import { reported } from '../../../check.test-kit.ts';
+import { checkProgram } from '../../../check.ts';
 import { inF } from './open-locals.test-kit.ts';
 
 /** Programs whose open locals reach the body's other tables: a lambda, a loop, targets, a literal. */

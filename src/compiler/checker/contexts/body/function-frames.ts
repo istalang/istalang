@@ -4,14 +4,14 @@
  * lambda what its position made of it (§6.4, §6.5). constructs/closures/ implements them.
  */
 
-import type { VariableEntity } from '../../binder/entities/variables.ts';
-import type { Return } from '../../syntax/statements/index.ts';
-import type { Loop } from '../../syntax/statements/loops.ts';
-import type { Identifier } from '../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { CheckedFunction, NestedFunction } from '../surface/checked-function.ts';
-import type { PropagationExit } from '../surface/propagation.ts';
-import type { Type } from '../types/type/index.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import type { Return } from '../../../syntax/statements/index.ts';
+import type { Loop } from '../../../syntax/statements/loops.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { CheckedFunction, NestedFunction } from '../../surface/checked-function.ts';
+import type { PropagationExit } from '../../surface/propagation.ts';
+import type { Type } from '../../types/type/index.ts';
 import type { BodyContext } from './body-context.ts';
 
 /** The functions a body is checked in, innermost current (constructs/closures/functions.ts). */
@@ -21,7 +21,7 @@ export interface Functions {
   readonly frames: readonly FunctionFrame[];
   /**
    * Runs `check` inside `frames` again, as a constraint scope checks what it postponed inside the
-   * functions it was written in (wiring/body/constraint-scope.ts).
+   * functions it was written in (wiring/body/scopes/constraint-scope.ts).
    */
   readonly within: <Result>(frames: readonly FunctionFrame[], check: () => Result) => Result;
   /** Runs `check` inside `scope`; while its type isn't known, using its own name is reported. */

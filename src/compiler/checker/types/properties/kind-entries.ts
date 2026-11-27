@@ -7,18 +7,18 @@
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { functionKindOf } from '../../types/marks/function-kinds.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
-import { qualifierParameterOf } from '../../types/properties/qualifiers.ts';
+import { functionKindOf } from '../marks/function-kinds.ts';
+import { sameNormalFormSpelled } from '../parts/spellings.ts';
+import { type NominalEntity, standingParameter, type Type } from '../type/index.ts';
+import type { TypeRules } from '../type/type-rules.ts';
+import { qualifierParameterOf } from './qualifiers.ts';
 import {
   composedKindsOf,
   declaredKindsOf,
   heldKindsOf,
   type KeptKinds,
   walkedKindsOf,
-} from '../../types/properties/value-kinds.ts';
-import { type NominalEntity, standingParameter, type Type } from '../../types/type/index.ts';
-import type { TypeRules } from '../../types/type/type-rules.ts';
+} from './value-kinds.ts';
 
 /** The checker's kind queries over `checker`'s entries. */
 export function programKinds(

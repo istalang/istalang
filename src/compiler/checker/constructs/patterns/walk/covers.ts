@@ -37,7 +37,7 @@ import { patternHead } from '../../../../syntax/patterns/readings.ts';
 import { type Identifier, lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { numericType } from '../../../surface/constant-form.ts';
 import { comparisonOf } from '../../../surface/equality-fit.ts';
 import { type CoverJudged, coverJudged } from '../../../types/algebra/patterns/coverage.ts';

@@ -1,14 +1,14 @@
 /**
  * A call's arguments as written, as choosing takes them (§6.1, §8.1): each checked now, in the
- * call's constraint scope (wiring/body/constraint-scope.ts), which postpones one that needs what the
- * call expects of it to its placeholder.
+ * call's constraint scope (wiring/body/scopes/constraint-scope.ts), which postpones one that needs
+ * what the call expects of it to its placeholder.
  */
 
 import type { CallArgument } from '../../../../syntax/expressions/calls/index.ts';
 import type { Spread } from '../../../../syntax/expressions/collections/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkChangedPlace } from '../../../resolution/calls/places.ts';
 import type { WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
 import type { Type } from '../../../types/type/index.ts';

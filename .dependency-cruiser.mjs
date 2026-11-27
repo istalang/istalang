@@ -216,7 +216,7 @@ const checkerContracts = '^src/compiler/checker/([^/]+\\.ts$|contexts/|surface/)
  * inference too, whose system of variables a scope is. Only what checks a body imports it, never
  * the type model or inference, which it would otherwise reach through them.
  */
-const bodyContract = '^src/compiler/checker/contexts/(body-context|scopes|locals)\\.ts$';
+const bodyContract = '^src/compiler/checker/contexts/body/(body-context|scopes|locals)\\.ts$';
 
 /** The layers the checker's contracts may name: diagnostics, and the type model beneath everything. */
 const checkerModel = ['diagnostics', ...typeModelLayers];

@@ -14,7 +14,7 @@
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { Variants } from '../../../contexts/narrowing.ts';
+import type { Variants } from '../../../contexts/narrowing-facts.ts';
 import { type FoundField, variantFieldOf } from '../../../surface/checked-field.ts';
 import type { TypedProducer } from '../../../types/fitting/producer.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';

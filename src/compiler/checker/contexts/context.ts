@@ -6,7 +6,7 @@
  *
  * - `CheckerContext` answers program-wide questions, each memoized per Program: what later phases
  *   read (../check.ts), plus reporting, type nodes' types, and the prelude's types and functions.
- * - One body is checked in a `BodyContext` (body-context.ts), which asks this one.
+ * - One body is checked in a `BodyContext` (body/body-context.ts), which asks this one.
  *
  * This contract names nothing above the type model, so no folder reaches another through it
  * (.dependency-cruiser.mjs).
@@ -43,7 +43,6 @@ import type { Checker, VariantMember } from '../check.ts';
 import type { AnnotationQueries, CheckedAnnotation } from '../surface/checked-annotation.ts';
 import type { ValueSite } from '../surface/checked-fit.ts';
 import type { JsonCodecs } from '../surface/json-form.ts';
-import type { ResolvedCall } from '../surface/resolved-call.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
@@ -54,7 +53,7 @@ import type {
 import type { Constraint, FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
 import type { StaticOwner } from '../types/written/names/static-owners.ts';
-import type { UseSite } from './use-site.ts';
+import type { RootGoals } from './goals.ts';
 
 /** A declaration an instantiation gives type arguments: a function, a nominal type or an alias. */
 export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasDeclaration;
@@ -149,7 +148,7 @@ export interface ProgramInputs {
 
 /**
  * Where a body is checked, as a rule over types applied there reads it: the program-wide services,
- * the module, and where it reports (body-context.ts holds the rest).
+ * the module, and where it reports (body/body-context.ts holds the rest).
  */
 export interface CheckedModule {
   readonly checker: CheckerContext;
@@ -287,35 +286,6 @@ export interface ValueSendability {
   readonly level: Type;
   /** Whether such a value may reach a disposable: the most any part it holds says. */
   readonly relevance: Relevance;
-}
-
-/** A trait goal asked at the root of a witness search: `type` meeting `constraint`. */
-export interface TraitGoal {
-  readonly type: Type;
-  readonly constraint: Constraint;
-  /** Whether only calls on the type's values need it: a union's, through its members (§8.2). */
-  readonly onValues: boolean;
-}
-
-/**
- * A struct goal asked at the root of a witness search: `type` meeting the struct constraint
- * `model`.
- */
-export interface StructGoal {
-  readonly type: Type;
-  readonly model: StructConstraintModel;
-}
-
-/**
- * Goals asked at the root of a witness search (resolution/conformance/conformance.ts), each
- * searched once per program, since meeting is the same wherever it is asked (§8.2;
- * resolution/conformance/witnesses/root-goals.ts).
- */
-export interface RootGoals {
-  /** The witness of every function `goal`'s trait requires; undefined after reporting why not. */
-  readonly witnesses: (site: UseSite, goal: TraitGoal) => readonly ResolvedCall[] | undefined;
-  /** Whether `goal` is met, reported at `site` when it isn't. */
-  readonly structMet: (site: UseSite, goal: StructGoal) => boolean;
 }
 
 /** What declarations ask of annotations beyond later phases' queries (rules/annotations.ts). */

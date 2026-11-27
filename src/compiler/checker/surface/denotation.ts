@@ -34,7 +34,7 @@ import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { VariantMember } from '../check.ts';
-import type { Variants } from '../contexts/narrowing.ts';
+import type { Variants } from '../contexts/narrowing-facts.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
 import type { BodyFacts } from './checked-body.ts';
 import type { CheckedFunction } from './checked-function.ts';

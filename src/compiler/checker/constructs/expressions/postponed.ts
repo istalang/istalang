@@ -1,11 +1,11 @@
 /**
  * Expressions a constraint scope checks only once it knows what is expected of them
- * (docs/work/done/variance-inference/i2-scope.md §3, wiring/body/constraint-scope.ts): a lambda whose
- * result or a parameter isn't written, a function or a variant named as a value, a bare variant
- * called, `[]` or `[:]`, which build what they go into, and a `struct{…}` with a comprehension,
- * whose fields may be known only once what it builds is (§5.2). Checked in an open scope with
- * nothing settled expected of it, each is a placeholder of the scope, which refuses a bound it
- * can't be a value of (`admits`), so a candidate a call probes that gives it one fails.
+ * (docs/work/done/variance-inference/i2-scope.md §3, wiring/body/scopes/constraint-scope.ts): a
+ * lambda whose result or a parameter isn't written, a function or a variant named as a value, a
+ * bare variant called, `[]` or `[:]`, which build what they go into, and a `struct{…}` with a
+ * comprehension, whose fields may be known only once what it builds is (§5.2). Checked in an open
+ * scope with nothing settled expected of it, each is a placeholder of the scope, which refuses a
+ * bound it can't be a value of (`admits`), so a candidate a call probes that gives it one fails.
  *
  * - What each can be a value of is read from it before checking: a lambda's arity and written
  *   parameters, the enums having a variant of a bare name, a function named's overloads. A
@@ -24,7 +24,7 @@
 
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { settlingAt } from '../../resolution/conformance/conformance.ts';
 import type { FunctionNaming } from '../../surface/resolved-call.ts';
@@ -72,7 +72,7 @@ export function postponed(
   const { inference, type } = placeholderOf(context, node);
   inference.admitOpen(type, admits);
   // Judged once the scope knows enough, inside the functions it is written in, which capture what
-  // it names (wiring/body/body-scopes.ts).
+  // it names (wiring/body/scopes/body-scopes.ts).
   const judge = (known: Type | undefined) => {
     switch (node.kind) {
       case 'Lambda':

@@ -5,7 +5,7 @@
  */
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   resolveCall,

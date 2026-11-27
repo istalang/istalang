@@ -33,8 +33,8 @@ import {
 } from '../../../syntax/expressions/operators/assignments.ts';
 import type { Assignment } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
-import type { Known, Variants } from '../../contexts/narrowing.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { Known, Variants } from '../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {
   checkChangedPlace,

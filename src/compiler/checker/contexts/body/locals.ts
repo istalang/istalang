@@ -8,10 +8,10 @@
  * only what checks a body imports it, never the type model (.dependency-cruiser.mjs).
  */
 
-import type { Expression } from '../../syntax/expressions/index.ts';
-import type { NodeOf } from '../../syntax/tree/node.ts';
-import type { Inference } from '../types/inference/infer.ts';
-import type { OpenKey, Type } from '../types/type/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { Inference } from '../../types/inference/infer.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 
 /** A body's locals whose uses still decide their types, as its checking reads and writes them. */
 export interface Locals {

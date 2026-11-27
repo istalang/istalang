@@ -6,7 +6,7 @@
  */
 
 import type { Propagate } from '../../../../syntax/expressions/control/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PropagationExit } from '../../../surface/propagation.ts';
 import { typeText } from '../../../types/text/type-text.ts';

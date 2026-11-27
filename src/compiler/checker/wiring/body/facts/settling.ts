@@ -1,12 +1,12 @@
 /**
  * Writing a body's records again once the type arguments its locals' uses decide have settled
- * (proposal 21, Rule 3; contexts/record-settling.ts): each kind of record substituted as recorded,
- * by the same steps an instantiation reads a record through (instantiation.ts), but never laid
- * out: no recursive type unfolded, no difference stripped, no fit patched, since the body is its
- * own still.
+ * (proposal 21, Rule 3; contexts/body/record-settling.ts): each kind of record substituted as
+ * recorded, by the same steps an instantiation reads a record through (instantiation.ts), but never
+ * laid out: no recursive type unfolded, no difference stripped, no fit patched, since the body is
+ * its own still.
  */
 
-import type { RecordSettling } from '../../../contexts/record-settling.ts';
+import type { RecordSettling } from '../../../contexts/body/record-settling.ts';
 import type { InstantiationReads } from '../../../surface/checked-body.ts';
 import type { ResolvedCall } from '../../../surface/resolved-call.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
@@ -14,7 +14,7 @@ import { type FactSubstitution, factSubstitution, mapFactSlots } from './fact-su
 
 /**
  * How a body's records are written again once what its locals' uses decide has settled to
- * `settled` (contexts/record-settling.ts): substituted as recorded, never laid out; none where
+ * `settled` (contexts/body/record-settling.ts): substituted as recorded, never laid out; none where
  * nothing was open.
  */
 export function settlingBy(

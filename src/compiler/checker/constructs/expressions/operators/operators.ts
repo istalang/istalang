@@ -33,7 +33,7 @@ import {
 } from '../../../../syntax/expressions/operators/index.ts';
 import type { Binary, Unary } from '../../../../syntax/expressions/operators/nodes.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../resolution/applying/implicit.ts';
 import { typeText } from '../../../types/text/type-text.ts';

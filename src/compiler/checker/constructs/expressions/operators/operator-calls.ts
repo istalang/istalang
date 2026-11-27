@@ -20,7 +20,7 @@ import {
   type UnaryOperator,
   unaryOperators,
 } from '../../../../syntax/expressions/operators/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import type { ResolvedSite } from '../../../surface/resolved-call.ts';

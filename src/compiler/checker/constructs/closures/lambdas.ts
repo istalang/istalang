@@ -24,7 +24,7 @@ import {
 } from '../../../syntax/expressions/closures/lambdas.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';

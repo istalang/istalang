@@ -3,7 +3,8 @@
  * these and never on each other or on the class implementing them (body-checker/index.ts).
  *
  * - `BodyContext` checks one body: it records every expression's type and every call's target for
- *   lowering (CheckedBody), and asks program-wide questions of its `CheckerContext` (context.ts).
+ *   lowering (CheckedBody), and asks program-wide questions of its `CheckerContext`
+ *   (../context.ts).
  * - The facts a body's own rules gather live in per-concern units beside those rules (variables,
  *   returns, loops), each declared here as the narrow interface construct modules use, so a
  *   feature adds a unit, not methods on the context. As the body's contract, it names nothing
@@ -11,75 +12,53 @@
  *   what checks a body imports it, never the type model (.dependency-cruiser.mjs).
  */
 
-import type { Entity } from '../../binder/entities/index.ts';
-import type { VariableEntity } from '../../binder/entities/variables.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { SharedStructDeclaration } from '../../syntax/declarations/structs.ts';
-import type { Call } from '../../syntax/expressions/calls/index.ts';
-import type {
-  ArrayLiteral,
-  FieldLoopHeader,
-  MapLiteral,
-} from '../../syntax/expressions/collections/index.ts';
-import type { Propagate } from '../../syntax/expressions/control/index.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
-import type { FieldsLiteral } from '../../syntax/expressions/structs/index.ts';
-import type { Pattern, PatternPart } from '../../syntax/patterns/index.ts';
-import type {
-  Assignment,
-  Block,
-  Break,
-  Continue,
-  Statement,
-} from '../../syntax/statements/index.ts';
-import type { Loop } from '../../syntax/statements/loops.ts';
-import type { Identifier, Invalid, NodeOf } from '../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { TypeNode } from '../../syntax/types/index.ts';
-import type { NestedParameter } from '../check.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import type { SharedStructDeclaration } from '../../../syntax/declarations/structs.ts';
+import type { FieldLoopHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { FieldsLiteral } from '../../../syntax/expressions/structs/index.ts';
+import type { Assignment, Block, Statement } from '../../../syntax/statements/index.ts';
+import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
+import type { NestedParameter } from '../../check.ts';
 import type {
   ChainLink,
-  CollectionForm,
   CoreExpression,
   FieldGiver,
   FieldSource,
-  Iteration,
-  IterationForm,
-  LabelResolution,
   Sugar,
-} from '../surface/checked-body.ts';
-import type { FieldRead, FieldReading, KeySource } from '../surface/checked-field.ts';
-import type { AssignedPart, FitStep, ValueSite } from '../surface/checked-fit.ts';
-import type {
-  CheckedPattern,
-  FieldsPattern,
-  TargetBinding,
-  TargetOwner,
-} from '../surface/checked-pattern.ts';
-import type { Propagation } from '../surface/propagation.ts';
-import type {
-  Binding,
-  CallCandidate,
-  FunctionNaming,
-  ImplicitRole,
-  ResolvedCall,
-  ResolvedSite,
-} from '../surface/resolved-call.ts';
-import type { Admits } from '../types/fitting/expected.ts';
-import type { TypedProducer } from '../types/fitting/producer.ts';
-import type { FieldMember, FunctionType, Type } from '../types/type/index.ts';
-import type { CheckedModule } from './context.ts';
+} from '../../surface/checked-body.ts';
+import type { KeySource } from '../../surface/checked-field.ts';
+import type { AssignedPart, FitStep, ValueSite } from '../../surface/checked-fit.ts';
+import type { TargetBinding, TargetOwner } from '../../surface/checked-pattern.ts';
+import type { Admits } from '../../types/fitting/expected.ts';
+import type { TypedProducer } from '../../types/fitting/producer.ts';
+import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts';
+import type { CheckedModule } from '../context.ts';
+import type { Narrowing } from '../narrowing.ts';
+import type { FieldPassType } from '../passes/passes.ts';
 import type { Enclosing, Functions, Returns } from './function-frames.ts';
 import type { Locals } from './locals.ts';
-import type { Narrowing } from './narrowing.ts';
-import type { FieldPassType } from './passes.ts';
 import type { Scopes } from './scopes.ts';
+import type {
+  CallRecord,
+  CollectionRecord,
+  DecisionRecord,
+  FieldReadRecord,
+  ImplicitRecord,
+  IterationRecord,
+  LabelRecord,
+  PatternRecord,
+  ValueCallRecord,
+} from './unit-records.ts';
 
 export interface BodyContext extends CheckedModule {
   /**
    * Checks `node`, recording its type; `expected` guides inference but isn't enforced. It is checked
    * in the current constraint scope, or in one of its own, or in none, as its kind stands
-   * (wiring/body/scope-protocol.ts).
+   * (wiring/body/scopes/scope-protocol.ts).
    */
   readonly expression: (node: Expression, expected?: Type) => Type;
   /**
@@ -100,7 +79,9 @@ export interface BodyContext extends CheckedModule {
   readonly scopes: Scopes;
   /** The body's locals whose uses still decide their types (locals.ts). */
   readonly locals: Locals;
-  /** What the tests holding where checking stands prove of the values they test (narrowing.ts). */
+  /**
+   * What the tests holding where checking stands prove of the values they test (../narrowing.ts).
+   */
   readonly narrowing: Narrowing;
   /**
    * What `node` can be a value of, when a constraint scope checks it only once it knows what is
@@ -154,15 +135,16 @@ export interface BodyContext extends CheckedModule {
   readonly statement: (node: Statement | Invalid, expected?: Type) => Type;
   /**
    * Checks `node` as a part of a value a joining composite builds, a tuple's element or a
-   * `struct{…}`'s field (wiring/body/constraint-scope.ts): a literal stays fresh in the current scope,
-   * its literal type where what it goes into holds one once the scope settles, else its base (§4.3).
+   * `struct{…}`'s field (wiring/body/scopes/constraint-scope.ts): a literal stays fresh in the
+   * current scope, its literal type where what it goes into holds one once the scope settles, else
+   * its base (§4.3).
    */
   readonly part: (node: Expression, expected?: Type) => Type;
   /** The type `node` denotes in this body's module, as the pass being checked reads it. */
   readonly resolveType: (node: TypeNode) => Type;
   /**
    * `type` as the pass being checked reads it: each key a loop over a type's keys around it
-   * declares bound to the pass's (contexts/passes.ts).
+   * declares bound to the pass's (contexts/passes/passes.ts).
    */
   readonly inPass: (type: Type) => Type;
   /**
@@ -195,7 +177,7 @@ export interface BodyContext extends CheckedModule {
   readonly recordKey: (value: Expression, source: KeySource | undefined) => void;
   /**
    * Records the literal the indented value `value` was checked as
-   * (constructs/expressions/literals/indented-values.ts).
+   * (constructs/desugaring/indented-values.ts).
    */
   /**
    * Records what checking chose `name` to denote, where binding left it open: a bare variant
@@ -211,11 +193,11 @@ export interface BodyContext extends CheckedModule {
   /** What the body's checking decided of which of its code runs (rules/flow/flow-decisions.ts). */
   readonly decisions: DecisionRecord;
   /**
-   * Runs `check` once per pass of the field loop `header` heads (§11.2), each pass's records of nodes
-   * kept apart (passes.ts), so the body reads as each pass checked it; what is decided of every
-   * pass together is then recorded back in each (`CheckedPasses`). Each pass checks the same text
-   * again, so what it checks settles before the pass exits: a scope it joined would settle once
-   * every pass had left, writing into none of them.
+   * Runs `check` once per pass of the field loop `header` heads (§11.2), each pass's records of
+   * nodes kept apart (../passes/passes.ts), so the body reads as each pass checked it; what is
+   * decided of every pass together is then recorded back in each (`CheckedPasses`). Each pass
+   * checks the same text again, so what it checks settles before the pass exits: a scope it joined
+   * would settle once every pass had left, writing into none of them.
    */
   readonly fieldPasses: (
     header: FieldLoopHeader,
@@ -298,89 +280,6 @@ export interface Sugars {
   readonly coreOf: (node: Expression) => CoreExpression | undefined;
 }
 
-/** The calls a body makes (resolution/calls/call-records.ts). */
-export interface CallRecord {
-  readonly record: (site: ResolvedSite, call: ResolvedCall) => void;
-  /** The call recorded at `site`; undefined for one not checked yet or that couldn't be made. */
-  readonly of: (site: ResolvedSite) => ResolvedCall | undefined;
-  /** Records the function `naming` names as a value (§6.4), which calls nothing yet. */
-  readonly recordValue: (naming: FunctionNaming, named: ResolvedCall) => void;
-  /** The function `naming` names as a value; undefined where it names none. */
-  readonly valueOf: (naming: FunctionNaming) => ResolvedCall | undefined;
-  /** Records the functions the call at `site` chooses among (resolution/calls/resolve/index.ts). */
-  readonly recordCandidates: (site: ResolvedSite, candidates: readonly CallCandidate[]) => void;
-}
-
-/** What checking decides of which code of a body runs (rules/flow/flow-decisions.ts). */
-export interface DecisionRecord {
-  readonly recordPropagation: (node: Propagate, propagation: Propagation) => void;
-  /**
-   * Records that `body`, a branch or a case, never runs: a condition decided by types rules it out
-   * (constructs/expressions/operators/decided-conditions.ts), so it is neither checked nor lowered.
-   */
-  readonly ruleOut: (body: Block) => void;
-  /** Records that `operation` never runs past `operands`, the last of which has no value (§4.1). */
-  readonly stopAt: (operation: Expression | Assignment, operands: readonly Expression[]) => void;
-  /**
-   * Records the value `condition` always has, by its operands' types
-   * (constructs/expressions/operators/decided-conditions.ts).
-   */
-  readonly decide: (condition: Expression, value: boolean) => void;
-  /**
-   * The value `node`, a comparison, `is` or condition, was decided to always have; else undefined.
-   */
-  readonly decidedAt: (node: Expression) => boolean | undefined;
-}
-
-/** Calls the language makes where none is written (resolution/applying/implicit.ts). */
-export interface ImplicitRecord {
-  readonly record: (node: NodeOf<string>, role: ImplicitRole, call: ResolvedCall) => void;
-  readonly of: (node: NodeOf<string>, role: ImplicitRole) => ResolvedCall | undefined;
-}
-
-/** What each collection literal builds (constructs/expressions/collections/collections.ts). */
-export interface CollectionRecord {
-  readonly record: (literal: ArrayLiteral | MapLiteral, form: CollectionForm) => void;
-}
-
-/** The calls of function values (constructs/expressions/calls/value-calls.ts, §6.4). */
-export interface ValueCallRecord {
-  /** Remembers a named local function for its use diagnostics once value calls have settled. */
-  readonly readLocal: (name: Identifier, declaration: FunctionDeclaration) => void;
-  /** Records that `node` calls a function value, its arguments not judged yet. */
-  readonly record: (node: Call) => void;
-  /** Records how `node`'s arguments fill the value's parameters, as judging them bound them. */
-  readonly bind: (node: Call, binding: Binding) => void;
-  readonly has: (node: Call) => boolean;
-}
-
-/** How each iteration runs (constructs/loops/iteration.ts). */
-export interface IterationRecord {
-  readonly record: (iteration: Iteration, form: IterationForm) => void;
-  /** The form recorded for `iteration`; undefined for one not checked to run, its value having none. */
-  readonly formOf: (iteration: Iteration) => IterationForm | undefined;
-}
-
-/**
- * How each field read reaches its field (constructs/expressions/access/member-access.ts), which a
- * place reaching it asks again: a field a key reads is a place's field, never an element
- * (resolution/calls/places.ts).
- */
-export interface FieldReadRecord {
-  readonly record: (reading: FieldReading, read: FieldRead) => void;
-  readonly of: (reading: FieldReading) => FieldRead | undefined;
-}
-
-/**
- * Each pattern's tests and bindings, the type each pattern and part was matched against, and the
- * fields a struct or call pattern names (constructs/patterns/matching.ts).
- */
-export interface PatternRecord {
-  readonly record: (pattern: Pattern, checked: CheckedPattern) => void;
-  readonly recordMatched: (node: Pattern | PatternPart, type: Type) => void;
-  readonly recordFields: (pattern: FieldsPattern, fields: readonly FieldMember[]) => void;
-}
-
 /** The links of optional chains (constructs/expressions/access/optionals.ts). */
 export interface Chains {
   /**
@@ -391,11 +290,4 @@ export interface Chains {
   readonly chainOf: (link: Expression) => ChainLink | undefined;
   /** Whether `node`, its target checked, continues an optional chain, which its value then ends. */
   readonly continues: (node: Expression) => boolean;
-}
-
-/** The loop each exit names, recorded as constructs/statements/loops.ts resolves it. */
-export interface LabelRecord extends LabelResolution {
-  readonly recordExit: (exit: Break | Continue, target: Loop) => void;
-  /** Whether some exit names `scope` by its label. */
-  readonly isNamed: (scope: Loop) => boolean;
 }

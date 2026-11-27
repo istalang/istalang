@@ -1,11 +1,11 @@
 /**
- * What a pattern's evidence teaches where it matches (../../contexts/narrowing.ts `Evidence`): of
- * the value it matched, at its path, what is known replacing what was, since the pattern was
- * matched against the value as read there, narrowed already; of each part it tested, what is known
- * meeting what was known of the part, which a proof of the whole never says; and of each name it
- * bound (`as r`), the variants it proved of the name's part, so `case Rejected(...) as r` knows `r`
- * holds a `Rejected` as it knows the subject does. The pattern declared the name with the part's
- * type already, so only its variants are news.
+ * What a pattern's evidence teaches where it matches (../../contexts/narrowing-facts.ts
+ * `Evidence`): of the value it matched, at its path, what is known replacing what was, since the
+ * pattern was matched against the value as read there, narrowed already; of each part it tested,
+ * what is known meeting what was known of the part, which a proof of the whole never says; and of
+ * each name it bound (`as r`), the variants it proved of the name's part, so `case Rejected(...) as
+ * r` knows `r` holds a `Rejected` as it knows the subject does. The pattern declared the name with
+ * the part's type already, so only its variants are news.
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
@@ -17,7 +17,7 @@ import type {
   Known,
   PartProof,
   ValuePath,
-} from '../../contexts/narrowing.ts';
+} from '../../contexts/narrowing-facts.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../types/algebra/index.ts';
 import type { Type } from '../../types/type/index.ts';

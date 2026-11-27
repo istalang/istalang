@@ -15,7 +15,7 @@ import type { ContextConstantDeclaration } from '../../../../syntax/declarations
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';

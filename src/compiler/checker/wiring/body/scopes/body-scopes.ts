@@ -17,13 +17,18 @@
  *   the words of the sugar it was built for, if any (checker/constructs/desugaring/).
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { InScope, PostponedMember, ScopeMember, Scopes } from '../../contexts/scopes.ts';
-import type { Inference } from '../../types/inference/infer.ts';
-import { mentionsAnyVariable } from '../../types/inference/variables.ts';
-import type { Type } from '../../types/type/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type {
+  InScope,
+  PostponedMember,
+  ScopeMember,
+  Scopes,
+} from '../../../contexts/body/scopes.ts';
+import type { Inference } from '../../../types/inference/infer.ts';
+import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
+import type { Type } from '../../../types/type/index.ts';
 import type { BodyLocals, Here } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';

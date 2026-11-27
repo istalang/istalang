@@ -1,10 +1,11 @@
 /**
  * The types a body writes (§4.2), resolved where the body is checked. Outside the passes of a loop
  * over a type's keys, a written type is the program's, resolved once; inside them, each pass binds
- * the loop's key (contexts/passes.ts), so a written type is resolved afresh in each pass, from its
- * leaves up, its mistakes reported in the pass, and each node it is built of recorded for the pass
- * (types/written/written.ts), which tools read joined (`CheckedBody.writtenTypeOf`). A type named
- * in an expression, where no value is read, is recorded here too, never as a value's type.
+ * the loop's key (contexts/passes/passes.ts), so a written type is resolved afresh in each pass,
+ * from its leaves up, its mistakes reported in the pass, and each node it is built of recorded for
+ * the pass (types/written/written.ts), which tools read joined (`CheckedBody.writtenTypeOf`). A
+ * type named in an expression, where no value is read, is recorded here too, never as a value's
+ * type.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -13,7 +14,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
+import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import type { WrittenType } from '../../surface/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';
 import { resolveInPass } from '../../types/written/resolve-type.ts';

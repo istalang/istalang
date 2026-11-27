@@ -14,7 +14,7 @@ import { unparenthesized } from '../../../../../syntax/expressions/index.ts';
 import type { FieldItem, FieldsLiteral } from '../../../../../syntax/expressions/structs/index.ts';
 import { itemName, itemValue } from '../../../../../syntax/expressions/structs/index.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { callWithTypes } from '../../../../resolution/applying/silent-choice.ts';
 import type { Binding, FunctionCall } from '../../../../surface/resolved-call.ts';

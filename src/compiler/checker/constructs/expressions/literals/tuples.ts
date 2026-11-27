@@ -17,7 +17,7 @@
  */
 
 import type { Tuple, TupleElement } from '../../../../syntax/expressions/literals/tuples.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { expectedTuple } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';

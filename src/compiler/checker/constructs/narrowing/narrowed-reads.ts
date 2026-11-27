@@ -1,9 +1,9 @@
 /**
  * The reads narrowing narrowed, each with the type its value was declared with, kept per pass as
- * every record of a node is (../../contexts/passes.ts): a read records what it read, never the
- * facts, and flow reads what its value holds there through a member step from the declared type.
- * A read of an enum's value its tests ruled variants out of records the variants it may hold, which
- * what reads it (a member's read, a `match`) reads after.
+ * every record of a node is (../../contexts/passes/passes.ts): a read records what it read, never
+ * the facts, and flow reads what its value holds there through a member step from the declared
+ * type. A read of an enum's value its tests ruled variants out of records the variants it may hold,
+ * which what reads it (a member's read, a `match`) reads after.
  *
  * A read is keyed by itself: a name, a namespace's member's access, a stored field's or a tuple
  * item's read; asked through parentheses. A read a call then took whole, as declared, records that
@@ -15,8 +15,8 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { TupleElement } from '../../../syntax/expressions/literals/tuples.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { Variants } from '../../contexts/narrowing.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
+import type { Variants } from '../../contexts/narrowing-facts.ts';
+import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** A read narrowing may narrow: a name, a namespace's member's access, or a part's read. */

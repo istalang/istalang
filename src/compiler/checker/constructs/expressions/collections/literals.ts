@@ -19,7 +19,7 @@ import type {
   MapLiteral,
   Spread,
 } from '../../../../syntax/expressions/collections/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact, misfitOf } from '../../../types/fitting/fit/index.ts';

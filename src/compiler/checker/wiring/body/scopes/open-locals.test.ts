@@ -10,10 +10,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, diagnosedAt } from '../../../compile.test-kit.ts';
-import { relatedReported, reported } from '../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkedAfterStd, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { relatedReported, reported } from '../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { inF } from './open-locals.test-kit.ts';
 
 const { emptyCollection, localUses, noMember } = checkerDiagnostics;

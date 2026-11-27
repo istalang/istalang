@@ -5,8 +5,8 @@
  * nothing where it stands.
  */
 
-import type { CallRecord } from '../../contexts/body-context.ts';
-import type { Pass, Passes, PassRecords, PassTable } from '../../contexts/passes.ts';
+import type { CallRecord } from '../../contexts/body/unit-records.ts';
+import type { Pass, Passes, PassRecords, PassTable } from '../../contexts/passes/passes.ts';
 import type {
   CallCandidate,
   FunctionNaming,

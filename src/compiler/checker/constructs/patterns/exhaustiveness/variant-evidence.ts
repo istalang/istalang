@@ -12,7 +12,7 @@
  *   so they cover first, as a difference's taken-out values do (outside-values.ts).
  */
 
-import type { Variants } from '../../../contexts/narrowing.ts';
+import type { Variants } from '../../../contexts/narrowing-facts.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { enumOf } from './constructors-of.ts';

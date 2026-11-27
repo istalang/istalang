@@ -19,7 +19,13 @@
 
 import { sameEntries, sameMembers } from '../../../../foundation/structures/equality.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
-import type { Facts, Known, PathStep, ValuePath, Variants } from '../../contexts/narrowing.ts';
+import type {
+  Facts,
+  Known,
+  PathStep,
+  ValuePath,
+  Variants,
+} from '../../contexts/narrowing-facts.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';

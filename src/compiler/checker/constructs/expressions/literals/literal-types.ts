@@ -2,7 +2,7 @@
  * supplies no expected type. Parentheses pass the resulting type through the usual expression path. */
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { literalOrBase } from '../../../types/parts/literal-types.ts';
 import type { LiteralValue, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';

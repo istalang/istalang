@@ -13,7 +13,7 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Joining } from '../../types/fitting/join.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';

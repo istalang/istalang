@@ -16,8 +16,8 @@
 
 import type { If } from '../../../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
-import type { Facts, Outcomes } from '../../../contexts/narrowing.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { Facts, Outcomes } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { fitsAsIs } from '../../../types/fitting/as-is.ts';
 import { typeText } from '../../../types/text/type-text.ts';

@@ -49,7 +49,7 @@ import {
   writtenArgumentsOf,
 } from '../../../../syntax/expressions/calls/readings.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   resolveCall,
@@ -80,9 +80,9 @@ import { methodsFor, receiverArgument } from './method-receivers.ts';
 import { checkValueCall, valueParameterTypes } from './value-calls.ts';
 
 /**
- * Checks a call in the current constraint scope (wiring/body/constraint-scope.ts); one continuing an
- * optional chain, whose value the chain carries and wraps (access/optionals.ts), in a scope of its
- * own, once what it is called on is read.
+ * Checks a call in the current constraint scope (wiring/body/scopes/constraint-scope.ts); one
+ * continuing an optional chain, whose value the chain carries and wraps (access/optionals.ts), in a
+ * scope of its own, once what it is called on is read.
  */
 export function checkCall(context: BodyContext, node: Call, expected: Type | undefined): Type {
   const value = calledValue(context, node);

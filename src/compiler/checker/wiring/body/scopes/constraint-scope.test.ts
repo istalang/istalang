@@ -5,26 +5,26 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms, runPrograms } from '../../../../../test/corpus/programs.ts';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { invalidPrograms, runPrograms } from '../../../../../../test/corpus/programs.ts';
+import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import {
   reportedNothing,
   reportedOnce,
-} from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, diagnosedAt } from '../../../compile.test-kit.ts';
-import { programModule } from '../../../program/modules.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import { reported } from '../../check.test-kit.ts';
-import { checkProgram } from '../../check.ts';
-import { expressionHandlers } from '../../constructs/expressions/expressions.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { mentionsAnyVariable } from '../../types/inference/variables.ts';
+} from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkedAfterStd, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { programModule } from '../../../../program/modules.ts';
+import { idOf } from '../../../../program/program.test-kit.ts';
+import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import { reported } from '../../../check.test-kit.ts';
+import { checkProgram } from '../../../check.ts';
+import { expressionHandlers } from '../../../constructs/expressions/expressions.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 
 const declarations = [
   'fn id<T>(x: T) -> T: x',

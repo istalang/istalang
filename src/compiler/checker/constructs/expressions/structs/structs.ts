@@ -22,7 +22,7 @@ import type { FieldsLiteral, StructLiteral } from '../../../../syntax/expression
 import { itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
@@ -168,7 +168,7 @@ function checkAnonymousLiteral(
     return checkOpaqueComprehended(context, node, comprehension, target);
   }
   if (spread === undefined) {
-    // A `struct{…}` opens a scope where none is open (wiring/body/scope-protocol.ts).
+    // A `struct{…}` opens a scope where none is open (wiring/body/scopes/scope-protocol.ts).
     return builtOnceExpected(context, node, freshAnonymous(context, node, expected), expected);
   }
   const type = context.expression(spread.node.expression);

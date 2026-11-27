@@ -28,7 +28,7 @@ import type { Pattern } from '../../../../syntax/patterns/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { StructType } from '../../../../syntax/types/structs.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/checked-field.ts';
 import { unionOf } from '../../algebra/index.ts';

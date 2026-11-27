@@ -100,7 +100,7 @@ export class Inference {
   /**
    * Moves this inference into `scope`'s system, which takes on everything matching found in its
    * own: a chosen candidate's, whose system started as a copy of the scope's
-   * (wiring/body/constraint-scope.ts).
+   * (wiring/body/scopes/constraint-scope.ts).
    */
   commitTo(scope: Inference): void {
     if (scope.#system !== this.#system) {

@@ -39,7 +39,7 @@ import {
 import type { TypeParameter } from '../../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { searchSite, type UseSite } from '../../../../contexts/use-site.ts';
 import { markMaking } from '../../../../resolution/applying/call-kinds.ts';
 import { staticTargetOf } from '../../../../resolution/choosing/argument-homes.ts';

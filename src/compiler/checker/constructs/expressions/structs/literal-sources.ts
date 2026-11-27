@@ -11,8 +11,8 @@ import type {
   FieldsLiteral,
   StructComprehension,
 } from '../../../../syntax/expressions/structs/index.ts';
-import type { LiteralSources } from '../../../contexts/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
+import type { LiteralSources } from '../../../contexts/body/body-context.ts';
+import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
 import type { FunctionCall, MadeCall } from '../../../surface/resolved-call.ts';
 import type { FieldMember } from '../../../types/type/index.ts';

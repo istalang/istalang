@@ -4,7 +4,7 @@
  * conversion steps, member sets and narrowed bindings require their own semantic projection.
  */
 
-import type { FactSlots } from '../../../contexts/record-settling.ts';
+import type { FactSlots } from '../../../contexts/body/record-settling.ts';
 import type { InstantiationReads } from '../../../surface/checked-body.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
 import type { AssignedPart, FitStep } from '../../../surface/checked-fit.ts';

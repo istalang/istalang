@@ -36,19 +36,21 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses, precedes } from '../../../syntax/tree/span-order.ts';
 import { nestsFunction } from '../../../syntax/tree/traversal.ts';
 import type {
-  Evidence,
-  Facts,
   Flowed,
-  Known,
   LoopRoutes,
   NarrowingChanges,
   NarrowingQueries,
   NarrowingRoutes,
+} from '../../contexts/narrowing.ts';
+import type {
+  Evidence,
+  Facts,
+  Known,
   NotedTest,
   Outcomes,
   ValuePath,
   Variants,
-} from '../../contexts/narrowing.ts';
+} from '../../contexts/narrowing-facts.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { meetOf, membersHolding } from '../../types/algebra/index.ts';

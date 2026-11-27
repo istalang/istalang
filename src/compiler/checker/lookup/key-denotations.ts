@@ -28,7 +28,7 @@ import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import { ancestorsOf, parentOf } from '../../syntax/tree/traversal.ts';
 import type { LiteralType } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
-import { bodyHolding } from '../contexts/holding-body.ts';
+import { bodyHolding } from '../contexts/passes/holding-body.ts';
 import { functionPlace } from '../surface/checked-annotation.ts';
 import { distinctFields } from '../surface/checked-field.ts';
 import type { Denotation } from '../surface/denotation.ts';

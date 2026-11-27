@@ -20,7 +20,7 @@ import type { StringLiteral } from '../../../syntax/expressions/literals/literal
 import type { TemplateLiteral } from '../../../syntax/expressions/literals/templates.ts';
 import { spanAcross } from '../../../syntax/tree/positions.ts';
 import { endOf } from '../../../syntax/tree/span-order.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { synthesized } from '../../contexts/synthesized.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { typeText } from '../../types/text/type-text.ts';

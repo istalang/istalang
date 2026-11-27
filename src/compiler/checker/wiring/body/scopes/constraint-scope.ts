@@ -32,15 +32,15 @@
  *   leaves open what nothing bounds in its type, for the local's uses to decide (Rule 3).
  */
 
-import type { PostponedMember, ScopeMember } from '../../contexts/scopes.ts';
-import { builtFrom, expectedFunction } from '../../types/fitting/expected.ts';
-import { Inference } from '../../types/inference/infer.ts';
-import type { SettlingOf } from '../../types/inference/settling/settle.ts';
-import { computedTypesIn } from '../../types/parts/type-parts.ts';
-import { formDecidedBy, isComputed } from '../../types/type/computed-types.ts';
-import type { OpenKey, Type } from '../../types/type/index.ts';
-import { membersOf } from '../../types/type/index.ts';
-import { tupleType } from '../../types/type/tuples.ts';
+import type { PostponedMember, ScopeMember } from '../../../contexts/body/scopes.ts';
+import { builtFrom, expectedFunction } from '../../../types/fitting/expected.ts';
+import { Inference } from '../../../types/inference/infer.ts';
+import type { SettlingOf } from '../../../types/inference/settling/settle.ts';
+import { computedTypesIn } from '../../../types/parts/type-parts.ts';
+import { formDecidedBy, isComputed } from '../../../types/type/computed-types.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
+import { membersOf } from '../../../types/type/index.ts';
+import { tupleType } from '../../../types/type/tuples.ts';
 import type { OpenLocals } from './open-locals.ts';
 
 /** What settling a scope does through the body context. */

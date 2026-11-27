@@ -28,7 +28,7 @@ import { type Identifier, lastName } from '../../../syntax/tree/node.ts';
 import { ancestorsOf } from '../../../syntax/tree/traversal.ts';
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { bodyHolding } from '../../contexts/holding-body.ts';
+import { bodyHolding } from '../../contexts/passes/holding-body.ts';
 import { entityInBody } from '../../surface/chosen-names.ts';
 import type { Denotation } from '../../surface/denotation.ts';
 import { variantFieldAt } from '../../surface/named-variants.ts';

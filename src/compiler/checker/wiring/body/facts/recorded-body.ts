@@ -18,7 +18,7 @@ import type { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads
 import type { CheckedPatterns } from '../../../constructs/patterns/matching.ts';
 import type { LabelTargets } from '../../../constructs/statements/loops.ts';
 import type { VariableRecords } from '../../../constructs/statements/variables.ts';
-import type { Pass, PassRecords } from '../../../contexts/passes.ts';
+import type { Pass, PassRecords } from '../../../contexts/passes/passes.ts';
 import type { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import type { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';

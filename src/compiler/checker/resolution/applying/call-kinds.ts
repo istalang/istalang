@@ -16,9 +16,9 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../contexts/body-context.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { FunctionFrame } from '../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { FunctionFrame } from '../../contexts/function-frames.ts';
 import { originOf } from '../../contexts/synthesized.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

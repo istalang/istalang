@@ -5,13 +5,14 @@
  *
  * With nothing it goes into, one initializing a local with no annotation is an `Array` or a `Map`
  * whose type arguments the local's uses decide (proposal 21, Rule 3): its declaration's parameters,
- * inferred at the literal as a call's are at the call, held open (wiring/body/open-locals.ts).
+ * inferred at the literal as a call's are at the call, held open
+ * (wiring/body/scopes/open-locals.ts).
  */
 
 import type { WellKnownDeclaration } from '../../../../../foundation/language/well-known/index.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections/index.ts';
-import type { BodyContext } from '../../../contexts/body-context.ts';
+import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { Inference } from '../../../types/inference/infer.ts';
