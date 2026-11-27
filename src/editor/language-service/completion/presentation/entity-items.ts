@@ -28,15 +28,9 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { documentationOf } from '../../reading/documentation.ts';
 import { importedModule } from '../../reading/namespaces.ts';
 import { signatureOf } from '../../signatures/signatures.ts';
+import { annotationValue, calledOrNamed, functionGivenAsValue } from './accepted-text.ts';
 import type { CompletionKind, RankGroup } from './item.ts';
-import {
-  annotationValue,
-  calledOrNamed,
-  documented,
-  functionGivenAsValue,
-  type Presenting,
-  type Shown,
-} from './presenting.ts';
+import { documented, type Presenting, type Shown } from './presenting.ts';
 
 /** How `entity`, offered as `name`, shows. */
 export function shownEntity(presenting: Presenting, entity: Entity, name: string): Shown {
