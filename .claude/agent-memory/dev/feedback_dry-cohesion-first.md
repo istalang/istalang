@@ -17,4 +17,7 @@ phase is the exception.
 **How to apply:** every implementer brief and examiner round treats a DRY/cohesion finding in the
 phase's own diff as blocking, not as filed debt. Only file what the phase didn't create or can't
 reach, and say why. When reporting, call out smeared complexity and propose consolidating it now.
+2026-11-28 (packages K3) the user repeated it: "make sure to not defer any debt made, everything
+must be paid where they are created" — even when the fix lands in a file another in-flight phase
+owns; the other phase rebases. Never file a phase's own debt in the tracker.
 Related: [[simplicity-first]], [[defer-fixes]], [[coordination]].

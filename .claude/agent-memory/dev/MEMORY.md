@@ -29,3 +29,4 @@
 - [Examiners fork pana](feedback_examiners-fork-pana.md) — type-consumers: review and QA both fork tc-plan-pana, no fresh qa agent
 - [Least surprise](feedback_least-surprise.md) — spec design: least surprise for most people; prefer peer languages' common choice
 - [Encapsulation means less](feedback_encapsulation-means-less.md) — cleanup tasks must shrink code; never relax "lines fall" or add behaviour scope
+- [Plan changes need no approval](feedback_plan-changes-no-approval.md) — update plan/phases/design mid-flight yourself; only proposal/spec behaviour goes to the human
