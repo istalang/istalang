@@ -1,6 +1,6 @@
 /**
  * A Definition's references into its own tables, functions, types, constants and modules, found by
- * walking its schema, where each kind has a schema of its own (operands.ts), never by knowing its
+ * walking its schema, where each kind has a schema of its own (table-ids.ts), never by knowing its
  * shapes: an instruction or a table field that comes to refer to an entry is walked as it is
  * declared.
  *
