@@ -29,7 +29,7 @@ import {
 } from '../../signatures/call-at.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
-import type { ParsedPlace } from '../placeholder.ts';
+import type { ParsedPlace } from '../placeholder/index.ts';
 import { expressionCandidates } from './grammar/expression.ts';
 
 export function offerCallArgument(

@@ -25,7 +25,7 @@ import { nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
-import type { ParsedPlace } from '../placeholder.ts';
+import type { ParsedPlace } from '../placeholder/index.ts';
 import { visibleNames } from '../visible.ts';
 
 type AnnotationPlace = Extract<ParsedPlace, { readonly kind: 'annotation' }>;

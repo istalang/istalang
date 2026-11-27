@@ -9,7 +9,7 @@ import { nameableField } from '../../../../../compiler/checker/surface/checked-f
 import type { StructPattern } from '../../../../../compiler/syntax/patterns/structs.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
-import type { ParsedPlace } from '../../placeholder.ts';
+import type { ParsedPlace } from '../../placeholder/index.ts';
 import { fieldsMatchedBy } from './matched-type.ts';
 
 type PatternFieldPlace = Extract<ParsedPlace, { readonly kind: 'patternField' }>;

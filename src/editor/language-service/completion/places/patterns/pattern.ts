@@ -50,7 +50,7 @@ import { bindsInPattern } from '../../../../../foundation/language/names/naming.
 import type { Candidate } from '../../candidate.ts';
 import { type Cursor, touchingBefore } from '../../cursor.ts';
 import { expectedTypeAt } from '../../expected.ts';
-import type { ParsedPlace } from '../../placeholder.ts';
+import type { ParsedPlace } from '../../placeholder/index.ts';
 import { visibleNames } from '../../visible.ts';
 import { wordCandidates } from '../grammar/words.ts';
 import { fieldsMatchedBy, patternStartedBy } from './matched-type.ts';
@@ -291,7 +291,7 @@ function followsFieldName(
 
 /**
  * Whether the cursor follows a case's whole pattern, a space between, with the parser taking the
- * name written there as the case's arm (placeholder.ts).
+ * name written there as the case's arm (placeholder/index.ts).
  */
 function followsWholePattern(cursor: Cursor, { chain }: Parsed): boolean {
   const caseDepth = chain.findLastIndex(({ kind }) => kind === 'MatchCase');

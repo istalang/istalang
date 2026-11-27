@@ -10,7 +10,7 @@ import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree
 import { extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import type { Cursor } from '../../cursor.ts';
-import type { PlaceholderParse } from '../../placeholder.ts';
+import type { PlaceholderParse } from '../../placeholder/index.ts';
 import { holderIn } from './chain.ts';
 
 /** Whether what the cursor writes starts an item (`opens`). */

@@ -13,7 +13,7 @@ import { nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
 import { expectedLiterals, expectedVariants, isBareVariant } from '../../expected.ts';
-import type { ParsedPlace } from '../../placeholder.ts';
+import type { ParsedPlace } from '../../placeholder/index.ts';
 import { visibleNames } from '../../visible.ts';
 import type { LiteralFieldPlace } from '../literal-field.ts';
 import { type Surroundings, surroundingsOf } from './surroundings.ts';

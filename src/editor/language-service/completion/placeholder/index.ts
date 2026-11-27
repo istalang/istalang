@@ -17,31 +17,31 @@
  * (only `fn` follows, where the parser reads a lambda's parameter), a line opening with `import` or
  * `@`, and a `<` touching a callee (type arguments, not a comparison).
  *
- * The text of templates, docstrings and numbers takes nothing, as a comment does (place.ts); a
+ * The text of templates, docstrings and numbers takes nothing, as a comment does (../place.ts); a
  * String literal's text takes the literals a value expected there may be (places/string-text.ts).
  */
 
-import { parse, scan } from '../../../compiler/parser/parse.ts';
-import { isModuleDirective } from '../../../compiler/syntax/declarations/module-directives.ts';
-import type { Is, IsNot } from '../../../compiler/syntax/expressions/control/match.ts';
+import { parse, scan } from '../../../../compiler/parser/parse.ts';
+import { isModuleDirective } from '../../../../compiler/syntax/declarations/module-directives.ts';
+import type { Is, IsNot } from '../../../../compiler/syntax/expressions/control/match.ts';
 import {
   buildsShared,
   literalNaming,
-} from '../../../compiler/syntax/expressions/structs/built-types.ts';
-import { isTakingApart, patternHead } from '../../../compiler/syntax/patterns/readings.ts';
+} from '../../../../compiler/syntax/expressions/structs/built-types.ts';
+import { isTakingApart, patternHead } from '../../../../compiler/syntax/patterns/readings.ts';
 import {
   declaredTargets,
   ownsTargets,
   type TargetOwner,
-} from '../../../compiler/syntax/statements/declared-targets.ts';
-import type { Token, TokenKind } from '../../../compiler/syntax/tokens/index.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
-import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
-import { extentIn, nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
-import { isWrittenType } from '../../../compiler/syntax/types/readings.ts';
-import { createSourceText } from '../../../foundation/text/source-text.ts';
-import { codeTokensOf } from '../reading/tokens.ts';
-import type { Cursor } from './cursor.ts';
+} from '../../../../compiler/syntax/statements/declared-targets.ts';
+import type { Token, TokenKind } from '../../../../compiler/syntax/tokens/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
+import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
+import { extentIn, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
+import { isWrittenType } from '../../../../compiler/syntax/types/readings.ts';
+import { createSourceText } from '../../../../foundation/text/source-text.ts';
+import { codeTokensOf } from '../../reading/tokens.ts';
+import type { Cursor } from '../cursor.ts';
 
 /**
  * The places this reading decides with code around them: all but a member's and a literal field's.

@@ -35,7 +35,7 @@ import { receiverParameter } from '../../../../foundation/language/well-known/in
 import { textOf } from '../../../../foundation/text/span.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
-import type { ParsedPlace } from '../placeholder.ts';
+import type { ParsedPlace } from '../placeholder/index.ts';
 import { visibleNames } from '../visible.ts';
 import { holderIn } from './grammar/chain.ts';
 import { wordCandidates } from './grammar/words.ts';
