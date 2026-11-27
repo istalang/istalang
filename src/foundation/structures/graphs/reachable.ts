@@ -1,7 +1,7 @@
 /**
- * The nodes or edges of a directed graph reachable from some of its nodes, for a graph known only by asking
- * each node for its own edges: a rule that judges a whole graph (a cycle, an expanding edge) asks
- * for the part its roots reach, never for every node of a program.
+ * The nodes or edges of a directed graph reachable from some of its nodes, for a graph known only
+ * by asking each node for its own edges: a rule that judges a whole graph (a cycle, an expanding
+ * edge) asks for the part its roots reach, never for every node of a program.
  *
  * The walk keeps its frontier on a stack of its own, so a long chain can't overflow the host's
  * stack, and visits each node once, so a cycle ends it.

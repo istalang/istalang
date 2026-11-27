@@ -21,7 +21,7 @@
  */
 
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
-import { memo } from '../../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import { chainStepOf } from '../../../../syntax/expressions/access/chains.ts';

@@ -19,7 +19,7 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import type { Program } from '../../program/program.ts';

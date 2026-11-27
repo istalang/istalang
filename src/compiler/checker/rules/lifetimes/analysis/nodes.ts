@@ -23,7 +23,7 @@
  *   at all, so the operations making it relate it as they would any other.
  */
 
-import { memo } from '../../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../contexts/context.ts';
 import {

@@ -10,7 +10,7 @@
  * was asked first.
  */
 
-import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';

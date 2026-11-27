@@ -3,7 +3,7 @@
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { ImportItem } from '../syntax/declarations/module-directives.ts';

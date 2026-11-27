@@ -27,7 +27,7 @@
  * - A function's type as a value gives what its call gives, an async one's the future (§6.4).
  */
 
-import { staticName } from '../../../../foundation/language/static-names.ts';
+import { staticName } from '../../../../foundation/language/names/static-names.ts';
 import type { FunctionsEntity } from '../../../binder/entities/functions.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { VariantNaming } from '../../../binder/entities/types.ts';

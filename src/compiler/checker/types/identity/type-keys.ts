@@ -50,7 +50,7 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { AliasUse } from '../type/alias-uses.ts';

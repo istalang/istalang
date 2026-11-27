@@ -1,7 +1,8 @@
 /**
- * The nodes and edges a walk reaches against their definition: an edge is reached exactly when its source is
- * a root or the target of a reached edge leading into the graph, checked over random graphs whose
- * odd-numbered targets lead out of it. A chain of runtime size is walked without the host's stack.
+ * The nodes and edges a walk reaches against their definition: an edge is reached exactly when its
+ * source is a root or the target of a reached edge leading into the graph, checked over random
+ * graphs whose odd-numbered targets lead out of it. A chain of runtime size is walked without the
+ * host's stack.
  */
 
 import fc from 'fast-check';

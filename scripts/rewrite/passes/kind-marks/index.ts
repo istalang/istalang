@@ -27,7 +27,7 @@ import { bodyOf } from '../../../../src/compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../src/compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../src/compiler/syntax/tree/traversal.ts';
 import type { Diagnostic } from '../../../../src/foundation/diagnostics/diagnostic.ts';
-import { persistences } from '../../../../src/foundation/language/well-known/index.ts';
+import { persistences } from '../../../../src/foundation/language/well-known/marks.ts';
 import { isTestModulePath } from '../../../../src/foundation/language/well-known/testing.ts';
 import type { Span } from '../../../../src/foundation/text/span.ts';
 import { stdEnvironment } from '../../../../src/stdlib/stdlib-loader.ts';

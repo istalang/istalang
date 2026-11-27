@@ -21,11 +21,9 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import {
-  awaitFunction,
-  waitFunctions,
-} from '../../../foundation/language/well-known/implicit-calls.ts';
-import { type Persistence, wellKnown } from '../../../foundation/language/well-known/index.ts';
+import { wellKnown } from '../../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
+import { awaitFunction, waitFunctions } from '../../../foundation/language/well-known/waits.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { type WaitFunction, waitArguments } from '../../checker/surface/wait-calls.ts';
 import { substitutionOf } from '../../checker/surface/witness-closing.ts';

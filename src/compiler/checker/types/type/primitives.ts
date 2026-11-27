@@ -7,7 +7,7 @@
  */
 
 import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';
-import type { Mark, Sendability } from '../../../../foundation/language/well-known/index.ts';
+import type { Mark, Sendability } from '../../../../foundation/language/well-known/marks.ts';
 import type { ErrorType, LiteralType, LiteralValue, PrimitiveType, Type } from './index.ts';
 
 /** The primitive type named `name`. */

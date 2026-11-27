@@ -21,7 +21,7 @@
  * matched value; after a field it renames the field, so a field's own `as` is read first.
  */
 
-import { isUnnamed } from '../../../foundation/language/naming.ts';
+import { isUnnamed } from '../../../foundation/language/names/naming.ts';
 import { givenOutOfOrder } from '../../syntax/expressions/calls/arguments.ts';
 import { isComparisonOperator } from '../../syntax/expressions/operators/comparisons.ts';
 import { binaryOperators } from '../../syntax/expressions/operators/index.ts';

@@ -13,7 +13,7 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { RecursiveGraph } from './computed-types.ts';
 import { functionType } from './function-types.ts';

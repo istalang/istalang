@@ -6,7 +6,7 @@
  * fields' names, in the order its literals make them.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { relevanceOf } from '../../types/traits/sendability.ts';
 import type { Type } from '../../types/type/index.ts';

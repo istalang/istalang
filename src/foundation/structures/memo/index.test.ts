@@ -1,7 +1,9 @@
-/** Values memoized on a key (memo.ts `memo`) and on a sequence of objects (`SequenceMemo`). */
+/**
+ * Values memoized on a key (memo/index.ts `memo`) and on a sequence of objects (`SequenceMemo`).
+ */
 
 import { describe, expect, it } from 'vitest';
-import { type MemoCache, memo, SequenceMemo } from './memo.ts';
+import { type MemoCache, memo, SequenceMemo } from './index.ts';
 
 /** A cache counting its lookups. */
 function countingCache<Value>(): MemoCache<string, Value> & { lookups: number } {

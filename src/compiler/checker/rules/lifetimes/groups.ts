@@ -10,7 +10,7 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { cyclicEdges } from '../../../../foundation/structures/strongly-connected.ts';
+import { cyclicEdges } from '../../../../foundation/structures/graphs/strongly-connected.ts';
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';

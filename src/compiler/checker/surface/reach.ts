@@ -22,7 +22,7 @@
  */
 
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';

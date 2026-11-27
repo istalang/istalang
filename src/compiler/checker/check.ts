@@ -13,7 +13,7 @@ import type {
   LanguageModule,
   WellKnownDeclaration,
 } from '../../foundation/language/well-known/index.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Bindings } from '../binder/bindings.ts';
 import type { BlockParameter } from '../binder/entities/implicit-parameters.ts';

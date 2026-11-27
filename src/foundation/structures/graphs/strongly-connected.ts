@@ -7,7 +7,7 @@
  * the checker walks its graphs of types and declarations with it.
  */
 
-import { addToGroup } from './groups.ts';
+import { addToGroup } from '../groups.ts';
 
 /** An edge of the graph, from one node to another. */
 export interface GraphEdge<Node> {

@@ -9,7 +9,7 @@ import type { Token } from '../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
 import { codeTokensOf } from '../reading/tokens.ts';
 

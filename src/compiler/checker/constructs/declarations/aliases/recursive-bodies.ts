@@ -18,7 +18,7 @@
  *   this is what it can't see).
  */
 
-import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';

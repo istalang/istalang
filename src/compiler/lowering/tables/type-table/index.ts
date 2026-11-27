@@ -36,9 +36,9 @@ import {
   type TypeReference,
   typesIn,
 } from '../../../../definition/tables/types.ts';
-import { compareOrdered } from '../../../../foundation/language/order.ts';
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../../../checker/types/identity/folding.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';

@@ -4,7 +4,7 @@
  */
 
 import { addToGroup } from '../../../../../foundation/structures/groups.ts';
-import { memo } from '../../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { introductionsOf } from '../../../../binder/bindings.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';

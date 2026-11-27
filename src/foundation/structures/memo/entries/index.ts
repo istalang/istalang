@@ -27,9 +27,9 @@
  *   entry read; a note made outside every entry is a broken invariant.
  */
 
-import type { Equality } from '../equality.ts';
-import { sameItems } from '../equality.ts';
-import { unreachable } from '../unreachable.ts';
+import type { Equality } from '../../equality.ts';
+import { sameItems } from '../../equality.ts';
+import { unreachable } from '../../unreachable.ts';
 import {
   answerOf,
   type Entry,

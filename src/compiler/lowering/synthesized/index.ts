@@ -22,7 +22,7 @@ import type { FunctionId, Register } from '../../../definition/operands.ts';
 import type { CodeFunction, CodeMode } from '../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { Persistence } from '../../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
 import { resultVariants } from '../../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { AnonymousStructType, NominalType, Type } from '../../checker/types/type/index.ts';

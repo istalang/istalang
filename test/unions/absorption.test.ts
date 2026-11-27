@@ -14,7 +14,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { sameNormalForm } from '../../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
-import { memo } from '../../src/foundation/structures/memo.ts';
+import { memo } from '../../src/foundation/structures/memo/index.ts';
 import { compareWrittenTypes, resolveWrittenTypes, runMain } from '../written-types.test-kit.ts';
 
 const declarations = [

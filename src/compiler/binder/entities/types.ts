@@ -4,7 +4,7 @@
  * program, for the checker to pick from.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type {

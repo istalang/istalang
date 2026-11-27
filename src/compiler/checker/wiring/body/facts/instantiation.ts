@@ -8,7 +8,7 @@
  * compile time a field's default for the literal running it.
  */
 
-import { memo } from '../../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FactSlots } from '../../../contexts/record-settling.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';
 import type { FieldPass, InstantiationReads } from '../../../surface/checked-body.ts';

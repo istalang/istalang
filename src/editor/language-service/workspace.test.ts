@@ -5,7 +5,7 @@ import { type Files, idOf, programOf } from '../../compiler/program/program.test
 import type { Program } from '../../compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../compiler/syntax/declarations/functions.ts';
 import { nodesUnder } from '../../compiler/syntax/tree/traversal.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
 import { completionsAt } from './completion/index.ts';
 import { hoverAt } from './hover.ts';

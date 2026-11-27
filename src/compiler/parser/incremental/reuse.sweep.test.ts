@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
 import type { Token } from '../../syntax/tokens/index.ts';
 import { bodyOf, type SyntaxTree } from '../../syntax/tree/index.ts';

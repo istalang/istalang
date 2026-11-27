@@ -22,7 +22,7 @@
  * to it), so the nodes at an offset are found by descending from the root.
  */
 
-import { memo, SequenceMemo } from '../../../foundation/structures/memo.ts';
+import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import type { FunctionDeclaration } from '../declarations/functions.ts';
 import type { Lambda } from '../expressions/closures/lambdas.ts';

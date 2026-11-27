@@ -15,7 +15,7 @@
  *   fields no case looked into and `...` for the others beside those one did.
  */
 
-import { decimalKey } from '../../../../../foundation/language/decimal.ts';
+import { decimalKey } from '../../../../../foundation/language/values/decimal.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';

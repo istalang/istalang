@@ -5,8 +5,8 @@
  * heads.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { Disposal } from '../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {

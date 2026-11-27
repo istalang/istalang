@@ -7,7 +7,7 @@
  * checker took over about it.
  */
 
-import { memo, SequenceMemo } from '../../../foundation/structures/memo.ts';
+import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
 import type { FunctionsEntity } from '../entities/functions.ts';

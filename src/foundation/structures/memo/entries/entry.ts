@@ -4,8 +4,8 @@
  * cycles. What an entry answers and what notes it reached are read off that record, here.
  */
 
-import type { Equality } from '../equality.ts';
-import { unreachable } from '../unreachable.ts';
+import type { Equality } from '../../equality.ts';
+import { unreachable } from '../../unreachable.ts';
 import type { TupleSet } from './tuple-set.ts';
 
 /** How a table's entries answer in a cycle. */
@@ -61,7 +61,9 @@ export interface Entry<Note> {
   readonly reads: Set<Entry<Note>>;
   /** Every read, in the order made, for a later revision to replay. */
   readonly log: Read<Note>[];
-  /** While it computes, the inputs it has read, so it logs each once: read again, one answers alike. */
+  /**
+   * While it computes, the inputs it has read, so it logs each once: read again, one answers alike.
+   */
   inputsRead: TupleSet | undefined;
   readonly notes: Note[];
   /** Tarjan's: the order the entry started in, and the lowest order it reached on the stack. */
@@ -89,7 +91,9 @@ export function isMember<Note>(entry: Entry<Note>): boolean {
   return entry.lowest < entry.order || entry.reachedRunning;
 }
 
-/** What `entry` answers: its stand-in while it computes or once found in a cycle, else its value. */
+/**
+ * What `entry` answers: its stand-in while it computes or once found in a cycle, else its value.
+ */
 export function answerOf<Note>(entry: Entry<Note>): unknown {
   if (!(entry.running || entry.member)) {
     return entry.value;

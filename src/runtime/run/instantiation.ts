@@ -5,7 +5,7 @@
  */
 
 import type { EmittedProgram } from '../../codegen/emit.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import type { Run } from './run.ts';
 
 /** What instantiates an emitted program over a run: its entries, and the site its traces start at. */

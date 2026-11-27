@@ -20,8 +20,8 @@
 
 import type { FunctionId, TypeId } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
-import { compareOrdered } from '../../../foundation/language/order.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { compareOrdered } from '../../../foundation/language/values/order.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { type EntryIdentities, identityOf, type LoweredEntry } from './entries.ts';
 import type { EntryKeys } from './entry-keys.ts';

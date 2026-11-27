@@ -18,7 +18,7 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { isUnnamed } from '../../../../foundation/language/naming.ts';
+import { isUnnamed } from '../../../../foundation/language/names/naming.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import type {
   AnyType,

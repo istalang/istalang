@@ -16,7 +16,7 @@
  *   are such, and an edit inside one analyses its whole suite again.
  */
 
-import { memo } from '../../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';

@@ -13,8 +13,8 @@
  *   (`holdsOneValueByForm`) of two keys share none.
  */
 
-import type { TableOptions } from '../../../../foundation/structures/entries/entry.ts';
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import type { TableOptions } from '../../../../foundation/structures/memo/entries/entry.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
 import type { FormVariance } from '../type/form-variance.ts';
@@ -27,7 +27,7 @@ import { type Clause, componentOf } from './descriptors.ts';
 import { emptinessQuestion } from './emptiness.ts';
 import { clauseKey } from './keys.ts';
 
-/** How a checker makes an entries table (foundation/structures/entries/). */
+/** How a checker makes an entries table (foundation/structures/memo/entries/). */
 export type TableFactory = <Key, Value, Context>(
   options: TableOptions<Key, Value, Context>,
 ) => Pick<EntryTable<unknown, Key, Value, Context>, 'get'>;

@@ -4,7 +4,7 @@
  * its state by a revision instead, so a changed owner reads new values and none is invalidated by
  * hand.
  *
- * A cycle answers as `Entries` does (entries/index.ts): its members are a strongly connected
+ * A cycle answers as `Entries` does (memo/entries/index.ts): its members are a strongly connected
  * component of what read what (Tarjan's algorithm, run as keys compute), and every member answers
  * the stand-in, which is also what reaching a key still computing answers. So no value depends on
  * which key was asked first, and none computed from a stand-in in a cycle is kept as its own.
@@ -18,7 +18,9 @@ export class RevisionMemo<Key, Value> {
   readonly #open: Key[] = [];
   /** Each open key's place on `#open`. */
   readonly #placeOf = new Map<Key, number>();
-  /** For each key computing, outermost first, the lowest place on `#open` its computation reached. */
+  /**
+   * For each key computing, outermost first, the lowest place on `#open` its computation reached.
+   */
   readonly #reached: number[] = [];
 
   /**

@@ -19,7 +19,7 @@
 import {
   type Persistence,
   persistences,
-} from '../../../../foundation/language/well-known/index.ts';
+} from '../../../../foundation/language/well-known/marks.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { Type } from './index.ts';
 import { markType, sendType } from './primitives.ts';

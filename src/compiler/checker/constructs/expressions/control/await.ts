@@ -14,7 +14,7 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import { awaitFunction } from '../../../../../foundation/language/well-known/implicit-calls.ts';
+import { awaitFunction } from '../../../../../foundation/language/well-known/waits.ts';
 import type { Await } from '../../../../syntax/expressions/control/index.ts';
 import type { SelectCase } from '../../../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';

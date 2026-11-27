@@ -20,7 +20,7 @@ import {
 } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { SemanticType } from './semantic-types.ts';
 
 type Role = readonly [Identifier | undefined, SemanticType];

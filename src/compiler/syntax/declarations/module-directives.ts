@@ -2,7 +2,7 @@
  * Imports and re-exports share a path and selection syntax. Their directions give names different
  * scopes (§13.1).
  */
-import { isPrivate } from '../../../foundation/language/naming.ts';
+import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import type { StringLiteral } from '../expressions/literals/literals.ts';
 import type { Annotatable } from '../items.ts';
 import type { Identifier, Invalid, Missing, NodeOf } from '../tree/node.ts';

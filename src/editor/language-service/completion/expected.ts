@@ -30,7 +30,7 @@ import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { identifierAt } from '../reading/identifier-at.ts';
 import type { Candidate } from './candidate.ts';
 import type { Cursor } from './cursor.ts';

@@ -5,8 +5,8 @@
  * which the checker's own modules import.
  */
 
-import { decimalKey, sameDecimal } from '../../../foundation/language/decimal.ts';
-import { type MapOf, ValueSemantics } from '../../../foundation/language/values.ts';
+import { decimalKey, sameDecimal } from '../../../foundation/language/values/decimal.ts';
+import { type MapOf, ValueSemantics } from '../../../foundation/language/values/index.ts';
 import { sameEntries, sameItems } from '../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
@@ -176,7 +176,7 @@ function formStep(
 
 /**
  * `==` and map keys over forms (§19.3, §10.2), by the rules the runtime's values follow too
- * (foundation/language/values.ts): a map constant's later entry for an equal key replaces the
+ * (foundation/language/values/index.ts): a map constant's later entry for an equal key replaces the
  * earlier's. A head's text tells only kinds apart, since a struct's type has none of its own; equal
  * texts are confirmed by `==`. A nominal struct compares its declaration, never its instantiation,
  * as the runtime's values do (definition/values/equality.ts).

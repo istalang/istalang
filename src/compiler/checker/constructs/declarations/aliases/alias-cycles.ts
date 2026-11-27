@@ -4,11 +4,11 @@
  * return along only unguarded edges prevents closing the root.
  */
 
-import { edgesReachedFrom } from '../../../../../foundation/structures/reachable.ts';
+import { edgesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import {
   cyclicEdges,
   type GraphEdge,
-} from '../../../../../foundation/structures/strongly-connected.ts';
+} from '../../../../../foundation/structures/graphs/strongly-connected.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 

@@ -16,7 +16,7 @@
  *   of one wait for it (§8.1), so `f(none)` reads like `const x: T? = none`.
  */
 
-import { staticName } from '../../../../../foundation/language/static-names.ts';
+import { staticName } from '../../../../../foundation/language/names/static-names.ts';
 import type { VariantNaming, VariantsEntity } from '../../../../binder/entities/types.ts';
 import { directFunction } from '../../../../binder/function-names.ts';
 import {

@@ -8,7 +8,7 @@
  * file builds shares the std modules' trees, and they hold most of a program's nodes.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { idOf } from '../../program/program.test-kit.ts';

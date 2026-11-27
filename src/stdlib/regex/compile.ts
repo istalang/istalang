@@ -2,7 +2,7 @@
  * and compile-time literal validation share this bounded cache. */
 import { LRUCache } from 'lru-cache';
 import { RE2JS, RE2JSException } from 're2js';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 
 /**
  * Each pattern's compiled program, or what is wrong with it: enough for a program's own patterns,

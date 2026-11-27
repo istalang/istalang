@@ -4,7 +4,7 @@
  * it over types, kind variables among them (compiler/checker/types/type/mark-orders.ts).
  */
 
-import type { Mark } from './well-known/index.ts';
+import type { Mark } from './well-known/marks.ts';
 
 /** Whether code of mark `code` may call code of mark `callee`. */
 export function mayCall(code: Mark, callee: Mark): boolean {

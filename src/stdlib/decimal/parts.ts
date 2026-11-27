@@ -1,6 +1,6 @@
 /** A Decimal stores units and a nonnegative scale. Both numeric literal construction and
  * arithmetic normalize here. Capacity is checked before expanding a power. */
-import type { DecimalParts } from '../../foundation/language/decimal.ts';
+import type { DecimalParts } from '../../foundation/language/values/decimal.ts';
 
 const radix = 10n;
 const literalCapacity = 1_000_000n;

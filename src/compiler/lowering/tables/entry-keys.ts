@@ -13,7 +13,7 @@
  * A key spelling only what the std declares means one entry in every program over the same std.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { programModule } from '../../program/modules.ts';

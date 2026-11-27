@@ -3,7 +3,7 @@
  * resolved once per revision, and a later revision takes it over where what it read answers alike.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';

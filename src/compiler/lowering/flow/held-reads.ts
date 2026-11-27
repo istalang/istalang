@@ -23,8 +23,8 @@
  *   it is such a path: the call runs on with the value it was given.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
-import { nodesReachedFrom } from '../../../foundation/structures/reachable.ts';
+import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { isKeyedFit } from '../../checker/surface/checked-fit.ts';
 import {

@@ -31,7 +31,7 @@ import {
   isBoundByAll,
   type ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
-import { compareOrdered } from '../foundation/language/order.ts';
+import { compareOrdered } from '../foundation/language/values/order.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { annotated } from './layout/bodies.ts';
 import { compactFill } from './layout/compact.ts';

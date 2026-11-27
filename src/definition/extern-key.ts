@@ -18,9 +18,10 @@
  *   name alone: `purchase.approvalDeadline` (§17.3).
  */
 
+import { staticName } from '../foundation/language/names/static-names.ts';
 import type { PrimitiveName } from '../foundation/language/primitives.ts';
-import { staticName } from '../foundation/language/static-names.ts';
-import { type Persistence, qualifiedName } from '../foundation/language/well-known/index.ts';
+import { qualifiedName } from '../foundation/language/well-known/index.ts';
+import type { Persistence } from '../foundation/language/well-known/marks.ts';
 
 /** A declared type, as a key spells it. */
 export type KeyType =

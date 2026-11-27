@@ -19,8 +19,8 @@
 import type { FunctionId, Register } from '../../../../definition/operands.ts';
 import type { CodeFunction, FunctionDefinition } from '../../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
-import { hostFutureFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { hostFutureFunction } from '../../../../foundation/language/well-known/waits.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type FunctionInstance, substitutionOf } from '../../../checker/surface/witness-closing.ts';
 import type { AwaitedType } from '../../../checker/types/type/function-types.ts';

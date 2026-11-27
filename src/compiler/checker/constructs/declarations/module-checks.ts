@@ -18,7 +18,7 @@ import {
   compareDiagnostics,
   type Diagnostic,
 } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';

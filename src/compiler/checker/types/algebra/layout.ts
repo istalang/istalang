@@ -6,7 +6,7 @@
  * ../traits/fields/'s.
  */
 
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { Type } from '../type/index.ts';
 import { isLeafType, typeChildren, withChildrenAsWritten } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';

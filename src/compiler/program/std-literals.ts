@@ -3,7 +3,7 @@
  * program supplies its own validator. */
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import type { DecimalParts } from '../../foundation/language/decimal.ts';
+import type { DecimalParts } from '../../foundation/language/values/decimal.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { programDiagnostics } from './diagnostics.ts';
 

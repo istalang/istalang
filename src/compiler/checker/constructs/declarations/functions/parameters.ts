@@ -8,12 +8,12 @@
  *   never checks the defaults of a function it doesn't choose.
  * - A default reaching its own function through calls, while that function's types wait on it, is a
  *   cycle, reported at the function, whose parameters then stand as written, a type taken from a
- *   default read as the error type (foundation/structures/entries/); its defaults keep their
+ *   default read as the error type (foundation/structures/memo/entries/); its defaults keep their
  *   checking.
  */
 
-import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
   defaultValuesOf,

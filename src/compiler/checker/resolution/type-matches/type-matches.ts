@@ -37,7 +37,7 @@
  *   it holds their placeholders.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { withPushed } from '../../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';

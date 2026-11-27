@@ -13,7 +13,7 @@
 import process from 'node:process';
 import { type EncodedDefinition, encodeDefinition } from '../../src/definition/definition.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
-import { memo } from '../../src/foundation/structures/memo.ts';
+import { memo } from '../../src/foundation/structures/memo/index.ts';
 import type { Observation } from '../golden/observation.ts';
 import { type Compiled, compiledAt, observeCompiled } from '../golden/pipeline/index.ts';
 import {

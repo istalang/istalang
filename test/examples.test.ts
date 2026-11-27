@@ -19,7 +19,7 @@ import { ista } from '../src/cli/cli.test-kit.ts';
 import { diagnose } from '../src/compiler/compile.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
-import { memo } from '../src/foundation/structures/memo.ts';
+import { memo } from '../src/foundation/structures/memo/index.ts';
 import { findProjectSources, loadProject, type Project } from '../src/project/project.ts';
 import { slowTestTimeout } from './timeouts.ts';
 

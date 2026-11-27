@@ -18,7 +18,7 @@
  */
 
 import { mayCall } from '../../foundation/language/call-rule.ts';
-import type { Mark } from '../../foundation/language/well-known/index.ts';
+import type { Mark } from '../../foundation/language/well-known/marks.ts';
 import { endsBlock, type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import type { Definition, Purpose } from '../tables/index.ts';

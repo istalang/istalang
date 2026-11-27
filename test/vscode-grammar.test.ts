@@ -12,8 +12,8 @@ import { z } from 'zod';
 import { headForms } from '../src/compiler/syntax/tokens/words/head-forms.ts';
 import { isKeyword, keywords } from '../src/compiler/syntax/tokens/words/keywords.ts';
 import { modifierGroups } from '../src/compiler/syntax/tokens/words/modifiers.ts';
-import { compareOrdered } from '../src/foundation/language/order.ts';
 import { primitiveNames } from '../src/foundation/language/primitives.ts';
+import { compareOrdered } from '../src/foundation/language/values/order.ts';
 
 const grammarShape = z.object({
   repository: z.object({

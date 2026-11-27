@@ -1,10 +1,11 @@
 /**
  * The built-in `==` and map keys (§19.3, §10.2) over the runtime's values: the rules are
- * foundation/language/values.ts's, shared with compile time's constants; this module shows them the
- * runtime's values. Handles compare by identity (§7.2), an extern value by its payload's JSON, a
- * closure by the body its entry runs (§6.4, `bodyOf`), so two instances of one function, or of a
- * lambda in it, with equal captures are equal. Everything that compares values or builds maps at
- * run time, the run and the std natives alike, uses the semantics of its program's function table.
+ * foundation/language/values/index.ts's, shared with compile time's constants; this module shows
+ * them the runtime's values. Handles compare by identity (§7.2), an extern value by its payload's
+ * JSON, a closure by the body its entry runs (§6.4, `bodyOf`), so two instances of one function, or
+ * of a lambda in it, with equal captures are equal. Everything that compares values or builds maps
+ * at run time, the run and the std natives alike, uses the semantics of its program's function
+ * table.
  *
  * A head never compares a value's type: two values compared are of one static type, so their
  * declarations agree, and only their instantiation may differ, as a value converted part by part
@@ -13,8 +14,8 @@
  * variant tells its members apart.
  */
 
-import { type MapOf, ValueSemantics } from '../../foundation/language/values.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { type MapOf, ValueSemantics } from '../../foundation/language/values/index.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { encodeJson } from '../formats/codec.ts';
 import { bodyOf, type FunctionDefinition } from '../tables/functions.ts';
 import {

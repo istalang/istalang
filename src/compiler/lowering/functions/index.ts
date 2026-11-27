@@ -26,7 +26,8 @@
 import type { FunctionId, Register } from '../../../definition/operands.ts';
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import { type Persistence, wellKnown } from '../../../foundation/language/well-known/index.ts';
+import { wellKnown } from '../../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { CheckedBody } from '../../checker/surface/checked-body.ts';
 import type { ResolvedCall } from '../../checker/surface/resolved-call.ts';

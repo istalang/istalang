@@ -12,7 +12,7 @@
  */
 
 import type { Renumbering } from '../../../definition/references.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { withPushed } from '../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 

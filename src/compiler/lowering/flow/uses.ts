@@ -7,7 +7,7 @@
  * - An exit reads what it tests and what it returns.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type {
   BlockId,
   Exit,

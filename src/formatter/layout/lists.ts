@@ -14,7 +14,7 @@ import { builders, utils } from 'prettier/doc';
 import { needsLeadingComma } from '../../compiler/parser/parse.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import { hasBlankLine } from '../comments/comments.ts';
 import type { Printer } from '../printer.ts';

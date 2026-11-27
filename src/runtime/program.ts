@@ -15,7 +15,7 @@ import { type EmittedProgram, emitProgram } from '../codegen/emit.ts';
 import type { KeyedDefinition } from '../definition/definition.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
-import { memo } from '../foundation/structures/memo.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import type { HostBinding } from './host/binding.ts';
 import { DurableWorld } from './host/durable-world.ts';
 import { deployed } from './host/programs.ts';

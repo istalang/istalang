@@ -26,8 +26,8 @@
  *   checkVarianceMarkers holds it to.
  */
 
+import { stronglyConnected } from '../../../../foundation/structures/graphs/strongly-connected.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
-import { stronglyConnected } from '../../../../foundation/structures/strongly-connected.ts';
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,

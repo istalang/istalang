@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import namesLib from '../../../test/corpus/names/lib.ista';
 import namesMain from '../../../test/corpus/names/main.ista';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import {
   bodyEditChoices,

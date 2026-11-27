@@ -1,7 +1,7 @@
 /** Numeric construction is a property of the producer and destination. A stored Float and
  * a fractional literal have the same algebraic type, but only the literal still has digits. */
 
-import type { DecimalParts } from '../../../../../foundation/language/decimal.ts';
+import type { DecimalParts } from '../../../../../foundation/language/values/decimal.ts';
 import type { StdLiterals } from '../../../../program/std-literals.ts';
 import {
   decimalDigits,

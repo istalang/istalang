@@ -20,7 +20,7 @@
  *   variable is given it.
  */
 
-import { RevisionMemo } from '../../../../../foundation/structures/revision-memo.ts';
+import { RevisionMemo } from '../../../../../foundation/structures/memo/revision-memo.ts';
 import type { NumericSource } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Admits } from '../../fitting/expected.ts';
 import { type ConversionRules, type Fitting, matchConversion } from '../../fitting/fit/index.ts';

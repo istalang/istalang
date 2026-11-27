@@ -1,5 +1,5 @@
 /** Only ordinary, uniquely resolved member calls are respelled. The original checked call supplies the target and its label positions. */
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { checkProgram } from '../checker/check.ts';
 import {
   type FunctionCall,

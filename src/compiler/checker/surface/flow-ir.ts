@@ -26,7 +26,7 @@
  *   it held, with no operation of its own.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
 import type { Await } from '../../syntax/expressions/control/index.ts';

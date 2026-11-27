@@ -30,9 +30,9 @@ tags: [reuse, text, spans, positions, code-points]
 - read code points at monotonic code-point indices in O(n) total → `codePointsAt` (`src/foundation/text/code-points.ts`)
 - slice a string between two non-negative code-point indices → `codePointSlice` (`src/foundation/text/code-points.ts`)
 - map increasing UTF-16 offsets to code-point positions in O(n) total → `codePointPositions` (`src/foundation/text/code-points.ts`)
-- convert seconds or minutes to milliseconds (`bigint`) → `millisecondsPerSecond`, `millisecondsPerMinute` (`src/foundation/language/time-units.ts`)
-- convert hours or days to milliseconds (`bigint`) → `millisecondsPerHour`, `millisecondsPerDay` (`src/foundation/language/time-units.ts`)
-- get time-unit ratios (`60n`, `24n`) → `secondsPerMinute`, `minutesPerHour`, `hoursPerDay` (`src/foundation/language/time-units.ts`)
+- convert seconds or minutes to milliseconds (`bigint`) → `millisecondsPerSecond`, `millisecondsPerMinute` (`src/foundation/language/values/time-units.ts`)
+- convert hours or days to milliseconds (`bigint`) → `millisecondsPerHour`, `millisecondsPerDay` (`src/foundation/language/values/time-units.ts`)
+- get time-unit ratios (`60n`, `24n`) → `secondsPerMinute`, `minutesPerHour`, `hoursPerDay` (`src/foundation/language/values/time-units.ts`)
 
 ## One-way rules
 

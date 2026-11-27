@@ -17,7 +17,7 @@
  *   a bare one chosen by expected type resolve to the same entity.
  */
 
-import { isPrivate } from '../../../foundation/language/naming.ts';
+import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import { isPrimitiveName } from '../../../foundation/language/primitives.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import {

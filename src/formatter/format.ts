@@ -31,7 +31,7 @@ import { spanIn } from '../compiler/syntax/tree/positions.ts';
 import { childrenOf, extentIn } from '../compiler/syntax/tree/traversal.ts';
 import type { AnyGroupings } from '../compiler/syntax/types/constraints.ts';
 import { handlerOf } from '../foundation/structures/kind-table.ts';
-import { memo } from '../foundation/structures/memo.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import { lastIndexAtMost } from '../foundation/structures/sorted.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { createSourceText, type SourceText } from '../foundation/text/source-text.ts';

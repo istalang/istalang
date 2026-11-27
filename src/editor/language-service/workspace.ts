@@ -26,7 +26,7 @@ import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { formatCheckedModule, formatModule } from '../../formatter/format.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 
 /** Open documents' texts, by the module each stands for. */

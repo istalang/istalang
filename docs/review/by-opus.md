@@ -64,7 +64,7 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
 
 ## Already general (keep)
 
-- `ValueSemantics` (`foundation/language/values.ts`) is the one home of `==` and map keys, for both runtime values and compile-time constants.
+- `ValueSemantics` (`foundation/language/values/index.ts`) is the one home of `==` and map keys, for both runtime values and compile-time constants.
 - `patterns/` has one walk with injected tests, and `exhaustiveness.ts` doesn't depend on the checker's types.
 - Every sugar call is recorded once by (node, role). There is one emitted loop, one wrap site and one `call` writer.
 - Well-known types are recognized by entity, except at `type-text.ts` and D138.

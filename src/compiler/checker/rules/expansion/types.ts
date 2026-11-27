@@ -25,12 +25,12 @@
  * it reads, so it goes round a growing cycle at most once before the cycle is cut.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import {
   sameItems,
   sameMembers,
   sameProperties,
 } from '../../../../foundation/structures/equality.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   type FieldedDeclaration,

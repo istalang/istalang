@@ -5,9 +5,9 @@
  * it stands for, a shape among them (§4.6).
  */
 
-import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
 import { sameEntries, sameItems } from '../../../../../foundation/structures/equality.ts';
 import { addToGroup } from '../../../../../foundation/structures/groups.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   declaredFunctions,

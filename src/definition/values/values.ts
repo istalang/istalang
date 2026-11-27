@@ -19,7 +19,7 @@
  */
 
 import { z } from 'zod';
-import type { MapOf } from '../../foundation/language/values.ts';
+import type { MapOf } from '../../foundation/language/values/index.ts';
 import { pushAll } from '../../foundation/structures/stack.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { avroForms } from '../formats/avro/forms.ts';
@@ -133,7 +133,8 @@ const handle = z.strictObject({
 /*
  * The composite shapes, over a child type: `Value` in memory, `ValueOnDisk` on disk. They are
  * interfaces because a recursive type can refer to itself only through one. A map's is the
- * language's (foundation/language/values.ts), whose `==` and map keys every representation shares.
+ * language's (foundation/language/values/index.ts), whose `==` and map keys every representation
+ * shares.
  */
 interface TupleOf<Child> {
   kind: 'tuple';

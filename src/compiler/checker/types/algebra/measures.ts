@@ -8,7 +8,7 @@
  *   recursive type, so the measure ends.
  */
 
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import type { Type } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';

@@ -27,8 +27,8 @@
  *   or the type reduces, whatever its arity: `Bad.Data` on a `struct Bad` reduces where it is used.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { AssociatingDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import {
   type FieldsFunction,

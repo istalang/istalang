@@ -5,7 +5,7 @@
  * fields (keys, mapped types, field loops) agree on it.
  */
 
-import { compareOrdered } from '../../../../foundation/language/order.ts';
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 
 /**
