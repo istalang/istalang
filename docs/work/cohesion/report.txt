@@ -1,0 +1,705 @@
+cohesion of 1068 files: 564 misplaced exports, 40 crowded folders, 70 wide files
+
+misplaced exports, by the folder holding all their users (move each there, or anywhere below it):
+scripts/rewrite/passes/  1 export
+  scripts/rewrite/pass.ts  insertion  used by contexts/ 1, host-futures/ 1, kind-marks/ 1, kinds/ 1, +1 more
+scripts/rewrite/sources/  2 exports
+  scripts/rewrite/embedding.ts  embeddingOf, verbatim  used by ista-file.ts, markdown.ts, typescript/ 1
+src/cli/  1 export
+  src/foundation/diagnostics/render.ts  renderDiagnostics  used by report.ts
+src/cli/commands/  7 exports
+  src/cli/command.ts            CommandDefinition  used by build.ts, check.ts, fmt.ts, lsp.ts, +2 more
+  src/cli/compile-entry.ts      compiledEntry  used by build.ts, run.ts  (whole file: move it)
+  src/cli/directory-store.ts    directoryStore  used by run.ts  (whole file: move it)
+  src/cli/log-lines.ts          logLine  used by run.ts, test.ts  (whole file: move it)
+  src/codegen/emit.ts           builtModule  used by build.ts
+  src/definition/definition.ts  embeddedText  used by build.ts
+  src/editor/lsp/server.ts      serveLanguage  used by lsp.ts  (whole file: move it)
+src/compiler/  13 exports
+  src/foundation/diagnostics/catalog.ts                 defineDiagnostics  used by binder/ 1, checker/ 1, parser/ 1, program/ 1, +1 more  (whole file: move it)
+  src/foundation/diagnostics/diagnostic.ts              compareDiagnostics  used by checker/ 1, compile.ts
+  src/foundation/language/primitives.ts                 isPrimitiveName, primitiveOnceSpelled  used by binder/ 3, checker/ 2
+  src/foundation/language/well-known/implicit-calls.ts  awaitFunction, waitFunctions  used by checker/ 2, lowering/ 1
+  src/foundation/language/well-known/testing.ts         testingFunctions  used by checker/ 1, lowering/ 1
+  src/foundation/language/well-known/variants.ts        resultVariants  used by lowering/ 2, checker/ 1
+  src/foundation/structures/equality.ts                 mappedItems, sameEntries  used by checker/ 9, lowering/ 1, parser/ 1
+  src/foundation/structures/memo.ts                     SequenceMemo  used by binder/ 3, syntax/ 1
+  src/foundation/structures/reachable.ts                nodesReachedFrom  used by lowering/ 3, checker/ 1
+  src/foundation/structures/stack.ts                    withPushed  used by checker/ 3, lowering/ 1, parser/ 1
+src/compiler/binder/constructs/  7 exports
+  src/compiler/binder/entities.ts             selfEntity  used by declarations.ts
+  src/compiler/binder/module/flow.ts          bindConditionValue, underCondition, underLoop, underFields  used by expressions.ts, statements.ts
+  src/compiler/binder/module/local-binder.ts  holdsNoNames, bindRejected  used by declarations.ts, expressions.ts, patterns.ts, statements.ts, +1 more
+src/compiler/binder/link/  7 exports
+  src/compiler/binder/bindings.ts                        asBinding, aliasName  used by export-directives.ts, exported.ts, module-links.ts
+  src/compiler/binder/entities.ts                        moduleStampOf  used by declaring.ts
+  src/compiler/binder/module/bind-module.ts              transientsOf  used by index.ts
+  src/compiler/binder/module/declared.ts                 declaringModuleOf  used by declaring.ts
+  src/compiler/binder/naming.ts                          unresolvedName  used by index.ts
+  src/compiler/syntax/declarations/module-directives.ts  reexportedAs  used by re-exports.ts
+src/compiler/binder/module/  8 exports
+  src/compiler/binder/constructs/declarations.ts  bindDeclaration  used by bind-module.ts
+  src/compiler/binder/constructs/patterns.ts      bindPattern  used by bind-module.ts  (whole file: move it)
+  src/compiler/binder/entities.ts                 isAlias, ownCallEntity, variantEntity, namespaceEntity  used by local-binder.ts, module-scope.ts, qualified-paths.ts
+  src/compiler/binder/naming.ts                   namingViolation  used by local-binder.ts
+  src/compiler/syntax/declarations/index.ts       isGenericDeclaration  used by local-binder.ts
+src/compiler/checker/  18 exports
+  src/compiler/binder/entities.ts                       VariantNaming  used by constructs/ 3, resolution/ 1, types/ 1
+  src/compiler/binder/function-names.ts                 uniqueFunctions  used by lookup/ 1, resolution/ 1
+  src/compiler/syntax/declarations/index.ts             AliasDeclaration  used by types/ 5, constructs/ 2, check.ts, resolution/ 1, +2 more
+  src/compiler/syntax/expressions/comparisons.ts        isComparison  used by constructs/ 1, rules/ 1
+  src/compiler/syntax/expressions/literals/numbers.ts   signedNumberOf, defaultFloat, sameNumberSource  used by constructs/ 3, types/ 2, rules/ 1, surface/ 1, +1 more
+  src/compiler/syntax/expressions/parameters.ts         defaultValuesOf  used by rules/ 2, constructs/ 1
+  src/compiler/syntax/expressions/readings.ts           callTypeArguments, endsInShortForm, endsInTrailingLambda  used by resolution/ 4, constructs/ 3
+  src/compiler/syntax/statements/targets.ts             wholeBindingName  used by constructs/ 1, rules/ 1, wiring/ 1
+  src/compiler/syntax/tree/positions.ts                 encloses  used by constructs/ 2, rules/ 1
+  src/foundation/language/decimal.ts                    decimalKey  used by constructs/ 1, surface/ 1
+  src/foundation/language/well-known/implicit-calls.ts  iterateFunction, disposeFunction  used by constructs/ 2, diagnostics/ 1, rules/ 1, types/ 1
+  src/foundation/structures/reachable.ts                edgesReachedFrom  used by rules/ 2, constructs/ 1
+  src/foundation/structures/strongly-connected.ts       cyclicEdges  used by rules/ 2, constructs/ 1
+src/compiler/checker/constructs/  17 exports
+  src/compiler/checker/resolution/applying/implicit.ts         implicitOperatorCall  used by expressions/ 1, patterns/ 1
+  src/compiler/checker/resolution/calls/equality.ts            equalityOf  used by expressions/ 1, patterns/ 1
+  src/compiler/checker/resolution/calls/inside-optional.ts     insideOptional  used by expressions/ 5, closures/ 1  (whole file: move it)
+  src/compiler/checker/resolution/calls/operators.ts           resolveOperator  used by expressions/ 1, statements/ 1
+  src/compiler/checker/resolution/calls/places.ts              checkChangedPlace  used by expressions/ 1, statements/ 1
+  src/compiler/checker/resolution/calls/resolve/index.ts       WrittenCall  used by closures/ 2, expressions/ 1
+  src/compiler/checker/resolution/calls/stopped-operations.ts  stoppedOperation  used by expressions/ 10, closures/ 1, statements/ 1
+  src/compiler/checker/resolution/choosing/named-functions.ts  functionsAccepted  used by closures/ 1, expressions/ 1
+  src/compiler/checker/rules/disposal/must-use.ts              checkDiscarded, checkExplicitDiscard  used by statements/ 2, expressions/ 1, patterns/ 1
+  src/compiler/checker/rules/open-agreement.ts                 openAgreement  used by closures/ 1, expressions/ 1
+  src/compiler/checker/types/type/function-types.ts            packRestSlot  used by closures/ 2, declarations/ 1
+  src/compiler/checker/types/written/named-types.ts            nominalEntityOf, chooseVariant, fieldlessStructOf  used by expressions/ 2, closures/ 1, declarations/ 1, patterns/ 1
+  src/compiler/syntax/expressions/operators.ts                 isImplicitOperator  used by expressions/ 1, patterns/ 1
+  src/compiler/syntax/expressions/parameters.ts                parameterSite  used by declarations/ 2, closures/ 1
+src/compiler/checker/constructs/closures/  3 exports
+  src/compiler/checker/constructs/declarations/functions/signatures.ts  wholeWrittenTypeOf  used by lambdas.ts, nested-functions.ts
+  src/compiler/checker/resolution/choosing/named-functions.ts           chosenValue  used by function-values.ts
+  src/compiler/checker/types/traits/sendability.ts                      capturedSend  used by nested-types.ts
+src/compiler/checker/constructs/declarations/  15 exports
+  src/compiler/checker/resolution/conformance/parameter-bounds.ts         givenMembers  used by type-parameters.ts
+  src/compiler/checker/resolution/type-matches/implied-constraints.ts     impliedConstraints  used by type-parameters.ts  (whole file: move it)
+  src/compiler/checker/resolution/type-matches/reduction-requirements.ts  failureDiagnostic, ReductionRequirements  used by type-parameters.ts  (whole file: move it)
+  src/compiler/checker/rules/boundary/host-boundary.ts                    checkHostBoundary  used by declarations.ts
+  src/compiler/checker/rules/disposal/disposal.ts                         checkDisposeDeclaration  used by declarations.ts
+  src/compiler/checker/rules/getters.ts                                   checkGetter  used by declarations.ts
+  src/compiler/checker/rules/kinds/data-kinds.ts                          checkDataKinds, checkConstantKinds, checkDeclaredKinds  used by declarations.ts  (whole file: move it)
+  src/compiler/checker/rules/kinds/signature-kinds.ts                     checkSignatureKind  used by declarations.ts
+  src/compiler/checker/rules/lifetimes/externs.ts                         checkKeeps  used by declarations.ts
+  src/compiler/checker/rules/testing.ts                                   checkSuite  used by declarations.ts
+  src/compiler/checker/types/parts/struct-constraint.ts                   sameStructConstraint  used by type-parameters.ts
+  src/compiler/checker/types/traits/struct-keys.ts                        namesMemberParameter  used by declarations.ts
+src/compiler/checker/constructs/declarations/aliases/  2 exports
+  src/compiler/checker/rules/expansion/type-matches.ts  TypeMatchExpansion  used by index.ts  (whole file: move it)
+  src/compiler/checker/types/written/resolve-type.ts    resolveClosing  used by recursive-bodies.ts
+src/compiler/checker/constructs/declarations/functions/  4 exports
+  src/compiler/checker/types/parts/struct-constraint.ts  equalConstraintBounds  used by alias-signatures.ts
+  src/compiler/checker/types/written/named-types.ts      declaredOwnerOf  used by clash-groups.ts, function-aliases.ts, statics.ts
+  src/compiler/syntax/declarations/field-defaults.ts     takesArgumentsInOrder  used by signatures.ts
+  src/compiler/syntax/expressions/parameters.ts          writesType  used by parameters.ts
+src/compiler/checker/constructs/declarations/layout/  1 export
+  src/compiler/checker/rules/expansion/types.ts  TypeExpansion  used by index.ts  (whole file: move it)
+src/compiler/checker/constructs/expressions/  16 exports
+  src/compiler/checker/constructs/closures/function-values.ts   checkAppliedFunction, namedFunctionsAccepted  used by access/ 1, expressions.ts, postponed.ts
+  src/compiler/checker/constructs/closures/lambdas.ts           lambdaAccepts, writtenInputs, checkLambda  used by expressions.ts, postponed.ts
+  src/compiler/checker/constructs/closures/value-calls.ts       valueParameterTypes, checkValueCall  used by calls.ts
+  src/compiler/checker/resolution/choosing/keyed-indexes.ts     candidatesOf  used by access/ 1, callee-reads.ts
+  src/compiler/checker/resolution/choosing/named-candidates.ts  namedCandidates  used by calls.ts
+  src/compiler/checker/resolution/choosing/named-functions.ts   openedValue  used by postponed.ts
+  src/compiler/checker/rules/getters.ts                         readGetter, readKeyed  used by access/ 1, callee-reads.ts
+  src/compiler/checker/rules/narrowing/index.ts                 decidedBy  used by control/ 1, operators/ 1
+  src/compiler/checker/types/fitting/expected.ts                takingUnfolded, expectedNominal  used by access/ 1, postponed.ts, structs/ 1
+  src/compiler/checker/types/traits/struct-keys.ts              keyOwnerOfValue  used by control/ 1, operators/ 1
+src/compiler/checker/constructs/expressions/access/  5 exports
+  src/compiler/checker/constructs/expressions/structs/variants.ts  variantNameAccepts, qualifiedVariantAccepts, checkVariantValue  used by member-access.ts, names.ts
+  src/compiler/checker/resolution/choosing/keyed-indexes.ts        readsByIndex  used by indexing.ts
+  src/compiler/checker/resolution/choosing/receivers.ts            takesAsSelf  used by indexing.ts
+src/compiler/checker/constructs/expressions/collections/  2 exports
+  src/compiler/checker/resolution/conformance/default-witness.ts  resolveDefault  used by collections.ts
+  src/compiler/checker/rules/agreement.ts                         producedWidened  used by comprehensions.ts
+src/compiler/checker/constructs/expressions/control/  5 exports
+  src/compiler/checker/constructs/closures/own-calls.ts                 ownCallerOf  used by select.ts
+  src/compiler/checker/constructs/patterns/exhaustiveness/remaining.ts  remainingOf, variantsLeft  used by match.ts
+  src/compiler/checker/constructs/patterns/matching.ts                  checkPattern  used by match.ts
+  src/compiler/checker/types/type/well-known.ts                         resolvedThrough  used by await.ts
+src/compiler/checker/constructs/expressions/literals/  1 export
+  src/compiler/checker/types/fitting/expected.ts  expectedTuple  used by tuples.ts
+src/compiler/checker/constructs/expressions/operators/  2 exports
+  src/compiler/checker/constructs/expressions/access/optionals.ts  checkNullish  used by operators.ts
+  src/compiler/checker/resolution/calls/operators.ts               unaryApplied  used by operators.ts
+src/compiler/checker/constructs/expressions/structs/  2 exports
+  src/compiler/checker/constructs/loops/field-passes.ts  visitedType  used by struct-comprehensions.ts
+  src/compiler/syntax/declarations/index.ts              isDeclaredStruct  used by literal-types.ts, structs.ts
+src/compiler/checker/constructs/expressions/structs/literal-fields/  4 exports
+  src/compiler/checker/constructs/expressions/structs/literal-sources.ts        sourcesOf  used by index.ts
+  src/compiler/checker/constructs/expressions/structs/struct-comprehensions.ts  checkComprehended, fitComprehended, comprehendedGiven  used by index.ts
+src/compiler/checker/constructs/patterns/exhaustiveness/  1 export
+  src/compiler/checker/types/algebra/index.ts  sampleOf  used by shapes.ts
+src/compiler/checker/constructs/patterns/walk/  1 export
+  src/compiler/checker/surface/checked-pattern.ts  neverTest  used by index.ts, pattern-tests.ts
+src/compiler/checker/constructs/patterns/walk/kinds/  4 exports
+  src/compiler/checker/constructs/patterns/exhaustiveness/shapes.ts  literalShape  used by comparisons.ts
+  src/compiler/checker/constructs/patterns/walk/pattern-tests.ts     ruledOutLeaf  used by comparisons.ts
+  src/compiler/checker/resolution/applying/implicit.ts               preludeCall  used by arrays.ts, ranges.ts
+  src/foundation/language/well-known/implicit-calls.ts               arrayPatternFunctions  used by arrays.ts
+src/compiler/checker/constructs/statements/  8 exports
+  src/compiler/checker/constructs/closures/nested-functions.ts  checkLocalFunction  used by statements.ts
+  src/compiler/checker/resolution/calls/distinct-places.ts      checkDistinctPlaces  used by assignments.ts  (whole file: move it)
+  src/compiler/checker/resolution/calls/operators.ts            binaryApplied  used by assignments.ts
+  src/compiler/checker/rules/disposal/must-use.ts               checkDrop  used by statements.ts
+  src/compiler/checker/rules/placeholders.ts                    shapePlaceholder  used by assignment-destinations.ts
+  src/compiler/syntax/expressions/literals/indented-values.ts   freshStructItems  used by assignment-destinations.ts
+  src/compiler/syntax/expressions/operators.ts                  compoundOperator  used by assignments.ts
+  src/compiler/syntax/statements/targets.ts                     isUnnamedTarget  used by assignment-destinations.ts
+src/compiler/checker/contexts/  2 exports
+  src/compiler/checker/surface/resolved-call.ts  witnessCallsOf  used by use-site.ts
+  src/compiler/syntax/statements/readings.ts     passedParts  used by pass-views.ts
+src/compiler/checker/desugaring/  6 exports
+  src/compiler/binder/entities.ts                        synthesizedVariable  used by core-nodes.ts
+  src/compiler/checker/contexts/synthesized.ts           synthesized, bound  used by chained-comparisons.ts, core-nodes.ts, indented-values.ts, is-not.ts, +4 more
+  src/compiler/syntax/expressions/literals/templates.ts  constantTextOf  used by templates.ts  (whole file: move it)
+  src/foundation/language/well-known/implicit-calls.ts   templateFunctions, panicFunction  used by templates.ts, unwrap.ts
+src/compiler/checker/lookup/  6 exports
+  src/compiler/checker/resolution/choosing/candidates.ts      staticCandidatesThrough  used by members.ts
+  src/compiler/checker/resolution/choosing/keyed-indexes.ts   keyedReadType  used by members.ts
+  src/compiler/checker/resolution/choosing/member-meaning.ts  everyMember  used by members.ts
+  src/compiler/checker/types/traits/data-kind.ts              isSimpleKindBound  used by lookup.ts
+  src/compiler/checker/types/traits/fields/field-reads.ts     fieldMembersOf  used by members.ts
+  src/compiler/checker/types/type/value-guarantees.ts         readsThroughConstraints  used by lookup.ts
+src/compiler/checker/lookup/denotations/  2 exports
+  src/compiler/binder/entities.ts                      boundVariantEntity  used by named.ts
+  src/compiler/syntax/expressions/literals/numbers.ts  exactDecimalText  used by named.ts
+src/compiler/checker/resolution/  2 exports
+  src/compiler/checker/surface/resolved-call.ts      callCandidate  used by calls/ 1, choosing/ 1
+  src/compiler/checker/types/inference/variables.ts  isPlaceholder  used by calls/ 1, choosing/ 1
+src/compiler/checker/resolution/applying/  2 exports
+  src/compiler/checker/resolution/choosing/call-arguments.ts  takesNarrowed  used by argument-fit.ts
+  src/compiler/checker/resolution/conformance/trait-calls.ts  closedThroughMembers  used by applied-call.ts
+src/compiler/checker/resolution/calls/  5 exports
+  src/compiler/checker/types/algebra/questions.ts     holdsOneValue  used by equality.ts
+  src/compiler/checker/types/traits/fields/writes.ts  fieldWriteOf, itemWriteOf  used by places.ts
+  src/compiler/syntax/expressions/operators.ts        CallingBinaryOperator, CallingUnaryOperator  used by operators.ts
+src/compiler/checker/resolution/calls/resolve/  4 exports
+  src/compiler/checker/resolution/calls/places.ts      changeReceiver  used by index.ts
+  src/compiler/checker/resolution/choosing/binding.ts  bindWrittenSoFar  used by written-expectations.ts
+  src/compiler/checker/surface/resolved-call.ts        isCalling  used by explanations.ts, index.ts
+  src/compiler/checker/types/inference/variables.ts    mentionsOnlyPlaceholders  used by index.ts
+src/compiler/checker/resolution/choosing/  6 exports
+  src/compiler/checker/resolution/conformance/parameter-bounds.ts  foundMeetBounds  used by choice.ts, receivers.ts
+  src/compiler/checker/resolution/conformance/union-traits.ts      traitCallsOn  used by candidates.ts
+  src/compiler/checker/surface/checked-field.ts                    variantFieldOf  used by member-meaning.ts
+  src/compiler/checker/types/fitting/fit/reshaping.ts              reshapes  used by tie-breaking.ts  (whole file: move it)
+  src/compiler/checker/types/traits/known-requirements.ts          requirementsOn  used by candidates.ts
+  src/compiler/checker/types/type/function-types.ts                isFunctionTyped  used by binding.ts
+src/compiler/checker/resolution/conformance/  8 exports
+  src/compiler/checker/contexts/use-site.ts               meetingEveryBoundAt, silent  used by conformance.ts, derived-traits.ts, shortfalls/ 1
+  src/compiler/checker/resolution/applying/call-kinds.ts  leastMarkMaking  used by declared-witness.ts
+  src/compiler/checker/resolution/choosing/candidates.ts  witnessCandidates, fieldGetterCandidates  used by met-instantiations/ 2, declared-witness.ts
+  src/compiler/checker/types/fitting/member-arguments.ts  standsForMember  used by parameter-bounds.ts
+  src/compiler/checker/types/traits/constraints.ts        requirementParts  used by parameter-bounds.ts
+  src/compiler/checker/types/traits/data-kind.ts          lackedKind  used by derived-traits.ts
+src/compiler/checker/resolution/conformance/met-instantiations/  1 export
+  src/compiler/checker/types/fitting/fit/index.ts  constraintFits  used by index.ts
+src/compiler/checker/resolution/type-matches/  1 export
+  src/compiler/checker/types/written/type-match.ts  labelOf  used by type-matches.ts
+src/compiler/checker/rules/  9 exports
+  src/compiler/checker/surface/checked-body.ts        childrenRunning  used by kinds/ 1, testing.ts
+  src/compiler/checker/surface/constant-form.ts       literalForm  used by computation/ 1, flow/ 1
+  src/compiler/checker/surface/host-externs.ts        isHostType  used by boundary/ 1, disposal/ 1, testing.ts
+  src/compiler/checker/surface/reach.ts               reachedCalls  used by expansion/ 1, parametricity/ 1  (whole file: move it)
+  src/compiler/checker/types/properties/handles.ts    isHandleType  used by lifetimes/ 3, testing.ts
+  src/compiler/syntax/declarations/field-defaults.ts  functionsOf  used by expansion/ 1, lifetimes/ 1, testing.ts
+  src/compiler/syntax/statements/readings.ts          droppedName, tailNodeOf  used by agreement.ts, disposal/ 1, flow/ 1
+  src/foundation/structures/equality.ts               sameMembers  used by expansion/ 1, narrowing/ 1, parametricity/ 1, testing.ts
+src/compiler/checker/rules/boundary/  4 exports
+  src/compiler/checker/resolution/conformance/declared-witness.ts  declaresWitness  used by json-forms.ts
+  src/compiler/checker/resolution/conformance/default-witness.ts   defaultWitness  used by json-forms.ts
+  src/compiler/checker/types/traits/sendability.ts                 isSendable  used by host-boundary.ts
+  src/foundation/language/well-known/codecs.ts                     CodecName  used by json-forms.ts
+src/compiler/checker/rules/computation/  1 export
+  src/compiler/checker/surface/constant-form.ts  formSemantics  used by forms.ts, index.ts
+src/compiler/checker/rules/disposal/  2 exports
+  src/compiler/checker/resolution/applying/silent-choice.ts  silentCall  used by disposal.ts
+  src/compiler/checker/types/properties/value-walk.ts        heldType  used by must-use.ts
+src/compiler/checker/rules/expansion/  1 export
+  src/foundation/structures/equality.ts  sameProperties  used by functions.ts, type-matches.ts, types.ts
+src/compiler/checker/rules/flow/build/  2 exports
+  src/compiler/checker/surface/resolved-call.ts   argumentsInOrder  used by calls.ts
+  src/foundation/language/well-known/variants.ts  stepVariants  used by loops.ts
+src/compiler/checker/rules/kinds/  2 exports
+  src/compiler/checker/types/properties/value-kinds.ts  partsDecidedBy  used by data-kinds.ts
+  src/compiler/checker/types/traits/data-kind.ts        mayBeOfKind  used by data-kinds.ts
+src/compiler/checker/rules/lifetimes/  1 export
+  src/compiler/checker/types/traits/sendability.ts  relevanceOf  used by facts.ts
+src/compiler/checker/rules/lifetimes/analysis/  4 exports
+  src/compiler/checker/rules/flow/solve.ts             reachedBlocks  used by index.ts
+  src/compiler/checker/rules/lifetimes/composition.ts  instantiated, boundBy  used by calls.ts, dispatched.ts
+  src/compiler/checker/rules/lifetimes/input.ts        InputPair  used by body.ts
+src/compiler/checker/rules/narrowing/  3 exports
+  src/compiler/checker/contexts/narrowing.ts   ValuePath  used by evidence.ts, facts.ts, index.ts, paths.ts
+  src/compiler/checker/types/algebra/index.ts  membersHolding  used by index.ts
+  src/compiler/syntax/tree/positions.ts        precedes  used by index.ts
+src/compiler/checker/rules/parametricity/  1 export
+  src/compiler/checker/types/properties/value-walk.ts  laidOutView  used by opaque-types.ts
+src/compiler/checker/surface/  2 exports
+  src/compiler/checker/types/properties/value-walk.ts  heldTypes  used by reach.ts
+  src/foundation/language/decimal.ts                   sameDecimal  used by constant-form.ts
+src/compiler/checker/types/  1 export
+  src/compiler/binder/entities.ts  namesTrait  used by traits/ 1, written/ 1
+src/compiler/checker/types/algebra/  4 exports
+  src/compiler/checker/types/identity/recursive-types.ts  closeRecursive  used by recursion.ts
+  src/compiler/checker/types/type/answers.ts              negatedAnswer, someAsked  used by components.ts, emptiness.ts, index.ts
+  src/compiler/checker/types/type/primitives.ts           holdsOneValueByForm  used by inclusion.ts, questions.ts
+src/compiler/checker/types/fitting/  3 exports
+  src/compiler/checker/types/algebra/index.ts         presentPart  used by unwrapped.ts
+  src/compiler/checker/types/marks/function-kinds.ts  kindHolderName  used by member-arguments.ts
+  src/compiler/checker/types/type/function-types.ts   resultFitOf  used by conversion-parts.ts, fit/ 1
+src/compiler/checker/types/fitting/fit/  6 exports
+  src/compiler/checker/types/fitting/numeric/diagnostics.ts  numericMisfit  used by index.ts
+  src/compiler/checker/types/fitting/numeric/index.ts        numericFit  used by index.ts
+  src/compiler/checker/types/text/type-text.ts               typeTextsTogether  used by index.ts
+  src/compiler/checker/types/type/field-projections.ts       StructuralProjection  used by index.ts
+  src/compiler/checker/types/type/function-types.ts          madeAsync  used by made-async.ts
+  src/compiler/checker/types/type/paired-parts.ts            pairedFitParts  used by parts.ts
+src/compiler/checker/types/identity/  1 export
+  src/compiler/checker/types/type/union-members.ts  normalizedMembers  used by identity.ts, recursive-terms.ts
+src/compiler/checker/types/inference/  3 exports
+  src/compiler/checker/types/parts/literal-types.ts  literalTypeWhileInferring  used by infer.ts
+  src/compiler/checker/types/parts/type-parts.ts     waitsOnFinding  used by equal.ts, relate.ts, through-parts.ts
+  src/compiler/checker/types/type/answers.ts         isPending  used by notes.ts
+src/compiler/checker/types/inference/system/  18 exports
+  src/compiler/checker/types/fitting/join.ts               joiningOf  used by index.ts
+  src/compiler/checker/types/inference/binding.ts          VariableBinding  used by index.ts, rules.ts  (whole file: move it)
+  src/compiler/checker/types/inference/fixing-toward.ts    fixingToward  used by fixing.ts  (whole file: move it)
+  src/compiler/checker/types/inference/matching.ts         relatingMatch  used by rules.ts
+  src/compiler/checker/types/inference/relate.ts           convertsIntoAny  used by rules.ts
+  src/compiler/checker/types/inference/settle.ts           settleAll, expectedChoiceOf  used by fixing.ts, index.ts, solution.ts
+  src/compiler/checker/types/inference/system-reading.ts   abandonedFrom, fixedByBounds, solvedIn, defaultsIn, settledBefore, atTopOf, settledAmong  used by fixing.ts, index.ts, solution.ts
+  src/compiler/checker/types/inference/variable-bounds.ts  fixedBound, usesIn, freshLiteralsIn  used by index.ts, uses.ts
+  src/foundation/structures/revision-memo.ts               RevisionMemo  used by index.ts  (whole file: move it)
+src/compiler/checker/types/parts/  1 export
+  src/compiler/checker/types/type/alias-uses.ts  mappedAsWritten  used by substitution.ts, type-parts.ts
+src/compiler/checker/types/traits/  1 export
+  src/compiler/checker/types/algebra/questions.ts  relatedAt  used by constraint-implication.ts
+src/compiler/checker/types/traits/fields/  2 exports
+  src/compiler/checker/types/traits/common-entry-rules.ts  commonRules  used by field-bounds.ts
+  src/compiler/checker/types/traits/struct-keys.ts         rowKeys  used by field-types.ts, mapped-fields.ts
+src/compiler/checker/types/type/  1 export
+  src/foundation/language/well-known/index.ts  Sendability  used by function-types.ts, primitives.ts
+src/compiler/checker/types/variance/  2 exports
+  src/compiler/checker/types/type/variance-lattice.ts  joined, composed  used by usage-walk.ts, variance.ts
+src/compiler/checker/types/written/  3 exports
+  src/compiler/checker/types/type/computed-types.ts  ownAssociatedType  used by literal-key.ts, resolve-type.ts, written-matches.ts
+  src/compiler/checker/types/type/function-types.ts  sendOf, fnType  used by entity-types.ts, resolve-type.ts
+src/compiler/checker/wiring/body/  15 exports
+  src/compiler/checker/constructs/closures/functions.ts                   FunctionScopes  used by body-checker/ 1, facts/ 1  (whole file: move it)
+  src/compiler/checker/constructs/closures/value-calls.ts                 ValueCalls  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/constructs/expressions/access/member-access.ts     FieldReads  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/constructs/expressions/access/optionals.ts         OptionalChains  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/constructs/expressions/collections/collections.ts  CollectionForms  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/constructs/expressions/structs/literal-sources.ts  StructLiterals  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/constructs/patterns/matching.ts                    CheckedPatterns  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/constructs/statements/loops.ts                     LabelTargets  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/desugaring/index.ts                                Desugarings  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/resolution/applying/implicit.ts                    ImplicitCalls  used by body-checker/ 1, facts/ 1
+  src/compiler/checker/resolution/calls/call-records.ts                   CallRecords  used by body-checker/ 1, facts/ 1  (whole file: move it)
+  src/compiler/checker/rules/flow/flow-decisions.ts                       FlowDecisions  used by body-checker/ 1, facts/ 1  (whole file: move it)
+  src/compiler/checker/types/type/computed-types.ts                       formDecidedBy  used by constraint-scope.ts
+  src/compiler/checker/types/written/field-visibility.ts                  checkFieldName  used by written-field-names.ts
+  src/compiler/checker/types/written/resolve-type.ts                      resolveInPass  used by written-types.ts
+src/compiler/checker/wiring/body/body-checker/  27 exports
+  src/compiler/checker/constructs/closures/blocks.ts                    implicitParameterUse  used by index.ts
+  src/compiler/checker/constructs/closures/function-scope.ts            rootScope  used by index.ts
+  src/compiler/checker/constructs/closures/lambdas.ts                   inferLambda  used by index.ts
+  src/compiler/checker/constructs/declarations/functions/parameters.ts  defaultsBody  used by roots.ts
+  src/compiler/checker/constructs/expressions/expressions.ts            expressionHandlers  used by index.ts  (whole file: move it)
+  src/compiler/checker/constructs/expressions/postponed.ts              postponed, postponedAdmits, memberBuilt  used by index.ts  (whole file: move it)
+  src/compiler/checker/constructs/loops/iteration.ts                    Iterations  used by index.ts
+  src/compiler/checker/constructs/statements/statements.ts              checkBlock, statementHandlers  used by index.ts  (whole file: move it)
+  src/compiler/checker/constructs/statements/variables.ts               initializedType, VariableScope  used by index.ts, roots.ts
+  src/compiler/checker/contexts/passes.ts                               keyBinding  used by index.ts
+  src/compiler/checker/rules/annotations/uses.ts                        noteFunctionUses  used by diagnose.ts  (whole file: move it)
+  src/compiler/checker/rules/disposal/disposal.ts                       checkDisposeUses  used by diagnose.ts
+  src/compiler/checker/rules/disposal/dropped.ts                        checkDropped  used by diagnose.ts  (whole file: move it)
+  src/compiler/checker/rules/narrowing/index.ts                         BodyNarrowing  used by index.ts, narrowing.ts
+  src/compiler/checker/rules/placeholders.ts                            freshPartOf  used by index.ts
+  src/compiler/checker/rules/testing.ts                                 checkTestingCalls  used by diagnose.ts
+  src/compiler/checker/surface/checked-field.ts                         storedFieldName  used by narrowing.ts
+  src/compiler/checker/wiring/body/body-kinds.ts                        ownScopeOf  used by index.ts
+  src/compiler/checker/wiring/body/body-scopes.ts                       BodyScopes  used by index.ts
+  src/compiler/checker/wiring/body/facts/record-settling.ts             settlingBy  used by index.ts  (whole file: move it)
+  src/compiler/checker/wiring/body/facts/recorded-body.ts               unitsRecorded  used by index.ts
+  src/compiler/checker/wiring/body/reported-fits.ts                     reportedFit  used by index.ts  (whole file: move it)
+  src/compiler/checker/wiring/body/written-field-names.ts               writtenFieldNames  used by index.ts  (whole file: move it)
+src/compiler/checker/wiring/body/facts/  3 exports
+  src/compiler/checker/rules/flow/build/index.ts    flowsOf  used by index.ts
+  src/compiler/checker/surface/denotation.ts        listedFacts  used by joined-body.ts
+  src/compiler/checker/types/parts/substitution.ts  substituteKept  used by fact-substitution.ts
+src/compiler/checker/wiring/program/  44 exports
+  src/compiler/checker/constructs/declarations/aliases/index.ts            Aliases  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/constructs/declarations/constants.ts                ConstantChecks  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/constructs/declarations/context-constants.ts        ContextConstantChecks  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/constructs/declarations/functions/functions.ts      FunctionChecks  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/constructs/declarations/functions/parameters.ts     Parameters  used by program-checker.ts
+  src/compiler/checker/constructs/declarations/functions/statics.ts        StaticFunctions  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/constructs/declarations/layout/index.ts             Layouts  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/constructs/declarations/module-checks.ts            ModuleChecks  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/contexts/synthesized.ts                             withSynthesizedNames  used by program-checker.ts
+  src/compiler/checker/lookup/lookup.ts                                    Lookup  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/resolution/conformance/conformance.ts               rootSearches  used by program-checker.ts
+  src/compiler/checker/resolution/conformance/met-instantiations/index.ts  searchMetInstantiation, proposedInstantiations  used by program-type-rules.ts
+  src/compiler/checker/resolution/conformance/root-goals.ts                programRootGoals  used by program-checker.ts
+  src/compiler/checker/resolution/conformance/trait-objects.ts             traitObjectsOf, membership  used by program-checker.ts, program-type-rules.ts
+  src/compiler/checker/resolution/type-matches/type-matches.ts             TypeMatchReductions  used by program-type-rules.ts  (whole file: move it)
+  src/compiler/checker/rules/boundary/json-forms.ts                        JsonForms  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/rules/disposal/disposal.ts                          disposalOf, disposeKindsOf, disposeCandidates  used by program-disposals.ts
+  src/compiler/checker/rules/lifetimes/externs.ts                          externHeldOf, keepsOf  used by program-checker.ts
+  src/compiler/checker/rules/narrowing/loop-turns.ts                       settledChecks  used by program-checker.ts
+  src/compiler/checker/rules/parametricity/opaque-parameters.ts            opaqueParametersQuery  used by program-parametricity.ts  (whole file: move it)
+  src/compiler/checker/rules/testing.ts                                    mockedFunctionsQuery  used by program-parametricity.ts
+  src/compiler/checker/types/algebra/questions.ts                          algebraTables  used by program-type-rules.ts
+  src/compiler/checker/types/marks/function-kinds.ts                       functionKindOf  used by program-kinds.ts
+  src/compiler/checker/types/properties/qualifiers.ts                      qualifierParameterOf  used by program-kinds.ts  (whole file: move it)
+  src/compiler/checker/types/properties/value-kinds.ts                     declaredKindsOf, heldKindsOf, walkedKindsOf  used by program-kinds.ts
+  src/compiler/checker/types/traits/any-types.ts                           resolveAnyType  used by program-checker.ts  (whole file: move it)
+  src/compiler/checker/types/traits/associated-types.ts                    associatedTypeOf  used by program-type-rules.ts
+  src/compiler/checker/types/traits/constraint-implication.ts              traitsImply  used by program-type-rules.ts
+  src/compiler/checker/types/traits/data-kind.ts                           boundKindsOf  used by program-checker.ts
+  src/compiler/checker/types/traits/fields/mapped-fields.ts                mappedTypeOf  used by program-type-rules.ts
+  src/compiler/checker/types/traits/member-bounds.ts                       associatedMemberUnion  used by program-type-rules.ts  (whole file: move it)
+  src/compiler/checker/types/variance/variance.ts                          varianceOf  used by program-type-rules.ts
+  src/compiler/checker/types/written/literal-key.ts                        literalKey  used by program-checker.ts
+  src/compiler/checker/types/written/resolve-type.ts                       resolveTypeNode  used by program-resolved-types.ts
+  src/compiler/checker/wiring/body/body-checker/index.ts                   BodyChecker  used by program-checker.ts  (whole file: move it)
+  src/compiler/program/program.ts                                          mayNamePrivate  used by program-inputs.ts
+  src/foundation/structures/stack.ts                                       withEmptied  used by program-type-rules.ts
+src/compiler/lowering/  4 exports
+  src/definition/instructions/calls.ts         Argument  used by synthesized/ 3, flow/ 2, calls/ 1, functions/ 1
+  src/definition/tables/functions.ts           CodeMode  used by functions/ 3, synthesized/ 1
+  src/foundation/language/well-known/index.ts  runtimeModule  used by lower.ts
+  src/foundation/language/well-known/jobs.ts   jobFunctions  used by lower.ts
+src/compiler/lowering/calls/  2 exports
+  src/compiler/lowering/tables/instances.ts  ownerInstance  used by closed-calls.ts
+  src/definition/instructions/calls.ts       Callee  used by emit-call.ts
+src/compiler/lowering/flow/  7 exports
+  src/compiler/lowering/calls/waits.ts              decidedAt  used by flow-waits.ts
+  src/compiler/lowering/values/keyed-fields.ts      readKeyed, writeKeyed  used by parts.ts, places.ts
+  src/compiler/lowering/values/members/holdings.ts  heldSteps  used by places.ts
+  src/compiler/lowering/values/operators.ts         ordered  used by operations.ts
+  src/compiler/lowering/values/optionals.ts         branchOnPresent, insideOptional  used by exits.ts, parts.ts
+src/compiler/lowering/functions/  5 exports
+  src/compiler/lowering/calls/closed-calls.ts                 closeCallWithin  used by index.ts
+  src/compiler/lowering/flow/writer.ts                        writeFlow  used by frame-variables.ts, index.ts
+  src/compiler/lowering/synthesized/boundary/host-externs.ts  hostCallOf, writeHostCall  used by built-entries.ts
+  src/definition/tables/functions.ts                          RegisterEntry  used by code-writer.ts
+src/compiler/lowering/functions/fits/  4 exports
+  src/compiler/lowering/functions/modes.ts              builtKindOf  used by index.ts
+  src/compiler/lowering/tables/instances.ts             conversionName  used by index.ts
+  src/compiler/lowering/values/members/index.ts         asBase  used by index.ts
+  src/foundation/language/well-known/implicit-calls.ts  partConversionFunctions  used by parts.ts
+src/compiler/lowering/synthesized/  3 exports
+  src/compiler/lowering/calls/closed-calls.ts     closeWitness  used by trait-objects.ts
+  src/compiler/lowering/functions/fits/index.ts   fittedResult  used by trait-objects.ts
+  src/compiler/lowering/values/variant-values.ts  payloadOr  used by index.ts
+src/compiler/lowering/synthesized/boundary/  3 exports
+  src/compiler/checker/types/type/function-types.ts     isSendableFunction  used by starts.ts
+  src/compiler/lowering/tables/extern-keys.ts           declaredTypeOf  used by host-externs.ts
+  src/foundation/language/well-known/implicit-calls.ts  hostFutureFunction  used by host-externs.ts
+src/compiler/lowering/tables/  6 exports
+  src/compiler/lowering/calls/closed-calls.ts   leavesOut  used by tables.ts
+  src/compiler/lowering/declared-types.ts       declaredTypesOf  used by tables.ts
+  src/definition/function-keys.ts               functionKeyOf  used by key-order.ts  (whole file: move it)
+  src/definition/instructions/primitive-ops.ts  primitiveOfExtern  used by own-entries.ts
+  src/definition/references.ts                  renumbered  used by kept-entries.ts, key-order.ts
+  src/definition/tables/types.ts                sameRepresentation  used by stencils.ts
+src/compiler/lowering/tables/type-table/  6 exports
+  src/compiler/lowering/tables/any-entries.ts  anyEnum  used by index.ts
+  src/compiler/lowering/tables/entry-roles.ts  roleOf, externRoles, enumRoles  used by layouts.ts  (whole file: move it)
+  src/definition/tables/types.ts               representationOf, StructuralReference  used by index.ts
+src/compiler/lowering/values/  1 export
+  src/compiler/checker/surface/checked-field.ts  fieldGetterAmong  used by required-fields.ts
+src/compiler/parser/  3 exports
+  src/compiler/scanner/scan.ts        scanWithGoals  used by parse.ts, slash-goals.ts  (whole file: move it)
+  src/compiler/syntax/tokens/walk.ts  regexTokensIn  used by parse.ts
+  src/compiler/syntax/types/index.ts  TypeLevel  used by grammar/ 1, parser.ts
+src/compiler/parser/grammar/  10 exports
+  src/compiler/parser/cursor/recovery.ts        parseEnclosed, parseGroup  used by expressions/ 2, parts/ 1, patterns.ts, types.ts
+  src/compiler/parser/layout/annotations.ts     attachAnnotations  used by declarations/ 2, parts/ 2
+  src/compiler/parser/layout/bodies.ts          parseBody  used by parts/ 2, declarations/ 1, expressions/ 1
+  src/compiler/parser/layout/continuations.ts   skipDeeperLines  used by nesting.ts
+  src/compiler/parser/layout/index.ts           parseItemEntries  used by parts/ 2, declarations/ 1
+  src/compiler/parser/layout/item-breaks.ts     atPostfix  used by expressions/ 3, declarations/ 1, parts/ 1, patterns.ts, +1 more
+  src/compiler/syntax/expressions/operators.ts  operatorLevels  used by expressions/ 3, patterns.ts
+  src/compiler/syntax/tokens/grammar-words.ts   KeywordModifier  used by word-parselets.ts
+  src/compiler/syntax/tokens/modifiers.ts       qualifiersOf  used by declarations/ 1, expressions/ 1, types.ts
+src/compiler/parser/grammar/declarations/  9 exports
+  src/compiler/parser/grammar/parts/blocks.ts   parseDocumentedStatementBody, parseModuleItem  used by declaration.ts, functions.ts
+  src/compiler/parser/grammar/parts/heads.ts    parseFunctionHead  used by functions.ts
+  src/compiler/parser/grammar/parts/structs.ts  declaredFieldRules, variantFieldRules  used by type-declarations.ts
+  src/compiler/parser/layout/bodies.ts          parseDocumentedMembers, parseDocstringBelow  used by functions.ts, type-declarations.ts
+  src/compiler/parser/layout/docstrings.ts      documentedBy  used by declaration.ts, externs.ts, functions.ts, type-declarations.ts
+  src/compiler/parser/layout/index.ts           parseModuleLines  used by declaration.ts
+src/compiler/parser/grammar/expressions/  9 exports
+  src/compiler/parser/grammar/parts/spreads.ts  parseSpread  used by literals/ 3, postfix.ts
+  src/compiler/parser/layout/continuations.ts   moveToContinuation  used by branches.ts
+  src/compiler/parser/layout/index.ts           parseBlockBraces  used by branches.ts, trailing-lambdas.ts
+  src/compiler/parser/layout/item-breaks.ts     onOperandLine  used by trailing-lambdas.ts
+  src/compiler/syntax/expressions/lambdas.ts    blockLambda  used by trailing-lambdas.ts
+  src/compiler/syntax/expressions/operators.ts  rightOperandLevel  used by operators.ts
+  src/compiler/syntax/tokens/grammar-words.ts   OperandWord, InfixWord, clauseWordsAfterOperand  used by expression.ts, trailing-lambdas.ts
+src/compiler/parser/grammar/expressions/literals/  2 exports
+  src/compiler/parser/grammar/parts/field-headers.ts  fieldLoopKeyName  used by struct-literals.ts
+  src/compiler/syntax/tokens/index.ts                 isStringKind  used by indented-values.ts
+src/compiler/parser/grammar/parts/  5 exports
+  src/compiler/parser/layout/bodies.ts       parseDocumentedBody  used by blocks.ts
+  src/compiler/parser/layout/item-breaks.ts  eatContinuing  used by constraints.ts
+  src/compiler/syntax/items.ts               allowedInModule, allowedInBlock  used by blocks.ts
+  src/compiler/syntax/tokens/modifiers.ts    strongerOf  used by heads.ts
+src/compiler/parser/grammar/statements/  2 exports
+  src/compiler/parser/grammar/word-parselets.ts  followsModifier  used by variables.ts
+  src/compiler/syntax/expressions/operators.ts   isAssignmentOperator  used by statement.ts
+src/compiler/parser/layout/  1 export
+  src/compiler/syntax/tree/positions.ts  spanCovering  used by annotations.ts
+src/compiler/scanner/  1 export
+  src/foundation/language/time-units.ts  millisecondsPerDay  used by numbers.ts
+src/compiler/syntax/declarations/  1 export
+  src/foundation/language/starts.ts  isMainShaped  used by starts.ts
+src/definition/instructions/  2 exports
+  src/definition/operands.ts  fieldIndex, ConstantId  used by data.ts, instruction.ts, places.ts
+src/definition/validation/  2 exports
+  src/definition/instructions/instruction.ts  successorsOf  used by ownership.ts
+  src/definition/tables/types.ts              Field  used by parts.ts, references.ts
+src/definition/values/  1 export
+  src/definition/tables/functions.ts  bodyOf  used by equality.ts
+src/editor/language-service/  3 exports
+  src/compiler/checker/types/text/type-text.ts   writtenAndNamedText  used by hover.ts
+  src/compiler/syntax/expressions/parameters.ts  parameterNames  used by inlay-hints.ts
+  src/formatter/format.ts                        formatTextWithin  used by hover-code.ts
+src/editor/language-service/completion/  2 exports
+  src/compiler/syntax/expressions/literals/built-types.ts  buildsShared  used by placeholder.ts
+  src/compiler/syntax/statements/targets.ts                ownsTargets  used by placeholder.ts
+src/editor/language-service/completion/places/  2 exports
+  src/editor/language-service/completion/expected.ts  expectedLiterals  used by grammar/ 1, string-text.ts
+  src/editor/language-service/signatures/call-at.ts   argumentParameterAt  used by call-argument.ts
+src/editor/language-service/completion/places/grammar/  5 exports
+  src/compiler/syntax/items.ts                        moduleItemWords  used by position.ts
+  src/compiler/syntax/tokens/grammar-words.ts         topLevelFollowers  used by position.ts
+  src/editor/language-service/completion/expected.ts  expectedVariants, isBareVariant  used by expression.ts
+  src/editor/language-service/reading/tokens.ts       tokenBefore  used by item-starts.ts, position.ts
+src/editor/language-service/completion/places/patterns/  1 export
+  src/compiler/syntax/patterns.ts  HeadedPattern  used by matched-type.ts, pattern.ts
+src/editor/language-service/navigation/  4 exports
+  src/compiler/scanner/characters.ts                    spellsName  used by rename.ts
+  src/compiler/syntax/tree/positions.ts                 startTogether  used by declarations.ts
+  src/editor/language-service/reading/identifier-at.ts  stringLiteralAt  used by declarations.ts
+  src/foundation/language/well-known/codecs.ts          codecFunctions  used by rename.ts
+src/editor/language-service/reading/  1 export
+  src/compiler/binder/entities.ts  isImplicitParameter  used by declaring-node.ts
+src/editor/lsp/  1 export
+  src/project/project-files.ts  overlaidFiles  used by project-loader.ts
+src/editor/lsp/providers/  9 exports
+  src/editor/language-service/alias-spellings.ts            aliasFixesIn  used by alias-fixes.ts
+  src/editor/language-service/completion/triggers.ts        completionTriggers  used by completion.ts
+  src/editor/language-service/hover.ts                      hoverAt  used by hover.ts
+  src/editor/language-service/signatures/signature-help.ts  signatureHelpAt  used by signature-help.ts  (whole file: move it)
+  src/editor/lsp/client-protocol.ts                         openLocationTarget  used by hover.ts
+  src/editor/lsp/locations.ts                               spanOf, documentOffset  used by navigation/ 3, alias-fixes.ts, completion.ts, hover.ts, +2 more
+  src/stdlib/stdlib-loader.ts                               stdSourceOf, importableStdModules  used by completion.ts, std-source.ts
+src/editor/lsp/providers/navigation/  2 exports
+  src/editor/language-service/navigation/rename.ts  renameEdits  used by rename.ts
+  src/editor/lsp/locations.ts                       locationOf  used by definition.ts, references.ts, rename.ts
+src/editor/lsp/providers/outline/  2 exports
+  src/editor/language-service/outline/folding.ts  foldingRangesOf  used by folding-ranges.ts  (whole file: move it)
+  src/editor/language-service/outline/symbols.ts  symbolsOf  used by document-symbols.ts
+src/formatter/  1 export
+  src/compiler/syntax/declarations/module-directives.ts  isBoundByAll  used by imports.ts
+src/formatter/expressions/  3 exports
+  src/formatter/layout/compact.ts       asCompact  used by index.ts
+  src/formatter/layout/printed-text.ts  lastCodeText  used by index.ts
+  src/formatter/layout/widths.ts        oneLine  used by index.ts, literals.ts
+src/formatter/layout/  1 export
+  src/compiler/parser/parse.ts  needsLeadingComma  used by lists.ts
+src/live/  1 export
+  src/definition/definition.ts  embeddedDefinition  used by program.ts
+src/runtime/  3 exports
+  src/definition/formats/format.ts    defineFormat  used by boundary/ 1, snapshot/ 1
+  src/definition/tables/functions.ts  parkAt  used by host/ 1, snapshot/ 1
+  src/definition/values/replacing.ts  copied  used by host/ 2, run/ 1
+src/runtime/host/  12 exports
+  src/definition/definition.ts               requireDefinitionEnvelope  used by index.ts
+  src/runtime/boundary/extern-signatures.ts  recordExternSignatures  used by index.ts  (whole file: move it)
+  src/runtime/boundary/host-natives.ts       withHost  used by durable-world.ts
+  src/runtime/boundary/starts.ts             startOf, jsonIn, checkJsonOut  used by programs.ts  (whole file: move it)
+  src/runtime/instance-state.ts              Finished  used by programs.ts
+  src/runtime/random-draws.ts                instanceSeed  used by durable-world.ts, live-runs.ts
+  src/runtime/snapshot/format.ts             Replay, snapshotFormat  used by commits.ts, durable-world.ts, resident.ts
+  src/runtime/snapshot/restore.ts            restore  used by commits.ts, durable-world.ts
+  src/runtime/snapshot/write.ts              snapshotOf  used by commits.ts
+src/runtime/run/  11 exports
+  src/definition/tables/functions.ts         ExternFunction  used by natives.ts
+  src/definition/tables/types.ts             outcomeEncoderOf  used by capabilities.ts
+  src/definition/traces.ts                   callerTraceText  used by traces.ts
+  src/definition/values/instance-handles.ts  instanceHandle  used by capabilities.ts
+  src/definition/values/json-values.ts       forgetPlainOf  used by lifetimes.ts
+  src/definition/values/values.ts            forgetDepth  used by lifetimes.ts
+  src/definition/values/written-json.ts      WrittenJson  used by lifetimes.ts  (whole file: move it)
+  src/runtime/natives.ts                     requireNatives, panicOf, exhaustsStack  used by disposal.ts, lifetimes.ts, natives.ts, traces.ts
+  src/runtime/random-draws.ts                drawOf  used by run.ts
+src/runtime/snapshot/  5 exports
+  src/definition/formats/binary-format.ts  contentHashText  used by format.ts
+  src/definition/operands.ts               bindingId, count  used by format.ts
+  src/definition/values/values.ts          handleTo, depthOf  used by write.ts
+src/runtime/testing/  1 export
+  src/foundation/language/well-known/jobs.ts  jobWaypoint  used by test-world.ts
+src/stdlib/  5 exports
+  src/compiler/program/program.ts            stdNameOf  used by stdlib-loader.ts
+  src/definition/extern-key.ts               functionKey, parameterKey  used by prelude/ 5, json/ 1, runtime/ 1, testing/ 1
+  src/definition/values/declared-values.ts   structOf  used by regex/ 1, values/ 1
+  src/definition/values/instance-handles.ts  instanceNameOf  used by prelude/ 1, testing/ 1
+src/stdlib/json/  2 exports
+  src/definition/values/json-values.ts  jsonOfText  used by natives.ts
+  src/definition/values/values.ts       handleTarget  used by natives.ts
+src/stdlib/math/  1 export
+  src/stdlib/values/arguments.ts  float  used by natives.ts
+src/stdlib/prelude/  5 exports
+  src/definition/extern-key.ts  referenceKey  used by arrays.ts, maps.ts
+  src/stdlib/positions.ts       sliced, selected, splicesOf  used by arrays.ts
+  src/stdlib/ranges.ts          reaches  used by range-natives.ts
+src/stdlib/strings/  3 exports
+  src/foundation/text/code-points.ts  codePointCount, codePointAtPosition, codePointSlice  used by natives.ts, sequence.ts
+src/stdlib/testing/  1 export
+  src/definition/values/values.ts  closureOf  used by natives.ts
+src/stdlib/time/  4 exports
+  src/stdlib/values/arguments.ts  textPayloadOf  used by zones.ts
+  src/stdlib/values/results.ts    resultStruct, itemStruct, itemExtern  used by fields.ts, zones.ts
+src/stdlib/values/  2 exports
+  src/definition/values/declared-values.ts  typeArgumentOf, optionalValueOf  used by arguments.ts, results.ts
+test/golden/  1 export
+  test/corpus/spec-examples.ts  specCode  used by subjects.ts
+test/golden/pipeline/  2 exports
+  test/golden/observation.ts  hostCallLine, panicEnding  used by index.ts
+test/sweep/  4 exports
+  test/golden/pipeline/index.ts  observeCompiled  used by checks/ 2, swept.ts
+  test/golden/subjects.ts        subjectGroups  used by checks/ 1, swept.ts
+  test/slices.ts                 sliceOf  used by sweep.ts
+  test/timeouts.ts               slowTestTimeout  used by sweep.ts
+test/sweep/checks/  6 exports
+  src/formatter/format.ts               formatTree  used by formatting.ts
+  test/golden/pipeline/index.ts         runSuite  used by golden.ts
+  test/golden/pipeline/scenario-run.ts  observeScenario  used by golden.ts  (whole file: move it)
+  test/golden/subjects.ts               statedEnding  used by golden.ts, real-time.ts
+  test/sweep/swept.ts                   encodedOf, observedOf  used by crash-every-await.ts, formatting.ts, golden.ts, numbering.ts, +3 more
+
+crowded folders (more than 10 files and folders directly inside: group them into sub-folders):
+  30  src/runtime/run
+  22  src/stdlib
+  21  src/compiler/checker/types/type
+  20  src/compiler/checker/rules/lifetimes
+  20  src/compiler/checker/rules/lifetimes/analysis
+  20  src/compiler/checker/surface
+  20  src/compiler/checker/types/inference
+  19  src/compiler/lowering/tables
+  17  src/compiler/checker/rules/flow/build
+  17  src/compiler/checker/types/written
+  16  src/compiler/checker/resolution/conformance
+  15  src/compiler/checker/resolution/choosing
+  15  src/compiler/checker/rules
+  15  src/compiler/checker/types/algebra
+  15  src/compiler/checker/types/traits
+  13  src/compiler/binder/link
+  13  src/compiler/checker/constructs/patterns/walk
+  13  src/compiler/checker/wiring/body
+  13  src/compiler/parser/grammar/parts
+  13  src/editor/language-service
+  12  src/compiler/checker/constructs/closures
+  12  src/compiler/checker/constructs/expressions
+  12  src/compiler/checker/contexts
+  12  src/compiler/checker/types
+  12  src/compiler/lowering/flow
+  12  src/definition/formats/avro
+  12  src/runtime
+  12  src/runtime/host
+  11  scripts/profile
+  11  scripts/rewrite
+  11  src
+  11  src/compiler/checker
+  11  src/compiler/checker/diagnostics
+  11  src/compiler/syntax/expressions
+  11  src/definition
+  11  src/editor/language-service/completion
+  11  src/editor/lsp/providers
+  11  src/formatter
+  11  src/foundation/language
+  11  src/foundation/structures
+
+wide files (more than 10 exports):
+  45  src/compiler/checker/types/type/index.ts
+  42  src/compiler/syntax/expressions/index.ts
+  38  src/compiler/syntax/declarations/index.ts
+  33  src/compiler/binder/entities.ts
+  30  src/compiler/checker/surface/resolved-call.ts
+  30  src/compiler/syntax/types/index.ts
+  28  src/runtime/natives.ts
+  24  src/compiler/checker/types/type/primitives.ts
+  24  src/compiler/syntax/expressions/operators.ts
+  22  src/compiler/syntax/patterns.ts
+  20  src/compiler/checker/types/inference/system-reading.ts
+  20  src/compiler/checker/types/type/answers.ts
+  20  src/compiler/checker/types/type/function-types.ts
+  20  src/definition/values/values.ts
+  19  src/compiler/checker/constructs/patterns/exhaustiveness/shape-forms.ts
+  19  src/compiler/checker/surface/checked-body.ts
+  19  src/compiler/checker/types/type/computed-types.ts
+  19  src/compiler/syntax/tokens/grammar-words.ts
+  18  src/definition/operands.ts
+  18  src/definition/tables/types.ts
+  17  src/compiler/checker/surface/checked-pattern.ts
+  17  src/compiler/checker/types/parts/type-parts.ts
+  17  src/compiler/syntax/tokens/modifiers.ts
+  16  src/compiler/checker/contexts/narrowing.ts
+  16  src/compiler/checker/surface/flow-ir.ts
+  16  src/compiler/checker/types/traits/constraints.ts
+  16  src/compiler/program/program.ts
+  16  src/compiler/syntax/expressions/readings.ts
+  16  src/foundation/language/well-known/index.ts
+  15  src/compiler/checker/contexts/body-context.ts
+  15  src/compiler/checker/types/inference/variable-bounds.ts
+  15  src/compiler/syntax/tokens/index.ts
+  15  src/compiler/syntax/tree/index.ts
+  14  src/compiler/checker/surface/checked-field.ts
+  14  src/compiler/checker/types/algebra/index.ts
+  14  src/compiler/checker/types/type/type-children.ts
+  14  src/compiler/checker/types/written/pattern-types.ts
+  13  src/compiler/checker/check.ts
+  13  src/compiler/checker/contexts/context.ts
+  13  src/compiler/checker/resolution/choosing/binding.ts
+  13  src/compiler/checker/resolution/choosing/candidates.ts
+  13  src/compiler/checker/resolution/conformance/witness-outcomes.ts
+  13  src/compiler/checker/rules/lifetimes/summary.ts
+  13  src/compiler/checker/types/fitting/fit/index.ts
+  13  src/compiler/checker/types/marks/function-kinds.ts
+  13  src/compiler/parser/grammar/expressions/operators.ts
+  13  src/formatter/layout/lists.ts
+  12  src/compiler/checker/constructs/patterns/walk/parts.ts
+  12  src/compiler/checker/constructs/patterns/walk/takes.ts
+  12  src/compiler/checker/types/type/well-known.ts
+  12  src/compiler/checker/types/written/named-types.ts
+  12  src/compiler/lowering/tables/instances.ts
+  12  src/compiler/lowering/values/members/holdings.ts
+  12  src/compiler/syntax/statements/index.ts
+  12  src/compiler/syntax/tree/positions.ts
+  12  src/definition/extern-key.ts
+  11  scripts/profile/inputs.ts
+  11  src/compiler/checker/constructs/patterns/exhaustiveness/shapes.ts
+  11  src/compiler/checker/surface/constant-form.ts
+  11  src/compiler/checker/types/properties/value-walk.ts
+  11  src/compiler/checker/types/traits/struct-keys.ts
+  11  src/compiler/checker/types/written/type-match.ts
+  11  src/compiler/parser/cursor/recovery.ts
+  11  src/compiler/parser/cursor/regions.ts
+  11  src/compiler/syntax/declarations/field-defaults.ts
+  11  src/compiler/syntax/declarations/module-directives.ts
+  11  src/compiler/syntax/statements/targets.ts
+  11  src/editor/language-service/completion/presentation/presenting.ts
+  11  src/foundation/language/well-known/implicit-calls.ts
+  11  test/golden/pipeline/index.ts
