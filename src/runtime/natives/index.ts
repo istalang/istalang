@@ -21,7 +21,7 @@
  * segment. A native states the capabilities it uses and never holds the context beyond its call.
  */
 
-import type { TypeId } from '../../definition/operands.ts';
+import type { TypeId } from '../../definition/table-ids.ts';
 import type { TypeDefinition, TypeReference } from '../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';

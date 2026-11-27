@@ -8,7 +8,8 @@
  * lives in per-concern units (the code written, variables' registers).
  */
 
-import type { FunctionId, Register } from '../../definition/operands.ts';
+import type { Register } from '../../definition/operands.ts';
+import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Persistence } from '../../foundation/language/well-known/marks.ts';
 import type { CheckedBody } from '../checker/surface/checked-body.ts';

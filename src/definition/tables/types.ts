@@ -20,7 +20,7 @@
 import { z } from 'zod';
 import { type PrimitiveName, primitiveNames } from '../../foundation/language/primitives.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { functionId, typeId } from '../operands.ts';
+import { functionId, typeId } from '../table-ids.ts';
 import { value } from '../values/values.ts';
 
 const primitive = z.strictObject({ kind: z.literal('primitive'), name: z.enum(primitiveNames) });

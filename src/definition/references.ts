@@ -14,7 +14,7 @@
 
 import type { z } from 'zod';
 import { branchChooser, discriminatorOf, unionBranches } from './formats/avro/branches.ts';
-import { constantId, functionId, moduleId, typeId } from './operands.ts';
+import { constantId, functionId, moduleId, typeId } from './table-ids.ts';
 
 /** A zod schema of any kind, as the walk reads it. */
 type ZodSchema = z.core.$ZodType;

@@ -20,8 +20,8 @@
 
 import { z } from 'zod';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
-import type { FunctionId, TypeId } from '../../../../definition/operands.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
+import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
 import {
   type FunctionDefinition,
   functionDefinition,

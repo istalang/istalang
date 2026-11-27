@@ -3,7 +3,7 @@
  * run's contexts (§17.1), and what a test reaches (§18).
  */
 
-import type { FunctionId, TypeId } from '../../definition/operands.ts';
+import type { FunctionId, TypeId } from '../../definition/table-ids.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Inspection, SpawnOptions } from '../instance-state.ts';
 

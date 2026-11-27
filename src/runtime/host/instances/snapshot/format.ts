@@ -18,15 +18,8 @@
 import { z } from 'zod';
 import { contentHashText } from '../../../../definition/formats/binary-format.ts';
 import { defineFormat } from '../../../../definition/formats/format.ts';
-import {
-  bindingId,
-  count,
-  functionId,
-  label,
-  objectId,
-  register as registerIndex,
-  typeId,
-} from '../../../../definition/operands.ts';
+import { count, label, register as registerIndex } from '../../../../definition/operands.ts';
+import { bindingId, functionId, objectId, typeId } from '../../../../definition/table-ids.ts';
 import { externPayload, integer, value } from '../../../../definition/values/values.ts';
 
 const step = z.tuple([z.enum(['elements', 'fields']), count]);

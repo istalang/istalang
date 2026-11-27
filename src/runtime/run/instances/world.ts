@@ -8,7 +8,7 @@
  * of its instance it lands in.
  */
 
-import type { TypeId } from '../../../definition/operands.ts';
+import type { TypeId } from '../../../definition/table-ids.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Inspection, SpawnOptions } from '../../instance-state.ts';
 import type { ContextCall, TestWatch } from '../../natives/instance-capabilities.ts';

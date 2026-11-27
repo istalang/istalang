@@ -7,7 +7,7 @@
  * decides where each field sits, never the native.
  */
 
-import type { TypeId } from '../../definition/operands.ts';
+import type { TypeId } from '../../definition/table-ids.ts';
 import {
   type NamedFields,
   structOf,

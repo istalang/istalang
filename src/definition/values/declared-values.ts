@@ -7,7 +7,7 @@
 
 import { unionLayout } from '../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { TypeId } from '../operands.ts';
+import type { TypeId } from '../table-ids.ts';
 import type { TypeDefinition, TypeReference } from '../tables/types.ts';
 import { isComposite, type Value } from './values.ts';
 

@@ -14,7 +14,8 @@
  *   which it is read back with (host/instances/snapshot/restore.ts).
  */
 
-import type { FunctionId, Register } from '../../../definition/operands.ts';
+import type { Register } from '../../../definition/operands.ts';
+import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { Cell } from '../objects/cell.ts';
 import { TransientScope } from '../objects/transient-scope.ts';
 import type { Run } from '../run.ts';

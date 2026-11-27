@@ -24,7 +24,8 @@ import { pushAll } from '../../foundation/structures/stack.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { avroForms } from '../formats/avro/forms.ts';
 import { encodeJson } from '../formats/codec.ts';
-import { functionId, objectId, typeId, variantIndex } from '../operands.ts';
+import { variantIndex } from '../operands.ts';
+import { functionId, objectId, typeId } from '../table-ids.ts';
 
 const specialFloats = ['NaN', 'Infinity', '-Infinity', '-0'] as const;
 

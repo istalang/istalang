@@ -12,7 +12,7 @@
  * Which entry is lowered next is the caller's to choose too (`LoweringOptions.order`).
  */
 
-import type { FunctionId } from '../../definition/operands.ts';
+import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules, runtimeModule } from '../../foundation/language/well-known/index.ts';
 import { jobFunctions } from '../../foundation/language/well-known/jobs.ts';

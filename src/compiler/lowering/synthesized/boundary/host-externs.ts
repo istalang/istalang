@@ -16,7 +16,8 @@
  * - A failure names its path from the extern's qualified name: `purchase.chargeCard.receipt`.
  */
 
-import type { FunctionId, Register } from '../../../../definition/operands.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction, FunctionDefinition } from '../../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';

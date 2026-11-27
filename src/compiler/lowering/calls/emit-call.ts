@@ -21,7 +21,8 @@
 
 import type { Argument, Callee } from '../../../definition/instructions/calls.ts';
 import type { PrimitiveOp } from '../../../definition/instructions/primitive-ops.ts';
-import type { FunctionId, Register } from '../../../definition/operands.ts';
+import type { Register } from '../../../definition/operands.ts';
+import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
