@@ -8,8 +8,8 @@ import {
   DocumentFormattingRequest,
   RenameRequest,
 } from 'vscode-languageserver/node';
-import { tempProject } from '../../../project/project.test-kit.ts';
-import { connectedClient } from '../server.test-kit.ts';
+import { tempProject } from '../../../../project/project.test-kit.ts';
+import { connectedClient } from '../../server.test-kit.ts';
 
 it('publishes an alias hint and returns the complete formatter rewrite as a quick fix', async () => {
   const root = tempProject({ 'main.ista': '' });

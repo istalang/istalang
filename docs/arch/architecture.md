@@ -378,7 +378,8 @@ src/
                         (call-at.ts), and signature help over them (signature-help.ts)
     lsp/                the language server (vscode-languageserver): server.ts (initialize, document sync, the providers),
                         providers/ (one per request; navigation/ holds a declaration, its references and renaming, and
-                        outline/ document symbols and folding ranges, as language-service does), diagnostics.ts (pushed per
+                        outline/ document symbols and folding ranges, as language-service does, and edits/ the
+                        alias fixes and formatting), diagnostics.ts (pushed per
                         open document), project-loader.ts (the project as `ista check` loads it, open documents over it),
                         locations.ts (URIs, ranges), client-protocol.ts (`ista/source` and the `ista.openLocation` command, which its client imports too)
     vscode-client/      the VS Code extension's client of `ista lsp`: extension.ts (activation, the `std:` documents),

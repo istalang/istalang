@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DocumentFormattingRequest } from 'vscode-languageserver/node';
-import { formatModule } from '../../../formatter/format.ts';
-import { corpusDocuments, sharedCorpusClient } from '../corpus-client.test-kit.ts';
+import { formatModule } from '../../../../formatter/format.ts';
+import { corpusDocuments, sharedCorpusClient } from '../../corpus-client.test-kit.ts';
 
 const client = sharedCorpusClient();
 

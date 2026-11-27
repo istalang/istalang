@@ -1,8 +1,8 @@
 /** A quick fix applies the formatter’s name and label replacements, or explains why the call must be edited explicitly. */
 import { CodeActionKind } from 'vscode-languageserver/node';
-import { aliasFixesIn } from '../../language-service/alias-spellings.ts';
-import { moduleIdOfUri, rangeOf, spanOf } from '../locations.ts';
-import type { Provider } from './provider.ts';
+import { aliasFixesIn } from '../../../language-service/alias-spellings.ts';
+import { moduleIdOfUri, rangeOf, spanOf } from '../../locations.ts';
+import type { Provider } from '../provider.ts';
 
 export const aliasFixes: Provider = {
   capabilities: { codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] } },

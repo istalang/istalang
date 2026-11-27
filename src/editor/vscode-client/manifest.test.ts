@@ -1,7 +1,7 @@
 /**
  * The extension's manifest (.vscode/extensions/ista/package.json) makes the extension the formatter
- * of Istalang documents: the server formats (lsp/providers/formatting.ts), but VS Code picks a
- * formatter by extension id, so the manifest names its own id as the language's default.
+ * of Istalang documents: the server formats (lsp/providers/edits/formatting.ts), but VS Code picks
+ * a formatter by extension id, so the manifest names its own id as the language's default.
  */
 
 import { readFileSync } from 'node:fs';
