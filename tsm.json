@@ -489,8 +489,9 @@
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
       "src/compiler/checker/types=12",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
-      // (the two import each other) or into runtime/ (the runtime may not import the std).
-      "src=11",
+      // (the two import each other) or into runtime/ (the runtime may not import the std); packages/
+      // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18).
+      "src=12",
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=22",
       // One catalog split by code block; every part's one user is index.ts.

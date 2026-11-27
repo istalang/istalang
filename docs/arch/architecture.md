@@ -408,7 +408,8 @@ Imports point only downward; cycles are forbidden. Both rules are enforced by li
 cli · editor/vscode-client              the apps (composition roots); nothing imports them. vscode-client
                                         imports of the server only editor/lsp/client-protocol.ts, what both sides speak beyond LSP
 editor/lsp                              the language server, a composition root that `ista lsp` runs
-editor/language-service · formatter     tooling, with packages; language-service imports no Node built-in
+editor/language-service · formatter     tooling; language-service imports no Node built-in
+packages                                the package manager's pure core (proposal 18); imports only foundation/language · structures
 project                                 a project on disk: its sources and the loaders reading them
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
 compiler/compile ─▶ alias-rewrites ─▶ checker · program

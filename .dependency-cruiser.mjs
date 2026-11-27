@@ -78,6 +78,8 @@ const layers = {
   ],
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],
   formatter: [...syntaxDependencies, 'compiler/parser'],
+  // Packages are pure: manifests arrive decoded, and the I/O around them is the apps' and project's.
+  packages: [],
   project: ['foundation/text', 'foundation/diagnostics', 'compiler/program', 'stdlib'],
   'editor/language-service': [
     'foundation/text',
