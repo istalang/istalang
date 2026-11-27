@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-24
+last_updated: 2026-11-27
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -25,16 +25,16 @@ tags: [reuse, language, modules, program, binder, names]
 - look up well-known variant and field names (a union's layout, `Result`, a cursor's `Step`, a saved `RangeEnd`) → `unionLayout`, `resultVariants`, `stepVariants`, `rangeEndLayout` (`src/foundation/language/well-known/variants.ts`); `Json` is a union, whose members json-values.ts finds by what each variant holds
 - look up well-known codec function names and helpers → `codecFunctions`, `derivedCodecs`, `codecHelpers`, `writeThrough` (`json.encode`, what lowering's write call is) (`src/foundation/language/well-known/codecs.ts`)
 - look up well-known testing function names, the test file suffix, or whether a path names a test module → `testingFunctions`, `testModuleSuffix`, `isTestModulePath` (`src/foundation/language/well-known/testing.ts`)
-- look up symbol-dispatched operator names or the functions used by iteration, templates, patterns and await → `operatorFunctions`, `iterateFunction`, `templateFunctions`, `arrayPatternFunctions`, `awaitFunction` (`src/foundation/language/well-known/implicit-calls.ts`); the prelude's `Resolver` → `wellKnown.resolver`
+- look up symbol-dispatched operator names or the functions used by iteration, templates, patterns and await → `operatorFunctions`, `iterateFunction`, `templateFunctions`, `arrayPatternFunctions` (`src/foundation/language/well-known/implicit-calls.ts`), `awaitFunction`, `waitFunctions` (`src/foundation/language/well-known/waits.ts`); the prelude's `Resolver` → `wellKnown.resolver`
 - look up `dispose`, `from` or `main` function names, or `self`, the parameter making a function a method, or `Self`, the type meeting a trait → `disposeFunction`, `conversionFunction` (`src/foundation/language/well-known/implicit-calls.ts`), `entryFunction`, `receiverParameter`, `selfType` (`src/foundation/language/well-known/index.ts`)
 - look up the generated `panic` function name → `panicFunction` (`src/foundation/language/well-known/implicit-calls.ts`)
 - build a branded `ModuleId` from a `URL` → `moduleIdOf`, `ModuleId` (`src/compiler/program/module-ids.ts`)
 - load a `Program` from roots and `ModuleLoader`s (reusing unchanged trees) → `buildProgram`, `Program`, `ModuleLoader` (`src/compiler/program/program.ts`)
-- get a loaded `ProgramModule` by `ModuleId` or test for a test/std module → `programModule`, `isTestModule`, `isStdModule` (`src/compiler/program/program.ts`)
+- get a loaded `ProgramModule` by `ModuleId` or test for a test/std module → `programModule`, `isTestModule`, `isStdModule` (`src/compiler/program/modules.ts`)
 - create the project files' `ModuleLoader` or locate a single `.ista` file → `fileLoader`, `locateFile`, `sourceExtension` (`src/project/file-loader.ts`)
 - turn a file's absolute path into its module's id, or a module id back into its file → `moduleIdOfFile`, `fileOfModule` (`src/project/file-loader.ts`)
 - read project files from disk, or with an editor's open documents laid over them → `ProjectFiles`, `diskFiles`, `overlaidFiles` (`src/project/project-files.ts`)
-- read an import's path in the toolchain's one syntax: the `.`/`..` it starts with and the names after, or that it is no path → `importPathOf`, `ImportPath` (`src/foundation/language/names/import-paths.ts`)
+- read an import's path in the toolchain's one syntax: the `.`/`..` it starts with and the names after, or that it is no path → `importPathOf` (`src/foundation/language/names/import-paths.ts`)
 - find project `.ista` sources or load a project `Program` with stdlib roles, from given files or std sources, reusing a previous snapshot's trees → `loadProject`, `ProjectOptions`, `findProjectSources`, `findSources` (`src/project/project.ts`)
 - keep an editor's open texts and the program they make, one load per change → `Workspace`, `ProgramLoader`, `OpenTexts` (`src/editor/language-service/workspace.ts`)
 - find the identifier, or the String literal, an editor's cursor is on, inside it or right after it → `identifierAt`, `stringLiteralAt` (`src/editor/language-service/reading/identifier-at.ts`)
@@ -65,7 +65,7 @@ tags: [reuse, language, modules, program, binder, names]
 - find the module a namespace import loaded, or the entity a reader can name through it → `Bindings.namespaceModule`, `Bindings.namespaceMember` (`src/compiler/binder/bindings.ts`). The member query uses ordinary import visibility, including a test module’s direct access to private declarations. Editor features needing the loaded module use `importedModule` (`src/editor/language-service/reading/namespaces.ts`).
 - bind a `Program`'s names (memoized per `Program` and per `SyntaxTree`) → `bindProgram` (`src/compiler/binder/bind.ts`)
 - walk a list's items in the binder (a module's items, a block's statements, fields, variants, cases, entries), each item's annotations bound there but a generic declaration's, and every item but an Invalid one going to its handler → `LocalBinder.eachItem`; the handler of an Invalid standing where one node goes, which binds the annotations the parser rejected there → `bindRejected` (`src/compiler/binder/module/local-binder.ts`)
-- make an entity, once per node it stands for, so it outlives edits elsewhere → `variableEntity`, `ownCallEntity`, `typeEntity`, `selfEntity`, `variantEntity`, `namespaceEntity`, `functionsEntity` (`src/compiler/binder/entities/index.ts`); an import's placeholder, one per imported name → `importPlaceholder` (`src/compiler/binder/module/scope.ts`)
+- make an entity, once per node it stands for, so it outlives edits elsewhere → `variableEntity`, `ownCallEntity` (`src/compiler/binder/entities/variables.ts`), `typeEntity`, `selfEntity`, `variantEntity` (`src/compiler/binder/entities/types.ts`), `namespaceEntity` (`src/compiler/binder/entities/namespaces.ts`), `functionsEntity` (`src/compiler/binder/entities/functions.ts`); an import's placeholder, one per imported name → `importPlaceholder` (`src/compiler/binder/module/scope.ts`)
 - read an import's names: the name each binds, its alias or the export's, and the names recovery left whole, its `* as m` and `*` items aside → `boundName`, `importedNames` (`src/compiler/syntax/declarations/module-directives.ts`); use `isModuleDirective` for either an import or a re-export
 - in the editor, where what a name denotes is declared: its declaring name, the node that name declares (what a definition spans), and what documents it (the comments right above it, then its docstring) → `declaringNameOf`, `declaringNodeOf` (`src/editor/language-service/reading/declaring-node.ts`), `documentationOf` (`src/editor/language-service/reading/documentation.ts`); the declared types a set of types names, with their declaring names → `typeLinks` (`src/editor/language-service/type-links.ts`)
 - ask whether a bare `*` from an imported name's path binds it too (a public export under its own name, which the formatter drops beside one) → `isBoundByAll` (`src/compiler/syntax/declarations/module-directives.ts`)
@@ -75,7 +75,7 @@ tags: [reuse, language, modules, program, binder, names]
 - tell whether a name reaches its entity through a renaming import (`import a as b`), and by which alias → `Bindings.originsOf` (`src/compiler/binder/bindings.ts`)
 - resolve what an `Identifier` denotes or list a module's exports → `Bindings.entityOf`, `Bindings.exportsOf` (`src/compiler/binder/bindings.ts`)
 - resolve a name a body uses where it is written, noting closure captures → `BodyContext.useEntity`; only ask → `BodyContext.entityOf` (`src/compiler/checker/contexts/body-context.ts`)
-- read what a name of a checked body denotes, as checking chose it where binding left it open (a bare variant, a block's `it`, §6.5), else as bound; the one read for every phase after checking → `entityInBody` (`src/compiler/checker/surface/chosen-names.ts`); a block's `it`, made by binding and declared by no text → `implicitParameterEntity`, `isImplicitParameter` (`src/compiler/binder/entities/index.ts`), `Bindings.implicitParameterOf`
+- read what a name of a checked body denotes, as checking chose it where binding left it open (a bare variant, a block's `it`, §6.5), else as bound; the one read for every phase after checking → `entityInBody` (`src/compiler/checker/surface/chosen-names.ts`); a block's `it`, made by binding and declared by no text → `implicitParameterEntity`, `isImplicitParameter` (`src/compiler/binder/entities/implicit-parameters.ts`), `Bindings.implicitParameterOf`
 - find an entity's declaring module, locals included, tell a top-level name apart, or join prelude overloads → `Bindings.moduleOf`, `Bindings.isTopLevel`, `Bindings.functionsNamed`; the module declaring a node, an item's part or any declaration → `Bindings.itemModuleOf`, `Bindings.declarationModuleOf` (`src/compiler/binder/bindings.ts`); the module stamped on an entity, none for what no module's bindings make → `moduleStampOf`
 - list the names visible at an offset, each with what it denotes there → `Bindings.visibleAt` (`src/compiler/binder/bindings.ts`)
 - bind code that sees its functions' types but none of their variables, a transient's initializer (§7.1), each hidden name explained, an enclosing function's own call among them (§16) → `Scope.fenced`, `Scope.enclosingOf` (`src/compiler/binder/module/scope.ts`)
@@ -85,7 +85,7 @@ tags: [reuse, language, modules, program, binder, names]
 - list bare variant candidates, look up a top-level/prelude name, or list every one → `Bindings.candidatesOf`, `Bindings.topLevelNamed`, `Bindings.topLevelNames` (`src/compiler/binder/bindings.ts`)
 - find the hidden variable an async function holds its own call in, which its name before a `.` reads (§16) → `Bindings.ownCallOf` (`src/compiler/binder/bindings.ts`)
 - identify an entity’s naming convention, including a local function → `conventionOf` (`src/compiler/binder/entities/index.ts`)
-- check whether a `VariableEntity` is the own name of a local `fn` or named `Lambda` → `localFunctionOf` (`src/compiler/binder/entities/index.ts`)
+- check whether a `VariableEntity` is the own name of a local `fn` or named `Lambda` → `localFunctionOf` (`src/compiler/binder/entities/variables.ts`)
 - tell an entity that is a type, as a name in a type must be, from the rest → `namesType`; one that is a trait, as a name after `is` or `any` must be → `namesTrait` (`src/compiler/binder/entities/index.ts`)
 - ask whether names may follow an entity and a dot (a namespace, or an enum's variants) → `qualifies`, `Qualifier`, and `isAlias` for an alias that may stand for one (`src/compiler/binder/entities/index.ts`); once linked, what an entity qualifies through, an alias of an enum the enum → `qualifierOf` (`src/compiler/binder/link/qualifiers.ts`)
 - collect all phase diagnostics or compile a program or its tests to a `Definition` → `diagnose`, `compileProgram`, `compileTests` (`src/compiler/compile.ts`)

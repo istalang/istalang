@@ -2,7 +2,7 @@
 
 One folder per phase. Phases share only contracts.
 
-- `syntax/`: tokens and the words each grammar position starts with (`tokens/`: `grammar-words.ts`), tree nodes and traversal derived from node fields (`tree/`), operator precedence (`expressions/operators.ts`), where items may stand and the annotations they carry (`items.ts`). Exhaustive node-kind handler tables use `foundation/structures/kind-table.ts`. It is a contract with high fan-in: change it deliberately, and update every consumer in the same change.
+- `syntax/`: tokens and the words each grammar position starts with (`tokens/words/`: `grammar-words.ts`), tree nodes and traversal derived from node fields (`tree/`), the one operator table and its precedence (`expressions/operators/`), a folder per construct mirroring `checker/constructs/`, where items may stand and the annotations they carry (`items.ts`). Exhaustive node-kind handler tables use `foundation/structures/kind-table.ts`. It is a contract with high fan-in: change it deliberately, and update every consumer in the same change.
 - `scanner/`: `scanWithGoals` turns text into tokens, comments and diagnostics. `parser/parse.ts` composes it as `scan(source)`. It is total and lossless. The expression grammar selects the lexical goal for an ambiguous slash.
 - `parser/`: tokens to tree; `parse.ts` is the entry.
   - `grammar/`: a grammar category (`expressions/`, `statements/`, `declarations/`, `types.ts`, `patterns.ts`) reaches another only through the context in `parser.ts`, which `grammar/index.ts` wires.
@@ -11,7 +11,7 @@ One folder per phase. Phases share only contracts.
     - `nesting.ts`: the nesting limit every recursive grammar entry goes through
     - `word-parselets.ts`: tables keyed by the words of `syntax/tokens/words/grammar-words.ts`, which completion offers, checked against them both ways by type
   - The machinery is shared by all categories:
-    - `cursor/`: line breaks and regions (`regions.ts`: one shape per kind), brackets paired (`brackets.ts`), bracketed lists and recovery (`recovery.ts`)
+    - `cursor/`: line breaks and regions (`regions.ts`: one shape per kind), brackets paired (`syntax/tokens/lexical/brackets.ts`), bracketed lists and recovery (`recovery.ts`)
     - `layout/`: items separated by `,`, `;` (statements and the module's declarations) or line breaks (blocks, braces of entries) and annotations on items (`index.ts`, `annotations.ts`), one-line bodies (`bodies.ts`), docstrings (`docstrings.ts`)
 
 - `program/`: `program.ts` loads the module graph from roots through the `ModuleLoader` seam. It imposes no path syntax and does no I/O.

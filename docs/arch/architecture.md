@@ -36,26 +36,30 @@ The top level is split by toolchain feature. Inside a phase, folders are split b
 ```
 src/
   foundation/           the vocabularies and structures every phase builds on (Layers)
-    language/           the language's fixed vocabulary: primitive type names, the std modules and declarations the toolchain knows by name (roles, `Future`, `_Cell`, `dispose`, `main`), in well-known/ with the functions constructs call, the variants built by name, the json, lifetimes and testing modules' names, and jobs' (`delegate`, the `_serve` loop, jobs.ts); the call rule over code's marks, as Definition validation reads it of the entries a purpose names and the run of every async call it starts (call-rule.ts; the checker judges it over types, checker/types/type/mark-orders.ts); what a host may start, which the compiler, checker, lowering and validation read alike (starts.ts); how a static function is named, `Owner.name` (static-names.ts); the built-in `==` and map keys over any representation of values (values.ts); the order of ints and strings that `<` and the canonical formats share (order.ts); the naming conventions: case, privacy, what case makes a bare name in a pattern do, and the built-in types' names no declaration takes (naming.ts)
-    structures/         the generic structures every phase builds on: exhaustive kind tables (nodes, instructions), `memo`, entries (results kept with what they read and reported, a cycle's members answering a stand-in, taken over by a later revision when every read answers alike), equality of results (`equality.ts`), scoped stacks, bisection over sorted items, and `unreachable`, the one way a broken invariant is thrown
+    language/           the language's fixed vocabulary: primitive type names, the std modules and declarations the toolchain knows by name (roles, `Future`, `_Cell`, `dispose`, `main`), in well-known/ with the functions constructs call, the variants built by name, the json, lifetimes and testing modules' names, and jobs' (`delegate`, the `_serve` loop, jobs.ts); the call rule over code's marks, as Definition validation reads it of the entries a purpose names and the run of every async call it starts (call-rule.ts; the checker judges it over types, checker/types/type/mark-orders.ts); what a host may start, which the compiler, checker, lowering and validation read alike (starts.ts); how a static function is named, `Owner.name` (names/static-names.ts); the built-in `==` and map keys over any representation of values (values/); the order of ints and strings that `<` and the canonical formats share (values/order.ts); the naming conventions: case, privacy, what case makes a bare name in a pattern do, and the built-in types' names no declaration takes (names/naming.ts)
+    structures/         the generic structures every phase builds on: exhaustive kind tables (nodes, instructions), memo/ (`memo`, the revision memo, entries (results kept with what they read and reported, a cycle's members answering a stand-in, taken over by a later revision when every read answers alike)), graphs/ (what a graph's roots reach, its strongly connected components), equality of results (`equality.ts`), scoped stacks, bisection over sorted items, and `unreachable`, the one way a broken invariant is thrown
     text/               SourceText, Span (UTF-16 offsets), LineMap, code points in UTF-16 text (code-points.ts)
     diagnostics/        Diagnostic model (at a text span, or an anchored one inside a phase; related locations in any module), per-phase catalog helper, renderer
   compiler/
-    syntax/             contract: tokens/ (token kinds, the words each grammar position starts with: grammar-words.ts, and a head's
-                        modifiers, their groups, print order and the forms taking them: modifiers.ts), tree/ (node
-                        types, generic traversal, parents and the nodes at an offset, spans anchored to segments of the text and read as
-                        text positions through the tree: positions.ts), where items may stand and the annotations they carry (items.ts),
-                        how targets (statements/targets.ts), places (expressions/access/places.ts), optional chains (expressions/access/chains.ts), struct items and parameters
-                        (expressions/closures/parameters.ts: a name, a pattern, or both) read as written, the function a declaration's
-                        fields read as, a variant's constructor (declarations/field-defaults.ts), a top-level function as what a host may
-                        start reads it (declarations/function-roles.ts), calls and their trailing lambda, written `g { … }`, `g fn(x): …` or `g f(args)` (expressions/calls.ts, the lambda in expressions/lambdas.ts), a template's text
-                        when it has no values or tag (expressions/literals/templates.ts), what an indented value's entries say it builds
-                        (expressions/literals/indented-values.ts), operator precedence (expressions/operators.ts); a folder per construct
-                        whose nodes have readings beside them (declarations/, statements/, types/, expressions/), types/type-matches.ts
-                        reading a type `match`'s `infer` variables
+    syntax/             contract: tokens/ (token kinds; lexical/: punctuators, character classes and bracket pairs,
+                        shared by scanner, parser and editor; words/: reserved and contextual words, the words each
+                        grammar position starts with (grammar-words.ts, type-words.ts, followers.ts), and a head's
+                        modifiers, qualifiers and the forms taking them), tree/ (node types, traversal, parents and
+                        the nodes at an offset: traversal.ts; spans anchored to segments of the text and read as text
+                        positions through the tree: positions.ts, span-order.ts), where items may stand and the
+                        annotations they carry (items.ts); a folder per construct, each holding its nodes with their
+                        readings beside them, mirroring checker/constructs/: expressions/ (access/: places and optional
+                        chains; calls/: calls, their arguments and trailing lambda; closures/: lambdas and parameters,
+                        a name, a pattern or both; collections/, control/, indented-values/ with what an indented
+                        value's entries say it builds, literals/, operators/: the one operator table with precedence,
+                        comparisons, assignments and calling operators derived from it; structs/), declarations/ (the
+                        function a declaration's fields read as and a variant's constructor: field-defaults.ts; the
+                        role a top-level function plays, method or what a host may start: function-roles.ts),
+                        statements/ (targets.ts, declared-targets.ts), types/ (type-matches.ts reading a type
+                        `match`'s `infer` variables), patterns/
     scanner/            text → tokens + comments + diagnostics
     parser/             tokens → SyntaxTree; parse.ts is the entry, parser.ts the context grammar categories reach each other through
-      cursor/                                                    line regions, one shape per kind (regions.ts), the brackets paired (brackets.ts) and where one
+      cursor/                                                    line regions, one shape per kind (regions.ts), the brackets paired (syntax/tokens/lexical/) and where one
                                                                  never closed ends (recovery.ts)
       layout/                                                    blocks and bodies (bodies.ts), lists and where a line break separates their items (item-breaks.ts),
                                                                  lines continuing a construct past a break (continuations.ts), annotations, docstrings and where
