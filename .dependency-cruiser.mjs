@@ -19,6 +19,9 @@
  * checker, folders are layers too (below), and later phases read only its surface.
  */
 
+import { readFileSync } from 'node:fs';
+import { parse } from 'jsonc-parser';
+
 /**
  * Beneath every other layer: the language's fixed vocabulary and its `==` (`foundation/language/`),
  * and the generic structures every phase builds on (`foundation/structures/`: kind tables, memo,
@@ -173,63 +176,16 @@ const checkerLayers = [
   'lookup', // what tools ask by position, read from what every layer beneath decided
 ];
 
-/** What later phases may import of the checker: its entry and the models its surface names. */
-const checkerSurface = [
-  'check.ts',
-  // A body's checked models: checked-body.ts and the records its facts answer with.
-  'surface/checked-[a-z]+.ts',
-  'surface/resolved-call.ts',
-  'surface/witness-closing.ts',
-  'surface/flow-ir.ts',
-  'surface/constant-form.ts',
-  'surface/equality-fit.ts',
-  'surface/json-form.ts',
-  'surface/struct-items.ts',
-  'surface/named-variants.ts',
-  'surface/denotation.ts',
-  'surface/host-externs.ts',
-  // The calls a wait is written through at its case's types, which lowering makes and reach counts.
-  'surface/wait-calls.ts',
-  // How arguments fill a function's parameters, the one rule tools judging a function value read.
-  'resolution/choosing/binding.ts',
-  'types/type/index.ts',
-  'types/type/primitives.ts',
-  'types/type/alias-uses.ts',
-  'types/type/field-projections.ts',
-  'types/type/computed-types.ts',
-  'types/type/function-types.ts',
-  // Function kinds (§9.1), default marks and persistence for lowering and tools.
-  'types/marks/function-kinds.ts',
-  'types/type/mark-orders.ts',
-  'types/type/field-order.ts',
-  'types/identity/identity.ts',
-  // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
-  'types/identity/unfolding-pairs.ts',
-  'types/written/named-types.ts',
-  'types/written/pattern-types.ts',
-  // How a bare `any` groups its names, which compile hands the formatter.
-  'types/written/any-grouping.ts',
-  'types/parts/substitution.ts',
-  // The types a type is built from, which lowering's tripwire walks for a shared instance's stand-in.
-  'types/parts/type-parts.ts',
-  'types/type/type-rules.ts',
-  'types/fitting/fit/index.ts',
-  'types/fitting/producer.ts',
-  // The selected child conversions and selectors that lowering uses to rebuild values.
-  'types/fitting/conversion-parts.ts',
-  'types/fitting/expected.ts',
-  'types/fitting/unwrapped.ts',
-  // The algebra's surface: lowering asks whether a type may be `none`, and strips its differences.
-  'types/algebra/index.ts',
-  'types/algebra/layout.ts',
-  // What the algebra answers, and how a caller deciding now reads a "not yet".
-  'types/type/answers.ts',
-  'types/identity/recursive-types.ts',
-  'types/identity/folding.ts',
-  'types/identity/type-keys.ts',
-  'types/text/type-text.ts',
-  'types/type/well-known.ts',
-];
+/**
+ * What later phases may import of the checker: its entry and the models its surface names. tsm.json
+ * lists them once, among the cohesion contracts: every checker contract outside contexts/, which
+ * stay the checker's own.
+ */
+const checkerRoot = 'src/compiler/checker/';
+const checkerSurface = parse(readFileSync(new URL('tsm.json', import.meta.url), 'utf8'))
+  .cohesion.contract.filter((path) => path.startsWith(checkerRoot))
+  .map((path) => path.slice(checkerRoot.length))
+  .filter((path) => !path.startsWith('contexts/'));
 
 /** A layer's modules: its folder, less the folders of the layers inside it. */
 const layerModules = (layer) => {
