@@ -12,7 +12,7 @@ import {
 } from '../../../syntax/expressions/literals/numbers.ts';
 import { wholeBindingName } from '../../../syntax/statements/targets.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { isValueExpression } from '../../surface/checked-fit.ts';
+import { isValueExpression } from '../../surface/body/checked-fit.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import { nameNodeOf } from '../../types/written/names/named-types.ts';
 

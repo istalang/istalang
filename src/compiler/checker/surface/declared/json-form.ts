@@ -6,11 +6,11 @@
  * lowering depend on it without depending on how codecs are found.
  */
 
-import type { CodecHelper } from '../../../foundation/language/well-known/codecs.ts';
+import type { CodecHelper } from '../../../../foundation/language/well-known/codecs.ts';
 import {
   type WellKnownDeclaration,
   wellKnown,
-} from '../../../foundation/language/well-known/index.ts';
+} from '../../../../foundation/language/well-known/index.ts';
 import type {
   Constraint,
   DifferenceType,
@@ -20,8 +20,8 @@ import type {
   StructValueType,
   TupleType,
   Type,
-} from '../types/type/index.ts';
-import type { FunctionCall, ResolvedCall } from './resolved-call.ts';
+} from '../../types/type/index.ts';
+import type { FunctionCall, ResolvedCall } from '../calls/resolved-call.ts';
 
 /** Which way a value crosses as JSON (§17.4): written to it, or read from it. */
 export type JsonDirection = 'write' | 'read';

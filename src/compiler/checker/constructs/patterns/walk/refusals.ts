@@ -9,7 +9,7 @@ import type { Pattern, PatternPart, RestPattern } from '../../../../syntax/patte
 import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { PartBinding } from '../../../surface/checked-pattern.ts';
+import type { PartBinding } from '../../../surface/patterns/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { namesOwnType } from '../../../types/written/patterns/pattern-types.ts';

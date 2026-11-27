@@ -5,7 +5,8 @@
  */
 
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
-import type { SignatureParameter, VariantMember } from '../../../compiler/checker/check.ts';
+import type { SignatureParameter } from '../../../compiler/checker/check.ts';
+import type { VariantMember } from '../../../compiler/checker/surface/declared/checked-layout.ts';
 import type { ReadMember } from '../../../compiler/checker/surface/denotation.ts';
 import type { FieldMember, LiteralType, Type } from '../../../compiler/checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';

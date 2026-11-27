@@ -14,13 +14,13 @@
  */
 
 import type { SignatureParameter } from '../../../compiler/checker/check.ts';
-import type { JoinedBody } from '../../../compiler/checker/surface/denotation.ts';
+import { parameterOfWrittenArgument } from '../../../compiler/checker/surface/calls/call-bindings.ts';
 import {
   type CallCandidate,
-  parameterOfWrittenArgument,
   type ResolvedCall,
   writtenFunctionOf,
-} from '../../../compiler/checker/surface/resolved-call.ts';
+} from '../../../compiler/checker/surface/calls/resolved-call.ts';
+import type { JoinedBody } from '../../../compiler/checker/surface/denotation.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
 import type { Token } from '../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';

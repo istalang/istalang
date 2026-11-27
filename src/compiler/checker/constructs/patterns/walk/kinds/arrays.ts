@@ -18,8 +18,9 @@ import {
 import type { Pattern, PatternPart, RestPattern } from '../../../../../syntax/patterns/index.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
-import type { ArraySite, PatternTest } from '../../../../surface/checked-pattern.ts';
-import type { ImplicitRole } from '../../../../surface/resolved-call.ts';
+import type { ImplicitRole } from '../../../../surface/calls/call-sites.ts';
+import type { ArraySite } from '../../../../surface/patterns/checked-steps.ts';
+import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { errorType, intType } from '../../../../types/type/primitives.ts';

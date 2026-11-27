@@ -62,7 +62,7 @@ import {
 } from '../../../../resolution/choosing/choice.ts';
 import type { ChosenInstantiation } from '../../../../resolution/chosen-instantiation.ts';
 import { instantiate } from '../../../../resolution/conformance/conformance.ts';
-import type { FunctionNaming } from '../../../../surface/resolved-call.ts';
+import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
 import { expectedFunction, plainResultExpected } from '../../../../types/fitting/expected.ts';
 import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';

@@ -30,7 +30,7 @@ import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { StructType } from '../../../../syntax/types/structs.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { KeySource } from '../../../surface/checked-field.ts';
+import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { membersOf, namesOneType, type StructValueType, type Type } from '../../type/index.ts';

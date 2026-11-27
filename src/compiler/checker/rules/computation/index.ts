@@ -25,17 +25,16 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckedConstant } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { CheckedBody } from '../../surface/checked-body.ts';
-import { isSugar } from '../../surface/checked-body.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import { isSugar } from '../../surface/body/sugars.ts';
+import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import {
-  type ConstantForm,
-  formSemantics,
-  literalForm,
-  literalTypeForm,
-  unitForm,
-} from '../../surface/constant-form.ts';
-import type { FunctionCall } from '../../surface/resolved-call.ts';
-import { closedFunctionCall, closingIn, substitutionOf } from '../../surface/witness-closing.ts';
+  closedFunctionCall,
+  closingIn,
+  substitutionOf,
+} from '../../surface/calls/witness-closing.ts';
+import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
+import { literalForm, literalTypeForm, unitForm } from '../../surface/declared/literal-forms.ts';
 import { fieldlessForm, structForm, variantCall } from './constructors.ts';
 import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
 import type { ComputationScope } from './scope.ts';

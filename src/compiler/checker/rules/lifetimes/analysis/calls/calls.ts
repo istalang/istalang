@@ -13,13 +13,13 @@
 
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
-import type { ValueId } from '../../../../surface/flow-ir.ts';
 import type {
   FunctionCall,
   RequirementCall,
   ResolvedCall,
   Witnesses,
-} from '../../../../surface/resolved-call.ts';
+} from '../../../../surface/calls/resolved-call.ts';
+import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
 import { type Input, sameInput } from '../../input.ts';
 import type { NodeId } from '../../reach/reach-state.ts';

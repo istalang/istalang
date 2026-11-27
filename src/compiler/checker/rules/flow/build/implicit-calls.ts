@@ -6,9 +6,10 @@
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { Argument, Place, ValueId } from '../../../surface/flow-ir.ts';
-import type { ImplicitRole, ResolvedCall } from '../../../surface/resolved-call.ts';
-import { callSubstitution } from '../../../surface/witness-closing.ts';
+import type { ImplicitRole } from '../../../surface/calls/call-sites.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import { callSubstitution } from '../../../surface/calls/witness-closing.ts';
+import type { Argument, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';

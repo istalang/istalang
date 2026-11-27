@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { FlowFunction } from '../../../surface/flow-ir.ts';
+import type { FlowFunction } from '../../../surface/flow/flow-ir.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { subjectFlow } from './flow.test-kit.ts';
 

@@ -7,8 +7,8 @@
  */
 
 import type { RecordSettling } from '../../../contexts/body/record-settling.ts';
-import type { InstantiationReads } from '../../../surface/checked-body.ts';
-import type { ResolvedCall } from '../../../surface/resolved-call.ts';
+import type { InstantiationReads } from '../../../surface/body/checked-body.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { type FactSubstitution, factSubstitution, mapFactSlots } from './fact-substitution.ts';
 

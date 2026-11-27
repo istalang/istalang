@@ -20,7 +20,7 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
+import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
 import type { Violation } from '../findings/finding.ts';

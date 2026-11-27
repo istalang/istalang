@@ -17,7 +17,7 @@ import {
   type DerivedForm,
   type JsonField,
   variantTagKey,
-} from '../../../checker/surface/json-form.ts';
+} from '../../../checker/surface/declared/json-form.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/literals.ts';

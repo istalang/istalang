@@ -2,11 +2,12 @@
  * The flow IR (§2–§16): a checked body as the code runs, a control-flow graph of explicit value
  * operations over the body's variables and temporaries, derived from what checking recorded
  * (CheckedBody) and nothing else. Rules over the order code runs in and where values go read it
- * (../rules/flow/build/ derives it; ../rules/flow/solve.ts runs a rule forward over it).
+ * (../../rules/flow/build/ derives it; ../../rules/flow/solve.ts runs a rule forward over it).
  *
- * - **Semantics, not layout.** Calls stay as checked, generic: a call's type arguments may name
- *   the body's own type parameters, and a requirement call stays open, closed per instantiation by
- *   whoever reads it (surface/witness-closing.ts). No register, offset or instance-specific shape.
+ * - **Semantics, not layout.** Calls stay as checked, generic: a call's type arguments may name the
+ *   body's own type parameters, and a requirement call stays open, closed per instantiation by
+ *   whoever reads it (surface/calls/witness-closing.ts). No register, offset or instance-specific
+ *   shape.
  * - **Every value has a home and a site.** A name the body declares is a variable, one value for
  *   the whole function; anything else computed is a temporary of the node computing it, so a rule
  *   reports at the node. A name of a top-level constant, extern or context constant is a global.
@@ -26,21 +27,22 @@
  *   it held, with no operation of its own.
  */
 
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import type { VariableEntity } from '../../binder/entities/variables.ts';
-import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
-import type { Await } from '../../syntax/expressions/control/index.ts';
-import type { Select } from '../../syntax/expressions/control/select.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
-import type { Relation } from '../../syntax/expressions/operators/index.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
-import type { Type } from '../types/type/index.ts';
-import type { RequiredField } from './checked-field.ts';
-import type { WrittenFit } from './checked-fit.ts';
-import type { PartStep, TypeTest } from './checked-pattern.ts';
-import type { ConstantForm } from './constant-form.ts';
-import type { ImplicitRole, ResolvedCall } from './resolved-call.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import type { FieldLoopHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { Await } from '../../../syntax/expressions/control/index.ts';
+import type { Select } from '../../../syntax/expressions/control/select.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Relation } from '../../../syntax/expressions/operators/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
+import type { Type } from '../../types/type/index.ts';
+import type { WrittenFit } from '../body/checked-fit.ts';
+import type { ImplicitRole } from '../calls/call-sites.ts';
+import type { ResolvedCall } from '../calls/resolved-call.ts';
+import type { ConstantForm } from '../declared/constant-form.ts';
+import type { RequiredField } from '../fields/checked-field.ts';
+import type { PartStep } from '../patterns/checked-steps.ts';
+import type { TypeTest } from '../patterns/checked-tests.ts';
 
 /** A value of a flow function, by its position in `FlowFunction.values`. */
 export type ValueId = number;
@@ -262,60 +264,4 @@ export interface FlowFunction {
   readonly self: ValueId | undefined;
   readonly values: readonly FlowValue[];
   readonly blocks: readonly FlowBlock[];
-}
-
-const transientVariables = new WeakMap<FlowFunction, readonly ValueId[]>();
-
-/** The transients `flow` declares (§7.1): the variables its `transient` branches test. */
-export function transientsOf(flow: FlowFunction): readonly ValueId[] {
-  return memo(transientVariables, flow, () =>
-    flow.blocks.flatMap(({ exit }) =>
-      exit.kind === 'branch' && exit.test.kind === 'transient' ? [exit.test.variable] : [],
-    ),
-  );
-}
-
-/** The blocks `exit` goes on to. */
-export function successorsOf(exit: Exit): readonly BlockId[] {
-  if (exit.kind === 'goto') {
-    return [exit.to];
-  }
-  return exit.kind === 'branch' ? exit.to : [];
-}
-
-/** The values `operation` reads: its operands, and the keys a part it reads or a place names. */
-export function valuesReadBy(operation: Operation): readonly ValueId[] {
-  const placeValues = ({ root, path }: Place) => [root, ...path.flatMap(({ part }) => keyOf(part))];
-  const argumentValues = (each: Argument) =>
-    each.kind === 'value' ? [each.value] : placeValues(each.place);
-  switch (operation.op) {
-    case 'compute':
-    case 'unknown':
-      return operation.operands;
-    case 'make':
-      return operation.parts;
-    case 'copy':
-      return [operation.from];
-    case 'read':
-      return [operation.from, ...keyOf(operation.part)];
-    case 'write':
-      return [...placeValues(operation.place), operation.value];
-    case 'call':
-      return operation.arguments.flatMap(argumentValues);
-    case 'callValue':
-      return [operation.callee, ...operation.arguments.flatMap(argumentValues)];
-    case 'suspend':
-      return operation.awaited;
-    case 'release':
-      return operation.values;
-    default: {
-      const unhandled: never = operation;
-      return unhandled;
-    }
-  }
-}
-
-/** The key `part` is read by, if it is a field a key of several names names. */
-function keyOf(part: Part): readonly ValueId[] {
-  return part.kind === 'keyed' ? [part.key] : [];
 }

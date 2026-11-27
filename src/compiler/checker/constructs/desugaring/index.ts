@@ -1,5 +1,5 @@
 /**
- * Desugaring: a sugar (surface/checked-body.ts `Sugar`) is checked as the core tree it means, built
+ * Desugaring: a sugar (surface/body/sugars.ts `Sugar`) is checked as the core tree it means, built
  * where it is written from what checking knows there, and nothing after checking knows it existed.
  *
  * - One entry per sugar kind (`desugars`), everything of one sugar in its own module: how it builds
@@ -21,7 +21,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext, Sugars } from '../../contexts/body/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { type Origin, originOf } from '../../contexts/synthesized.ts';
-import type { CoreExpression, Sugar, SugarKind } from '../../surface/checked-body.ts';
+import type { CoreExpression, Sugar, SugarKind } from '../../surface/body/sugars.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { chainedComparisons } from './chained-comparisons.ts';

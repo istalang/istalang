@@ -14,8 +14,8 @@
 
 import { chainStepOf, isOptionalStep } from '../../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
-import { unitForm } from '../../../../surface/constant-form.ts';
-import type { BlockId, ValueId } from '../../../../surface/flow-ir.ts';
+import { unitForm } from '../../../../surface/declared/literal-forms.ts';
+import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import type { OpenChain } from '../builder/flow-inputs.ts';
 

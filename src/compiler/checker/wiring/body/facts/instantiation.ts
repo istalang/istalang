@@ -3,16 +3,17 @@
  * generically, so what runs for one instantiation reads it with every type it records substituted.
  * The body's facts table (index.ts) says which part each fact is made of; the parts are substituted
  * here. The calls a body records stay as checked: closing one takes the instantiation's witnesses
- * too, which its reader has, so the reader closes it (lowering, through surface/witness-closing.ts;
- * rules/computation/ for a default's). Lowering reads a function instance's body this way, and
- * compile time a field's default for the literal running it.
+ * too, which its reader has, so the reader closes it (lowering, through
+ * surface/calls/witness-closing.ts; rules/computation/ for a default's). Lowering reads a function
+ * instance's body this way, and compile time a field's default for the literal running it.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FactSlots } from '../../../contexts/body/record-settling.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';
-import type { FieldPass, InstantiationReads } from '../../../surface/checked-body.ts';
-import type { FitStep } from '../../../surface/checked-fit.ts';
+import type { InstantiationReads } from '../../../surface/body/checked-body.ts';
+import type { FitStep } from '../../../surface/body/checked-fit.ts';
+import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { keyName } from '../../../types/traits/fields/struct-keys.ts';

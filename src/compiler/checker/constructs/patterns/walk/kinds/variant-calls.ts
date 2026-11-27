@@ -18,10 +18,10 @@
  *   length included (arrays.ts), the call pattern standing as their site, and a last `...` leaves
  *   the items past them too; a lone spread takes the rest field whole, with nothing to test.
  * - Arguments that can't all bind are reported once. Each still takes the field it names or stands
- *   at where it can (`argumentsReach`, surface/struct-items.ts), so its field is recorded and its
- *   names bind at the field's type, else at the error type; the pattern then covers its variant
- *   whatever its fields hold, as a struct pattern naming a field its variant lacks does, so nothing
- *   more is reported around it.
+ *   at where it can (`argumentsReach`, surface/fields/struct-items.ts), so its field is recorded
+ *   and its names bind at the field's type, else at the error type; the pattern then covers its
+ *   variant whatever its fields hold, as a struct pattern naming a field its variant lacks does, so
+ *   nothing more is reported around it.
  */
 
 import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
@@ -45,12 +45,12 @@ import {
   bindArguments,
   isBinding,
 } from '../../../../resolution/choosing/binding/binding.ts';
-import { argumentsOf, type Binding } from '../../../../surface/resolved-call.ts';
+import { argumentsOf, type Binding } from '../../../../surface/calls/call-bindings.ts';
 import {
   argumentsReach,
   type BoundPatternArgument,
   callPatternArguments,
-} from '../../../../surface/struct-items.ts';
+} from '../../../../surface/fields/struct-items.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
@@ -292,7 +292,7 @@ function takeRestItems(walk: ItemTaking, items: ArrayItems, part: ValuePart): Ta
 
 /**
  * Each argument of `call`, which can't all bind, over the field it reaches (`argumentsReach`,
- * surface/struct-items.ts), its field recorded; one reaching none over the error type.
+ * surface/fields/struct-items.ts), its field recorded; one reaching none over the error type.
  */
 function takeReached(
   walk: ItemTaking,

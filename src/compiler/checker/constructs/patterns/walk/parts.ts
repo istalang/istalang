@@ -15,8 +15,8 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
-import { itemField } from '../../../surface/struct-items.ts';
+import { itemField } from '../../../surface/fields/struct-items.ts';
+import type { FieldStep, PartStep } from '../../../surface/patterns/checked-steps.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
@@ -169,8 +169,8 @@ export function structFieldStep(part: ValuePart<PartStep>, name: string): FieldS
 
 /**
  * The part of a struct value of `part` that the field `item` gives holds, among `fields`
- * (../../../surface/struct-items.ts), none known after a report; an item giving none is reported,
- * and its part has the error type.
+ * (../../../surface/fields/struct-items.ts), none known after a report; an item giving none is
+ * reported, and its part has the error type.
  */
 export function fieldPart<Step extends PartStep>(
   taking: Reporting,

@@ -7,104 +7,51 @@
  * and answers it, per pass of the field loops it holds (passes.ts).
  */
 
-import type { Entity } from '../../binder/entities/index.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { Call } from '../../syntax/expressions/calls/index.ts';
-import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
+import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type {
   ArrayLiteral,
-  Comprehension,
   FieldLoopHeader,
   MapLiteral,
-  Spread,
-} from '../../syntax/expressions/collections/index.ts';
-import type { Propagate } from '../../syntax/expressions/control/index.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
-import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
-import type { FieldsLiteral, StructComprehension } from '../../syntax/expressions/structs/index.ts';
-import type { Pattern, PatternPart } from '../../syntax/patterns/index.ts';
-import type { PatternArgument } from '../../syntax/patterns/structs.ts';
-import type { Assignment, Block, Break, Continue } from '../../syntax/statements/index.ts';
-import type { For, Loop } from '../../syntax/statements/loops.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
-import { fieldChildrenOf, nestsFunction } from '../../syntax/tree/traversal.ts';
-import type { TypeNode } from '../../syntax/types/index.ts';
-import type { Checker } from '../check.ts';
-import type { Variants } from '../contexts/narrowing-facts.ts';
-import type { FieldPassType, PassRecords } from '../contexts/passes/passes.ts';
-import type { Substitution } from '../types/parts/substitution.ts';
-import type { FieldMember, Type } from '../types/type/index.ts';
-import type { TypeRules } from '../types/type/type-rules.ts';
-import type { FieldRead, FieldReading } from './checked-field.ts';
-import type { AssignedPart, FitStep, ValueSite } from './checked-fit.ts';
-import type { CheckedFunction, NestedFunction } from './checked-function.ts';
+} from '../../../syntax/expressions/collections/index.ts';
+import type { Propagate } from '../../../syntax/expressions/control/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
+import type {
+  FieldsLiteral,
+  StructComprehension,
+} from '../../../syntax/expressions/structs/index.ts';
+import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';
+import type { PatternArgument } from '../../../syntax/patterns/structs.ts';
+import type { Assignment, Block, Break, Continue } from '../../../syntax/statements/index.ts';
+import type { Loop } from '../../../syntax/statements/loops.ts';
+import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
+import type { Checker } from '../../check.ts';
+import type { Variants } from '../../contexts/narrowing-facts.ts';
+import type { PassRecords } from '../../contexts/passes/passes.ts';
+import type { Substitution } from '../../types/parts/substitution.ts';
+import type { FieldMember, Type } from '../../types/type/index.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
+import type { FunctionNaming, ImplicitRole, ResolvedSite } from '../calls/call-sites.ts';
+import type { MadeCall, ValueCallMade } from '../calls/call-walks.ts';
+import type { CallCandidate, FunctionCall, ResolvedCall } from '../calls/resolved-call.ts';
+import type { JoinedBody } from '../denotation.ts';
+import type { FieldRead, FieldReading } from '../fields/checked-field.ts';
+import type { FlowFunction } from '../flow/flow-ir.ts';
 import type {
   CheckedPattern,
   FieldsPattern,
   TargetBinding,
   TargetOwner,
-} from './checked-pattern.ts';
-import type { JoinedBody } from './denotation.ts';
-import type { FlowFunction } from './flow-ir.ts';
+} from '../patterns/checked-pattern.ts';
+import type { AssignedPart, FitStep, ValueSite } from './checked-fit.ts';
+import type { CheckedFunction, NestedFunction } from './checked-function.ts';
+import type { CollectionForm, FieldPass, Iteration, IterationForm } from './checked-iteration.ts';
 import type { Propagation } from './propagation.ts';
-import type {
-  CallCandidate,
-  FunctionCall,
-  FunctionNaming,
-  ImplicitRole,
-  MadeCall,
-  ResolvedCall,
-  ResolvedSite,
-  ValueCallMade,
-} from './resolved-call.ts';
-
-/**
- * The kinds of node checking desugars (checker/constructs/desugaring/): a sugar is checked as the
- * core tree it means where it is written, and every later phase reads that tree in its place
- * (`coreOf`), never the sugar; tools reading a position and the formatter keep the written one.
- */
-const sugarKinds = [
-  'ChainedComparison',
-  'IndentedValue',
-  'IsNot',
-  'Range',
-  'RegexLiteral',
-  'TemplateLiteral',
-  'Unwrap',
-] as const;
-
-export type SugarKind = (typeof sugarKinds)[number];
-
-/** A written node checking desugars. */
-export type Sugar = Extract<Expression, { readonly kind: SugarKind }>;
-
-/** An expression of the core language: any but a sugar, which only checking reads. */
-export type CoreExpression = Exclude<Expression, Sugar>;
-
-export function isSugar(node: Expression): node is Sugar {
-  return (sugarKinds as readonly string[]).includes(node.kind);
-}
-
-/** The children of `node` as checked: a sugar's, the core tree it was checked as (`coreOf`). */
-export function checkedChildrenOf(
-  node: SyntaxNode,
-  coreOf: (node: Expression) => CoreExpression | undefined,
-): readonly SyntaxNode[] {
-  const core = isSugar(node as Expression) ? coreOf(node as Expression) : undefined;
-  return core === undefined ? fieldChildrenOf(node) : [core];
-}
-
-/**
- * The children of `node` as checked that run where it stands (`bodyChildrenOf`), so a walk over a
- * checked body meets only core code, and never code that runs later.
- */
-export function childrenRunning(
-  node: SyntaxNode,
-  coreOf: (node: Expression) => CoreExpression | undefined,
-): readonly SyntaxNode[] {
-  return nestsFunction(node) ? [] : checkedChildrenOf(node, coreOf);
-}
+import type { CoreExpression } from './sugars.ts';
 
 /**
  * Where a struct literal's field, named `field`, gets its value (§5.2): an expression of the
@@ -136,28 +83,6 @@ export interface ChainLink {
 
 /** What gives a field: its name, or a call pattern's argument by position (§11.3). */
 export type FieldGiver = Identifier | PatternArgument;
-
-/** A construct that runs over an iterable (§8.4): a `for`, a comprehension, or a spread. */
-export type Iteration = For | Comprehension | Spread;
-
-/**
- * What a collection literal builds: an `Array`, a `Map`, or a value of another declared type (§3.3).
- */
-export type CollectionForm = 'array' | 'map' | 'declared';
-
-/**
- * How an iteration over `item`s runs (§8.2): through the cursor its `iterate` call gives, or, for
- * a spread of the collection its literal builds, an array or a `Map`, copied whole.
- */
-export interface IterationForm {
-  readonly kind: 'cursor' | 'copied';
-  readonly item: Type;
-}
-
-/** A field loop's pass as checked: its key and value, and the body as the pass reads it. */
-export interface FieldPass extends FieldPassType {
-  readonly body: CheckedBody;
-}
 
 /** The loops one body's exits name, as lowering and the flow model read it. */
 export interface LabelResolution {
@@ -374,7 +299,7 @@ export interface CheckedBody extends BodyFacts {
    */
   readonly joinedWith: (others: readonly CheckedBody[], rules: TypeRules) => JoinedBody;
   /**
-   * The flow of `root` (flow-ir.ts), one the body was checked from: a function's block, a
+   * The flow of `root` (../flow/flow-ir.ts), one the body was checked from: a function's block, a
    * default's value, a constant's initializer; as this view reads the body, built once per
    * `checker`, the revision asking, against which it is built.
    */

@@ -5,8 +5,8 @@
 
 import { resultVariants } from '../../../../../../foundation/language/well-known/variants.ts';
 import type { Propagate } from '../../../../../syntax/expressions/control/index.ts';
-import { unitForm } from '../../../../surface/constant-form.ts';
-import type { BlockId, ValueId } from '../../../../surface/flow-ir.ts';
+import { unitForm } from '../../../../surface/declared/literal-forms.ts';
+import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { resultPartsOf } from '../../../../types/type/well-known.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { readPayload } from '../parts.ts';

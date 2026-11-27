@@ -1,8 +1,8 @@
 /**
- * What a function's flows do with one of its type parameters (surface/flow-ir.ts), which lowering
- * writes its code from alone (opaque-parameters.ts). Every kind of operation, part, test and exit has
- * an entry of its own in a table exhaustive by type, so a kind added to the flow IR doesn't compile
- * until it is decided whether it asks which type a value is of.
+ * What a function's flows do with one of its type parameters (surface/flow/flow-ir.ts), which
+ * lowering writes its code from alone (opaque-parameters.ts). Every kind of operation, part, test
+ * and exit has an entry of its own in a table exhaustive by type, so a kind added to the flow IR
+ * doesn't compile until it is decided whether it asks which type a value is of.
  *
  * - Every value's type is read where its flow lists it; what an operation adds is the types it takes
  *   apart by: a part's step, a test, a variant built, a conversion of parts.
@@ -16,8 +16,7 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import { isKeyedFit } from '../../surface/checked-fit.ts';
-import type { PartStep, TypeTest } from '../../surface/checked-pattern.ts';
+import { isKeyedFit } from '../../surface/body/checked-fit.ts';
 import type {
   BranchTest,
   Computation,
@@ -27,7 +26,9 @@ import type {
   Operation,
   Part,
   ValueId,
-} from '../../surface/flow-ir.ts';
+} from '../../surface/flow/flow-ir.ts';
+import type { PartStep } from '../../surface/patterns/checked-steps.ts';
+import type { TypeTest } from '../../surface/patterns/checked-tests.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { Type } from '../../types/type/index.ts';
 

@@ -20,7 +20,7 @@
  *   it gives back (design.md §5.6).
  */
 
-import type { Operation, Part } from '../../../surface/flow-ir.ts';
+import type { Operation, Part } from '../../../surface/flow/flow-ir.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';

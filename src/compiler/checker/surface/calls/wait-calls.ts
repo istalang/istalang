@@ -1,7 +1,7 @@
 /**
  * The prelude calls a wait is written through (proposal 8, Rule 5; lowering/flow/waits/prelude.ts),
  * the one statement of which function each case's types instantiate: lowering makes these calls,
- * and what a function's code reaches (../rules/reach.ts) counts them, so every analysis reading
+ * and what a function's code reaches (../../rules/reach.ts) counts them, so every analysis reading
  * that sees each instance a wait makes.
  *
  * - A case is what its `onAwait` gives its resolver, a `Resolver<T, K>`: the value it is given,
@@ -10,15 +10,15 @@
  *   else, and none is constrained, so a call of one passes every argument by position.
  */
 
-import { languageModules, wellKnown } from '../../../foundation/language/well-known/index.ts';
-import { waitFunctions } from '../../../foundation/language/well-known/waits.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { declarationOrigins } from '../../binder/function-names.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { Checker } from '../check.ts';
-import { substitute } from '../types/parts/substitution.ts';
-import type { Type } from '../types/type/index.ts';
-import { wellKnownArguments } from '../types/type/well-known.ts';
+import { languageModules, wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { waitFunctions } from '../../../../foundation/language/well-known/waits.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { declarationOrigins } from '../../../binder/function-names.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Checker } from '../../check.ts';
+import { substitute } from '../../types/parts/substitution.ts';
+import type { Type } from '../../types/type/index.ts';
+import { wellKnownArguments } from '../../types/type/well-known.ts';
 import type { FunctionCall, ResolvedCall } from './resolved-call.ts';
 import { callSubstitution } from './witness-closing.ts';
 

@@ -1,7 +1,8 @@
 /**
- * Building a checked body's flows (../../../surface/flow-ir.ts): each body view (`CheckedBody`, an
- * instantiation's or a pass's) builds its roots' and its nested functions' the first time each is
- * asked for (`flowsOf`), and keeps them; a body checked again is a new body, with new flows.
+ * Building a checked body's flows (../../../surface/flow/flow-ir.ts): each body view
+ * (`CheckedBody`, an instantiation's or a pass's) builds its roots' and its nested functions' the
+ * first time each is asked for (`flowsOf`), and keeps them; a body checked again is a new body,
+ * with new flows.
  *
  * Every expression is built the same way here, whatever its kind:
  * - An operation that meets a value of type `Never` runs the operands before it and stops (§4.1);
@@ -30,9 +31,10 @@ import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
-import { type CheckedBody, type FlowChecker, isSugar } from '../../../surface/checked-body.ts';
-import type { NestedFunction } from '../../../surface/checked-function.ts';
-import type { FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
+import type { CheckedBody, FlowChecker } from '../../../surface/body/checked-body.ts';
+import type { NestedFunction } from '../../../surface/body/checked-function.ts';
+import { isSugar } from '../../../surface/body/sugars.ts';
+import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { FlowBuilder } from './builder/flow-builder.ts';
 import type { Constructs, FlowInputs } from './builder/flow-inputs.ts';
 import { closeChain, openChain, stepTarget } from './expressions/chains.ts';

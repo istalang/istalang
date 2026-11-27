@@ -23,7 +23,10 @@ import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { hostFutureFunction } from '../../../../foundation/language/well-known/waits.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { type FunctionInstance, substitutionOf } from '../../../checker/surface/witness-closing.ts';
+import {
+  type FunctionInstance,
+  substitutionOf,
+} from '../../../checker/surface/calls/witness-closing.ts';
 import type { AwaitedType } from '../../../checker/types/type/functions/futures.ts';
 import { awaitedOf, futureOf } from '../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../checker/types/type/index.ts';

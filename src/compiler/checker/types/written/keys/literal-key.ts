@@ -6,13 +6,13 @@
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { declaredFieldAtKey } from '../../../surface/fields/checked-field.ts';
 import {
-  declaredFieldAtKey,
   distinctFields,
   type KeySource,
   type LiteralKey,
   nameableField,
-} from '../../../surface/checked-field.ts';
+} from '../../../surface/fields/checked-keys.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { awaitsInstantiation } from '../../parts/knowing.ts';
 import {

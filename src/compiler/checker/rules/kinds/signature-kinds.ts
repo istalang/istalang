@@ -29,7 +29,7 @@ import { namedTypeText } from '../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { kindText } from '../../resolution/applying/call-kinds.ts';
-import { isHostExtern } from '../../surface/host-externs.ts';
+import { isHostExtern } from '../../surface/declared/host-externs.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { kindOfFunction, namedMarkOf } from '../../types/marks/function-kinds.ts';
 import { isOneKind, isSimpleMark } from '../../types/marks/marks.ts';

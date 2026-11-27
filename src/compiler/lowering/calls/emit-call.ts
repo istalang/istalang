@@ -26,7 +26,7 @@ import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
-import type { RestItem } from '../../checker/surface/resolved-call.ts';
+import type { RestItem } from '../../checker/surface/calls/call-bindings.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

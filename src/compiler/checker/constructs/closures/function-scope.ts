@@ -14,7 +14,7 @@ import type {
   CapturedUse,
   FunctionFrame,
 } from '../../contexts/body/function-frames.ts';
-import type { Capture, NestedFunction } from '../../surface/checked-function.ts';
+import type { Capture, NestedFunction } from '../../surface/body/checked-function.ts';
 import type { Type } from '../../types/type/index.ts';
 import { EnclosingScopes } from './enclosing-scopes.ts';
 import type { ReturnScope } from './returns.ts';

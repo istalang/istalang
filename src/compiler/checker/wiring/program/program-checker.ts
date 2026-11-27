@@ -75,7 +75,7 @@ import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
-import type { CheckedBody } from '../../surface/checked-body.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';

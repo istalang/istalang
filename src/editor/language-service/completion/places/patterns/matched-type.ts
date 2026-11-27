@@ -14,7 +14,7 @@
  */
 
 import type { Checker } from '../../../../../compiler/checker/check.ts';
-import type { FieldsPattern } from '../../../../../compiler/checker/surface/checked-pattern.ts';
+import type { FieldsPattern } from '../../../../../compiler/checker/surface/patterns/checked-pattern.ts';
 import type { FieldMember, Type } from '../../../../../compiler/checker/types/type/index.ts';
 import { kindMembers } from '../../../../../compiler/checker/types/written/patterns/pattern-types.ts';
 import {

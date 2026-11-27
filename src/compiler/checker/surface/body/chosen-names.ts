@@ -6,10 +6,10 @@
  * body's names reads them here, so none tells a chosen name from a bound one.
  */
 
-import type { Entity } from '../../binder/entities/index.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import type { Identifier } from '../../syntax/tree/node.ts';
-import type { Checker } from '../check.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
+import type { Checker } from '../../check.ts';
 
 /** The checker, module and body a name is read in; no body for one read outside any. */
 export interface NameScope {

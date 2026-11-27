@@ -28,14 +28,14 @@ import type {
 import type { Register } from '../../../../definition/operands.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { PartStep } from '../../../checker/surface/checked-pattern.ts';
 import type {
   Argument,
   Operation,
   Part,
   Place,
   ValueId,
-} from '../../../checker/surface/flow-ir.ts';
+} from '../../../checker/surface/flow/flow-ir.ts';
+import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';

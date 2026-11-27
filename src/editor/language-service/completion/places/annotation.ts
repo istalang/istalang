@@ -15,7 +15,7 @@ import type { TypeEntity } from '../../../../compiler/binder/entities/types.ts';
 import {
   canAnnotate,
   statementPlace,
-} from '../../../../compiler/checker/surface/checked-annotation.ts';
+} from '../../../../compiler/checker/surface/declared/checked-annotation.ts';
 import { parserDiagnostics } from '../../../../compiler/parser/diagnostics.ts';
 import type { Statement } from '../../../../compiler/syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';

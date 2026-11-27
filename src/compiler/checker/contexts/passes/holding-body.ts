@@ -17,7 +17,7 @@ import { isDefaultOf } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Annotation } from '../../../syntax/items.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import type { CheckedBody } from '../../surface/checked-body.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { JoinedBody } from '../../surface/denotation.ts';
 import type { CheckerContext } from '../context.ts';
 import { passesAround } from './pass-views.ts';

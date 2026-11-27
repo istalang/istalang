@@ -13,7 +13,7 @@
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { NestedFunction } from '../../surface/checked-function.ts';
+import type { NestedFunction } from '../../surface/body/checked-function.ts';
 
 /**
  * Declares the variable the function being entered holds its own call in, when its name reads

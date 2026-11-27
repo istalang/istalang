@@ -17,7 +17,7 @@ import type { Block, Statement } from '../../../syntax/statements/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkDiscarded, checkDrop } from '../../rules/disposal/must-use.ts';
-import { statementPlace } from '../../surface/checked-annotation.ts';
+import { statementPlace } from '../../surface/declared/checked-annotation.ts';
 import type { Type } from '../../types/type/index.ts';
 import { isPrimitive, neverType, unitType } from '../../types/type/primitives.ts';
 import { checkLocalFunction } from '../closures/nested-functions.ts';

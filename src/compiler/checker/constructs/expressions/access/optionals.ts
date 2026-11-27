@@ -29,7 +29,7 @@ import type { Binary } from '../../../../syntax/expressions/operators/nodes.ts';
 import type { BodyContext, Chains } from '../../../contexts/body/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { ChainLink } from '../../../surface/checked-body.ts';
+import type { ChainLink } from '../../../surface/body/checked-body.ts';
 import { optionalOf } from '../../../types/algebra/index.ts';
 import { type Joining, joinOf } from '../../../types/fitting/join.ts';
 import { numericEvidence, type TypedProducer } from '../../../types/fitting/producer.ts';

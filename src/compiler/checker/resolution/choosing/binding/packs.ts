@@ -6,7 +6,7 @@
  * is the only one it fills.
  */
 
-import { type Binding, passedOf } from '../../../surface/resolved-call.ts';
+import { type Binding, passedOf } from '../../../surface/calls/call-bindings.ts';
 import { isPack } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { tupleType } from '../../../types/type/tuples.ts';

@@ -4,7 +4,7 @@
  * (flow/writer.ts).
  *
  * Code is linear register code (docs/arch/definition.md, "Frames"). What a body runs and releases
- * is its flow's (checker surface/flow-ir.ts); what lowering one entry keeps track of beside it
+ * is its flow's (checker surface/flow/flow-ir.ts); what lowering one entry keeps track of beside it
  * lives in per-concern units (the code written, variables' registers).
  */
 
@@ -12,8 +12,8 @@ import type { Register } from '../../definition/operands.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Persistence } from '../../foundation/language/well-known/marks.ts';
-import type { CheckedBody } from '../checker/surface/checked-body.ts';
-import type { ResolvedCall } from '../checker/surface/resolved-call.ts';
+import type { CheckedBody } from '../checker/surface/body/checked-body.ts';
+import type { ResolvedCall } from '../checker/surface/calls/resolved-call.ts';
 import type { Fit } from '../checker/types/fitting/fit/index.ts';
 import type { TypedProducer } from '../checker/types/fitting/producer.ts';
 import type { Substitution } from '../checker/types/parts/substitution.ts';

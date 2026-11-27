@@ -1,5 +1,5 @@
 /**
- * The facts a checked body answers (surface/checked-body.ts `BodyFacts`), each one entry of
+ * The facts a checked body answers (surface/body/checked-body.ts `BodyFacts`), each one entry of
  * `bodyFacts`: how it is read as a pass checked it, from what checking recorded (recorded-body.ts);
  * how an instantiation reads it, from the parts its answers are made of (instantiation.ts); and, for
  * a fact tools read (surface/denotation.ts `JoinedBody`), how the passes of the field loops around
@@ -12,8 +12,9 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FieldLoopHeader } from '../../../../syntax/expressions/collections/index.ts';
 import type { Pass } from '../../../contexts/passes/passes.ts';
 import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
-import type { BodyFacts, CheckedBody, FieldPass } from '../../../surface/checked-body.ts';
-import { mappedPropagation } from '../../../surface/propagation.ts';
+import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.ts';
+import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
+import { mappedPropagation } from '../../../surface/body/propagation.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import {

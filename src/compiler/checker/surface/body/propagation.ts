@@ -3,7 +3,7 @@
  * An instantiation substitutes the Err payload type and preserves the chosen exit.
  */
 
-import type { Type } from '../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 
 export type PropagationExit =
   | { readonly kind: 'none' }

@@ -18,30 +18,27 @@
  *   wherever they are found (§8.2).
  */
 
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
-import type { Checker } from '../check.ts';
-import { sameConstraint } from '../types/identity/identity.ts';
-import { awaitsInstantiation } from '../types/parts/knowing.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import {
+  type TypeParameter,
+  typeParametersOf,
+} from '../../../syntax/declarations/type-parameters.ts';
+import type { Checker } from '../../check.ts';
+import { sameConstraint } from '../../types/identity/identity.ts';
+import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import {
   type Substitution,
   substitute,
   substituteAny,
   substituteConstraint,
   substitutionFor,
-} from '../types/parts/substitution.ts';
-import { constraintText, typeText } from '../types/text/type-text.ts';
-import { parameterType, type Type } from '../types/type/index.ts';
-import type {
-  Binding,
-  ConstraintRequirement,
-  FunctionCall,
-  MembersRequirement,
-  ResolvedCall,
-  RestItem,
-  Witnesses,
-} from './resolved-call.ts';
+} from '../../types/parts/substitution.ts';
+import { constraintText, typeText } from '../../types/text/type-text.ts';
+import { parameterType, type Type } from '../../types/type/index.ts';
+import type { Binding, RestItem } from './call-bindings.ts';
+import type { ConstraintRequirement, MembersRequirement } from './call-requirements.ts';
+import type { FunctionCall, ResolvedCall, Witnesses } from './resolved-call.ts';
 
 /** A function as one instantiation runs it: its type arguments and its constraints' witnesses. */
 export interface FunctionInstance {

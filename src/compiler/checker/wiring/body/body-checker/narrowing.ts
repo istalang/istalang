@@ -16,7 +16,7 @@ import {
   meansSomething,
   membersOfAccess,
 } from '../../../resolution/choosing/members/member-meaning.ts';
-import { storedFieldName } from '../../../surface/checked-field.ts';
+import { storedFieldName } from '../../../surface/fields/checked-field.ts';
 
 /** What composing a body's facts reads of its body checker. */
 interface NarrowedBody extends Pick<NarrowingReads, 'entityOf' | 'recordType'> {

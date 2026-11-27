@@ -2,8 +2,8 @@
  * Parametricity (§8.1): the type parameters a generic function's code uses only opaquely, passing
  * their values on and never asking which type they are of, so one instance per representation of
  * their arguments runs every instantiation alike (lowering/tables/instances/stencils.ts). Lowering
- * writes a body from its flows alone (surface/flow-ir.ts), and closes the calls its code reaches
- * (rules/reach.ts), so those two are what is read. Conservative: a parameter stays concrete
+ * writes a body from its flows alone (surface/flow/flow-ir.ts), and closes the calls its code
+ * reaches (rules/reach.ts), so those two are what is read. Conservative: a parameter stays concrete
  * wherever a type could tell, which costs an instance, never a wrong one.
  *
  * - A parameter is concrete when it is constrained, a mark's (`in`) or a pack, or another
@@ -26,9 +26,10 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { FlowChecker } from '../../surface/checked-body.ts';
-import type { FlowFunction } from '../../surface/flow-ir.ts';
-import { instantiatingTypesOf, type ResolvedCall } from '../../surface/resolved-call.ts';
+import type { FlowChecker } from '../../surface/body/checked-body.ts';
+import { instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
+import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
 import { reachedCalls } from '../reach.ts';
 import { flowOpaque, type Judge } from './flow-uses.ts';

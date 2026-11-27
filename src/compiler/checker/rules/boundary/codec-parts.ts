@@ -1,6 +1,6 @@
 /** Derived codec eligibility follows the parts its codec actually reads or writes (§17.4). */
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
-import type { CodecSearch, DerivedForm, JsonField } from '../../surface/json-form.ts';
+import type { CodecSearch, DerivedForm, JsonField } from '../../surface/declared/json-form.ts';
 import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 

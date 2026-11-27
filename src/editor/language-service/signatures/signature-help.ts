@@ -12,7 +12,7 @@
  */
 
 import type { Checker } from '../../../compiler/checker/check.ts';
-import { writtenFunctionOf } from '../../../compiler/checker/surface/resolved-call.ts';
+import { writtenFunctionOf } from '../../../compiler/checker/surface/calls/resolved-call.ts';
 import { unwrapped } from '../../../compiler/checker/types/fitting/unwrapped.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';

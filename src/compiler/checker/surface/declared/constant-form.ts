@@ -5,30 +5,27 @@
  * which the checker's own modules import.
  */
 
-import { decimalKey, sameDecimal } from '../../../foundation/language/values/decimal.ts';
-import { type MapOf, ValueSemantics } from '../../../foundation/language/values/index.ts';
-import { sameEntries, sameItems } from '../../../foundation/structures/equality.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
-import type { Literal } from '../../syntax/expressions/literals/literals.ts';
-import { defaultFloat } from '../../syntax/expressions/literals/numbers.ts';
-import type { Annotation } from '../../syntax/items.ts';
-import type { VariableDeclaration } from '../../syntax/statements/index.ts';
-import type { NumericValue } from '../types/fitting/fit/numeric/index.ts';
-import { sameNormalForm } from '../types/identity/identity.ts';
-import { sameNormalFormSpelled } from '../types/parts/spellings.ts';
-import { laidOut, namedValues } from '../types/type/fields/field-order.ts';
+import { decimalKey, sameDecimal } from '../../../../foundation/language/values/decimal.ts';
+import { type MapOf, ValueSemantics } from '../../../../foundation/language/values/index.ts';
+import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
+import type { Annotation } from '../../../syntax/items.ts';
+import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { NumericValue } from '../../types/fitting/fit/numeric/index.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
+import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
+import { laidOut, namedValues } from '../../types/type/fields/field-order.ts';
 import type {
   FieldMember,
   NominalType,
   StructValueType,
   Type,
   UnionType,
-} from '../types/type/index.ts';
-import { floatType } from '../types/type/primitives.ts';
-import type { TargetStep } from './checked-pattern.ts';
-import type { ResolvedCall } from './resolved-call.ts';
-import type { FunctionInstance } from './witness-closing.ts';
+} from '../../types/type/index.ts';
+import type { ResolvedCall } from '../calls/resolved-call.ts';
+import type { FunctionInstance } from '../calls/witness-closing.ts';
+import type { TargetStep } from '../patterns/checked-steps.ts';
 
 /** The checked body supplying a constant closure's code and specialization. */
 export type ConstantClosureOwner =
@@ -94,46 +91,6 @@ export function typesIn(form: ConstantForm): readonly Type[] {
     }
   }
 }
-
-/** What a duration literal is (§3.1): a `time.Duration`, whose one field is its milliseconds. */
-function durationForm(type: NominalType, milliseconds: bigint): ConstantForm {
-  return { kind: 'struct', type, fields: [{ kind: 'primitive', value: milliseconds }] };
-}
-
-/**
- * The value `literal` writes (§3.1), of `type`, the type checking gave it: `none` is the one value of
- * `None`, written as `null`, as `Unit`'s is; a duration is a `time.Duration`, undefined where its
- * type is no such struct.
- */
-export function literalForm(literal: Literal, type: Type | undefined): ConstantForm | undefined {
-  switch (literal.kind) {
-    case 'FloatLiteral':
-      return { kind: 'primitive', value: defaultFloat(literal.spelling) };
-    case 'NoneLiteral':
-      return unitForm;
-    case 'DurationLiteral':
-      return type?.kind === 'nominal' ? durationForm(type, literal.value) : undefined;
-    default:
-      return { kind: 'primitive', value: literal.value };
-  }
-}
-
-/** The one value a literal type holds (§4.3); undefined for any other type. */
-export function literalTypeForm(type: Type): ConstantForm | undefined {
-  return type.kind === 'literal' ? { kind: 'primitive', value: type.value } : undefined;
-}
-
-export function numericType(value: NumericValue): Type {
-  return value.kind === 'float' ? floatType : value.type;
-}
-
-/** The exact value selected for a numeric producer's destination. */
-export function numericForm(value: NumericValue): ConstantForm {
-  return value.kind === 'float' ? { kind: 'primitive', value: value.value } : value;
-}
-
-/** The one value of `Unit` and of `None`. */
-export const unitForm: ConstantForm = { kind: 'primitive', value: null };
 
 /**
  * The part of `form` at `path`, outermost first (§4.5): a field or element by position, a field

@@ -18,7 +18,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import { nestsFunction, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
-import type { NestedFunction } from '../../surface/checked-function.ts';
+import type { NestedFunction } from '../../surface/body/checked-function.ts';
 
 /** `worker`, whose `select` waits on its own `disposing()` and then runs `cleanup`. */
 function cleaningUp(cleanup: string): string {

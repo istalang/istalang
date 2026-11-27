@@ -11,10 +11,10 @@
  * can't all bind by the other, and completion reads what an argument matches by it.
  */
 
-import { isRestField } from '../../syntax/declarations/fields.ts';
-import type { OtherFieldsPattern, PatternArgument } from '../../syntax/patterns/structs.ts';
-import type { Identifier } from '../../syntax/tree/node.ts';
-import type { FieldMember } from '../types/type/index.ts';
+import { isRestField } from '../../../syntax/declarations/fields.ts';
+import type { OtherFieldsPattern, PatternArgument } from '../../../syntax/patterns/structs.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
+import type { FieldMember } from '../../types/type/index.ts';
 
 /** The index among `fields` of the field an item `named` gives; -1 when it gives none of them. */
 export function itemField(named: Identifier | undefined, fields: readonly FieldMember[]): number {

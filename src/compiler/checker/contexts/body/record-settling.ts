@@ -15,12 +15,13 @@
  * slots with concrete readers and supplies its own handling of fit steps.
  */
 
-import type { ChainLink, IterationForm } from '../../surface/checked-body.ts';
-import type { FieldRead } from '../../surface/checked-field.ts';
-import type { AssignedPart } from '../../surface/checked-fit.ts';
-import type { CheckedFunction } from '../../surface/checked-function.ts';
-import type { CheckedPattern, TargetBinding } from '../../surface/checked-pattern.ts';
-import type { ResolvedCall } from '../../surface/resolved-call.ts';
+import type { ChainLink } from '../../surface/body/checked-body.ts';
+import type { AssignedPart } from '../../surface/body/checked-fit.ts';
+import type { CheckedFunction } from '../../surface/body/checked-function.ts';
+import type { IterationForm } from '../../surface/body/checked-iteration.ts';
+import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import type { FieldRead } from '../../surface/fields/checked-field.ts';
+import type { CheckedPattern, TargetBinding } from '../../surface/patterns/checked-pattern.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 
 /** The type-bearing record families interpreted by settling and instantiation. */

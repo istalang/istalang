@@ -10,10 +10,10 @@
 
 import type { MemberAccess } from '../../../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
-import type { FieldRead } from '../../../../surface/checked-field.ts';
-import type { BlockId, ValueId } from '../../../../surface/flow-ir.ts';
-import type { VariantFieldAt } from '../../../../surface/named-variants.ts';
-import type { ResolvedCall } from '../../../../surface/resolved-call.ts';
+import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
+import type { FieldRead } from '../../../../surface/fields/checked-field.ts';
+import type { VariantFieldAt } from '../../../../surface/fields/named-variants.ts';
+import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { stringType } from '../../../../types/type/primitives.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { resolvedCall } from '../implicit-calls.ts';

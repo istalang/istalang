@@ -13,8 +13,11 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { AnnotationPlace, CheckedAnnotation } from '../../surface/checked-annotation.ts';
-import { typesIn } from '../../surface/constant-form.ts';
+import type {
+  AnnotationPlace,
+  CheckedAnnotation,
+} from '../../surface/declared/checked-annotation.ts';
+import { typesIn } from '../../surface/declared/constant-form.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';

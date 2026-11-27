@@ -13,7 +13,7 @@ import type { Checker } from '../../check.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { meets } from '../../resolution/conformance/witnesses/root-goals.ts';
-import { jsonTraits } from '../../surface/json-form.ts';
+import { jsonTraits } from '../../surface/declared/json-form.ts';
 import type { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { typeText } from '../text/type-text.ts';
 import { wellKnownConstraint } from '../traits/constraints/index.ts';

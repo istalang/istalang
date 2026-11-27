@@ -33,9 +33,10 @@ import type {
 } from '../../../syntax/declarations/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import type { FlowFunction } from '../../surface/flow-ir.ts';
-import { type FunctionCall, functionCallsWithin } from '../../surface/resolved-call.ts';
-import { callSubstitution } from '../../surface/witness-closing.ts';
+import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
+import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import { callSubstitution } from '../../surface/calls/witness-closing.ts';
+import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { AnalysisContext } from './analysis/body.ts';

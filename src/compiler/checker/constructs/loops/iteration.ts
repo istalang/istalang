@@ -29,7 +29,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkCallKind } from '../../resolution/applying/call-kinds.ts';
 import { implicitCall } from '../../resolution/applying/implicit.ts';
 import { topLevelCandidates } from '../../resolution/choosing/candidates.ts';
-import type { Iteration, IterationForm } from '../../surface/checked-body.ts';
+import type { Iteration, IterationForm } from '../../surface/body/checked-iteration.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';

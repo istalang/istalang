@@ -19,14 +19,11 @@
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { WrittenFit } from '../../../surface/checked-fit.ts';
-import { isKeyedFit } from '../../../surface/checked-fit.ts';
-import type { FlowFunction, Operation } from '../../../surface/flow-ir.ts';
-import {
-  type FunctionCall,
-  functionCallsWithin,
-  type RequirementCall,
-} from '../../../surface/resolved-call.ts';
+import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
+import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
+import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
+import type { FunctionCall, RequirementCall } from '../../../surface/calls/resolved-call.ts';
+import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
 import {
   conversionParts,
   type PartRules,

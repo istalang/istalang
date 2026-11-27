@@ -27,16 +27,12 @@
 import { mappedItems } from '../../foundation/structures/equality.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type {
-  CheckedConstant,
-  Checker,
-  SignatureParameter,
-  VariantMember,
-} from '../checker/check.ts';
-import type { CheckedBody } from '../checker/surface/checked-body.ts';
-import type { NestedFunction } from '../checker/surface/checked-function.ts';
-import type { FlowFunction } from '../checker/surface/flow-ir.ts';
-import { substitutionOf } from '../checker/surface/witness-closing.ts';
+import type { CheckedConstant, Checker, SignatureParameter } from '../checker/check.ts';
+import type { CheckedBody } from '../checker/surface/body/checked-body.ts';
+import type { NestedFunction } from '../checker/surface/body/checked-function.ts';
+import { substitutionOf } from '../checker/surface/calls/witness-closing.ts';
+import type { VariantMember } from '../checker/surface/declared/checked-layout.ts';
+import type { FlowFunction } from '../checker/surface/flow/flow-ir.ts';
 import { withoutDifferences } from '../checker/types/algebra/layout.ts';
 import {
   noSubstitution,

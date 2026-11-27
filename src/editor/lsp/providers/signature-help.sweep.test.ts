@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { type SignatureHelp, SignatureHelpRequest } from 'vscode-languageserver/node';
 import { checkProgram } from '../../../compiler/checker/check.ts';
-import { parameterOfArgument } from '../../../compiler/checker/surface/resolved-call.ts';
+import { parameterOfArgument } from '../../../compiler/checker/surface/calls/call-bindings.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import { wellKnownArguments } from '../../../compiler/checker/types/type/well-known.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';

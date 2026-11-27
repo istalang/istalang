@@ -40,15 +40,15 @@ import type { Invalid, NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { AnnotationChecks, CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   type AnnotationPlace,
   type CheckedAnnotation,
   canAnnotate,
   functionPlace,
   statementPlace,
-} from '../../surface/checked-annotation.ts';
-import type { CheckedBody } from '../../surface/checked-body.ts';
-import { sameForm } from '../../surface/constant-form.ts';
+} from '../../surface/declared/checked-annotation.ts';
+import { sameForm } from '../../surface/declared/constant-form.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';

@@ -27,7 +27,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { comparisonOf } from '../../surface/equality-fit.ts';
+import { comparisonOf } from '../../surface/body/equality-fit.ts';
 import { areDisjoint, equivalent, holdsOneValue } from '../../types/algebra/questions.ts';
 import { numericDiagnostic } from '../../types/fitting/fit/numeric/diagnostics.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';

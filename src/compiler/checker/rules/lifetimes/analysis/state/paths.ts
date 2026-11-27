@@ -3,7 +3,7 @@
  * that could change, including the proof that a captured cell is the current lexical instance.
  */
 
-import type { Part, ValueId } from '../../../../surface/flow-ir.ts';
+import type { Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { NodeId } from '../../reach/reach-state.ts';
 import type { Holder } from '../body.ts';

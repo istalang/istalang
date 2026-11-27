@@ -17,7 +17,7 @@ import { sameNameOrigins } from '../../../../binder/function-names.ts';
 import { constructedVariant } from '../../../../syntax/declarations/field-defaults.ts';
 import type { PassAnswers } from '../../../contexts/passes/pass-views.ts';
 import type { PassRecords } from '../../../contexts/passes/passes.ts';
-import type { ResolvedCall } from '../../../surface/resolved-call.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';

@@ -12,7 +12,7 @@ import {
   type CheckedPattern,
   type FieldsPattern,
   namesBound,
-} from '../../surface/checked-pattern.ts';
+} from '../../surface/patterns/checked-pattern.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { type WalkedPattern, walkPattern } from './walk/index.ts';

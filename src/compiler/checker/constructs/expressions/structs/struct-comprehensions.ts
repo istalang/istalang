@@ -11,9 +11,10 @@
  *   of the named fields and each of `x`'s, typed as `e` is there: `x`'s fields must be known.
  * - A field the comprehension gives is a field the literal gives: a name the literal also gives,
  *   or one its type lacks, is a mistake as a repeated or unknown name is.
- * - Its source (surface/checked-body.ts `FieldSource`) is the comprehension itself, whose fields
- *   lowering finds on each instantiation's struct: what a generic body checks once, per named entry
- *   and once for the others, gives as many fields as the struct it is instantiated with has.
+ * - Its source (surface/body/checked-body.ts `FieldSource`) is the comprehension itself, whose
+ *   fields lowering finds on each instantiation's struct: what a generic body checks once, per
+ *   named entry and once for the others, gives as many fields as the struct it is instantiated with
+ *   has.
  */
 
 import type {
@@ -27,8 +28,8 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext, CheckedPasses } from '../../../contexts/body/body-context.ts';
 import type { FieldPassType } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { FieldSource } from '../../../surface/checked-body.ts';
-import { declaredFieldAtKey } from '../../../surface/checked-field.ts';
+import type { FieldSource } from '../../../surface/body/checked-body.ts';
+import { declaredFieldAtKey } from '../../../surface/fields/checked-field.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Inference } from '../../../types/inference/infer.ts';

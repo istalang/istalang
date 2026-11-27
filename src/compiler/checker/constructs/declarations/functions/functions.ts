@@ -15,7 +15,7 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { CheckedBody } from '../../../surface/checked-body.ts';
+import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { kindOfFunction } from '../../../types/marks/function-kinds.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { headResult } from '../../../types/type/functions/function-types.ts';

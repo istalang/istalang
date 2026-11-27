@@ -27,9 +27,9 @@ import type {
 } from '../../../../../syntax/expressions/structs/index.ts';
 import { itemValue } from '../../../../../syntax/expressions/structs/index.ts';
 import type { Invalid } from '../../../../../syntax/tree/node.ts';
-import type { FieldSource } from '../../../../surface/checked-body.ts';
-import type { Argument, BlockId, ValueId } from '../../../../surface/flow-ir.ts';
-import type { FunctionCall } from '../../../../surface/resolved-call.ts';
+import type { FieldSource } from '../../../../surface/body/checked-body.ts';
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
+import type { Argument, BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { arrayOf } from '../../../../types/type/well-known.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';

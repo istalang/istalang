@@ -4,8 +4,8 @@
  * producer changed a variable or a path they were read from.
  */
 
-import type { Argument, Operation } from '../../../../surface/flow-ir.ts';
-import type { FunctionCall } from '../../../../surface/resolved-call.ts';
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
+import type { Argument, Operation } from '../../../../surface/flow/flow-ir.ts';
 import { inputKey } from '../../input.ts';
 import type { CallSummary } from '../../summaries/producer.ts';
 import { type At, closureBindings, functionBindings } from '../state/bindings.ts';

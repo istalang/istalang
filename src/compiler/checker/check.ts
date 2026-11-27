@@ -28,13 +28,14 @@ import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import type { FieldDeclaration } from '../syntax/types/structs.ts';
-import type { AnnotationQueries } from './surface/checked-annotation.ts';
-import type { CheckedBody } from './surface/checked-body.ts';
-import type { KeySource, LiteralKey } from './surface/checked-field.ts';
-import type { ConstantForm } from './surface/constant-form.ts';
+import type { CheckedBody } from './surface/body/checked-body.ts';
+import type { FunctionCall, ResolvedCall } from './surface/calls/resolved-call.ts';
+import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
+import type { LaidOutField, MetField, VariantMember } from './surface/declared/checked-layout.ts';
+import type { ConstantForm } from './surface/declared/constant-form.ts';
+import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { LookupQueries } from './surface/denotation.ts';
-import type { JsonFormQueries } from './surface/json-form.ts';
-import type { FunctionCall, ResolvedCall } from './surface/resolved-call.ts';
+import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
 import type { TypeKeys } from './types/identity/type-keys.ts';
@@ -51,18 +52,6 @@ import type {
 } from './types/type/index.ts';
 import type { TypeRules } from './types/type/type-rules.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
-
-/** A field of a struct type, as the type has it, and its position in the type's layout (§5.2). */
-export interface LaidOutField {
-  readonly member: FieldMember;
-  readonly index: number;
-}
-
-/** A variant of an enum type, its fields substituted for the type's arguments. */
-export interface VariantMember {
-  readonly name: string;
-  readonly fields: readonly FieldMember[];
-}
 
 /**
  * Who disposes a value of an extern type when its last holder releases it (§16): nobody, the
@@ -261,15 +250,6 @@ export function checkProgram(
     const before = previous === undefined ? undefined : checkers.get(previous);
     return new ProgramChecker(program, { previous: before, tentative, observe });
   });
-}
-
-/**
- * How a member reads a field a trait requires: the calls it meets the trait with, asked only where
- * it stores none of the field, and the types the read converts between, where they differ.
- */
-export interface MetField {
-  readonly witnesses: () => readonly ResolvedCall[] | undefined;
-  readonly types: MemberConversion<Type> | undefined;
 }
 
 /**

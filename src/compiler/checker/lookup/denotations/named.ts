@@ -24,9 +24,10 @@ import { parentOf } from '../../../syntax/tree/traversal.ts';
 import { declaredOutsideBodies } from '../../constructs/expressions/access/names.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/passes/holding-body.ts';
-import { entityInBody } from '../../surface/chosen-names.ts';
+import { entityInBody } from '../../surface/body/chosen-names.ts';
+import type { FunctionNaming, ResolvedSite } from '../../surface/calls/call-sites.ts';
+import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { Denotation, JoinedBody } from '../../surface/denotation.ts';
-import type { FunctionNaming, ResolvedCall, ResolvedSite } from '../../surface/resolved-call.ts';
 import { nominalType, parameterType, type Type } from '../../types/type/index.ts';
 import { entityType } from '../../types/written/names/named-types.ts';
 

@@ -17,7 +17,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { ContextConstantQueries } from '../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { CheckedBody } from '../../surface/checked-body.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';

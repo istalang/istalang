@@ -1,7 +1,7 @@
 /**
  * Closed calls (§8.1, §8.2): what a call the checker resolved inside a generic body targets in
  * one instance (tables/instances/index.ts) of that body, every type concrete. The checker closes it
- * (checker/surface/witness-closing.ts); this module says which entry a closed call runs.
+ * (checker/surface/calls/witness-closing.ts); this module says which entry a closed call runs.
  *
  * - A requirement on an `any` value, or a call through a union's trait (§8.2), stays a dispatch on
  *   the value's own type (`Dispatch`), which ../synthesized/trait-objects.ts writes once the
@@ -13,13 +13,13 @@
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
-import type { CheckedBody } from '../../checker/surface/checked-body.ts';
+import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
+import type { Binding } from '../../checker/surface/calls/call-bindings.ts';
 import type {
-  Binding,
   FunctionCall,
   ResolvedCall,
   Witnesses,
-} from '../../checker/surface/resolved-call.ts';
+} from '../../checker/surface/calls/resolved-call.ts';
 import {
   type Closer,
   type Closing,
@@ -29,7 +29,7 @@ import {
   type FunctionInstance,
   instanceOf,
   substitutionOf,
-} from '../../checker/surface/witness-closing.ts';
+} from '../../checker/surface/calls/witness-closing.ts';
 import type { Substitution } from '../../checker/types/parts/substitution.ts';
 import { traitAsAny } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';

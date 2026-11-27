@@ -37,8 +37,8 @@ import {
 import type { Binary, Unary } from '../../../../../syntax/expressions/operators/nodes.ts';
 import type { Block } from '../../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
-import { unitForm } from '../../../../surface/constant-form.ts';
-import type { BlockId, ValueId } from '../../../../surface/flow-ir.ts';
+import { unitForm } from '../../../../surface/declared/literal-forms.ts';
+import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { boolType } from '../../../../types/type/primitives.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { implicitCall, resolvedCall } from '../implicit-calls.ts';

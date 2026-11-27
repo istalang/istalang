@@ -21,7 +21,11 @@ import {
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext, ValueSendability } from '../../../contexts/context.ts';
 import { meetingEveryBoundAt, type UseSite } from '../../../contexts/use-site.ts';
-import { type DerivedCodec, type JsonDirection, jsonTraits } from '../../../surface/json-form.ts';
+import {
+  type DerivedCodec,
+  type JsonDirection,
+  jsonTraits,
+} from '../../../surface/declared/json-form.ts';
 import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
 import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';

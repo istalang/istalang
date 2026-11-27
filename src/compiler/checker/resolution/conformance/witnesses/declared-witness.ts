@@ -20,8 +20,8 @@
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
-import type { RequiredField } from '../../../surface/checked-field.ts';
-import type { ResolvedCall } from '../../../surface/resolved-call.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { equivalent } from '../../../types/algebra/questions.ts';
 import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable, isSimpleMark } from '../../../types/marks/marks.ts';

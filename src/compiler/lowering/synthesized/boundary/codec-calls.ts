@@ -8,8 +8,8 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { JsonDirection } from '../../../checker/surface/json-form.ts';
-import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { JsonDirection } from '../../../checker/surface/declared/json-form.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { type ClosedCall, closeCall } from '../../calls/closed-calls.ts';
 import type { LoweringChecker } from '../../declared-types.ts';

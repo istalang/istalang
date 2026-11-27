@@ -13,9 +13,9 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { MetField } from '../../checker/check.ts';
-import { fieldGetterAmong, structFieldOf } from '../../checker/surface/checked-field.ts';
-import type { ResolvedCall } from '../../checker/surface/resolved-call.ts';
+import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
+import type { MetField } from '../../checker/surface/declared/checked-layout.ts';
+import { fieldGetterAmong, structFieldOf } from '../../checker/surface/fields/checked-field.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

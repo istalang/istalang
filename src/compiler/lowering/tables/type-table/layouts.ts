@@ -26,8 +26,8 @@ import type { Value } from '../../../../definition/values/values.ts';
 import { unionLayout } from '../../../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Disposal } from '../../../checker/check.ts';
-import type { CheckedAnnotation } from '../../../checker/surface/checked-annotation.ts';
-import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { CheckedAnnotation } from '../../../checker/surface/declared/checked-annotation.ts';
 import type {
   AnonymousStructType,
   AnyType,

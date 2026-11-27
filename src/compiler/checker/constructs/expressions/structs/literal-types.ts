@@ -15,7 +15,7 @@ import type { FieldsLiteral } from '../../../../syntax/expressions/structs/index
 import { itemName, itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import { itemField } from '../../../surface/struct-items.ts';
+import { itemField } from '../../../surface/fields/struct-items.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
 import { literalOrBase } from '../../../types/parts/literal-types.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';

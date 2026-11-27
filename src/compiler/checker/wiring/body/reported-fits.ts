@@ -13,8 +13,8 @@ import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { explainedCaptures } from '../../resolution/applying/captured-sends.ts';
 import { reportUnmet } from '../../resolution/conformance/trait-objects.ts';
-import type { FitStep, ValueSite } from '../../surface/checked-fit.ts';
-import { isValueExpression } from '../../surface/checked-fit.ts';
+import type { FitStep, ValueSite } from '../../surface/body/checked-fit.ts';
+import { isValueExpression } from '../../surface/body/checked-fit.ts';
 import {
   exactFit,
   matchConversion,

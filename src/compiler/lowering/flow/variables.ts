@@ -16,14 +16,14 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowFunction,
   FlowValue,
   Operation,
   ValueId,
-} from '../../checker/surface/flow-ir.ts';
-import { successorsOf } from '../../checker/surface/flow-ir.ts';
+} from '../../checker/surface/flow/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

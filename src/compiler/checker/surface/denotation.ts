@@ -12,7 +12,7 @@
  *   node, each fact joined as its entry says (wiring/body/facts/). A call can't join another into
  *   one, as types join into a union, so where passes resolve one text differently, tools read every
  *   pass's call: `show(v)` over a struct's `Int` and `String` fields calls both overloads. Lowering
- *   reads each pass apart (checked-body.ts `CheckedBody`), one call per site.
+ *   reads each pass apart (body/checked-body.ts `CheckedBody`), one call per site.
  */
 
 import type { NamedFunction, NameOrigin } from '../../binder/bindings.ts';
@@ -33,12 +33,13 @@ import type { StringLiteral } from '../../syntax/expressions/literals/literals.t
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import type { VariantMember } from '../check.ts';
 import type { Variants } from '../contexts/narrowing-facts.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
-import type { BodyFacts } from './checked-body.ts';
-import type { CheckedFunction } from './checked-function.ts';
-import type { FunctionNaming, ResolvedCall, ResolvedSite } from './resolved-call.ts';
+import type { BodyFacts } from './body/checked-body.ts';
+import type { CheckedFunction } from './body/checked-function.ts';
+import type { FunctionNaming, ResolvedSite } from './calls/call-sites.ts';
+import type { ResolvedCall } from './calls/resolved-call.ts';
+import type { VariantMember } from './declared/checked-layout.ts';
 
 /** What names a type: a declared one, a primitive, or `Self` inside a trait. */
 type TypeNaming = Extract<Entity, { readonly kind: 'type' | 'primitive' | 'self' }>;

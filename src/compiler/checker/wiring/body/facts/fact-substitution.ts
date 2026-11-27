@@ -5,19 +5,14 @@
  */
 
 import type { FactSlots } from '../../../contexts/body/record-settling.ts';
-import type { InstantiationReads } from '../../../surface/checked-body.ts';
-import type { FieldRead } from '../../../surface/checked-field.ts';
-import type { AssignedPart, FitStep } from '../../../surface/checked-fit.ts';
-import { isKeyedFit } from '../../../surface/checked-fit.ts';
-import type { CheckedFunction } from '../../../surface/checked-function.ts';
-import type {
-  CheckedPattern,
-  PartStep,
-  PatternTest,
-  StructStep,
-  TargetBinding,
-  TargetStep,
-} from '../../../surface/checked-pattern.ts';
+import type { InstantiationReads } from '../../../surface/body/checked-body.ts';
+import type { AssignedPart, FitStep } from '../../../surface/body/checked-fit.ts';
+import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
+import type { CheckedFunction } from '../../../surface/body/checked-function.ts';
+import type { FieldRead } from '../../../surface/fields/checked-field.ts';
+import type { CheckedPattern, TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
+import type { PartStep, StructStep, TargetStep } from '../../../surface/patterns/checked-steps.ts';
+import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import {
   type Substitution,

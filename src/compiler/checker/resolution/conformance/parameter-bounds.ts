@@ -26,7 +26,7 @@ import type {
 } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
-import type { ResolvedCall } from '../../surface/resolved-call.ts';
+import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { standsForMember } from '../../types/fitting/member-arguments.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';

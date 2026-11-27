@@ -42,9 +42,9 @@ import {
   severalKeyedFields,
 } from '../../resolution/calls/places.ts';
 import { checkExplicitDiscard } from '../../rules/disposal/must-use.ts';
-import type { AssignedPart } from '../../surface/checked-fit.ts';
-import type { FieldStep } from '../../surface/checked-pattern.ts';
-import { variantOfName } from '../../surface/named-variants.ts';
+import type { AssignedPart } from '../../surface/body/checked-fit.ts';
+import { variantOfName } from '../../surface/fields/named-variants.ts';
+import type { FieldStep } from '../../surface/patterns/checked-steps.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { Type } from '../../types/type/index.ts';

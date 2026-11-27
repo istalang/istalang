@@ -51,7 +51,7 @@ import type {
   ValuePath,
   Variants,
 } from '../../contexts/narrowing-facts.ts';
-import type { CoreExpression } from '../../surface/checked-body.ts';
+import type { CoreExpression } from '../../surface/body/sugars.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { meetOf, membersHolding } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';

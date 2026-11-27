@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { FlowFunction, Operation, ValueId } from '../../../surface/flow-ir.ts';
+import type { FlowFunction, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { subjectFlow } from './flow.test-kit.ts';
 
 /** How many times `flow` releases the variable named `name`, and by what. */

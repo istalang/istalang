@@ -1,0 +1,69 @@
+/** Reading the flow IR as a graph: a block's successors, the values an operation reads, and the transients a node holds. */
+
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type {
+  Argument,
+  BlockId,
+  Exit,
+  FlowFunction,
+  Operation,
+  Part,
+  Place,
+  ValueId,
+} from './flow-ir.ts';
+
+const transientVariables = new WeakMap<FlowFunction, readonly ValueId[]>();
+
+/** The transients `flow` declares (§7.1): the variables its `transient` branches test. */
+export function transientsOf(flow: FlowFunction): readonly ValueId[] {
+  return memo(transientVariables, flow, () =>
+    flow.blocks.flatMap(({ exit }) =>
+      exit.kind === 'branch' && exit.test.kind === 'transient' ? [exit.test.variable] : [],
+    ),
+  );
+}
+
+/** The blocks `exit` goes on to. */
+export function successorsOf(exit: Exit): readonly BlockId[] {
+  if (exit.kind === 'goto') {
+    return [exit.to];
+  }
+  return exit.kind === 'branch' ? exit.to : [];
+}
+
+/** The values `operation` reads: its operands, and the keys a part it reads or a place names. */
+export function valuesReadBy(operation: Operation): readonly ValueId[] {
+  const placeValues = ({ root, path }: Place) => [root, ...path.flatMap(({ part }) => keyOf(part))];
+  const argumentValues = (each: Argument) =>
+    each.kind === 'value' ? [each.value] : placeValues(each.place);
+  switch (operation.op) {
+    case 'compute':
+    case 'unknown':
+      return operation.operands;
+    case 'make':
+      return operation.parts;
+    case 'copy':
+      return [operation.from];
+    case 'read':
+      return [operation.from, ...keyOf(operation.part)];
+    case 'write':
+      return [...placeValues(operation.place), operation.value];
+    case 'call':
+      return operation.arguments.flatMap(argumentValues);
+    case 'callValue':
+      return [operation.callee, ...operation.arguments.flatMap(argumentValues)];
+    case 'suspend':
+      return operation.awaited;
+    case 'release':
+      return operation.values;
+    default: {
+      const unhandled: never = operation;
+      return unhandled;
+    }
+  }
+}
+
+/** The key `part` is read by, if it is a field a key of several names names. */
+function keyOf(part: Part): readonly ValueId[] {
+  return part.kind === 'keyed' ? [part.key] : [];
+}

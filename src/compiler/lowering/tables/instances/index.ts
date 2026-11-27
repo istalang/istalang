@@ -19,8 +19,8 @@
  *   value is one entry, owned by the constant, which has no type parameters to substitute.
  */
 
-import type { ConstantClosureOwner } from '../../../checker/surface/constant-form.ts';
-import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { ConstantClosureOwner } from '../../../checker/surface/declared/constant-form.ts';
 import { isMarkParameter, type QualifierLookup } from '../../../checker/types/marks/marks.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { simpleMark } from '../../../checker/types/type/mark-orders.ts';

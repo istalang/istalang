@@ -9,7 +9,7 @@ import type { Relation } from '../../../../../syntax/expressions/operators/index
 import type { LiteralPattern, RangePattern } from '../../../../../syntax/patterns/index.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
-import type { PatternTest } from '../../../../surface/checked-pattern.ts';
+import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { intType, isPrimitive } from '../../../../types/type/primitives.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';

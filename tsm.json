@@ -69,24 +69,32 @@
       // each is a plain path, and a contract here widens the surface. A module shared only inside
       // the checker is a `unit`, never a contract.
       // A body's checked models: checked-body.ts and the records its facts answer with.
-      "src/compiler/checker/surface/checked-annotation.ts",
-      "src/compiler/checker/surface/checked-body.ts",
-      "src/compiler/checker/surface/checked-field.ts",
-      "src/compiler/checker/surface/checked-fit.ts",
-      "src/compiler/checker/surface/checked-function.ts",
-      "src/compiler/checker/surface/checked-pattern.ts",
-      "src/compiler/checker/surface/resolved-call.ts",
-      "src/compiler/checker/surface/witness-closing.ts",
-      "src/compiler/checker/surface/flow-ir.ts",
-      "src/compiler/checker/surface/constant-form.ts",
-      "src/compiler/checker/surface/equality-fit.ts",
-      "src/compiler/checker/surface/json-form.ts",
-      "src/compiler/checker/surface/struct-items.ts",
-      "src/compiler/checker/surface/named-variants.ts",
+      "src/compiler/checker/surface/declared/checked-annotation.ts",
+      "src/compiler/checker/surface/body/checked-body.ts",
+      "src/compiler/checker/surface/fields/checked-field.ts",
+      "src/compiler/checker/surface/body/checked-fit.ts",
+      "src/compiler/checker/surface/body/checked-function.ts",
+      "src/compiler/checker/surface/patterns/checked-pattern.ts",
+      "src/compiler/checker/surface/calls/resolved-call.ts",
+      "src/compiler/checker/surface/calls/witness-closing.ts",
+      "src/compiler/checker/surface/flow/flow-ir.ts",
+      "src/compiler/checker/surface/declared/constant-form.ts",
+      "src/compiler/checker/surface/body/equality-fit.ts",
+      "src/compiler/checker/surface/declared/json-form.ts",
+      "src/compiler/checker/surface/fields/struct-items.ts",
+      "src/compiler/checker/surface/fields/named-variants.ts",
       "src/compiler/checker/surface/denotation.ts",
-      "src/compiler/checker/surface/host-externs.ts",
+      "src/compiler/checker/surface/declared/host-externs.ts",
       // The calls a wait is written through at its case's types, which lowering makes and reach counts.
-      "src/compiler/checker/surface/wait-calls.ts",
+      "src/compiler/checker/surface/calls/wait-calls.ts",
+      // Models later phases read, split from the surface files above by subject (checkerSurface derives from these).
+      "src/compiler/checker/surface/calls/call-bindings.ts",
+      "src/compiler/checker/surface/declared/checked-layout.ts",
+      "src/compiler/checker/surface/patterns/checked-tests.ts",
+      "src/compiler/checker/surface/patterns/checked-steps.ts",
+      "src/compiler/checker/surface/flow/flow-graph.ts",
+      "src/compiler/checker/surface/declared/literal-forms.ts",
+      "src/compiler/checker/surface/fields/checked-keys.ts",
       // How arguments fill a function's parameters, the one rule tools judging a function value read.
       "src/compiler/checker/resolution/choosing/binding/binding.ts",
       // The type model lowering and tools read.
@@ -597,7 +605,13 @@
       // Member access: one construct; a callee read through it shares its clash rule.
       "src/compiler/checker/constructs/expressions/access/member-access.ts",
       // Collection literals and spreads; call arguments read a spread's type here.
-      "src/compiler/checker/constructs/expressions/collections/collections.ts"
+      "src/compiler/checker/constructs/expressions/collections/collections.ts",
+      // Where a call stands: the nodes it resolves at, what names a function.
+      "src/compiler/checker/surface/calls/call-sites.ts",
+      // A call's requirements and the witness calls meeting them.
+      "src/compiler/checker/surface/calls/call-requirements.ts",
+      // A body's sugars as checked and the core each stands for.
+      "src/compiler/checker/surface/body/sugars.ts"
     ],
     "max-entries-for": [
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
@@ -638,7 +652,9 @@
       // The summary vocabulary.
       "src/compiler/checker/rules/lifetimes/summaries/summary.ts=13",
       // Fitting's API.
-      "src/compiler/checker/types/fitting/fit/index.ts=13"
+      "src/compiler/checker/types/fitting/fit/index.ts=13",
+      // The flow IR's node vocabulary: its ids, values, operations, blocks and function.
+      "src/compiler/checker/surface/flow/flow-ir.ts=13"
     ]
   }
 }

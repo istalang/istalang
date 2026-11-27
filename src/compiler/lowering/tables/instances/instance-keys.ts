@@ -1,6 +1,6 @@
 /** Instance keys and names: how an instance of an owner or a nested body is keyed and spelled. */
 
-import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import { programModule } from '../../../program/modules.ts';
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
