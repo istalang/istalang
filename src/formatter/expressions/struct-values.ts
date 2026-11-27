@@ -28,7 +28,7 @@ import { extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
 import { lineStartAt } from '../../foundation/text/line-map.ts';
 import { whitespaceStart } from '../comments/comments.ts';
 import { bracedOrIndented } from '../layout/compact.ts';
-import { hasComments, keepsItsLines } from '../layout/lists.ts';
+import { hasComments, keepsItsLines } from '../layout/item-lines.ts';
 import type { Printer } from '../printer.ts';
 import { entryRows } from './entry-rows.ts';
 

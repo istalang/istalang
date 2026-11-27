@@ -34,7 +34,8 @@ import { opened } from './expressions/indented-values.ts';
 import { importBlock } from './imports.ts';
 import { annotated, docBelow, functionBody, indentedBody } from './layout/bodies.ts';
 import { bracedOrIndented, compactGroup } from './layout/compact.ts';
-import { angled, bracketed, itemLines, keepsItsLines, spacedDeclaration } from './layout/lists.ts';
+import { itemLines, keepsItsLines, spacedDeclaration } from './layout/item-lines.ts';
+import { angled, bracketed } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
 import { constraintsAfterIs } from './types.ts';
 

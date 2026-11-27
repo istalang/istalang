@@ -23,15 +23,8 @@ import { modifiersText } from '../../compiler/syntax/tokens/words/modifiers.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import { asCompact } from '../layout/compact.ts';
-import {
-  angled,
-  bracketed,
-  enclosed,
-  hasComments,
-  hugging,
-  parenthesized,
-  tupleList,
-} from '../layout/lists.ts';
+import { hasComments } from '../layout/item-lines.ts';
+import { angled, bracketed, enclosed, hugging, parenthesized, tupleList } from '../layout/lists.ts';
 import { lastCodeText } from '../layout/printed-text.ts';
 import { oneLine } from '../layout/widths.ts';
 import type { Printer, Printers } from '../printer.ts';

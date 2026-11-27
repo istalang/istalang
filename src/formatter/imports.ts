@@ -35,7 +35,7 @@ import { compareOrdered } from '../foundation/language/values/order.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { annotated } from './layout/bodies.ts';
 import { compactFill } from './layout/compact.ts';
-import { hasComments } from './layout/lists.ts';
+import { hasComments } from './layout/item-lines.ts';
 import { printsOnOneLine } from './layout/widths.ts';
 import type { Printer, Printers } from './printer.ts';
 

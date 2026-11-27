@@ -12,7 +12,7 @@ import type { Identifier } from '../compiler/syntax/tree/node.ts';
 import { opened } from './expressions/indented-values.ts';
 import { annotated, body } from './layout/bodies.ts';
 import { compactGroup } from './layout/compact.ts';
-import { itemLines } from './layout/lists.ts';
+import { itemLines } from './layout/item-lines.ts';
 import type { Printer, Printers } from './printer.ts';
 
 const { join } = builders;
