@@ -45,9 +45,10 @@ import {
   choose,
   chosenWithBudgetHolding,
 } from '../choosing/choice.ts';
-import { type Instantiation, instantiate } from '../conformance/conformance.ts';
+import { instantiate } from '../conformance/conformance.ts';
 import { closedThroughMembers, metThroughTraits } from '../conformance/trait-calls.ts';
 import { membersRequirementOf, traitMetBy } from '../conformance/union-traits.ts';
+import type { Instantiation } from '../instantiation.ts';
 import {
   argumentListText,
   filledTypes,

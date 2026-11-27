@@ -72,6 +72,7 @@ import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { requirementCandidate } from '../choosing/candidates.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
+import type { Instantiation } from '../instantiation.ts';
 import { admitting } from './admits.ts';
 import {
   chooseFieldGetter,
@@ -101,13 +102,6 @@ import {
   startSearch,
   type WitnessOutcome,
 } from './witness-outcomes.ts';
-
-/** A chosen function, complete: its type arguments, and the witnesses of its constraints. */
-export interface Instantiation {
-  readonly typeArguments: readonly Type[];
-  readonly substitution: Substitution;
-  readonly witnesses: Witnesses;
-}
 
 /**
  * Completes `application`: its type parameters settled, then every constraint met, its type
