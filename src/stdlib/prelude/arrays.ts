@@ -5,7 +5,7 @@
  * and those taking a function, are the prelude's code (prelude.ista).
  *
  * An array is a value, so a method taking `&self` changes it through its context
- * (runtime/natives.ts), which changes it in place only when nothing else holds it. Elements compare
+ * (runtime/natives/), which changes it in place only when nothing else holds it. Elements compare
  * with the built-in `==`.
  */
 

@@ -1,7 +1,7 @@
 /**
  * The `testing` module's natives (testing.ista, §18): function slots, waits on and reads of spawned
  * instances, and host handles, each a thin reading of the runtime's capabilities
- * (runtime/natives.ts), which own what they mean.
+ * (runtime/natives/), which own what they mean.
  *
  * An instance's state before its first commit, when it hasn't run yet, is `Running`, as it is for
  * one that is ready to.
