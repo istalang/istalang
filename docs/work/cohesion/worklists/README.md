@@ -10,7 +10,7 @@ tags: [cohesion, worklist]
 
 # Cohesion 2 work lists
 
-These lists reconcile the four research reports against `tsm.json` as committed in phase 0 (main `339d9e1b3`, scan: 376 misplaced, 37 crowded, 68 wide). Every residual hit is placed in exactly one list, as a FIX step or an ENCODE entry. Each list was replayed on a scratch copy, and its homes then scanned clean.
+These lists reconcile the four research reports against `tsm.json` as committed in phase 0 (scan: 376 misplaced, 37 crowded, 68 wide). Every hit left after phase 0 is placed in exactly one list, as a FIX step or an ENCODE entry. Each list was replayed on a scratch copy, and its homes then scanned clean. The report rows that phase 0's `tsm.json` already clears are in [phase-0-ledger.md](phase-0-ledger.md). Where reports conflicted, the ruling is written into the list that executes it, in its Conflicts section.
 
 | Phase | List | Homes |
 |---|---|---|
@@ -24,28 +24,13 @@ These lists reconcile the four research reports against `tsm.json` as committed 
 
 Each phase adds its list's ENCODE entries to `tsm.json` in the commit that makes them true, each with its reason as a comment. A phase's own homes then scan clean when it lands, and phase 6 only switches `check` on and adds the scan to verify.
 
-- An entry for a file goes in with the phase that owns the file's folder. Every syntax, `entities/` and `program/` contract belongs to phase 1, every `definition/` contract to phase 5. A list that cites another phase's entry doesn't add it again.
+- An entry for a file goes in with the phase that owns the file's folder. Every syntax, `entities/` and `program/` contract belongs to phase 1, every `definition/` contract to phase 5, except the six that phase 4 adds (phase-4.md E7–E12). A list that cites another phase's entry doesn't add it again.
 - tsm's `move`, `move-symbol` and `merge` rewrite the paths in `tsm.json`, but not in `docs/work/` or `docs/audit/` (its `mentions-exclude`). So the lists keep the paths they were written against, and a later phase maps a path through the earlier phases' reports.
 - `.dependency-cruiser.mjs` derives `checkerSurface` from `tsm.json`'s checker contracts outside `contexts/`. A new surface file is listed in `tsm.json` only.
 
-## Rulings on the lists' conflicts
+## Conventions
 
-| Raised in | Conflict | Ruling |
-|---|---|---|
-| 2 C1, 3 | `heldTypes`: move into `reach.ts`, or stay in `value-walk.ts` | Stays in `value-walk.ts`. |
-| 2 C2 | `namesMemberParameter` out of `struct-keys.ts` | Moves (phase 2), bringing `struct-keys.ts` to 10 exports. |
-| 2 C3 | `reach.ts` destination | `rules/reach.ts` (decisions.md). Phase 3's surface regroup leaves it out. |
-| 2 C4 | `program-sendability.ts` destination | `types/traits/derived/`. |
-| 2 C5, 3 | `rules=16` | Phase 2 encodes it. Phase 3 removes it, once its moves leave `rules/` at 10 entries. |
-| 2 C6, 3 | rows cleared by phase 2's units | Phase 3 doesn't encode them again. |
-| 2 C7, 3 K7 | `Lifetimes` (`rules/lifetimes/lifetimes.ts`) | `module-checks.ts` becomes a root (phase 3): it composes every module-level check. |
-| 2 | `types/type` at 24 entries | Phase 2 groups the function-type files (`function-types`, `function-qualifiers`, `function-slots`, `futures`, `mark-orders`) into `types/type/functions/` and sets `max-entries-for` to the count that results. |
-| 2 | `candidates.ts` at 13 exports | `max-exports-for` 13. Splitting it would either export its private helpers or create a runtime cycle. |
-| 3 K1 | `named-functions`, `named-candidates` | Phase 3 moves them into constructs, where their users are. Phase 2 leaves them where they are. |
-| 3 K4, K5 | `constructors-of.ts` out of `types/algebra`; `checkGetter` into `declarations/functions/` | As phase 3 lists them. |
-| 1, 3 K8 | `constantTextOf` | Moves to the checker's desugaring folder (phase 1), and phase 3's move of `desugaring/` takes it along. |
-| 1 | `scanner/characters.ts` | Moves into syntax as part of the token vocabulary (phase 1). It is not a contract. |
-| 1 | `conformance.ts` would reach 401 lines | Phase 1's step 7.1 moves the one helper it names, as its list says. |
-| 4 | root on `lowering/functions/index.ts` | Removed: it hid `code-entry.ts`'s second user. |
-| 4, 5 X1 | `definition/` contracts | Phase 5 adds them all, at its own paths. Phase 4 drops its six definition contract rows. |
-| 1 | `needsLeadingComma` (`parse.ts`) under a formatter home | Phase 5's list covers it. |
+- Run every tsm call with `-q`, then review the `mention` rows it prints. Check `docs/reuse/*`, `docs/arch/architecture.md` and `src/compiler/AGENTS.md` too, plus whatever hand edits the step names.
+- `tsm.json` keeps `docs/work/**` and `docs/audit/**` out of the path rewrites that `move`, `move-symbol`, `merge` and `rename` make, so pass no `--mentions-exclude`.
+- Give every new file a `--banner` (each step gives its gist), or write one by hand after a `move-symbol`. Delete any file a `move-symbol` leaves empty.
+- A namesake `*.test.ts` or `*.test-kit.ts` moves in the same `tsm move` as its file.

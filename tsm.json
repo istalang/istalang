@@ -52,13 +52,23 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
-      // Beneath every layer: the language's vocabulary, generic structures, text and diagnostics.
-      "src/foundation/**",
+      // Beneath every layer: the language's vocabulary, generic structures and source text.
+      "src/foundation/language/**",
+      "src/foundation/structures/**",
+      "src/foundation/text/**",
+      // The Diagnostic value, its order, the catalog every phase declares, and each phase's code block.
+      "src/foundation/diagnostics/diagnostic.ts",
+      "src/foundation/diagnostics/catalog.ts",
+      "src/foundation/diagnostics/code-blocks.ts",
+      // How a Diagnostic reads as terminal text: one home for the CLI and the test harnesses.
+      "src/foundation/diagnostics/render.ts",
       // The checker's own contracts: its entry and the contexts every check runs in.
       "src/compiler/checker/check.ts",
       "src/compiler/checker/contexts/**",
       // The checker's surface: what later phases may import of it. .dependency-cruiser.mjs derives
-      // its `checkerSurface` from the entries below (every checker contract outside contexts/).
+      // its `checkerSurface` from the entries below (every checker contract outside contexts/), so
+      // each is a plain path, and a contract here widens the surface. A module shared only inside
+      // the checker is a `unit`, never a contract.
       // A body's checked models: checked-body.ts and the records its facts answer with.
       "src/compiler/checker/surface/checked-annotation.ts",
       "src/compiler/checker/surface/checked-body.ts",
