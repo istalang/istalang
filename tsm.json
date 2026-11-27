@@ -21,18 +21,12 @@
     ],
     "root": [
       // The apps: each command wires compiler, runtime, store, clock and host for its subcommand.
-      "src/cli/cli.ts",
       "src/cli/commands/*.ts",
       // The language server composes one provider per request.
-      "src/editor/lsp/server.ts",
       "src/editor/lsp/providers/**/*.ts",
-      // Only compile knows the order of the phases.
-      "src/compiler/compile.ts",
       // Binds each module, wiring every construct's binder.
       "src/compiler/binder/module/bind-module.ts",
       "src/compiler/binder/link/index.ts",
-      // Wires the grammar categories' parsing context.
-      "src/compiler/parser/grammar/index.ts",
       // Assembles a Definition's tables, asking each table's module for its entries.
       "src/compiler/lowering/tables/tables.ts",
       // The program's checker and the program-wide passes it runs.
@@ -42,7 +36,6 @@
       // A body's checker: dispatches every construct and pass.
       "src/compiler/checker/wiring/body/body-checker/index.ts",
       "src/compiler/checker/wiring/body/body-checker/diagnose.ts",
-      "src/compiler/checker/wiring/body/body-checker/narrowing.ts",
       "src/compiler/checker/wiring/body/body-checker/roots.ts",
       // Lists every unit's records of a checked body.
       "src/compiler/checker/wiring/body/facts/recorded-body.ts",
@@ -60,7 +53,6 @@
       // The Diagnostic value, its order, the catalog every phase declares, and each phase's code block.
       "src/foundation/diagnostics/diagnostic.ts",
       "src/foundation/diagnostics/catalog.ts",
-      "src/foundation/diagnostics/code-blocks.ts",
       // How a Diagnostic reads as terminal text: one home for the CLI and the test harnesses.
       "src/foundation/diagnostics/render.ts",
       // The checker's own contracts: its entry and the contexts every check runs in.
@@ -143,34 +135,7 @@
       "src/compiler/checker/types/text/type-text.ts",
       "src/compiler/checker/types/type/well-known.ts",
       // Node, token and entity vocabularies every phase reads; the program's loading seam.
-      // The expression union every phase dispatches on, with its cross-construct readings.
-      "src/compiler/syntax/expressions/index.ts",
-      // Access nodes (§10.2–§10.4) and a qualified name read back from them.
-      "src/compiler/syntax/expressions/access/index.ts",
-      // Call nodes.
-      "src/compiler/syntax/expressions/calls/index.ts",
-      // Lambda nodes and their block form.
       "src/compiler/syntax/expressions/closures/lambdas.ts",
-      // Array and map literals, spreads, comprehensions.
-      "src/compiler/syntax/expressions/collections/index.ts",
-      // if, await and `?` nodes.
-      "src/compiler/syntax/expressions/control/index.ts",
-      // match and is nodes, and their cases.
-      "src/compiler/syntax/expressions/control/match.ts",
-      // select nodes and their cases.
-      "src/compiler/syntax/expressions/control/select.ts",
-      // Indented value nodes (§3.2).
-      "src/compiler/syntax/expressions/indented-values/index.ts",
-      // Literal nodes.
-      "src/compiler/syntax/expressions/literals/literals.ts",
-      // Template literal nodes.
-      "src/compiler/syntax/expressions/literals/templates.ts",
-      // Tuple nodes.
-      "src/compiler/syntax/expressions/literals/tuples.ts",
-      // The one operator table (architecture, Registries).
-      "src/compiler/syntax/expressions/operators/index.ts",
-      // Operator nodes.
-      "src/compiler/syntax/expressions/operators/nodes.ts",
       // Assignment operators, derived from the one table.
       "src/compiler/syntax/expressions/operators/assignments.ts",
       // Operators that call a function, derived from the one table.
@@ -179,60 +144,22 @@
       "src/compiler/syntax/expressions/operators/comparisons.ts",
       // Operator levels, derived from the one table; parser and formatter.
       "src/compiler/syntax/expressions/operators/precedence.ts",
-      // Struct literal nodes and what an item gives.
-      "src/compiler/syntax/expressions/structs/index.ts",
-      // The declaration union and the module.
-      "src/compiler/syntax/declarations/index.ts",
       // Type parameters and the generic declarations.
       "src/compiler/syntax/declarations/type-parameters.ts",
-      // Function declaration nodes.
-      "src/compiler/syntax/declarations/functions.ts",
       // Struct declaration nodes.
       "src/compiler/syntax/declarations/structs.ts",
-      // Declared field nodes.
-      "src/compiler/syntax/declarations/fields.ts",
-      // Associated type nodes (§5.2, §17.2).
-      "src/compiler/syntax/declarations/associated-types.ts",
       // Enum, trait and alias declaration nodes.
       "src/compiler/syntax/declarations/type-declarations.ts",
-      // The type node union.
-      "src/compiler/syntax/types/index.ts",
-      // Union, meet and difference type nodes.
-      "src/compiler/syntax/types/algebra.ts",
-      // Struct type nodes.
-      "src/compiler/syntax/types/structs.ts",
-      // Constraint and `any` nodes.
-      "src/compiler/syntax/types/constraints.ts",
-      // The pattern union.
-      "src/compiler/syntax/patterns/index.ts",
-      // Struct and variant pattern nodes.
-      "src/compiler/syntax/patterns/structs.ts",
-      // Statement nodes.
-      "src/compiler/syntax/statements/index.ts",
-      // Loop nodes.
-      "src/compiler/syntax/statements/loops.ts",
       // The token vocabulary.
       "src/compiler/syntax/tokens/index.ts",
-      // The punctuator list and its longest match.
-      "src/compiler/syntax/tokens/lexical/punctuators.ts",
-      // Reserved and contextual words (§2.2).
-      "src/compiler/syntax/tokens/words/keywords.ts",
       // What starts each grammar position; parser and completion key on it.
       "src/compiler/syntax/tokens/words/grammar-words.ts",
-      // What starts a type or a pattern, and variance markers.
-      "src/compiler/syntax/tokens/words/type-words.ts",
       // What follows a modifier; parser and completion.
       "src/compiler/syntax/tokens/words/followers.ts",
       // Modifier words and groups.
       "src/compiler/syntax/tokens/words/modifiers.ts",
       // A function head's qualifiers.
       "src/compiler/syntax/tokens/words/qualifiers.ts",
-      // Head forms: which modifiers a head takes, in order.
-      "src/compiler/syntax/tokens/words/head-forms.ts",
-      // SyntaxNode and SyntaxTree.
-      "src/compiler/syntax/tree/index.ts",
-      // Node, Identifier, Missing, Invalid.
-      "src/compiler/syntax/tree/node.ts",
       // Items and annotations, and where an item may stand.
       "src/compiler/syntax/items.ts",
       // The binder's output vocabulary handed to the checker: Entity and its queries.
@@ -243,8 +170,6 @@
       "src/compiler/binder/entities/implicit-parameters.ts",
       // Type, Self and variant entities.
       "src/compiler/binder/entities/types.ts",
-      // Function set entities.
-      "src/compiler/binder/entities/functions.ts",
       // Namespace entities.
       "src/compiler/binder/entities/namespaces.ts",
       // The loading core's entry and its one seam (ModuleLoader).
@@ -263,7 +188,7 @@
       "src/compiler/syntax/declarations/module-directives.ts",
       // The scanner's entry, which the parser composes.
       "src/compiler/scanner/scan.ts",
-      // The compiler's entry the apps call (cli compile-entry, the editor's workspace); it is a root too.
+      // The compiler's entry the apps call (cli compile-entry, the editor's workspace).
       "src/compiler/compile.ts",
       // The Definition IR lowering writes (architecture, Layers: definition/ is a contract).
       // Call instructions.
@@ -288,8 +213,6 @@
       "src/definition/table-ids.ts",
       // The instruction set and its readings, the IR every backend and check reads.
       "src/definition/instructions/instruction.ts",
-      // The Definition's tables and the purposes their entries serve.
-      "src/definition/tables/index.ts",
       // What a type entry tells lowering, codegen and the runtime.
       "src/definition/tables/type-facts.ts",
       // Every persisted format goes through it (AGENTS.md).
@@ -310,47 +233,29 @@
       "src/definition/values/depth.ts",
       // How a natives table spells its keys, read by the std and the primitive operations.
       "src/definition/keys/native-keys.ts",
-      // Codegen's entry and the only backend: the runtime and build emit through it.
-      "src/codegen/emit.ts",
       // The host API's vocabulary (§17.1): where an instance stands.
       "src/runtime/instance-state.ts",
       // The runtime's live start, through which live/ and the goldens start a program.
       "src/runtime/program.ts",
-      // The std's natives table, the package export `istalang/stdlib`.
-      "src/stdlib/natives.ts",
       // The std's ModuleLoader, through which project/ and the server load the std.
       "src/stdlib/stdlib-loader.ts",
-      // The project entry, through which both apps load a project.
-      "src/project/project.ts",
       // The language service's entry (architecture, workspace contract).
       "src/editor/language-service/workspace.ts",
-      // What the server and the VS Code client speak beyond LSP.
-      "src/editor/lsp/client-protocol.ts",
       // The formatter's entry, the package export `istalang/formatter`.
       "src/formatter/format.ts"
     ],
     "unit": [
       // Readings over nodes whose users span phases: one rule each, judged as one module.
-      // Type match nodes and what a case declares.
-      "src/compiler/syntax/types/type-matches.ts",
       // The parameter node and how it reads (§6.1), for every phase.
       "src/compiler/syntax/expressions/closures/parameters.ts",
       // Reading a call as the language means it (one rule, many phases).
       "src/compiler/syntax/expressions/calls/readings.ts",
-      // How a written argument reads.
-      "src/compiler/syntax/expressions/calls/arguments.ts",
-      // Which expressions are chain links (architecture, check row).
-      "src/compiler/syntax/expressions/access/chains.ts",
-      // Places as written.
-      "src/compiler/syntax/expressions/access/places.ts",
       // What an indented value builds: one rule for parser and checker.
       "src/compiler/syntax/expressions/indented-values/forms.ts",
       // A number literal's value and source, read alike everywhere.
       "src/compiler/syntax/expressions/literals/numbers.ts",
       // What a literal names and whether it builds a shared struct.
       "src/compiler/syntax/expressions/structs/built-types.ts",
-      // The role a top-level function plays (method, start, main): binder, checker, lowering and compile read one rule.
-      "src/compiler/syntax/declarations/function-roles.ts",
       // Fields read as a function's parameters (§5.2, §5.3).
       "src/compiler/syntax/declarations/field-defaults.ts",
       // Reading written types: levels, parentheses, written kinds.
@@ -365,10 +270,6 @@
       "src/compiler/syntax/statements/declared-targets.ts",
       // Walking a tree's tokens.
       "src/compiler/syntax/tokens/walk.ts",
-      // Which tokens end an operand.
-      "src/compiler/syntax/tokens/operand-ends.ts",
-      // How a slash reads.
-      "src/compiler/syntax/tokens/slash-goals.ts",
       // Character classes: scanner, parser, editor.
       "src/compiler/syntax/tokens/lexical/characters.ts",
       // Bracket pairs: parser cursor and editor.
@@ -377,10 +278,6 @@
       "src/compiler/syntax/tree/positions.ts",
       // Ordering anchored spans.
       "src/compiler/syntax/tree/span-order.ts",
-      // Traversal derived from the node vocabulary.
-      "src/compiler/syntax/tree/traversal.ts",
-      // What linking found for one module, shared by the linker's parts.
-      "src/compiler/binder/link/module-links.ts",
       // The grammar's shared rules: each module is one rule's home over its private helpers, used by
       // several categories.
       // Parselet tables keyed by the word lists, and a modifier's lookahead over the same contract.
@@ -414,16 +311,8 @@
       "src/compiler/lowering/tables/instances/entry-keys.ts",
       // An extern's key and its declared type, both persisted.
       "src/compiler/lowering/tables/keys/extern-keys.ts",
-      // Numbering entries by key on first request and lowering them from one worklist.
-      "src/compiler/lowering/tables/function-table.ts",
-      // Each kind of entry's identity, the one place the kinds' keys are told apart.
-      "src/compiler/lowering/tables/entries.ts",
       // Writing a flow as code: the one mapping from the checker's flow to instructions.
       "src/compiler/lowering/flow/writer.ts",
-      // The prelude's waiting, as flow and synthesized code call it.
-      "src/compiler/lowering/flow/waits/prelude.ts",
-      // Finding a function's written body in its declaring module's tree, for top-level and nested ones.
-      "src/compiler/lowering/functions/bodies.ts",
       // The one rule for which kind an entry runs in: its function's, or simple when it never waits.
       "src/compiler/lowering/functions/modes.ts",
       // Fits over the shared fittedArguments.
@@ -495,8 +384,6 @@
       "src/compiler/checker/types/traits/fields/struct-keys.ts",
       // Known requirements: candidates and conformance read them.
       "src/compiler/checker/resolution/conformance/known-requirements.ts",
-      // Whether a type is known enough to decide: one rule, read across the checker.
-      "src/compiler/checker/types/parts/knowing.ts",
       // How a field reads on a type: one rule, with its private lookups.
       "src/compiler/checker/types/traits/fields/field-reads.ts",
       // What a value's type guarantees of its layout: one rule.
@@ -532,8 +419,6 @@
       "src/runtime/natives/",
       // The `seed` seam: seed derivation and draws, for the host and the run.
       "src/runtime/random-draws.ts",
-      // The Clock seam, with real and manual time.
-      "src/runtime/clock.ts",
       // What every native receives and returns.
       "src/stdlib/values/",
       // Sequence positions: the index, slice and selection rules for arrays and strings.
