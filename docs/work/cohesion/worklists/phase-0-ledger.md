@@ -10,20 +10,20 @@ tags: [cohesion, worklist]
 
 # Phase 0 ledger
 
-The rows of [report.txt](../report.txt) that phase 0's `tsm.json` clears. The work lists reconcile only the hits left after it (`tsm cohesion src`: 376 misplaced, 37 crowded, 68 wide). A row is attributed to "root" when it has no matching contract or exclude: its users are composition roots, or files the scan excludes, such as sweeps and benches.
+The rows of [report.txt](../report.txt) that phase 0's `tsm.json` clears. The work lists reconcile only the hits left after it (`tsm cohesion src`: 376 misplaced, 37 crowded, 68 wide). A "root entry" row reappears when the scan runs without `root`. A "users only in excluded files" row has no user left outside tests, sweeps and benches, so nothing encodes it. Those rows are candidates for un-exporting or knip.
 
 | Home | Declaring file | Exports | Covered by |
 |---|---|---|---|
 | scripts/rewrite/passes/ | scripts/rewrite/pass.ts | insertion | exclude `test/**`, `scripts/**` |
 | scripts/rewrite/sources/ | scripts/rewrite/embedding.ts | embeddingOf, verbatim | exclude `test/**`, `scripts/**` |
 | src/cli/ | src/foundation/diagnostics/render.ts | renderDiagnostics | contract `src/foundation/diagnostics/render.ts` |
-| src/cli/commands/ | src/cli/command.ts | CommandDefinition | root (its users are composition roots or excluded files) |
-| src/cli/commands/ | src/cli/compile-entry.ts | compiledEntry | root (its users are composition roots or excluded files) |
-| src/cli/commands/ | src/cli/directory-store.ts | directoryStore | root (its users are composition roots or excluded files) |
-| src/cli/commands/ | src/cli/log-lines.ts | logLine | root (its users are composition roots or excluded files) |
-| src/cli/commands/ | src/codegen/emit.ts | builtModule | root (its users are composition roots or excluded files) |
-| src/cli/commands/ | src/definition/definition.ts | embeddedText | root (its users are composition roots or excluded files) |
-| src/cli/commands/ | src/editor/lsp/server.ts | serveLanguage | root (its users are composition roots or excluded files) |
+| src/cli/commands/ | src/cli/command.ts | CommandDefinition | users only in excluded files (not encoded) |
+| src/cli/commands/ | src/cli/compile-entry.ts | compiledEntry | root entry |
+| src/cli/commands/ | src/cli/directory-store.ts | directoryStore | root entry |
+| src/cli/commands/ | src/cli/log-lines.ts | logLine | root entry |
+| src/cli/commands/ | src/codegen/emit.ts | builtModule | root entry |
+| src/cli/commands/ | src/definition/definition.ts | embeddedText | root entry |
+| src/cli/commands/ | src/editor/lsp/server.ts | serveLanguage | root entry |
 | src/compiler/ | src/foundation/diagnostics/catalog.ts | defineDiagnostics | contract `src/foundation/diagnostics/catalog.ts` |
 | src/compiler/ | src/foundation/diagnostics/diagnostic.ts | compareDiagnostics | contract `src/foundation/diagnostics/diagnostic.ts` |
 | src/compiler/ | src/foundation/language/primitives.ts | isPrimitiveName, primitiveOnceSpelled | contract `src/foundation/language/**` |
@@ -34,35 +34,35 @@ The rows of [report.txt](../report.txt) that phase 0's `tsm.json` clears. The wo
 | src/compiler/ | src/foundation/structures/memo.ts | SequenceMemo | contract `src/foundation/structures/**` |
 | src/compiler/ | src/foundation/structures/reachable.ts | nodesReachedFrom | contract `src/foundation/structures/**` |
 | src/compiler/ | src/foundation/structures/stack.ts | withPushed | contract `src/foundation/structures/**` |
-| src/compiler/binder/link/ | src/compiler/binder/naming.ts | unresolvedName | root (its users are composition roots or excluded files) |
-| src/compiler/binder/module/ | src/compiler/binder/constructs/declarations.ts | bindDeclaration | root (its users are composition roots or excluded files) |
-| src/compiler/binder/module/ | src/compiler/binder/constructs/patterns.ts | bindPattern | root (its users are composition roots or excluded files) |
+| src/compiler/binder/link/ | src/compiler/binder/naming.ts | unresolvedName | root entry |
+| src/compiler/binder/module/ | src/compiler/binder/constructs/declarations.ts | bindDeclaration | root entry |
+| src/compiler/binder/module/ | src/compiler/binder/constructs/patterns.ts | bindPattern | root entry |
 | src/compiler/checker/ | src/foundation/language/decimal.ts | decimalKey | contract `src/foundation/language/**` |
 | src/compiler/checker/ | src/foundation/language/well-known/implicit-calls.ts | iterateFunction, disposeFunction | contract `src/foundation/language/**` |
 | src/compiler/checker/ | src/foundation/structures/reachable.ts | edgesReachedFrom | contract `src/foundation/structures/**` |
 | src/compiler/checker/ | src/foundation/structures/strongly-connected.ts | cyclicEdges | contract `src/foundation/structures/**` |
 | src/compiler/checker/constructs/ | src/compiler/checker/types/type/function-types.ts | packRestSlot | contract `src/compiler/checker/types/type/function-types.ts` |
 | src/compiler/checker/constructs/ | src/compiler/checker/types/written/named-types.ts | nominalEntityOf, chooseVariant, fieldlessStructOf | contract `src/compiler/checker/types/written/named-types.ts` |
-| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/boundary/host-boundary.ts | checkHostBoundary | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/disposal/disposal.ts | checkDisposeDeclaration | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/getters.ts | checkGetter | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/kinds/data-kinds.ts | checkDataKinds, checkConstantKinds, checkDeclaredKinds | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/kinds/signature-kinds.ts | checkSignatureKind | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/lifetimes/externs.ts | checkKeeps | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/testing.ts | checkSuite | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/declarations/ | src/compiler/checker/types/traits/struct-keys.ts | namesMemberParameter | root (its users are composition roots or excluded files) |
+| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/boundary/host-boundary.ts | checkHostBoundary | root entry |
+| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/disposal/disposal.ts | checkDisposeDeclaration | root entry |
+| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/getters.ts | checkGetter | root entry |
+| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/kinds/data-kinds.ts | checkDataKinds, checkConstantKinds, checkDeclaredKinds | root entry |
+| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/kinds/signature-kinds.ts | checkSignatureKind | root entry |
+| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/lifetimes/externs.ts | checkKeeps | root entry |
+| src/compiler/checker/constructs/declarations/ | src/compiler/checker/rules/testing.ts | checkSuite | root entry |
+| src/compiler/checker/constructs/declarations/ | src/compiler/checker/types/traits/struct-keys.ts | namesMemberParameter | root entry |
 | src/compiler/checker/constructs/declarations/functions/ | src/compiler/checker/types/written/named-types.ts | declaredOwnerOf | contract `src/compiler/checker/types/written/named-types.ts` |
-| src/compiler/checker/constructs/expressions/ | src/compiler/checker/constructs/closures/function-values.ts | checkAppliedFunction, namedFunctionsAccepted | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/expressions/ | src/compiler/checker/constructs/closures/lambdas.ts | lambdaAccepts, writtenInputs, checkLambda | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/expressions/ | src/compiler/checker/resolution/choosing/named-functions.ts | openedValue | root (its users are composition roots or excluded files) |
+| src/compiler/checker/constructs/expressions/ | src/compiler/checker/constructs/closures/function-values.ts | checkAppliedFunction, namedFunctionsAccepted | root entry |
+| src/compiler/checker/constructs/expressions/ | src/compiler/checker/constructs/closures/lambdas.ts | lambdaAccepts, writtenInputs, checkLambda | root entry |
+| src/compiler/checker/constructs/expressions/ | src/compiler/checker/resolution/choosing/named-functions.ts | openedValue | root entry |
 | src/compiler/checker/constructs/expressions/ | src/compiler/checker/types/fitting/expected.ts | takingUnfolded, expectedNominal | contract `src/compiler/checker/types/fitting/expected.ts` |
 | src/compiler/checker/constructs/expressions/control/ | src/compiler/checker/types/type/well-known.ts | resolvedThrough | contract `src/compiler/checker/types/type/well-known.ts` |
 | src/compiler/checker/constructs/expressions/literals/ | src/compiler/checker/types/fitting/expected.ts | expectedTuple | contract `src/compiler/checker/types/fitting/expected.ts` |
 | src/compiler/checker/constructs/patterns/exhaustiveness/ | src/compiler/checker/types/algebra/index.ts | sampleOf | contract `src/compiler/checker/types/algebra/index.ts` |
 | src/compiler/checker/constructs/patterns/walk/ | src/compiler/checker/surface/checked-pattern.ts | neverTest | contract `src/compiler/checker/surface/checked-pattern.ts` |
 | src/compiler/checker/constructs/patterns/walk/kinds/ | src/foundation/language/well-known/implicit-calls.ts | arrayPatternFunctions | contract `src/foundation/language/**` |
-| src/compiler/checker/constructs/statements/ | src/compiler/checker/constructs/closures/nested-functions.ts | checkLocalFunction | root (its users are composition roots or excluded files) |
-| src/compiler/checker/constructs/statements/ | src/compiler/checker/rules/disposal/must-use.ts | checkDrop | root (its users are composition roots or excluded files) |
+| src/compiler/checker/constructs/statements/ | src/compiler/checker/constructs/closures/nested-functions.ts | checkLocalFunction | root entry |
+| src/compiler/checker/constructs/statements/ | src/compiler/checker/rules/disposal/must-use.ts | checkDrop | root entry |
 | src/compiler/checker/contexts/ | src/compiler/checker/surface/resolved-call.ts | witnessCallsOf | contract `src/compiler/checker/surface/resolved-call.ts` |
 | src/compiler/checker/desugaring/ | src/compiler/checker/contexts/synthesized.ts | synthesized, bound | contract `src/compiler/checker/contexts/**` |
 | src/compiler/checker/desugaring/ | src/foundation/language/well-known/implicit-calls.ts | templateFunctions, panicFunction | contract `src/foundation/language/**` |
@@ -100,100 +100,100 @@ The rows of [report.txt](../report.txt) that phase 0's `tsm.json` clears. The wo
 | src/compiler/checker/types/type/ | src/foundation/language/well-known/index.ts | Sendability | contract `src/foundation/language/**` |
 | src/compiler/checker/types/written/ | src/compiler/checker/types/type/computed-types.ts | ownAssociatedType | contract `src/compiler/checker/types/type/computed-types.ts` |
 | src/compiler/checker/types/written/ | src/compiler/checker/types/type/function-types.ts | sendOf, fnType | contract `src/compiler/checker/types/type/function-types.ts` |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/closures/functions.ts | FunctionScopes | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/closures/value-calls.ts | ValueCalls | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/expressions/access/member-access.ts | FieldReads | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/expressions/access/optionals.ts | OptionalChains | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/expressions/collections/collections.ts | CollectionForms | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/expressions/structs/literal-sources.ts | StructLiterals | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/patterns/matching.ts | CheckedPatterns | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/statements/loops.ts | LabelTargets | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/desugaring/index.ts | Desugarings | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/resolution/applying/implicit.ts | ImplicitCalls | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/resolution/calls/call-records.ts | CallRecords | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/ | src/compiler/checker/rules/flow/flow-decisions.ts | FlowDecisions | root (its users are composition roots or excluded files) |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/closures/functions.ts | FunctionScopes | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/closures/value-calls.ts | ValueCalls | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/expressions/access/member-access.ts | FieldReads | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/expressions/access/optionals.ts | OptionalChains | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/expressions/collections/collections.ts | CollectionForms | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/expressions/structs/literal-sources.ts | StructLiterals | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/patterns/matching.ts | CheckedPatterns | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/constructs/statements/loops.ts | LabelTargets | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/desugaring/index.ts | Desugarings | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/resolution/applying/implicit.ts | ImplicitCalls | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/resolution/calls/call-records.ts | CallRecords | root entry |
+| src/compiler/checker/wiring/body/ | src/compiler/checker/rules/flow/flow-decisions.ts | FlowDecisions | root entry |
 | src/compiler/checker/wiring/body/ | src/compiler/checker/types/type/computed-types.ts | formDecidedBy | contract `src/compiler/checker/types/type/computed-types.ts` |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/closures/blocks.ts | implicitParameterUse | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/closures/function-scope.ts | rootScope | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/closures/lambdas.ts | inferLambda | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/declarations/functions/parameters.ts | defaultsBody | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/expressions/expressions.ts | expressionHandlers | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/expressions/postponed.ts | postponed, postponedAdmits, memberBuilt | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/loops/iteration.ts | Iterations | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/statements/statements.ts | checkBlock, statementHandlers | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/statements/variables.ts | initializedType, VariableScope | root (its users are composition roots or excluded files) |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/closures/blocks.ts | implicitParameterUse | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/closures/function-scope.ts | rootScope | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/closures/lambdas.ts | inferLambda | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/declarations/functions/parameters.ts | defaultsBody | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/expressions/expressions.ts | expressionHandlers | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/expressions/postponed.ts | postponed, postponedAdmits, memberBuilt | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/loops/iteration.ts | Iterations | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/statements/statements.ts | checkBlock, statementHandlers | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/constructs/statements/variables.ts | initializedType, VariableScope | root entry |
 | src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/contexts/passes.ts | keyBinding | contract `src/compiler/checker/contexts/**` |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/annotations/uses.ts | noteFunctionUses | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/disposal/disposal.ts | checkDisposeUses | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/disposal/dropped.ts | checkDropped | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/narrowing/index.ts | BodyNarrowing | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/placeholders.ts | freshPartOf | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/testing.ts | checkTestingCalls | root (its users are composition roots or excluded files) |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/annotations/uses.ts | noteFunctionUses | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/disposal/disposal.ts | checkDisposeUses | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/disposal/dropped.ts | checkDropped | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/narrowing/index.ts | BodyNarrowing | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/placeholders.ts | freshPartOf | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/rules/testing.ts | checkTestingCalls | root entry |
 | src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/surface/checked-field.ts | storedFieldName | contract `src/compiler/checker/surface/checked-field.ts` |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/body-kinds.ts | ownScopeOf | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/body-scopes.ts | BodyScopes | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/facts/record-settling.ts | settlingBy | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/facts/recorded-body.ts | unitsRecorded | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/reported-fits.ts | reportedFit | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/written-field-names.ts | writtenFieldNames | root (its users are composition roots or excluded files) |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/body-kinds.ts | ownScopeOf | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/body-scopes.ts | BodyScopes | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/facts/record-settling.ts | settlingBy | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/facts/recorded-body.ts | unitsRecorded | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/reported-fits.ts | reportedFit | root entry |
+| src/compiler/checker/wiring/body/body-checker/ | src/compiler/checker/wiring/body/written-field-names.ts | writtenFieldNames | root entry |
 | src/compiler/checker/wiring/body/facts/ | src/compiler/checker/surface/denotation.ts | listedFacts | contract `src/compiler/checker/surface/denotation.ts` |
 | src/compiler/checker/wiring/body/facts/ | src/compiler/checker/types/parts/substitution.ts | substituteKept | contract `src/compiler/checker/types/parts/substitution.ts` |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/aliases/index.ts | Aliases | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/constants.ts | ConstantChecks | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/context-constants.ts | ContextConstantChecks | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/functions/functions.ts | FunctionChecks | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/functions/parameters.ts | Parameters | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/functions/statics.ts | StaticFunctions | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/layout/index.ts | Layouts | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/module-checks.ts | ModuleChecks | root (its users are composition roots or excluded files) |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/aliases/index.ts | Aliases | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/constants.ts | ConstantChecks | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/context-constants.ts | ContextConstantChecks | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/functions/functions.ts | FunctionChecks | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/functions/parameters.ts | Parameters | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/functions/statics.ts | StaticFunctions | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/layout/index.ts | Layouts | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/constructs/declarations/module-checks.ts | ModuleChecks | root entry |
 | src/compiler/checker/wiring/program/ | src/compiler/checker/contexts/synthesized.ts | withSynthesizedNames | contract `src/compiler/checker/contexts/**` |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/lookup/lookup.ts | Lookup | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/conformance/conformance.ts | rootSearches | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/conformance/met-instantiations/index.ts | searchMetInstantiation, proposedInstantiations | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/conformance/root-goals.ts | programRootGoals | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/conformance/trait-objects.ts | traitObjectsOf, membership | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/type-matches/type-matches.ts | TypeMatchReductions | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/boundary/json-forms.ts | JsonForms | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/lifetimes/externs.ts | externHeldOf, keepsOf | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/narrowing/loop-turns.ts | settledChecks | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/parametricity/opaque-parameters.ts | opaqueParametersQuery | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/testing.ts | mockedFunctionsQuery | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/algebra/questions.ts | algebraTables | root (its users are composition roots or excluded files) |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/lookup/lookup.ts | Lookup | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/conformance/conformance.ts | rootSearches | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/conformance/met-instantiations/index.ts | searchMetInstantiation, proposedInstantiations | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/conformance/root-goals.ts | programRootGoals | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/conformance/trait-objects.ts | traitObjectsOf, membership | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/resolution/type-matches/type-matches.ts | TypeMatchReductions | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/boundary/json-forms.ts | JsonForms | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/lifetimes/externs.ts | externHeldOf, keepsOf | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/narrowing/loop-turns.ts | settledChecks | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/parametricity/opaque-parameters.ts | opaqueParametersQuery | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/rules/testing.ts | mockedFunctionsQuery | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/algebra/questions.ts | algebraTables | root entry |
 | src/compiler/checker/wiring/program/ | src/compiler/checker/types/marks/function-kinds.ts | functionKindOf | contract `src/compiler/checker/types/marks/function-kinds.ts` |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/any-types.ts | resolveAnyType | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/associated-types.ts | associatedTypeOf | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/constraint-implication.ts | traitsImply | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/data-kind.ts | boundKindsOf | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/fields/mapped-fields.ts | mappedTypeOf | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/member-bounds.ts | associatedMemberUnion | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/variance/variance.ts | varianceOf | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/types/written/literal-key.ts | literalKey | root (its users are composition roots or excluded files) |
-| src/compiler/checker/wiring/program/ | src/compiler/checker/wiring/body/body-checker/index.ts | BodyChecker | root (its users are composition roots or excluded files) |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/any-types.ts | resolveAnyType | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/associated-types.ts | associatedTypeOf | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/constraint-implication.ts | traitsImply | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/data-kind.ts | boundKindsOf | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/fields/mapped-fields.ts | mappedTypeOf | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/traits/member-bounds.ts | associatedMemberUnion | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/variance/variance.ts | varianceOf | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/types/written/literal-key.ts | literalKey | root entry |
+| src/compiler/checker/wiring/program/ | src/compiler/checker/wiring/body/body-checker/index.ts | BodyChecker | root entry |
 | src/compiler/checker/wiring/program/ | src/foundation/structures/stack.ts | withEmptied | contract `src/foundation/structures/**` |
 | src/compiler/lowering/ | src/foundation/language/well-known/index.ts | runtimeModule | contract `src/foundation/language/**` |
 | src/compiler/lowering/ | src/foundation/language/well-known/jobs.ts | jobFunctions | contract `src/foundation/language/**` |
-| src/compiler/lowering/functions/ | src/compiler/lowering/calls/closed-calls.ts | closeCallWithin | root (its users are composition roots or excluded files) |
+| src/compiler/lowering/functions/ | src/compiler/lowering/calls/closed-calls.ts | closeCallWithin | root entry |
 | src/compiler/lowering/functions/fits/ | src/foundation/language/well-known/implicit-calls.ts | partConversionFunctions | contract `src/foundation/language/**` |
 | src/compiler/lowering/synthesized/boundary/ | src/compiler/checker/types/type/function-types.ts | isSendableFunction | contract `src/compiler/checker/types/type/function-types.ts` |
 | src/compiler/lowering/synthesized/boundary/ | src/foundation/language/well-known/implicit-calls.ts | hostFutureFunction | contract `src/foundation/language/**` |
-| src/compiler/lowering/tables/ | src/compiler/lowering/calls/closed-calls.ts | leavesOut | root (its users are composition roots or excluded files) |
-| src/compiler/lowering/tables/ | src/compiler/lowering/declared-types.ts | declaredTypesOf | root (its users are composition roots or excluded files) |
+| src/compiler/lowering/tables/ | src/compiler/lowering/calls/closed-calls.ts | leavesOut | root entry |
+| src/compiler/lowering/tables/ | src/compiler/lowering/declared-types.ts | declaredTypesOf | root entry |
 | src/compiler/lowering/values/ | src/compiler/checker/surface/checked-field.ts | fieldGetterAmong | contract `src/compiler/checker/surface/checked-field.ts` |
 | src/compiler/scanner/ | src/foundation/language/time-units.ts | millisecondsPerDay | contract `src/foundation/language/**` |
 | src/compiler/syntax/declarations/ | src/foundation/language/starts.ts | isMainShaped | contract `src/foundation/language/**` |
 | src/editor/language-service/ | src/compiler/checker/types/text/type-text.ts | writtenAndNamedText | contract `src/compiler/checker/types/text/type-text.ts` |
 | src/editor/language-service/navigation/ | src/foundation/language/well-known/codecs.ts | codecFunctions | contract `src/foundation/language/**` |
-| src/editor/lsp/providers/ | src/editor/language-service/alias-spellings.ts | aliasFixesIn | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/ | src/editor/language-service/completion/triggers.ts | completionTriggers | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/ | src/editor/language-service/hover.ts | hoverAt | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/ | src/editor/language-service/signatures/signature-help.ts | signatureHelpAt | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/ | src/editor/lsp/client-protocol.ts | openLocationTarget | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/ | src/editor/lsp/locations.ts | spanOf, documentOffset | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/ | src/stdlib/stdlib-loader.ts | stdSourceOf, importableStdModules | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/navigation/ | src/editor/language-service/navigation/rename.ts | renameEdits | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/navigation/ | src/editor/lsp/locations.ts | locationOf | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/outline/ | src/editor/language-service/outline/folding.ts | foldingRangesOf | root (its users are composition roots or excluded files) |
-| src/editor/lsp/providers/outline/ | src/editor/language-service/outline/symbols.ts | symbolsOf | root (its users are composition roots or excluded files) |
+| src/editor/lsp/providers/ | src/editor/language-service/alias-spellings.ts | aliasFixesIn | root entry |
+| src/editor/lsp/providers/ | src/editor/language-service/completion/triggers.ts | completionTriggers | root entry |
+| src/editor/lsp/providers/ | src/editor/language-service/hover.ts | hoverAt | root entry |
+| src/editor/lsp/providers/ | src/editor/language-service/signatures/signature-help.ts | signatureHelpAt | root entry |
+| src/editor/lsp/providers/ | src/editor/lsp/client-protocol.ts | openLocationTarget | root entry |
+| src/editor/lsp/providers/ | src/editor/lsp/locations.ts | spanOf, documentOffset | root entry |
+| src/editor/lsp/providers/ | src/stdlib/stdlib-loader.ts | stdSourceOf, importableStdModules | root entry |
+| src/editor/lsp/providers/navigation/ | src/editor/language-service/navigation/rename.ts | renameEdits | root entry |
+| src/editor/lsp/providers/navigation/ | src/editor/lsp/locations.ts | locationOf | root entry |
+| src/editor/lsp/providers/outline/ | src/editor/language-service/outline/folding.ts | foldingRangesOf | root entry |
+| src/editor/lsp/providers/outline/ | src/editor/language-service/outline/symbols.ts | symbolsOf | root entry |
 | src/runtime/testing/ | src/foundation/language/well-known/jobs.ts | jobWaypoint | contract `src/foundation/language/**` |
 | src/stdlib/strings/ | src/foundation/text/code-points.ts | codePointCount, codePointAtPosition, codePointSlice | contract `src/foundation/text/**` |
 | test/golden/ | test/corpus/spec-examples.ts | specCode | exclude `test/**`, `scripts/**` |
