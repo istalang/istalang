@@ -7,7 +7,8 @@
  */
 
 import { type NativeKeys, parameterKey, referenceKey } from '../../definition/extern-key.ts';
-import { mapValueOf, type Value } from '../../definition/values/values.ts';
+import { mapValueOf } from '../../definition/values/kinds.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';

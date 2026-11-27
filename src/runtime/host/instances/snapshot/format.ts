@@ -20,7 +20,7 @@ import { contentHashText } from '../../../../definition/formats/binary-format.ts
 import { defineFormat } from '../../../../definition/formats/format.ts';
 import { count, label, register as registerIndex } from '../../../../definition/operands.ts';
 import { bindingId, functionId, objectId, typeId } from '../../../../definition/table-ids.ts';
-import { externPayload, integer, value } from '../../../../definition/values/values.ts';
+import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
 
 const step = z.tuple([z.enum(['elements', 'fields']), count]);
 

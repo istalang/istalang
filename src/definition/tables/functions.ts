@@ -26,7 +26,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { type InstructionOf, instruction } from '../instructions/instruction.ts';
 import { type Label, type Register, span } from '../operands.ts';
 import { type FunctionId, functionId, moduleId } from '../table-ids.ts';
-import { value } from '../values/values.ts';
+import { value } from '../values/on-disk.ts';
 import { typeReference } from './types.ts';
 
 const common = {

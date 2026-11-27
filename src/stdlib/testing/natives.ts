@@ -15,7 +15,8 @@ import {
 } from '../../definition/extern-key.ts';
 import { namedType } from '../../definition/values/declared-values.ts';
 import { instanceNameOf } from '../../definition/values/instance-handles.ts';
-import { closureOf, type Value } from '../../definition/values/values.ts';
+import { closureOf } from '../../definition/values/kinds.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithInstances, WithTesting } from '../../runtime/natives/instance-capabilities.ts';

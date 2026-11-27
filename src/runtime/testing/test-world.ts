@@ -21,7 +21,8 @@
 import type { EmittedProgram } from '../../codegen/emit.ts';
 import type { TypeId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { externValue, type Value } from '../../definition/values/values.ts';
+import { externValue } from '../../definition/values/kinds.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { jobWaypoint } from '../../foundation/language/well-known/jobs.ts';
 import type { Clock } from '../clock.ts';
 import { DurableWorld } from '../host/durable-world.ts';

@@ -29,15 +29,10 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { decodeJson, encodeJson, NestingError } from '../formats/codec.ts';
 import type { TypeId } from '../table-ids.ts';
 import { hasRole, type TypeDefinition, type TypeReference } from '../tables/types.ts';
+import { maximumDepth } from './depth.ts';
 import { closureFreeMap } from './equality.ts';
-import {
-  type CompositeValue,
-  elementsOf,
-  isComposite,
-  mapValueOf,
-  maximumDepth,
-  type Value,
-} from './values.ts';
+import { elementsOf, mapValueOf } from './kinds.ts';
+import { type CompositeValue, isComposite, type Value } from './values.ts';
 
 /** A member of `Json`, by what its values are. */
 type JsonMember = 'None' | 'Bool' | 'Int' | 'Float' | 'String' | 'Array' | 'Map';

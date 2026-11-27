@@ -11,13 +11,10 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { depthOf, maximumDepth } from '../../../../definition/values/depth.ts';
+import { handleTo } from '../../../../definition/values/kinds.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
-import {
-  depthOf,
-  handleTo,
-  maximumDepth,
-  type Value,
-} from '../../../../definition/values/values.ts';
+import type { Value } from '../../../../definition/values/values.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Instance } from '../../../run/instances/instances.ts';
 import { Cell } from '../../../run/objects/cell.ts';

@@ -19,7 +19,7 @@
  */
 
 import { z } from 'zod';
-import { maximumDepth } from '../values/values.ts';
+import { maximumDepth } from '../values/depth.ts';
 import { decodeJson, encodeJson, jsonDepth, NestingError } from './codec.ts';
 
 /** How many levels a value's own level takes at most: a map's entry pair, its entry list, the map. */

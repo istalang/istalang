@@ -18,13 +18,7 @@ import { type MapOf, ValueSemantics } from '../../foundation/language/values/ind
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { encodeJson } from '../formats/codec.ts';
 import { bodyOf, type FunctionDefinition } from '../tables/functions.ts';
-import {
-  type CompositeValue,
-  childValues,
-  isComposite,
-  samePayload,
-  type Value,
-} from './values.ts';
+import { type CompositeValue, childValues, isComposite, type Value } from './values.ts';
 
 export type MapValue = MapOf<Value>;
 
@@ -100,4 +94,12 @@ function headKey(value: CompositeValue, body: (index: number) => number): string
     default:
       return value.kind;
   }
+}
+
+/**
+ * Whether two extern payloads are one value: one canonical JSON text (../formats/codec.ts), since a
+ * snapshot round trip rebuilds every object a payload holds and decodes a safe bigint as a number.
+ */
+function samePayload(first: unknown, second: unknown): boolean {
+  return first === second || encodeJson(first) === encodeJson(second);
 }

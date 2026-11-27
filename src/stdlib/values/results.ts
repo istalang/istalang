@@ -13,7 +13,8 @@ import {
   structOf,
   typeArgumentOf,
 } from '../../definition/values/declared-values.ts';
-import { externValue, type Value } from '../../definition/values/values.ts';
+import { externValue } from '../../definition/values/kinds.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext } from '../../runtime/natives/index.ts';
 

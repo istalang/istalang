@@ -17,7 +17,8 @@
 
 import { outcomeEncoderOf } from '../../definition/tables/types.ts';
 import { instanceHandle } from '../../definition/values/instance-handles.ts';
-import { externValue, type Value } from '../../definition/values/values.ts';
+import { externValue } from '../../definition/values/kinds.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
