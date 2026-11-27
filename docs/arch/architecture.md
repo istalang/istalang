@@ -405,7 +405,7 @@ editor/language-service · formatter     tooling, with packages; language-servic
 project                                 a project on disk: its sources and the loaders reading them
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
 compiler/compile ─▶ alias-rewrites ─▶ checker · program
-codegen ─▶ live ─▶ runtime seams · stdlib    compiled JavaScript: live reaches natives, clock, refusals and boundary, and the run, the only runtime
+codegen ─▶ live ─▶ runtime seams · stdlib    compiled JavaScript: live reaches natives, clock, refusals and host/boundary, and the run, the only runtime
 runtime ─▶ definition ◀─ lowering       runtime never imports compiler/
 stdlib ─▶ program (loader seam) · runtime native seam · definition values (==, map keys: definition/values/equality.ts)
 foundation/text · diagnostics           vocabularies every phase uses; definition/ and the runtime may use text/ for positions

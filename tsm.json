@@ -264,7 +264,7 @@
       "src/definition/references.ts",
       // Primitive operations.
       "src/definition/instructions/primitive-ops.ts",
-      // The type table and what an entry tells lowering, codegen and the runtime.
+      // The persisted type table's shapes.
       "src/definition/tables/types.ts",
       // The persisted key number (docs/arch/definition.md, Names).
       "src/definition/keys/function-keys.ts",
