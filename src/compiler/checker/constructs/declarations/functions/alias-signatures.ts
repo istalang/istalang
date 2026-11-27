@@ -6,7 +6,7 @@ import {
   type TypeParameter,
   typeParametersOf,
 } from '../../../../syntax/declarations/type-parameters.ts';
-import { awaits } from '../../../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../../../syntax/tokens/words/qualifiers.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { kindOfFunction } from '../../../types/marks/function-kinds.ts';

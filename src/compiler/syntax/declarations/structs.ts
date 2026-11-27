@@ -4,7 +4,7 @@
  */
 
 import type { Annotatable } from '../items.ts';
-import type { ModifierWord } from '../tokens/modifiers.ts';
+import type { ModifierWord } from '../tokens/words/modifiers.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { AssociatedType } from './associated-types.ts';
 import type { DeclaredField } from './fields.ts';

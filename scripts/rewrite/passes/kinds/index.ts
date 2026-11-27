@@ -18,7 +18,7 @@ import type { Lambda } from '../../../../src/compiler/syntax/expressions/closure
 import {
   awaits,
   type FunctionQualifiers,
-} from '../../../../src/compiler/syntax/tokens/modifiers.ts';
+} from '../../../../src/compiler/syntax/tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../../../src/compiler/syntax/tree/index.ts';
 import { lastName } from '../../../../src/compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../src/compiler/syntax/tree/positions.ts';

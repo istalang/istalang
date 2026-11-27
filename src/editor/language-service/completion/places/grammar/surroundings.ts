@@ -13,7 +13,7 @@ import { isDefaultOf } from '../../../../../compiler/syntax/declarations/fields.
 import { isBlockLambda } from '../../../../../compiler/syntax/expressions/closures/lambdas.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/loops.ts';
 import { leadsFunctionBody } from '../../../../../compiler/syntax/statements/readings.ts';
-import { awaits } from '../../../../../compiler/syntax/tokens/modifiers.ts';
+import { awaits } from '../../../../../compiler/syntax/tokens/words/qualifiers.ts';
 import {
   bodyOf,
   type SyntaxNode,

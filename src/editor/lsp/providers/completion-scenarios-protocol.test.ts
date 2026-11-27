@@ -18,7 +18,10 @@ import {
   HoverRequest,
 } from 'vscode-languageserver/node';
 import { corpusDirectory } from '../../../../test/corpus/programs.ts';
-import { identifierRunEnd, isIdentifierStart } from '../../../compiler/scanner/characters.ts';
+import {
+  identifierRunEnd,
+  isIdentifierStart,
+} from '../../../compiler/syntax/tokens/lexical/characters.ts';
 import { completionClient } from './completion-scenarios.test-kit.ts';
 
 const extension = new URL('../../../../.vscode/extensions/ista/', import.meta.url);

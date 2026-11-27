@@ -32,7 +32,7 @@ import {
 } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { operatorLevels } from '../../../syntax/expressions/operators/precedence.ts';
-import { clauseWordsAfterOperand } from '../../../syntax/tokens/grammar-words.ts';
+import { clauseWordsAfterOperand } from '../../../syntax/tokens/words/grammar-words.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { isMissingName } from '../../../syntax/tree/node.ts';
 import { bodyChildrenOf } from '../../../syntax/tree/traversal.ts';

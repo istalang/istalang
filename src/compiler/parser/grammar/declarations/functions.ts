@@ -21,7 +21,8 @@
 import type { Span } from '../../../../foundation/text/span.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Block } from '../../../syntax/statements/index.ts';
-import { headForms, qualifiersOf } from '../../../syntax/tokens/modifiers.ts';
+import { headForms } from '../../../syntax/tokens/words/head-forms.ts';
+import { qualifiersOf } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { type MisplacedGetter, parserDiagnostics } from '../../diagnostics.ts';
 import { parseDocstringBelow } from '../../layout/bodies.ts';

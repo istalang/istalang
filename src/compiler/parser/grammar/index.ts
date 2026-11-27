@@ -6,8 +6,8 @@
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { SourceText } from '../../../foundation/text/source-text.ts';
 import type { ScanResult, Token } from '../../syntax/tokens/index.ts';
+import { unclosedBracketEnds } from '../../syntax/tokens/lexical/brackets.ts';
 import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
-import { unclosedBracketEnds } from '../cursor/brackets.ts';
 import { Cursor } from '../cursor/index.ts';
 import { type Grammar, Parser } from '../parser.ts';
 import { parseTopLevelDeclaration } from './declarations/declaration.ts';

@@ -1,6 +1,6 @@
 /**
  * Statements (§7.1, §11.1, §16), dispatched on their first token: a word of `statementWords`
- * (syntax/tokens/grammar-words.ts), or else a name or an expression.
+ * (syntax/tokens/words/grammar-words.ts), or else a name or an expression.
  *
  * Two kinds of first token need a look further ahead:
  * - A function's head (`fn`, `async fn`, ../parts/heads.ts) starts a local function when a name
@@ -21,7 +21,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { isAssignmentOperator } from '../../../syntax/expressions/operators/assignments.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import { destructures, isTarget } from '../../../syntax/statements/targets.ts';
-import type { StatementWord } from '../../../syntax/tokens/grammar-words.ts';
+import type { StatementWord } from '../../../syntax/tokens/words/grammar-words.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';

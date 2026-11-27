@@ -18,7 +18,6 @@ import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { TemplateLiteral } from '../../syntax/expressions/literals/templates.ts';
-import { constantTextOf } from '../../syntax/expressions/literals/templates.ts';
 import { spanAcross } from '../../syntax/tree/positions.ts';
 import { endOf } from '../../syntax/tree/span-order.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
@@ -103,4 +102,11 @@ function valueAt(template: TemplateLiteral, span: StringLiteral['span']): Expres
   return template.values.find(
     (value) => value.span.from === span.from && value.span.to === span.to,
   );
+}
+
+/** The text `template` is when it has no values or tag; undefined otherwise. */
+function constantTextOf(template: TemplateLiteral): string | undefined {
+  return template.tag === undefined && template.values.length === 0
+    ? (template.texts[0]?.value ?? '')
+    : undefined;
 }

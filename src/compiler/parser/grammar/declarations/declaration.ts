@@ -3,8 +3,8 @@
  * (§13.1).
  *
  * The dispatch tables cover the declarations that have a word of their own (`declarationWords`,
- * syntax/tokens/grammar-words.ts). Functions and `const` are statements as well (a local `fn`, a
- * local `const`). Which item may stand where is decided once, for modules and blocks alike
+ * syntax/tokens/words/grammar-words.ts). Functions and `const` are statements as well (a local
+ * `fn`, a local `const`). Which item may stand where is decided once, for modules and blocks alike
  * (syntax/items.ts, grammar/parts/blocks.ts).
  *
  * `struct` and `type` start a declaration only when a name follows: `struct{…}` is an anonymous
@@ -21,13 +21,9 @@ import type {
   Declaration,
   Module,
 } from '../../../syntax/declarations/index.ts';
-import type { DeclarationWord } from '../../../syntax/tokens/grammar-words.ts';
-import {
-  groupIn,
-  type HeadForm,
-  headForms,
-  type ModifierWord,
-} from '../../../syntax/tokens/modifiers.ts';
+import type { DeclarationWord } from '../../../syntax/tokens/words/grammar-words.ts';
+import { groupIn, type HeadForm, headForms } from '../../../syntax/tokens/words/head-forms.ts';
+import type { ModifierWord } from '../../../syntax/tokens/words/modifiers.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { attachAnnotations } from '../../layout/annotations.ts';

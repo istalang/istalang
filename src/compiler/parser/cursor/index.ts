@@ -17,8 +17,8 @@
  * Regions nest. A region also records the closer that ends it, so recovery knows which closing
  * brackets belong to enclosing constructs and must not be consumed. A region without a closer of
  * its own keeps the closer of the region it sits in, since that closer also ends it. A bracket no
- * closer matches ends where recovery decides (brackets.ts), as at a line break no layout
- * crosses, and so does every region inside it.
+ * closer matches ends where recovery decides (../../syntax/tokens/lexical/brackets.ts), as at a
+ * line break no layout crosses, and so does every region inside it.
  *
  * There is one view of the stream: `token`, `kind`, `advance` and `eat` all stop at a line break,
  * as they stop at the end. The only way past a line break is `crossLineBreak`, which only the
@@ -37,14 +37,14 @@
 import { withPushed } from '../../../foundation/structures/stack.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
-import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
 import {
   type BracketOpener,
   bracketClosers,
   type Closer,
   type Opener,
   openers,
-} from './brackets.ts';
+} from '../../syntax/tokens/lexical/brackets.ts';
+import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
 import {
   angleListRegion,
   blockBracesRegion,

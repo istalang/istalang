@@ -15,7 +15,7 @@ import type {
   TypeParameter,
 } from '../../../syntax/declarations/type-parameters.ts';
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
-import type { VarianceMarker } from '../../../syntax/tokens/grammar-words.ts';
+import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';

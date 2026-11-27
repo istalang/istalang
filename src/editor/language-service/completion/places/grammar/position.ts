@@ -21,16 +21,19 @@
 import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/calls/readings.ts';
 import { moduleItemWords } from '../../../../../compiler/syntax/items.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/loops.ts';
+import type { Token } from '../../../../../compiler/syntax/tokens/index.ts';
+import { endsOperand } from '../../../../../compiler/syntax/tokens/operand-ends.ts';
 import {
   followers,
-  infixWords,
   type Modifier,
   topLevelFollowers,
+} from '../../../../../compiler/syntax/tokens/words/followers.ts';
+import {
+  infixWords,
   type Word,
-} from '../../../../../compiler/syntax/tokens/grammar-words.ts';
-import { isKeyword, type Token } from '../../../../../compiler/syntax/tokens/index.ts';
-import { isModifierWord } from '../../../../../compiler/syntax/tokens/modifiers.ts';
-import { endsOperand } from '../../../../../compiler/syntax/tokens/operand-ends.ts';
+} from '../../../../../compiler/syntax/tokens/words/grammar-words.ts';
+import { isKeyword } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
+import { isModifierWord } from '../../../../../compiler/syntax/tokens/words/modifiers.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../../../../compiler/syntax/tree/node.ts';
 import { childrenOf, extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';

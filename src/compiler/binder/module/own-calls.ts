@@ -9,7 +9,7 @@ import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { isMain } from '../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
-import { awaits } from '../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { binderDiagnostics } from '../diagnostics.ts';

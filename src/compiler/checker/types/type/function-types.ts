@@ -23,11 +23,8 @@ import {
   type Sendability,
   sendabilities,
 } from '../../../../foundation/language/well-known/index.ts';
-import {
-  awaits,
-  type FunctionQualifiers,
-  type Modifiers,
-} from '../../../syntax/tokens/modifiers.ts';
+import type { Modifiers } from '../../../syntax/tokens/words/modifiers.ts';
+import { awaits, type FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
 import { unfolded } from './computed-types.ts';
 import {
   type FunctionType,

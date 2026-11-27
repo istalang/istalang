@@ -1,7 +1,7 @@
 /**
  * Parselet tables keyed by the words a grammar position dispatches on
- * (syntax/tokens/grammar-words.ts), typed so a table and its position's list agree both ways: a
- * listed word with no parselet, or a parselet for a word the list lacks, fails to compile.
+ * (syntax/tokens/words/grammar-words.ts), typed so a table and its position's list agree both ways:
+ * a listed word with no parselet, or a parselet for a word the list lacks, fails to compile.
  * Completion offers the lists, so what a table takes is what completion offers, with no second list
  * to keep in step.
  *
@@ -14,8 +14,9 @@
  *   (`followsModifier`).
  */
 
-import { followers, type KeywordModifier, type Word } from '../../syntax/tokens/grammar-words.ts';
-import type { ContextualWord, Keyword } from '../../syntax/tokens/index.ts';
+import { followers, type KeywordModifier } from '../../syntax/tokens/words/followers.ts';
+import type { Word } from '../../syntax/tokens/words/grammar-words.ts';
+import type { ContextualWord, Keyword } from '../../syntax/tokens/words/keywords.ts';
 import type { CursorKind } from '../cursor/index.ts';
 import type { Parser } from '../parser.ts';
 

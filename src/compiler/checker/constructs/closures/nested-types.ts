@@ -12,7 +12,7 @@
  *   (rules/kinds/signature-kinds.ts).
  */
 
-import { awaits, type FunctionQualifiers } from '../../../syntax/tokens/modifiers.ts';
+import { awaits, type FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';

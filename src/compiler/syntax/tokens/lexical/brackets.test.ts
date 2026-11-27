@@ -1,16 +1,16 @@
 /**
  * Bracket pairing as properties over generated layouts: brackets that all pair are read by bracket
  * alone, whatever their indentation, and any soup pairs into well-formed groups, each bracket left
- * open ending after its opener. Where an indentation decides is shown by recovery.test.ts, through
- * the trees the parser builds.
+ * open ending after its opener. Where an indentation decides is shown by
+ * ../../../parser/cursor/recovery.test.ts, through the trees the parser builds.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { lineMapOf } from '../../../foundation/text/line-map.ts';
-import { createSourceText } from '../../../foundation/text/source-text.ts';
-import type { Token } from '../../syntax/tokens/index.ts';
-import { scan } from '../parse.ts';
+import { lineMapOf } from '../../../../foundation/text/line-map.ts';
+import { createSourceText } from '../../../../foundation/text/source-text.ts';
+import { scan } from '../../../parser/parse.ts';
+import type { Token } from '../index.ts';
 import { type BracketPairs, bracketClosers, pairBrackets } from './brackets.ts';
 
 /** Words standing between brackets, each on a line of its own or after a space. */

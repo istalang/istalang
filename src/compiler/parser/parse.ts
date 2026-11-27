@@ -13,7 +13,7 @@
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import { scanWithGoals } from '../scanner/scan.ts';
 import type { ScanResult } from '../syntax/tokens/index.ts';
-import { matchPunctuator } from '../syntax/tokens/punctuators.ts';
+import { matchPunctuator } from '../syntax/tokens/lexical/punctuators.ts';
 import { regexTokensIn } from '../syntax/tokens/walk.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { parseModule } from './grammar/declarations/declaration.ts';

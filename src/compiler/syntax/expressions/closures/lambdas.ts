@@ -11,7 +11,7 @@
  */
 
 import type { Block } from '../../statements/index.ts';
-import { type FunctionQualifiers, unqualified } from '../../tokens/modifiers.ts';
+import { type FunctionQualifiers, unqualified } from '../../tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
 import type { AnchoredSpan } from '../../tree/positions.ts';

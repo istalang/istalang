@@ -4,10 +4,10 @@
  * Every bracketed construct in the grammar goes through `parseEnclosed`, a list through `parseList`
  * (or, for braces whose lines matter, `parseEnclosedIn`), so trailing commas (§2.1), line-break
  * rules (§2.1) and recovery behave the same everywhere. A caller names only the opener; its closer
- * comes from `openers` (brackets.ts). The closer is consumed inside the construct's own region, so
- * a closer on a line of its own still closes it. A list's items are separated by `,` or by a line
- * break where layout/item-breaks.ts says one separates them; blocks, whose items line breaks
- * separate by their columns, are layout's (layout/index.ts).
+ * comes from `openers` (../../syntax/tokens/lexical/brackets.ts). The closer is consumed inside the
+ * construct's own region, so a closer on a line of its own still closes it. A list's items are
+ * separated by `,` or by a line break where layout/item-breaks.ts says one separates them; blocks,
+ * whose items line breaks separate by their columns, are layout's (layout/index.ts).
  *
  * Recovery:
  * - It skips to the next separator, a line break separating a list's items, the construct's
@@ -20,18 +20,18 @@
  * Each loop iteration consumes a token or stops, so parsing always terminates.
  */
 
-import type { Invalid } from '../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { parserDiagnostics } from '../diagnostics.ts';
-import { breakSeparatesItems, itemBreak, noItemOpeners } from '../layout/item-breaks.ts';
-import type { Parser } from '../parser.ts';
 import {
   type BracketOpener,
   type Closer,
   isBracketOpener,
   type Opener,
   openers,
-} from './brackets.ts';
+} from '../../syntax/tokens/lexical/brackets.ts';
+import type { Invalid } from '../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import { parserDiagnostics } from '../diagnostics.ts';
+import { breakSeparatesItems, itemBreak, noItemOpeners } from '../layout/item-breaks.ts';
+import type { Parser } from '../parser.ts';
 import type { CursorKind } from './index.ts';
 
 export interface Enclosed<Value> {

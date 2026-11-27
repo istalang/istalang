@@ -6,7 +6,7 @@
 import type { Parameter } from '../expressions/closures/parameters.ts';
 import type { Annotatable } from '../items.ts';
 import type { Block } from '../statements/index.ts';
-import type { FunctionQualifiers } from '../tokens/modifiers.ts';
+import type { FunctionQualifiers } from '../tokens/words/qualifiers.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../tree/positions.ts';
 import type { NamedType, TypeNode } from '../types/index.ts';

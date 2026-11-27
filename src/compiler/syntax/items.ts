@@ -30,7 +30,7 @@ import {
   declarationWords,
   type StatementWord,
   statementWords,
-} from './tokens/grammar-words.ts';
+} from './tokens/words/grammar-words.ts';
 import type { NodeOf } from './tree/node.ts';
 
 export type Item = Declaration | Statement;

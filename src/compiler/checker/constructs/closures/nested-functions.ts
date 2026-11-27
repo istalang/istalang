@@ -27,7 +27,7 @@ import {
   parameterSite,
   writtenByReference,
 } from '../../../syntax/expressions/closures/parameters.ts';
-import { awaits } from '../../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';

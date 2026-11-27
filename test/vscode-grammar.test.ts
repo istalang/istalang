@@ -9,8 +9,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { isKeyword, keywords } from '../src/compiler/syntax/tokens/index.ts';
-import { headForms, modifierGroups } from '../src/compiler/syntax/tokens/modifiers.ts';
+import { headForms } from '../src/compiler/syntax/tokens/words/head-forms.ts';
+import { isKeyword, keywords } from '../src/compiler/syntax/tokens/words/keywords.ts';
+import { modifierGroups } from '../src/compiler/syntax/tokens/words/modifiers.ts';
 import { compareOrdered } from '../src/foundation/language/order.ts';
 import { primitiveNames } from '../src/foundation/language/primitives.ts';
 

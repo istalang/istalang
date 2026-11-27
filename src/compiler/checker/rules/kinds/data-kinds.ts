@@ -41,7 +41,7 @@ import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { isOverFields } from '../../../syntax/statements/readings.ts';
-import { awaits } from '../../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';

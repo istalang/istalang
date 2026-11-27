@@ -20,13 +20,10 @@ import { lineBreakLength } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import {
   type Comment,
-  isKeyword,
   rawStringDelimiter,
   type ScanResult,
   type Token,
 } from '../syntax/tokens/index.ts';
-import { matchPunctuator } from '../syntax/tokens/punctuators.ts';
-import type { ResolveSlashGoals } from '../syntax/tokens/slash-goals.ts';
 import {
   endsLine,
   identifierRunEnd,
@@ -34,7 +31,10 @@ import {
   isIdentifierStart,
   isInlineWhitespace,
   isQuote,
-} from './characters.ts';
+} from '../syntax/tokens/lexical/characters.ts';
+import { matchPunctuator } from '../syntax/tokens/lexical/punctuators.ts';
+import type { ResolveSlashGoals } from '../syntax/tokens/slash-goals.ts';
+import { isKeyword } from '../syntax/tokens/words/keywords.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
 import { GoalTokens, type SlashChoice } from './goal-tokens.ts';
 import type { ScannedLexeme } from './lexeme.ts';

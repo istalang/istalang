@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scan } from '../../../compiler/parser/parse.ts';
-import { isKeyword, type Token } from '../../../compiler/syntax/tokens/index.ts';
+import type { Token } from '../../../compiler/syntax/tokens/index.ts';
+import { isKeyword } from '../../../compiler/syntax/tokens/words/keywords.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';

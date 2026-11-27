@@ -22,7 +22,7 @@ import { disposeFunction } from '../../../../foundation/language/well-known/impl
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { callOfCallee } from '../../../syntax/expressions/calls/readings.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
-import { awaits } from '../../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';

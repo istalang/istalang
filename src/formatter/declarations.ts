@@ -26,7 +26,7 @@ import type {
 } from '../compiler/syntax/declarations/module-directives.ts';
 import type { TypeParameters } from '../compiler/syntax/declarations/type-parameters.ts';
 import type { Annotation } from '../compiler/syntax/items.ts';
-import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/modifiers.ts';
+import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import { bodyOf, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../compiler/syntax/tree/node.ts';
 import { namedTypeText } from '../compiler/syntax/types/readings.ts';

@@ -22,7 +22,7 @@ import {
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import type { FunctionQualifiers } from '../../../syntax/tokens/modifiers.ts';
+import type { FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../check.ts';

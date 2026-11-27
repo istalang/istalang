@@ -1,9 +1,9 @@
 /**
  * What a `type` place offers: the visible names of types, with namespaces, which qualify one
- * (`time.Duration`), and the words a type starts with (`typeWords`, syntax/tokens/grammar-words.ts,
- * which the parser's type tables are keyed by). An anonymous struct type is written `{…}`, as the
- * formatter prints it, so `struct` before its brace is not offered; `infer` is offered only in a
- * type `match` case's pattern.
+ * (`time.Duration`), and the words a type starts with (`typeWords`,
+ * syntax/tokens/words/grammar-words.ts, which the parser's type tables are keyed by). An anonymous
+ * struct type is written `{…}`, as the formatter prints it, so `struct` before its brace is not
+ * offered; `infer` is offered only in a type `match` case's pattern.
  *
  * A trait is no type of its own, so a trait is offered only where one is asked for: after `is` (`T
  * is ‸`, `type Key is ‸`, `[_] is ‸`) and after `any`. After `new`, only a shared struct is built
@@ -11,7 +11,7 @@
  */
 
 import { type Entity, namesType } from '../../../../compiler/binder/entities.ts';
-import { type TypeWord, typeWords } from '../../../../compiler/syntax/tokens/grammar-words.ts';
+import { type TypeWord, typeWords } from '../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
 import { matchPlaceOf } from '../../../../compiler/syntax/types/type-matches.ts';
 import type { Candidate } from '../candidate.ts';

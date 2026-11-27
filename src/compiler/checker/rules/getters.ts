@@ -23,7 +23,7 @@ import { isMethod } from '../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
-import { awaits } from '../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
