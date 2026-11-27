@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
-import { Panic } from '../runtime/natives.ts';
+import { Panic } from '../runtime/natives/panic.ts';
 import {
   atPosition,
   checkedIndex,

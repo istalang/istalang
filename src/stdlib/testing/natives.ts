@@ -17,13 +17,9 @@ import { namedType } from '../../definition/values/declared-values.ts';
 import { instanceNameOf } from '../../definition/values/instance-handles.ts';
 import { closureOf, type Value } from '../../definition/values/values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
-import {
-  type NativeContext,
-  type Natives,
-  Panic,
-  type WithInstances,
-  type WithTesting,
-} from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import type { WithInstances, WithTesting } from '../../runtime/natives/instance-capabilities.ts';
+import { Panic } from '../../runtime/natives/panic.ts';
 import { futureKey, knownTypeKey } from '../std-module.ts';
 import { arrayOf, given, int, text } from '../values/arguments.ts';
 import { declaredResult } from '../values/results.ts';

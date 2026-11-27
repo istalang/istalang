@@ -8,7 +8,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { primitiveExpressions } from '../../codegen/primitives.ts';
 import type { PrimitiveOp } from '../../definition/instructions/primitive-ops.ts';
-import { Panic } from '../natives.ts';
+import { Panic } from '../natives/panic.ts';
 import { calledPrimitives } from './primitives.ts';
 
 /** What `op` gives on `operands`, run as the code codegen writes for it. */

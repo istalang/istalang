@@ -25,7 +25,7 @@
  *   live extern that gives back no promise and takes no resolver dropped it at once.
  * - A result JSON can't hold, or a promise that rejects, is a bug in the host, so it panics the run
  *   (§12), as a result of the wrong type does in the wrapper. Every such panic carries the trace
- *   of where the extern was called (runtime/natives.ts `HostFilling`).
+ *   of where the extern was called (runtime/natives/run-capabilities.ts `HostFilling`).
  * - This is the one shape the runtime takes. `ista run --host` loads plain functions taking the
  *   arguments spread and returning promises (cli/host-module.ts), and adapts them to it.
  */
@@ -38,14 +38,9 @@ import {
   plainOfJson,
 } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import {
-  type HostFilling,
-  type Native,
-  type NativeContext,
-  type Natives,
-  Panic,
-  type WithFutures,
-} from '../../natives.ts';
+import type { Native, NativeContext, Natives } from '../../natives/index.ts';
+import { Panic } from '../../natives/panic.ts';
+import type { HostFilling, WithFutures } from '../../natives/run-capabilities.ts';
 import { Refusal } from '../../refusal.ts';
 
 /** What a host extern is told about the call it runs. */

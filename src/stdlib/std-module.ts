@@ -18,7 +18,7 @@ import {
   wellKnown,
 } from '../foundation/language/well-known/index.ts';
 import type { Persistence } from '../foundation/language/well-known/marks.ts';
-import type { Natives } from '../runtime/natives.ts';
+import type { Natives } from '../runtime/natives/index.ts';
 
 export interface StdModule {
   readonly name: string;

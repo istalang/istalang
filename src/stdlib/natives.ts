@@ -4,7 +4,7 @@
  * its module, so two modules' tables never share a key.
  */
 
-import type { Natives } from '../runtime/natives.ts';
+import type { Natives } from '../runtime/natives/index.ts';
 import { stdModules } from './std-modules.ts';
 
 export const stdNatives: Natives = Object.fromEntries(

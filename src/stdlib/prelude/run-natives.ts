@@ -5,7 +5,8 @@
 
 import { functionKey, type NativeKeys, parameterKey } from '../../definition/extern-key.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
-import type { NativeContext, Natives, WithRun } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import type { WithRun } from '../../runtime/natives/run-capabilities.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, given } from '../values/arguments.ts';
 

@@ -9,14 +9,10 @@
  */
 
 import type { NativeKeys } from '../../definition/extern-key.ts';
-import {
-  type NativeContext,
-  type Natives,
-  Panic,
-  type WithInstances,
-  type WithRun,
-  type WithWeakSide,
-} from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import type { WithInstances } from '../../runtime/natives/instance-capabilities.ts';
+import { Panic } from '../../runtime/natives/panic.ts';
+import type { WithRun, WithWeakSide } from '../../runtime/natives/run-capabilities.ts';
 import { text } from '../values/arguments.ts';
 import { arrayNatives } from './arrays.ts';
 import { instanceNatives } from './instance-natives.ts';

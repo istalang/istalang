@@ -12,7 +12,9 @@
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type { NativeKeys } from '../../definition/extern-key.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
-import { type NativeContext, type Natives, Panic, type WithRandom } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import { Panic } from '../../runtime/natives/panic.ts';
+import type { WithRandom } from '../../runtime/natives/run-capabilities.ts';
 import { bounded, countOf, rangeOf, textOf } from '../ranges.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { given } from '../values/arguments.ts';

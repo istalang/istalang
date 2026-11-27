@@ -41,7 +41,7 @@ import {
   type Value,
 } from '../../definition/values/values.ts';
 import { WrittenJson } from '../../definition/values/written-json.ts';
-import { panicOf } from '../natives.ts';
+import { panicOf } from '../natives/panic.ts';
 import type { Step } from './objects/reference.ts';
 import { RunObject } from './objects/run-object.ts';
 

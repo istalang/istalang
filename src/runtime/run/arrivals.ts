@@ -16,7 +16,8 @@
  */
 
 import { copied } from '../../definition/values/replacing.ts';
-import { type HostFilling, Panic } from '../natives.ts';
+import { Panic } from '../natives/panic.ts';
+import type { HostFilling } from '../natives/run-capabilities.ts';
 import type { Future } from './objects/future.ts';
 import type { RunObject } from './objects/run-object.ts';
 import type { Run } from './run.ts';

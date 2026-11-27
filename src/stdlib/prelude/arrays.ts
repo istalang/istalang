@@ -14,7 +14,7 @@ import { elementsOf } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { NativeContext, Natives } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import {
   atPosition,
   checkedIndex,

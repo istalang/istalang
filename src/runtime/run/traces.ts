@@ -23,7 +23,7 @@
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { callerTraceText, type TracedFrame, traceText } from '../../definition/traces.ts';
-import { exhaustsStack, panicOf, wholeStack } from '../natives.ts';
+import { exhaustsStack, panicOf, wholeStack } from '../natives/panic.ts';
 
 /** A stack frame's location: where it is, then its line and column. */
 const frameLocation = /(?<where>[^\s(@]+):(?<line>\d+):\d+\)?\s*$/u;

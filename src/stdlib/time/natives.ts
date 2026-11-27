@@ -9,7 +9,8 @@
 
 import type { NativeKeys } from '../../definition/extern-key.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
-import type { NativeContext, Natives, WithFutures } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import type { WithFutures } from '../../runtime/natives/run-capabilities.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { millisecondsOf, resultMilliseconds } from './fields.ts';
 import { zoneNatives } from './zones.ts';

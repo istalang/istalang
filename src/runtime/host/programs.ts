@@ -11,7 +11,7 @@
  *   the start's encoding entry, the moment the root call's outcome settles; an outcome JSON can't
  *   hold refuses the start, once the run finished.
  * - A host's misuse of a resolver panics the run, even in the step its root returned in
- *   (runtime/natives.ts `HostFilling`).
+ *   (runtime/natives/run-capabilities.ts `HostFilling`).
  */
 
 import { emitProgram } from '../../codegen/emit.ts';

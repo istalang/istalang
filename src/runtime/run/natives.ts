@@ -21,14 +21,14 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
-import {
-  type FullNativeContext,
-  type Native,
-  type NativeCapabilities,
-  type Natives,
-  requireNatives,
-  type ValueChanges,
-} from '../natives.ts';
+import type {
+  FullNativeContext,
+  Native,
+  NativeCapabilities,
+  Natives,
+  ValueChanges,
+} from '../natives/index.ts';
+import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
 import type { Instance } from './instances.ts';
 import type { Reference } from './objects/reference.ts';
@@ -198,4 +198,23 @@ function changesOf(run: Run, reference: Reference, type: TypeReference): ValueCh
       return removed !== undefined;
     },
   };
+}
+
+/**
+ * Refuses a program whose externs `natives` doesn't all implement, naming those it lacks, before
+ * anything of it runs: every runtime binds a program so.
+ */
+function requireNatives(
+  functions: readonly (
+    | { readonly kind: 'code' }
+    | { readonly kind: 'extern'; readonly key: string }
+  )[],
+  natives: Natives,
+): void {
+  const missing = functions.flatMap((entry) =>
+    entry.kind === 'extern' && natives[entry.key] === undefined ? [entry.key] : [],
+  );
+  if (missing.length > 0) {
+    throw new Refusal('missingNatives', `No native implements ${missing.join(', ')}.`);
+  }
 }

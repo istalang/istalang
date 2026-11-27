@@ -8,7 +8,8 @@ import type { NativeKeys } from '../../definition/extern-key.ts';
 import { jsonTypeOf, plainOfJson } from '../../definition/values/json-values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { LogLevel } from '../../runtime/instance-state.ts';
-import type { NativeContext, Natives, WithLogs } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import type { WithLogs } from '../../runtime/natives/run-capabilities.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { given, text, variantEntry } from '../values/arguments.ts';
 

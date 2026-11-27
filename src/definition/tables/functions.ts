@@ -17,7 +17,7 @@
  *   its prologue (`given`), so a call passes those as omitted. An extern computes nothing, so a call
  *   leaving out its defaults calls a code entry computing them, then the extern.
  * - **An extern is its key and signature.** Its native gets every capability the run has, typed by
- *   those it uses (runtime/natives.ts), and holds what it keeps itself (§5.5), as natives are
+ *   those it uses (runtime/natives/), and holds what it keeps itself (§5.5), as natives are
  *   written per backend; so binding needs nothing more of it.
  */
 

@@ -18,7 +18,7 @@
 import { isResourceType, type TypeReference } from '../../definition/tables/types.ts';
 import { replacingParts } from '../../definition/values/replacing.ts';
 import { type ExternValue, externValue, type Value } from '../../definition/values/values.ts';
-import { Panic } from '../natives.ts';
+import { Panic } from '../natives/panic.ts';
 import { Future } from './objects/future.ts';
 import { Resource } from './objects/resource.ts';
 import { RunObject } from './objects/run-object.ts';

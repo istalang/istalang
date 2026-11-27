@@ -31,7 +31,7 @@ How the run works: docs/arch/runtime.md.
 - the run's own primitives the prelude's futures, waits and slots stand on → `runPrimitivesOf`, the `run` capability (`src/runtime/run/run-primitives.ts`), keyed by the prelude's `runNatives` (`src/stdlib/prelude/run-natives.ts`)
 - bind a program's natives to a run with their capabilities, refusing a missing native → `bindNatives`, `RunSeams` (`src/runtime/run/natives.ts`)
 - turn a JavaScript stack into the program's trace, or a span into `module:line:column` → `Traces` (`src/runtime/run/traces.ts`), `locationOf`, `traceText` (`src/definition/traces.ts`)
-- convert V8 limit `RangeError`s to `Panic`, in any runtime → `panicOf` (`src/runtime/natives.ts`)
+- convert V8 limit `RangeError`s to `Panic`, in any runtime → `panicOf` (`src/runtime/natives/panic.ts`)
 - bind a program to the runtime's natives with a host's externs beside them → `withHost` (`src/runtime/host/boundary/host-natives.ts`)
 - check host extern signatures across deploys → `recordExternSignatures` (`src/runtime/host/boundary/extern-signatures.ts`)
 - the start of a function by key, its arguments from JSON, refusing an outcome JSON can't hold → `startOf`, `jsonIn`, `checkJsonOut` (`src/runtime/host/boundary/starts.ts`)

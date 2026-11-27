@@ -15,7 +15,7 @@ import type { HostBinding } from './host/binding.ts';
 import { createRuntime, type Runtime } from './host/index.ts';
 import type { DeployedProgram } from './host/programs.ts';
 import type { InstanceState, StartOptions } from './instance-state.ts';
-import type { FullNativeContext } from './natives.ts';
+import type { FullNativeContext } from './natives/index.ts';
 import { seedBytes } from './random-draws.ts';
 import { type InstanceStore, memoryStore } from './store.ts';
 

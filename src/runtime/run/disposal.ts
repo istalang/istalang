@@ -16,7 +16,7 @@
  */
 
 import type { Value } from '../../definition/values/values.ts';
-import { panicOf } from '../natives.ts';
+import { panicOf } from '../natives/panic.ts';
 import type { Disposer } from './lifetimes.ts';
 import { Cell } from './objects/cell.ts';
 import type { Execution } from './objects/execution.ts';

@@ -12,7 +12,7 @@
  */
 
 import type { Value } from '../../definition/values/values.ts';
-import { Panic } from '../natives.ts';
+import { Panic } from '../natives/panic.ts';
 
 export class ContextConstants {
   readonly #values = new Map<string, Value>();
