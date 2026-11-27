@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -89,6 +89,10 @@ tags: [reuse, language, modules, program, binder, names]
 - tell an entity that is a type, as a name in a type must be, from the rest → `namesType`; one that is a trait, as a name after `is` or `any` must be → `namesTrait` (`src/compiler/binder/entities/index.ts`)
 - ask whether names may follow an entity and a dot (a namespace, or an enum's variants) → `qualifies`, `Qualifier`, and `isAlias` for an alias that may stand for one (`src/compiler/binder/entities/index.ts`); once linked, what an entity qualifies through, an alias of an enum the enum → `qualifierOf` (`src/compiler/binder/link/qualifiers.ts`)
 - collect all phase diagnostics or compile a program or its tests to a `Definition` → `diagnose`, `compileProgram`, `compileTests` (`src/compiler/compile.ts`)
+- test one segment of any path (an import's, a mount's, a link key's), or whether a root is fixed (`/std`, `/pkg`, `/ista`) → `isPathSegment`, `reservedRoots` (`src/foundation/language/names/path-segments.ts`)
+- read a manifest's link key or symlink target (`/lib/a`, `/lib/a:/lib/b`, a trailing `/` dropped), or build a package copy's path → `linkKeyOf`, `mountsOf`, `copyIn`, `copyAt` and its inverse `keyAt`, `isBelow`, `rootCopy` (`src/packages/paths.ts`); a package's name or version in canonical form → `packageNameOf`, `versionOf` (`src/packages/manifest.ts`)
+- resolve a root manifest's package graph over the copies a driver knows, round by round (a known copy whose pin no longer answers its link is asked for again), or find the copy an importer's mount names → `resolveGraph`, `copyOf` (`src/packages/graph.ts`); the lock it calls for and how a written lock differs → `lockOf`, `staleEntriesOf` (`src/packages/lock-state.ts`); whether a pin still answers a source → `pins` (`src/packages/lock.ts`)
+- hash a vendored package's files, or name its vendor folder → `contentHash`, `vendorFolderOf` (`src/packages/hash.ts`); the sharing symlinks the package manager writes, and their renames → `withoutSharing`, `sharingOf` (`src/packages/sharing.ts`)
 
 ## One-way rules
 
@@ -98,3 +102,4 @@ tags: [reuse, language, modules, program, binder, names]
 - Ask whether a name is the unnamed `_` with `isUnnamed`, whether a bare pattern name binds with `bindsInPattern`, and whether a name is cased as a type's with `casedAsType` (`src/foundation/language/names/naming.ts`); never compare against `'_'` or test a letter's case by hand.
 - Spell `Owner.name` with `staticName`, `module.name` with `qualifiedName`, and extern keys with `externKey` (`src/definition/keys/extern-key.ts`).
 - `Program` loading does no I/O and imposes no path syntax; only `src/compiler/compile.ts` coordinates phases after `buildProgram`.
+- `src/packages/` is pure: manifests arrive decoded, and fetching, vendoring and file reads are the apps' and `project/`'s. Package copies are spelled only through `src/packages/paths.ts`, never by joining strings.
