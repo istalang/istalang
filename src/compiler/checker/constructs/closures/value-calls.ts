@@ -46,9 +46,9 @@ import {
   type WrittenCall,
 } from '../../resolution/calls/resolve/index.ts';
 import { stoppedOperation } from '../../resolution/calls/stopped-operations.ts';
-import { type Taken, takenBy } from '../../resolution/choosing/applicability.ts';
-import { bindArguments, takesTrailing } from '../../resolution/choosing/binding.ts';
-import type { Inapplicability, Takes } from '../../resolution/choosing/call-arguments.ts';
+import { type Taken, takenBy } from '../../resolution/choosing/binding/applicability.ts';
+import { bindArguments, takesTrailing } from '../../resolution/choosing/binding/binding.ts';
+import type { Inapplicability, Takes } from '../../resolution/choosing/binding/call-arguments.ts';
 import type { Binding, ValueCallMade } from '../../surface/resolved-call.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { noSubstitution } from '../../types/parts/substitution.ts';

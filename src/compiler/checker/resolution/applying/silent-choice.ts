@@ -18,7 +18,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { FunctionCall } from '../../surface/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';
-import type { CallArgument } from '../choosing/call-arguments.ts';
+import type { CallArgument } from '../choosing/binding/call-arguments.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import { type Application, choose } from '../choosing/choice.ts';

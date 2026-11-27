@@ -7,7 +7,7 @@
  * - An operation that meets a value of type `Never` runs the operands before it and stops (§4.1);
  *   its value, past the stop, is one no operation computes.
  * - The outermost link of an optional chain (§10.4) opens the chain: a link stepping through an
- *   optional goes to the chain's end with `none` where it meets one (chains.ts).
+ *   optional goes to the chain's end with `none` where it meets one (expressions/chains.ts).
  * - Its value is a temporary of its own node, or, for a node standing for another (parentheses, a
  *   block expression, a sugar), that other's; where checking fitted it to the type expected there
  *   with a conversion, a copy of that type follows, unless what uses it fits it itself, as a chain's
@@ -17,7 +17,7 @@
  * a copy out of it before its end releases the variable, as lowering moves it.
  *
  * A statement releases the temporaries it computed at its end, unless it leaves; a block, those of
- * its value but the value, after its scope's end (build/scopes.ts).
+ * its value but the value, after its scope's end (build/builder/scopes.ts).
  */
 
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
@@ -33,10 +33,10 @@ import type { SignatureParameter } from '../../../check.ts';
 import { type CheckedBody, type FlowChecker, isSugar } from '../../../surface/checked-body.ts';
 import type { NestedFunction } from '../../../surface/checked-function.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
-import { closeChain, openChain, stepTarget } from './chains.ts';
-import { coreFlow, expressionFlows, unitAt } from './expressions.ts';
-import { FlowBuilder } from './flow-builder.ts';
-import type { Constructs, FlowInputs } from './flow-inputs.ts';
+import { FlowBuilder } from './builder/flow-builder.ts';
+import type { Constructs, FlowInputs } from './builder/flow-inputs.ts';
+import { closeChain, openChain, stepTarget } from './expressions/chains.ts';
+import { coreFlow, expressionFlows, unitAt } from './expressions/index.ts';
 import { bindParameters } from './parts.ts';
 import { statementFlows } from './statements.ts';
 

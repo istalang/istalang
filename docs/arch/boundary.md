@@ -40,7 +40,7 @@ path):
   witnesses are coherent (spec §8.2): found beside the types they take or the trait, never where
   they are asked for, so a derived codec belongs to its type alone. Conformance takes a derived
   codec when no declared one is found, as for every trait the compiler derives
-  (`checker/resolution/conformance/derived-traits.ts`): a call to the `json` module's
+  (`checker/resolution/conformance/derived/derived-traits.ts`): a call to the `json` module's
   `_toJson<T>` or `_fromJson<T>`, externs whose bodies lowering writes per type
   (`foundation/language/well-known/index.ts`, `derivedCodecs`). A recursive type counts as meeting the trait while
   its own parts are decided. The derived codec of a difference over a type not known yet

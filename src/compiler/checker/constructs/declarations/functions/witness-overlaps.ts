@@ -1,10 +1,11 @@
 /**
  * Overlapping union witnesses (§8.2): a member with no function of its own meets a trait through
- * the one function declared for a union holding it (resolution/conformance/declared-witness.ts
- * `coveredUnion`), so two such functions of one trait covering a common member leave its witness
- * unclear, an error at the declaration, as Rust's overlapping implementations are. A plain call of
- * the name stays as §6.3 has it, unions that only overlap never clashing: only meeting the trait
- * needs the one witness, wherever the member's values go.
+ * the one function declared for a union holding it
+ * (resolution/conformance/witnesses/declared-witness.ts `coveredUnion`), so two such functions of
+ * one trait covering a common member leave its witness unclear, an error at the declaration, as
+ * Rust's overlapping implementations are. A plain call of the name stays as §6.3 has it, unions
+ * that only overlap never clashing: only meeting the trait needs the one witness, wherever the
+ * member's values go.
  *
  * The functions tried are those conformance covers members through (`coveredUnion`), and each
  * member's witness is chosen as conformance chooses it (`chooseWitness`), so a function of the
@@ -26,8 +27,11 @@ import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { visibleTraits } from '../../../resolution/choosing/candidates.ts';
 import { signatureOf } from '../../../resolution/choosing/choice.ts';
-import { chooseWitness, coveredUnion } from '../../../resolution/conformance/declared-witness.ts';
-import { rootGoalsAt } from '../../../resolution/conformance/root-goals.ts';
+import {
+  chooseWitness,
+  coveredUnion,
+} from '../../../resolution/conformance/witnesses/declared-witness.ts';
+import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import {
   constraintSubstitution,

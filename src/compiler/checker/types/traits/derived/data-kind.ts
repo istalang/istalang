@@ -2,7 +2,7 @@
  * The `DataKind<K in Mark>` trait (proposal 8, Rule 3; §8.4): derived, never declared, met by a
  * type whose kind is one of `K`'s marks, `"simple"` where its values hold no kind
  * (properties/value-kinds.ts). Conformance meets it by this rule
- * (resolution/conformance/derived-traits.ts).
+ * (resolution/conformance/derived/derived-traits.ts).
  *
  * - A type parameter's values pass through generic code, and the code naming its type handles them,
  *   so a parameter is of no kind of its own. An associated type of one is named by no caller: its

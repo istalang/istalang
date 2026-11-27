@@ -16,13 +16,13 @@
  * the first more specific as declared.
  *
  * The calls tried, for every number of arguments both take by position, counting defaults left out
- * and a rest's items (resolution/choosing/binding.ts), and where both take a trailing lambda, the
- * same before one (§6.5), so `f(x: Int = 0, cb: fn())` clashes with `f(cb: fn())`: both functions'
- * type parameters are first given what makes each position's two parameter types alike where type
- * arguments can, the same type, else one taking the other's values; then one call per way of taking
- * each argument's type from one function's parameter or the other's. A pack's items take any type
- * by value (§8.1). One function preferred by a short call may still clash with another at a longer
- * one, a default's or a rest's.
+ * and a rest's items (resolution/choosing/binding/binding.ts), and where both take a trailing
+ * lambda, the same before one (§6.5), so `f(x: Int = 0, cb: fn())` clashes with `f(cb: fn())`: both
+ * functions' type parameters are first given what makes each position's two parameter types alike
+ * where type arguments can, the same type, else one taking the other's values; then one call per
+ * way of taking each argument's type from one function's parameter or the other's. A pack's items
+ * take any type by value (§8.1). One function preferred by a short call may still clash with
+ * another at a longer one, a default's or a rest's.
  *
  * A module's functions are compared with each other and with the prelude's of the same name, which
  * they join (§13.1): what the prelude exports, never a private function or an import of its own; a
@@ -40,12 +40,12 @@ import type { TypeParameter } from '../../../../syntax/declarations/type-paramet
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { positionalCounts, takesTrailing } from '../../../resolution/choosing/binding.ts';
+import { positionalCounts, takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
 import type {
   CallArgument,
   Passing,
   SignatureSlot,
-} from '../../../resolution/choosing/call-arguments.ts';
+} from '../../../resolution/choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../../resolution/choosing/candidates.ts';
 import {
   type Choice,
@@ -53,7 +53,7 @@ import {
   chosenWithBudgetHolding,
   signatureOf,
 } from '../../../resolution/choosing/choice.ts';
-import { rootGoalsAt } from '../../../resolution/conformance/root-goals.ts';
+import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';

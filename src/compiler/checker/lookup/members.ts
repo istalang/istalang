@@ -5,10 +5,10 @@
  * getters, and its keyed indexes' keys, read as fields are (§5.2, §10.2).
  *
  * Methods and getters are what a member's name means through a value of the type
- * (resolution/choosing/member-meaning.ts), the one answer a read and a call give, each kept where
- * its `self` takes the value with its constraints met; statics are what a static call may choose
- * (resolution/choosing/candidates.ts). The call's other arguments are aside, since completing a
- * call needn't know them yet.
+ * (resolution/choosing/members/member-meaning.ts), the one answer a read and a call give, each kept
+ * where its `self` takes the value with its constraints met; statics are what a static call may
+ * choose (resolution/choosing/candidates.ts). The call's other arguments are aside, since
+ * completing a call needn't know them yet.
  *
  * Read through a member access, a method taking `&self` counts only where the access is a place,
  * as for a call (resolution/choosing/candidates.ts `callableThrough`). A value of an enum its tests
@@ -29,9 +29,9 @@ import {
   staticCandidatesThrough,
 } from '../resolution/choosing/candidates.ts';
 import { candidateSignature } from '../resolution/choosing/choice.ts';
-import { keyedReadType, keyNamesOf } from '../resolution/choosing/keyed-indexes.ts';
-import { everyMember, type Receiver } from '../resolution/choosing/member-meaning.ts';
-import { selfInference } from '../resolution/choosing/receivers.ts';
+import { keyedReadType, keyNamesOf } from '../resolution/choosing/members/keyed-indexes.ts';
+import { everyMember, type Receiver } from '../resolution/choosing/members/member-meaning.ts';
+import { selfInference } from '../resolution/choosing/members/receivers.ts';
 import { nameableField, namedStorage } from '../surface/checked-field.ts';
 import type { ReadMember, TypeMembers } from '../surface/denotation.ts';
 import { fieldsSharedBy } from '../surface/named-variants.ts';

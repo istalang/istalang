@@ -1,7 +1,7 @@
 /**
  * A function's analysis summed up over its inputs (design.md §5.3): what the functions calling it
- * apply instead of its body (../summary.ts), one projection of its states onto what a summary
- * names.
+ * apply instead of its body (../summaries/summary.ts), one projection of its states onto what a
+ * summary names.
  *
  * - **What a summary names** are its inputs and the parts of them it read (inputs.ts), each standing
  *   for itself: a pair of them related as the function ends that weren't as it started is an
@@ -15,18 +15,18 @@
 
 import type { ValueId } from '../../../surface/flow-ir.ts';
 import { type Input, inputKey, sameInput } from '../input.ts';
-import type { NodeId } from '../reach-state.ts';
+import type { NodeId } from '../reach/reach-state.ts';
 import {
   type Effect,
   type GivenValue,
   type ResultRelation,
   type Summary,
   summaryOf,
-} from '../summary.ts';
+} from '../summaries/summary.ts';
 import type { BodyAnalysis } from './body.ts';
-import { type FlowState, type Given, joinedStates } from './flow-state.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
-import type { InputSlot } from './nodes.ts';
+import { type FlowState, type Given, joinedStates } from './state/flow-state.ts';
+import type { InputSlot } from './state/nodes.ts';
 
 /** A state where the function returns, and the value it returns there. */
 export interface Return {

@@ -20,7 +20,7 @@ import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/holding-body.ts';
 import type { Variants } from '../contexts/narrowing.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
-import { membersNamed, methodsNamed } from '../resolution/choosing/member-meaning.ts';
+import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries, TypeMembers } from '../surface/denotation.ts';
 import { isSimpleKindBound } from '../types/traits/derived/data-kind.ts';
 import { knownConstraints } from '../types/traits/known-constraints.ts';

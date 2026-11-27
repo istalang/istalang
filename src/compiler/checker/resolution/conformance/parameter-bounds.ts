@@ -2,8 +2,8 @@
  * A type argument judged against every bound on its type parameter (§8.1), in one place for each
  * place one is given: a call's instantiation (conformance.ts), a written type's noted check
  * (constructs/declarations/type-parameters.ts), and probes of what an inference found
- * (`foundMeetBounds`): a receiver's (choosing/receivers.ts) and a candidate's ranked as declared
- * (choosing/choice.ts).
+ * (`foundMeetBounds`): a receiver's (choosing/members/receivers.ts) and a candidate's ranked as
+ * declared (choosing/choice.ts).
  *
  * - Its member union first, then its struct constraints, then its trait constraints, whose
  *   witnesses an instantiation calls. The first unmet ends it, so an argument is reported once.
@@ -43,8 +43,8 @@ import {
   type StructConstraintModel,
   typesNamedBy,
 } from '../../types/type/struct-constraint-model.ts';
-import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
-import { type Failure, isFailure } from './witness-outcomes.ts';
+import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
+import { type Failure, isFailure } from './witnesses/witness-outcomes.ts';
 
 /** What bounds a type parameter (§8.1), read with the arguments given its other parameters. */
 export interface ParameterBounds {

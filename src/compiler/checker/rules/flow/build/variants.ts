@@ -10,7 +10,7 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { BranchTest, ValueId } from '../../../surface/flow-ir.ts';
 import { variantNamedIn } from '../../../surface/named-variants.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { FlowBuilder } from './flow-builder.ts';
+import type { FlowBuilder } from './builder/flow-builder.ts';
 
 /** The test that `value` holds the variant `name` of its enum type. */
 export function variantTest(builder: FlowBuilder, value: ValueId, name: string): BranchTest {

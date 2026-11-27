@@ -2,8 +2,8 @@
  * What a value of a type holds, at any depth (proposal 21, note 7): the one walk every property of
  * what values hold folds over, so each property says only what a part says itself and how parts'
  * answers combine: sendability and relevance (traits/derived/sendability.ts), must-use, the data
- * kind (value-kinds.ts), handle reach (rules/lifetimes/type-reach.ts), finiteness (finiteness.ts)
- * and opaque layouts (rules/parametricity/opaque-types.ts).
+ * kind (value-kinds.ts), handle reach (rules/lifetimes/type-facts/type-reach.ts), finiteness
+ * (finiteness.ts) and opaque layouts (rules/parametricity/opaque-types.ts).
  *
  * - A type holds what its parts hold, one level down by its kind (`heldPartsOf`): a tuple's elements,
  *   an anonymous struct's fields, a union's members, a mapped type's fields and value, and a
@@ -37,7 +37,7 @@ import { typeKeys } from '../identity/type-keys.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { isOpaque, type MatchType, unfolded } from '../type/computed-types.ts';
 import { nominalPartsOf } from '../type/field-projections.ts';
-import { type FunctionType, membersOf, type NominalType, type Type } from '../type/index.ts';
+import type { FunctionType, NominalType, Type } from '../type/index.ts';
 import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 
 /** Each view selects which type information establishes a held part for its question. */
@@ -288,29 +288,6 @@ class ValueWalk<A> {
     }
     return answer;
   }
-}
-
-/** The first known stored part matching `picks`, including `type` itself and fields its bounds guarantee. */
-export function heldType(
-  reader: HeldReader & Pick<CheckerContext, 'typeRules'>,
-  type: Type,
-  picks: (part: Type) => boolean,
-): Type | undefined {
-  const rules = reader.typeRules;
-  const view: ValueView = {
-    ...heldView(reader),
-    // A literal row key establishes a stored field. Other keys and trait getters promise no storage.
-    boundedFields: (part) =>
-      membersOf(rules.keysOf(part, [])).flatMap((key) =>
-        key.kind === 'literal' ? (rules.fieldType(part, key) ?? []) : [],
-      ),
-  };
-  return foldValue<Type | undefined>(view, type, {
-    again: () => undefined,
-    own: (part) => (picks(part) ? part : undefined),
-    join: (first, second) => first ?? second,
-    settled: (found) => found !== undefined,
-  });
 }
 
 /** Every type a value of `type` keeps, itself first, each once. */

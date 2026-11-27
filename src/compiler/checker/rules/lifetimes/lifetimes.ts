@@ -18,7 +18,7 @@
  * - **Lazy:** a module's check reads the summaries of what its functions call, transitively, and
  *   nothing else.
  * - **Reported per module:** `check` reports each finding where it stands, through the
- *   `lifetime reports` entry (reports.ts).
+ *   `lifetime reports` entry (findings/reports.ts).
  */
 
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
@@ -40,12 +40,10 @@ import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { AnalysisContext } from './analysis/body.ts';
 import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
-import { constructorSummary, nativeSummary } from './declaration-summaries.ts';
 import { Declared, defaultsFlows, defaultsFound, withDefaults } from './declared.ts';
-import { conversionsOf, witnessesConvertedIn, witnessesOf, witnessesPutIn } from './dispatch.ts';
-import { summarizedByDeclaration } from './externs.ts';
 import { typeFactsOf } from './facts.ts';
-import type { FindingDeclaration, Violation } from './finding.ts';
+import type { FindingDeclaration, Violation } from './findings/finding.ts';
+import { diagnosticOf } from './findings/reports.ts';
 import {
   type Call,
   type DefaultResults,
@@ -58,16 +56,23 @@ import {
   sameGroupAnalyses,
 } from './groups.ts';
 import { type Input, type InvocationResult, sameInput } from './input.ts';
-import { type CallSummary, sameCallSummary, withProducer } from './producer.ts';
-import { diagnosticOf } from './reports.ts';
+import { constructorSummary, nativeSummary } from './summaries/declaration-summaries.ts';
+import {
+  conversionsOf,
+  witnessesConvertedIn,
+  witnessesOf,
+  witnessesPutIn,
+} from './summaries/dispatch.ts';
+import { type CallSummary, sameCallSummary, withProducer } from './summaries/producer.ts';
 import {
   emptySummary,
   type GivenValue,
   type Summary,
   sameValue,
   unrelatedValue,
-} from './summary.ts';
-import { transientsIn } from './transients.ts';
+} from './summaries/summary.ts';
+import { summarizedByDeclaration } from './type-facts/externs.ts';
+import { transientsIn } from './type-facts/transients.ts';
 
 export class Lifetimes {
   readonly #checker: CheckerContext;

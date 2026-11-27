@@ -11,12 +11,18 @@ import type { Drop } from '../../../syntax/statements/index.ts';
 import { droppedName } from '../../../syntax/statements/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { heldType } from '../../types/properties/value-walk.ts';
+import {
+  foldValue,
+  type HeldReader,
+  heldView,
+  type ValueView,
+} from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isDisposable } from '../../types/traits/derived/disposable.ts';
 import { awaitedOf } from '../../types/type/futures.ts';
-import type { Type } from '../../types/type/index.ts';
+import { membersOf, type Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
 import { resultPartsOf } from '../../types/type/well-known.ts';
 
@@ -112,4 +118,27 @@ function undroppable(context: BodyContext, entity: VariableEntity): string | und
     return 'it is transient, so the calls it is nested in share it';
   }
   return undefined;
+}
+
+/** The first known stored part matching `picks`, including `type` itself and fields its bounds guarantee. */
+export function heldType(
+  reader: HeldReader & Pick<CheckerContext, 'typeRules'>,
+  type: Type,
+  picks: (part: Type) => boolean,
+): Type | undefined {
+  const rules = reader.typeRules;
+  const view: ValueView = {
+    ...heldView(reader),
+    // A literal row key establishes a stored field. Other keys and trait getters promise no storage.
+    boundedFields: (part) =>
+      membersOf(rules.keysOf(part, [])).flatMap((key) =>
+        key.kind === 'literal' ? (rules.fieldType(part, key) ?? []) : [],
+      ),
+  };
+  return foldValue<Type | undefined>(view, type, {
+    again: () => undefined,
+    own: (part) => (picks(part) ? part : undefined),
+    join: (first, second) => first ?? second,
+    settled: (found) => found !== undefined,
+  });
 }

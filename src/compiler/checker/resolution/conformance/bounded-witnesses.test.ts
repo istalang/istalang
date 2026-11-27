@@ -14,7 +14,7 @@ const { endlessConformance, notConforming } = checkerDiagnostics;
 
 // A witness is chosen between the overloads a call chooses between: a candidate whose found
 // type arguments miss its bounds yields to one meeting them, judged on the goals the search runs,
-// where a trait goal still being chosen counts as unmet (witness-outcomes.ts).
+// where a trait goal still being chosen counts as unmet (witnesses/witness-outcomes.ts).
 describe('a witness among bounded overloads', () => {
   it('explains a wrong witness result using the arguments its matching prefix identified', () => {
     const main = [

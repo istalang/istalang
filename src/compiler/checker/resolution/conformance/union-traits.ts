@@ -42,7 +42,7 @@ import type { AnyType, Constraint, ParameterKey, Type, UnionType } from '../../t
 import { parameterType } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { defaultArgument } from '../../types/written/type-arguments.ts';
-import { type Meeting, requiredOf } from './meetings.ts';
+import { type Meeting, requiredOf } from './witnesses/meetings.ts';
 
 /** A call through a union's trait, as a candidate: the required function, and how it is reached. */
 interface MembersCall extends NamedFunction {

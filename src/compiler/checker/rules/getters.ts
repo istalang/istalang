@@ -5,7 +5,7 @@
  *   the member access, which no function named as a value is recorded at (§6.4), so a recorded
  *   member access is a call wherever it is read; nothing past the checker knows getters exist.
  * - Its candidates are the receiver's getters of that name, those taking it as `self`, found as its
- *   methods are (resolution/choosing/member-meaning.ts `membersNamed`). A read continuing
+ *   methods are (resolution/choosing/members/member-meaning.ts `membersNamed`). A read continuing
  *   an optional chain is resolved in a scope of its own, as a call continuing one is.
  * - A getter takes nothing beyond `self`, by value, and isn't async, since a read passes it
  *   nothing else and gives a value, not a future. Only a module's own function is one, which the
@@ -14,7 +14,7 @@
  * - A keyed read (§10.2), `x.k` through an `op_index` whose key is a member parameter, is read alike:
  *   the call `op_index(x, "k")`, its key the member's name, typed as its literal type: a name, which
  *   nothing checks as an expression. Only a key the index serves is read so
- *   (resolution/choosing/keyed-indexes.ts). Each key is its own instantiation, so
+ *   (resolution/choosing/members/keyed-indexes.ts). Each key is its own instantiation, so
  *   each read has its own type.
  */
 

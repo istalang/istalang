@@ -66,13 +66,13 @@ import type {
 import { withSynthesizedNames } from '../../contexts/synthesized.ts';
 import { Lookup } from '../../lookup/lookup.ts';
 import { rootSearches } from '../../resolution/conformance/conformance.ts';
-import { programRootGoals } from '../../resolution/conformance/root-goals.ts';
 import { traitObjectsOf } from '../../resolution/conformance/trait-objects.ts';
+import { programRootGoals } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { Annotations } from '../../rules/annotations/index.ts';
 import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { Expansion } from '../../rules/expansion/functions.ts';
-import { externHeldOf, keepsOf } from '../../rules/lifetimes/externs.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
+import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import { settledChecks } from '../../rules/narrowing/loop-turns.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';

@@ -37,7 +37,7 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import type { CallArgument, Inapplicability } from '../choosing/call-arguments.ts';
+import type { CallArgument, Inapplicability } from '../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import {
   type Application,

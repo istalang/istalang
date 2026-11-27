@@ -23,17 +23,17 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
-import type { Violation } from '../finding.ts';
+import type { Violation } from '../findings/finding.ts';
 import { type InvocationResult, inputKey } from '../input.ts';
-import type { CallSummary } from '../producer.ts';
-import { type Allowed, type NodeId, ReachState } from '../reach-state.ts';
-import { mayAlias, mayReach, mayShare } from '../type-reach.ts';
+import { type Allowed, type NodeId, ReachState } from '../reach/reach-state.ts';
+import type { CallSummary } from '../summaries/producer.ts';
+import { mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
-import { clonedState, type FlowState, joinedStates } from './flow-state.ts';
+import type { ReachPairs } from './cycles/reach-pairs.ts';
 import { isInputRooted } from './inputs.ts';
-import { type InputSlot, Nodes } from './nodes.ts';
 import { runOperation } from './operations.ts';
-import type { ReachPairs } from './reach-pairs.ts';
+import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
+import { type InputSlot, Nodes } from './state/nodes.ts';
 import { type Ends, type Return, summarize } from './summarize.ts';
 
 export interface Analysis {

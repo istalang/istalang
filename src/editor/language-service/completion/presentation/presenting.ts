@@ -12,7 +12,10 @@
  */
 
 import type { VariantMember } from '../../../../compiler/checker/check.ts';
-import { bindValue, isBinding } from '../../../../compiler/checker/resolution/choosing/binding.ts';
+import {
+  bindValue,
+  isBinding,
+} from '../../../../compiler/checker/resolution/choosing/binding/binding.ts';
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
 import { kindOfFunction } from '../../../../compiler/checker/types/marks/function-kinds.ts';

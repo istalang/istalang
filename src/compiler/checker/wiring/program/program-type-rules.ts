@@ -32,7 +32,7 @@ import {
   searchMetInstantiation,
 } from '../../resolution/conformance/met-instantiations/index.ts';
 import { membership } from '../../resolution/conformance/trait-objects.ts';
-import { goalKey } from '../../resolution/conformance/witness-outcomes.ts';
+import { goalKey } from '../../resolution/conformance/witnesses/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
 import { anyOf, differenceOf, meetOfAll, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';

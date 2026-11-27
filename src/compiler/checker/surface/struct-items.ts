@@ -6,9 +6,9 @@
  * it, so none reads items differently. A variant is built and taken apart only by its call (§5.3).
  *
  * Which of a call pattern's arguments bind (`callPatternArguments`), and where each reaches among
- * its variant's fields, as a call's arguments bind (resolution/choosing/binding.ts), are here too
- * (`argumentsReach`): the checker binds a pattern's arguments by the one and those that can't all
- * bind by the other, and completion reads what an argument matches by it.
+ * its variant's fields, as a call's arguments bind (resolution/choosing/binding/binding.ts), are
+ * here too (`argumentsReach`): the checker binds a pattern's arguments by the one and those that
+ * can't all bind by the other, and completion reads what an argument matches by it.
  */
 
 import { isRestField } from '../../syntax/declarations/fields.ts';
@@ -61,10 +61,11 @@ export function callPatternArguments(written: readonly PatternArgument[]): {
 
 /**
  * By argument written, where each of a call pattern's arguments reaches among `fields` though they
- * may not all bind (§11.3), as a call's would (resolution/choosing/binding.ts): a fixed field its
- * position gives, before any spread, and past those, or past the spread, an item of the rest field;
- * the rest field whole for the spread; the field a name names, unless an earlier argument took it.
- * A last `...`, an argument the parser refused (`callPatternArguments`) and any other reach none.
+ * may not all bind (§11.3), as a call's would (resolution/choosing/binding/binding.ts): a fixed
+ * field its position gives, before any spread, and past those, or past the spread, an item of the
+ * rest field; the rest field whole for the spread; the field a name names, unless an earlier
+ * argument took it. A last `...`, an argument the parser refused (`callPatternArguments`) and any
+ * other reach none.
  */
 export function argumentsReach(
   fields: readonly FieldMember[],

@@ -88,7 +88,7 @@
       // The calls a wait is written through at its case's types, which lowering makes and reach counts.
       "src/compiler/checker/surface/wait-calls.ts",
       // How arguments fill a function's parameters, the one rule tools judging a function value read.
-      "src/compiler/checker/resolution/choosing/binding.ts",
+      "src/compiler/checker/resolution/choosing/binding/binding.ts",
       // The type model lowering and tools read.
       "src/compiler/checker/types/type/index.ts",
       "src/compiler/checker/types/type/primitives.ts",

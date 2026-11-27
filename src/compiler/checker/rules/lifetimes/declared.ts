@@ -21,10 +21,10 @@ import type { FlowFunction } from '../../surface/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
 import type { AnalysisContext } from './analysis/body.ts';
 import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
-import { joinedSummaries } from './composition.ts';
-import { cycleRelevance, escapingCycles } from './escaping.ts';
-import type { FindingDeclaration, Violation } from './finding.ts';
-import type { GivenValue, Summary } from './summary.ts';
+import type { FindingDeclaration, Violation } from './findings/finding.ts';
+import { joinedSummaries } from './summaries/composition.ts';
+import { cycleRelevance, escapingCycles } from './summaries/escaping.ts';
+import type { GivenValue, Summary } from './summaries/summary.ts';
 
 /** What a function's defaults find. */
 export interface DefaultsFound {

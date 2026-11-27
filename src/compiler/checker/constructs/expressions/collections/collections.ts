@@ -41,7 +41,7 @@ import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { writeElement } from '../../../resolution/calls/collection-functions.ts';
-import { resolveDefault } from '../../../resolution/conformance/default-witness.ts';
+import { resolveDefault } from '../../../resolution/conformance/witnesses/default-witness.ts';
 import { type Produced, producedBy, settleAgreement } from '../../../rules/agreement.ts';
 import type { CollectionForm } from '../../../surface/checked-body.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';

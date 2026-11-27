@@ -10,11 +10,11 @@
  *   (../conformance.ts), which has the last word: those it meets by what it is
  *   (types/traits/known-constraints.ts: an `any` type's, a type parameter's, a computed type's),
  *   and those its witness candidates make. A candidate is matched against each requirement as a
- *   witness is chosen (../declared-witness.ts), a by-value literal as its base and its trailing
- *   parameters left to their defaults; the trait's invariant parameters, its receiver's type among
- *   them (`C = Self`), are the constraint's own, and one a generic candidate leaves to its own type
- *   parameters is left open by it. Every combination agreeing across the requirements and required
- *   fields, a parameter none finds taken from the constraint, is proposed.
+ *   witness is chosen (../witnesses/declared-witness.ts), a by-value literal as its base and its
+ *   trailing parameters left to their defaults; the trait's invariant parameters, its receiver's
+ *   type among them (`C = Self`), are the constraint's own, and one a generic candidate leaves to
+ *   its own type parameters is left open by it. Every combination agreeing across the requirements
+ *   and required fields, a parameter none finds taken from the constraint, is proposed.
  * - Of those that fit the constraint as the trait's variance says (types/variance/variance.ts), the
  *   closest is the one: the one every other fits. Several, none closer, are refused at a conversion
  *   showing them, as converting into several members of a union is (§4.2). Where none can be seen, a
@@ -67,8 +67,8 @@ import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { defaultArgument } from '../../../types/written/type-arguments.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
 import { signatureOf } from '../../choosing/choice.ts';
-import { fieldGetterSignature } from '../declared-witness.ts';
-import { meets } from '../root-goals.ts';
+import { fieldGetterSignature } from '../witnesses/declared-witness.ts';
+import { meets } from '../witnesses/root-goals.ts';
 import {
   agreed,
   type Binding,
