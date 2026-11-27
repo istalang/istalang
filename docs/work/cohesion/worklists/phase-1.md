@@ -17,12 +17,7 @@ tags: [cohesion, worklist]
 - Phase 1 also takes every foundation regroup and `constantTextOf` (a checker-file edit): it runs alone, so these high-fan-in moves replay nowhere.
 - **Proof.** The whole list was replayed on a copy of `cohesion/p0` (scratch simulation). Results: typecheck green after the 3 hand fixes noted below; one file over biome's line cap (step 7.1); `tsm cycles --runtime` empty; `depcruise src` clean. Plain scan: 376 → 380 misplaced. The 4 new rows are `characters.ts` and `brackets.ts` exports now in syntax; the ENCODE rows below clear them. With this list's ENCODE flags: **304 misplaced, 0 misplaced units**. No syntax, entities, program or foundation row is left. No crowded folder or wide file is left in scope, except `module-directives.ts`, which is fixed in phase 4.
 
-## Step 0: conventions for every tsm call (all phases)
-
-- Add `"move": {"mentions-exclude": ["docs/work/cohesion/**"]}` to `tsm.json`, and the same entry for `move-symbol` and `merge`. Without it, tsm rewrites the reports and the work lists mid-execution, and later steps then name paths that no longer exist.
-- `-q` on every call. Then review the `mention` rows: the hand edits each step names, plus `docs/reuse/*`, architecture.md and `src/compiler/AGENTS.md`.
-- Every new file gets `--banner` (gist in the step), or a banner by hand after `move-symbol`. A file left emptied by `move-symbol` is deleted.
-- Moving tests: a `*.test.ts` beside a moved file moves with it (listed per step).
+Conventions for every tsm call are in [README.md](README.md) §Conventions.
 
 ## ENCODE
 
@@ -112,7 +107,7 @@ All entries go into `tsm.json` `cohesion` in this phase's commit. Kinds:
 | E78 | contract | src/compiler/program/module-ids.ts | A module's identity. | stdlib/ ← stdNameOf |
 | E79 | contract | src/compiler/program/modules.ts | What a Program answers of a module: roles and privacy (§13.1). | ck wiring/program/ ← mayNamePrivate |
 
-Foundation: the existing `src/foundation/**` contract stays. Every `foundation/` file is a vocabulary or a generic structure, so the glob is allowed. The scan confirms no foundation-declared row under any home (scan-p0). The report marked one foundation row as a move, `diagnostics/render.ts`; it is superseded (below).
+Foundation: phase 0 lists `language/**`, `structures/**` and `text/**` as globs, and the `diagnostics/` files one by one, `render.ts` with its own reason. The scan confirms no foundation-declared row under any home (scan-p0). The report marked one foundation row as a move, `diagnostics/render.ts`; it is superseded (below).
 
 ## FIX (ordered)
 
@@ -216,7 +211,7 @@ Result: `tokens/` = index, walk, operand-ends, slash-goals, lexical/, words/ (6)
 
 | Step | Operation | Notes |
 |---|---|---|
-| 7.1 | `biome lint --only=style/noExcessiveLinesPerFile src` | Simulated: `checker/resolution/conformance/conformance.ts` reaches 401. 2.1–2.2 split one type import in two. Relieve it with one self-contained helper `move-symbol` that the WL2 owner (conformance/) approves. Merging imports can't remove the line. |
+| 7.1 | `biome lint --only=style/noExcessiveLinesPerFile src` | Simulated: `checker/resolution/conformance/conformance.ts` reaches 401. 2.1–2.2 split one type import in two. Relieve it: `tsm move-symbol src/compiler/checker/resolution/conformance/conformance.ts getterWitness,witnessOf,witnessChosen src/compiler/checker/resolution/conformance/witnesses/required-witnesses.ts --banner '/** The witness meeting one requirement of a trait: a getter for a required field, a function for a required function, chosen as a call to it would be. */'` (`RequiredFunction` travels as a private helper). conformance.ts loses about 60 lines. The new file's only user is conformance.ts, so it sits below its home. Phase 2's S22 then moves its siblings into `witnesses/` beside it. |
 
 Depcruise: no layer key changes (all prefixes), except 3.10. Checks done: `tsm cycles --runtime` is empty after the whole list. Type-only index ↔ part cycles remain, as today (`expressions/index ↔ calls`).
 
@@ -243,7 +238,7 @@ Left for phase 4: `module-directives.ts` (11).
 
 | Report row (compiler.md) | Ruling |
 |---|---|
-| foundation/diagnostics/render.ts → MOVE into cli/report.ts | decisions.md: stays in foundation, a per-file contract (covered by `src/foundation/**`). |
+| foundation/diagnostics/render.ts → MOVE into cli/report.ts | decisions.md: stays in foundation, a per-file contract (phase 0). |
 | §5 contract `src/compiler/syntax/**`, `binder/entities/**`, `program/**` (globs) | decisions.md: contracts per file. E1–E79. Reading modules become `unit` entries, so a reading whose users collapse to one folder is still caught. |
 | §3 declarations split: `fields.ts` takes validFields, writtenFieldGroups, FieldedDeclaration | Only validFields: the others read fieldsFunctionOf (runtime cycle). |
 | §3 declarations split: `functions.ts` holds TypeParameter, GenericDeclaration, isMethod | `type-parameters.ts` holds the generics. isMethod and starts merge into `function-roles.ts`: isMethod beside functions.ts makes a runtime cycle with field-defaults. |

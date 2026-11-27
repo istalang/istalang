@@ -16,7 +16,7 @@ tags: [cohesion, worklist]
 - Source: [research-raw/compiler.md](../research-raw/compiler.md) B1, P1, L1, §2–§3. ND-1 (whole-file option B) is now `--unit` (decisions.md D2).
 - Phase 1 already took the foundation rows (`src/foundation/**` contract; render.ts stays: decisions.md).
 - **Proof.** Replayed on a copy after phase 1 (scratch simulation): typecheck green; `tsm cycles --runtime` empty; `depcruise src` clean; biome's 400-line rule passes in scope. Scan, with phase 1's and this list's ENCODE flags and the root removal R1: **221 misplaced, 0 misplaced units** (304 after phase 1). Rows left in scope: none. `parse.ts` needsLeadingComma is a formatter/ home, so WL5's. Crowded and wide left in scope: none.
-- Step 0 of phase-1.md (mentions-exclude, `-q`, banners, tests travel) applies.
+- [README.md](README.md) §Conventions applies.
 
 ## ENCODE
 
@@ -68,7 +68,7 @@ tags: [cohesion, worklist]
 
 Kept as they are: roots `binder/module/bind-module.ts`, `binder/link/index.ts` and `lowering/tables/tables.ts`. Dropping any one of them adds rows (simulated): transientsOf and unresolvedName; bindDeclaration and bindPattern; declaredTypesOf. Root `parser/grammar/index.ts` clears no row today; it stays as phase 0 set it.
 
-E7–E12 sit in WL5's partition (definition/). WL5 owns the paths. Whichever phase lands first adds the entry, with the path as it is then; the other reuses it.
+E7–E12 sit in WL5's partition (definition/). Ruled: this phase adds them, at the paths current when it lands. If phase 5 lands first, map each path through its report. Phase 5 contracts the files it creates.
 
 ## FIX (ordered)
 

@@ -186,6 +186,9 @@ const checkerSurface = parse(readFileSync(new URL('tsm.json', import.meta.url), 
   .cohesion.contract.filter((path) => path.startsWith(checkerRoot))
   .map((path) => path.slice(checkerRoot.length))
   .filter((path) => !path.startsWith('contexts/'));
+if (checkerSurface.some((path) => path.includes('*'))) {
+  throw new Error('tsm.json: list each checker surface contract as a plain path, not a glob');
+}
 
 /** A layer's modules: its folder, less the folders of the layers inside it. */
 const layerModules = (layer) => {
