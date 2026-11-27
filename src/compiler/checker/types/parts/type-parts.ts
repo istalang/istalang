@@ -6,8 +6,8 @@
  * A type rebuilt with every part it is built from unchanged is the very type, never a copy, so what
  * is memoized per type object (identity/type-keys.ts, ../type/type-children.ts, here) stays found
  * however often a type is substituted or respelled. Only a type computed from others is built again
- * whatever its parts: a use left unreduced reduces once rebuilt (../written/matches/type-match.ts
- * `rebuilt`).
+ * whatever its parts: a use left unreduced reduces once rebuilt (`mapChildren`, as a type match's
+ * case is instantiated, ../../resolution/type-matches/type-matches.ts).
  */
 
 import { mappedItems } from '../../../../foundation/structures/equality.ts';
