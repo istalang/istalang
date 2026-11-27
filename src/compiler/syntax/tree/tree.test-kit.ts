@@ -1,18 +1,17 @@
 import { encloses } from '../../../foundation/text/span.ts';
 import type { FunctionQualifiers } from '../tokens/modifiers.ts';
-import { type NamedType, namedTypeText } from '../types/index.ts';
+import type { NamedType } from '../types/index.ts';
+import { namedTypeText } from '../types/readings.ts';
 import {
   bodyOf,
-  childrenOf,
-  extentIn,
   isNode,
-  nodesUnder,
   type SyntaxNode,
   type SyntaxTree,
   type TreeBodies,
   type TreePlaces,
 } from './index.ts';
 import type { AnchoredSpan, Segment } from './positions.ts';
+import { childrenOf, extentIn, nodesUnder } from './traversal.ts';
 
 /** The segment of the nodes and spans a test makes by hand, which starts its text. */
 const handMade: Segment = { kind: 'module' };
@@ -32,7 +31,8 @@ function dumpField(
   if (name === 'mark') {
     return value === undefined ? undefined : namedTypeText(value as NamedType);
   }
-  // A call's trailing lambda shows only where written, and a lambda's form only where it is a block.
+  // A call's trailing lambda shows only where written, and a lambda's form only where it is a
+  // block.
   if ((name === 'trailing' && value === undefined) || (name === 'form' && value === 'declared')) {
     return undefined;
   }

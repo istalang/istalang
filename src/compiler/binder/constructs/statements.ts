@@ -12,15 +12,16 @@
  */
 
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../syntax/expressions/index.ts';
-import { targetNames } from '../../syntax/patterns.ts';
+import { targetNames } from '../../syntax/patterns/readings.ts';
 import type { Block, Statement, VariableDeclaration } from '../../syntax/statements/index.ts';
 import { destructures, targetParts } from '../../syntax/statements/targets.ts';
 import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
-import { type AnchoredSpan, endOf } from '../../syntax/tree/positions.ts';
+import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import { endOf } from '../../syntax/tree/span-order.ts';
 import { underCondition, underFields, underLoop } from '../module/flow.ts';
 import { holdsNoNames, type LocalBinder } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';

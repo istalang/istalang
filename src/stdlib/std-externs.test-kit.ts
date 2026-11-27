@@ -9,7 +9,7 @@ import { keyOf } from '../compiler/lowering/tables/extern-keys.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
-} from '../compiler/syntax/declarations/index.ts';
+} from '../compiler/syntax/declarations/functions.ts';
 import { everyStdModule } from './std-modules.test-kit.ts';
 
 /** A std extern function: its key, its module's name, and its declaration. */

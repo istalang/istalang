@@ -8,7 +8,7 @@
  * mistake in it is still found.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type {
   FieldHeader,
   FieldLoopHeader,

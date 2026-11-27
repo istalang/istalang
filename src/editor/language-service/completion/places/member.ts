@@ -32,16 +32,11 @@ import type { MemberAccess } from '../../../../compiler/syntax/expressions/acces
 import { qualifiedPath } from '../../../../compiler/syntax/expressions/access/index.ts';
 import { callOfCallee } from '../../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../compiler/syntax/expressions/index.ts';
-import type { NamePattern } from '../../../../compiler/syntax/patterns.ts';
-import {
-  ancestorsOf,
-  nodesAt,
-  parentOf,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../../compiler/syntax/tree/index.ts';
+import type { NamePattern } from '../../../../compiler/syntax/patterns/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
+import { ancestorsOf, nodesAt, parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
 import type { NamedType, TypeNode } from '../../../../compiler/syntax/types/index.ts';
 import { importedModule } from '../../reading/namespaces.ts';
 import type { Candidate } from '../candidate.ts';

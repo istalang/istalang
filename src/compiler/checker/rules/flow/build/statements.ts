@@ -11,8 +11,8 @@ import type {
   Block,
   Statement,
   VariableDeclaration,
-  While,
 } from '../../../../syntax/statements/index.ts';
+import type { While } from '../../../../syntax/statements/loops.ts';
 import { droppedName } from '../../../../syntax/statements/readings.ts';
 import { type AssignedPart, isKeyedFit } from '../../../surface/checked-fit.ts';
 

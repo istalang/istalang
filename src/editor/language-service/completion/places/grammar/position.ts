@@ -20,7 +20,7 @@
 
 import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/calls/readings.ts';
 import { moduleItemWords } from '../../../../../compiler/syntax/items.ts';
-import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
+import type { Loop } from '../../../../../compiler/syntax/statements/loops.ts';
 import {
   followers,
   infixWords,
@@ -31,14 +31,9 @@ import {
 import { isKeyword, type Token } from '../../../../../compiler/syntax/tokens/index.ts';
 import { isModifierWord } from '../../../../../compiler/syntax/tokens/modifiers.ts';
 import { endsOperand } from '../../../../../compiler/syntax/tokens/operand-ends.ts';
-import {
-  childrenOf,
-  extentIn,
-  nodesAt,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../../../../compiler/syntax/tree/node.ts';
+import { childrenOf, extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { adjoins, adjoinsBefore, type Cursor, touchingBefore } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder.ts';

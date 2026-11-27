@@ -14,7 +14,7 @@ import { typeText } from '../src/compiler/checker/types/text/type-text.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import { compiledDefinition } from '../src/compiler/compile.test-kit.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../src/compiler/syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../src/compiler/syntax/declarations/functions.ts';
 import type { Definition } from '../src/definition/tables/index.ts';
 import { completionsAt } from '../src/editor/language-service/completion/index.ts';
 import { hoverAt } from '../src/editor/language-service/hover.ts';

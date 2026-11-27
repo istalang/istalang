@@ -4,7 +4,7 @@
 
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { inFunction } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';

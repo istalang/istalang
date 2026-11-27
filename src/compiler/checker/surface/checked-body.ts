@@ -8,7 +8,7 @@
  */
 
 import type { Entity } from '../../binder/entities.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type {
@@ -22,17 +22,13 @@ import type { Propagate } from '../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { FieldsLiteral, StructComprehension } from '../../syntax/expressions/structs/index.ts';
-import type { Pattern, PatternArgument, PatternPart } from '../../syntax/patterns.ts';
-import type {
-  Assignment,
-  Block,
-  Break,
-  Continue,
-  For,
-  Loop,
-} from '../../syntax/statements/index.ts';
-import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../syntax/tree/index.ts';
+import type { Pattern, PatternPart } from '../../syntax/patterns/index.ts';
+import type { PatternArgument } from '../../syntax/patterns/structs.ts';
+import type { Assignment, Block, Break, Continue } from '../../syntax/statements/index.ts';
+import type { For, Loop } from '../../syntax/statements/loops.ts';
+import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
+import { fieldChildrenOf, nestsFunction } from '../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
 import type { Variants } from '../contexts/narrowing.ts';

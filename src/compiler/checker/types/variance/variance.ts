@@ -28,14 +28,16 @@
 
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { stronglyConnected } from '../../../../foundation/structures/strongly-connected.ts';
+import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
+import type {
+  EnumDeclaration,
+  TraitDeclaration,
+  TypeAliasDeclaration,
+} from '../../../syntax/declarations/type-declarations.ts';
 import {
-  type EnumDeclaration,
-  type StructDeclaration,
-  type TraitDeclaration,
-  type TypeAliasDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/grammar-words.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';

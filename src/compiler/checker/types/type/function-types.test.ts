@@ -11,7 +11,7 @@ import {
 } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

@@ -16,11 +16,9 @@ import type { EntryTable } from '../../../../foundation/structures/entries/index
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo.ts';
 import type { ModuleId } from '../../../program/program.ts';
-import type {
-  RequiredAssociatedType,
-  TraitDeclaration,
-  TypeParameter,
-} from '../../../syntax/declarations/index.ts';
+import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type {
   CheckerContext,
   CheckerNote,

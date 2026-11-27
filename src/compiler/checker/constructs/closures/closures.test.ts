@@ -11,9 +11,9 @@ import { reportedNothing } from '../../../../foundation/diagnostics/diagnostic.t
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { type Program, programModule } from '../../../program/program.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
-import { nodesUnder } from '../../../syntax/tree/index.ts';
+import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
 

@@ -22,9 +22,10 @@ import {
   moduleIdOf,
   type Program,
 } from '../../../../src/compiler/program/program.ts';
-import type { FunctionDeclaration } from '../../../../src/compiler/syntax/declarations/index.ts';
-import { bodyOf, nodesUnder } from '../../../../src/compiler/syntax/tree/index.ts';
+import type { FunctionDeclaration } from '../../../../src/compiler/syntax/declarations/functions.ts';
+import { bodyOf } from '../../../../src/compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../src/compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../../src/compiler/syntax/tree/traversal.ts';
 import type { Diagnostic } from '../../../../src/foundation/diagnostics/diagnostic.ts';
 import { persistences } from '../../../../src/foundation/language/well-known/index.ts';
 import { isTestModulePath } from '../../../../src/foundation/language/well-known/testing.ts';

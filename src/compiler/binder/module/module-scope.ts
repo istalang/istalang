@@ -21,14 +21,13 @@ import { isPrivate } from '../../../foundation/language/naming.ts';
 import { isPrimitiveName } from '../../../foundation/language/primitives.ts';
 import type { ModuleId } from '../../program/program.ts';
 import {
-  type Declaration,
   declaredFunctions,
-  type EnumDeclaration,
   type FunctionDeclaration,
-  type Module,
-} from '../../syntax/declarations/index.ts';
+} from '../../syntax/declarations/functions.ts';
+import type { Declaration, Module } from '../../syntax/declarations/index.ts';
 import { boundName, type ImportDeclaration } from '../../syntax/declarations/module-directives.ts';
-import { targetNames } from '../../syntax/patterns.ts';
+import type { EnumDeclaration } from '../../syntax/declarations/type-declarations.ts';
+import { targetNames } from '../../syntax/patterns/readings.ts';
 import { type Identifier, isMissingName } from '../../syntax/tree/node.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {

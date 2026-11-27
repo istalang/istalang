@@ -11,7 +11,7 @@
  *   it is given escapes, it runs as unseen code, and its result may be anything escaped.
  */
 
-import type { FunctionDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { ValueId } from '../../../surface/flow-ir.ts';
 import type {

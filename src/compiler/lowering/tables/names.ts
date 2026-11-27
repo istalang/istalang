@@ -24,14 +24,16 @@ import type { IdentitySpelling } from '../../checker/types/identity/type-keys.ts
 import type { NominalDeclaration, Type } from '../../checker/types/type/index.ts';
 import { type ModuleId, programModule } from '../../program/program.ts';
 import { declaredFunctionName } from '../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
   ContextConstantDeclaration,
   ExternConstantDeclaration,
-  FunctionDeclaration,
+} from '../../syntax/declarations/index.ts';
+import type {
   TraitDeclaration,
   TypeAliasDeclaration,
-} from '../../syntax/declarations/index.ts';
-import { targetNames } from '../../syntax/patterns.ts';
+} from '../../syntax/declarations/type-declarations.ts';
+import { targetNames } from '../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 

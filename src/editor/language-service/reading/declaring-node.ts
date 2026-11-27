@@ -13,8 +13,9 @@ import { isImplicitParameter } from '../../../compiler/binder/entities.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import type { ModuleId } from '../../../compiler/program/program.ts';
-import { parentOf, type SyntaxNode, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
+import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 
 type Declared = Denotation['declared'];

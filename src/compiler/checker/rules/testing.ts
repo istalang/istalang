@@ -25,7 +25,7 @@ import { testingFunctions } from '../../../foundation/language/well-known/testin
 import { sameMembers } from '../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../program/program.ts';
 import { constructedVariant, functionsOf } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';

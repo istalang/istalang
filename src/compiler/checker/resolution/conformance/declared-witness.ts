@@ -17,7 +17,7 @@
  * base, which is no literal, so it isn't met that way either.
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { RequiredField } from '../../surface/checked-field.ts';

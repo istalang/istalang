@@ -89,34 +89,8 @@ export function spanCovering(first: AnchoredSpan, ...rest: readonly AnchoredSpan
   );
 }
 
-/** The empty span where `span` starts. */
-export function startOf(span: AnchoredSpan): AnchoredSpan {
-  return { segment: span.segment, from: span.from, to: span.from };
-}
-
-/** The empty span where `span` ends. */
-export function endOf(span: AnchoredSpan): AnchoredSpan {
-  return { segment: span.segment, from: span.to, to: span.to };
-}
-
-/** Whether two spans start at one place: in one segment, at one offset. */
-export function startTogether(first: AnchoredSpan, second: AnchoredSpan): boolean {
-  return first.segment === second.segment && first.from === second.from;
-}
-
-/** Whether `first` starts before `second` does; they must share a segment. */
-export function precedes(first: AnchoredSpan, second: AnchoredSpan): boolean {
-  segmentOf(first, second);
-  return first.from < second.from;
-}
-
-/** Whether `inner` lies wholly within `outer`; never, for spans of different segments. */
-export function encloses(outer: AnchoredSpan, inner: AnchoredSpan): boolean {
-  return outer.segment === inner.segment && outer.from <= inner.from && inner.to <= outer.to;
-}
-
 /** The segment two spans share; they must share one. */
-function segmentOf(first: AnchoredSpan, second: AnchoredSpan): Segment {
+export function segmentOf(first: AnchoredSpan, second: AnchoredSpan): Segment {
   if (first.segment !== second.segment) {
     return unreachable('Two spans of different segments were joined.');
   }

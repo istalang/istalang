@@ -11,16 +11,16 @@ import { slowTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
 import { isOpaque } from '../../../../compiler/checker/types/type/computed-types.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
-import { isMethod } from '../../../../compiler/syntax/declarations/methods.ts';
+import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
 import { callOfCallee } from '../../../../compiler/syntax/expressions/calls/readings.ts';
+import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import {
   ancestorsOf,
   nodesAt,
   nodesUnder,
   parentOf,
-} from '../../../../compiler/syntax/tree/index.ts';
-import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
+} from '../../../../compiler/syntax/tree/traversal.ts';
 import { type MainProgram, mainProgram, programAt } from '../../language-service.test-kit.ts';
 import { completionsAt } from '../index.ts';
 

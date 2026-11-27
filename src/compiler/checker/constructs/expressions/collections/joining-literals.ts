@@ -13,8 +13,11 @@
 
 import type { WellKnownDeclaration } from '../../../../../foundation/language/well-known/index.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
-import type { GenericDeclaration, TypeParameter } from '../../../../syntax/declarations/index.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/index.ts';
+import type {
+  GenericDeclaration,
+  TypeParameter,
+} from '../../../../syntax/declarations/type-parameters.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';

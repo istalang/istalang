@@ -17,8 +17,8 @@ import { completionNamesAt } from '../../../../../../test/written-types.test-kit
 import { parserDiagnostics } from '../../../../../compiler/parser/diagnostics.ts';
 import { parse, scan } from '../../../../../compiler/parser/parse.ts';
 import { keywords } from '../../../../../compiler/syntax/tokens/index.ts';
-import { nodesUnder } from '../../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { createSourceText } from '../../../../../foundation/text/source-text.ts';
 import { type MainProgram, mainProgram } from '../../../language-service.test-kit.ts';
 import { completionsAt } from '../../index.ts';

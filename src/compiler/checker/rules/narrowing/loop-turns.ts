@@ -15,7 +15,7 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
-import type { Loop } from '../../../syntax/statements/index.ts';
+import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Facts, Known } from '../../contexts/narrowing.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';

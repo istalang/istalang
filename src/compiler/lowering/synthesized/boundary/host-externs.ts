@@ -27,10 +27,8 @@ import type { AwaitedType } from '../../../checker/types/type/function-types.ts'
 import type { Type } from '../../../checker/types/type/index.ts';
 import { awaitedOf, futureOf } from '../../../checker/types/type/well-known.ts';
 import { entityType } from '../../../checker/types/written/named-types.ts';
-import type {
-  ExternConstantDeclaration,
-  FunctionDeclaration,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall, emitFunctionCall } from '../../calls/emit-call.ts';
 import { awaitFuture } from '../../calls/waits.ts';

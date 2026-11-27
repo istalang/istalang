@@ -11,7 +11,7 @@ import type { ModuleId } from '../../../../program/program.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
-} from '../../../../syntax/declarations/index.ts';
+} from '../../../../syntax/declarations/functions.ts';
 import { boundName, importedNames } from '../../../../syntax/declarations/module-directives.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';

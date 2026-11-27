@@ -39,7 +39,7 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import type { TraitDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { hasMember, sameConstraint, sameNormalForm } from '../../identity/identity.ts';

@@ -8,16 +8,12 @@
 import { typeText } from '../../compiler/checker/types/text/type-text.ts';
 import type { ModuleId, Program } from '../../compiler/program/program.ts';
 import { parameterNames } from '../../compiler/syntax/expressions/closures/parameters.ts';
-import { targetNames } from '../../compiler/syntax/patterns.ts';
-import { declaredTargets } from '../../compiler/syntax/statements/targets.ts';
-import {
-  childrenOf,
-  extentIn,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../compiler/syntax/tree/index.ts';
+import { targetNames } from '../../compiler/syntax/patterns/readings.ts';
+import { declaredTargets } from '../../compiler/syntax/statements/declared-targets.ts';
+import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
+import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { type CheckedModule, checkedModule } from './reading/checked-module.ts';
 

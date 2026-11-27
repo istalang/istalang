@@ -30,8 +30,9 @@
 
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { TraitDeclaration, TypeParameter } from '../../../../syntax/declarations/index.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/index.ts';
+import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { constraintFits } from '../../../types/fitting/fit/index.ts';

@@ -7,13 +7,11 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type {
-  AliasDeclaration,
-  AssociatedType,
-  TypeParameter,
-} from '../../../syntax/declarations/index.ts';
-import type { RestPattern } from '../../../syntax/patterns.ts';
-import type { StructType } from '../../../syntax/types/index.ts';
+import type { AssociatedType } from '../../../syntax/declarations/associated-types.ts';
+import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { RestPattern } from '../../../syntax/patterns/index.ts';
+import type { StructType } from '../../../syntax/types/structs.ts';
 import type { RecursiveLabel } from './alias-uses.ts';
 import type {
   DifferenceType,

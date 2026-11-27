@@ -6,12 +6,8 @@
  */
 
 import type { Token } from '../../../../../compiler/syntax/tokens/index.ts';
-import {
-  extentIn,
-  nodesAt,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
+import { extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import type { Cursor } from '../../cursor.ts';
 import type { PlaceholderParse } from '../../placeholder.ts';

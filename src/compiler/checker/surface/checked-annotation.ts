@@ -6,11 +6,12 @@
 
 import type { TypeEntity } from '../../binder/entities.ts';
 import type { ModuleId } from '../../program/program.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Annotatable, Annotation } from '../../syntax/items.ts';
 import type { Statement } from '../../syntax/statements/index.ts';
-import { bodyChildrenOf, type SyntaxNode } from '../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
+import { bodyChildrenOf } from '../../syntax/tree/traversal.ts';
 import type { FieldMember, NominalType } from '../types/type/index.ts';
 import type { CheckedBody } from './checked-body.ts';
 import type { ConstantForm } from './constant-form.ts';

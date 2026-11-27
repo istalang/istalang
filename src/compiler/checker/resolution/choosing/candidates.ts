@@ -36,12 +36,10 @@
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction, uniqueFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/program.ts';
-import type {
-  FunctionDeclaration,
-  TraitDeclaration,
-  TypeParameter,
-} from '../../../syntax/declarations/index.ts';
-import { isMethod } from '../../../syntax/declarations/methods.ts';
+import { isMethod } from '../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { isPlace } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';

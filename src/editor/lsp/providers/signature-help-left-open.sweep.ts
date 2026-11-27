@@ -12,8 +12,8 @@
 import { describe, expect, it } from 'vitest';
 import { type Position, SignatureHelpRequest } from 'vscode-languageserver/node';
 import { sliceOf } from '../../../../test/slices.ts';
-import { nodesUnder } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import type { SourceText } from '../../../foundation/text/source-text.ts';
 import { programDocuments as documents, sharedCorpusClient } from '../corpus-client.test-kit.ts';
 import { rangeOf } from '../locations.ts';

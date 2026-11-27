@@ -20,12 +20,9 @@ import { staticName } from '../../../../foundation/language/static-names.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Entity, VariantNaming, VariantsEntity } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
-import type {
-  EnumDeclaration,
-  FunctionDeclaration,
-  StructDeclaration,
-  Variant,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
+import type { EnumDeclaration, Variant } from '../../../syntax/declarations/type-declarations.ts';
 import type { Index, MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

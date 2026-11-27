@@ -6,7 +6,8 @@
  */
 
 import { builders } from 'prettier/doc';
-import type { Pattern, PatternPart, StructPattern } from '../compiler/syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../compiler/syntax/patterns/index.ts';
+import type { StructPattern } from '../compiler/syntax/patterns/structs.ts';
 import { angled, bracketed, enclosed, tupleList } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
 

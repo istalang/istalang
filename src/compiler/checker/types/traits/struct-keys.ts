@@ -21,12 +21,13 @@
  *   yet (`fieldPassesOver`), as a mapped type's value is.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
-import type { Pattern } from '../../../syntax/patterns.ts';
-import { parentOf } from '../../../syntax/tree/index.ts';
-import type { StructType, TypeNode } from '../../../syntax/types/index.ts';
+import type { Pattern } from '../../../syntax/patterns/index.ts';
+import { parentOf } from '../../../syntax/tree/traversal.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
+import type { StructType } from '../../../syntax/types/structs.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { KeySource } from '../../surface/checked-field.ts';

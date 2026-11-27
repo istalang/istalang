@@ -25,11 +25,9 @@ import { isMarkParameter, type QualifierLookup } from '../../checker/types/marks
 import type { FunctionType, Type } from '../../checker/types/type/index.ts';
 import { simpleMark } from '../../checker/types/type/mark-orders.ts';
 import { programModule } from '../../program/program.ts';
-import {
-  type ContextConstantDeclaration,
-  type FunctionDeclaration,
-  typeParametersOf,
-} from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
+import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
 import type { LoweringChecker } from '../declared-types.ts';

@@ -15,7 +15,7 @@ import {
   arrayPatternFunctions,
   operatorFunctions,
 } from '../../../../../../foundation/language/well-known/implicit-calls.ts';
-import type { Pattern, PatternPart, RestPattern } from '../../../../../syntax/patterns.ts';
+import type { Pattern, PatternPart, RestPattern } from '../../../../../syntax/patterns/index.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
 import type { ArraySite, PatternTest } from '../../../../surface/checked-pattern.ts';

@@ -17,9 +17,10 @@
 import type { Entity } from '../../../binder/entities.ts';
 import { blockParameter, namesImplicitParameter } from '../../../binder/entities.ts';
 import { type BlockLambda, isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
-import { fieldChildrenOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import { encloses } from '../../../syntax/tree/positions.ts';
+import { encloses } from '../../../syntax/tree/span-order.ts';
+import { fieldChildrenOf } from '../../../syntax/tree/traversal.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { BlockFrame, FunctionFrame } from '../../contexts/function-frames.ts';

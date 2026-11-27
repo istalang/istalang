@@ -26,13 +26,13 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../../foundation/structures/memo.ts';
 import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
-import {
-  type LiteralPattern,
-  type NamePattern,
-  type Pattern,
-  type PatternPart,
-  patternHead,
-} from '../../../../syntax/patterns.ts';
+import type {
+  LiteralPattern,
+  NamePattern,
+  Pattern,
+  PatternPart,
+} from '../../../../syntax/patterns/index.ts';
+import { patternHead } from '../../../../syntax/patterns/readings.ts';
 import { type Identifier, lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';

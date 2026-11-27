@@ -11,7 +11,7 @@ import { soupOf } from '../../../test/soup.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
-import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { Block } from '../syntax/statements/index.ts';
 import type { SyntaxNode } from '../syntax/tree/index.ts';
 import type { Segment } from '../syntax/tree/positions.ts';

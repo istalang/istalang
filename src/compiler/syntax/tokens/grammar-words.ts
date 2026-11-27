@@ -1,9 +1,9 @@
 /**
- * The words each grammar position dispatches on, among the reserved and contextual words (§2.2): the
- * one home of what starts a module's declaration, a statement, an operand, a type and a pattern,
- * what goes on after an operand, and what follows a modifier. The parser keys its parselet tables
- * by these lists, typed so a table and its list agree both ways (parser/grammar/word-parselets.ts),
- * and completion offers them where the position is
+ * The words each grammar position dispatches on, among the reserved and contextual words (§2.2):
+ * the one home of what starts a module's declaration, a statement, an operand, a type and a
+ * pattern, what goes on after an operand, and what follows a modifier. The parser keys its parselet
+ * tables by these lists, typed so a table and its list agree both ways
+ * (parser/grammar/word-parselets.ts), and completion offers them where the position is
  * (editor/language-service/completion/places/grammar/words.ts): a word the parser starts taking
  * somewhere is listed here, or the parser fails to compile, and completion offers it with no edit
  * of its own.
@@ -42,10 +42,11 @@ const functionStarts = [
 ] as const satisfies readonly Word[];
 
 /**
- * What starts a declaration only a module holds (§5.1); a function and `const` start statements too.
- * An extern's and a shared struct's head start with the word a printed head does (`extern`,
+ * What starts a declaration only a module holds (§5.1); a function and `const` start statements
+ * too. An extern's and a shared struct's head start with the word a printed head does (`extern`,
  * `shared`). The parser takes a head's modifiers in any order
- * (parser/grammar/declarations/declaration.ts), but completion offers what a printed head starts with.
+ * (parser/grammar/declarations/declaration.ts), but completion offers what a printed head starts
+ * with.
  */
 export const declarationWords = [
   'import',
@@ -61,8 +62,8 @@ export const declarationWords = [
 export type DeclarationWord = (typeof declarationWords)[number];
 
 /**
- * What starts a statement (§7.1, §11.1, §16) other than an expression; where the item each starts may
- * stand is ../items.ts's.
+ * What starts a statement (§7.1, §11.1, §16) other than an expression; where the item each starts
+ * may stand is ../items.ts's.
  */
 export const statementWords = [
   'let',
@@ -160,8 +161,8 @@ export type PatternWord = (typeof patternWords)[number];
 
 /**
  * The words that alone may follow each modifier where it stands as one: a head's next modifier or
- * keyword in print order (./modifiers.ts), as in `async fn`, `shared struct` and `sendable async fn`
- * in a type; `transient let`; and `not in` (../expressions/operators/index.ts) after an
+ * keyword in print order (./modifiers.ts), as in `async fn`, `shared struct` and `sendable async
+ * fn` in a type; `transient let`; and `not in` (../expressions/operators/index.ts) after an
  * operand.
  */
 export const followers = {
@@ -177,7 +178,10 @@ export const followers = {
 
 export type Modifier = keyof typeof followers;
 
-/** What may follow a modifier besides `followers`' only where a top-level item starts: `ista const` (§7.1). */
+/**
+ * What may follow a modifier besides `followers`' only where a top-level item starts: `ista const`
+ * (§7.1).
+ */
 export const topLevelFollowers: Readonly<Partial<Record<Modifier, readonly Keyword[]>>> = {
   ista: followersIn(headForms.contextConstant, 'ista').filter(isKeyword),
 };

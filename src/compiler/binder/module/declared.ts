@@ -12,9 +12,11 @@
 
 import type { ModuleId } from '../../program/program.ts';
 import { fieldsFunctionsOf } from '../../syntax/declarations/field-defaults.ts';
-import { type Declaration, typeParametersOf } from '../../syntax/declarations/index.ts';
-import { nodesUnder, type SyntaxTree } from '../../syntax/tree/index.ts';
+import type { Declaration } from '../../syntax/declarations/index.ts';
+import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
+import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
+import { nodesUnder } from '../../syntax/tree/traversal.ts';
 import type { Entity } from '../entities.ts';
 import type { LocalResult } from './local-result.ts';
 import type { ModuleScope } from './module-scope.ts';

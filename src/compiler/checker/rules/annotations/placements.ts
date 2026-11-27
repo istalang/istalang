@@ -9,8 +9,8 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../program/program.ts';
-import { nodesUnder } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AnnotationPlace, CheckedAnnotation } from '../../surface/checked-annotation.ts';

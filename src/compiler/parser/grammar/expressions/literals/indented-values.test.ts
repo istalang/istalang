@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { reportedOnce } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { createSourceText } from '../../../../../foundation/text/source-text.ts';
-import type { StructDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxTree } from '../../../../syntax/tree/index.ts';
 import {

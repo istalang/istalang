@@ -19,7 +19,7 @@ import type { ResolvedCall } from '../../checker/surface/resolved-call.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { FieldDeclaration } from '../../syntax/types/index.ts';
+import type { FieldDeclaration } from '../../syntax/types/structs.ts';
 import { closeCall } from '../calls/closed-calls.ts';
 import { emitFunctionCall } from '../calls/emit-call.ts';
 import type { CodeContext, TypedValue } from '../context.ts';

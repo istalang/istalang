@@ -10,7 +10,7 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unfolded } from './computed-types.ts';

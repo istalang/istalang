@@ -23,7 +23,7 @@ import type { FunctionInstance } from '../../checker/surface/witness-closing.ts'
 import { nominalsIn } from '../../checker/types/parts/type-parts.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { primitiveType } from '../../checker/types/type/primitives.ts';
-import { typeParametersOf } from '../../syntax/declarations/index.ts';
+import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { DeclaredTypes, LoweringChecker } from '../declared-types.ts';
 import type { TypeTable } from './type-table/index.ts';
 

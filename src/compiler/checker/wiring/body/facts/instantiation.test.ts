@@ -8,19 +8,20 @@ import { runPrograms } from '../../../../../../test/corpus/programs.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { programModule } from '../../../../program/program.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
-  type FunctionDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../../syntax/declarations/index.ts';
+} from '../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Match } from '../../../../syntax/expressions/control/match.ts';
 import { casesOf } from '../../../../syntax/expressions/control/match.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { Pattern } from '../../../../syntax/patterns.ts';
-import type { For } from '../../../../syntax/statements/index.ts';
+import type { Pattern } from '../../../../syntax/patterns/index.ts';
+import type { For } from '../../../../syntax/statements/loops.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
-import { bodyOf, nodesUnder, type SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { bodyOf, type SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';

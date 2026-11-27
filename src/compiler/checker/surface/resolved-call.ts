@@ -7,7 +7,8 @@
 import { memo } from '../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NameOrigin } from '../../binder/bindings.ts';
-import type { FunctionDeclaration, TypeParameter } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { TypeParameter } from '../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import type { Call, TypeApplication } from '../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';

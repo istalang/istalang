@@ -43,9 +43,9 @@ import type {
   OrPattern,
   Pattern,
   PatternPart,
-  StructPattern,
-} from '../../../../syntax/patterns.ts';
-import { unparenthesizedPattern } from '../../../../syntax/patterns.ts';
+} from '../../../../syntax/patterns/index.ts';
+import { unparenthesizedPattern } from '../../../../syntax/patterns/readings.ts';
+import type { StructPattern } from '../../../../syntax/patterns/structs.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';

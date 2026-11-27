@@ -27,8 +27,8 @@ import {
   type Program,
   programModule,
 } from '../../../../compiler/program/program.ts';
-import { parentOf } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
+import { parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';

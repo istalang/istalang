@@ -16,7 +16,7 @@
  *   earlier one's (`recording`).
  */
 
-import type { FunctionDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { Relevance } from '../../../contexts/context.ts';

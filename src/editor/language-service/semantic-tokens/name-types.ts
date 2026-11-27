@@ -9,20 +9,17 @@
  * how a token finds its own.
  */
 
-import { isMethod } from '../../../compiler/syntax/declarations/methods.ts';
+import { isMethod } from '../../../compiler/syntax/declarations/function-roles.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
-import {
-  nodesUnder,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import {
   type Identifier,
   isMissingName,
   type QualifiedName,
 } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import type { SemanticType } from './semantic-types.ts';
 

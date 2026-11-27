@@ -25,19 +25,13 @@ import { memo } from '../../../foundation/structures/memo.ts';
 import type { Parameter } from '../expressions/closures/parameters.ts';
 import { unqualified } from '../tokens/modifiers.ts';
 import { type Invalid, isMissingName } from '../tree/node.ts';
-import { type TypeNode, unparenthesizedType } from '../types/index.ts';
-import {
-  type Declaration,
-  type DeclaredField,
-  type DeclaredStruct,
-  declaredFunctions,
-  type EnumDeclaration,
-  type Field,
-  type FunctionDeclaration,
-  hasDefault,
-  type Module,
-  type Variant,
-} from './index.ts';
+import type { TypeNode } from '../types/index.ts';
+import { unparenthesizedType } from '../types/readings.ts';
+import { type DeclaredField, hasDefault, validFields } from './fields.ts';
+import { declaredFunctions, type FunctionDeclaration } from './functions.ts';
+import type { Declaration, Module } from './index.ts';
+import type { DeclaredStruct } from './structs.ts';
+import type { EnumDeclaration, Variant } from './type-declarations.ts';
 
 /**
  * Whose fields a fields function's parameters are: a struct's, or one variant's of an enum. It is
@@ -62,13 +56,6 @@ const fieldsFunctions = new WeakMap<DeclaredStruct | Variant, FieldsFunction | u
 /** The functions `module` runs code in: its top-level `fn`s, then those its fields read as. */
 export function functionsOf(module: Pick<Module, 'items'>): readonly FunctionDeclaration[] {
   return [...declaredFunctions(module), ...module.items.flatMap(fieldsFunctionsOf)];
-}
-
-/** The fields among `fields` the parser made whole, in declaration order. */
-export function validFields<Written extends Field>(
-  fields: readonly (Written | Invalid)[],
-): readonly Written[] {
-  return fields.filter((field): field is Written => field.kind !== 'Invalid');
 }
 
 /** A written row keeps field evaluation order, including a variant's parameter order. */

@@ -31,10 +31,14 @@ import type { ModuleId, Program } from '../../compiler/program/program.ts';
 import { fieldsFunctionOf } from '../../compiler/syntax/declarations/field-defaults.ts';
 import type { Expression } from '../../compiler/syntax/expressions/index.ts';
 import type { StringLiteral } from '../../compiler/syntax/expressions/literals/literals.ts';
-import type { PatternArgument, VariantCallPattern } from '../../compiler/syntax/patterns.ts';
-import { nodesAt, type SyntaxNode } from '../../compiler/syntax/tree/index.ts';
+import type {
+  PatternArgument,
+  VariantCallPattern,
+} from '../../compiler/syntax/patterns/structs.ts';
+import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
+import { nodesAt } from '../../compiler/syntax/tree/traversal.ts';
 import type { TypeNode } from '../../compiler/syntax/types/index.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { signatureCode, typeDeclarationCode } from './hover-code.ts';

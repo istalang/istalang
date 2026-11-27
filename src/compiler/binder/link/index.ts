@@ -21,7 +21,7 @@ import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import { type ModuleId, type Program, programModule } from '../../program/program.ts';
-import type { EnumDeclaration } from '../../syntax/declarations/index.ts';
+import type { EnumDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import { diagnosticIn } from '../../syntax/tree/positions.ts';
 import type { Bindings, BoundName, NamedFunction } from '../bindings.ts';

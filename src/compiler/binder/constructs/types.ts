@@ -13,16 +13,13 @@
  */
 
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import type { AliasBody, Field } from '../../syntax/declarations/index.ts';
+import type { Field } from '../../syntax/declarations/fields.ts';
+import type { AliasBody } from '../../syntax/declarations/type-declarations.ts';
 import type { Invalid } from '../../syntax/tree/node.ts';
-import type {
-  ConstraintNode,
-  MappedField,
-  StructConstraint,
-  StructType,
-  TypeCase,
-  TypeNode,
-} from '../../syntax/types/index.ts';
+import type { ConstraintNode, StructConstraint } from '../../syntax/types/constraints.ts';
+import type { TypeNode } from '../../syntax/types/index.ts';
+import type { MappedField, StructType } from '../../syntax/types/structs.ts';
+import type { TypeCase } from '../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../syntax/types/type-matches.ts';
 import { typeEntity } from '../entities.ts';
 import { bindRejected, holdsNoNames, type LocalBinder } from '../module/local-binder.ts';

@@ -13,16 +13,11 @@ import type { Entity, VariantEntity } from '../../binder/entities.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import type { ModuleId } from '../../program/program.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { callOfCallee } from '../../syntax/expressions/calls/readings.ts';
-import {
-  ancestorsOf,
-  nodesUnder,
-  parentOf,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
+import { ancestorsOf, nodesUnder, parentOf } from '../../syntax/tree/traversal.ts';
 import { type Checker, checkProgram } from '../check.ts';
 import type { Denotation, JoinedBody } from '../surface/denotation.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';

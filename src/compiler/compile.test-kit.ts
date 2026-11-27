@@ -25,7 +25,7 @@ import { compileProgram, diagnose, type ModuleDiagnostics, mainOf } from './comp
 import { lower } from './lowering/lower.ts';
 import { type Files, idOf } from './program/program.test-kit.ts';
 import type { ModuleId, Program } from './program/program.ts';
-import { nodesUnder } from './syntax/tree/index.ts';
+import { nodesUnder } from './syntax/tree/traversal.ts';
 
 let stdChecked: Program | undefined;
 

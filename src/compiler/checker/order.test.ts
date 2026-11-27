@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { Unreachable } from '../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { moduleAt, ownModules } from '../program/program.test-kit.ts';
-import { declaredFunctions } from '../syntax/declarations/index.ts';
+import { declaredFunctions } from '../syntax/declarations/functions.ts';
 import { handMadeSpan } from '../syntax/tree/tree.test-kit.ts';
 import { checkedApart, diagnosticsOf } from './check.test-kit.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';

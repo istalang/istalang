@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { nodesUnder } from '../compiler/syntax/tree/index.ts';
-import type { AnyType } from '../compiler/syntax/types/index.ts';
+import { nodesUnder } from '../compiler/syntax/tree/traversal.ts';
+import type { AnyType } from '../compiler/syntax/types/constraints.ts';
 import { lines, parseText, roundTripOf } from './format.test-kit.ts';
 import { formatText, formatTree } from './format.ts';
 

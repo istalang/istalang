@@ -21,7 +21,7 @@ import {
   type TypeParameter,
   type TypeParameters,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';

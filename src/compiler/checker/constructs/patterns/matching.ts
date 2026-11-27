@@ -4,7 +4,7 @@
  * (walk/kinds/); this module declares what they bind and keeps what lowering reads of them.
  */
 
-import type { Pattern, PatternPart } from '../../../syntax/patterns.ts';
+import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';
 import type { BodyContext, PatternRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';
 import {

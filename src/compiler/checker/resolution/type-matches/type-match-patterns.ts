@@ -25,7 +25,7 @@
  *   again while it is matched holds, as two unfoldings equal so far stay equal, so matching ends.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { unionOf } from '../../types/algebra/index.ts';

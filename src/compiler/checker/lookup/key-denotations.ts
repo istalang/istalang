@@ -17,16 +17,15 @@
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { declarationOrigins } from '../../binder/function-names.ts';
 import type { ModuleId } from '../../program/program.ts';
-import { type TypeParameters, typeParametersOf } from '../../syntax/declarations/index.ts';
+import {
+  type TypeParameters,
+  typeParametersOf,
+} from '../../syntax/declarations/type-parameters.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import { literalNaming } from '../../syntax/expressions/structs/built-types.ts';
-import {
-  ancestorsOf,
-  parentOf,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
+import { ancestorsOf, parentOf } from '../../syntax/tree/traversal.ts';
 import type { LiteralType } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/holding-body.ts';

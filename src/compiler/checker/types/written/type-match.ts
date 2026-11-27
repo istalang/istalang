@@ -11,15 +11,18 @@
  *   it must meet for its case to match.
  */
 
+import type { AssociatedType } from '../../../syntax/declarations/associated-types.ts';
 import type {
   AliasDeclaration,
-  AssociatedType,
   TypeAliasDeclaration,
+} from '../../../syntax/declarations/type-declarations.ts';
+import type {
   TypeParameter,
   TypeParameters,
-} from '../../../syntax/declarations/index.ts';
-import { parentOf, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
-import type { TypeCase } from '../../../syntax/types/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../syntax/tree/index.ts';
+import { parentOf } from '../../../syntax/tree/traversal.ts';
+import type { TypeCase } from '../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import {
   noSubstitution,

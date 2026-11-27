@@ -9,7 +9,7 @@ import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import { idOf, moduleAt, textSpanOf } from '../../program/program.test-kit.ts';
 import { type ModuleId, type Program, programModule } from '../../program/program.ts';
 import type { Block } from '../../syntax/statements/index.ts';
-import { nodesUnder } from '../../syntax/tree/index.ts';
+import { nodesUnder } from '../../syntax/tree/traversal.ts';
 import {
   boundCorpus,
   type CorpusProgram,

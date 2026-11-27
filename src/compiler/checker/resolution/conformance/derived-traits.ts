@@ -18,7 +18,7 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext, ValueSendability } from '../../contexts/context.ts';
 import { meetingEveryBoundAt, type UseSite } from '../../contexts/use-site.ts';
 import { type DerivedCodec, type JsonDirection, jsonTraits } from '../../surface/json-form.ts';

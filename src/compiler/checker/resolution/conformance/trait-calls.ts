@@ -11,7 +11,8 @@
  */
 
 import { directFunction } from '../../../binder/function-names.ts';
-import type { FunctionDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { MembersRequirement } from '../../surface/resolved-call.ts';

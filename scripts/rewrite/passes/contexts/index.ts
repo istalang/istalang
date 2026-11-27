@@ -12,13 +12,11 @@
  *   as it is, for a person to rewrite.
  */
 
-import type {
-  Declaration,
-  FunctionDeclaration,
-} from '../../../../src/compiler/syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../src/compiler/syntax/declarations/functions.ts';
+import type { Declaration } from '../../../../src/compiler/syntax/declarations/index.ts';
 import { awaits } from '../../../../src/compiler/syntax/tokens/modifiers.ts';
-import { nodesUnder } from '../../../../src/compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../src/compiler/syntax/tree/positions.ts';
+import { nodesUnder } from '../../../../src/compiler/syntax/tree/traversal.ts';
 import { insertion, type Pass, type Rewrite } from '../../pass.ts';
 import { importingRuntime, runtimeImport } from '../runtime-import.ts';
 

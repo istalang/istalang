@@ -27,14 +27,14 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { bindProgram } from '../../../binder/bind.ts';
 import type { Bindings } from '../../../binder/bindings.ts';
 import { type ModuleId, type Program, programModule } from '../../../program/program.ts';
+import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
-  AliasDeclaration,
   ContextConstantDeclaration,
   Declaration,
-  FunctionDeclaration,
-  RequiredAssociatedType,
-  TypeParameter,
 } from '../../../syntax/declarations/index.ts';
+import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';

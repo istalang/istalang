@@ -26,14 +26,11 @@ import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
-import {
-  type Declaration,
-  type FunctionDeclaration,
-  nestedFunctionSpan,
-} from '../syntax/declarations/index.ts';
+import { type FunctionDeclaration, nestedFunctionSpan } from '../syntax/declarations/functions.ts';
+import type { Declaration } from '../syntax/declarations/index.ts';
 import type { Expression } from '../syntax/expressions/index.ts';
 import type { PrecedenceLevel } from '../syntax/expressions/operators/precedence.ts';
-import type { Pattern } from '../syntax/patterns.ts';
+import type { Pattern } from '../syntax/patterns/index.ts';
 import type { Block, Statement } from '../syntax/statements/index.ts';
 import type { ContextualWord, TemplateValue, Token, TokenKind } from '../syntax/tokens/index.ts';
 import type { SyntaxNode } from '../syntax/tree/index.ts';
@@ -44,7 +41,8 @@ import {
   type SegmentBases,
   spanIn,
 } from '../syntax/tree/positions.ts';
-import type { TypeLevel, TypeNode } from '../syntax/types/index.ts';
+import type { TypeNode } from '../syntax/types/index.ts';
+import type { TypeLevel } from '../syntax/types/readings.ts';
 import { Cursor, type CursorKind } from './cursor/index.ts';
 import { parserDiagnostics } from './diagnostics.ts';
 

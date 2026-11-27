@@ -13,14 +13,10 @@
 
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { isStdModule, type ModuleId, type Program } from '../../../compiler/program/program.ts';
-import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/index.ts';
-import {
-  ancestorsOf,
-  nodesUnder,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../../compiler/syntax/tree/index.ts';
+import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { isMissingName } from '../../../compiler/syntax/tree/node.ts';
+import { ancestorsOf, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import {
   actedOnBy,

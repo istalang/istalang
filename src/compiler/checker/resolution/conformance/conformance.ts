@@ -47,7 +47,8 @@
  */
 
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { RootGoals } from '../../contexts/context.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

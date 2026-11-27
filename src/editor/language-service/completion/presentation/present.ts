@@ -23,7 +23,7 @@
 import { slotText, typeText } from '../../../../compiler/checker/types/text/type-text.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
 import { boolType } from '../../../../compiler/checker/types/type/primitives.ts';
-import { hasDefault } from '../../../../compiler/syntax/declarations/index.ts';
+import { hasDefault } from '../../../../compiler/syntax/declarations/fields.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { documentationOf } from '../../reading/documentation.ts';
 import { signatureOf } from '../../signatures/signatures.ts';

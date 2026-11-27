@@ -23,7 +23,8 @@ import type {
   QuotedEntry,
 } from '../../compiler/syntax/expressions/indented-values/index.ts';
 import type { FieldsLiteral } from '../../compiler/syntax/expressions/structs/index.ts';
-import { extentIn, parentOf, type SyntaxNode } from '../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
+import { extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
 import { lineStartAt } from '../../foundation/text/line-map.ts';
 import { whitespaceStart } from '../comments/comments.ts';
 import { bracedOrIndented } from '../layout/compact.ts';

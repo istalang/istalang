@@ -9,7 +9,7 @@
  */
 
 import type { WellKnownDeclaration } from '../../../../../foundation/language/well-known/index.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/index.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';

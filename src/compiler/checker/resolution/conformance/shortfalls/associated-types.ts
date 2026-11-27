@@ -6,7 +6,7 @@
  * judges them.
  */
 
-import type { RequiredAssociatedType } from '../../../../syntax/declarations/index.ts';
+import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { isOneMember } from '../../../types/fitting/member-arguments.ts';
 import {

@@ -29,15 +29,12 @@ import { memo } from '../../../../../foundation/structures/memo.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import {
   type FieldedDeclaration,
-  validFields,
   writtenFieldGroups,
 } from '../../../../syntax/declarations/field-defaults.ts';
-import type {
-  DeclaredField,
-  DeclaredStruct,
-  EnumDeclaration,
-  Field,
-} from '../../../../syntax/declarations/index.ts';
+import type { DeclaredField, Field } from '../../../../syntax/declarations/fields.ts';
+import { validFields } from '../../../../syntax/declarations/fields.ts';
+import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
+import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { LaidOutField, VariantMember } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';

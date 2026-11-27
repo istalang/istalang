@@ -14,7 +14,7 @@
 
 import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
   defaultValuesOf,
   writesType,

@@ -3,7 +3,7 @@
  * refused.
  */
 
-import type { Pattern } from '../../patterns.ts';
+import type { Pattern } from '../../patterns/index.ts';
 import type { Block } from '../../statements/index.ts';
 import type { Invalid, NodeOf } from '../../tree/node.ts';
 import type { Expression } from '../index.ts';

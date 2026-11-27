@@ -14,7 +14,7 @@ import { waitFunctions } from '../../../foundation/language/well-known/implicit-
 import { languageModules, wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { declarationOrigins } from '../../binder/function-names.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Checker } from '../check.ts';
 import { substitute } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';

@@ -15,12 +15,12 @@
  */
 
 import type { VariableEntity } from '../../binder/entities.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { TupleElement } from '../../syntax/expressions/literals/tuples.ts';
-import type { Loop } from '../../syntax/statements/index.ts';
+import type { Loop } from '../../syntax/statements/loops.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Type } from '../types/type/index.ts';
 

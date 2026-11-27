@@ -13,19 +13,17 @@ import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 import { parse, scan } from '../../parser/parse.ts';
 import type { Call } from '../expressions/calls/index.ts';
+import { bodyOf, type SyntaxNode, type SyntaxTree } from './index.ts';
+import type { Identifier } from './node.ts';
+import { spanIn } from './positions.ts';
 import {
-  bodyOf,
   childrenOf,
   extentIn,
   fieldChildrenOf,
   nodesAt,
   nodesUnder,
   parentOf,
-  type SyntaxNode,
-  type SyntaxTree,
-} from './index.ts';
-import type { Identifier } from './node.ts';
-import { spanIn } from './positions.ts';
+} from './traversal.ts';
 import { handMadeSpan as at, strayBodies } from './tree.test-kit.ts';
 
 const name = (text: string, start: number): Identifier => ({

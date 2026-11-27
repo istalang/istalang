@@ -15,7 +15,7 @@ import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { ModuleId, Program } from '../program/program.ts';
-import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { Checker } from './check.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';

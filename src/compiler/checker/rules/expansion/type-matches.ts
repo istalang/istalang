@@ -22,11 +22,11 @@
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems, sameProperties } from '../../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../../program/program.ts';
+import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import {
-  type AliasDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';

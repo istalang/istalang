@@ -18,7 +18,7 @@ import type {
   FieldHeader,
   Spread,
 } from '../../../../syntax/expressions/collections/index.ts';
-import type { For, Loop } from '../../../../syntax/statements/index.ts';
+import type { For, Loop } from '../../../../syntax/statements/loops.ts';
 import type { OverFields } from '../../../../syntax/statements/readings.ts';
 import type { FieldPass } from '../../../surface/checked-body.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';

@@ -30,7 +30,7 @@
  */
 
 import { memo } from '../../../foundation/structures/memo.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
   ImportDeclaration,
   ImportedAll,

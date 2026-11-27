@@ -21,18 +21,19 @@ import type { Entries } from '../../../foundation/structures/entries/index.ts';
 import type { VariantEntity } from '../../binder/entities.ts';
 import type { ModuleId } from '../../program/program.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
+import type { RequiredAssociatedType } from '../../syntax/declarations/associated-types.ts';
+import type { Field } from '../../syntax/declarations/fields.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../syntax/declarations/index.ts';
+import type { DeclaredStruct, ExternStructDeclaration } from '../../syntax/declarations/structs.ts';
 import type {
-  Declaration,
-  DeclaredStruct,
   EnumDeclaration,
-  ExternStructDeclaration,
-  Field,
-  FunctionDeclaration,
-  GenericDeclaration,
-  RequiredAssociatedType,
   TypeAliasDeclaration,
+} from '../../syntax/declarations/type-declarations.ts';
+import type {
+  GenericDeclaration,
   TypeParameter,
-} from '../../syntax/declarations/index.ts';
+} from '../../syntax/declarations/type-parameters.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';

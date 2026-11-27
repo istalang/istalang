@@ -23,8 +23,9 @@ import {
 } from '../../../compiler/checker/surface/resolved-call.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
 import type { Token } from '../../../compiler/syntax/tokens/index.ts';
-import { nodesAt, type SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import { distinctItems } from '../../../foundation/structures/equality.ts';
 import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
 import { lineStartAt } from '../../../foundation/text/line-map.ts';

@@ -29,12 +29,14 @@ import { operatorLevels, tighterLevel } from '../../syntax/expressions/operators
 import type {
   LiteralPattern,
   Pattern,
-  PatternArgument,
   RestPattern,
+  WildcardPattern,
+} from '../../syntax/patterns/index.ts';
+import type {
+  PatternArgument,
   StructPattern,
   VariantCallPattern,
-  WildcardPattern,
-} from '../../syntax/patterns.ts';
+} from '../../syntax/patterns/structs.ts';
 import type { PatternWord } from '../../syntax/tokens/grammar-words.ts';
 import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import type { CursorKind } from '../cursor/index.ts';

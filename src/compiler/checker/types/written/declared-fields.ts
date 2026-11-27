@@ -8,16 +8,17 @@
  */
 
 import type { ModuleId } from '../../../program/program.ts';
-import { validFields } from '../../../syntax/declarations/field-defaults.ts';
+import type { Field } from '../../../syntax/declarations/fields.ts';
+import { validFields } from '../../../syntax/declarations/fields.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type {
-  DeclaredStruct,
   EnumDeclaration,
-  Field,
-  FunctionDeclaration,
   TraitDeclaration,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-declarations.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
-import type { StructType, TypeNode } from '../../../syntax/types/index.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
+import type { StructType } from '../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FieldMember, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';

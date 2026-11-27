@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
-import { targetNames } from '../syntax/patterns.ts';
+import { targetNames } from '../syntax/patterns/readings.ts';
 import { reported } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';

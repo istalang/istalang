@@ -16,18 +16,22 @@
 
 import type {
   AssociatedType,
-  DeclaredField,
-  DeclaredStruct,
-  EnumDeclaration,
-  ExternStructDeclaration,
   RequiredAssociatedType,
+} from '../../../syntax/declarations/associated-types.ts';
+import type { DeclaredField } from '../../../syntax/declarations/fields.ts';
+import type {
+  DeclaredStruct,
+  ExternStructDeclaration,
   SharedStructDeclaration,
   StructDeclaration,
+} from '../../../syntax/declarations/structs.ts';
+import type {
+  EnumDeclaration,
   TraitDeclaration,
   TraitMember,
   TypeAliasDeclaration,
   Variant,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-declarations.ts';
 import { type HeadForm, headForms } from '../../../syntax/tokens/modifiers.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../syntax/tree/positions.ts';

@@ -17,7 +17,7 @@ import {
   unaliased,
 } from '../../src/compiler/checker/types/parts/type-parts.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
 import { resolveWrittenTypes } from '../written-types.test-kit.ts';
 
 /** One type written two ways after `declarations`. */

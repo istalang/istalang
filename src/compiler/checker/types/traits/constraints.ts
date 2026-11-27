@@ -17,15 +17,16 @@ import type { WellKnownDeclaration } from '../../../../foundation/language/well-
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { namesTrait } from '../../../binder/entities.ts';
 import type { ModuleId } from '../../../program/program.ts';
+import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import {
-  type FunctionDeclaration,
-  type RequiredAssociatedType,
-  type TraitDeclaration,
   type TypeParameter,
   typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-parameters.ts';
 import { lastName } from '../../../syntax/tree/node.ts';
-import type { FieldDeclaration, TypeNode } from '../../../syntax/types/index.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
+import type { FieldDeclaration } from '../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { RequirementOrigin } from '../../surface/resolved-call.ts';

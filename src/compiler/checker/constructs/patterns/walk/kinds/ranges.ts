@@ -6,7 +6,7 @@
 import { operatorFunctions } from '../../../../../../foundation/language/well-known/implicit-calls.ts';
 import { signedNumberOf } from '../../../../../syntax/expressions/literals/numbers.ts';
 import type { Relation } from '../../../../../syntax/expressions/operators/index.ts';
-import type { LiteralPattern, RangePattern } from '../../../../../syntax/patterns.ts';
+import type { LiteralPattern, RangePattern } from '../../../../../syntax/patterns/index.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { preludeCall } from '../../../../resolution/applying/implicit.ts';
 import type { PatternTest } from '../../../../surface/checked-pattern.ts';

@@ -13,18 +13,19 @@
  * `_ = expr` is an Assignment to `_`, as written. The checker gives `_` its meaning of an unnamed
  * variable that holds the value until the block ends (§7.1).
  *
- * How these nodes read as the language means them sits beside them: targets in targets.ts, a
- * block's tail and what runs over a struct's fields in readings.ts.
+ * Loops are in loops.ts. How these nodes read as the language means them sits beside them: targets
+ * in targets.ts and declared-targets.ts, a block's tail and what runs over a struct's fields in
+ * readings.ts.
  */
 
-import type { FunctionDeclaration } from '../declarations/index.ts';
-import type { FieldLoopHeader } from '../expressions/collections/index.ts';
+import type { FunctionDeclaration } from '../declarations/functions.ts';
 import type { Expression } from '../expressions/index.ts';
 import type { AssignmentOperator } from '../expressions/operators/assignments.ts';
 import type { Annotatable } from '../items.ts';
-import type { Pattern } from '../patterns.ts';
+import type { Pattern } from '../patterns/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { TypeNode } from '../types/index.ts';
+import type { FieldLoop, For, While } from './loops.ts';
 
 export interface Block extends NodeOf<'Block'> {
   readonly statements: readonly (Statement | Invalid)[];
@@ -72,37 +73,6 @@ export interface Break extends NodeOf<'Break'>, Annotatable {
 export interface Continue extends NodeOf<'Continue'>, Annotatable {
   readonly label: Identifier | undefined;
 }
-
-/**
- * `for x in xs: …`, or `outer: for …` labelled; its targets are a declaration's
- * (VariableDeclaration).
- */
-export interface For extends NodeOf<'For'>, Annotatable {
-  readonly label: Identifier | undefined;
-  readonly targets: readonly Pattern[];
-  readonly iterable: Expression;
-  readonly body: Block;
-}
-
-/**
- * `for key, value in ...x: …`, or `outer: for …` labelled: its body once per field of `x`, in name
- * order (§10.1), as the body written out once per field.
- */
-export interface FieldLoop extends NodeOf<'FieldLoop'>, Annotatable {
-  readonly label: Identifier | undefined;
-  readonly header: FieldLoopHeader;
-  readonly body: Block;
-}
-
-/** `while c: …`, or `outer: while …` labelled. */
-export interface While extends NodeOf<'While'>, Annotatable {
-  readonly label: Identifier | undefined;
-  readonly condition: Expression;
-  readonly body: Block;
-}
-
-/** A loop (§11.1), which `break` and `continue` leave. */
-export type Loop = For | FieldLoop | While;
 
 /** `drop x` releases the local variable holding a disposable (§16). */
 export interface Drop extends NodeOf<'Drop'>, Annotatable {

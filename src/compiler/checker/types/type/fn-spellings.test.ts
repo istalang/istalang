@@ -13,7 +13,7 @@ import {
 } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

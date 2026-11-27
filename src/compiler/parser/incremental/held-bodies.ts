@@ -8,7 +8,7 @@
  */
 
 import { pushAll } from '../../../foundation/structures/stack.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import { isNode, type SyntaxNode } from '../../syntax/tree/index.ts';
 

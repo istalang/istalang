@@ -18,7 +18,11 @@
 
 import type { ModuleId } from '../../../program/program.ts';
 import { isMissingName } from '../../../syntax/tree/node.ts';
-import type { ConstraintNode, FieldEntry, StructConstraint } from '../../../syntax/types/index.ts';
+import type {
+  ConstraintNode,
+  FieldEntry,
+  StructConstraint,
+} from '../../../syntax/types/constraints.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { inFieldOrder } from '../type/field-order.ts';

@@ -16,13 +16,13 @@
 
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
   ConstantDeclaration,
   ContextConstantDeclaration,
   ExternConstantDeclaration,
-  FunctionDeclaration,
 } from '../../syntax/declarations/index.ts';
-import type { FieldDeclaration } from '../../syntax/types/index.ts';
+import type { FieldDeclaration } from '../../syntax/types/structs.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
 import type { EntryKeys } from './entry-keys.ts';
 import type { ConversionEntry, NestedInstance } from './instances.ts';

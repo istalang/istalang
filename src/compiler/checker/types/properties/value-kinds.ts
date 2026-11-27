@@ -30,7 +30,10 @@
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
-import { type TypeParameter, typeParametersOf } from '../../../syntax/declarations/index.ts';
+import {
+  type TypeParameter,
+  typeParametersOf,
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { isMarkVariable, isOneKind } from '../marks/function-kinds.ts';

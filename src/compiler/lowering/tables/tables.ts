@@ -27,10 +27,8 @@ import { functionPlace } from '../../checker/surface/checked-annotation.ts';
 import { passesAll } from '../../checker/surface/resolved-call.ts';
 import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
 import { type ModuleId, programModule } from '../../program/program.ts';
-import type {
-  ContextConstantDeclaration,
-  FunctionDeclaration,
-} from '../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';

@@ -5,8 +5,12 @@
  * pattern) and where a use of a type `match` alias stays as written (inside one).
  */
 
-import { fieldChildrenOf, parentOf, type SyntaxNode, type SyntaxTree } from '../tree/index.ts';
-import type { InferType } from './index.ts';
+import type { WildcardPattern } from '../patterns/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../tree/index.ts';
+import type { Invalid, NodeOf } from '../tree/node.ts';
+import { fieldChildrenOf, parentOf } from '../tree/traversal.ts';
+import type { StructConstraint } from './constraints.ts';
+import type { InferType, TypeNode } from './index.ts';
 
 /** The `infer` types `node` holds, at any depth, in the order written. */
 export function inferTypesIn(node: SyntaxNode): readonly InferType[] {
@@ -33,3 +37,24 @@ export function matchPlaceOf(tree: SyntaxTree, node: SyntaxNode): MatchPlace {
   }
   return 'outside';
 }
+
+/**
+ * `match D:` and its cases (§4.6): the whole body of a type alias or an associated type, the type
+ * of its first case matching the subject. `match (A, B):` matches two at once, as a tuple.
+ */
+export interface TypeMatch extends NodeOf<'TypeMatch'> {
+  readonly subject: TypeNode;
+  readonly cases: readonly (TypeCase | Invalid)[];
+}
+
+/**
+ * `case Field<infer T>: T`: what the subject must be, and the type the case gives. A pattern is a
+ * type, which may hold `infer`, a struct constraint (`case struct { id: infer K }:`), or `_`.
+ */
+export interface TypeCase extends NodeOf<'TypeCase'> {
+  readonly pattern: CasePattern;
+  readonly type: TypeNode;
+}
+
+/** What a type `match` case matches: a type's form, a struct constraint, or any type (`_`). */
+export type CasePattern = TypeNode | StructConstraint | WildcardPattern;

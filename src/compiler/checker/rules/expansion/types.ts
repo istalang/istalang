@@ -36,11 +36,8 @@ import {
   type FieldedDeclaration,
   writtenFieldGroups,
 } from '../../../syntax/declarations/field-defaults.ts';
-import {
-  type DeclaredField,
-  type Field,
-  typeParametersOf,
-} from '../../../syntax/declarations/index.ts';
+import type { DeclaredField, Field } from '../../../syntax/declarations/fields.ts';
+import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { nominalsIn } from '../../types/parts/type-parts.ts';

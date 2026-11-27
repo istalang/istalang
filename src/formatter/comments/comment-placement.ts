@@ -29,12 +29,8 @@
  */
 
 import type { Comment } from '../../compiler/syntax/tokens/index.ts';
-import {
-  childrenOf,
-  extentIn,
-  type SyntaxNode,
-  type SyntaxTree,
-} from '../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import { encloses } from '../../foundation/text/span.ts';
 import {
   type CommentsOf,

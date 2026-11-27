@@ -23,7 +23,7 @@ import {
 } from '../parser/edits.test-kit.ts';
 import { type Files, idOf, moduleAt, ownModules } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
-import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { checkedApart, diagnosticsOf } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
 import {

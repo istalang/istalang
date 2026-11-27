@@ -9,7 +9,7 @@
  */
 
 import type { Entity } from '../../../../../compiler/binder/entities.ts';
-import { nodesAt } from '../../../../../compiler/syntax/tree/index.ts';
+import { nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
 import { expectedLiterals, expectedVariants, isBareVariant } from '../../expected.ts';

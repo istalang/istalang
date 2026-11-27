@@ -8,7 +8,7 @@
  */
 
 import type { Entity, TypeEntity } from '../../../../binder/entities.ts';
-import { type DeclaredStruct, isDeclaredStruct } from '../../../../syntax/declarations/index.ts';
+import { type DeclaredStruct, isDeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { FieldsLiteral } from '../../../../syntax/expressions/structs/index.ts';
 import { itemName, itemValue } from '../../../../syntax/expressions/structs/index.ts';

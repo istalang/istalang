@@ -10,8 +10,12 @@
  * - A struct case's entries are walked alike: an exact type, or a trait an entry must meet.
  */
 
-import { type TypeParameter, typeParametersOf } from '../../../syntax/declarations/index.ts';
-import { parentOf, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
+import {
+  type TypeParameter,
+  typeParametersOf,
+} from '../../../syntax/declarations/type-parameters.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../syntax/tree/index.ts';
+import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { substituteConstraint, substitutionFor } from '../../types/parts/substitution.ts';

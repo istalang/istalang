@@ -11,8 +11,9 @@
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import { typingPattern } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Comprehension, FieldHeader } from '../../../syntax/expressions/collections/index.ts';
-import type { For, VariableDeclaration } from '../../../syntax/statements/index.ts';
-import { declaredTargets } from '../../../syntax/statements/targets.ts';
+import { declaredTargets } from '../../../syntax/statements/declared-targets.ts';
+import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { For } from '../../../syntax/statements/loops.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { Type } from '../../types/type/index.ts';

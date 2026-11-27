@@ -5,7 +5,8 @@
  */
 
 import type { VariableEntity } from '../../binder/entities.ts';
-import type { Loop, Return } from '../../syntax/statements/index.ts';
+import type { Return } from '../../syntax/statements/index.ts';
+import type { Loop } from '../../syntax/statements/loops.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CheckedFunction, NestedFunction } from '../surface/checked-function.ts';

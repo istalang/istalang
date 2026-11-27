@@ -1,6 +1,6 @@
 /** Bound stores over hand-made variables, whose bounds agree only as the very same type. */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { OpenKey } from '../type/index.ts';
 import { BoundStore } from './bounds.ts';

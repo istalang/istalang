@@ -20,7 +20,8 @@ import type { Is, IsNot } from '../../compiler/syntax/expressions/control/match.
 import type { Expression, ExpressionPart } from '../../compiler/syntax/expressions/index.ts';
 import type { Binary } from '../../compiler/syntax/expressions/operators/nodes.ts';
 import { modifiersText } from '../../compiler/syntax/tokens/modifiers.ts';
-import { childrenOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import { childrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import { asCompact } from '../layout/compact.ts';
 import {
   angled,

@@ -14,7 +14,7 @@ import type {
   Parameter,
   ParameterBinding,
 } from '../../../syntax/expressions/closures/parameters.ts';
-import type { Pattern } from '../../../syntax/patterns.ts';
+import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parseDelimited } from '../../cursor/recovery.ts';

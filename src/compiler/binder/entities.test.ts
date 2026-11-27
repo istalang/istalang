@@ -8,7 +8,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { bodyEditChoices, editedTexts, editInsideBody } from '../parser/edits.test-kit.ts';
 import { idOf, moduleAt } from '../program/program.test-kit.ts';
-import { bodyOf, nodesUnder } from '../syntax/tree/index.ts';
+import { bodyOf } from '../syntax/tree/index.ts';
+import { nodesUnder } from '../syntax/tree/traversal.ts';
 import { stdProgramOf } from './bind.test-kit.ts';
 import { bindProgram } from './bind.ts';
 

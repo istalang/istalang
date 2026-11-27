@@ -10,8 +10,11 @@
  *   derived where it is used through `any`, and an alias has the variance of the type it names.
  */
 
-import type { GenericDeclaration, TypeParameter } from '../../../syntax/declarations/index.ts';
-import { typeParametersOf } from '../../../syntax/declarations/index.ts';
+import type {
+  GenericDeclaration,
+  TypeParameter,
+} from '../../../syntax/declarations/type-parameters.ts';
+import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/grammar-words.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

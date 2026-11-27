@@ -16,12 +16,11 @@
 import type { TypeEntity } from '../../compiler/binder/entities.ts';
 import type { Checker } from '../../compiler/checker/check.ts';
 import { programModule } from '../../compiler/program/program.ts';
-import {
-  type FunctionDeclaration,
-  membersAsWritten,
-  typeParametersOf,
-} from '../../compiler/syntax/declarations/index.ts';
-import { extentIn, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import { membersAsWritten } from '../../compiler/syntax/declarations/associated-types.ts';
+import type { FunctionDeclaration } from '../../compiler/syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../compiler/syntax/declarations/type-parameters.ts';
+import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import { formatTextWithin } from '../../formatter/format.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import { textOf } from '../../foundation/text/span.ts';

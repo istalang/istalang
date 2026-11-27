@@ -20,7 +20,7 @@ import { iterateFunction } from '../../../../foundation/language/well-known/impl
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Comprehension } from '../../../syntax/expressions/collections/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { For } from '../../../syntax/statements/index.ts';
+import type { For } from '../../../syntax/statements/loops.ts';
 import type { Checker } from '../../check.ts';
 import type { BodyContext, IterationRecord } from '../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';

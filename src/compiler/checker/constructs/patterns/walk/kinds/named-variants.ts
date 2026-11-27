@@ -4,7 +4,7 @@
  */
 
 import type { VariantNaming } from '../../../../../binder/entities.ts';
-import type { NamePattern } from '../../../../../syntax/patterns.ts';
+import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../../contexts/body-context.ts';

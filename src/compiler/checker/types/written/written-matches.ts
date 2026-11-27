@@ -13,7 +13,10 @@
  */
 
 import type { Entity } from '../../../binder/entities.ts';
-import type { AliasDeclaration, TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
+import type {
+  AliasDeclaration,
+  TypeAliasDeclaration,
+} from '../../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { InferType, NamedType } from '../../../syntax/types/index.ts';

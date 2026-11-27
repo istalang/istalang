@@ -12,7 +12,7 @@ import {
   persistences,
   sendabilities,
 } from '../../../../foundation/language/well-known/index.ts';
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';

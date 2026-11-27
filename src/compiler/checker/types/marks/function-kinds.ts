@@ -19,13 +19,12 @@ import {
   declaredFunctionName,
   isFieldsFunction,
 } from '../../../syntax/declarations/field-defaults.ts';
-import type {
-  Declaration,
-  FunctionDeclaration,
-  TypeParameter,
-} from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../../syntax/declarations/index.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { FunctionQualifiers } from '../../../syntax/tokens/modifiers.ts';
-import { parentOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../identity/identity.ts';

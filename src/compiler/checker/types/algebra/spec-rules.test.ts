@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { declaredTypesOf } from '../../../lowering/declared-types.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { checkProgram } from '../../check.ts';
 import { instantiationBy } from '../../wiring/body/facts/instantiation.ts';
 import { typeKeys } from '../identity/type-keys.ts';

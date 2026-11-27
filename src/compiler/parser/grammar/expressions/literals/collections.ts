@@ -18,7 +18,8 @@ import type {
 } from '../../../../syntax/expressions/collections/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
-import { type AnchoredSpan, endOf } from '../../../../syntax/tree/positions.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import { endOf } from '../../../../syntax/tree/span-order.ts';
 import { parseCommaSeparated, parseList } from '../../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import type { Parser } from '../../../parser.ts';

@@ -8,8 +8,8 @@
  * A probe: it chooses nothing and reports nothing, so asking leaves no trace.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/index.ts';
-import { isMethod } from '../../../syntax/declarations/methods.ts';
+import { isMethod } from '../../../syntax/declarations/function-roles.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { Inference } from '../../types/inference/infer.ts';

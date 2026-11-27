@@ -11,7 +11,7 @@
 
 import { type Entity, localFunctionOf, type VariableEntity } from '../../../../binder/entities.ts';
 import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/index.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';

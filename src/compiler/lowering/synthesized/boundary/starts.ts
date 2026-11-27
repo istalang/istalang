@@ -28,12 +28,9 @@ import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { persistenceOf } from '../../../checker/types/type/mark-orders.ts';
 import { literalType } from '../../../checker/types/type/primitives.ts';
 import { outcomeOf } from '../../../checker/types/type/well-known.ts';
-import type {
-  ConstantDeclaration,
-  Declaration,
-  FunctionDeclaration,
-} from '../../../syntax/declarations/index.ts';
-import { startShapeOf } from '../../../syntax/declarations/starts.ts';
+import { startShapeOf } from '../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
 import { awaits } from '../../../syntax/tokens/modifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import { emitCall } from '../../calls/emit-call.ts';

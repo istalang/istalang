@@ -7,15 +7,16 @@ import {
   writtenFunctionOf,
 } from '../checker/surface/resolved-call.ts';
 import { type ModuleId, type Program, programModule } from '../program/program.ts';
-import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { importedNames, isModuleDirective } from '../syntax/declarations/module-directives.ts';
 import { isOptionallyChained } from '../syntax/expressions/access/chains.ts';
 import { argumentValue } from '../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../syntax/expressions/calls/index.ts';
 import { calledName } from '../syntax/expressions/calls/readings.ts';
 import { isOverFields } from '../syntax/statements/readings.ts';
-import { ancestorsOf, nodesUnder, type SyntaxTree } from '../syntax/tree/index.ts';
+import type { SyntaxTree } from '../syntax/tree/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
+import { ancestorsOf, nodesUnder } from '../syntax/tree/traversal.ts';
 
 export interface AliasOccurrence {
   readonly call: Call;

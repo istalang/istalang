@@ -18,10 +18,10 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { programModule } from '../../program/program.ts';
 import { declaredFunctionName } from '../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
   ContextConstantDeclaration,
   ExternConstantDeclaration,
-  FunctionDeclaration,
 } from '../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';

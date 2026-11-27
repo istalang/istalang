@@ -23,14 +23,14 @@ import { declaredFunctionName } from '../../../compiler/syntax/declarations/fiel
 import {
   type FunctionDeclaration,
   functionWords,
-  typeParametersOf,
-} from '../../../compiler/syntax/declarations/index.ts';
+} from '../../../compiler/syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../../compiler/syntax/declarations/type-parameters.ts';
 import { patternNamedType } from '../../../compiler/syntax/expressions/closures/parameters.ts';
-import type { Pattern } from '../../../compiler/syntax/patterns.ts';
+import type { Pattern } from '../../../compiler/syntax/patterns/index.ts';
 import { awaits, modifiersText } from '../../../compiler/syntax/tokens/modifiers.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { namedTypeText } from '../../../compiler/syntax/types/index.ts';
+import { namedTypeText } from '../../../compiler/syntax/types/readings.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 
 /** A signature's text, and where each parameter's text stands in it. */

@@ -40,8 +40,9 @@
 import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { withPushed } from '../../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { AliasDeclaration } from '../../../syntax/declarations/index.ts';
-import { type StructType, unparenthesizedType } from '../../../syntax/types/index.ts';
+import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import { unparenthesizedType } from '../../../syntax/types/readings.ts';
+import type { StructType } from '../../../syntax/types/structs.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { recursiveOf } from '../../types/algebra/recursion.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';

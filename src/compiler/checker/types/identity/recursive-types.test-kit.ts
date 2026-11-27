@@ -17,8 +17,8 @@ import fc from 'fast-check';
 import type {
   TraitDeclaration,
   TypeAliasDeclaration,
-  TypeParameter,
-} from '../../../syntax/declarations/index.ts';
+} from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { unionOf } from '../algebra/index.ts';
 import { recursiveOf } from '../algebra/recursion.ts';

@@ -7,7 +7,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
-import type { StructType } from '../../../syntax/types/index.ts';
+import type { StructType } from '../../../syntax/types/structs.ts';
 import { functionType, plainSend } from '../type/function-types.ts';
 import { type FieldMember, shapeType, type Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';

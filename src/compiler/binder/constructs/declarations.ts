@@ -24,25 +24,26 @@
 
 import { selfType } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
+import type { AssociatingDeclaration } from '../../syntax/declarations/associated-types.ts';
 import { fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../syntax/declarations/index.ts';
+import type { DeclaredStruct, ExternStructDeclaration } from '../../syntax/declarations/structs.ts';
+import type {
+  EnumDeclaration,
+  TraitDeclaration,
+  TypeAliasDeclaration,
+  Variant,
+} from '../../syntax/declarations/type-declarations.ts';
 import {
-  type AssociatingDeclaration,
-  type Declaration,
-  type DeclaredStruct,
-  type EnumDeclaration,
-  type ExternStructDeclaration,
-  type FunctionDeclaration,
-  type TraitDeclaration,
-  type TypeAliasDeclaration,
   type TypeParameters,
   typeParametersOf,
-  type Variant,
-} from '../../syntax/declarations/index.ts';
+} from '../../syntax/declarations/type-parameters.ts';
 import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Invalid } from '../../syntax/tree/node.ts';
-import { endOf } from '../../syntax/tree/positions.ts';
+import { endOf } from '../../syntax/tree/span-order.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import { selfEntity, typeEntity, variableEntity } from '../entities.ts';
 import { holdsNoNames, type LocalBinder } from '../module/local-binder.ts';

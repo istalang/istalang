@@ -19,7 +19,7 @@
  */
 
 import type { Span } from '../../../../foundation/text/span.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Block } from '../../../syntax/statements/index.ts';
 import { headForms, qualifiersOf } from '../../../syntax/tokens/modifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

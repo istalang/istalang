@@ -20,7 +20,7 @@
 import type { VariableEntity } from '../../../binder/entities.ts';
 import { localFunctionOf } from '../../../binder/entities.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import { encloses } from '../../../syntax/tree/positions.ts';
+import { encloses } from '../../../syntax/tree/span-order.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { FunctionFrame, Functions } from '../../contexts/function-frames.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes.ts';

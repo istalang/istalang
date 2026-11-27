@@ -18,7 +18,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { placePath } from '../../../syntax/expressions/access/places.ts';
 import { calledName } from '../../../syntax/expressions/calls/readings.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';

@@ -1,6 +1,6 @@
 /** Renaming a function participating in @AliasFor, or one of its parameters, requires updating two declarations. */
 import { type Program, programModule } from '../../../compiler/program/program.ts';
-import { parentOf } from '../../../compiler/syntax/tree/index.ts';
+import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';
 import type { DeclaredAt } from './declarations.ts';
 import { participatesInAlias } from './references.ts';
 

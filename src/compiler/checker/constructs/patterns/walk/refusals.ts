@@ -5,8 +5,8 @@
  * nothing more to report.
  */
 
-import type { Pattern, PatternPart, RestPattern } from '../../../../syntax/patterns.ts';
-import { targetNames } from '../../../../syntax/patterns.ts';
+import type { Pattern, PatternPart, RestPattern } from '../../../../syntax/patterns/index.ts';
+import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PartBinding } from '../../../surface/checked-pattern.ts';
