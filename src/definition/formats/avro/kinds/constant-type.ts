@@ -4,7 +4,7 @@
  */
 
 import avsc from 'avsc/etc/browser/avsc-types.js';
-import type { AvroSchema } from './avsc-types.ts';
+import type { AvroSchema } from '../avsc-types.ts';
 
 /** The record of no fields a literal is written as. */
 const noFields = Object.freeze({});

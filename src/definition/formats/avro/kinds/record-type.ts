@@ -6,7 +6,7 @@
  */
 
 import avsc from 'avsc/etc/browser/avsc-types.js';
-import type { AvroSchema } from './avsc-types.ts';
+import type { AvroSchema } from '../avsc-types.ts';
 
 /** The schema of a record: its name and its fields, in order. */
 export interface RecordSchema {
