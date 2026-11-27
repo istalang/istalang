@@ -6,8 +6,8 @@
 
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
+import { futuresOf } from '../../type/futures.ts';
 import { noProgramRules } from '../../type/type-rules.test-kit.ts';
-import { futuresOf } from '../../type/well-known.ts';
 import type { Fitting } from './index.ts';
 
 /** Fitting in a program declaring nothing beside the std modules, none of whose types it reads. */

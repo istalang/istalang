@@ -34,7 +34,8 @@ import type { KeySource } from '../../surface/checked-field.ts';
 import { unionOf } from '../algebra/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { membersOf, namesOneType, type StructValueType, type Type } from '../type/index.ts';
-import { errorType, isPrimitive, literalType } from '../type/primitives.ts';
+import { literalType } from '../type/literals.ts';
+import { errorType, isPrimitive } from '../type/primitives.ts';
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or a shape.

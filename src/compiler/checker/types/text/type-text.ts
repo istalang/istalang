@@ -21,7 +21,7 @@ import { folded } from '../identity/folding.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
-import { modifiersOf } from '../type/function-types.ts';
+import { modifiersOf } from '../type/function-qualifiers.ts';
 import {
   type AnonymousStructType,
   type AnyType,
@@ -36,7 +36,8 @@ import {
   type UnionType,
   type VariableType,
 } from '../type/index.ts';
-import { isPrimitive, literalText } from '../type/primitives.ts';
+import { literalText } from '../type/literals.ts';
+import { isPrimitive } from '../type/primitives.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 
 /** The unlabelled recursive types being printed as their bodies, each `…` where reached again. */

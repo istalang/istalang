@@ -35,8 +35,8 @@ import type {
   Type,
   UnionType,
 } from '../../../checker/types/type/index.ts';
+import { literalText } from '../../../checker/types/type/literals.ts';
 import { persistenceOf } from '../../../checker/types/type/mark-orders.ts';
-import { literalText } from '../../../checker/types/type/primitives.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';

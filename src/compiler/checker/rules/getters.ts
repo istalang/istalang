@@ -30,7 +30,7 @@ import { checkerDiagnostics } from '../diagnostics/index.ts';
 import { resolveCall, type WrittenArgument } from '../resolution/calls/resolve/index.ts';
 import type { Candidate } from '../resolution/choosing/candidates.ts';
 import type { Type } from '../types/type/index.ts';
-import { literalType } from '../types/type/primitives.ts';
+import { literalType } from '../types/type/literals.ts';
 
 /** A member read that calls: what reads it, the receiver's type, and the type expected of it. */
 export interface CalledRead {

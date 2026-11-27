@@ -54,7 +54,7 @@ import {
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import { baseOf } from '../../types/type/primitives.ts';
+import { baseOf } from '../../types/type/literals.ts';
 import type { StructConstraintModel } from '../../types/type/struct-constraint-model.ts';
 import type { CasePatternForm, InferVariable } from '../../types/written/type-match.ts';
 import { silentMeets } from '../conformance/conformance.ts';

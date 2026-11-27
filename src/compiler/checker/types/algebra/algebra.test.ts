@@ -16,15 +16,9 @@ import { typeText } from '../text/type-text.ts';
 import { budgetAnswer, yesAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
-import {
-  boolType,
-  intType,
-  literalType,
-  neverType,
-  noneType,
-  stringType,
-  tupleType,
-} from '../type/primitives.ts';
+import { literalType } from '../type/literals.ts';
+import { boolType, intType, neverType, noneType, stringType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import { constructorsOf } from './constructors-of.ts';
 import {
   anyOf,

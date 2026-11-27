@@ -37,7 +37,8 @@ import type {
   ValueId,
 } from '../../../checker/surface/flow-ir.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
-import { isLiteralOrNone, tupleElements } from '../../../checker/types/type/primitives.ts';
+import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
+import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { keyedFieldType } from '../../../checker/types/type/type-rules.ts';
 import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';

@@ -7,11 +7,11 @@
 import { describe, expect, it } from 'vitest';
 import { noAnswer, yesAnswer } from '../type/answers.ts';
 import type { LiteralType, LiteralValue, PrimitiveType, Type } from '../type/index.ts';
+import { literalType } from '../type/literals.ts';
 import {
   boolType,
   floatType,
   intType,
-  literalType,
   noneType,
   stringType,
   unitType,

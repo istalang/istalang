@@ -34,8 +34,8 @@ import {
 import { mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Constraint, Type, UnionType } from '../../types/type/index.ts';
+import { baseOf } from '../../types/type/literals.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
-import { baseOf } from '../../types/type/primitives.ts';
 import { leastMarkMaking } from '../applying/call-kinds.ts';
 import type { CallArgument } from '../choosing/call-arguments.ts';
 import {

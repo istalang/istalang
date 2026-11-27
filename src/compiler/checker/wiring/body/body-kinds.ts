@@ -11,8 +11,7 @@ import type { ContextConstantDeclaration } from '../../../syntax/declarations/in
 import type { OwnScope } from '../../constructs/closures/function-scope.ts';
 import { type KindLookup, kindOfFunction } from '../../types/marks/function-kinds.ts';
 import type { Type } from '../../types/type/index.ts';
-import { simpleMark } from '../../types/type/mark-orders.ts';
-import { markType } from '../../types/type/primitives.ts';
+import { markType, simpleMark } from '../../types/type/mark-orders.ts';
 
 export type BodyKind =
   | {

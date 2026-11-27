@@ -79,7 +79,7 @@ import type {
   Type,
   UnionType,
 } from '../../types/type/index.ts';
-import { baseOf } from '../../types/type/primitives.ts';
+import { baseOf } from '../../types/type/literals.ts';
 import type { Known } from '../annotations/placements.ts';
 import { partMissing } from './codec-parts.ts';
 

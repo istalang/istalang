@@ -9,7 +9,8 @@
  */
 
 import type { Type } from '../../type/index.ts';
-import { baseOf, singleElement } from '../../type/primitives.ts';
+import { baseOf } from '../../type/literals.ts';
+import { singleElement } from '../../type/tuples.ts';
 
 /**
  * How `found` converts to `expected` between a one-element tuple and its element (§4.5): made one

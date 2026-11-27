@@ -9,8 +9,13 @@ import { describe, expect, it } from 'vitest';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from './index.ts';
-import { markOrder, type QualifierOrder, sendabilityOrder } from './mark-orders.ts';
-import { markType, sendType } from './primitives.ts';
+import {
+  markOrder,
+  markType,
+  type QualifierOrder,
+  sendabilityOrder,
+  sendType,
+} from './mark-orders.ts';
 
 /** A mark parameter fixed around the code, as `K` is in a `K async fn`. */
 const variable: Type = {

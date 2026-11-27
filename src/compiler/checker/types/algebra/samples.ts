@@ -11,7 +11,7 @@
  */
 
 import type { Type } from '../type/index.ts';
-import { tupleType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import { basicSample } from './basic-sets.ts';
 import { baseNameOf, componentOf, descriptorOf, productOf } from './descriptors.ts';
 

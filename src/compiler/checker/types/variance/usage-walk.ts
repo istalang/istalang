@@ -14,7 +14,7 @@ import {
   unfoldRecursive,
 } from '../type/computed-types.ts';
 import { type FormVariance, formPositions, type StructuralForm } from '../type/form-variance.ts';
-import type { AwaitedType } from '../type/function-types.ts';
+import type { AwaitedType } from '../type/futures.ts';
 import type { NominalDeclaration, Type, TypeParameterType } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { Variance } from '../type/variance-lattice.ts';

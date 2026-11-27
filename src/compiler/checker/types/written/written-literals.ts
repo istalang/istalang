@@ -6,7 +6,7 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { LiteralType } from '../type/index.ts';
-import { literalType } from '../type/primitives.ts';
+import { literalType } from '../type/literals.ts';
 
 /** Whether `node` is written as a literal or `none`, a value computing nothing. */
 export function isWrittenLiteralOrNone(node: Expression): boolean {

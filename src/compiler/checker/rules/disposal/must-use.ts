@@ -15,9 +15,10 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { heldType } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isDisposable } from '../../types/traits/disposable.ts';
+import { awaitedOf } from '../../types/type/futures.ts';
 import type { Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
-import { awaitedOf, resultPartsOf } from '../../types/type/well-known.ts';
+import { resultPartsOf } from '../../types/type/well-known.ts';
 
 /** Reports the statement `node` when the value it discards, of `type`, must be used. */
 export function checkDiscarded(context: BodyContext, node: NodeOf<string>, type: Type): void {

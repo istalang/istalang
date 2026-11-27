@@ -31,7 +31,7 @@ import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { optionalInner } from '../identity/identity.ts';
 import { unfolded } from '../type/computed-types.ts';
-import type { Futures } from '../type/function-types.ts';
+import type { Futures } from '../type/futures.ts';
 import {
   type FunctionType,
   type NominalDeclaration,

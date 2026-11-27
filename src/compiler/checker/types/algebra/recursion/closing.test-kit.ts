@@ -22,10 +22,12 @@ import type {
 import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import { handMadeSpan } from '../../../../syntax/tree/tree.test-kit.ts';
 import { answerFor } from '../../type/answers.ts';
-import { functionType, plainSend } from '../../type/function-types.ts';
+import { plainSend } from '../../type/function-qualifiers.ts';
+import { functionType } from '../../type/function-types.ts';
 import type { Type } from '../../type/index.ts';
+import { baseOf } from '../../type/literals.ts';
 import { simpleMark } from '../../type/mark-orders.ts';
-import { baseOf, boolType, intType, neverType, stringType } from '../../type/primitives.ts';
+import { boolType, intType, neverType, stringType } from '../../type/primitives.ts';
 import { noProgramRules } from '../../type/type-rules.test-kit.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { unionOf } from '../index.ts';

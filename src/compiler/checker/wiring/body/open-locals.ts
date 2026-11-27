@@ -51,7 +51,8 @@ import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { OpenKey, ParameterKey, Type } from '../../types/type/index.ts';
 import { openKeyType } from '../../types/type/index.ts';
-import { baseOf, errorType, neverType } from '../../types/type/primitives.ts';
+import { baseOf } from '../../types/type/literals.ts';
+import { errorType, neverType } from '../../types/type/primitives.ts';
 import { apartOnlyPastBudget, conflictingUses } from './conflicting-uses.ts';
 
 /** What the open locals report through. */

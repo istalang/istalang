@@ -18,7 +18,8 @@ import {
   showingRules,
 } from '../algebra/recursion/closing.test-kit.ts';
 import { type NominalEntity, shapeType, type Type } from '../type/index.ts';
-import { intType, stringType, tupleType } from '../type/primitives.ts';
+import { intType, stringType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import { substitute } from './substitution.ts';
 import { unaliased } from './type-parts.ts';
 

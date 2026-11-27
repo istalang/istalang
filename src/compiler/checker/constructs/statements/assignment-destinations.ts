@@ -18,7 +18,7 @@ import {
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { placeholderOf, shapePlaceholder } from '../../rules/placeholders.ts';
 import type { Type } from '../../types/type/index.ts';
-import { tupleType } from '../../types/type/primitives.ts';
+import { tupleType } from '../../types/type/tuples.ts';
 
 interface Place {
   readonly type: Type;

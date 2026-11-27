@@ -14,7 +14,7 @@ import type { CheckedAnnotation } from '../../checker/surface/checked-annotation
 import type { ConstantForm } from '../../checker/surface/constant-form.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { isLiteralOrNone } from '../../checker/types/type/primitives.ts';
+import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeWriter } from '../functions/code-writer.ts';
 import { variantIndexOf } from '../values/variant-values.ts';

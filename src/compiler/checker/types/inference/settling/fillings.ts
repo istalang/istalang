@@ -22,7 +22,8 @@ import { widened } from '../../parts/widening.ts';
 import { fillsPack, isPack } from '../../type/function-types.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { membersOf, openKeyType, standingParameter } from '../../type/index.ts';
-import { baseOf, isPrimitive } from '../../type/primitives.ts';
+import { baseOf } from '../../type/literals.ts';
+import { isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import type { Bound, LowerBound, VariableBounds } from '../variable-bounds.ts';
 

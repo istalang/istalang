@@ -20,9 +20,10 @@
  * It sits beside the representation because the algebra (../algebra/), below `variance/`, reads it.
  */
 
+import { type FunctionRole, functionSlots, orderedSlots } from './function-slots.ts';
 import type { AnonymousStructType, FunctionType, NominalType, TupleType, Type } from './index.ts';
 import { markOrder, type QualifierOrder, sendabilityOrder } from './mark-orders.ts';
-import { type FunctionRole, functionSlots, orderedSlots, typeChildren } from './type-children.ts';
+import { typeChildren } from './type-children.ts';
 import type { TypeRules } from './type-rules.ts';
 import type { Variance } from './variance-lattice.ts';
 

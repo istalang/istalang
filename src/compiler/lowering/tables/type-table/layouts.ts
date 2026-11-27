@@ -36,7 +36,7 @@ import type {
   Type,
   UnionType,
 } from '../../../checker/types/type/index.ts';
-import { isLiteralOrNone } from '../../../checker/types/type/primitives.ts';
+import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
 import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
 import { foundCodecCall } from '../../synthesized/boundary/codec-calls.ts';

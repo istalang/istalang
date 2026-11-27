@@ -17,12 +17,12 @@
 import { coreUnionOf } from '../identity/identity.ts';
 import { mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
-import { holdsOneValueByForm, isPrimitive } from '../type/primitives.ts';
+import { isPrimitive } from '../type/primitives.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { type Component, componentOf } from './descriptors.ts';
 import { byKey } from './keys.ts';
-import { isBelow, isEmpty } from './questions.ts';
+import { holdsOneValueByForm, isBelow, isEmpty } from './questions.ts';
 
 /**
  * The union of `types` in its normal form: the rules-free core, then every member below another

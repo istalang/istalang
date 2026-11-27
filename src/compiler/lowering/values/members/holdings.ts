@@ -24,7 +24,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { memberHolding, sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
-import { isLiteralOrNone } from '../../../checker/types/type/primitives.ts';
+import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext } from '../../context.ts';

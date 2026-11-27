@@ -9,7 +9,7 @@ import { pairedParts } from '../../fitting/fit/paired-parts.ts';
 import { numericEvidence } from '../../fitting/producer.ts';
 import { heldBesideNone } from '../../fitting/unwrapped.ts';
 import type { OpenKey, Type, Variable } from '../../type/index.ts';
-import { baseOf } from '../../type/primitives.ts';
+import { baseOf } from '../../type/literals.ts';
 import { typeChildren } from '../../type/type-children.ts';
 import type { LowerBound } from '../variable-bounds.ts';
 import type { SettlingView } from './settle.ts';

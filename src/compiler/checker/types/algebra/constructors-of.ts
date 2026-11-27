@@ -14,7 +14,8 @@
 import { mustHold } from '../type/answers.ts';
 import { outerLayoutOf } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
-import { literalType, tupleElements } from '../type/primitives.ts';
+import { literalType } from '../type/literals.ts';
+import { tupleElements } from '../type/tuples.ts';
 import type { NominalVariant } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { isTestedNow, membersSharing } from './index.ts';

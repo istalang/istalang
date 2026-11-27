@@ -62,8 +62,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { mayBeOfKind } from '../../types/traits/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
 import { isNominalEntity, nominalType, parameterType, type Type } from '../../types/type/index.ts';
-import { simpleMark } from '../../types/type/mark-orders.ts';
-import { markType } from '../../types/type/primitives.ts';
+import { markType, simpleMark } from '../../types/type/mark-orders.ts';
 import { type Holding, heldKindRefusal } from './signature-kinds.ts';
 
 /**

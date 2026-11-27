@@ -32,9 +32,9 @@ import {
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { UnfoldingPairs } from '../../../checker/types/identity/unfolding-pairs.ts';
+import { awaitedOf } from '../../../checker/types/type/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { membersOf } from '../../../checker/types/type/index.ts';
-import { awaitedOf } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, Lowering, TypedValue } from '../../context.ts';

@@ -9,9 +9,9 @@
  */
 
 import type { CodeMode } from '../../../definition/tables/functions.ts';
+import { awaitedOf } from '../../checker/types/type/futures.ts';
 import type { FunctionType, Type } from '../../checker/types/type/index.ts';
 import { persistenceOf } from '../../checker/types/type/mark-orders.ts';
-import { awaitedOf } from '../../checker/types/type/well-known.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 
 /** The mode of an entry whose body may wait when `isAsync`, of a function of kind `kind`. */

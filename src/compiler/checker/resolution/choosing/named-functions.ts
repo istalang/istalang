@@ -47,10 +47,12 @@ import { expectedFunction, plainResultExpected } from '../../types/fitting/expec
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { functionType, resolvedInto, sendableSend } from '../../types/type/function-types.ts';
+import { sendableSend } from '../../types/type/function-qualifiers.ts';
+import { functionType } from '../../types/type/function-types.ts';
+import { resolvedInto } from '../../types/type/futures.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { openKeyType } from '../../types/type/index.ts';
-import { tupleElements } from '../../types/type/primitives.ts';
+import { tupleElements } from '../../types/type/tuples.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { enumsExpected, namedType } from '../../types/written/named-types.ts';
 import { markMaking } from '../applying/call-kinds.ts';

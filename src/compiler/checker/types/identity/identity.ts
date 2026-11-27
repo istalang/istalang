@@ -11,7 +11,8 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { type Constraint, membersOf, type Type } from '../type/index.ts';
-import { baseOf, isPrimitive, neverType } from '../type/primitives.ts';
+import { baseOf } from '../type/literals.ts';
+import { isPrimitive, neverType } from '../type/primitives.ts';
 import { folded } from './folding.ts';
 import { typeKeys } from './type-keys.ts';
 import { type MemberReading, normalizedMembers } from './union-members.ts';

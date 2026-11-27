@@ -12,7 +12,8 @@ import { typeKeys } from '../identity/type-keys.ts';
 import { typeText } from '../text/type-text.ts';
 import { type Answer, mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
-import { neverType, tupleType } from '../type/primitives.ts';
+import { neverType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import {
   type ConstructorProjection,
   constructorsOf,

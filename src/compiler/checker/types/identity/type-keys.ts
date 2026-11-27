@@ -67,7 +67,7 @@ import type {
   UnreducedUse,
   VariableType,
 } from '../type/index.ts';
-import { literalText } from '../type/primitives.ts';
+import { literalText } from '../type/literals.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { canonicalKey, unionKeyOf } from './recursive-terms.ts';
 

@@ -17,7 +17,8 @@ import {
   type TupleType,
   type Type,
 } from '../../../checker/types/type/index.ts';
-import { baseOf, boolType } from '../../../checker/types/type/primitives.ts';
+import { baseOf } from '../../../checker/types/type/literals.ts';
+import { boolType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import type { Branch, Label } from '../../functions/code-writer.ts';

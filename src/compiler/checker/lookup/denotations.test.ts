@@ -4,7 +4,8 @@ import type { Span } from '../../../foundation/text/span.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
 import type { Denotation } from '../surface/denotation.ts';
 import { typeText } from '../types/text/type-text.ts';
-import { intType, stringType, tupleType } from '../types/type/primitives.ts';
+import { intType, stringType } from '../types/type/primitives.ts';
+import { tupleType } from '../types/type/tuples.ts';
 import { checkedMain } from './lookup.test-kit.ts';
 
 const text = `struct Pair { first: Int, second: Int }

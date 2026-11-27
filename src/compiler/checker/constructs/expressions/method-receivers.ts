@@ -26,7 +26,7 @@ import {
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
-import { tupleType } from '../../types/type/primitives.ts';
+import { tupleType } from '../../types/type/tuples.ts';
 import { writtenLiteral } from '../../types/written/written-literals.ts';
 import { writtenArgument } from './call-arguments.ts';
 

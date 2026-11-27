@@ -14,7 +14,6 @@ import type { TraitDeclaration } from '../../../syntax/declarations/type-declara
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unfolded } from './computed-types.ts';
-import type { AwaitedType, Futures } from './function-types.ts';
 import type { NominalType, Type } from './index.ts';
 import { errorType } from './primitives.ts';
 
@@ -65,49 +64,6 @@ export function cellTypeOf(checker: Pick<Checker, 'wellKnownType'>, type: Type):
     );
   }
   return cell;
-}
-
-export function futureOf(checker: Pick<Checker, 'wellKnownType'>, value: Type, mode: Type): Type {
-  return wellKnownOf(checker, wellKnown.future, [value, mode]);
-}
-
-/**
- * What awaiting a value of `type` gives when it is a future: a `Future<T, K>`'s `T`, awaited in kind
- * `K`; undefined for any other type. The one reading of a future's parts; what any awaitable gives is
- * read from its `onAwait` (`resolvedThrough`).
- */
-export function awaitedOf(
-  checker: Pick<Checker, 'wellKnownType'>,
-  type: Type,
-): AwaitedType | undefined {
-  const [value, mode] = wellKnownArguments(checker, wellKnown.future, type) ?? [];
-  return value === undefined || mode === undefined ? undefined : { value, mode };
-}
-
-/**
- * What a wait resolved through a resolver of `type` gives: a `Resolver<T, K>`'s `T`, waited for in
- * kind `K`; undefined for any other type. An awaitable's `onAwait` takes one, so it says what
- * awaiting the awaitable gives (proposal 8, Rule 5).
- */
-export function resolvedThrough(
-  checker: Pick<Checker, 'wellKnownType'>,
-  type: Type,
-): AwaitedType | undefined {
-  const [value, mode] = wellKnownArguments(checker, wellKnown.resolver, type) ?? [];
-  return value === undefined || mode === undefined ? undefined : { value, mode };
-}
-
-/** What a call giving `type` ends with: what awaiting it gives, or `type` itself. */
-export function outcomeOf(checker: Pick<Checker, 'wellKnownType'>, type: Type): Type {
-  return awaitedOf(checker, type)?.value ?? type;
-}
-
-/** The program's futures, as relating a function's result to one reads them. */
-export function futuresOf(checker: Pick<Checker, 'wellKnownType'>): Futures {
-  return {
-    futureOf: (value, mode) => futureOf(checker, value, mode),
-    awaitedOf: (type) => awaitedOf(checker, type),
-  };
 }
 
 /** `Array<T>`, what an array literal or comprehension builds; the error type without a prelude. */

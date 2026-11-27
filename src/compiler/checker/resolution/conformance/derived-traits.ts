@@ -24,7 +24,7 @@ import { meetingEveryBoundAt, type UseSite } from '../../contexts/use-site.ts';
 import { type DerivedCodec, type JsonDirection, jsonTraits } from '../../surface/json-form.ts';
 import { lackedKind } from '../../types/traits/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../types/traits/sendability.ts';
-import { inertSend, sendableSend } from '../../types/type/function-types.ts';
+import { inertSend, sendableSend } from '../../types/type/function-qualifiers.ts';
 import type { Constraint, Type } from '../../types/type/index.ts';
 import { isWellKnownTrait } from '../../types/type/well-known.ts';
 import type { Meets } from './shortfalls/index.ts';

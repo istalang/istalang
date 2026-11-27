@@ -1,0 +1,56 @@
+/** Literal types (§4.2): building one, its text, its base type, and whether a type is a literal. */
+
+import type { LiteralType, LiteralValue, Type } from './index.ts';
+import { isPrimitive, primitiveType } from './primitives.ts';
+
+/** The literal type of `value`. */
+export function literalType(value: LiteralValue): LiteralType {
+  return { kind: 'literal', value };
+}
+
+/** A literal type's value as source writes it, a string's quoted as JSON (§4.3). */
+export function literalText(value: LiteralValue): string {
+  return typeof value === 'string' ? JSON.stringify(value) : String(value);
+}
+
+/**
+ * Whether `type` is a literal type or `None`: a union's tag alone says such a member's value, which
+ * lowering lays out holding nothing, and §10.2 takes such a side of `==` between unrelated types.
+ */
+export function isLiteralOrNone(type: Type): boolean {
+  return type.kind === 'literal' || isPrimitive(type, 'None');
+}
+
+/**
+ * Whether `type` is a literal type, or the keys of a struct not known yet, each instantiation a
+ * String literal (§5.2).
+ */
+export function isLiteralLike(type: Type): boolean {
+  return type.kind === 'literal' || type.kind === 'keys';
+}
+
+/** The base type of a literal of `value`: `Int`, `String` or `Bool`. */
+export function literalBase(value: LiteralValue): LiteralBase {
+  switch (typeof value) {
+    case 'bigint':
+      return 'Int';
+    case 'string':
+      return 'String';
+    default:
+      return 'Bool';
+  }
+}
+
+/**
+ * The type a value of `type` widens to without a literal type: a literal's base, `String` for the
+ * keys of a struct not known yet, each a String literal (§5.2), else itself.
+ */
+export function baseOf(type: Type): Type {
+  if (type.kind === 'keys') {
+    return primitiveType('String');
+  }
+  return type.kind === 'literal' ? primitiveType(literalBase(type.value)) : type;
+}
+
+/** The primitive a literal's value is a value of. */
+type LiteralBase = 'Int' | 'String' | 'Bool';

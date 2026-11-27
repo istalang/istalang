@@ -5,7 +5,7 @@ import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { literalOrBase } from '../../../types/parts/literal-types.ts';
 import type { LiteralValue, Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/primitives.ts';
+import { literalType } from '../../../types/type/literals.ts';
 
 export function literalAt(
   context: BodyContext,

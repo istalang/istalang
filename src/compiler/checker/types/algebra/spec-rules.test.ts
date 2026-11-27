@@ -24,15 +24,9 @@ import type { Substitution } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
 import { budgetAnswer, noAnswer, yesAnswer } from '../type/answers.ts';
 import { membersOf, nominalType, type Type } from '../type/index.ts';
-import {
-  boolType,
-  intType,
-  literalType,
-  neverType,
-  noneType,
-  stringType,
-  tupleType,
-} from '../type/primitives.ts';
+import { literalType } from '../type/literals.ts';
+import { boolType, intType, neverType, noneType, stringType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { differenceOf, meetOf, unionOf } from './index.ts';
 import { areDisjoint, emptyTogether, isBelow, isEmpty } from './questions.ts';

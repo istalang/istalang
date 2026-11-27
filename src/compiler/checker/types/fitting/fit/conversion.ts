@@ -16,7 +16,8 @@ import type {
   UnionType,
 } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
-import { baseOf, singleElement, tupleType } from '../../type/primitives.ts';
+import { baseOf } from '../../type/literals.ts';
+import { singleElement, tupleType } from '../../type/tuples.ts';
 import type { Matching } from './index.ts';
 import { adviseTupleLiterals } from './literal-advice.ts';
 import { asyncFitOf } from './made-async.ts';
