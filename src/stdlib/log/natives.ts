@@ -1,6 +1,6 @@
 /**
  * The `log` module's natives (log.ista): `write`, which adds a record to its segment's log
- * (runtime/natives.ts `NativeLogs`), its level as a host reads it and its fields as the JSON a host
+ * (runtime/natives/run-capabilities.ts `NativeLogs`), its level as a host reads it and its fields as the JSON a host
  * reads (§17.3).
  */
 

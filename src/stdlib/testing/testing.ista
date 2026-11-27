@@ -5,7 +5,7 @@
 # provides function slots, the inspection of spawned instances and handles through externs; the
 # rest is written here.
 #
-# A mock binds a replacement recording its calls to its target's slot (run/slots.ts), which the
+# A mock binds a replacement recording its calls to its target's slot (run/instances/slots.ts), which the
 # runtime calls in its place, here and in the instances spawned from here, and unbinds it as the
 # mock is let go of. `mock` and `calls` take a pack (§8.1), one declaration for every function, an
 # async one's result being its future. A struct takes no pack, so `Mock<F>` can't name its calls'
