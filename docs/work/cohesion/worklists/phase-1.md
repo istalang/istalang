@@ -213,6 +213,8 @@ Result: `tokens/` = index, walk, operand-ends, slash-goals, lexical/, words/ (6)
 |---|---|---|
 | 7.1 | `biome lint --only=style/noExcessiveLinesPerFile src` | Simulated: `checker/resolution/conformance/conformance.ts` reaches 401. 2.1–2.2 split one type import in two. Relieve it: `tsm move-symbol src/compiler/checker/resolution/conformance/conformance.ts getterWitness,witnessOf,witnessChosen src/compiler/checker/resolution/conformance/witnesses/required-witnesses.ts --banner '/** The witness meeting one requirement of a trait: a getter for a required field, a function for a required function, chosen as a call to it would be. */'` (`RequiredFunction` travels as a private helper). conformance.ts loses about 60 lines. The new file's only user is conformance.ts, so it sits below its home. Phase 2's S22 then moves its siblings into `witnesses/` beside it. |
 
+**Executed differently:** the three witness functions call `instantiateAt`, which calls them back, so moving them out made a runtime import cycle (biome `noImportCycles`). Instead, the `Instantiation` interface moved out, renamed `ChosenInstantiation`, to `src/compiler/checker/resolution/chosen-instantiation.ts`, the common folder of its users, which brings conformance.ts under the cap. `witnesses/required-witnesses.ts` does not exist.
+
 Depcruise: no layer key changes (all prefixes), except 3.10. Checks done: `tsm cycles --runtime` is empty after the whole list. Type-only index ↔ part cycles remain, as today (`expressions/index ↔ calls`).
 
 Docs: hand-edit the `mention` rows the simulation left. Expected:
