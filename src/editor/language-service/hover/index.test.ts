@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverAt } from './hover.ts';
-import { programAt } from './language-service.test-kit.ts';
+import { programAt } from '../language-service.test-kit.ts';
+import { hoverAt } from './index.ts';
 
 const namesDuration = /Duration/u;
 

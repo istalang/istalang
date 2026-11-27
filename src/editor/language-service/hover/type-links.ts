@@ -5,10 +5,10 @@
  * field's or a function's parameter); primitive occurrences in the type text are omitted from the list.
  */
 
-import type { Checker } from '../../compiler/checker/check.ts';
-import { nominalsIn } from '../../compiler/checker/types/parts/type-parts.ts';
-import type { Type } from '../../compiler/checker/types/type/index.ts';
-import { type DeclaringName, declaringNameOf } from './reading/declaring-node.ts';
+import type { Checker } from '../../../compiler/checker/check.ts';
+import { nominalsIn } from '../../../compiler/checker/types/parts/type-parts.ts';
+import type { Type } from '../../../compiler/checker/types/type/index.ts';
+import { type DeclaringName, declaringNameOf } from '../reading/declaring-node.ts';
 
 /** A declared type a hover names, by its name, and where it is declared. */
 export interface TypeLink extends DeclaringName {

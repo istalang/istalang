@@ -369,7 +369,7 @@ src/
   editor/               editor support: its features, the protocol server, the server's client
     language-service/   what an editor asks of a project, with no protocol and no I/O: workspace.ts (the open texts,
                         and the program they make through the ProgramLoader seam), one module or folder per feature
-                        (outline/: symbols.ts, folding.ts; semantic-tokens/, from syntax alone; over types: hover.ts,
+                        (outline/: symbols.ts, folding.ts; semantic-tokens/, from syntax alone; over types: hover/,
                         inlay-hints.ts, signatures/, completion/,
                         navigation/), reading/ (what features read of a module at a spot: a tree's tokens, scanned again
                         once, brackets paired (tokens.ts), a module and its program's checker (checked-module.ts), the

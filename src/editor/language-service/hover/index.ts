@@ -19,34 +19,34 @@
  * apart, itself included, only that pattern's parts show what they give.
  */
 
-import { declarationOrigins } from '../../compiler/binder/function-names.ts';
-import type { Checker } from '../../compiler/checker/check.ts';
-import type { Denotation } from '../../compiler/checker/surface/denotation.ts';
+import { declarationOrigins } from '../../../compiler/binder/function-names.ts';
+import type { Checker } from '../../../compiler/checker/check.ts';
+import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import {
   constraintText,
   writtenAndNamedText,
-} from '../../compiler/checker/types/text/type-text.ts';
-import type { Type } from '../../compiler/checker/types/type/index.ts';
-import type { ModuleId } from '../../compiler/program/module-ids.ts';
-import type { Program } from '../../compiler/program/program.ts';
-import { fieldsFunctionOf } from '../../compiler/syntax/declarations/field-defaults.ts';
-import type { Expression } from '../../compiler/syntax/expressions/index.ts';
-import type { StringLiteral } from '../../compiler/syntax/expressions/literals/literals.ts';
+} from '../../../compiler/checker/types/text/type-text.ts';
+import type { Type } from '../../../compiler/checker/types/type/index.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import type { Program } from '../../../compiler/program/program.ts';
+import { fieldsFunctionOf } from '../../../compiler/syntax/declarations/field-defaults.ts';
+import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
+import type { StringLiteral } from '../../../compiler/syntax/expressions/literals/literals.ts';
 import type {
   PatternArgument,
   VariantCallPattern,
-} from '../../compiler/syntax/patterns/structs.ts';
-import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
-import type { Identifier } from '../../compiler/syntax/tree/node.ts';
-import { spanIn } from '../../compiler/syntax/tree/positions.ts';
-import { nodesAt } from '../../compiler/syntax/tree/traversal.ts';
-import type { TypeNode } from '../../compiler/syntax/types/index.ts';
-import type { Span } from '../../foundation/text/span.ts';
+} from '../../../compiler/syntax/patterns/structs.ts';
+import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
+import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
+import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
+import type { TypeNode } from '../../../compiler/syntax/types/index.ts';
+import type { Span } from '../../../foundation/text/span.ts';
+import { type CheckedModule, checkedModule } from '../reading/checked-module.ts';
+import { documentationOf } from '../reading/documentation.ts';
+import { identifierAt } from '../reading/identifier-at.ts';
+import { importedModule } from '../reading/namespaces.ts';
 import { signatureCode, typeDeclarationCode } from './hover-code.ts';
-import { type CheckedModule, checkedModule } from './reading/checked-module.ts';
-import { documentationOf } from './reading/documentation.ts';
-import { identifierAt } from './reading/identifier-at.ts';
-import { importedModule } from './reading/namespaces.ts';
 import { type TypeLink, typeLinks } from './type-links.ts';
 
 interface Hover {

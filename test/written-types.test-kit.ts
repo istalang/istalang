@@ -17,7 +17,7 @@ import { idOf } from '../src/compiler/program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../src/compiler/syntax/declarations/functions.ts';
 import type { Definition } from '../src/definition/tables/index.ts';
 import { completionsAt } from '../src/editor/language-service/completion/index.ts';
-import { hoverAt } from '../src/editor/language-service/hover.ts';
+import { hoverAt } from '../src/editor/language-service/hover/index.ts';
 import { programAt } from '../src/editor/language-service/language-service.test-kit.ts';
 import { mainOutcome } from '../src/stdlib/prelude/prelude.test-kit.ts';
 

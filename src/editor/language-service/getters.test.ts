@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { completionsAt } from './completion/index.ts';
-import { hoverAt } from './hover.ts';
+import { hoverAt } from './hover/index.ts';
 import { programAt } from './language-service.test-kit.ts';
 import { nameAt, spanOfUse } from './navigation/declarations.ts';
 import { edited, navigable, placeOf } from './navigation/navigation.test-kit.ts';

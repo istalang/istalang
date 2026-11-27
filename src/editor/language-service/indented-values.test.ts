@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { textOf } from '../../foundation/text/span.ts';
 import { completionsAt } from './completion/index.ts';
-import { hoverAt } from './hover.ts';
+import { hoverAt } from './hover/index.ts';
 import { programAt, treeOf } from './language-service.test-kit.ts';
 import { nameAt } from './navigation/declarations.ts';
 import { referencesAt } from './navigation/references.ts';

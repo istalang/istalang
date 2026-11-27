@@ -8,7 +8,7 @@ import { nodesUnder } from '../../compiler/syntax/tree/traversal.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
 import { completionsAt } from './completion/index.ts';
-import { hoverAt } from './hover.ts';
+import { hoverAt } from './hover/index.ts';
 import { codeTokensOf } from './reading/tokens.ts';
 import { type OpenTexts, Workspace } from './workspace.ts';
 
