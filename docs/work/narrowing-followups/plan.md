@@ -1,7 +1,7 @@
 ---
 description: P19 follow-ups Q150–Q152 — while true as Never, the `e as T` upcast, the loop fixpoint for assigned lets; read before working on them
 owner: compiler
-status: active           # approved 2026-11-27
+status: done             # approved 2026-11-27, completed 2026-11-27
 applies_to: istalang
 last_verified: 2026-11-27
 last_updated: 2026-11-27
