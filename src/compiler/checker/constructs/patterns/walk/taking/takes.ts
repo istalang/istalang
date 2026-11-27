@@ -7,10 +7,11 @@
  *   (constructs/patterns/exhaustiveness/constructors-of.ts `constructorsTaken`), which a
  *   difference's right side is read by too. Its type is of the part's own type, as a row is; what
  *   earlier cases left only narrows what it surely matches.
- * - A pattern takes what its head surely does, the type its name or literal says (walk/covers.ts)
- *   or its part's own, where every part it takes apart takes all of its own (`headedTake`). One
- *   variant of several, or a part tested further, is no type's values (`shaped`), so it surely
- *   matches nothing (§11.3); its row is the shape built of its parts' rows.
+ * - A pattern takes what its head surely does, the type its name or literal says
+ *   (walk/taking/covers.ts) or its part's own, where every part it takes apart takes all of its own
+ *   (`headedTake`). One variant of several, or a part tested further, is no type's values
+ *   (`shaped`), so it surely matches nothing (§11.3); its row is the shape built of its parts'
+ *   rows.
  * - A selection (`selected`) of a union's member or of a type inside an `any` value is a
  *   constructor of its part, keyed by that type, so two alike are one. A pattern comparing by more
  *   than `==`, testing a field twice, or a range is a guard shape (exhaustiveness.ts), at any
@@ -21,13 +22,12 @@
  *   the sound answer, not an impossible one.
  */
 
-import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
-import { meetOf, unionOf } from '../../../types/algebra/index.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { anyShape, eitherOf, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
-import { memberShape, selectedShape } from '../exhaustiveness/shapes.ts';
+import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { isPrimitive } from '../../../../types/type/primitives.ts';
+import type { Shape } from '../../exhaustiveness/shape-forms.ts';
 import { ownTypeOf, type ValuePart } from './parts.ts';
+import { rowsOf } from './rows.ts';
 
 /** What a pattern takes of its part (the banner). */
 export type Take =
@@ -61,7 +61,7 @@ export function takenWhole(part: ValuePart): Take {
  * What a kind of pattern takes before its head is read (walk/index.ts `takeRest`): the parts it
  * takes apart, and the shape `shaped` builds of their rows (`headedTake`).
  */
-export interface ByHead {
+interface ByHead {
   readonly kind: 'byHead';
   readonly parts: readonly PartTaken[];
   readonly shaped: (rows: readonly Shape[]) => Shape;
@@ -89,75 +89,10 @@ export function headedTake(rules: AlgebraRules, head: Type, { parts, shaped }: B
     : shapedTake(shaped(rowsOf(rules, parts)));
 }
 
-/** The rows `parts` take for exhaustiveness, each of its own part. */
-export function rowsOf(rules: AlgebraRules, parts: readonly PartTaken[]): readonly Shape[] {
-  return parts.map(({ own, take }) => rowOf(rules, own, take));
-}
-
 /**
  * Whether a part takes all of its own type: by identity, since the walk hands a part's own type
  * down as it is; a type rebuilt equal would only lose narrowing, never cover too much.
  */
 function takesWhole({ own, take }: PartTaken): boolean {
   return take.kind === 'typed' && take.type === own;
-}
-
-/**
- * The row `take` is for exhaustiveness of a part whose own type is `own`. A part in error takes
- * anything: its one mistake was reported where it arose.
- */
-export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape {
-  if (own.kind === 'error') {
-    return anyShape;
-  }
-  switch (take.kind) {
-    case 'typed':
-      return take.type === own ? anyShape : (selectedShape(rules, own, take.type) ?? guardShape);
-    case 'shaped':
-      return take.shape;
-    case 'selected':
-      return memberShape(take.type, rowOf(rules, take.type, take.inner));
-    case 'alternatives':
-      return eitherOf(take.takes.map((each) => rowOf(rules, own, each)));
-    default: {
-      const unhandled: never = take;
-      return unhandled;
-    }
-  }
-}
-
-/**
- * What every value of `left`, a part whose own type is `own`, that `take` takes is: values of it
- * pass every test the pattern makes, so a case taking them leaves the rest to later ones.
- */
-export function surelyOf(
-  rules: AlgebraRules,
-  take: Take,
-  { own, left }: { readonly own: Type; readonly left: Type },
-): Type {
-  switch (take.kind) {
-    case 'typed':
-      return within(rules, left, own, take.type);
-    case 'selected':
-      return surelyOf(rules, take.inner, {
-        own: take.type,
-        left: within(rules, left, own, take.type),
-      });
-    case 'alternatives':
-      return unionOf(
-        take.takes.map((each) => surelyOf(rules, each, { own, left })),
-        rules,
-      );
-    case 'shaped':
-      return neverType;
-    default: {
-      const unhandled: never = take;
-      return unhandled;
-    }
-  }
-}
-
-/** What `left`, of the own type `own`, holds of `type`'s values. */
-function within(rules: AlgebraRules, left: Type, own: Type, type: Type): Type {
-  return type === own ? left : meetOf(left, type, rules);
 }

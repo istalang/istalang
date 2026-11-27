@@ -16,7 +16,7 @@ import {
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { type WalkedPattern, walkPattern } from './walk/index.ts';
-import { knownAs } from './walk/parts.ts';
+import { knownAs } from './walk/taking/parts.ts';
 
 /**
  * The patterns of one body as checked: for lowering, and what tools read of a pattern being

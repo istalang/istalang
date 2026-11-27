@@ -10,31 +10,34 @@
  *   `String`, is covered only by a pattern that takes anything, whatever literals the cases list.
  * - An or-pattern is its alternatives, each a row of its own wherever it stands.
  * - An array's constructors are its lengths, which are endless, so from a length no pattern can
- *   tell apart from longer ones on, they are one constructor (the Rust compiler's way, shape-forms.ts `preparedRows`). Its
- *   arguments are a long array's first items, as many as the longest prefix, then its last ones,
- *   as many as the longest suffix, with nothing between that a pattern names. A pattern with a
- *   rest is then every length from its fixed count up, one alternative each.
+ *   tell apart from longer ones on, they are one constructor (the Rust compiler's way,
+ *   prepared-rows.ts `preparedRows`). Its arguments are a long array's first items, as many as the
+ *   longest prefix, then its last ones, as many as the longest suffix, with nothing between that a
+ *   pattern names. A pattern with a rest is then every length from its fixed count up, one
+ *   alternative each.
  * - Missing values are reported as a few witnesses, not all of them: enough to say what to add.
  * - A case is reached as its shape with every guard in it taking anything, and covers what it takes
  *   with none (`preparedRows`); a guard written after its pattern makes it cover nothing.
  */
 
+import { preparedRows } from './prepared-rows.ts';
 import {
   type AnyShape,
   anyShape,
-  type ConstructorKey,
-  type ConstructorOf,
   type ConstructorShape,
   isNothing,
   type LaidOutShape,
-  lengthKey,
   nothingShape,
-  preparedRows,
   type Shape,
-  type Signature,
-  sameConstructorKey,
   type WitnessShape,
 } from './shape-forms.ts';
+import {
+  type ConstructorKey,
+  type ConstructorOf,
+  lengthKey,
+  type Signature,
+  sameConstructorKey,
+} from './shape-keys.ts';
 
 /** How many witnesses of missing values are reported at most. */
 const witnessLimit = 3;

@@ -8,18 +8,18 @@ import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts'
 import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
 import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import { anyShape, guardShape } from '../exhaustiveness/shape-forms.ts';
-import type { HeadReading } from './covers.ts';
 import { takeArray } from './kinds/arrays.ts';
 import { comparison, literal } from './kinds/comparisons.ts';
 import { rangeLeaf } from './kinds/ranges.ts';
 import { reference } from './kinds/references.ts';
 import { takeStruct } from './kinds/struct-fields.ts';
 import { takeVariantCall } from './kinds/variant-calls.ts';
-import type { ValuePart } from './parts.ts';
-import type { Leaf } from './pattern-tests.ts';
-import { type Refusing, refused } from './refusals.ts';
-import { byHead, type KindTake, shapedTake, takenWhole } from './takes.ts';
-import { takeApart } from './taking.ts';
+import type { Leaf } from './outcomes/pattern-tests.ts';
+import { type Refusing, refused } from './outcomes/refusals.ts';
+import type { HeadReading } from './taking/covers.ts';
+import type { ValuePart } from './taking/parts.ts';
+import { byHead, type KindTake, shapedTake, takenWhole } from './taking/takes.ts';
+import { takeApart } from './taking/taking.ts';
 
 export interface KindWalk extends Refusing {
   /** A diagnostic refused this pattern for further coverage. */
@@ -28,8 +28,8 @@ export interface KindWalk extends Refusing {
 }
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 /**
- * Each kind of pattern taken at its part, as tested, with what its head reads (covers.ts): what it
- * takes, or what its head decides.
+ * Each kind of pattern taken at its part, as tested, with what its head reads (taking/covers.ts):
+ * what it takes, or what its head decides.
  */
 export const patternHandlers: Handlers<
   KindWalk,
@@ -49,8 +49,8 @@ export const patternHandlers: Handlers<
       ? takeArray(walk, { site: node, elements: node.elements }, part)
       : refused(walk, node, part),
   RangePattern: (walk, node, part) => tested(walk, node, part, () => rangeLeaf(walk, node, part)),
-  // What it selects of a union or an `any` value comes first (selections.ts); reached here, it
-  // matches every value of its part, as a type pattern naming the part's type does.
+  // What it selects of a union or an `any` value comes first (selecting/selections.ts); reached
+  // here, it matches every value of its part, as a type pattern naming the part's type does.
   AnyPattern: (walk, node, part) =>
     tested(walk, node, part, () => ({ tests: [], take: byHead(() => anyShape) })),
   RestPattern: (walk, node, part) => {

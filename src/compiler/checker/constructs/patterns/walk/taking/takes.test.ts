@@ -10,15 +10,15 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { isTestedNow, sampleOf, unionOf } from '../../../types/algebra/index.ts';
-import { isBelow, isEmpty } from '../../../types/algebra/questions.ts';
-import { universe } from '../../../types/algebra/universe.test-kit.ts';
-import { typeText } from '../../../types/text/type-text.ts';
-import { mustHold } from '../../../types/type/answers.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { isPrimitive } from '../../../types/type/primitives.ts';
-import { constructorsOf } from '../exhaustiveness/constructors-of.ts';
-import { analyzedCases } from '../exhaustiveness/outside-values.ts';
+import { isTestedNow, sampleOf, unionOf } from '../../../../types/algebra/index.ts';
+import { isBelow, isEmpty } from '../../../../types/algebra/questions.ts';
+import { universe } from '../../../../types/algebra/universe.test-kit.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
+import { mustHold } from '../../../../types/type/answers.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { isPrimitive } from '../../../../types/type/primitives.ts';
+import { constructorsOf } from '../../exhaustiveness/constructors-of.ts';
+import { analyzedCases } from '../../exhaustiveness/outside-values.ts';
 import {
   anyShape,
   eitherOf,
@@ -26,8 +26,9 @@ import {
   isNothing,
   nothingShape,
   type Shape,
-} from '../exhaustiveness/shape-forms.ts';
-import { rowOf, shapedTake, surelyOf, type Take, typedTake } from './takes.ts';
+} from '../../exhaustiveness/shape-forms.ts';
+import { rowOf, surelyOf } from './rows.ts';
+import { shapedTake, type Take, typedTake } from './takes.ts';
 
 const { checker, rules, types } = universe();
 const closed = types.filter((each) => isClosed(each, 0));

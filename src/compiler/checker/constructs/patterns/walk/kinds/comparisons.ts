@@ -2,10 +2,10 @@
  * Values a part is compared with (§11.3): a literal pattern, and a field compared by an operator.
  *
  * - A literal is compared with `==`, so it has the part's own type. On a union's value it first
- *   selects its member (../members.ts), so `case 1` against an `Int?` compares the `Int` held, and
- *   `case none` selects `None`. One the part's type can't hold is ruled out where it selects
- *   (../selections.ts), and a field's `==` its type fixes to fail here (§11.3), each a `never` test
- *   (surface/patterns/checked-pattern.ts).
+ *   selects its member (../selecting/members.ts), so `case 1` against an `Int?` compares the `Int`
+ *   held, and `case none` selects `None`. One the part's type can't hold is ruled out where it
+ *   selects (../selecting/selections.ts), and a field's `==` its type fixes to fail here (§11.3),
+ *   each a `never` test (surface/patterns/checked-pattern.ts).
  * - A field compared with `==` or `!=` follows `==`'s rule (constructs/patterns/equality.ts); any
  *   other comparison calls `op_compare`. Compared with `==` with a value fitting the field's type,
  *   it counts as a pattern for exhaustiveness (`opt == none` takes an optional's `None`).
@@ -30,14 +30,14 @@ import { nameNodeOf } from '../../../../types/written/names/named-types.ts';
 import { equalityOf } from '../../equality.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import { literalShape, memberShape, nullaryShape } from '../../exhaustiveness/shapes.ts';
-import type { ValuePart } from '../parts.ts';
-import { type Leaf, ruledOutLeaf } from '../pattern-tests.ts';
-import { byHead, shapedTake } from '../takes.ts';
-import type { Reporting } from '../taking.ts';
+import { type Leaf, ruledOutLeaf } from '../outcomes/pattern-tests.ts';
+import type { ValuePart } from '../taking/parts.ts';
+import { byHead, shapedTake } from '../taking/takes.ts';
+import type { Reporting } from '../taking/taking.ts';
 
 /**
  * A literal compared with its part by `==`, which the part's type may hold: one it can't was ruled
- * out where the pattern selected (../selections.ts, proposal 21 Rule 9).
+ * out where the pattern selected (../selecting/selections.ts, proposal 21 Rule 9).
  */
 export function literal(walk: Reporting, node: LiteralPattern, part: ValuePart): Leaf {
   const { context } = walk;

@@ -15,8 +15,8 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import type { FieldMember, NominalDeclaration, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { chooseVariant } from '../../../../types/written/names/named-types.ts';
-import type { ValuePart } from '../parts.ts';
-import type { Reporting } from '../taking.ts';
+import type { ValuePart } from '../taking/parts.ts';
+import type { Reporting } from '../taking/taking.ts';
 
 /**
  * The variant `naming` names, written at `at`, among the variants of the part's enum; undefined

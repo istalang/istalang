@@ -1,6 +1,6 @@
 /**
  * What a pattern proves for narrowing (proposal 19), as its walk takes each part
- * (../../../contexts/narrowing-facts.ts `PartProof`, `BoundPart`).
+ * (../../../../contexts/narrowing-facts.ts `PartProof`, `BoundPart`).
  *
  * - A part reached by fields, a variant's fields and tuple items alone, a member or downcast
  *   selected on the way being the same value, is known by those steps from the value: a variant's
@@ -13,22 +13,23 @@
  *   the whole value, those the test proves of the value too (`case _ as r` after other cases).
  */
 
-import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
-import type { Identifier } from '../../../../syntax/tree/node.ts';
-import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { isUnnamed } from '../../../../../../foundation/language/names/naming.ts';
+import type { Identifier } from '../../../../../syntax/tree/node.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import type {
   BoundPart,
   PartProof,
   PathStep,
   Variants,
-} from '../../../contexts/narrowing-facts.ts';
-import type { PartStep } from '../../../surface/patterns/checked-steps.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
-import type { Type } from '../../../types/type/index.ts';
-import type { TypeRules } from '../../../types/type/type-rules.ts';
-import { variantsMatched } from '../exhaustiveness/variant-evidence.ts';
-import { ownTypeOf, type ValuePart } from './parts.ts';
-import { rowOf, type Take } from './takes.ts';
+} from '../../../../contexts/narrowing-facts.ts';
+import type { PartStep } from '../../../../surface/patterns/checked-steps.ts';
+import { sameNormalForm } from '../../../../types/identity/identity.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import type { TypeRules } from '../../../../types/type/type-rules.ts';
+import { variantsMatched } from '../../exhaustiveness/variant-evidence.ts';
+import { ownTypeOf, type ValuePart } from '../taking/parts.ts';
+import { rowOf } from '../taking/rows.ts';
+import type { Take } from '../taking/takes.ts';
 
 /**
  * What a pattern taking `matched.take` of `part`, leaving it `matched.part`, proves of the part

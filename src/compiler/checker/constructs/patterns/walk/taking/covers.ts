@@ -13,7 +13,8 @@
  *   no type.
  * - An `any(X)` pattern covers its `any` type, surely: every value of a type meeting `X` (§11.3).
  * - A tuple, array or `struct{…}` pattern covers no type: what it selects of a union is the members
- *   of its kind (members.ts), and a referring constant, a range and a comparison test values.
+ *   of its kind (../selecting/members.ts), and a referring constant, a range and a comparison test
+ *   values.
  *
  * A head is resolved once per node walked (`resolveHead`), and every part of the walk reads that one
  * head. Its name is read then, in walk order. What it covers is read when a selection, a member
@@ -24,34 +25,34 @@
  * reads nothing.
  */
 
-import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
+import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
+import { signedNumberOf } from '../../../../../syntax/expressions/literals/numbers.ts';
 import type {
   LiteralPattern,
   NamePattern,
   Pattern,
   PatternPart,
-} from '../../../../syntax/patterns/index.ts';
-import { patternHead } from '../../../../syntax/patterns/readings.ts';
-import { type Identifier, lastName } from '../../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { NamedType } from '../../../../syntax/types/index.ts';
-import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import { comparisonOf } from '../../../surface/body/equality-fit.ts';
-import { numericType } from '../../../surface/declared/literal-forms.ts';
-import { type CoverJudged, coverJudged } from '../../../types/algebra/patterns/coverage.ts';
-import { numericDiagnostic } from '../../../types/fitting/fit/numeric/diagnostics.ts';
-import type { NominalType, Type } from '../../../types/type/index.ts';
-import { floatType, neverType, noneType } from '../../../types/type/primitives.ts';
+} from '../../../../../syntax/patterns/index.ts';
+import { patternHead } from '../../../../../syntax/patterns/readings.ts';
+import { type Identifier, lastName } from '../../../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
+import type { NamedType } from '../../../../../syntax/types/index.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
+import { comparisonOf } from '../../../../surface/body/equality-fit.ts';
+import { numericType } from '../../../../surface/declared/literal-forms.ts';
+import { type CoverJudged, coverJudged } from '../../../../types/algebra/patterns/coverage.ts';
+import { numericDiagnostic } from '../../../../types/fitting/fit/numeric/diagnostics.ts';
+import type { NominalType, Type } from '../../../../types/type/index.ts';
+import { floatType, neverType, noneType } from '../../../../types/type/primitives.ts';
 import {
   namesOwnType,
   type PatternName,
   patternName,
   variantOwners,
-} from '../../../types/written/patterns/pattern-types.ts';
-import { writtenLiteral } from '../../../types/written/written-literals.ts';
-import { constructorsOf } from '../exhaustiveness/constructors-of.ts';
+} from '../../../../types/written/patterns/pattern-types.ts';
+import { writtenLiteral } from '../../../../types/written/written-literals.ts';
+import { constructorsOf } from '../../exhaustiveness/constructors-of.ts';
 
 /**
  * What a pattern covers (the banner): the values it may match, and those its head surely does,

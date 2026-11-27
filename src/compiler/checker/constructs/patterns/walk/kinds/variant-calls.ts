@@ -7,7 +7,9 @@
  * tools to read what it gives.
  *
  * - Only a variant is taken apart as a call: one naming anything else is reported before anything
- *   else is asked of it, in a target too, and then takes anything (`refusedCall`, walk/refusals.ts).
+ *   else is asked of it, in a target too, and then takes anything (`refusedCall`,
+ *   walk/outcomes/refusals.ts). A variant named before braces, `case Rejected{by}`, is the call
+ *   pattern misspelled: refused here (`refusedBraces`), its items still taken.
  * - One with nothing in its parentheses is warned of where it says no more than its name, a variant
  *   without fields, or less than it seems to, one whose fields all have defaults or are a rest,
  *   which `V(...)` matches whatever they hold.
@@ -54,11 +56,13 @@ import {
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
-import { ownTypeOf, type ValuePart } from '../parts.ts';
-import { byHead, type KindTake, type Take, takenWhole } from '../takes.ts';
-import { constructed } from '../taking.ts';
+import { bindAt, type Refused, type Refusing } from '../outcomes/refusals.ts';
+import type { PatternHead } from '../taking/covers.ts';
+import { ownTypeOf, type ValuePart } from '../taking/parts.ts';
+import { byHead, type KindTake, type Take, takenWhole } from '../taking/takes.ts';
+import { constructed, type ItemTaking } from '../taking/taking.ts';
 import type { ArrayItems } from './arrays.ts';
-import { type ItemTaking, takeArray } from './arrays.ts';
+import { takeArray } from './arrays.ts';
 import type { VariantPart } from './named-variants.ts';
 import { namedVariant } from './named-variants.ts';
 
@@ -74,7 +78,7 @@ interface VariantBraced {
 }
 
 /** `node` when it is a struct pattern naming a variant (§11.3); undefined for any other. */
-export function variantBraced(
+function variantBraced(
   named: Entity | undefined,
   node: Pattern | PatternPart,
 ): VariantBraced | undefined {
@@ -94,7 +98,7 @@ export function variantBraced(
  * bind, as the call pattern it stands for would, so nothing more is reported of its `match`;
  * against anything else it covers nothing.
  */
-export function takeVariantBraces(walk: ItemTaking, braced: VariantBraced, part: ValuePart): Shape {
+function takeVariantBraces(walk: ItemTaking, braced: VariantBraced, part: ValuePart): Shape {
   const { node } = braced;
   const errorPart = { type: errorType, path: part.path };
   for (const item of [...node.fields, ...(node.rest === undefined ? [] : [node.rest])]) {
@@ -382,4 +386,26 @@ function failureReport(
       return unhandled;
     }
   }
+}
+
+/**
+ * `head`'s node, braces after a variant's name, reported (§11.3), nothing selected of its part
+ * first; undefined for any other pattern. A target's binds at the error type (`bindAt`,
+ * ../outcomes/refusals.ts).
+ */
+export function refusedBraces(
+  walk: Refusing,
+  { node, name }: PatternHead,
+  part: ValuePart,
+): Refused | undefined {
+  const braced = variantBraced(name?.binding?.entity, node);
+  if (braced === undefined) {
+    return undefined;
+  }
+  walk.report(checkerDiagnostics.variantInBracesPattern(node.span, braced.name));
+  if (!walk.refutable) {
+    bindAt(walk, node, part, errorType);
+    return { shape: anyShape, part };
+  }
+  return { shape: takeVariantBraces(walk, braced, part), part };
 }

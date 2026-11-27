@@ -6,24 +6,20 @@
  * and `report`.
  */
 
-import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import type { Destructuring, FieldTarget } from '../../../../syntax/statements/targets.ts';
-import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { FieldStep, PartStep } from '../../../surface/patterns/checked-steps.ts';
-import type { FieldMember } from '../../../types/type/index.ts';
-import { guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
-import { structKey, tupleKey } from '../exhaustiveness/shapes.ts';
+import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
+import type { Pattern, PatternPart } from '../../../../../syntax/patterns/index.ts';
+import type { Destructuring, FieldTarget } from '../../../../../syntax/statements/targets.ts';
+import type { NodeOf } from '../../../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
+import type { FieldStep, PartStep } from '../../../../surface/patterns/checked-steps.ts';
+import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
+import type { FieldMember } from '../../../../types/type/index.ts';
+import { guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
+import { structKey, tupleKey } from '../../exhaustiveness/shape-keys.ts';
 import { nameOfHead } from './covers.ts';
-import {
-  elementParts,
-  fieldPart,
-  ownTypeOf,
-  structParts,
-  takenApart,
-  type ValuePart,
-} from './parts.ts';
+import { elementParts, fieldPart, structParts } from './element-parts.ts';
+import { ownTypeOf, takenApart, type ValuePart } from './parts.ts';
 import {
   byHead,
   type KindTake,
@@ -110,9 +106,9 @@ export function takeApart<Target, Step extends PartStep>(
 }
 
 /**
- * Takes a struct value of `part` apart into `items`, each taking the field of `fields` it names, the
- * struct's (parts.ts `structParts`); unknown fields, after a report or for an error value, act as
- * a guard.
+ * Takes a struct value of `part` apart into `items`, each taking the field of `fields` it names,
+ * the struct's (element-parts.ts `structParts`); unknown fields, after a report or for an error
+ * value, act as a guard.
  */
 export function takeStructFields<Target, Step extends PartStep>(
   taking: Taking<Target, Step | FieldStep>,
@@ -155,4 +151,9 @@ function takeFields<Target, Step extends PartStep>(
 /** A constructor's shape, of its arguments'. */
 export function constructed(key: string, shapes: readonly Shape[]): Shape {
   return { kind: 'constructor', key, arguments: shapes };
+}
+
+/** A walk taking an array's items: each takes its part, and its tests are found. */
+export interface ItemTaking extends Taking<Pattern | PatternPart> {
+  readonly found: PatternTest[];
 }

@@ -1,8 +1,8 @@
 /**
  * The members of a union a pattern selects (§11.3): against a union, every pattern that could fail
  * to match tests which member the value is, then matches the rest of itself against that member's
- * value, as a downcast does on an `any` value (walk/kinds/downcasts.ts). What a name, a literal or
- * a pattern's kind selects is types/written/patterns/pattern-types.ts's rule, which completion
+ * value, as a downcast does on an `any` value (walk/selecting/downcasts.ts). What a name, a literal
+ * or a pattern's kind selects is types/written/patterns/pattern-types.ts's rule, which completion
  * reads too; this module applies it to a written pattern and reports what goes wrong.
  *
  * - A type pattern, or a literal selecting its own literal member or `None`, says all there is to
@@ -18,28 +18,30 @@
  *   (Rule 14.4), through the alias the pattern names when that is all of them.
  */
 
-import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts';
-import { lastName } from '../../../../syntax/tree/node.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
-import { unionOf } from '../../../types/algebra/index.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { typeText } from '../../../types/text/type-text.ts';
-import type { Type, UnionType } from '../../../types/type/index.ts';
-import { isLiteralOrNone } from '../../../types/type/literals.ts';
-import { intType } from '../../../types/type/primitives.ts';
+import type { Pattern, PatternPart } from '../../../../../syntax/patterns/index.ts';
+import { lastName } from '../../../../../syntax/tree/node.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import type { PartStep } from '../../../../surface/patterns/checked-steps.ts';
+import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
+import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
+import { meetOf, unionOf } from '../../../../types/algebra/index.ts';
+import { sameNormalForm } from '../../../../types/identity/identity.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
+import type { Type, UnionType } from '../../../../types/type/index.ts';
+import { isLiteralOrNone } from '../../../../types/type/literals.ts';
+import { intType } from '../../../../types/type/primitives.ts';
 import {
   kindMembers,
   literalMembers,
   type MemberCoverage,
   membersOfType,
-} from '../../../types/written/patterns/pattern-types.ts';
-import type { PatternHead } from './covers.ts';
-import { rangeHolds } from './kinds/ranges.ts';
+} from '../../../../types/written/patterns/pattern-types.ts';
+import { rangeHolds } from '../kinds/ranges.ts';
+import type { Selection } from '../outcomes/pattern-tests.ts';
+import type { PatternHead } from '../taking/covers.ts';
+import { knownAs, narrowedTo, type ValuePart } from '../taking/parts.ts';
+import type { Reporting } from '../taking/taking.ts';
 import { namedMembers, referredMembers } from './named-members.ts';
-import { narrowedTo, partWithin, type ValuePart } from './parts.ts';
-import type { Selection } from './pattern-tests.ts';
-import type { Reporting } from './taking.ts';
 
 /**
  * The member `node` selects of `part`, a part whose own type is `union`; undefined after a report.
@@ -210,4 +212,17 @@ function candidates(
       return undefined;
   }
   return { members: selected, undecided: [] };
+}
+
+/**
+ * The part at `path` whose own type is `own`, a selection's member or downcast of `part`: what
+ * `part` may be, met with it.
+ */
+export function partWithin(
+  part: ValuePart,
+  own: Type,
+  path: readonly PartStep[],
+  rules: AlgebraRules,
+): ValuePart {
+  return knownAs(path, meetOf(part.type, own, rules), own);
 }

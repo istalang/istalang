@@ -2,8 +2,9 @@
  * Which field a struct item gives (§5.2): a named item, and the shorthand `first` for `first:
  * first`, give the field of their name; a positional item gives a struct's one field. A literal
  * builds a value by this rule, a struct target takes one apart by it
- * (constructs/patterns/walk/parts.ts), and completion offers the fields a literal's items leave by
- * it, so none reads items differently. A variant is built and taken apart only by its call (§5.3).
+ * (constructs/patterns/walk/taking/parts.ts), and completion offers the fields a literal's items
+ * leave by it, so none reads items differently. A variant is built and taken apart only by its call
+ * (§5.3).
  *
  * Which of a call pattern's arguments bind (`callPatternArguments`), and where each reaches among
  * its variant's fields, as a call's arguments bind (resolution/choosing/binding/binding.ts), are

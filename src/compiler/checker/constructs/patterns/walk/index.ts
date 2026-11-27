@@ -5,10 +5,11 @@
  *
  * - The walk owns the structure every use shares: names and `_`, `as`, tuples, struct patterns
  *   (walk/kinds/struct-fields.ts), arrays, call patterns' arguments (walk/kinds/variant-calls.ts),
- *   or-patterns, and the parts each reaches (parts.ts). A tuple or struct is taken apart
- *   as an assignment's target is (taking.ts). What could fail to match (a literal, a comparison,
- *   a referring name, a variant, an array's length, a range) is checked by its own kind (kinds/)
- *   in a `match` case or `is`, and refused in a target, which must always match (refusals.ts).
+ *   or-patterns, and the parts each reaches (taking/parts.ts). A tuple or struct is taken apart as
+ *   an assignment's target is (taking/taking.ts). What could fail to match (a literal, a
+ *   comparison, a referring name, a variant, an array's length, a range) is checked by its own kind
+ *   (kinds/) in a `match` case or `is`, and refused in a target, which must always match
+ *   (outcomes/refusals.ts).
  * - A wildcard binds nothing. A variable declaration checks whether the part it discards needs an owner (§16).
  * - A bare name binds when the binder made it a variable, as it does for every bare name of a
  *   target and for a camelCase one in a case (§11.3); otherwise it refers.
@@ -18,17 +19,17 @@
  *   alternatives must agree on the names and their types (walk/kinds/alternatives.ts). An
  *   alternative its part's type rules out (a `never` test, §11.3) is left out; with none left, the
  *   pattern never matches.
- * - What a pattern selects of its part comes first (selections.ts): a downcast of an `any`
- *   value, or the members of a union's. Type arguments are written only there, on a union's
+ * - What a pattern selects of its part comes first (selecting/selections.ts): a downcast of an
+ *   `any` value, or the members of a union's. Type arguments are written only there, on a union's
  *   members, and in a parameter's own pattern, whose head names the parameter's type (§6.1,
  *   `typed`).
- * - Each pattern and part walks to what it takes (takes.ts), from which what it surely matches and
- *   its shape for exhaustiveness are both read. It acts as a guard for exhaustiveness where it
- *   compares by more than `==` against a literal or variant, tests one field twice, or is a range
- *   (§11.3).
+ * - Each pattern and part walks to what it takes (taking/takes.ts), from which what it surely
+ *   matches and its shape for exhaustiveness are both read. It acts as a guard for exhaustiveness
+ *   where it compares by more than `==` against a literal or variant, tests one field twice, or is
+ *   a range (§11.3).
  * - What a pattern's parts prove of their own values is gathered as it walks them (`parts`,
- *   proofs.ts, proposal 19). An or-pattern's alternatives each walk on their own, so no part of one
- *   proves anything of the whole.
+ *   outcomes/proofs.ts, proposal 19). An or-pattern's alternatives each walk on their own, so no
+ *   part of one proves anything of the whole.
  * - What tools read of a pattern being written is recorded as the walk takes it (../matching.ts):
  *   the type each pattern and part is matched against, and the fields a struct or call pattern
  *   names, so no tool walks a pattern again.
@@ -58,34 +59,28 @@ import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import type { PatternName } from '../../../types/written/patterns/pattern-types.ts';
 import { anyShape, guardShape, nothingShape, type Shape } from '../exhaustiveness/shape-forms.ts';
-import { type PatternHead, resolveHead } from './covers.ts';
 import { partSelected, sameNames } from './kinds/alternatives.ts';
-import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './parts.ts';
+import { refusedBraces } from './kinds/variant-calls.ts';
+import type { Selection } from './outcomes/pattern-tests.ts';
+import { noteBound, partProofOf } from './outcomes/proofs.ts';
+import { bindAt, refused, refusedCall } from './outcomes/refusals.ts';
 import { type KindWalk, patternHandlers } from './pattern-kinds.ts';
-import type { Selection } from './pattern-tests.ts';
-import { noteBound, partProofOf } from './proofs.ts';
-import { bindAt, refused, refusedBraces, refusedCall } from './refusals.ts';
 import {
   refuseTypeArguments,
   refuseUnwritten,
   selectionOf,
   writesAnotherMember,
-} from './selections.ts';
-import {
-  headedTake,
-  rowOf,
-  shapedTake,
-  surelyOf,
-  type Take,
-  takenWhole,
-  typedTake,
-} from './takes.ts';
-import { takeTargets } from './taking.ts';
+} from './selecting/selections.ts';
+import { type PatternHead, resolveHead } from './taking/covers.ts';
+import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './taking/parts.ts';
+import { rowOf, surelyOf } from './taking/rows.ts';
+import { headedTake, shapedTake, type Take, takenWhole, typedTake } from './taking/takes.ts';
+import { takeTargets } from './taking/taking.ts';
 
 /**
  * A pattern as walked, and what of its value it surely matches: values of `surely` pass every test
  * it makes, so a case taking them leaves the rest to later cases (Rule 14.4). Its shape and
- * `surely` are both read from what it takes (takes.ts).
+ * `surely` are both read from what it takes (taking/takes.ts).
  */
 export interface WalkedPattern {
   readonly tests: readonly PatternTest[];
@@ -96,7 +91,7 @@ export interface WalkedPattern {
   readonly matched: Type;
   /** What it proves of its subject's parts where it matches (the module's banner). */
   readonly parts: readonly PartProof[];
-  /** The names it binds, with what it proves of the parts they bind (proofs.ts). */
+  /** The names it binds, with what it proves of the parts they bind (outcomes/proofs.ts). */
   readonly bound: readonly BoundPart[];
   /**
    * Whether it takes any value of any type: `_`, or a name it binds, through `as` too; or a pattern
@@ -169,7 +164,9 @@ export function walkTargets(
 interface Walk extends KindWalk {
   /** The struct pattern whose written type arguments are its value's type's (`walkTargets`). */
   readonly typed: StructPattern | undefined;
-  /** The subject's type before narrowing narrowed it (selections.ts `refuseUnwritten`). */
+  /**
+   * The subject's type before narrowing narrowed it (selecting/selections.ts `refuseUnwritten`).
+   */
   readonly declared?: Type | undefined;
   /** What the parts walked so far prove of their values (`WalkedPattern.parts`). */
   readonly parts: PartProof[];
@@ -178,8 +175,8 @@ interface Walk extends KindWalk {
 }
 
 /**
- * A pattern or part as walked: what it takes (takes.ts), the part it matched at, and the test
- * selecting it, if it selected what its part is.
+ * A pattern or part as walked: what it takes (taking/takes.ts), the part it matched at, and the
+ * test selecting it, if it selected what its part is.
  */
 interface Matched {
   readonly take: Take;
@@ -274,11 +271,12 @@ function takeMatchedAt(walk: Walk, written: Pattern | PatternPart, part: ValuePa
 
 /**
  * `head`'s node, no or-pattern, as-pattern or binding name, matched at `part`, what it selects of
- * the part first (selections.ts), each judged against the part's own type and taken apart past it.
- * A part already in error, or a selection refused, was reported where it arose; it takes anything,
- * for exhaustiveness, and a refused one still binds its names, at the error type (`bindAt`). A part
- * of type `Never` has no value (§4.1), so the pattern never runs: it takes anything and binds its
- * names at `Never`, testing and reporting nothing (constructs/expressions/stopped-operations.ts).
+ * the part first (selecting/selections.ts), each judged against the part's own type and taken apart
+ * past it. A part already in error, or a selection refused, was reported where it arose; it takes
+ * anything, for exhaustiveness, and a refused one still binds its names, at the error type
+ * (`bindAt`). A part of type `Never` has no value (§4.1), so the pattern never runs: it takes
+ * anything and binds its names at `Never`, testing and reporting nothing
+ * (constructs/expressions/stopped-operations.ts).
  */
 function takeSelecting(walk: Walk, head: PatternHead, part: ValuePart): Matched {
   const { node } = head;
@@ -332,8 +330,8 @@ function takeSelected(walk: Walk, head: PatternHead, selection: Selection): Matc
 
 /**
  * `node` taken apart at `part`, as tested against its own type, by its kind's handler, its head
- * surely taking what it covers (covers.ts), else the part's own type (takes.ts `headedTake`): what
- * it takes, and what it leaves to what binds it.
+ * surely taking what it covers (taking/covers.ts), else the part's own type (taking/takes.ts
+ * `headedTake`): what it takes, and what it leaves to what binds it.
  */
 function takeRest(walk: Walk, head: PatternHead, part: ValuePart): Matched {
   const { node } = head;

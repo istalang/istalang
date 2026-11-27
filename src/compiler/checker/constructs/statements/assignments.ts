@@ -51,9 +51,9 @@ import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { binaryApplied, resolveOperator } from '../expressions/operators/operator-calls.ts';
 import { stoppedOperation } from '../expressions/stopped-operations.ts';
-import type { ValuePart } from '../patterns/walk/parts.ts';
-import { type Take, takenWhole } from '../patterns/walk/takes.ts';
-import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking.ts';
+import type { ValuePart } from '../patterns/walk/taking/parts.ts';
+import { type Take, takenWhole } from '../patterns/walk/taking/takes.ts';
+import { type Taking, takeApart, takeTargets } from '../patterns/walk/taking/taking.ts';
 import { assignmentDestinations, type PreparedTarget } from './assignment-destinations.ts';
 import { checkDistinctPlaces } from './distinct-places.ts';
 
@@ -234,9 +234,9 @@ function writtenFits(
 }
 
 /**
- * Taking an assigned value apart (constructs/patterns/walk/taking.ts): where the places written are
- * collected. Its parts are tuple positions and struct fields, since an assignment's targets read no
- * array's items.
+ * Taking an assigned value apart (constructs/patterns/walk/taking/taking.ts): where the places
+ * written are collected. Its parts are tuple positions and struct fields, since an assignment's
+ * targets read no array's items.
  */
 /** A step an assignment's part is reached by: a tuple position or a struct's field. */
 type AssignedStep = number | FieldStep;
